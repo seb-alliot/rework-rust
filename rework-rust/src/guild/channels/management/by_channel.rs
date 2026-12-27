@@ -3,7 +3,7 @@
 //!
 //! The dashboard turns them on or off with `forms_channels_management::ChannelFeature`.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 use sea_orm::DerivePartialModel;
 
@@ -136,7 +136,8 @@ fn kind_name(channel: &Channel) -> &'static str {
 #[derive(Serialize)]
 pub struct ByChannelAnswer<'a> {
     pub channels: Vec<ListedChannel<'a>>,
-    pub features: Map<String, Value>,
+    /// Their names, by key.
+    pub features: HashMap<&'static str, &'static str>,
 }
 
 #[derive(Serialize)]
@@ -231,13 +232,10 @@ pub async fn read(
             features: in_use(&channel.id),
         })
         .collect();
-    let labels: Map<String, Value> = features
-        .iter()
-        .map(|(key, label, _)| ((*key).to_owned(), json!(label)))
-        .collect();
+    let labels = features.iter().map(|(key, label, _)| (*key, *label));
     Ok(Json(ByChannelAnswer {
         channels,
-        features: labels,
+        features: labels.collect(),
     })
     .into_response())
 }

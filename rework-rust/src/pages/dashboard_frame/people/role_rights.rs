@@ -6,8 +6,11 @@ use crate::visit::{member_visit::Visit, server_choices};
 use guild_core::notifications::feature_settings;
 use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{Choice, with_missing_choices},
-    writing::translated_texts::{Texts, text, text_with, texts},
+    forms::form_choices::{Choice, with_missing_ids},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 /// Their name in a rule, and their label.
@@ -65,7 +68,7 @@ pub struct RoleRights {
     rows: Vec<Row>,
     /// What a role just added may do.
     new: Vec<Right>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -93,10 +96,6 @@ impl RoleRights {
             .into_iter()
             .find(|feature| feature.feature_key == section)?;
         let rules = feature.role_access_by_role;
-        let saved: Vec<_> = rules
-            .iter()
-            .map(|rule| Some(rule.role_id.clone()))
-            .collect();
         Some(Self {
             writes: format!(
                 "PUT /api/dashboard/guilds/{}/management/features/{section}/role-access",
@@ -108,9 +107,9 @@ impl RoleRights {
                     &[("count", &rules.len().to_string())],
                 )
             }),
-            roles: with_missing_choices(
+            roles: with_missing_ids(
                 roles.unwrap_or_default(),
-                &saved.iter().collect::<Vec<_>>(),
+                rules.iter().map(|rule| rule.role_id.as_str()),
                 "@",
             ),
             rows: rules
@@ -126,7 +125,7 @@ impl RoleRights {
                 })
                 .collect(),
             new: rights([true, false, false, false]),
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         })
     }
 }

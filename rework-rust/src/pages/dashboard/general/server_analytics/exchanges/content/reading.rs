@@ -1,6 +1,7 @@
 //! What the views of Contenu read in the answer of the bot: the counts, how far
 //! they moved, and the bans of the emojis and stickers.
-use runique::prelude::serde_json::json;
+
+use runique::prelude::serde_json;
 
 use super::bot_answers::{Answer, BanList, BanRule};
 use guild_automod::formulaires::Picked;
@@ -73,13 +74,13 @@ impl Reading<'_> {
             None => Ban {
                 label: text("eb_ban"),
                 picked: Some(
-                    json!(Picked {
+                    serde_json::to_string(&Picked {
                         kind: kind.to_string(),
                         key: key.to_string(),
                         name: name.map(str::to_string),
                         icon_url: icon.map(str::to_string),
                     })
-                    .to_string(),
+                    .unwrap_or_default(),
                 ),
                 removes: None,
             },

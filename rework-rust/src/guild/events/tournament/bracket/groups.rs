@@ -28,8 +28,8 @@ pub(crate) struct GroupRow {
     tally: Tally,
 }
 
-pub(super) fn tally<'a>(matches: impl Iterator<Item = &'a Match>) -> HashMap<String, Tally> {
-    let mut totals: HashMap<String, Tally> = HashMap::new();
+pub(super) fn tally<'a>(matches: impl Iterator<Item = &'a Match>) -> HashMap<&'a str, Tally> {
+    let mut totals: HashMap<&str, Tally> = HashMap::new();
     for played in matches {
         let (Some(one), Some(two)) = (&played.player1, &played.player2) else {
             continue;
@@ -39,7 +39,7 @@ pub(super) fn tally<'a>(matches: impl Iterator<Item = &'a Match>) -> HashMap<Str
         }
         let (score1, score2) = (i64::from(played.score1), i64::from(played.score2));
         let first_won = played.winner == Some(1);
-        let first = totals.entry(one.id.clone()).or_default();
+        let first = totals.entry(&one.id).or_default();
         first.sets_won += score1;
         first.sets_lost += score2;
         if first_won {
@@ -47,7 +47,7 @@ pub(super) fn tally<'a>(matches: impl Iterator<Item = &'a Match>) -> HashMap<Str
         } else {
             first.losses += 1;
         }
-        let second = totals.entry(two.id.clone()).or_default();
+        let second = totals.entry(&two.id).or_default();
         second.sets_won += score2;
         second.sets_lost += score1;
         if first_won {
@@ -62,12 +62,12 @@ pub(super) fn tally<'a>(matches: impl Iterator<Item = &'a Match>) -> HashMap<Str
 /// The best record first: wins, then the difference of sets, then the sets
 /// won, then the seed.
 pub(super) fn by_record(
-    totals: &HashMap<String, Tally>,
+    totals: &HashMap<&str, Tally>,
     first: &Entrant,
     second: &Entrant,
 ) -> Ordering {
-    let one = totals.get(&first.id).copied().unwrap_or_default();
-    let two = totals.get(&second.id).copied().unwrap_or_default();
+    let one = totals.get(first.id.as_str()).copied().unwrap_or_default();
+    let two = totals.get(second.id.as_str()).copied().unwrap_or_default();
     two.wins
         .cmp(&one.wins)
         .then((two.sets_won - two.sets_lost).cmp(&(one.sets_won - one.sets_lost)))
@@ -80,7 +80,7 @@ pub(super) fn group_stage(
     entrants: &[Entrant],
     settings: &Settings,
 ) -> Vec<Stage> {
-    let mut sorted: Vec<Entrant> = entrants.to_vec();
+    let mut sorted = entrants.to_vec();
     sorted.sort_by_key(|entrant| entrant.seed);
     let wanted = usize::try_from(settings.group_count).unwrap_or(1);
     let group_count = Ord::min(wanted, Ord::max(1, sorted.len() / 2));
@@ -123,7 +123,7 @@ pub(super) fn group_stage(
             .map(|(rank, entrant)| GroupRow {
                 entrant: entrant.clone(),
                 rank: rank + 1,
-                tally: totals.get(&entrant.id).copied().unwrap_or_default(),
+                tally: totals.get(entrant.id.as_str()).copied().unwrap_or_default(),
             })
             .collect();
         ranked.push(order);

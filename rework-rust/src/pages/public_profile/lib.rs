@@ -21,7 +21,10 @@ use dashboard_frame::last_server::of_last_server;
 use frontend::link_preview;
 use guild_core::user::views::Reachable;
 use page_content::{Line, ProfilePage, Shown, last_seen, long_day, months_since};
-use tools::writing::translated_texts::{text, text_with, texts};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{text, text_with},
+};
 
 pub use routes::routes;
 
@@ -87,7 +90,7 @@ pub async fn public_profile(
                 urlencoding::encode(&back)
             )
         }),
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
 
     let mut page = match Page::from_request(Request::from_parts(parts, body), &()).await {

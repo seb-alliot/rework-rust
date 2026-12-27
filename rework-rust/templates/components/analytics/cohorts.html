@@ -8,7 +8,7 @@
         {% set table = cohorts.table %}
         {% if table.channel_ignored %}{{ <callout text={text.anx_channel_filter_ignored} /> }}{% endif %}
         <div class="cohort-wrap">
-            <table class="cohort">
+            <table class="cohort" data-on-phone="as-is">
                 <thead>
                     <tr>
                         <th scope="col" class="cohort__head">{{ text.anx_cohort_week }}</th>

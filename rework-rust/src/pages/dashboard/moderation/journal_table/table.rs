@@ -182,7 +182,10 @@ impl Journal {
             .map(|column| (column.key, asked.filter(column.key)));
         for (key, value) in filters.chain([("q", asked.q.as_str())]) {
             if !value.is_empty() {
-                address.push_str(&format!("&{key}={}", urlencoding::encode(value)));
+                address.push('&');
+                address.push_str(key);
+                address.push('=');
+                address.push_str(&urlencoding::encode(value));
             }
         }
         address

@@ -1,12 +1,6 @@
 //! The lines added one by one to the settings of the tickets: a kind of ticket, a
 //! question of its form, a name the staff answers under. They are saved with the form.
-use runique::{
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{Map, Value},
-        *,
-    },
-};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     PATH, Rights,
@@ -33,13 +27,13 @@ type Sent = Query<Vec<(String, String)>>;
 
 /// What `LINE` shows: one of the three.
 #[derive(Default, Serialize)]
-struct Line {
-    kind: Option<Kind>,
-    question: Option<Question>,
-    profile: Option<Profile>,
+struct Line<'a> {
+    kind: Option<Kind<'a>>,
+    question: Option<Question<'a>>,
+    profile: Option<Profile<'a>>,
     /// The list of the question.
     list: String,
-    settings: Option<Settings>,
+    settings: Option<Settings<'a>>,
     here: String,
     text: Texts,
 }
@@ -49,13 +43,14 @@ fn is_closed(visit: &Visit) -> bool {
     !visit.member.access.can_manage_settings()
 }
 
-async fn settings_of(visit: &Visit) -> Option<Settings> {
+/// The settings, as those who manage them see them.
+fn settings_of<'a>(visit: &Visit, answers: &'a settings::Answers) -> Settings<'a> {
     let rights = Rights {
         sees: true,
         deletes: true,
         manages: true,
     };
-    settings::load(visit, &rights, settings::Asked::default()).await
+    answers.shown(visit, &rights, &settings::Asked::default())
 }
 
 /// The numbers of the lines of `list`.
@@ -86,12 +81,13 @@ pub async fn new_kind(Query(sent): Sent, visit: Visit, request: Page) -> Result<
     let taken = places(&sent, KINDS);
     let category = sent.iter().find(|(name, _)| name == "ticketCategoryId");
     let category = category.map_or("", |(_, id)| id.as_str());
-    let Some(settings) = settings_of(&visit).await else {
+    let Some(answers) = settings::Answers::read(&visit).await else {
         return Ok(StatusCode::BAD_GATEWAY.into_response());
     };
+    let saved = settings::new_kind(taken.len() + 1, category);
     let line = Line {
-        kind: Some(settings.new_kind(first_free_number(&taken), taken.len() + 1, category)),
-        settings: Some(settings),
+        kind: Some(answers.new_kind_at(first_free_number(&taken), &saved)),
+        settings: Some(settings_of(&visit, &answers)),
         ..Line::default()
     };
     Ok(drawn(&visit, request, line))
@@ -103,19 +99,20 @@ pub async fn copy_kind(visit: Visit, request: Page) -> Result<Response, Failure>
     if is_closed(&visit) {
         return Ok(StatusCode::FORBIDDEN.into_response());
     }
-    let sent: StrMap = request.prisme.checked_data().cloned().unwrap_or_default();
-    let taken = places_in(&sent, KINDS);
+    let nothing = StrMap::default();
+    let sent = request.prisme.checked_data().unwrap_or(&nothing);
+    let taken = places_in(sent, KINDS);
     let at = request.get_path("at").and_then(|at| at.parse().ok());
     let Some(at) = at.filter(|at| taken.contains(at)) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let Some(settings) = settings_of(&visit).await else {
+    let copy = settings::copy_of(TicketKind::sent_at(sent, at));
+    let Some(answers) = settings::Answers::read(&visit).await else {
         return Ok(StatusCode::BAD_GATEWAY.into_response());
     };
-    let kind: Map<String, Value> = TicketKind::sent_at(&sent, at);
     let line = Line {
-        kind: Some(settings.copy_of(first_free_number(&taken), kind)),
-        settings: Some(settings),
+        kind: Some(answers.kind_at(first_free_number(&taken), &copy)),
+        settings: Some(settings_of(&visit, &answers)),
         ..Line::default()
     };
     Ok(drawn(&visit, request, line))
@@ -143,13 +140,13 @@ pub async fn new_question(
         // Full: nothing is added.
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
-    let Some(settings) = settings_of(&visit).await else {
+    let Some(answers) = settings::Answers::read(&visit).await else {
         return Ok(StatusCode::BAD_GATEWAY.into_response());
     };
     let line = Line {
         question: Some(Question::new(number, taken.len() + 1)),
         list,
-        settings: Some(settings),
+        settings: Some(settings_of(&visit, &answers)),
         ..Line::default()
     };
     Ok(drawn(&visit, request, line))

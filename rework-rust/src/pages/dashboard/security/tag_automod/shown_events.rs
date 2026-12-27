@@ -118,16 +118,14 @@ pub(super) fn shown_waves(waves: Vec<Wave>, zone: &Tz) -> Vec<ShownWave> {
         .collect()
 }
 
-pub(super) fn wave_blocks(wave_rules: &[Rule], zone: &Tz) -> Vec<WaveBlock> {
+pub(super) fn wave_blocks(wave_rules: Vec<Rule>, zone: &Tz) -> Vec<WaveBlock> {
     wave_rules
-        .iter()
+        .into_iter()
         .map(|rule| WaveBlock {
-            id: rule.id.clone(),
             text: format!(
                 "{} · {}",
                 rule.target_name
-                    .clone()
-                    .or_else(|| rule.target_guild_id.clone())
+                    .or(rule.target_guild_id)
                     .unwrap_or_default(),
                 text_with(
                     "tam_until",
@@ -141,6 +139,7 @@ pub(super) fn wave_blocks(wave_rules: &[Rule], zone: &Tz) -> Vec<WaveBlock> {
                 )
             ),
             delete_label: text_with("tam_delete_rule", &[("name", &rule.name)]),
+            id: rule.id,
         })
         .collect()
 }

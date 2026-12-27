@@ -3,11 +3,7 @@ use chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, Config, MODULE, PART, PATH, Saved, TEMPLATE, Tab, page_texts::TEXTS};
-use crate::{
-    adventures::AdventuresTab, bestiary::BestiaryTab, dungeons::DungeonsTab, fishing::FishingTab,
-    guilds::GuildsTab, quests::QuestsTab, raid::RaidTab, recipes::RecipesTab, titles::TitlesTab,
-    tower::TowerTab,
-};
+use crate::tabs::{Read, Shown};
 use base_settings::SETTINGS;
 use base_web::response::Failure;
 use dashboard_frame::{
@@ -22,54 +18,41 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 /// What `pages/dashboard/economy/_rpg_content.html` shows.
 #[derive(Serialize)]
-struct RpgPage {
+struct RpgPage<'a> {
     is_off: bool,
     modules: String,
     /// Of the open tab.
-    address: String,
+    address: &'a str,
     /// The same with what is listed, once a form is closed.
     closes_to: String,
     /// Of the first tab: those of the changes start with it.
-    home: String,
+    home: &'a str,
     may_manage: bool,
     tabs: Vec<PageTab>,
     /// What members see without the dashboard.
     public_page: String,
     /// `None` when the bot doesn't answer.
-    content: Option<Content>,
+    content: Option<Content<'a>>,
     /// Those the fields pick from, once for the whole page.
     emojis: Option<Emojis>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
-struct Content {
+struct Content<'a> {
     is_paused: bool,
     currency: Currency,
-    currency_icon: Option<String>,
+    currency_icon: Option<&'a str>,
     /// One thing at a time.
-    shown: Shown,
-}
-
-/// `None` when the bot doesn't answer.
-#[derive(Serialize)]
-#[serde(tag = "kind", content = "content", rename_all = "snake_case")]
-pub(super) enum Shown {
-    Recipes(Option<Box<RecipesTab>>),
-    Bestiary(Option<Box<BestiaryTab>>),
-    Dungeons(Option<Box<DungeonsTab>>),
-    Tower(Option<Box<TowerTab>>),
-    Fishing(Option<Box<FishingTab>>),
-    Raid(Option<Box<RaidTab>>),
-    Quests(Option<Box<QuestsTab>>),
-    Titles(Option<Box<TitlesTab>>),
-    Adventures(Option<Box<AdventuresTab>>),
-    Guilds(Option<Box<GuildsTab>>),
+    shown: Shown<'a>,
 }
 
 /// What every tab needs to be written.
@@ -124,18 +107,21 @@ pub(super) async fn show(
     let Some(tab) = Tab::at(name) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let (shell, content) = tokio::join!(
+    let (shell, config, zone, read) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         read_config(visit),
+        visit.timezone(engine),
+        Read::of(tab, visit, &asked),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
-    let content = match content {
+    let addresses = Addresses::of(id, tab);
+    let content = match &config {
         None => None,
         Some(config) => {
-            let shown = open(engine, visit, tab, &asked, &config, &state).await?;
+            let known = addresses.known(visit, config, &asked, &state, zone?);
             Some(Content {
                 is_paused: !config.enabled,
                 currency: Currency::of(
@@ -143,8 +129,8 @@ pub(super) async fn show(
                     &config.currency_emoji,
                     config.currency_icon.is_some(),
                 ),
-                currency_icon: config.currency_icon,
-                shown,
+                currency_icon: config.currency_icon.as_deref(),
+                shown: read.shown(&known),
             })
         }
     };
@@ -157,14 +143,14 @@ pub(super) async fn show(
         tabs: tabs(id, tab),
         public_page: format!("{}/{id}/clan-rpg", SETTINGS.dashboard_url),
         closes_to: match asked.search() {
-            search if search.is_empty() => link_to(id, tab.path()),
-            search => format!("{}?{search}", link_to(id, tab.path())),
+            search if search.is_empty() => addresses.tab.clone(),
+            search => format!("{}?{search}", addresses.tab),
         },
-        address: link_to(id, tab.path()),
-        home: link_to(id, PATH),
+        address: &addresses.tab,
+        home: &addresses.home,
         content,
         emojis: (is_whole && may_manage).then(|| Emojis::of(id)),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let (template, shell) = if is_whole {
         (TEMPLATE, Some(&shell))
@@ -172,6 +158,44 @@ pub(super) async fn show(
         (PART, None)
     };
     Ok(render_page(request, template, shell, "rpg", &page))
+}
+
+/// Where the page and its changes are.
+pub(super) struct Addresses {
+    tab: String,
+    home: String,
+    api: String,
+}
+
+impl Addresses {
+    pub(super) fn of(guild_id: &str, tab: Tab) -> Self {
+        Self {
+            tab: link_to(guild_id, tab.path()),
+            home: link_to(guild_id, PATH),
+            api: format!("/api/dashboard/guilds/{guild_id}/economy"),
+        }
+    }
+
+    pub(super) fn known<'a>(
+        &'a self,
+        visit: &'a Visit,
+        config: &'a Config,
+        asked: &'a Asked,
+        state: &Overview,
+        zone: Tz,
+    ) -> Known<'a> {
+        Known {
+            visit,
+            config,
+            asked,
+            address: &self.tab,
+            home: &self.home,
+            api: &self.api,
+            may_manage: may_manage(visit, state),
+            shows_files: state.may_view("members"),
+            zone,
+        }
+    }
 }
 
 pub(super) async fn read_config(visit: &Visit) -> Option<Config> {
@@ -184,46 +208,7 @@ pub(super) fn may_manage(visit: &Visit, state: &Overview) -> bool {
     visit.member.access.can_manage_settings() || state.may_configure(MODULE)
 }
 
-/// What `tab` holds, and what the address opens of it.
-pub(super) async fn open(
-    engine: &AEngine,
-    visit: &Visit,
-    tab: Tab,
-    asked: &Asked,
-    config: &Config,
-    state: &Overview,
-) -> Result<Shown, Failure> {
-    let id = visit.guild_id();
-    let known = Known {
-        visit,
-        config,
-        asked,
-        address: &link_to(id, tab.path()),
-        home: &link_to(id, PATH),
-        api: &format!("/api/dashboard/guilds/{id}/economy"),
-        may_manage: may_manage(visit, state),
-        shows_files: state.may_view("members"),
-        zone: visit.timezone(engine).await?,
-    };
-    Ok(open_tab(tab, &known).await)
-}
-
-async fn open_tab(tab: Tab, known: &Known<'_>) -> Shown {
-    match tab {
-        Tab::Bestiary => Shown::Bestiary(BestiaryTab::of(known).await.map(Box::new)),
-        Tab::Dungeons => Shown::Dungeons(DungeonsTab::of(known).await.map(Box::new)),
-        Tab::Tower => Shown::Tower(TowerTab::of(known).await.map(Box::new)),
-        Tab::Fishing => Shown::Fishing(FishingTab::of(known).await.map(Box::new)),
-        Tab::Raid => Shown::Raid(RaidTab::of(known).await.map(Box::new)),
-        Tab::Quests => Shown::Quests(QuestsTab::of(known).await.map(Box::new)),
-        Tab::Titles => Shown::Titles(TitlesTab::of(known).await.map(Box::new)),
-        Tab::Adventures => Shown::Adventures(AdventuresTab::of(known).await.map(Box::new)),
-        Tab::Guilds => Shown::Guilds(GuildsTab::of(known).await.map(Box::new)),
-        Tab::Recipes => Shown::Recipes(RecipesTab::of(known).await.map(Box::new)),
-    }
-}
-
-pub(super) fn tabs(guild_id: &str, open: Tab) -> Vec<PageTab> {
+fn tabs(guild_id: &str, open: Tab) -> Vec<PageTab> {
     Tab::ALL
         .into_iter()
         .map(|tab| {

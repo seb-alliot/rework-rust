@@ -114,3 +114,44 @@ pub(super) fn parent_in<'a>(schema: &Schema, pole: &'a SchemaPole) -> Option<&'a
     let known = schema.hierarchies.iter().any(|each| each.id == parent);
     (known && can_attach(schema, &pole.id, Some(parent))).then_some(parent)
 }
+
+/// A grade of a pole and who holds it; without a grade, who holds none of them.
+pub(super) struct Rank<'a> {
+    pub(super) grade: Option<&'a SchemaGrade>,
+    pub(super) members: Vec<&'a SchemaMember>,
+}
+
+/// From the highest grade; the last one is there when a member holds none.
+pub(super) fn ranks_of(pole: &SchemaPole) -> Vec<Rank<'_>> {
+    let grades = pole.roles.iter();
+    let mut grades: Vec<_> = grades
+        .map(|grade| (grade.name.to_lowercase(), grade))
+        .collect();
+    grades.sort_by(|(left_name, left), (right_name, right)| {
+        let levels = right.level.cmp(&left.level);
+        levels.then_with(|| left_name.cmp(right_name))
+    });
+    let members = pole.members.iter();
+    let members: Vec<_> = members
+        .map(|member| (member.grade.to_lowercase(), member))
+        .collect();
+    let holders = |is_held: &dyn Fn(&str) -> bool| {
+        let held = members.iter().filter(|(grade, _)| is_held(grade));
+        held.map(|(_, member)| *member).collect::<Vec<_>>()
+    };
+    let mut ranks: Vec<_> = grades
+        .iter()
+        .map(|(name, grade)| Rank {
+            grade: Some(*grade),
+            members: holders(&|held| held == name),
+        })
+        .collect();
+    let others = holders(&|held| grades.iter().all(|(name, _)| name != held));
+    if !others.is_empty() {
+        ranks.push(Rank {
+            grade: None,
+            members: others,
+        });
+    }
+    ranks
+}

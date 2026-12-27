@@ -127,10 +127,10 @@ impl Links {
             },
             links: answer
                 .data
-                .iter()
+                .into_iter()
                 .filter(|link| status == "ALL" || link.status == status)
                 .map(|link| ShownLink {
-                    id: link.id.clone(),
+                    id: link.id,
                     status: link.status.to_lowercase(),
                     status_label: text(match link.status.as_str() {
                         "VALIDATED" => "da_link_validated",
@@ -140,8 +140,8 @@ impl Links {
                     date: day(&link.created_at, zone),
                     first: shown(&link.user1, &link.user1_id),
                     second: shown(&link.user2, &link.user2_id),
-                    reason: link.reason.clone().unwrap_or_default(),
-                    kind: link.kind.clone(),
+                    reason: link.reason.unwrap_or_default(),
+                    kind: link.kind,
                 })
                 .collect(),
         })

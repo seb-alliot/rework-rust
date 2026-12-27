@@ -14,7 +14,7 @@ use super::{
 use guild_analytics::kept::report_schedules;
 use server_analytics_frame::{
     drawing::dates::{instant, written_moment},
-    filters::Options,
+    filters::{Choice, Options},
     overview::Ask,
 };
 use tools::{
@@ -112,100 +112,14 @@ pub async fn reports(ask: &Ask<'_>, options: &Options) -> Option<Reports> {
     let answer = answer?;
     let address = format!("{}/reports", ask.here);
     let channels = &recipients.channels;
-    let all: Vec<String> = SECTIONS.iter().map(|(id, _)| String::from(*id)).collect();
-    let pick = |ids: &[&str]| ids.iter().map(|id| String::from(*id)).collect::<Vec<_>>();
-    let presets = [
-        (
-            "anx_rep_p_week",
-            "weekly",
-            1,
-            9,
-            pick(&["overview", "top_members", "top_channels", "anomalies"]),
-        ),
-        ("anx_rep_p_month", "monthly", 1, 9, all),
-        (
-            "anx_rep_p_moderation",
-            "weekly",
-            5,
-            18,
-            pick(&["moderation", "responses", "anomalies"]),
-        ),
-        (
-            "anx_rep_p_kotbo",
-            "weekly",
-            0,
-            18,
-            pick(&["kotbo_work", "overview"]),
-        ),
-    ];
     Some(Reports {
         may_edit: ask.visit.member.access.can_manage_settings(),
         schedules: answer
             .schedules
             .iter()
-            .map(|schedule| {
-                let id = urlencoding::encode(&schedule.id);
-                let kind = text(if schedule.frequency == "monthly" {
-                    "anx_rep_monthly"
-                } else {
-                    "anx_rep_weekly"
-                });
-                ScheduleShown {
-                    name: format!("{kind} · {}", described(schedule)),
-                    sections: section_names(&schedule.sections),
-                    meta: told(
-                        channels,
-                        schedule.channel_id.as_deref(),
-                        schedule.user_ids.len(),
-                        text_with(
-                            "anx_rep_next",
-                            &[(
-                                "when",
-                                &next_run(
-                                    schedule.next_run_at.as_deref().unwrap_or_default(),
-                                    ask.zone,
-                                ),
-                            )],
-                        ),
-                    ),
-                    is_on: schedule.enabled,
-                    switches: format!("{address}/{id}/{}", switched(schedule.enabled)),
-                    removes: format!("{address}/{id}/delete"),
-                    tests: format!("{address}/{id}/test"),
-                    form: report_form(
-                        format!("report-edit-{}", schedule.id),
-                        "anx_rep_edit",
-                        format!("{address}/save/{id}"),
-                        schedule,
-                    ),
-                }
-            })
+            .map(|schedule| schedule_shown(schedule, &address, channels, ask.zone))
             .collect(),
-        presets: presets
-            .into_iter()
-            .enumerate()
-            .map(|(at, (name, frequency, day, hour, sections))| {
-                let is_monthly = frequency == "monthly";
-                let schedule = Schedule {
-                    frequency: frequency.to_string(),
-                    weekday: if is_monthly { 1 } else { day },
-                    month_day: if is_monthly { day } else { 1 },
-                    hour,
-                    sections,
-                    ..blank_schedule()
-                };
-                ReportPreset {
-                    name: format!("{} · {}", text(name), described(&schedule)),
-                    sections: section_names(&schedule.sections),
-                    form: report_form(
-                        format!("report-preset-{at}"),
-                        "anx_rep_new",
-                        format!("{address}/save/new"),
-                        &schedule,
-                    ),
-                }
-            })
-            .collect(),
+        presets: presets(&address),
         blank: report_form(
             "report-new".to_string(),
             "anx_rep_new",
@@ -230,4 +144,93 @@ pub async fn reports(ask: &Ask<'_>, options: &Options) -> Option<Reports> {
         sections: named(&SECTIONS),
         recipients,
     })
+}
+
+fn schedule_shown(
+    schedule: &Schedule,
+    address: &str,
+    channels: &[Choice],
+    zone: &Tz,
+) -> ScheduleShown {
+    let id = urlencoding::encode(&schedule.id);
+    let kind = text(if schedule.frequency == "monthly" {
+        "anx_rep_monthly"
+    } else {
+        "anx_rep_weekly"
+    });
+    let next = next_run(schedule.next_run_at.as_deref().unwrap_or_default(), zone);
+    ScheduleShown {
+        name: format!("{kind} · {}", described(schedule)),
+        sections: section_names(&schedule.sections),
+        meta: told(
+            channels,
+            schedule.channel_id.as_deref(),
+            schedule.user_ids.len(),
+            &text_with("anx_rep_next", &[("when", &next)]),
+        ),
+        is_on: schedule.enabled,
+        switches: format!("{address}/{id}/{}", switched(schedule.enabled)),
+        removes: format!("{address}/{id}/delete"),
+        tests: format!("{address}/{id}/test"),
+        form: report_form(
+            format!("report-edit-{}", schedule.id),
+            "anx_rep_edit",
+            format!("{address}/save/{id}"),
+            schedule,
+        ),
+    }
+}
+
+/// The reports ready to plan. Of a monthly one, the day is the day of the month.
+fn presets(address: &str) -> Vec<ReportPreset> {
+    let every = SECTIONS.map(|(id, _)| id);
+    let presets: [(&str, &str, i64, i64, &[&str]); 4] = [
+        (
+            "anx_rep_p_week",
+            "weekly",
+            1,
+            9,
+            &["overview", "top_members", "top_channels", "anomalies"],
+        ),
+        ("anx_rep_p_month", "monthly", 1, 9, &every),
+        (
+            "anx_rep_p_moderation",
+            "weekly",
+            5,
+            18,
+            &["moderation", "responses", "anomalies"],
+        ),
+        (
+            "anx_rep_p_kotbo",
+            "weekly",
+            0,
+            18,
+            &["kotbo_work", "overview"],
+        ),
+    ];
+    presets
+        .into_iter()
+        .enumerate()
+        .map(|(at, (name, frequency, day, hour, sections))| {
+            let is_monthly = frequency == "monthly";
+            let schedule = Schedule {
+                frequency: frequency.to_string(),
+                weekday: if is_monthly { 1 } else { day },
+                month_day: if is_monthly { day } else { 1 },
+                hour,
+                sections: sections.iter().map(|id| String::from(*id)).collect(),
+                ..blank_schedule()
+            };
+            ReportPreset {
+                name: format!("{} · {}", text(name), described(&schedule)),
+                sections: section_names(&schedule.sections),
+                form: report_form(
+                    format!("report-preset-{at}"),
+                    "anx_rep_new",
+                    format!("{address}/save/new"),
+                    &schedule,
+                ),
+            }
+        })
+        .collect()
 }

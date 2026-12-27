@@ -1,6 +1,6 @@
 //! What the staff keeps an eye on: reports, suspects, alerts, workflows.
 use chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::{QueryTrait, Select};
 
 use super::{Queue, Waiting, first_of, severity_after};
@@ -87,7 +87,7 @@ pub(super) async fn missing_reports(db: &ADb, data_id: &str, now: NaiveDateTime)
         |(id, kind, tag, user_id, moderator, at)| {
             let target = first_filled(&[tag.as_deref()]).unwrap_or(&user_id);
             let by = first_filled(&[moderator.as_deref()])
-                .map(|moderator| format!(" (par {moderator})"))
+                .map(|moderator| format!(" {}", tf("api.home_sanction_by", &[moderator])))
                 .unwrap_or_default();
             let label = format!("{} · {target}{by}", kind.db_value());
             Preview::new(id, label, Some(&at))

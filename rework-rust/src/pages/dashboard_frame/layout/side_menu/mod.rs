@@ -2,6 +2,8 @@
 //! `navigation.svelte.ts` of the Svelte dashboard.
 mod declared_pages;
 
+use std::borrow::Cow;
+
 use runique::prelude::{HashMap, Serialize};
 
 use crate::layout::page_frame::Overview;
@@ -11,7 +13,7 @@ use declared_pages::{
 };
 use guild_core::modules::{self, plan::FREE};
 use tools::{
-    page::page_links::link_to,
+    page::page_links::{is_under, link_to},
     writing::translated_texts::{text, text_with},
 };
 
@@ -49,6 +51,28 @@ pub fn declared() -> impl Iterator<Item = Declared> {
     })
 }
 
+/// The pages no menu has.
+const BESIDE_MENU: [Declared; 2] = [
+    Declared {
+        path: "/profile",
+        name: "bc_profile",
+        feature: None,
+    },
+    Declared {
+        path: "/userSettings",
+        name: "nav_user_settings",
+        feature: None,
+    },
+];
+
+/// The page `path` is, or is under: the longest one wins.
+pub(super) fn page_over(path: &str) -> Option<Declared> {
+    declared()
+        .chain(BESIDE_MENU)
+        .filter(|page| path == page.path || (page.path != "/" && is_under(path, page.path)))
+        .max_by_key(|page| page.path.len())
+}
+
 /// A line of the menu.
 #[derive(Clone, Serialize)]
 pub struct MenuPage {
@@ -75,8 +99,7 @@ pub struct Space {
     icon: &'static str,
     current: bool,
     pages: Vec<MenuPage>,
-    /// Those only the search palette lists.
-    #[serde(skip)]
+    /// Those only a search finds: the palette's, or the phone's.
     hidden: Vec<MenuPage>,
 }
 
@@ -88,6 +111,9 @@ pub struct Menu {
     footer: Vec<MenuPage>,
 }
 
+/// The name of a group and its pages.
+pub(super) type Group<'a> = (Cow<'a, str>, Vec<&'a MenuPage>);
+
 impl Menu {
     /// Whether the member sees the page `path` and its module runs.
     pub fn has_open(&self, path: &str) -> bool {
@@ -98,13 +124,15 @@ impl Menu {
             .any(|page| page.path == path && !page.off)
     }
 
-    /// Every page by group, for the search palette.
-    pub(super) fn groups(&self) -> Vec<(String, Vec<&MenuPage>)> {
-        let general: (String, Vec<&MenuPage>) =
-            (text("nav_group_general"), self.general.iter().collect());
+    /// Every page by group, for a search.
+    pub(super) fn groups(&self) -> Vec<Group<'_>> {
+        let general: Group<'_> = (
+            Cow::Owned(text("nav_group_general")),
+            self.general.iter().collect(),
+        );
         let spaces = self.spaces.iter().map(|space| {
             let pages = space.pages.iter().chain(&space.hidden);
-            (space.name.clone(), pages.collect())
+            (Cow::Borrowed(space.name.as_str()), pages.collect())
         });
         std::iter::once(general)
             .filter(|(_, pages)| !pages.is_empty())
@@ -229,6 +257,7 @@ impl Reader<'_> {
     fn shown(&self, page: &Page) -> MenuPage {
         let module = page.feature.and_then(modules::find);
         let name = text(page.name);
+        let favorites = &self.state.sidebar_favorites;
         MenuPage {
             pin_label: text_with("nav_favorite", &[("name", &name)]),
             path: page.path,
@@ -244,11 +273,7 @@ impl Reader<'_> {
                     .is_some_and(|module| !module.is_in(FREE))
                     .then_some(Plan::Plus)
             }),
-            pinned: self
-                .state
-                .sidebar_favorites
-                .iter()
-                .any(|path| path == page.path),
+            pinned: favorites.iter().any(|path| path == page.path),
         }
     }
 

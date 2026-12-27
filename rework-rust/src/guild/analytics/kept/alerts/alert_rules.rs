@@ -1,5 +1,4 @@
 //! A rule as it is sent, checked and shown.
-use runique::prelude::Serialize;
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -130,15 +129,28 @@ pub(super) fn rule_as_json(rule: &Model) -> ShownRule<'_> {
     }
 }
 
-pub(super) fn shown_event(event: &event::Model) -> Value {
-    json!({
-        "id": event.id,
-        "guildId": event.guild_id,
-        "ruleId": event.rule_id,
-        "periodKey": event.period_key,
-        "value": event.value,
-        "baseline": event.baseline,
-        "delivered": event.delivered,
-        "triggeredAt": iso_date(&event.triggered_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownEvent<'a> {
+    pub id: &'a str,
+    pub guild_id: &'a str,
+    pub rule_id: &'a str,
+    pub period_key: &'a str,
+    pub value: f64,
+    pub baseline: Option<f64>,
+    pub delivered: bool,
+    pub triggered_at: String,
+}
+
+pub(super) fn shown_event(event: &event::Model) -> ShownEvent<'_> {
+    ShownEvent {
+        id: &event.id,
+        guild_id: &event.guild_id,
+        rule_id: &event.rule_id,
+        period_key: &event.period_key,
+        value: event.value,
+        baseline: event.baseline,
+        delivered: event.delivered,
+        triggered_at: iso_date(&event.triggered_at),
+    }
 }

@@ -1,6 +1,7 @@
 //! `/api/admin/broadcast`: the announcements sent to every server. Sending one,
 //! and choosing the channels they go to, stay with the bot.
 pub mod media;
+mod shown_picture;
 pub mod templates;
 
 use runique::prelude::Serialize;
@@ -19,25 +20,29 @@ const CANCELLED: &str = "CANCELLED";
 
 #[derive(Serialize)]
 pub struct EmojisAnswer {
-    pub emojis: Vec<Value>,
+    pub emojis: Vec<ListedEmoji>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedEmoji {
+    key: &'static str,
+    discord_name: &'static str,
+    formatted: String,
+    unicode: &'static str,
 }
 
 /// `GET /api/admin/broadcast/emojis`: the bot's own emojis, for the editor.
 pub async fn read_emojis(_: Admin) -> Response {
-    let emojis: Vec<_> = emojis::on_discord()
-        .await
-        .iter()
-        .map(|emoji| {
-            json!({
-                "key": emoji.key,
-                "discordName": emoji.name,
-                "formatted": emoji.written,
-                "unicode": emoji.glyph,
-            })
-        })
-        .collect();
+    let emojis = emojis::on_discord().await.into_iter();
+    let emojis = emojis.map(|emoji| ListedEmoji {
+        key: emoji.key,
+        discord_name: emoji.name,
+        formatted: emoji.written,
+        unicode: emoji.glyph,
+    });
     Json(EmojisAnswer {
-        emojis: emojis.clone(),
+        emojis: emojis.collect(),
     })
     .into_response()
 }

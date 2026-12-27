@@ -4,7 +4,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{floors, floors_of, settings_shown};
-use crate::{enter, formulaires::TowerSettings, record_write, refused};
+use crate::{answer_of, enter, formulaires::TowerSettings, record_write, refused};
 use base_database::db::{create_or_change, now};
 use base_web::{request::JsonBody, response::Failure};
 use entities_games::rpg_tower_config::{ActiveModel, Column, Model};
@@ -13,8 +13,8 @@ use guild_core::access::InGuild;
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 
 fn answer(tower: &Model) -> Response {
-    let settings = settings_shown(Some(tower), &floors_of(tower));
-    Json(json!({ "settings": settings })).into_response()
+    let drawn = floors_of(tower);
+    answer_of("settings", settings_shown(Some(tower), &drawn))
 }
 
 /// `POST /economy/tower`.
@@ -53,18 +53,18 @@ pub async fn draw(
     if body.is_null() {
         return Err(refused(WRONG, "api.body_missing"));
     }
-    let sent: Vec<Value> = match body.get("floors").and_then(Value::as_array) {
-        Some(floors) => floors.clone(),
+    let sent = match body.get("floors").and_then(Value::as_array) {
+        Some(floors) => floors.as_slice(),
         None => {
             let single = body.get("layout").filter(|floor| !floor.is_null());
-            single.cloned().into_iter().collect()
+            single.map(std::slice::from_ref).unwrap_or_default()
         }
     };
-    let drawn = floors::drawn(&sent).map_err(|why| Failure::refused(WRONG, &why))?;
+    let drawn = floors::drawn(sent).map_err(|why| Failure::refused(WRONG, &why))?;
     let row = ActiveModel {
         guild_id: Set(member.guild_id.clone()),
         layout_enabled: Set(true),
-        layouts: Set(json!(floors::floors_as_json(&drawn))),
+        layouts: Set(json!(drawn)),
         // The only map of an older tower: the floors take its place.
         layout: Set(None),
         // The bot reads the floors again when this date moves.

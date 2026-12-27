@@ -30,7 +30,7 @@ pub async fn csv(
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
     let view = View::of(asked);
-    let (Some(all), forms) = candidatures_and_forms(&visit).await else {
+    let (Some(all), forms) = candidatures_and_forms(&visit, false).await else {
         return Ok(StatusCode::BAD_GATEWAY.into_response());
     };
     let titles = [
@@ -59,7 +59,7 @@ pub async fn csv(
         let cells = [
             read.id.as_str(),
             read.created_at.as_str(),
-            name.as_str(),
+            &name,
             read.discord_id.as_deref().unwrap_or_default(),
             read.email.as_deref().unwrap_or_default(),
             forms.name_or_id(read.form()),
@@ -79,13 +79,13 @@ pub async fn json(
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
     let view = View::of(asked);
-    let (Some(all), forms) = candidatures_and_forms(&visit).await else {
+    let (Some(all), forms) = candidatures_and_forms(&visit, true).await else {
         return Ok(StatusCode::BAD_GATEWAY.into_response());
     };
     let kept: Vec<&Json> = view
         .kept(&all, &forms)
         .into_iter()
-        .map(|candidate| &candidate.sent)
+        .filter_map(|candidate| candidate.sent.as_ref())
         .collect();
     let Ok(written) = serde_json::to_string_pretty(&kept) else {
         return Ok(StatusCode::INTERNAL_SERVER_ERROR.into_response());

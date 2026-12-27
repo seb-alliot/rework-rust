@@ -2,12 +2,17 @@
 //! teams or the grades, each a tree of cards; `canvas.rs` places the same poles
 //! freely. `org_chart.js` shows the organisation and the layout picked, moves
 //! the cards and exports them.
+mod export;
+mod grade_ladder;
 mod maker;
 mod schema;
 
-use runique::prelude::{serde_json::json, *};
+use std::collections::BTreeMap;
 
-use crate::staff_management::{Staff, grades_and_poles::organisation::PoleLook, here};
+use runique::prelude::*;
+
+use crate::staff_management::{Staff, as_json, grades_and_poles::organisation::PoleLook, here};
+use export::Export;
 use maker::{Maker, write_card_and_children};
 use tools::forms::menu_items::MenuItem;
 
@@ -84,6 +89,50 @@ struct Member {
     menu_label: String,
 }
 
+/// What `org_chart.js` moves.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Moved<'a> {
+    poles: Vec<MovedPole<'a>>,
+    /// In how many poles each member is.
+    member_poles: BTreeMap<&'a str, usize>,
+}
+
+#[derive(Serialize)]
+struct MovedPole<'a> {
+    id: &'a str,
+    name: &'a str,
+    color: Option<&'a str>,
+    parent: Option<&'a str>,
+    sort: i64,
+    grades: Vec<MovedGrade<'a>>,
+}
+
+#[derive(Serialize)]
+struct MovedGrade<'a> {
+    id: &'a str,
+    name: &'a str,
+    color: Option<&'a str>,
+}
+
+impl<'a> MovedPole<'a> {
+    fn of(pole: &'a SchemaPole) -> Self {
+        let grades = pole.roles.iter().map(|grade| MovedGrade {
+            id: &grade.id,
+            name: &grade.name,
+            color: grade.color.as_deref(),
+        });
+        Self {
+            id: &pole.id,
+            name: &pole.name,
+            color: pole.color.as_deref(),
+            parent: pole.parent_hierarchy_id.as_deref(),
+            sort: pole.sort_order.unwrap_or_default(),
+            grades: grades.collect(),
+        }
+    }
+}
+
 /// A card before it is laid out.
 struct Card {
     node: Node,
@@ -112,31 +161,21 @@ impl Chart {
             Tree { kind, nodes }
         })
         .collect();
-        let member_poles = made.member_poles();
         // In the bot's order, as the dialog of a move lists them.
-        let poles: Vec<_> = schema
-            .hierarchies
-            .iter()
-            .map(|pole| {
-                json!({
-                    "id": pole.id,
-                    "name": pole.name,
-                    "color": pole.color,
-                    "parent": pole.parent_hierarchy_id,
-                    "sort": pole.sort_order.unwrap_or_default(),
-                    "grades": pole.roles.iter().map(|grade| json!({"id": grade.id, "name": grade.name, "color": grade.color})).collect::<Vec<_>>(),
-                })
-            })
-            .collect();
+        let poles = schema.hierarchies.iter().map(MovedPole::of).collect();
+        let moved = Moved {
+            poles,
+            member_poles: made.member_poles(),
+        };
         Self {
             is_empty: schema.hierarchies.is_empty(),
             trees,
             moves_grades: staff.rights.writes_grades,
             moves_members: staff.rights.writes_directory,
-            poles: json!({"poles": poles, "memberPoles": member_poles}).to_string(),
+            poles: as_json(&moved),
             order,
             here: here(guild_id),
-            rows: made.rows().to_string(),
+            rows: as_json(&Export::of(schema)),
         }
     }
 }

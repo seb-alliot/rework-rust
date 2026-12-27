@@ -10,12 +10,11 @@ use runique::{
 
 use base_security::{crypto::random_text, node_base64::bytes_in};
 use base_web::{public_address::api_url, request::JsonBody, response::Failure};
-use base_writing::{
-    format::iso_date,
-    sent_values::{cut_text, text},
-};
+use base_writing::sent_values::{cut_text, text};
 use bot_administrators::{Admin, Decision};
 use entities_kotbo_admin::broadcast_media::{ActiveModel, Column, Entity};
+
+use super::shown_picture::{Picture, ShownPicture};
 
 const TARGET: &str = "broadcast_media";
 
@@ -33,7 +32,7 @@ const LONGEST_NAME: usize = 120;
 const USUAL_LISTED: f64 = 60.0;
 const MOST_LISTED: f64 = 200.0;
 
-fn extension_of(kind: &str) -> Option<&'static str> {
+pub(super) fn extension_of(kind: &str) -> Option<&'static str> {
     KINDS
         .iter()
         .find(|(known, _)| *known == kind)
@@ -50,33 +49,12 @@ fn starts_as(bytes: &[u8], kind: &str) -> bool {
     }
 }
 
-/// A picture without its bytes.
-struct Picture {
-    id: String,
-    token: String,
-    file_name: String,
-    kind: String,
-    size: i32,
-    uploaded_by: String,
-    usage_count: i32,
-    created_at: NaiveDateTime,
-}
-
-impl Picture {
-    fn shown(&self, api: &str) -> Value {
-        // Discord guesses from the address that it is a picture.
-        let extension = extension_of(&self.kind).unwrap_or("png");
-        json!({
-            "id": self.id,
-            "fileName": self.file_name,
-            "mimeType": self.kind,
-            "size": self.size,
-            "url": format!("{api}/api/public/broadcast-media/{}.{extension}", self.token),
-            "uploadedBy": self.uploaded_by,
-            "usageCount": self.usage_count,
-            "createdAt": iso_date(&self.created_at),
-        })
-    }
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PicturesAnswer {
+    media: Vec<ShownPicture>,
+    used_bytes: i64,
+    quota_bytes: i64,
 }
 
 /// What the pictures weigh, in bytes.
@@ -137,7 +115,7 @@ pub async fn read(
     let (pictures, used) = tokio::try_join!(pictures, weight(db))?;
 
     let api = api_url();
-    let pictures: Vec<Value> = pictures
+    let media = pictures
         .into_iter()
         .map(
             |(id, token, file_name, kind, size, uploaded_by, usage_count, created_at)| {
@@ -155,11 +133,11 @@ pub async fn read(
             },
         )
         .collect();
-    Ok(Json(json!({
-        "media": pictures,
-        "usedBytes": used,
-        "quotaBytes": LARGEST_TOTAL,
-    }))
+    Ok(Json(PicturesAnswer {
+        media,
+        used_bytes: used,
+        quota_bytes: LARGEST_TOTAL,
+    })
     .into_response())
 }
 

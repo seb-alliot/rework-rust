@@ -7,7 +7,7 @@ pub(super) struct Answer {
     pub(super) macros: Vec<Macro>,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Macro {
     #[serde(skip_serializing)]

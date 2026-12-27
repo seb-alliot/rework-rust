@@ -551,6 +551,14 @@ mod m20261224_113323_alter_date_poll_votes_table;
 mod m20261224_113323_alter_date_polls_table;
 mod m20261224_231906_create_feedback_attachments_table;
 mod m20261224_231906_alter_staff_poll_votes_table;
+mod m20261227_211721_alter_banned_words_table;
+mod m20261227_211721_alter_custom_event_registrations_table;
+mod m20261227_211721_alter_guilds_table;
+mod m20261227_211721_alter_member_profiles_table;
+mod m20261227_211721_alter_sanctions_table;
+mod m20261227_211721_alter_staff_activities_table;
+mod m20261227_211721_alter_tickets_table;
+mod m20261227_211721_alter_welcome_experiment_assignments_table;
 
 pub struct Migrator;
 
@@ -1116,6 +1124,14 @@ impl MigratorTrait for Migrator {
             Box::new(m20261224_113323_alter_date_polls_table::Migration),
             Box::new(m20261224_231906_create_feedback_attachments_table::Migration),
             Box::new(m20261224_231906_alter_staff_poll_votes_table::Migration),
+            Box::new(m20261227_211721_alter_banned_words_table::Migration),
+            Box::new(m20261227_211721_alter_custom_event_registrations_table::Migration),
+            Box::new(m20261227_211721_alter_guilds_table::Migration),
+            Box::new(m20261227_211721_alter_member_profiles_table::Migration),
+            Box::new(m20261227_211721_alter_sanctions_table::Migration),
+            Box::new(m20261227_211721_alter_staff_activities_table::Migration),
+            Box::new(m20261227_211721_alter_tickets_table::Migration),
+            Box::new(m20261227_211721_alter_welcome_experiment_assignments_table::Migration),
         ]
     }
 }

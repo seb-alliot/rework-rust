@@ -134,19 +134,22 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_write(db, &member).await?;
-    let view = Entity::find_by_id(id.as_str())
+    let author: Option<String> = Entity::find_by_id(id.as_str())
+        .select_only()
+        .column(Column::UserId)
         .filter(Column::GuildId.eq(member.guild_id.as_str()))
+        .into_tuple()
         .one(db)
         .await?;
-    let Some(view) = view else {
+    let Some(author_id) = author else {
         let why = t("api.saved_view_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    if view.user_id != member.session.user_id && !member.access.can_manage_settings() {
+    if author_id != member.session.user_id && !member.access.can_manage_settings() {
         let why = t("api.saved_view_author_only");
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     }
-    Entity::delete_by_id(view.id).exec(db).await?;
+    Entity::delete_by_id(id).exec(db).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

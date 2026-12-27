@@ -42,13 +42,13 @@ pub async fn create(
     let campaign = row.insert(&transaction).await?;
     let count = steps.len();
     add_steps(&transaction, &campaign.id, steps).await?;
-    let shown = with_steps(&transaction, &campaign).await?;
+    let steps = steps_of(&transaction, &campaign.id).await?;
     transaction.commit().await?;
 
     let details = format!("{} · {count} étape(s)", campaign.name);
     note(&engine, &member, "Création de campagne", &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    let answer = json!({ "campaign": shown });
+    let answer = json!({ "campaign": campaign_with_steps(&campaign, &steps) });
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
 
@@ -96,11 +96,11 @@ pub async fn change(
     ) {
         check_audience(&transaction, &campaign).await?;
     }
-    let shown = with_steps(&transaction, &campaign).await?;
+    let steps = steps_of(&transaction, &campaign.id).await?;
     transaction.commit().await?;
 
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "campaign": shown })).into_response())
+    Ok(Json(json!({ "campaign": campaign_with_steps(&campaign, &steps) })).into_response())
 }
 
 /// `DELETE /campaigns/{campaign_id}`: its steps go with it.
@@ -170,12 +170,12 @@ pub async fn change_status(
         ..Default::default()
     };
     let campaign = row.update(&transaction).await?;
-    let shown = with_steps(&transaction, &campaign).await?;
+    let steps = steps_of(&transaction, &campaign.id).await?;
     transaction.commit().await?;
 
     note(&engine, &member, &action, &existing.name).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "campaign": shown })).into_response())
+    Ok(Json(json!({ "campaign": campaign_with_steps(&campaign, &steps) })).into_response())
 }
 
 /// The campaign, which nobody else changes until the end of `transaction`.
@@ -219,9 +219,12 @@ async fn check_audience(
     {
         return Ok(());
     }
-    let direct_step = step::Entity::find()
+    let direct_step: Option<String> = step::Entity::find()
+        .select_only()
+        .column(step::Column::Id)
         .filter(step::Column::CampaignId.eq(campaign.id.as_str()))
         .filter(step::Column::Delivery.eq(CampaignDelivery::Dm))
+        .into_tuple()
         .one(transaction)
         .await?;
     if direct_step.is_some() {
@@ -272,16 +275,15 @@ async fn add_steps(
     Ok(())
 }
 
-async fn with_steps(
+async fn steps_of(
     transaction: &DatabaseTransaction,
-    campaign: &campaign::Model,
-) -> Result<Value, DbErr> {
-    let steps = step::Entity::find()
-        .filter(step::Column::CampaignId.eq(campaign.id.as_str()))
+    campaign_id: &str,
+) -> Result<Vec<step::Model>, DbErr> {
+    step::Entity::find()
+        .filter(step::Column::CampaignId.eq(campaign_id))
         .order_by_asc(step::Column::Position)
         .all(transaction)
-        .await?;
-    Ok(campaign_with_steps(campaign, &steps))
+        .await
 }
 
 async fn note(engine: &AEngine, member: &InGuild, action: &str, details: &str) {

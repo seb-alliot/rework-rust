@@ -1,10 +1,23 @@
 //! The level an amount of XP gives on a server, as `leveling/curve.ts`: the
 //! level written beside the XP can't be trusted after an import or a change
 //! of the curve.
+use sea_orm::DerivePartialModel;
+
 use entities_progression::level_config;
 
 /// No curve goes further, whatever XP was imported.
 const HIGHEST_LEVEL: f64 = 1000.0;
+
+/// What a server's settings say of its curve.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "level_config::Entity")]
+pub struct CurveSettings {
+    pub guild_id: String,
+    curve_base_xp: i32,
+    curve_linear_xp: i32,
+    curve_exponent: f64,
+    max_level: i32,
+}
 
 pub struct Curve {
     base_xp: f64,
@@ -29,7 +42,7 @@ fn rounded(number: f64) -> f64 {
 
 impl Curve {
     /// A server's settings, brought back to what always rises.
-    pub fn of(settings: &level_config::Model) -> Self {
+    pub fn of(settings: &CurveSettings) -> Self {
         Self {
             base_xp: rounded(f64::from(settings.curve_base_xp).clamp(1.0, 10_000.0)),
             linear_xp: rounded(f64::from(settings.curve_linear_xp).clamp(0.0, 10_000.0)),
@@ -57,10 +70,17 @@ impl Curve {
         } else {
             HIGHEST_LEVEL
         };
-        let mut level = 0.0;
-        while level < ceiling && xp >= self.xp_for(level) {
-            level += 1.0;
+        // The curve always rises: the first level the XP doesn't reach is looked
+        // for by halves.
+        let (mut lowest, mut highest) = (0, ceiling as u32);
+        while lowest < highest {
+            let level = u32::midpoint(lowest, highest);
+            if xp >= self.xp_for(f64::from(level)) {
+                lowest = level + 1;
+            } else {
+                highest = level;
+            }
         }
-        level
+        f64::from(lowest)
     }
 }

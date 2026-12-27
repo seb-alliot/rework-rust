@@ -5,10 +5,10 @@ use std::collections::{HashMap, HashSet};
 use chrono::{Datelike, NaiveTime, TimeDelta, Timelike};
 use runique::prelude::*;
 
-use super::{Pick, picks};
+use super::picks;
 use crate::{
     address::Address,
-    answer::Staff,
+    answer::{Named, Staff},
     clock::{Clock, monday_of, short_weekday},
 };
 use dashboard_frame::visit::member_visit::Visit;
@@ -35,12 +35,12 @@ struct FreeHours {
 
 /// What the component calls `availability`.
 #[derive(Serialize)]
-pub struct ShownAvailability {
+pub struct ShownAvailability<'a> {
     address: String,
     team_address: String,
     days: Vec<String>,
     hours: Vec<ShownHour>,
-    people: Vec<Pick>,
+    people: Vec<Named<'a>>,
 }
 
 #[derive(Serialize)]
@@ -95,12 +95,12 @@ async fn free_hours(visit: &Visit) -> HashMap<String, HashSet<i64>> {
     by_member.map(|own| (own.user_id, own.cells)).collect()
 }
 
-pub async fn shown(
+pub async fn shown<'a>(
     visit: &Visit,
-    address: &Address,
+    address: &Address<'_>,
     clock: &Clock,
-    staff: &Staff,
-) -> ShownAvailability {
+    staff: &'a Staff,
+) -> ShownAvailability<'a> {
     let week = Week { clock };
     let free = free_hours(visit).await;
     let mine = free.get(visit.member.session.user_id.as_str());

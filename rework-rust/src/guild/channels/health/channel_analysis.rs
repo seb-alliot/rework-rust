@@ -1,6 +1,5 @@
 //! `GET /api/dashboard/guilds/{guild_id}/channel-health/analyse`: each text
 //! channel judged now on its latest days, without waiting for the night.
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::channel_health::{Doing, enter};
@@ -113,16 +112,44 @@ async fn busiest_hour(db: &ADb, guild_id: &str, since: &str) -> Result<usize, Db
         .unwrap_or(0))
 }
 
+/// The channels from the busiest one, then those in each state.
+#[derive(Default, Serialize)]
+struct JudgedChannels<'a> {
+    channels: &'a [JudgedChannel],
+    overloaded: Vec<&'a JudgedChannel>,
+    underused: Vec<&'a JudgedChannel>,
+    dead: Vec<&'a JudgedChannel>,
+    healthy: Vec<&'a JudgedChannel>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AnalysisAnswer<'a> {
+    guild_id: &'a str,
+    analysis_date: String,
+    period_days: i32,
+    #[serde(flatten)]
+    judged: JudgedChannels<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct JudgedChannel {
+    channel_id: String,
+    channel_name: String,
+    status: &'static str,
+    avg_msg_per_hour: f64,
+    avg_msg_per_day: f64,
+    unique_users_avg: f64,
+    total_messages: i64,
+    peak_hour: usize,
+    confidence: Option<i64>,
+    trend: &'static str,
+}
+
 /// Without any setting, any message or any answer from Discord.
 fn answer_nothing() -> Response {
-    Json(json!({
-        "channels": [],
-        "overloaded": [],
-        "underused": [],
-        "dead": [],
-        "healthy": [],
-    }))
-    .into_response()
+    Json(JudgedChannels::default()).into_response()
 }
 
 pub async fn read(
@@ -196,41 +223,41 @@ pub async fn read(
         let by_messages = other.messages.cmp(&one.messages);
         by_messages.then_with(|| id.cmp(other_id))
     });
-    let channels: Vec<(&str, Value)> = channels
+    let channels: Vec<JudgedChannel> = channels
         .into_iter()
         .map(|(channel_id, counted)| {
             let by_day = counted.messages as f64 / f64::from(period.max(1));
             let authors = mean(&counted.authors);
-            let (state, confidence) = channel_state(&settings, by_day, authors);
-            let shown = json!({
-                "channelId": channel_id,
-                "channelName": counted.name,
-                "status": state,
-                "avgMsgPerHour": to_cents(by_day / 24.0),
-                "avgMsgPerDay": to_cents(by_day),
-                "uniqueUsersAvg": to_cents(authors),
-                "totalMessages": counted.messages,
-                "peakHour": busiest_hour,
-                "confidence": confidence.map(|sure| sure as i64),
-                "trend": trend(&counted.by_day),
-            });
-            (state, shown)
+            let (status, confidence) = channel_state(&settings, by_day, authors);
+            JudgedChannel {
+                channel_id,
+                channel_name: counted.name,
+                status,
+                avg_msg_per_hour: to_cents(by_day / 24.0),
+                avg_msg_per_day: to_cents(by_day),
+                unique_users_avg: to_cents(authors),
+                total_messages: counted.messages,
+                peak_hour: busiest_hour,
+                confidence: confidence.map(|sure| sure as i64),
+                trend: trend(&counted.by_day),
+            }
         })
         .collect();
-    let in_state = |wanted: &str| -> Vec<&Value> {
-        let found = channels.iter().filter(|(state, _)| *state == wanted);
-        found.map(|(_, channel)| channel).collect()
+    let in_state = |wanted: &str| -> Vec<&JudgedChannel> {
+        let found = channels.iter().filter(|channel| channel.status == wanted);
+        found.collect()
     };
-    let all: Vec<&Value> = channels.iter().map(|(_, channel)| channel).collect();
-    Ok(Json(json!({
-        "guildId": guild_id,
-        "analysisDate": today.format(KEY).to_string(),
-        "periodDays": period,
-        "channels": all,
-        "overloaded": in_state("OVERLOADED"),
-        "underused": in_state("UNDERUSED"),
-        "dead": in_state("DEAD"),
-        "healthy": in_state("HEALTHY"),
-    }))
+    Ok(Json(AnalysisAnswer {
+        guild_id,
+        analysis_date: today.format(KEY).to_string(),
+        period_days: period,
+        judged: JudgedChannels {
+            channels: &channels,
+            overloaded: in_state("OVERLOADED"),
+            underused: in_state("UNDERUSED"),
+            dead: in_state("DEAD"),
+            healthy: in_state("HEALTHY"),
+        },
+    })
     .into_response())
 }

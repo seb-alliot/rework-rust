@@ -1,8 +1,13 @@
 //! What this page answers, as sent in JSON.
 
-use crate::quality::statistics::agents::AgentStatistics;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
+use runique::prelude::{NaiveDate, Serialize};
+
+use super::{
+    agents::AgentStatistics,
+    durations::Durations,
+    queue::{Backlog, ObjectivesKept},
+};
+use base_writing::format::IsoDate;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,19 +23,19 @@ pub struct ShownDailyCurves {
 #[serde(rename_all = "camelCase")]
 pub struct StatisticsAnswer<'a> {
     pub window: StatisticsWindow,
-    pub daily: StatisticsDaily,
+    pub daily: StatisticsDaily<'a>,
     pub previous: StatisticsPrevious,
     pub timezone: &'a str,
     pub volume: StatisticsVolume,
-    pub first_response: Value,
-    pub resolution: Value,
-    pub sla: Value,
+    pub first_response: Durations,
+    pub resolution: Durations,
+    pub sla: ObjectivesKept,
     pub satisfaction: StatisticsSatisfaction,
-    pub backlog: Value,
+    pub backlog: Backlog,
     pub unanswered: StatisticsUnanswered,
-    pub agents: Vec<AgentStatistics>,
-    pub by_type: Vec<ListedByType>,
-    pub by_tag: Vec<ListedByTag>,
+    pub agents: Vec<AgentStatistics<'a>>,
+    pub by_type: Vec<ListedByType<'a>>,
+    pub by_tag: Vec<ListedByTag<'a>>,
 }
 
 #[derive(Serialize)]
@@ -65,8 +70,8 @@ pub struct StatisticsPrevious {
 }
 
 #[derive(Serialize)]
-pub struct StatisticsDaily {
-    pub dates: Vec<String>,
+pub struct StatisticsDaily<'a> {
+    pub dates: &'a [NaiveDate],
     pub current: ShownDailyCurves,
     pub previous: ShownDailyCurves,
 }
@@ -74,26 +79,26 @@ pub struct StatisticsDaily {
 #[derive(Serialize)]
 pub struct StatisticsWindow {
     pub days: usize,
-    pub from: String,
-    pub to: String,
+    pub from: IsoDate,
+    pub to: IsoDate,
 }
 
 #[derive(Serialize)]
 pub struct VolumeOfDay {
-    pub date: String,
-    pub created: usize,
-    pub closed: usize,
+    pub date: NaiveDate,
+    pub created: u32,
+    pub closed: u32,
 }
 
 #[derive(Serialize)]
-pub struct ListedByType {
-    pub label: String,
+pub struct ListedByType<'a> {
+    pub label: &'a str,
     pub count: usize,
-    pub resolution: Value,
+    pub resolution: Durations,
 }
 
 #[derive(Serialize)]
-pub struct ListedByTag {
-    pub tag: String,
+pub struct ListedByTag<'a> {
+    pub tag: &'a str,
     pub count: usize,
 }

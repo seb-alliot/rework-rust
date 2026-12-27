@@ -13,7 +13,10 @@ use dashboard_frame::{
     member_servers::{Servers, servers_of},
     rendered,
 };
-use tools::writing::translated_texts::{Texts, text, texts};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, text},
+};
 
 const TEMPLATE: &str = "pages/administration/no_access.html";
 
@@ -42,7 +45,7 @@ struct NoAccess {
     adds_server: bool,
     /// The bar above, of the first server they open.
     shell: Option<Shell>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn no_access(engine: &AEngine, session: Arc<Session>, parts: &Parts) -> Response {
@@ -66,7 +69,7 @@ pub async fn no_access(engine: &AEngine, session: Arc<Session>, parts: &Parts) -
         about: text(about),
         adds_server,
         shell,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let request = Request::from_parts(parts.clone(), Body::empty());
     let mut answer = rendered(request, TEMPLATE, "refused", &page).await;

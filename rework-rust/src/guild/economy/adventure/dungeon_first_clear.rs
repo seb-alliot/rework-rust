@@ -1,12 +1,12 @@
 //! `DELETE /economy/dungeons/{dungeon_id}/first-clear`: forgets who finished a
 //! dungeon first, for the next one to win the prize. The first keeps theirs.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 use sea_orm::ActiveValue::Unchanged;
 
-use crate::{enter, record_write};
+use crate::{answer_of, enter, record_write};
+use base_database::db::read_column;
 use base_web::response::Failure;
-use entities_games::rpg_dungeon::{ActiveModel, Entity};
+use entities_games::rpg_dungeon::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, language, network::data_server};
 
 #[derive(Deserialize)]
@@ -22,10 +22,11 @@ pub async fn forget(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let dungeon = Entity::find_by_id(dungeon_id.as_str()).one(db).await?;
-    let refusal = match &dungeon {
+    let id = (Column::Id, dungeon_id.as_str());
+    let owner = read_column::<Entity, String>(db, Column::GuildId, id).await?;
+    let refusal = match &owner {
         None => Some((StatusCode::NOT_FOUND, "bot.x5_dungeon_not_found")),
-        Some(dungeon) if dungeon.guild_id != data_id => {
+        Some(owner) if *owner != data_id => {
             Some((StatusCode::FORBIDDEN, "bot.x5_dungeon_other_guild"))
         }
         Some(_) => None,
@@ -44,5 +45,5 @@ pub async fn forget(
 
     let action = "Remise en jeu du premier vainqueur de donjon";
     record_write(&engine, &member, "Manuel", action, &dungeon.name).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(answer_of("success", true))
 }

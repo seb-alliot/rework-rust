@@ -1,8 +1,9 @@
 //! The export of Analytics: what to take (the open category, all of them, a
 //! ready-made lot, a pick, or what was shown), in which format, and where
 //! `export.js` reads the data of each category, whether it was opened or not.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use std::collections::BTreeMap;
+
+use runique::prelude::{serde_json, *};
 
 use server_analytics_frame::{
     overview::Ask,
@@ -193,6 +194,11 @@ fn parts_of_open_view(ask: &Ask<'_>, section: &Section, view: &str) -> Vec<(&'st
     }
 }
 
+/// As the script reads it.
+fn written(value: &impl Serialize) -> String {
+    serde_json::to_string(value).unwrap_or_default()
+}
+
 /// The dialog of the export, opened from the category `section`, on `view`.
 pub fn load(ask: &Ask<'_>, section: &Section, view: &str) -> Export {
     let exportable: Vec<&Section> = SECTIONS
@@ -201,12 +207,12 @@ pub fn load(ask: &Ask<'_>, section: &Section, view: &str) -> Export {
         .collect();
     let every: Vec<&str> = exportable.iter().map(|section| section.id).collect();
     let has_data = WITH_DATA.contains(&section.id);
-    let lot = |id, label: String, description: String, takes: Value| Lot {
+    let lot = |id, label: String, description: String, takes: &[&str]| Lot {
         id,
         label,
         description,
         is_picked: false,
-        takes: takes.to_string(),
+        takes: written(&takes),
     };
     let mut lots = Vec::new();
     if has_data {
@@ -214,7 +220,7 @@ pub fn load(ask: &Ask<'_>, section: &Section, view: &str) -> Export {
             "page",
             text_with("anx_exp_lot_page", &[("name", &text(section.label))]),
             text("anx_exp_lot_page_desc"),
-            json!([section.id]),
+            &[section.id],
         ));
     }
     lots.push(lot(
@@ -224,34 +230,34 @@ pub fn load(ask: &Ask<'_>, section: &Section, view: &str) -> Export {
             "anx_exp_lot_all_desc",
             &[("count", &exportable.len().to_string())],
         ),
-        json!(every),
+        &every,
     ));
     lots.push(lot(
         "members",
         text("anx_exp_lot_members"),
         text("anx_exp_lot_members_desc"),
-        json!(["members", "growth"]),
+        &["members", "growth"],
     ));
     lots.push(lot(
         "moderation",
         text("anx_exp_lot_moderation"),
         text("anx_exp_lot_moderation_desc"),
-        json!(["moderation", "staff"]),
+        &["moderation", "staff"],
     ));
     lots.push(lot(
         "custom",
         text("anx_exp_lot_custom"),
         text("anx_exp_lot_custom_desc"),
-        json!([]),
+        &[],
     ));
     lots.push(lot(
         "screen",
         text("anx_exp_lot_screen"),
         text("anx_exp_lot_screen_desc"),
-        json!([]),
+        &[],
     ));
     lots[0].is_picked = true;
-    let sources: HashMap<&str, Vec<(&str, String)>> =
+    let sources: BTreeMap<&str, Vec<(&str, String)>> =
         every.iter().map(|id| (*id, sources_of(ask, id))).collect();
     Export {
         lots,
@@ -288,7 +294,7 @@ pub fn load(ask: &Ask<'_>, section: &Section, view: &str) -> Export {
             }])
             .collect(),
         category: section.id,
-        sources: json!(sources).to_string(),
-        shown: json!(parts_of_open_view(ask, section, view)).to_string(),
+        sources: written(&sources),
+        shown: written(&parts_of_open_view(ask, section, view)),
     }
 }

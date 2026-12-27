@@ -1,6 +1,6 @@
 //! `POST /staff/hierarchies/separators/apply`: the role that separates each
 //! pole from the others, put just above its highest grade.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
 use sea_orm::Condition;
 
@@ -39,6 +39,22 @@ impl From<DiscordError> for Stopped {
     fn from(error: DiscordError) -> Self {
         Self::Discord(error)
     }
+}
+
+#[derive(Serialize)]
+struct SeparatorsAnswer<'a> {
+    separators: Vec<ShownSeparator<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownSeparator<'a> {
+    hierarchy_id: &'a str,
+    name: &'a str,
+    status: &'static str,
+    /// Why nothing was done, if so.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<&'static str>,
 }
 
 /// `POST /staff/hierarchies/separators/apply`. For administrators. It can be
@@ -100,15 +116,14 @@ pub async fn apply(
     let lang = language::spoken(guild_id, chosen.as_deref()).await;
     let reason = lang.get("bot.x9_staffsep_reason");
     let mut separators = Vec::with_capacity(poles.len());
-    for pole in poles {
+    for pole in &poles {
         let of_pole =
             |grade: &&(Option<String>, Option<String>)| grade.0.as_ref() == Some(&pole.id);
         let grade_roles = grades
             .iter()
             .filter(of_pole)
             .filter_map(|grade| grade.1.as_deref());
-        let base = json!({ "hierarchyId": pole.id, "name": pole.name });
-        let (status, why) = match separate(db, guild_id, &pole, grade_roles, &reason).await {
+        let (status, why) = match separate(db, guild_id, pole, grade_roles, &reason).await {
             Ok(result) => result,
             Err(stopped) => {
                 // Most often a grade of the pole is above the bot's own role.
@@ -119,15 +134,15 @@ pub async fn apply(
                 ("failed", Some("discord_error"))
             }
         };
-        let mut separator = base;
-        separator["status"] = json!(status);
-        if let Some(why) = why {
-            separator["reason"] = json!(why);
-        }
-        separators.push(separator);
+        separators.push(ShownSeparator {
+            hierarchy_id: &pole.id,
+            name: &pole.name,
+            status,
+            reason: why,
+        });
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "separators": Value::Array(separators) })).into_response())
+    Ok(Json(SeparatorsAnswer { separators }).into_response())
 }
 
 /// Creates, renames and places the separator of one pole; what was done, and

@@ -1,6 +1,5 @@
 //! `GET /leveling`: how members earn levels, the roles they get, how far they
 //! are, and who never progresses.
-use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
@@ -8,7 +7,6 @@ use super::{LEVELING, enter_to_read};
 use base_database::whole_row::whole_row;
 use base_discord_people::identities;
 use base_web::response::Failure;
-use base_writing::format::merged;
 use entities_progression::{
     level_config as config, level_role_reward as reward, member_level as level,
 };
@@ -50,10 +48,21 @@ fn usual_settings(guild_id: &str) -> Value {
     })
 }
 
+/// The settings, with who and what never earns anything.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSettings {
+    #[serde(flatten)]
+    pub settings: Value,
+    pub progression_blacklist_user_ids: Vec<String>,
+    pub progression_blacklist_role_ids: Vec<String>,
+    pub progression_blacklist_channel_ids: Vec<String>,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsAnswer {
-    pub config: Value,
+    pub config: ShownSettings,
     pub rewards: Vec<Value>,
     pub stats: SettingsStats,
     pub blacklist_names: HashMap<String, String>,
@@ -127,19 +136,17 @@ pub async fn read(
         .into_iter()
         .map(|(user_id, who)| (user_id, who.name))
         .collect();
-    let config = config
+    let settings = config
         .as_ref()
         .map_or_else(|| usual_settings(guild_id), whole_row);
     Ok(Json(SettingsAnswer {
-        config: merged([
-            config,
-            json!({
-                "progressionBlacklistUserIds": users,
-                "progressionBlacklistRoleIds": roles.unwrap_or_default(),
-                "progressionBlacklistChannelIds": channels.unwrap_or_default(),
-            }),
-        ]),
-        rewards: rewards.iter().map(whole_row).collect::<Vec<Value>>(),
+        config: ShownSettings {
+            settings,
+            progression_blacklist_user_ids: users,
+            progression_blacklist_role_ids: roles.unwrap_or_default(),
+            progression_blacklist_channel_ids: channels.unwrap_or_default(),
+        },
+        rewards: rewards.iter().map(whole_row).collect(),
         stats: SettingsStats {
             member_count: members,
             total_xp: total_xp.unwrap_or(0),

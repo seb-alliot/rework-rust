@@ -2,9 +2,9 @@
    a `Performance`, a `TicketDesk` of
    `pages/dashboard/general/server_analytics/staff.rs`; `text`: the texts of
    the page. The whole ranking opens in a dialog `detail_list.js` drives. #}
-{% component analytics_staff_leader(row, text, rank = "") %}
+{% component analytics_staff_leader(row, text, rank = none) %}
 <span class="staff-audit__rank{% if rank and row.rank <= 3 %} staff-audit__rank--top{% endif %}"
-      {% if not rank %}data-rank{% endif %}>{{ rank }}</span>
+      {% if not rank %}data-rank{% endif %}>{% if rank %}{{ rank }}{% endif %}</span>
 <span class="staff-audit__who">{{ <linked_user member={row.member} detail={row.grade} size="lg" /> }}</span>
 <span class="staff-audit__sides">
     <span><small>{{ text.d1_sa_messages }}</small><strong>{{ row.messages }}</strong></span>
@@ -166,7 +166,7 @@
         {% </section_card> %}
         {% <section_card title={text.anx_staff_coverage} description={desk.coverage_desc}> %}
         <div class="staff-desk__cov-wrap">
-            <table class="staff-desk__cov">
+            <table class="staff-desk__cov" data-on-phone="as-is">
                 <thead>
                     <tr>
                         <th scope="col">

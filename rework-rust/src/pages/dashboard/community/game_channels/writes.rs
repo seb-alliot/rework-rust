@@ -6,6 +6,7 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    serde::de::IgnoredAny,
 };
 
 use super::{Asked, PATH, Tab, show};
@@ -46,13 +47,14 @@ pub async fn save_settings(
         Ok(form) => {
             // The bot takes it when a riddle is to be posted.
             let for_bot = visit.request_with(Method::PATCH, PATH, &form.for_bot());
-            read_answer_or_why::<Value>(settings_changes::save(
+            read_answer_or_why::<IgnoredAny>(settings_changes::save(
                 &engine,
                 &visit.member,
                 form,
                 for_bot,
             ))
             .await
+            .map(drop)
             .map_err(refused_by)
         }
         Err(form) => Err(why_refused(form.forms())),
@@ -74,15 +76,16 @@ pub async fn switch_given_riddles(
 
 /// `PATCH /fun`. The request is the one of the member: the route hands it over to the
 /// bot when a riddle is to be posted.
-async fn change(visit: &Visit, sent: Value) -> Result<Value, Failure> {
+async fn change(visit: &Visit, sent: Value) -> Result<(), Failure> {
     let request = visit.request_with(Method::PATCH, PATH, &sent);
     let member = visit.member.clone();
-    read_answer_or_why::<Value>(settings_changes::save_settings(
+    read_answer_or_why::<IgnoredAny>(settings_changes::save_settings(
         visit.engine(),
         member,
         request,
     ))
     .await
+    .map(drop)
     .map_err(refused_by)
 }
 
@@ -96,21 +99,22 @@ pub async fn restart(
     let (own, member) = (visit.engine(), visit.member.clone());
     let (written, said) = match request.get_path("game") {
         Some("counting") => (
-            read_answer_or_why::<Value>(restarts::counting(own, member)).await,
+            read_answer_or_why::<IgnoredAny>(restarts::counting(own, member)).await,
             ["fun_reset_counting_toast", "api_ok_reset_counting_game"],
         ),
         Some("guess-number") => (
-            read_answer_or_why::<Value>(restarts::number_to_guess(own, member)).await,
+            read_answer_or_why::<IgnoredAny>(restarts::number_to_guess(own, member)).await,
             ["fun_reset_guess_toast", "api_ok_reset_guess_number_game"],
         ),
         Some("word-chain") => (
-            read_answer_or_why::<Value>(restarts::word_chain(own, member)).await,
+            read_answer_or_why::<IgnoredAny>(restarts::word_chain(own, member)).await,
             ["fun_reset_wordchain_toast", "api_ok_reset_word_chain_game"],
         ),
         Some("emoji-riddle") => (
             visit
                 .send_to_bot(Method::POST, "/fun/emoji-riddle/reset", &json!({}))
-                .await,
+                .await
+                .map(|_| IgnoredAny),
             [
                 "fun_reset_emojiriddle_toast",
                 "api_ok_reset_emoji_riddle_game",
@@ -118,7 +122,7 @@ pub async fn restart(
         ),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let written = written.map_err(refused_by);
+    let written = written.map(drop).map_err(refused_by);
     answer(&engine, &visit, request, written, said).await
 }
 
@@ -169,7 +173,7 @@ pub async fn remove_riddle(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let id = request.get_path("riddle_id").unwrap_or_default();
-    let written = read_answer_or_why::<Value>(async {
+    let written = read_answer_or_why::<IgnoredAny>(async {
         let named = path_with("riddle_id", id)?;
         emoji_riddles::remove(visit.engine(), visit.member.clone(), named).await
     })
@@ -224,7 +228,7 @@ async fn answer(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    written: Result<Value, Failure>,
+    written: Result<(), Failure>,
     [said, notified]: [&str; 2],
 ) -> Result<Response, Failure> {
     let opened = OpenedPage::of(visit, &request, PATH);

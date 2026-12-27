@@ -1,7 +1,6 @@
 //! The saved views of Analytics: the tab, the period and the filters of a
 //! moment, found again in one click. Private unless shared with the team.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json, *};
 
 use guild_analytics::kept::saved_views;
 use server_analytics_frame::{filters::SavedPayload, overview::Ask};
@@ -74,6 +73,6 @@ pub async fn load(ask: &Ask<'_>, tab: &str) -> SavedViews {
             })
             .collect(),
         save_to: format!("{address}/save"),
-        payload: json!(ask.settings.saved(tab)).to_string(),
+        payload: serde_json::to_string(&ask.settings.saved(tab)).unwrap_or_default(),
     }
 }

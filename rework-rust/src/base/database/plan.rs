@@ -1,6 +1,5 @@
 //! The plans, which open modules.
 use base_settings::SETTINGS;
-use entities_servers::guild;
 
 pub const FREE: &str = "FREE";
 
@@ -38,16 +37,13 @@ pub fn opened_plan(name: &str) -> &'static str {
     }
 }
 
-/// The plan the server's modules and limits follow (see [`opened_plan`]).
-pub fn plan_of(guild: &guild::Model) -> &'static str {
-    opened_plan(&guild.plan)
-}
-
 /// Whether the server already has what a subscription opens, or can't get one:
 /// the setup then ends without asking for a payment.
-pub fn is_served(guild: &guild::Model) -> bool {
-    guild.plan != FREE
-        || guild.stripe_subscription_id.is_some()
-        || guild.access_type != "PERMANENT"
-        || guild.activation_code.is_some()
+pub fn is_served_by(
+    plan: &str,
+    subscription: Option<&str>,
+    access_type: &str,
+    code: Option<&str>,
+) -> bool {
+    plan != FREE || subscription.is_some() || access_type != "PERMANENT" || code.is_some()
 }

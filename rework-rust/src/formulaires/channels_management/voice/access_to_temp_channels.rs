@@ -6,9 +6,7 @@ use runique::prelude::{
     *,
 };
 
-use crate::refuse_unknown_channel;
-use base_writing::format::is_discord_id;
-use form_shared::once_each;
+use crate::{picked_ids, refuse_unknown_channel};
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -79,9 +77,7 @@ impl AccessToTempChannels {
         for name in DELAYS {
             request[name] = self.cleaned::<i64>(name).into();
         }
-        let roles = self.cleaned_enums::<String>(ROLES);
-        let mut roles = once_each(roles.into_iter().filter(|id| is_discord_id(id)));
-        roles.truncate(MOST_ROLES);
+        let roles = picked_ids(self, ROLES, MOST_ROLES);
         let mut staff = json!({
             COMPACT: self.cleaned::<bool>(COMPACT).unwrap_or_default(),
             ROLES: roles,

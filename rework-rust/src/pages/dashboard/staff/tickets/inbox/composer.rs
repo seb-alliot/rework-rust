@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::{
     DISCORD_IMAGES, Reader,
-    bot_answers::{Detail, Macros, PageConfig},
+    bot_answers::{Detail, Macros, ReplyProfile},
     wording::{default_avatar, initial},
 };
 use dashboard_frame::visit::member_visit::Visit;
@@ -36,91 +36,83 @@ struct ShownMacro {
     content: String,
 }
 
-/// For a ticket still open.
-pub(super) async fn composer_of(
-    visit: &Visit,
-    reader: &Reader<'_>,
-    detail: &Detail,
-    config: Option<&PageConfig>,
-) -> Composer {
-    let ticket = &detail.row;
-    let me = &visit.member.session;
-    let name = me.username.clone();
-    let avatar = me
-        .avatar
-        .as_deref()
-        .map(|hash| {
-            let format = if hash.starts_with("a_") { "gif" } else { "png" };
-            format!("{DISCORD_IMAGES}avatars/{}/{hash}.{format}", me.user_id)
-        })
-        .unwrap_or_else(|| default_avatar(&me.user_id));
-    let macros = read_answer::<Macros>(tickets::setup::macros::read(
-        visit.engine(),
-        visit.member.clone(),
-    ))
-    .await;
-    let variables = [
-        ("user", format!("<@{}>", ticket.user_id)),
-        ("staff", name.clone()),
-        ("ticket_id", ticket.id.clone()),
-        (
-            "ticket_type",
-            ticket.ticket_type_label.clone().unwrap_or_default(),
-        ),
-        (
-            "ticket_channel",
-            detail
-                .channel_id
-                .as_deref()
-                .filter(|id| !id.is_empty())
-                .map(|id| format!("<#{id}>"))
-                .unwrap_or_default(),
-        ),
-        ("server", reader.guild_name.to_string()),
-    ];
-    let fill = |content: &str| {
-        variables
-            .iter()
-            .fold(content.to_string(), |content, (key, value)| {
-                content.replace(&format!("{{{key}}}"), value)
+/// The prepared answers of the server.
+pub(super) async fn read_macros(visit: &Visit) -> Option<Macros> {
+    let macros = tickets::setup::macros::read(visit.engine(), visit.member.clone());
+    read_answer(macros).await
+}
+
+fn reply_as(name: &str) -> String {
+    text_with("tkt2_reply_as", &[("name", name)])
+}
+
+impl Composer {
+    /// For a ticket still open.
+    pub(super) fn of(
+        reader: &Reader<'_>,
+        detail: &Detail,
+        profiles: Option<Vec<ReplyProfile>>,
+        macros: Option<Macros>,
+    ) -> Self {
+        let ticket = &detail.row;
+        let me = &reader.visit.member.session;
+        let avatar = match &me.avatar {
+            Some(hash) => {
+                let format = if hash.starts_with("a_") { "gif" } else { "png" };
+                format!("{DISCORD_IMAGES}avatars/{}/{hash}.{format}", me.user_id)
+            }
+            None => default_avatar(&me.user_id),
+        };
+        let user = format!("<@{}>", ticket.user_id);
+        let channel = detail.channel_id.as_deref().filter(|id| !id.is_empty());
+        let channel = channel.map(|id| format!("<#{id}>")).unwrap_or_default();
+        let variables = [
+            ("{user}", user.as_str()),
+            ("{staff}", &me.username),
+            ("{ticket_id}", &ticket.id),
+            (
+                "{ticket_type}",
+                ticket.ticket_type_label.as_deref().unwrap_or_default(),
+            ),
+            ("{ticket_channel}", &channel),
+            ("{server}", &reader.state.guild_name),
+        ];
+        let fill = |content: String| {
+            variables.iter().fold(content, |content, (mark, value)| {
+                if content.contains(mark) {
+                    content.replace(mark, value)
+                } else {
+                    content
+                }
             })
-    };
-    let me_identity = Identity {
-        id: String::new(),
-        initial: initial(&name),
-        reply_as: text_with("tkt2_reply_as", &[("name", &text("tickets_reply_as_me"))]),
-        name,
-        avatar: Some(avatar),
-    };
-    Composer {
-        me: me_identity,
-        profiles: config
-            .and_then(|config| config.ticket_reply_profiles.as_ref())
-            .map(|profiles| {
-                profiles
-                    .iter()
-                    .map(|profile| Identity {
-                        id: profile.id.clone(),
-                        initial: initial(&profile.name),
-                        reply_as: text_with("tkt2_reply_as", &[("name", &profile.name)]),
-                        name: profile.name.clone(),
-                        avatar: profile.avatar_url.clone(),
-                    })
-                    .collect()
-            })
-            .unwrap_or_default(),
-        macros: macros
-            .map(|macros| {
-                macros
-                    .macros
-                    .into_iter()
-                    .filter(|each| each.active != Some(false))
-                    .map(|each| ShownMacro {
-                        name: each.name,
-                        content: fill(&each.content),
-                    })
-                    .collect()
-            })
-            .unwrap_or_default(),
+        };
+        let macros = macros.map(|answer| answer.macros).unwrap_or_default();
+        let profiles = profiles.unwrap_or_default().into_iter();
+        Self {
+            me: Identity {
+                id: String::new(),
+                name: me.username.clone(),
+                avatar: Some(avatar),
+                initial: initial(&me.username),
+                reply_as: reply_as(&text("tickets_reply_as_me")),
+            },
+            profiles: profiles
+                .map(|profile| Identity {
+                    initial: initial(&profile.name),
+                    reply_as: reply_as(&profile.name),
+                    id: profile.id,
+                    name: profile.name,
+                    avatar: profile.avatar_url,
+                })
+                .collect(),
+            macros: macros
+                .into_iter()
+                .filter(|each| each.active != Some(false))
+                .map(|each| ShownMacro {
+                    name: each.name,
+                    content: fill(each.content),
+                })
+                .collect(),
+        }
     }
 }

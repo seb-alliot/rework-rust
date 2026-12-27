@@ -20,6 +20,9 @@ use guild_core::{access::InGuild, journal, network::data_server};
 /// How serious the warn of a tier is: 0 is a reminder.
 const LARGEST_WEIGHT: f64 = 3.0;
 
+/// PostgreSQL takes 65,535 values in a query.
+const TIERS_AT_ONCE: usize = 1000;
+
 struct Table {
     /// None for a new one.
     id: Option<String>,
@@ -134,7 +137,7 @@ async fn save_tables<C: ConnectionTrait>(
         .filter(sanction_table::Column::GuildId.eq(guild_id))
         .all(db)
         .await?;
-    let kept: Vec<&str> = tables
+    let kept: HashSet<&str> = tables
         .iter()
         .filter_map(|table| table.id.as_deref())
         .collect();
@@ -147,11 +150,14 @@ async fn save_tables<C: ConnectionTrait>(
             .await?;
     }
 
+    let existing: HashMap<&str, &sanction_table::Model> = existing
+        .iter()
+        .map(|table| (table.id.as_str(), table))
+        .collect();
+    let mut tiers_of: HashMap<String, Vec<Tier>> = HashMap::new();
     for Table { id, name, tiers } in tables {
         // An identifier the server doesn't have makes a new table.
-        let known = existing
-            .iter()
-            .find(|table| Some(table.id.as_str()) == id.as_deref());
+        let known = id.as_deref().and_then(|id| existing.get(id).copied());
         let table_id = if let Some(table) = known {
             if table.name != name {
                 let mut renamed = table.clone().into_active_model();
@@ -159,10 +165,6 @@ async fn save_tables<C: ConnectionTrait>(
                 renamed.updated_at = Set(now());
                 renamed.update(db).await?;
             }
-            sanction_tier::Entity::delete_many()
-                .filter(sanction_tier::Column::TableId.eq(table.id.as_str()))
-                .exec(db)
-                .await?;
             table.id.clone()
         } else {
             let added = sanction_table::ActiveModel {
@@ -172,12 +174,26 @@ async fn save_tables<C: ConnectionTrait>(
             };
             added.insert(db).await?.id
         };
-        if tiers.is_empty() {
-            continue;
-        }
-        let tiers = tiers.into_iter().map(|tier| sanction_tier::ActiveModel {
+        // For a table sent twice, the last tiers count.
+        tiers_of.insert(table_id, tiers);
+    }
+    if !tiers_of.is_empty() {
+        let ids = tiers_of.keys().map(String::as_str);
+        sanction_tier::Entity::delete_many()
+            .filter(sanction_tier::Column::TableId.is_in(ids))
+            .exec(db)
+            .await?;
+    }
+    let tiers: Vec<(String, Tier)> = tiers_of
+        .into_iter()
+        .flat_map(|(id, tiers)| tiers.into_iter().map(move |tier| (id.clone(), tier)))
+        .collect();
+    let mut tiers = tiers.into_iter().peekable();
+    while tiers.peek().is_some() {
+        let added = tiers.by_ref().take(TIERS_AT_ONCE);
+        let added = added.map(|(table_id, tier)| sanction_tier::ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
-            table_id: Set(table_id.clone()),
+            table_id: Set(table_id),
             level: Set(tier.level),
             action: Set(tier.action),
             duration_seconds: Set(tier.duration_seconds),
@@ -186,7 +202,7 @@ async fn save_tables<C: ConnectionTrait>(
             updated_at: Set(now()),
             ..Default::default()
         });
-        sanction_tier::Entity::insert_many(tiers)
+        sanction_tier::Entity::insert_many(added)
             .exec_without_returning(db)
             .await?;
     }

@@ -1,12 +1,12 @@
 //! What this page answers, as sent in JSON.
 
+use crate::reading::periods::ShownRange;
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownCommands<'a> {
-    pub range: Value,
+    pub range: ShownRange,
     pub totals: ShownCommandsTotals,
     pub daily: Vec<DayOfCommands>,
     pub commands: Vec<ListedCommandUse<'a>>,

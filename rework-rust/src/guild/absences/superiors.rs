@@ -3,6 +3,7 @@
 //! to theirs or above (`absenceSuperiors.ts`).
 use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 use sea_query::Query as Statement;
 
 use super::{Doing, calendar::blacklisted, enter};
@@ -34,6 +35,18 @@ impl Reason {
     }
 }
 
+/// What is read of a member of the staff.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "staff::Entity")]
+struct Colleague {
+    id: String,
+    user_id: String,
+    username: Option<String>,
+    display_name: Option<String>,
+    avatar_url: Option<String>,
+    grade: String,
+}
+
 struct Superior {
     user_id: String,
     name: String,
@@ -44,9 +57,11 @@ struct Superior {
     rank: i64,
 }
 
-/// The owner of the server: identifier, name shown, picture. `None` when
-/// Discord doesn't tell.
-async fn owner(guild_id: &str) -> Option<(String, String, String)> {
+/// The owner of the server: identifier, name shown, picture.
+type Owner = (String, String, String);
+
+/// `None` when Discord doesn't tell.
+async fn owner(guild_id: &str) -> Option<Owner> {
     let known = server::server(guild_id).await.ok()?;
     let owner_id = (*known).as_ref()?.owner_id();
     let member = server::member(guild_id, owner_id).await.ok()?;
@@ -114,6 +129,7 @@ pub async fn read(
         .filter(staff::Column::GuildId.eq(data_id))
         .filter(staff::Column::SuspendedAt.is_null())
         .filter(staff::Column::Id.not_in_subquery(blacklisted()))
+        .into_partial_model::<Colleague>()
         .all(db);
     let grades = grade::Entity::find()
         .select_only()
@@ -125,7 +141,30 @@ pub async fn read(
     let read = async { tokio::try_join!(mine, team, grades, tutorings(db, data_id)) };
     let (read, owner) = tokio::join!(read, owner(&member.guild_id));
     let (mine, team, grades, tutorings) = read?;
+    let superiors = superiors_of(my_id, mine, team, grades, &tutorings, owner);
+    let superiors = superiors
+        .iter()
+        .map(|one| ListedSuperior {
+            user_id: &one.user_id,
+            display_name: &one.name,
+            avatar_url: one.picture.as_deref(),
+            grade: one.grade.as_deref(),
+            reason: one.reason.name(),
+        })
+        .collect();
+    Ok(Json(SuperiorsAnswer { superiors }).into_response())
+}
 
+/// Whom of the `team` the member may tell, the first to offer first. `mine` is
+/// their own line in the staff and its grade.
+fn superiors_of(
+    my_id: &str,
+    mine: Option<(String, String)>,
+    team: Vec<Colleague>,
+    grades: Vec<(String, i32)>,
+    tutorings: &[(String, Option<String>)],
+    owner: Option<Owner>,
+) -> Vec<Superior> {
     let grades: HashMap<String, i32> = grades.into_iter().collect();
     let rank_of = |grade: &str| grades.get(grade).copied().map(i64::from);
     let my_rank = mine.as_ref().and_then(|(_, grade)| rank_of(grade));
@@ -135,14 +174,14 @@ pub async fn read(
         .filter_map(|(_, tutor)| tutor.as_deref())
         .collect();
     let tutored: HashSet<&str> = tutorings.iter().map(|(id, _)| id.as_str()).collect();
-    let owner_id = owner.as_ref().map(|(id, ..)| id.clone());
+    let owner_id = owner.as_ref().map(|(id, ..)| id.as_str());
 
     let mut superiors: Vec<Superior> = Vec::new();
     for someone in team.into_iter().filter(|someone| someone.user_id != my_id) {
         let rank = rank_of(&someone.grade);
         let reason = if my_tutors.contains(someone.id.as_str()) {
             Reason::Tutor
-        } else if owner_id.as_ref() == Some(&someone.user_id) {
+        } else if owner_id == Some(someone.user_id.as_str()) {
             Reason::Owner
         } else {
             // Without a grade to compare to, the whole staff is offered.
@@ -181,16 +220,5 @@ pub async fn read(
         });
     }
     superiors.sort_by_cached_key(|one| (one.reason, one.rank, place_of(&one.name)));
-
-    let superiors: Vec<_> = superiors
-        .iter()
-        .map(|one| ListedSuperior {
-            user_id: &one.user_id,
-            display_name: &one.name,
-            avatar_url: one.picture.as_deref(),
-            grade: one.grade.as_deref(),
-            reason: one.reason.name(),
-        })
-        .collect();
-    Ok(Json(SuperiorsAnswer { superiors }).into_response())
+    superiors
 }

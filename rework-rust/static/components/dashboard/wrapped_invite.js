@@ -105,8 +105,13 @@ async function show() {
       if (sticker.offsetWidth) sticker.style.clipPath = scallops(sticker.offsetWidth, sticker.offsetHeight);
     }).observe(sticker);
   }
-  for (const mark of document.querySelectorAll('[data-wrapped-mark]')) drawLogoIn(mark, Number(mark.dataset.wrappedMark));
-  for (const link of document.querySelectorAll('[data-wrapped-link]')) link.hidden = false;
+  const showLinks = () => {
+    for (const mark of document.querySelectorAll('[data-wrapped-mark]:empty')) drawLogoIn(mark, Number(mark.dataset.wrappedMark));
+    for (const link of document.querySelectorAll('[data-wrapped-link]')) link.hidden = false;
+  };
+  showLinks();
+  // Those of the menu of a phone come later.
+  document.addEventListener('kotbo:phone-sheets', showLinks);
   shineUnderPointer();
 
   addEventListener('click', (event) => {

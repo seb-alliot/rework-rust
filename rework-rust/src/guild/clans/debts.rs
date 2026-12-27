@@ -37,12 +37,15 @@ pub async fn clear(
     let transaction = db.begin().await?;
     // Held until the end: points borrowed or paid back meanwhile would be lost.
     let debt = debt::Entity::find()
+        .select_only()
+        .columns([debt::Column::Id, debt::Column::Amount])
         .filter(debt::Column::GuildId.eq(data_id.as_str()))
         .filter(debt::Column::UserId.eq(user_id.as_str()))
         .lock_exclusive()
+        .into_tuple::<(String, i32)>()
         .one(&transaction)
         .await?;
-    let Some(debt) = debt else {
+    let Some((debt_id, amount)) = debt else {
         return Ok(answer(0, 0));
     };
     let remaining = if with_stakes {
@@ -50,21 +53,21 @@ pub async fn clear(
     } else {
         let staked = at_stake(&transaction, &data_id, &[user_id.as_str()]).await?;
         let staked = staked.get(&user_id).copied().unwrap_or(0);
-        Ord::min(i32::try_from(staked).unwrap_or(i32::MAX), debt.amount)
+        Ord::min(i32::try_from(staked).unwrap_or(i32::MAX), amount)
     };
-    let cleared = debt.amount - remaining;
+    let cleared = amount - remaining;
     if cleared <= 0 {
         return Ok(answer(remaining, 0));
     }
     if remaining > 0 {
         let row = debt::ActiveModel {
-            id: Set(debt.id),
+            id: Set(debt_id),
             amount: Set(remaining),
             ..Default::default()
         };
         row.update(&transaction).await?;
     } else {
-        debt::Entity::delete_by_id(debt.id)
+        debt::Entity::delete_by_id(debt_id)
             .exec(&transaction)
             .await?;
     }

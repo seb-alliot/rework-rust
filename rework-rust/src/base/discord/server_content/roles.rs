@@ -1,6 +1,6 @@
 //! The roles of a server as they are now, and their order changed.
 use reqwest::Method;
-use runique::prelude::{Deserialize, serde_json::json};
+use runique::prelude::{Deserialize, Serialize, serde_json::json};
 
 use crate::{
     DiscordError,
@@ -48,17 +48,23 @@ pub async fn move_role(
     to: usize,
     reason: &str,
 ) -> Result<(), DiscordError> {
+    #[derive(Serialize)]
+    struct Place<'a> {
+        id: &'a str,
+        position: usize,
+    }
+
     let mut ids: Vec<&str> = roles.iter().map(|role| role.id.as_str()).collect();
     if from < ids.len() && to < ids.len() {
         let moved = ids.remove(from);
         ids.insert(to, moved);
     }
-    let places: Vec<_> = ids
-        .iter()
+    let places: Vec<Place> = ids
+        .into_iter()
         .enumerate()
-        .map(|(position, id)| json!({ "id": id, "position": position }))
+        .map(|(position, id)| Place { id, position })
         .collect();
     let path = format!("/guilds/{guild_id}/roles");
-    change(Method::PATCH, &path, &json!(places), reason).await?;
+    change(Method::PATCH, &path, &places, reason).await?;
     Ok(())
 }

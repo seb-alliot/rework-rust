@@ -2,17 +2,19 @@
 //! is open.
 mod filters;
 
+use std::borrow::Cow;
+
 use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
     candidate_file::{Badge, File, Reviewing},
-    saved::{Candidate, Forms},
+    saved::{Candidate, Candidature, Forms},
 };
 use filters::{ALL, PENDING, STATUSES};
 use page_member_and_staff::staff_management::dates::from_now;
 use tools::{
-    forms::{form_choices::Choice, menu_items::MenuItem},
+    forms::menu_items::MenuItem,
     page::{filter_links::CountedFilter, page_links::query_of},
     writing::translated_texts::{number, text, text_with},
 };
@@ -36,28 +38,35 @@ pub fn status_badge(status: &str) -> Badge {
 /// The list and the open candidature, as `components/recruitment/board.html`
 /// takes them.
 #[derive(Serialize)]
-pub struct Board {
+pub struct Board<'a> {
     /// Whether the server has any candidature.
     is_empty: bool,
     pills: Vec<CountedFilter>,
-    forms: Vec<Choice>,
-    search: String,
-    form: String,
+    forms: Vec<FormChoice<'a>>,
+    search: &'a str,
+    form: &'a str,
     oldest_first: bool,
     export: Vec<MenuItem>,
-    rows: Vec<Row>,
+    rows: Vec<Row<'a>>,
     none: Option<NoneKept>,
-    file: Option<File>,
+    file: Option<File<'a>>,
     /// `asked` when the member opened this candidature, `usual` when the page
     /// opened the first one: a narrow screen then shows the list.
     picked: &'static str,
 }
 
+/// A form candidatures were sent with.
 #[derive(Serialize)]
-struct Row {
-    id: String,
+struct FormChoice<'a> {
+    id: &'a str,
+    name: &'a str,
+}
+
+#[derive(Serialize)]
+struct Row<'a> {
+    id: &'a str,
     href: String,
-    name: String,
+    name: Cow<'a, str>,
     initial: String,
     has_notes: bool,
     about: String,
@@ -73,15 +82,15 @@ struct NoneKept {
     all: String,
 }
 
-impl Board {
+impl<'a> Board<'a> {
     pub fn of(
-        all: &[Candidate],
-        forms: &Forms,
-        view: &View,
-        here: &str,
+        all: &'a [Candidate],
+        forms: &'a Forms,
+        view: &'a View,
         zone: &Tz,
-        reviewing: &Reviewing,
+        reviewing: Reviewing,
     ) -> Self {
+        let here = reviewing.here;
         let kept = view.kept(all, forms);
         let asked = [&view.id, &view.then].into_iter().find_map(|id| {
             let found = kept.iter().position(|candidate| candidate.read.id == *id);
@@ -98,22 +107,11 @@ impl Board {
         let rows = kept
             .iter()
             .enumerate()
-            .map(|(at, candidate)| {
-                let read = &candidate.read;
-                let name = read.name();
-                let sent = read.sent_at().map(|date| from_now(&date, zone));
-                let form = forms.name(read.form()).map(String::from);
-                let about: Vec<String> = [form, sent].into_iter().flatten().collect();
-                Row {
-                    href: address(&read.id, neighbour(at)),
-                    id: read.id.clone(),
-                    initial: initial_of(&name),
-                    name,
-                    has_notes: read.notes.as_deref().is_some_and(|notes| !notes.is_empty()),
-                    about: about.join(" · "),
-                    status: (view.status == ALL).then(|| status_badge(&read.status)),
-                    is_open: open == Some(at),
-                }
+            .map(|(at, candidate)| Row {
+                href: address(&candidate.read.id, neighbour(at)),
+                status: (view.status == ALL).then(|| status_badge(&candidate.read.status)),
+                is_open: open == Some(at),
+                ..Row::of(&candidate.read, forms, zone)
             })
             .collect();
         let count_of = |status: &str| {
@@ -140,31 +138,7 @@ impl Board {
                 form_ids.push(form);
             }
         }
-        let is_filtered = !view.search.is_empty() || !view.form.is_empty();
-        let searched = view.search.trim();
-        let none = kept.is_empty().then(|| NoneKept {
-            icon: if view.status == PENDING && !is_filtered {
-                "inbox"
-            } else {
-                "list-filter"
-            },
-            title: if !searched.is_empty() {
-                text_with("recruit_empty_search", &[("q", searched)])
-            } else if view.status == PENDING {
-                text("recruit_empty_pending")
-            } else if view.status == ALL {
-                text_with(
-                    "recruit_empty_filtered",
-                    &[("status", &text("recruit_filter_all"))],
-                )
-            } else {
-                text_with(
-                    "recruit_empty_filtered",
-                    &[("status", &status_label(&view.status))],
-                )
-            },
-            all: format!("{here}{}", query_of(&[("status", ALL)])),
-        });
+        let none = kept.is_empty().then(|| NoneKept::of(view, here));
         let file = open.map(|at| {
             let back = address("", "");
             File::of(&kept[at].read, forms, zone, reviewing, back)
@@ -174,13 +148,13 @@ impl Board {
             pills,
             forms: form_ids
                 .into_iter()
-                .map(|id| Choice {
-                    id: id.to_string(),
-                    name: forms.name_or_id(id).to_string(),
+                .map(|id| FormChoice {
+                    id,
+                    name: forms.name_or_id(id),
                 })
                 .collect(),
-            search: view.search.clone(),
-            form: view.form.clone(),
+            search: &view.search,
+            form: &view.form,
             oldest_first: view.oldest_first,
             export: vec![
                 MenuItem {
@@ -200,6 +174,57 @@ impl Board {
             none,
             file,
             picked: if asked.is_some() { "asked" } else { "usual" },
+        }
+    }
+}
+
+impl<'a> Row<'a> {
+    /// What the candidature says; its address and its place in the list are the
+    /// board's.
+    fn of(read: &'a Candidature, forms: &Forms, zone: &Tz) -> Self {
+        let name = read.name();
+        let sent = read.sent_at().map(|date| from_now(&date, zone));
+        let form = forms.name(read.form());
+        Self {
+            id: &read.id,
+            href: String::new(),
+            initial: initial_of(&name),
+            name,
+            has_notes: read.notes.as_deref().is_some_and(|notes| !notes.is_empty()),
+            about: match (form, sent) {
+                (Some(form), Some(sent)) => format!("{form} · {sent}"),
+                (Some(form), None) => form.to_string(),
+                (None, sent) => sent.unwrap_or_default(),
+            },
+            status: None,
+            is_open: false,
+        }
+    }
+}
+
+impl NoneKept {
+    fn of(view: &View, here: &str) -> Self {
+        let is_filtered = !view.search.is_empty() || !view.form.is_empty();
+        let searched = view.search.trim();
+        Self {
+            icon: if view.status == PENDING && !is_filtered {
+                "inbox"
+            } else {
+                "list-filter"
+            },
+            title: if !searched.is_empty() {
+                text_with("recruit_empty_search", &[("q", searched)])
+            } else if view.status == PENDING {
+                text("recruit_empty_pending")
+            } else {
+                let status = if view.status == ALL {
+                    text("recruit_filter_all")
+                } else {
+                    status_label(&view.status)
+                };
+                text_with("recruit_empty_filtered", &[("status", &status)])
+            },
+            all: format!("{here}{}", query_of(&[("status", ALL)])),
         }
     }
 }

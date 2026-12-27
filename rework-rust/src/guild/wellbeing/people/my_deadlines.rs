@@ -9,7 +9,7 @@ use sea_orm::{Condition, JoinType, RelationDef};
 use crate::{CLOSED, Cell};
 use base_database::db::now;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_support::{wellbeing_case as case, wellbeing_case_task as task};
 use guild_core::access::InGuild;
 
@@ -25,7 +25,7 @@ pub struct ItemsAnswer<'a> {
 pub struct ListedItem<'a> {
     pub case_id: &'a str,
     pub kind: &'a str,
-    pub due_at: String,
+    pub due_at: IsoDate,
     pub overdue: bool,
 }
 
@@ -50,7 +50,7 @@ pub async fn read(
         .map(|(case_id, kind, due)| ListedItem {
             case_id,
             kind,
-            due_at: iso_date(due),
+            due_at: IsoDate(*due),
             overdue: *due < now,
         })
         .collect();

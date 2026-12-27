@@ -3,10 +3,10 @@
 mod answers;
 
 pub use answers::{
-    BlockedMember, ListedChannel, OverviewAnswer, OverviewStats, RankedAuthor, ShownMessageLabels,
+    BlockedMember, Health, ListedChannel, OverviewAnswer, OverviewStats, RankedAuthor,
+    ShownMessageLabels,
 };
 use chrono::{NaiveDateTime, TimeDelta};
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
 use sea_orm::Condition;
 use sea_query::{Asterisk, Func};
@@ -21,7 +21,7 @@ use base_discord::{
     },
     server_content::server::{self, Server},
 };
-use base_discord_people::identities;
+use base_discord_people::identities::{self, Identity};
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_progression::{
@@ -135,13 +135,16 @@ fn health(
     bot: Option<&BotRights>,
     channel_id: Option<&str>,
     starts_votes: bool,
-) -> Value {
+) -> Health {
     let channel_id = channel_id.filter(|channel_id| !channel_id.is_empty());
     let (Some(server), Some(channel_id)) = (server, channel_id) else {
-        return json!({ "channelFound": null, "missingPermissions": [] });
+        return Health::default();
     };
     if server.channel(channel_id).is_none() {
-        return json!({ "channelFound": false, "missingPermissions": [] });
+        return Health {
+            channel_found: Some(false),
+            ..Default::default()
+        };
     }
     let needed: &[_] = if starts_votes {
         &NEEDED_TO_VOTE
@@ -149,7 +152,10 @@ fn health(
         &NEEDED
     };
     let missing = bot.map(|bot| bot.lacks_in(server, channel_id, needed));
-    json!({ "channelFound": true, "missingPermissions": missing.unwrap_or_default() })
+    Health {
+        channel_found: Some(true),
+        missing_permissions: missing.unwrap_or_default(),
+    }
 }
 
 /// The words of the message on Discord, `{up}` and `{down}` left to fill.
@@ -160,6 +166,39 @@ fn message_labels(lang: Lang) -> ShownMessageLabels<'static> {
         footer_votes: lang.get("bot.starboard_footer_votes"),
         attachments_field: lang.get("bot.starboard_attachments_field"),
     }
+}
+
+fn ranked<'a>(
+    authors: &'a [(String, i64, i32)],
+    known: &'a HashMap<String, Identity>,
+) -> Vec<RankedAuthor<'a>> {
+    let authors = authors.iter().map(|(author_id, count, best)| {
+        let (name, avatar_url) = identities::name_and_picture(known, author_id);
+        RankedAuthor {
+            author_id,
+            name,
+            avatar_url,
+            count: *count,
+            best_score: *best,
+        }
+    });
+    authors.collect()
+}
+
+/// The members kept off the board, with their names.
+fn named<'a>(
+    user_ids: &'a [String],
+    known: &'a HashMap<String, Identity>,
+) -> Vec<BlockedMember<'a>> {
+    let blocked = user_ids.iter().map(|user_id| {
+        let (name, avatar_url) = identities::name_and_picture(known, user_id);
+        BlockedMember {
+            user_id,
+            name,
+            avatar_url,
+        }
+    });
+    blocked.collect()
 }
 
 /// `GET /starboard`.
@@ -188,13 +227,16 @@ pub async fn read(
             .chain(authors.iter().map(|(author_id, ..)| author_id))
             .map(String::as_str),
     );
-    let chosen = server_language::chosen(&engine, guild_id).await;
+    let spoken = async {
+        let chosen = server_language::chosen(&engine, guild_id).await;
+        language::spoken(guild_id, chosen.as_deref()).await
+    };
     let (known, best, asked, bot, lang) = tokio::join!(
         identities::of_members(db, guild_id, &user_ids, PICTURE),
         entries_as_json(db, guild_id, &best),
         server::server(guild_id),
         bot_rights::on_server(guild_id),
-        language::spoken(guild_id, chosen.as_deref()),
+        spoken,
     );
     let (known, best) = (known?, best?);
     let asked = asked.ok();
@@ -203,42 +245,15 @@ pub async fn read(
     let out_of_reach: Vec<&str> = match (server, &bot) {
         (Some(server), Some(bot)) => tiers
             .iter()
-            .map(|(_, role_id)| role_id.as_str())
+            .map(|tier| tier.role_id)
             .filter(|role_id| !bot.can_give(server, role_id))
             .collect(),
         _ => Vec::new(),
     };
-    let channels: Vec<_> = channels
-        .iter()
-        .map(|(channel_id, count)| ListedChannel {
-            channel_id,
-            count: *count,
-        })
-        .collect();
-    let authors: Vec<_> = authors
-        .iter()
-        .map(|(author_id, count, best)| {
-            let (name, picture) = identities::name_and_picture(&known, author_id);
-            RankedAuthor {
-                author_id,
-                name,
-                avatar_url: picture,
-                count: *count,
-                best_score: *best,
-            }
-        })
-        .collect();
-    let blocked: Vec<_> = blocked
-        .iter()
-        .map(|user_id| {
-            let (name, picture) = identities::name_and_picture(&known, user_id);
-            BlockedMember {
-                user_id,
-                name,
-                avatar_url: picture,
-            }
-        })
-        .collect();
+    let channels = channels.iter().map(|(channel_id, count)| ListedChannel {
+        channel_id,
+        count: *count,
+    });
     let (posted, peaks, highest, on_board, last) = figures;
     let health = health(
         server,
@@ -247,7 +262,7 @@ pub async fn read(
         saved.is_none_or(|saved| saved.auto_react_embed),
     );
     Ok(Json(OverviewAnswer {
-        config: settings::settings_as_json(saved, &tiers),
+        config: settings::shown_settings(saved, &tiers),
         stats: OverviewStats {
             posted_recent: posted,
             avg_peak_recent: peaks.map(|peaks| peaks as f64 / posted as f64),
@@ -256,12 +271,12 @@ pub async fn read(
             last_posted_at: last.as_ref().map(iso_date),
         },
         top_entries: best,
-        channel_stats: channels,
-        top_authors: authors,
+        channel_stats: channels.collect(),
+        top_authors: ranked(&authors, &known),
         health,
         message_labels: message_labels(lang),
         unmanageable_tier_role_ids: out_of_reach,
-        blocked_members: blocked,
+        blocked_members: named(blocked, &known),
     })
     .into_response())
 }

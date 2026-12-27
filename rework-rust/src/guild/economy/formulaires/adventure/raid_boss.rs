@@ -4,11 +4,14 @@
 use std::ops::RangeInclusive;
 
 use runique::{
-    prelude::{serde_json::Value, *},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
     translation::tf,
 };
 
-use super::raid_spells::spell_choices;
+use super::raid_spells::{RaidSpell, SPELLS};
 use crate::formulaires::{bad_request, general::role_playing::KEPT, wrong_saying};
 use base_web::response::Failure;
 use base_writing::sent_values::{clamped, cut_text, length, text};
@@ -86,7 +89,7 @@ impl RaidBoss {
             attack: number("attack", STATISTIC, 60),
             defense: number("defense", STATISTIC, 35),
             speed: number("speed", STATISTIC, 20),
-            spells: Set(Value::Array(sent_spells(field("spellIds"))?)),
+            spells: Set(json!(sent_spells(field("spellIds"))?)),
             enabled: Set(field("enabled") != Some(&Value::Bool(false))),
             ..Default::default()
         })
@@ -94,18 +97,17 @@ impl RaidBoss {
 }
 
 /// The spells `ids` names, whole.
-pub(crate) fn spells_named(ids: &[&str]) -> Vec<Value> {
-    let offered = spell_choices();
-    let offered = offered.as_array().map(Vec::as_slice).unwrap_or_default();
-    ids.iter()
-        .filter_map(|id| offered.iter().find(|spell| spell["id"] == **id))
-        .cloned()
-        .collect()
+pub(crate) fn spells_named(ids: &[&str]) -> Vec<&'static RaidSpell<&'static str>> {
+    ids.iter().filter_map(|id| spell_named(id)).collect()
+}
+
+fn spell_named(id: &str) -> Option<&'static RaidSpell<&'static str>> {
+    SPELLS.iter().find(|spell| spell.id == id)
 }
 
 /// The spells sent for a boss, each once. They are chosen among those of the
 /// game: one written by hand could strike as hard as it likes.
-fn sent_spells(sent: Option<&Value>) -> Result<Vec<Value>, Failure> {
+fn sent_spells(sent: Option<&Value>) -> Result<Vec<&'static RaidSpell<&'static str>>, Failure> {
     let Some(sent) = sent else {
         return Ok(Vec::new());
     };
@@ -119,16 +121,16 @@ fn sent_spells(sent: Option<&Value>) -> Result<Vec<Value>, Failure> {
         )));
     }
     let ids: Vec<&str> = sent.iter().map(|id| text(Some(id))).collect();
+    let mut spells = Vec::with_capacity(ids.len());
     for (place, id) in ids.iter().enumerate() {
-        let known = spells_named(&[*id]);
-        let Some(spell) = known.first() else {
+        let Some(spell) = spell_named(id) else {
             let id = if id.is_empty() { "?" } else { *id };
             return Err(wrong_saying(&tf("api.raid_spell_unknown", &[id])));
         };
         if ids[..place].contains(id) {
-            let name = text(spell.get("name"));
-            return Err(wrong_saying(&tf("api.raid_spell_twice", &[name])));
+            return Err(wrong_saying(&tf("api.raid_spell_twice", &[spell.name])));
         }
+        spells.push(spell);
     }
-    Ok(spells_named(&ids))
+    Ok(spells)
 }

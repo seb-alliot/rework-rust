@@ -7,7 +7,10 @@ use guild_prestige::formulaires::RankingSettings;
 use tools::{
     figures::tiles::Stat,
     forms::shown_choices::Slider,
-    writing::translated_texts::{Texts, number, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, number, text},
+    },
 };
 
 /// The notches of the streaks: bonus of a day and its ceiling, in percent, days
@@ -36,7 +39,7 @@ pub struct GainsTab {
     rp_step: &'static str,
     gains: Slider,
     streaks: Slider,
-    drawn: Texts,
+    drawn: &'static Texts,
 }
 
 /// `sent`: what was refused.
@@ -105,6 +108,6 @@ pub fn load(overview: &Overview, request: &Page, sent: Option<RankingSettings>) 
                 "prg_streak_level_5",
             ],
         ),
-        drawn: texts(DRAWN),
+        drawn: kept_texts(DRAWN),
     }
 }

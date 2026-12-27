@@ -15,7 +15,7 @@ use base_database::whole_row::whole_row;
 use base_security::crypto::random_bytes;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
-    format::{iso_date, merged},
+    format::iso_date,
     sent_values::{number, text},
 };
 use bot_administrators::{Admin, Decision, server_names};
@@ -28,6 +28,17 @@ const LETTERS: usize = 12;
 /// Ten years: past them, an access without an end is better.
 const LONGEST_MINUTES: i32 = 3650 * 24 * 60;
 pub(crate) const PERMANENT: &str = "PERMANENT";
+
+/// A code with the server that used it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ListedCode {
+    #[serde(flatten)]
+    code: Value,
+    guild_name: Option<String>,
+    access_expires_at: Option<String>,
+    access_expired_at: Option<String>,
+}
 
 /// `GET /api/admin/activation-codes`: the latest first, each with the server
 /// that used it and until when it is open.
@@ -42,9 +53,10 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
         .filter_map(|code| code.used_by_guild_id.as_deref())
         .collect();
     type Access = (String, Option<NaiveDateTime>, Option<NaiveDateTime>);
-    let accesses: Vec<Access> = if used_by.is_empty() {
-        Vec::new()
-    } else {
+    let accesses = async {
+        if used_by.is_empty() {
+            return Ok(Vec::<Access>::new());
+        }
         guild::Entity::find()
             .select_only()
             .columns([
@@ -55,15 +67,16 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
             .filter(guild::Column::Id.is_in(used_by.iter().copied()))
             .into_tuple()
             .all(db)
-            .await?
+            .await
     };
+    let (accesses, names) =
+        tokio::try_join!(accesses, server_names::names_of_servers(db, &used_by))?;
     let accesses: HashMap<String, (Option<NaiveDateTime>, Option<NaiveDateTime>)> = accesses
         .into_iter()
         .map(|(id, expires_at, expired_at)| (id, (expires_at, expired_at)))
         .collect();
-    let names = server_names::names_of_servers(db, &used_by).await?;
 
-    let codes: Vec<Value> = codes
+    let codes: Vec<ListedCode> = codes
         .iter()
         .map(|code| {
             let server = code.used_by_guild_id.as_deref();
@@ -74,12 +87,12 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
             let (expires_at, expired_at) = server
                 .and_then(|id| accesses.get(id).copied())
                 .unwrap_or_default();
-            let of_server = json!({
-                "guildName": name,
-                "accessExpiresAt": expires_at.as_ref().map(iso_date),
-                "accessExpiredAt": expired_at.as_ref().map(iso_date),
-            });
-            merged([whole_row(code), of_server])
+            ListedCode {
+                code: whole_row(code),
+                guild_name: name,
+                access_expires_at: expires_at.as_ref().map(iso_date),
+                access_expired_at: expired_at.as_ref().map(iso_date),
+            }
         })
         .collect();
     Ok(Json(codes).into_response())

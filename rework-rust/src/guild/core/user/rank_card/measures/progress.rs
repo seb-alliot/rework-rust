@@ -1,11 +1,12 @@
 //! The levels, the rankings and the quests.
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
+use sea_orm::{Condition, JoinType};
+use sea_query::ExprTrait;
 
-use super::{CONTRIBUTIONS_AT_ONCE, FEWEST_MEMBERS};
+use super::FEWEST_MEMBERS;
 use crate::{
-    network::data_server,
-    user::rank_card::level_curve::{Curve, USUAL},
+    network::data_servers,
+    user::rank_card::level_curve::{Curve, CurveSettings, USUAL},
 };
 use entities_games::{
     rpg_quest_progress as quest_progress, rpg_quest_team_progress as team_progress,
@@ -38,8 +39,9 @@ pub(super) async fn highest_level(db: &ADb, user_id: &str) -> Result<f64, DbErr>
     if levels.is_empty() {
         return Ok(0.0);
     }
-    let settings = level_config::Entity::find()
+    let settings: Vec<CurveSettings> = level_config::Entity::find()
         .filter(level_config::Column::GuildId.is_in(levels.iter().map(|(id, _)| id.as_str())))
+        .into_partial_model()
         .all(db)
         .await?;
     let curves: HashMap<&str, Curve> = settings
@@ -59,90 +61,86 @@ pub(super) async fn highest_level(db: &ADb, user_id: &str) -> Result<f64, DbErr>
 /// 1 when the member is alone at the top of a server's ranking. A tie doesn't
 /// make a first, and members without XP don't make a ranking.
 pub(super) async fn first_places(db: &ADb, user_id: &str) -> Result<f64, DbErr> {
-    for (guild_id, xp) in xp_by_server(db, user_id, MOST_RANKINGS).await? {
-        // The levels of a server in a network are kept on the one whose data it uses.
-        let data_id = data_server(db, &guild_id).await;
-        let ranking = || {
-            member_level::Entity::find().filter(member_level::Column::GuildId.eq(data_id.as_str()))
-        };
-        let rivals = ranking()
-            .filter(member_level::Column::UserId.ne(user_id))
-            .filter(member_level::Column::Xp.gte(xp))
-            .count(db)
-            .await?;
-        if rivals > 0 {
-            continue;
-        }
-        let members = ranking()
-            .filter(member_level::Column::Xp.gt(0))
-            .count(db)
-            .await?;
-        if members >= FEWEST_MEMBERS {
-            return Ok(1.0);
-        }
+    let levels = xp_by_server(db, user_id, MOST_RANKINGS).await?;
+    if levels.is_empty() {
+        return Ok(0.0);
     }
-    Ok(0.0)
+    let ids: Vec<&str> = levels.iter().map(|(id, _)| id.as_str()).collect();
+    let data_ids = data_servers(db, &ids).await;
+    // Two servers may share a ranking: the member's best XP decides there.
+    let mut best: HashMap<&str, i32> = HashMap::new();
+    for (guild_id, xp) in &levels {
+        let data_id = data_ids.get(guild_id).unwrap_or(guild_id);
+        let known = best.entry(data_id).or_insert(*xp);
+        *known = Ord::max(*known, *xp);
+    }
+
+    let ahead = best.iter().fold(Condition::any(), |ahead, (id, xp)| {
+        ahead.add(
+            Condition::all()
+                .add(member_level::Column::GuildId.eq(*id))
+                .add(member_level::Column::Xp.gte(*xp)),
+        )
+    });
+    let with_rivals: Vec<String> = member_level::Entity::find()
+        .select_only()
+        .column(member_level::Column::GuildId)
+        .distinct()
+        .filter(member_level::Column::UserId.ne(user_id))
+        .filter(ahead)
+        .into_tuple()
+        .all(db)
+        .await?;
+    best.retain(|id, _| !with_rivals.iter().any(|rival| rival == id));
+    if best.is_empty() {
+        return Ok(0.0);
+    }
+
+    let large_enough: Option<String> = member_level::Entity::find()
+        .select_only()
+        .column(member_level::Column::GuildId)
+        .filter(member_level::Column::GuildId.is_in(best.into_keys()))
+        .filter(member_level::Column::Xp.gt(0))
+        .group_by(member_level::Column::GuildId)
+        .having(ExprTrait::gte(
+            member_level::Column::Id.count(),
+            FEWEST_MEMBERS,
+        ))
+        .into_tuple()
+        .one(db)
+        .await?;
+    Ok(if large_enough.is_some() { 1.0 } else { 0.0 })
 }
 
 /// The quests the member saw through. One of their own counts each time it
 /// paid; a team's counts for each member who gave to it, once the team is paid.
 pub(super) async fn quests_done(db: &ADb, user_id: &str) -> Result<i64, DbErr> {
-    let own: Option<Option<i64>> = quest_progress::Entity::find()
+    let own = quest_progress::Entity::find()
         .select_only()
         .column_as(quest_progress::Column::Completions.sum(), "done")
         .filter(quest_progress::Column::UserId.eq(user_id))
         .filter(quest_progress::Column::TeamKey.eq(""))
-        .into_tuple()
-        .one(db)
-        .await?;
-    let mut done = own.flatten().unwrap_or(0);
-
-    let mut after: Option<String> = None;
-    loop {
-        let mut given = quest_progress::Entity::find()
-            .select_only()
-            .columns([
-                quest_progress::Column::Id,
-                quest_progress::Column::QuestId,
-                quest_progress::Column::TeamKey,
-                quest_progress::Column::WindowKey,
-            ])
-            .filter(quest_progress::Column::UserId.eq(user_id))
-            .filter(quest_progress::Column::TeamKey.ne(""))
-            .filter(quest_progress::Column::Current.gt(0));
-        if let Some(after) = &after {
-            given = given.filter(quest_progress::Column::Id.gt(after.as_str()));
-        }
-        let given: Vec<(String, String, String, String)> = given
-            .order_by_asc(quest_progress::Column::Id)
-            .limit(CONTRIBUTIONS_AT_ONCE)
-            .into_tuple()
-            .all(db)
-            .await?;
-        let Some((last, ..)) = given.last() else {
-            break;
-        };
-        after = Some(last.clone());
-        let is_last_page = (given.len() as u64) < CONTRIBUTIONS_AT_ONCE;
-
-        let mut of_teams = Condition::any();
-        for (_, quest_id, team_key, window_key) in &given {
-            of_teams = of_teams.add(
-                Condition::all()
-                    .add(team_progress::Column::QuestId.eq(quest_id.as_str()))
-                    .add(team_progress::Column::TeamKey.eq(team_key.as_str()))
-                    .add(team_progress::Column::WindowKey.eq(window_key.as_str())),
-            );
-        }
-        let paid = team_progress::Entity::find()
-            .filter(team_progress::Column::RewardedAt.is_not_null())
-            .filter(of_teams)
-            .count(db)
-            .await?;
-        done += paid as i64;
-        if is_last_page {
-            break;
-        }
-    }
-    Ok(done)
+        .into_tuple::<Option<i64>>()
+        .one(db);
+    let to_team: RelationDef = quest_progress::Entity::belongs_to(team_progress::Entity)
+        .from((
+            quest_progress::Column::QuestId,
+            quest_progress::Column::TeamKey,
+            quest_progress::Column::WindowKey,
+        ))
+        .to((
+            team_progress::Column::QuestId,
+            team_progress::Column::TeamKey,
+            team_progress::Column::WindowKey,
+        ))
+        .into();
+    let with_teams = quest_progress::Entity::find()
+        .join(JoinType::InnerJoin, to_team)
+        .filter(quest_progress::Column::UserId.eq(user_id))
+        .filter(quest_progress::Column::TeamKey.ne(""))
+        .filter(quest_progress::Column::Current.gt(0))
+        .filter(team_progress::Column::RewardedAt.is_not_null())
+        .count(db);
+    let (own, with_teams) = tokio::try_join!(own, with_teams)?;
+    Ok(own.flatten().unwrap_or(0) + with_teams as i64)
 }

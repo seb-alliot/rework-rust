@@ -26,7 +26,9 @@ use form_shared::page_form::{
 };
 use upgrades_and_merchant::too_long;
 
-pub use upgrades_and_merchant::{MOST_UPGRADES, merchant, upgrades, usual_upgrades};
+pub use upgrades_and_merchant::{
+    MOST_UPGRADES, Merchant, Upgrade, merchant, upgrades, usual_upgrades,
+};
 
 /// The list of lines of the form.
 pub const UPGRADES: &str = "upgrades";
@@ -203,7 +205,7 @@ impl TowerSettings {
             currency_name: Set(currency.to_string()),
             currency_emoji: Set(words("currencyEmoji")),
             upgrades: Set(Some(json!(upgrades(field("upgrades"))?))),
-            merchant: Set(Some(merchant(field("merchant")))),
+            merchant: Set(Some(json!(merchant(field("merchant"))))),
             floors_after: Set(behavior_after_last_floor(after_last.unwrap_or_default()).to_string()),
             generated_fog: Set(field("generatedFog") != Some(&Value::Bool(false))),
             daily_enabled: Set(is_on("dailyEnabled")),

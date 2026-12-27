@@ -3,10 +3,7 @@ use std::ops::RangeInclusive;
 
 use chrono::{Datelike, Days, NaiveDate};
 use chrono_tz::Tz;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
-};
+use runique::prelude::{Serialize, *};
 
 use crate::{
     formulaires::towers::{
@@ -16,25 +13,34 @@ use crate::{
         },
         tower_settings::behavior_after_last_floor,
     },
-    tower::floors,
+    tower::{
+        floors::{self, Floor},
+        settings::number_within,
+    },
 };
 use base_database::db::now;
 use base_scheduling::calendar::instant_of;
 use base_writing::sent_values::cut_text;
 use entities_games::rpg_clan_tower_config::Model;
 
-fn number_within(number: i32, limits: RangeInclusive<i32>) -> i32 {
-    Ord::clamp(number, *limits.start(), *limits.end())
-}
-
 /// The settings of the tower, read again as the bot reads them
 /// (`rpgClanTowerPolicy.ts`).
-pub(crate) struct Settings {
-    weekday: i32,
-    hour: i32,
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Settings<'a> {
+    pub enabled: bool,
+    pub name: &'a str,
+    pub floors_after: &'static str,
+    pub generated_fog: bool,
+    pub weekday: i32,
+    pub hour: i32,
+    pub duration_hours: i32,
+    pub points_per_floor: i32,
+    pub podium_points: [i32; 3],
     /// The floors a clan climbs together to earn each bonus.
-    pub(super) milestones: [i32; 3],
-    pub(crate) shown: Value,
+    pub milestones: [i32; 3],
+    pub announce_channel_id: Option<&'a str>,
+    pub floors: Vec<Floor>,
 }
 
 /// The first three numbers of `written` within `limits`, 0 for a missing one.
@@ -56,53 +62,39 @@ pub(super) fn milestones(written: Option<&Vec<i32>>) -> [i32; 3] {
     }
 }
 
-impl Settings {
-    pub(crate) fn of(tower: Option<&Model>) -> Self {
+impl<'a> Settings<'a> {
+    pub(crate) fn of(tower: Option<&'a Model>) -> Self {
         let Some(tower) = tower else {
             return Self {
+                enabled: false,
+                name: USUAL_NAME,
+                floors_after: behavior_after_last_floor(""),
+                generated_fog: true,
                 weekday: SATURDAY,
                 hour: USUAL_HOUR,
+                duration_hours: 48,
+                points_per_floor: 10,
+                podium_points: USUAL_PODIUM,
                 milestones: USUAL_MILESTONES,
-                shown: json!({
-                    "enabled": false,
-                    "name": USUAL_NAME,
-                    "floorsAfter": behavior_after_last_floor(""),
-                    "generatedFog": true,
-                    "weekday": SATURDAY,
-                    "hour": USUAL_HOUR,
-                    "durationHours": 48,
-                    "pointsPerFloor": 10,
-                    "podiumPoints": USUAL_PODIUM,
-                    "milestones": USUAL_MILESTONES,
-                    "announceChannelId": null,
-                    "floors": [],
-                }),
+                announce_channel_id: None,
+                floors: Vec::new(),
             };
         };
         let name = cut_text(tower.name.trim(), LONGEST_NAME);
-        let channel_id = tower.announce_channel_id.as_deref().and_then(channel);
-        let weekday = number_within(tower.weekday, WEEKDAY);
-        let hour = number_within(tower.hour, HOUR);
-        let milestones = milestones(tower.milestones.as_ref());
-        let drawn = floors::read(&tower.layouts);
+        let drawn = tower.layouts.as_array().map(Vec::as_slice);
         Self {
-            weekday,
-            hour,
-            milestones,
-            shown: json!({
-                "enabled": tower.enabled,
-                "name": if name.is_empty() { USUAL_NAME } else { name },
-                "floorsAfter": behavior_after_last_floor(&tower.floors_after),
-                "generatedFog": tower.generated_fog,
-                "weekday": weekday,
-                "hour": hour,
-                "durationHours": number_within(tower.duration_hours, DURATION),
-                "pointsPerFloor": number_within(tower.points_per_floor, POINTS),
-                "podiumPoints": three(tower.podium_points.as_ref(), PODIUM_POINTS),
-                "milestones": milestones,
-                "announceChannelId": channel_id,
-                "floors": floors::floors_as_json(&drawn),
-            }),
+            enabled: tower.enabled,
+            name: if name.is_empty() { USUAL_NAME } else { name },
+            floors_after: behavior_after_last_floor(&tower.floors_after),
+            generated_fog: tower.generated_fog,
+            weekday: number_within(tower.weekday, WEEKDAY),
+            hour: number_within(tower.hour, HOUR),
+            duration_hours: number_within(tower.duration_hours, DURATION),
+            points_per_floor: number_within(tower.points_per_floor, POINTS),
+            podium_points: three(tower.podium_points.as_ref(), PODIUM_POINTS),
+            milestones: milestones(tower.milestones.as_ref()),
+            announce_channel_id: tower.announce_channel_id.as_deref().and_then(channel),
+            floors: floors::read(drawn.unwrap_or_default()),
         }
     }
 

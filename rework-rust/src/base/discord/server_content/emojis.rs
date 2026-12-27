@@ -76,49 +76,51 @@ async fn uploaded() -> Option<Arc<HashMap<String, String>>> {
     }
 }
 
-/// What each name of the bot's emojis is replaced with.
-pub struct Emojis(HashMap<&'static str, String>);
+/// The bot's emojis by each of their two names.
+static NAMED: LazyLock<HashMap<&'static str, &'static BotEmoji>> = LazyLock::new(|| {
+    let names = BOT_EMOJIS
+        .iter()
+        .flat_map(|emoji| [(emoji.key.as_str(), emoji), (emoji.name.as_str(), emoji)]);
+    names.collect()
+});
+
+/// What each name of the bot's emojis is replaced with: what is on Discord, when
+/// it was asked, else a plain emoji.
+pub struct Emojis(Option<Arc<HashMap<String, String>>>);
 
 impl Emojis {
     /// As Discord shows them, a plain one for those it doesn't have.
     pub async fn of_discord() -> Self {
-        let uploaded = uploaded().await;
-        Self::naming(|emoji| {
-            uploaded
-                .as_ref()
-                .and_then(|uploaded| uploaded.get(&emoji.name))
-                .unwrap_or(&emoji.glyph)
-                .clone()
-        })
+        Self(uploaded().await)
     }
 
     /// Plain emojis, which a page shows without asking Discord.
     pub fn plain() -> Self {
-        Self::naming(|emoji| emoji.glyph.clone())
+        Self(None)
     }
 
-    fn naming(shown: impl Fn(&BotEmoji) -> String) -> Self {
-        let names = BOT_EMOJIS.iter().flat_map(|emoji| {
-            let shown = shown(emoji);
-            [
-                (emoji.key.as_str(), shown.clone()),
-                (emoji.name.as_str(), shown),
-            ]
-        });
-        Self(names.collect())
+    /// What `name` is replaced with, `None` when it isn't one of the bot's.
+    fn shown(&self, name: &str) -> Option<&str> {
+        let emoji = NAMED.get(name)?;
+        let uploaded = self.0.as_ref().and_then(|all| all.get(&emoji.name));
+        Some(uploaded.unwrap_or(&emoji.glyph))
     }
 
     /// `text` with the bot's emojis; the names it doesn't know stay.
     pub fn draw(&self, text: &str) -> String {
-        self.replace(text, |_, written| written.to_string())
+        self.replace(text, |drawn, _, written| drawn.push_str(written))
     }
 
     /// The same, a server's own emoji leaving only its name.
     pub fn draw_plain(&self, text: &str) -> String {
-        self.replace(text, |name, _| format!(":{name}:"))
+        self.replace(text, |drawn, name, _| {
+            drawn.push(':');
+            drawn.push_str(name);
+            drawn.push(':');
+        })
     }
 
-    fn replace(&self, text: &str, unknown: impl Fn(&str, &str) -> String) -> String {
+    fn replace(&self, text: &str, unknown: impl Fn(&mut String, &str, &str)) -> String {
         let mut drawn = String::with_capacity(text.len());
         let mut rest = text;
         while let Some(start) = rest.find(['<', ':']) {
@@ -126,9 +128,9 @@ impl Emojis {
             let tag = &rest[start..];
             let length = match custom_emoji(tag).or_else(|| shortcode(tag)) {
                 Some((name, length)) => {
-                    match self.0.get(name) {
+                    match self.shown(name) {
                         Some(emoji) => drawn.push_str(emoji),
-                        None => drawn.push_str(&unknown(name, &tag[..length])),
+                        None => unknown(&mut drawn, name, &tag[..length]),
                     }
                     length
                 }

@@ -1,5 +1,5 @@
 //! The form of a reward.
-use runique::prelude::{serde_json::json, *};
+use runique::prelude::*;
 
 use super::{
     Delete,
@@ -8,11 +8,12 @@ use super::{
 use crate::{
     Known,
     figures::{Figure, REWARD},
+    kept::kept,
     prizes::{Offered, Prizes},
-    titles::Title,
+    tower::Read,
 };
 use tools::{
-    forms::form_choices::{Choice, SelectOption},
+    forms::form_choices::SelectOption,
     writing::translated_texts::{text, text_with},
 };
 
@@ -45,20 +46,18 @@ pub(super) const PERIODS: [(&str, &str); 3] = [
 ];
 
 #[derive(Serialize)]
-pub(super) struct Form {
+pub(super) struct Form<'a> {
     title: String,
     icon: &'static str,
     saves: String,
-    /// What the form leaves out.
     kept: String,
-    pub(super) name: String,
-    pub(super) emoji: String,
-    description: String,
-    /// Its price, or its floor and the shards it gives.
+    name: &'a str,
+    emoji: &'a str,
+    description: &'a str,
     figures: Vec<Figure>,
     /// `None` for a floor, that is only won once.
     limit: Option<Limit>,
-    prizes: Prizes,
+    prizes: Prizes<'a>,
     offered: Offered,
     points: [Figure; 1],
     stats: Vec<SelectOption>,
@@ -77,66 +76,50 @@ struct Limit {
     periods: Vec<SelectOption>,
 }
 
-impl Form {
-    pub(super) async fn of(
+/// What the form leaves out.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct KeptValues<'a> {
+    kind: &'static str,
+    stat_amount: i64,
+    max_purchases: i64,
+    limit_period: &'a str,
+}
+
+impl<'a> Form<'a> {
+    pub(super) fn of(
         kind: Kind,
-        edited: Option<&Reward>,
-        currency: &str,
-        titles: &[Title],
-        roles: Vec<Choice>,
-        address: &str,
-        known: &Known<'_>,
+        edited: Option<&'a Reward>,
+        read: &Read,
+        address: String,
+        known: &Known,
     ) -> Self {
-        let reward = edited.cloned().unwrap_or_else(|| Reward::new(kind));
-        let prize = reward.prize();
-        let mut kept = json!({
-            "kind": kind.id(),
-            "statAmount": reward.stat_amount.max(STAT.0),
-            "maxPurchases": reward.max_purchases,
-            "limitPeriod": reward.limit_period,
-        });
-        if edited.is_some() {
-            kept["id"] = json!(reward.id);
-        }
-        let named = |name| text_with(name, &[("currency", currency)]);
-        let title = match (kind, edited.is_some()) {
-            (Kind::Shop, true) => "eco_tower_modal_edit_shop",
-            (Kind::Shop, false) => "eco_tower_modal_new_shop",
-            (Kind::Milestone, true) => "eco_tower_modal_edit_milestone",
-            (Kind::Milestone, false) => "eco_tower_modal_new_milestone",
+        let fresh = Reward::new(kind);
+        let reward = edited.unwrap_or(&fresh);
+        let prize = edited.map(Reward::prize).unwrap_or_default();
+        let others = KeptValues {
+            kind: kind.id(),
+            stat_amount: reward.stat_amount.max(STAT.0),
+            max_purchases: reward.max_purchases,
+            limit_period: &reward.limit_period,
         };
-        let stat = reward.stat.as_deref();
-        let mut stats = vec![SelectOption::of("", "eco_tower_stat_none", stat.is_none())];
-        stats.extend(
-            STATS
-                .into_iter()
-                .map(|(id, name)| SelectOption::of(id, name, stat == Some(id))),
-        );
         Self {
-            title: text(title),
+            title: text(match (kind, edited.is_some()) {
+                (Kind::Shop, true) => "eco_tower_modal_edit_shop",
+                (Kind::Shop, false) => "eco_tower_modal_new_shop",
+                (Kind::Milestone, true) => "eco_tower_modal_edit_milestone",
+                (Kind::Milestone, false) => "eco_tower_modal_new_milestone",
+            }),
             icon: kind.icon(),
             saves: format!("{}/tower-rewards/save", known.home),
-            kept: kept.to_string(),
-            figures: match kind {
-                Kind::Shop => vec![Figure::labelled(
-                    "price",
-                    named("eco_tower_field_price"),
-                    reward.price,
-                    PRICE,
-                )],
-                Kind::Milestone => vec![
-                    Figure::of("floor", "eco_tower_field_floor", reward.floor, FLOOR),
-                    Figure::labelled(
-                        "shards",
-                        named("eco_tower_field_bonus_shards"),
-                        reward.shards,
-                        REWARD,
-                    ),
-                ],
-            },
-            limit: (kind == Kind::Shop).then(|| Limit::of(&reward)),
+            kept: kept(edited.map(|reward| reward.id.as_str()), others),
+            name: edited.map_or("", |reward| &reward.name),
+            emoji: edited.map_or("", |reward| &reward.emoji),
+            description: edited.map_or("", |reward| &reward.description),
+            figures: worth(kind, reward, &read.tower.settings.currency_name),
+            limit: (kind == Kind::Shop).then(|| Limit::of(reward)),
             prizes: Prizes::of(&prize, &NAMES, text("eco_dungeon_rpg_xp"), known),
-            offered: Offered::of(&[&prize], titles, roles, known).await,
+            offered: Offered::of(&[&prize], &read.items, &read.titles, &read.roles),
             points: [Figure::of(
                 "clanPoints",
                 "eco_tower_field_clan_points",
@@ -144,8 +127,8 @@ impl Form {
                 REWARD,
             )
             .hinted("eco_tower_field_clan_points_hint")],
-            has_stat: stat.is_some(),
-            stats,
+            has_stat: reward.stat.is_some(),
+            stats: stats(reward.stat.as_deref()),
             amount: [Figure::of(
                 "statAmount",
                 "eco_tower_field_stat_amount",
@@ -169,18 +152,50 @@ impl Form {
                 .hinted("eco_tower_field_reclass_vouchers_hint"),
             ],
             is_on: reward.enabled,
-            delete: edited.map(|reward| Delete {
-                address: format!("{}/tower-rewards/{}/delete", known.home, reward.id),
-                question: format!(
-                    "{}\n\n{}",
-                    text_with("eco_tower_reward_delete_confirm", &[("name", &reward.name)],),
-                    text("eco_tower_reward_delete_confirm_desc")
-                ),
-            }),
-            closes_to: address.to_owned(),
-            name: reward.name,
-            emoji: reward.emoji,
-            description: reward.description,
+            delete: edited.map(|reward| Delete::of(reward, known)),
+            closes_to: address,
+        }
+    }
+}
+
+/// Its price, or its floor and the shards it gives.
+fn worth(kind: Kind, reward: &Reward, currency: &str) -> Vec<Figure> {
+    let named = |name| text_with(name, &[("currency", currency)]);
+    match kind {
+        Kind::Shop => vec![Figure::labelled(
+            "price",
+            named("eco_tower_field_price"),
+            reward.price,
+            PRICE,
+        )],
+        Kind::Milestone => vec![
+            Figure::of("floor", "eco_tower_field_floor", reward.floor, FLOOR),
+            Figure::labelled(
+                "shards",
+                named("eco_tower_field_bonus_shards"),
+                reward.shards,
+                REWARD,
+            ),
+        ],
+    }
+}
+
+fn stats(picked: Option<&str>) -> Vec<SelectOption> {
+    let none = SelectOption::of("", "eco_tower_stat_none", picked.is_none());
+    let stats = STATS.into_iter();
+    let stats = stats.map(|(id, name)| SelectOption::of(id, name, picked == Some(id)));
+    std::iter::once(none).chain(stats).collect()
+}
+
+impl Delete {
+    fn of(reward: &Reward, known: &Known) -> Self {
+        Self {
+            address: format!("{}/tower-rewards/{}/delete", known.home, reward.id),
+            question: format!(
+                "{}\n\n{}",
+                text_with("eco_tower_reward_delete_confirm", &[("name", &reward.name)]),
+                text("eco_tower_reward_delete_confirm_desc")
+            ),
         }
     }
 }

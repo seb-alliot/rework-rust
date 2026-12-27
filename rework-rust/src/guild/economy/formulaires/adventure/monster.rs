@@ -102,7 +102,7 @@ impl RuniqueForm for Monster {
 /// name what this server doesn't have.
 pub struct SentMonster {
     pub name: String,
-    pub drops: Vec<Value>,
+    pub drops: Vec<DroppedItem>,
     pub first_item: Option<String>,
     pub first_role: Option<String>,
     pub first_title: Option<String>,
@@ -115,8 +115,18 @@ fn filled(value: Option<&Value>) -> Option<String> {
     (!value.is_empty()).then(|| value.to_string())
 }
 
+/// What a beaten monster may leave.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DroppedItem {
+    pub item_name: String,
+    pub emoji: String,
+    pub chance: f64,
+    pub coin_bonus: i64,
+}
+
 /// The drops sent, each item once; the error says what is wrong.
-fn drops(sent: Option<&Value>) -> Result<Vec<Value>, String> {
+fn drops(sent: Option<&Value>) -> Result<Vec<DroppedItem>, String> {
     let Some(sent) = sent else {
         return Ok(Vec::new());
     };
@@ -137,11 +147,11 @@ fn drops(sent: Option<&Value>) -> Result<Vec<Value>, String> {
         }
         names.push(name);
     }
-    let read = drops_in(&json!(sent));
+    let read = readable(sent);
     // Only a drop without a chance is left out now that all have a name.
     let lacking = names
         .into_iter()
-        .find(|name| !read.iter().any(|drop| drop["itemName"] == *name));
+        .find(|name| !read.iter().any(|drop| drop.item_name == *name));
     match lacking {
         Some(name) => Err(tf("api.monster_drop_chance", &[name])),
         None => Ok(read),
@@ -201,10 +211,7 @@ impl Monster {
 impl SentMonster {
     /// The items it names.
     pub fn items(&self) -> Vec<&str> {
-        let dropped = self
-            .drops
-            .iter()
-            .filter_map(|drop| drop["itemName"].as_str());
+        let dropped = self.drops.iter().map(|drop| drop.item_name.as_str());
         dropped.chain(self.first_item.as_deref()).collect()
     }
 
@@ -213,7 +220,7 @@ impl SentMonster {
         ActiveModel {
             guild_id: Set(Some(data_id.to_string())),
             name: Set(self.name),
-            drops: Set(Value::Array(self.drops)),
+            drops: Set(json!(self.drops)),
             first_kill_item_name: Set(self.first_item),
             first_kill_role_id: Set(self.first_role),
             first_kill_title_id: Set(self.first_title),
@@ -232,9 +239,8 @@ fn chance(stored: Option<&Value>) -> Option<f64> {
 }
 
 /// What a monster drops. The first monsters stored it as JSON text, later
-/// ones as a list: both are read. A drop without a name or a chance is left
-/// out.
-pub fn drops_in(stored: &Value) -> Vec<Value> {
+/// ones as a list: both are read.
+pub fn drops_in(stored: &Value) -> Vec<DroppedItem> {
     let parsed;
     let list = match stored {
         Value::String(text) => {
@@ -243,9 +249,11 @@ pub fn drops_in(stored: &Value) -> Vec<Value> {
         }
         other => other,
     };
-    let Some(list) = list.as_array() else {
-        return Vec::new();
-    };
+    list.as_array().map_or_else(Vec::new, |list| readable(list))
+}
+
+/// The drops of `list`, without those that have no name or no chance.
+fn readable(list: &[Value]) -> Vec<DroppedItem> {
     list.iter()
         .filter_map(|drop| {
             let name = text(drop.get("itemName"));
@@ -256,12 +264,12 @@ pub fn drops_in(stored: &Value) -> Vec<Value> {
             let emoji = Some(text(drop.get("emoji"))).filter(|emoji| !emoji.is_empty());
             let coins = number(drop.get("coinBonus"))
                 .map_or(0, |coins| coins.trunc().clamp(0.0, MOST_COINS) as i64);
-            Some(json!({
-                "itemName": name,
-                "emoji": emoji.unwrap_or(USUAL_LOOT_EMOJI),
-                "chance": chance,
-                "coinBonus": coins,
-            }))
+            Some(DroppedItem {
+                item_name: name.to_string(),
+                emoji: emoji.unwrap_or(USUAL_LOOT_EMOJI).to_string(),
+                chance,
+                coin_bonus: coins,
+            })
         })
         .collect()
 }

@@ -1,12 +1,14 @@
 //! `/api/user/wrapped/status` and `…/guilds/{guild_id}/status`: the Wrapped's
 //! light status, for the dashboard's banner and menu. Indexed reads, never a
 //! computation: the snapshots are made by the bot (`wrappedStatus.ts`).
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 use runique::translation::t;
 
 use super::access;
-use crate::network::{data_server, data_servers};
+use crate::{
+    network::{data_server, data_servers},
+    wrapped::announcement::Announcement,
+};
 use base_auth::signed_in::SignedIn;
 use base_discord::server_content::server;
 use base_settings::text;
@@ -15,7 +17,7 @@ use base_web::{
     request::GuildInPath,
     response::{Failure, json_error},
 };
-use base_writing::{format::iso_date, sent_values::date_in};
+use base_writing::{format::IsoDate, sent_values::date_in};
 use entities_measures::member_daily_stat;
 use entities_servers::guild;
 use entities_wrapped_recaps::{wrapped_announcement, wrapped_guild_setting, wrapped_snapshot};
@@ -112,16 +114,49 @@ pub async fn guild_status(
         (Some(true), _) => "full",
         _ => "none",
     };
-    let (announces, channel_id) = announcement.unwrap_or((true, None));
-    Ok(Json(json!({
-        "available": route != "none" && open,
-        "open": open,
-        "publicFrom": iso_date(&PUBLIC_FROM.naive_utc()),
-        "route": route,
-        "hasMemberSnapshot": member_route.is_some(),
-        "announce": { "enabled": announces, "channelId": channel_id },
-    }))
+    let (enabled, channel_id) = announcement.unwrap_or((true, None));
+    Ok(Json(ServerStatus {
+        available: route != "none" && open,
+        open,
+        public_from: IsoDate(PUBLIC_FROM.naive_utc()),
+        route,
+        has_member_snapshot: member_route.is_some(),
+        announce: Announcement {
+            enabled,
+            channel_id,
+        },
+    })
     .into_response())
+}
+
+/// The Wrapped of a server, for a member.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ServerStatus {
+    available: bool,
+    open: bool,
+    public_from: IsoDate,
+    route: &'static str,
+    has_member_snapshot: bool,
+    announce: Announcement,
+}
+
+/// The Wrappeds of a member.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GlobalStatus {
+    public_from: IsoDate,
+    open: bool,
+    guilds: Vec<ActiveServer>,
+}
+
+/// A server the member was active on this year.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ActiveServer {
+    guild_id: String,
+    open: bool,
+    has_member_snapshot: bool,
 }
 
 /// The servers a member's year is looked for on, at most.
@@ -162,8 +197,7 @@ pub async fn global_status(
         // The settings and the snapshots of a server in a network are kept on
         // the one whose data it uses.
         let data_ids = data_servers(db, &ids).await;
-        let data_id = |id: &str| data_ids.get(id).map_or(id, String::as_str).to_owned();
-        let shared: Vec<String> = ids.iter().map(|id| data_id(id)).collect();
+        let shared: Vec<&str> = ids.iter().map(|id| data_id_of(id, &data_ids)).collect();
         let (with_analytics, overrides, with_snapshot) = tokio::try_join!(
             guild::Entity::find()
                 .select_only()
@@ -178,9 +212,7 @@ pub async fn global_status(
                     wrapped_guild_setting::Column::GuildId,
                     wrapped_guild_setting::Column::LockOverride,
                 ])
-                .filter(
-                    wrapped_guild_setting::Column::GuildId.is_in(shared.iter().map(String::as_str))
-                )
+                .filter(wrapped_guild_setting::Column::GuildId.is_in(shared.iter().copied()))
                 .into_tuple::<(String, Option<bool>)>()
                 .all(db),
             wrapped_snapshot::Entity::find()
@@ -189,29 +221,33 @@ pub async fn global_status(
                 .filter(wrapped_snapshot::Column::UserId.eq(user_id))
                 .filter(wrapped_snapshot::Column::Year.eq(YEAR))
                 .filter(wrapped_snapshot::Column::Kind.eq("member"))
-                .filter(wrapped_snapshot::Column::GuildId.is_in(shared.iter().map(String::as_str)))
+                .filter(wrapped_snapshot::Column::GuildId.is_in(shared.iter().copied()))
                 .into_tuple::<String>()
                 .all(db),
         )?;
-        for id in &with_analytics {
-            let kept_on = data_id(id);
-            let lock_override = overrides
-                .iter()
-                .find(|(server, _)| *server == kept_on)
-                .and_then(|(_, lock_override)| *lock_override);
-            servers.push(json!({
-                "guildId": id,
-                "open": is_published(is_bot_admin, lock_override),
-                "hasMemberSnapshot": with_snapshot.contains(&kept_on),
-            }));
-        }
+        let overrides: HashMap<String, Option<bool>> = overrides.into_iter().collect();
+        let with_snapshot: HashSet<String> = with_snapshot.into_iter().collect();
+        servers.extend(with_analytics.into_iter().map(|id| {
+            let kept_on = data_id_of(&id, &data_ids);
+            let lock_override = overrides.get(kept_on).copied().flatten();
+            ActiveServer {
+                open: is_published(is_bot_admin, lock_override),
+                has_member_snapshot: with_snapshot.contains(kept_on),
+                guild_id: id,
+            }
+        }));
     }
-    Ok(Json(json!({
-        "publicFrom": iso_date(&PUBLIC_FROM.naive_utc()),
-        "open": is_published(is_bot_admin, None),
-        "guilds": servers,
-    }))
+    Ok(Json(GlobalStatus {
+        public_from: IsoDate(PUBLIC_FROM.naive_utc()),
+        open: is_published(is_bot_admin, None),
+        guilds: servers,
+    })
     .into_response())
+}
+
+/// The server the data of `id` are kept on.
+fn data_id_of<'a>(id: &'a str, data_ids: &'a HashMap<String, String>) -> &'a str {
+    data_ids.get(id).map_or(id, String::as_str)
 }
 
 /// The publication lock: before `PUBLIC_FROM`, only the bot's administrators

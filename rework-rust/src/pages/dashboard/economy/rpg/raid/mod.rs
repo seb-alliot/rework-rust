@@ -11,9 +11,11 @@ use self::{
     settings::SettingsForm,
 };
 use super::Known;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_economy::raids::raid;
 use tools::{
     answers::route_answers::read_answer,
+    forms::form_choices::Choice,
     writing::translated_texts::{day_and_time, text_with},
 };
 
@@ -126,29 +128,49 @@ struct Fate {
 }
 
 #[derive(Serialize)]
-pub struct RaidTab {
-    settings: SettingsForm,
-    live: Option<Live>,
+pub struct RaidTab<'a> {
+    settings: SettingsForm<'a>,
+    live: Option<Live<'a>>,
     /// When it opens by itself.
     next: Option<String>,
-    history: Vec<Past>,
-    recap: Option<Recap>,
-    bosses: Vec<Card>,
+    history: Vec<Past<'a>>,
+    recap: Option<Recap<'a>>,
+    bosses: Vec<Card<'a>>,
     /// Puts back those every server starts with.
     restores: String,
-    form: Option<Form>,
+    form: Option<Form<'a>>,
 }
 
-impl RaidTab {
-    pub async fn of(known: &Known<'_>) -> Option<Self> {
-        let answer = read_answer::<Answer>(raid::read(
-            known.visit.engine(),
-            known.visit.member.clone(),
-            known.visit.request_to("/economy/raid"),
-        ))
-        .await?;
+/// What this tab reads.
+pub struct Read {
+    answer: Answer,
+    channels: Vec<Choice>,
+    roles: Vec<Choice>,
+}
+
+impl Read {
+    pub async fn of(visit: &Visit) -> Option<Self> {
+        let (answer, channels, roles) = tokio::join!(
+            read_answer(raid::read(
+                visit.engine(),
+                visit.member.clone(),
+                visit.request_to("/economy/raid"),
+            )),
+            server_choices::writable_channels(visit),
+            server_choices::roles(visit),
+        );
+        Some(Self {
+            answer: answer?,
+            channels: channels.unwrap_or_default(),
+            roles: roles.unwrap_or_default(),
+        })
+    }
+}
+
+impl<'a> RaidTab<'a> {
+    pub fn of(read: &'a Read, known: &Known<'a>) -> Self {
+        let answer = &read.answer;
         let is_open = answer.state.open.is_some();
-        let settings = SettingsForm::of(&answer.bosses, is_open, known).await;
         let next = answer
             .state
             .next_opens_at
@@ -160,8 +182,8 @@ impl RaidTab {
                 )
             });
         let shown_in_full = answer.recap.as_ref().map(|recap| recap.raid.id.as_str());
-        Some(Self {
-            settings,
+        Self {
+            settings: SettingsForm::of(read, is_open, known),
             next,
             history: answer
                 .history
@@ -182,6 +204,6 @@ impl RaidTab {
                 .collect(),
             restores: format!("{}/raid/bosses/restore", known.home),
             form: Form::asked(&answer.bosses, &answer.spells, known),
-        })
+        }
     }
 }

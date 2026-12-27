@@ -48,6 +48,7 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/daily-algo/{*rest}" => page(general::retired_feature::daily_algo), name = "server_daily_algo_subpages",
         "/dashboard" => page(entrance::first_server), name = "first_server",
         "/dashboard/{guild_id}/palette" => page(layout::command_palette::of_server), name = "server_command_palette",
+        "/dashboard/{guild_id}/phone-sheets" => page(layout::phone::sheets::of_server), name = "server_phone_sheets",
         "/dev/components" => page(components::components_page), name = "components",
         "/dev/kotbo-ui" => page(shared_components::shared_components_page), name = "shared_components",
         "/kotbo-ui/{file}" => get(shared_components::file), name = "shared_components_file",

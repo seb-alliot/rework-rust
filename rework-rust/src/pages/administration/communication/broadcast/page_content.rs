@@ -15,7 +15,10 @@ use crate::broadcast::{
 };
 use tools::{
     page::{filter_links::CountedFilter, page_links::query_of},
-    writing::translated_texts::{Texts, number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, number, text, text_with},
+    },
 };
 
 /// What an announcement starts with. It is sent as it is, in the language of the
@@ -92,8 +95,8 @@ pub(super) struct BroadcastPage {
     pub(super) channels: Channels,
     history: History,
     report: Option<Report>,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -128,13 +131,13 @@ impl Known {
     pub(super) fn of(
         servers: &Servers,
         failure: Option<String>,
-        logs: &[Log],
-        saved: &[SavedTemplate],
+        logs: Vec<Log>,
+        saved: Vec<SavedTemplate>,
     ) -> Self {
-        let sent = logs.iter().map(|log| (log.id.clone(), log.draft.clone()));
+        let sent = logs.into_iter().map(|log| (log.id, log.draft));
         let kept = saved
-            .iter()
-            .map(|template| (template.id.clone(), template.draft.clone()));
+            .into_iter()
+            .map(|template| (template.id, template.draft));
         Self {
             has_source: servers.source_channel.is_some(),
             servers: servers.guilds.len(),
@@ -151,13 +154,13 @@ impl BroadcastPage {
             Ok(read) => (read, None),
             Err(why) => (Servers::default(), Some(why)),
         };
-        let logs = answers.logs.as_deref().unwrap_or_default();
-        let saved = answers.saved.as_deref().unwrap_or_default();
-        let known = Known::of(&servers, unread.clone(), logs, saved);
         let library = Library::of(answers.pictures);
         let templates = Templates::of(&answers.saved);
-        let channels = Channels::of(&servers, unread);
+        let channels = Channels::of(&servers, unread.clone());
         let history = History::of(&answers.logs);
+        let logs = answers.logs.unwrap_or_default();
+        let saved = answers.saved.unwrap_or_default();
+        let known = Known::of(&servers, unread, logs, saved);
 
         let view = VIEWS.iter().map(|(id, _)| *id).find(|id| *id == asked);
         let view = view.unwrap_or(COMPOSE);
@@ -202,8 +205,8 @@ impl BroadcastPage {
             channels,
             history,
             report,
-            said: texts(SAID),
-            text: texts(TEXTS),
+            said: kept_texts(SAID),
+            text: kept_texts(TEXTS),
         }
     }
 }

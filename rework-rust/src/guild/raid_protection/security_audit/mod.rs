@@ -10,26 +10,28 @@ mod discord_settings;
 mod hygiene;
 mod modules;
 mod permissions;
+mod protections;
 mod reading;
 mod report;
+mod scoring;
+mod waiting;
 mod ways_in;
 
 use std::time::Instant;
 
-use runique::prelude::serde_json::{Value, json};
 use runique::{
     axum::{body::Body, http},
     prelude::*,
     translation::t,
 };
 
-use self::{reading::Read, report::Report};
-use super::{Doing, enter};
+use self::{reading::Read, report::Report, scoring::Scored};
+use super::{Doing, answer_of, enter};
 use base_bot::relay::forward_to_bot;
 use base_database::db::now;
 use base_discord::server_content::server;
 use base_web::response::{Failure, json_error};
-use base_writing::format::{iso_date, merged};
+use base_writing::format::iso_date;
 use guild_core::{access::Own, language};
 
 /// Discord gives a thousand members at a time and slows down past ten answers
@@ -86,28 +88,49 @@ pub async fn read(
     bot_permissions::check(&read, &mut report);
     hygiene::check(&read, &mut report);
 
-    let report = merged([
-        report.scored(),
-        json!({
-            "stats": stats(&read),
-            "generatedAt": iso_date(&now()),
-            "durationMs": started_at.elapsed().as_millis() as u64,
-        }),
-    ]);
-    Ok(Json(json!({ "report": report })).into_response())
+    let report = AuditReport {
+        scored: report.scored(),
+        stats: stats(&read),
+        generated_at: iso_date(&now()),
+        duration_ms: started_at.elapsed().as_millis() as u64,
+    };
+    Ok(answer_of("report", report))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AuditReport {
+    #[serde(flatten)]
+    scored: Scored,
+    stats: Stats,
+    generated_at: String,
+    duration_ms: u64,
 }
 
 /// `null` for what Discord refused to list.
-fn stats(read: &Read) -> Value {
-    json!({
-        // As Discord counts them.
-        "memberCount": read.server.member_count,
-        "roleCount": read.server.roles.len(),
-        "channelCount": read.server.channels.len(),
-        "botCount": bots::count(read),
-        "webhookCount": read.webhooks.as_ref().map(Vec::len),
-        "inviteCount": read.invites.as_ref().map(Vec::len),
-        "adminMemberCount": read.admins().count(),
-        "nativeAutoModRules": read.rules.as_ref().map(Vec::len),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Stats {
+    /// As Discord counts them.
+    member_count: Option<i64>,
+    role_count: usize,
+    channel_count: usize,
+    bot_count: usize,
+    webhook_count: Option<usize>,
+    invite_count: Option<usize>,
+    admin_member_count: usize,
+    native_auto_mod_rules: Option<usize>,
+}
+
+fn stats(read: &Read) -> Stats {
+    Stats {
+        member_count: read.server.member_count,
+        role_count: read.server.roles.len(),
+        channel_count: read.server.channels.len(),
+        bot_count: bots::count(read),
+        webhook_count: read.webhooks.as_ref().map(Vec::len),
+        invite_count: read.invites.as_ref().map(Vec::len),
+        admin_member_count: read.admins().count(),
+        native_auto_mod_rules: read.rules.as_ref().map(Vec::len),
+    }
 }

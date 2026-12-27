@@ -34,12 +34,15 @@ pub async fn remove(
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
 
-    let membership = Entity::find()
+    let (role, network_id): (String, String) = Entity::find()
+        .select_only()
+        .columns([Column::Role, Column::NetworkId])
         .filter(Column::GuildId.eq(guild_id))
+        .into_tuple()
         .one(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.network_not_found"))?;
-    let leads = membership.role == PRIMARY;
+    let leads = role == PRIMARY;
     let removes_itself = target_guild_id == guild_id;
     if !leads && !removes_itself {
         return Err(refused(StatusCode::FORBIDDEN, "api.network_primary_only"));
@@ -52,7 +55,7 @@ pub async fn remove(
     }
 
     Entity::delete_many()
-        .filter(Column::NetworkId.eq(membership.network_id))
+        .filter(Column::NetworkId.eq(network_id))
         .filter(Column::GuildId.eq(target_guild_id.as_str()))
         .exec(db)
         .await?;

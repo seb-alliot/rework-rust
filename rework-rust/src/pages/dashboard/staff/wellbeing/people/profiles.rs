@@ -3,31 +3,35 @@
 //! opened which. A report without anyone named stays with the cases.
 use chrono_tz::Tz;
 use runique::prelude::*;
+use std::collections::{HashSet, hash_map::Entry};
 
 use crate::{
-    cases::case_list::{Tag, tags_of},
-    saved::{CaseHeader, Customization, Profile, ProfileHeader, ProfileNote},
+    cases::{
+        case_file::{PickedTag, picked_tags},
+        case_list::tags_of,
+    },
+    saved::{CaseHeader, Customization, Named, NoteTemplate, Profile, ProfileHeader, ProfileNote},
 };
 use tools::writing::translated_texts::{day, text, text_with};
 
 /// As `wb_people` of `components/wellbeing/people.html` takes it.
 #[derive(Serialize)]
-pub struct People {
+pub struct People<'a> {
     title: String,
-    people: Vec<Person>,
+    people: Vec<Person<'a>>,
     /// The cell's tags, to keep the people who carry one.
-    tags: Vec<Tag>,
+    tags: &'a [Named],
     /// The line of someone whose file starts with a first note.
-    blank: Person,
+    blank: Person<'a>,
     /// Whose file opens on arrival.
-    asked: Option<String>,
+    asked: Option<&'a str>,
 }
 
 #[derive(Serialize)]
-struct Person {
-    id: String,
-    name: String,
-    tags: Vec<Tag>,
+struct Person<'a> {
+    id: &'a str,
+    name: &'a str,
+    tags: Vec<&'a Named>,
     /// Their ids, a space between two, for the script.
     tag_ids: String,
     notes: String,
@@ -52,183 +56,155 @@ fn next_erased(date: Option<&DateTime<Utc>>, zone: &Tz) -> Option<String> {
     date.map(|date| text_with("wb_profiles_next_expiry", &[("date", &day(date, zone))]))
 }
 
-impl People {
+/// How many cases not closed are about each member, and the latest one about each,
+/// in the order the members are met.
+fn by_subject(cases: &[CaseHeader]) -> (HashMap<&str, usize>, Vec<(&str, &CaseHeader)>) {
+    let mut active: HashMap<&str, usize> = HashMap::new();
+    let mut places: HashMap<&str, usize> = HashMap::new();
+    let mut latest: Vec<(&str, &CaseHeader)> = Vec::new();
+    for case in cases {
+        let Some(id) = case.subject_user_id.as_deref() else {
+            continue;
+        };
+        if !case.is_closed() {
+            *active.entry(id).or_default() += 1;
+        }
+        match places.entry(id) {
+            Entry::Occupied(place) => {
+                let kept = &mut latest[*place.get()].1;
+                if case.updated_at >= kept.updated_at {
+                    *kept = case;
+                }
+            }
+            Entry::Vacant(place) => {
+                place.insert(latest.len());
+                latest.push((id, case));
+            }
+        }
+    }
+    (active, latest)
+}
+
+impl<'a> People<'a> {
     /// One name each: the one of their file, which the bot keeps up to date,
     /// else the one of their latest case. Who has a case followed comes first.
     pub fn of(
-        profiles: &[ProfileHeader],
-        cases: &[CaseHeader],
-        custom: &Customization,
+        profiles: &'a [ProfileHeader],
+        cases: &'a [CaseHeader],
+        custom: &'a Customization,
         zone: &Tz,
-        asked: Option<&str>,
+        asked: Option<&'a str>,
     ) -> Self {
-        let person = |id: &str,
-                      name: &str,
-                      tag_ids: &[String],
-                      notes: usize,
-                      expiry: Option<String>,
-                      has_left: bool| {
-            let active = cases
-                .iter()
-                .filter(|case| case.subject_user_id.as_deref() == Some(id) && !case.is_closed())
-                .count();
-            Person {
-                id: id.to_string(),
-                name: name.to_string(),
-                tags: tags_of(custom, tag_ids),
-                tag_ids: tag_ids.join(" "),
-                notes: counted_notes(notes),
-                cases: counted_cases(active),
-                expiry,
-                left: has_left.then(|| text("wb_profiles_left")),
-                is_followed: active > 0,
-            }
-        };
-        let mut people: Vec<Person> = profiles
+        let (active, latest) = by_subject(cases);
+        let with_file: HashSet<&str> = profiles
             .iter()
-            .map(|profile| {
-                person(
-                    &profile.subject_user_id,
-                    &profile.subject_name,
-                    &profile.tag_ids,
-                    profile.note_count,
-                    next_erased(profile.next_expiry.as_ref(), zone),
-                    profile.subject_left_at.is_some(),
-                )
-            })
+            .map(|profile| profile.subject_user_id.as_str())
             .collect();
-        let mut without_file: Vec<&CaseHeader> = Vec::new();
-        for case in cases {
-            let Some(id) = case.subject_user_id.as_deref() else {
-                continue;
-            };
-            if profiles.iter().any(|profile| profile.subject_user_id == id) {
-                continue;
-            }
-            match without_file
-                .iter_mut()
-                .find(|named| named.subject_user_id.as_deref() == Some(id))
-            {
-                Some(named) if case.updated_at >= named.updated_at => *named = case,
-                Some(_) => {}
-                None => without_file.push(case),
-            }
-        }
-        people.extend(without_file.into_iter().map(|case| {
-            let id = case.subject_user_id.as_deref().unwrap_or_default();
-            person(id, &case.subject_name, &[], 0, None, false)
-        }));
+        let active_about = |id: &str| active.get(id).copied().unwrap_or_default();
+        let filed = profiles.iter().map(|profile| Person {
+            tags: tags_of(custom, &profile.tag_ids).collect(),
+            tag_ids: profile.tag_ids.join(" "),
+            expiry: next_erased(profile.next_expiry.as_ref(), zone),
+            left: profile
+                .subject_left_at
+                .is_some()
+                .then(|| text("wb_profiles_left")),
+            ..Person::of(
+                &profile.subject_user_id,
+                &profile.subject_name,
+                profile.note_count,
+                active_about(&profile.subject_user_id),
+            )
+        });
+        let others = latest
+            .into_iter()
+            .filter(|(id, _)| !with_file.contains(id))
+            .map(|(id, case)| Person::of(id, &case.subject_name, 0, active_about(id)));
+        let mut people: Vec<Person> = filed.chain(others).collect();
         people.sort_by_cached_key(|person| (!person.is_followed, person.name.to_lowercase()));
         Self {
             title: text_with("wb_profiles_title", &[("count", &people.len().to_string())]),
             people,
-            tags: tags_of_all(custom),
-            blank: Person {
-                id: String::new(),
-                name: String::new(),
-                tags: Vec::new(),
-                tag_ids: String::new(),
-                notes: counted_notes(0),
-                cases: counted_cases(0),
-                expiry: None,
-                left: None,
-                is_followed: false,
-            },
-            asked: asked.map(str::to_string),
+            tags: &custom.tags,
+            blank: Person::of("", "", 0, 0),
+            asked,
         }
     }
 }
 
-fn tags_of_all(custom: &Customization) -> Vec<Tag> {
-    custom
-        .tags
-        .iter()
-        .map(|tag| Tag {
-            id: tag.id.clone(),
-            label: tag.label.clone(),
-        })
-        .collect()
+impl<'a> Person<'a> {
+    /// Someone with `notes` and `active` cases, and nothing else of a file.
+    fn of(id: &'a str, name: &'a str, notes: usize, active: usize) -> Self {
+        Self {
+            id,
+            name,
+            tags: Vec::new(),
+            tag_ids: String::new(),
+            notes: counted_notes(notes),
+            cases: counted_cases(active),
+            expiry: None,
+            left: None,
+            is_followed: active > 0,
+        }
+    }
 }
 
 /// The file of someone, as `pages/dashboard/staff/wellbeing_profile.html`
 /// shows it.
 #[derive(Serialize)]
-pub struct PersonFile {
-    id: String,
-    name: String,
+pub struct PersonFile<'a> {
+    id: &'a str,
+    name: &'a str,
     /// The viewer's own: the bot keeps it from them, the page says so first.
     is_self: bool,
     /// When they left the server, and what it does to their notes.
     left: Option<String>,
     /// `false` until a first note is written.
     has_profile: bool,
-    tags: Vec<PickedTag>,
-    notes: Vec<Kept>,
+    tags: Vec<PickedTag<'a>>,
+    notes: Vec<Kept<'a>>,
     /// For their line of the list.
     counted: String,
     next_erased: String,
-    templates: Vec<Template>,
+    templates: &'a [NoteTemplate],
 }
 
 #[derive(Serialize)]
-struct PickedTag {
-    id: String,
-    label: String,
-    is_picked: bool,
-}
-
-#[derive(Serialize)]
-struct Kept {
-    id: String,
+struct Kept<'a> {
+    id: &'a str,
     /// Who wrote it, when, and when it is erased.
     said: String,
-    content: String,
+    content: &'a str,
     is_sensitive: bool,
     /// Who kept it longer, when and why.
     extended: Option<String>,
     may_delete: bool,
 }
 
-/// A text the cell starts a note from.
-#[derive(Serialize)]
-struct Template {
-    label: String,
-    text: String,
-}
-
-impl PersonFile {
+impl<'a> PersonFile<'a> {
     /// `name`: the one the server gives them, for who has no file yet.
     pub fn of(
-        id: &str,
-        name: Option<&str>,
-        profile: Option<&Profile>,
-        custom: &Customization,
+        id: &'a str,
+        name: Option<&'a str>,
+        profile: Option<&'a Profile>,
+        custom: &'a Customization,
         viewer: &str,
         zone: &Tz,
     ) -> Self {
         let notes = profile.map_or(&[][..], |profile| &profile.notes[..]);
         let put = profile.map_or(&[][..], |profile| &profile.tag_ids[..]);
         Self {
-            id: id.to_string(),
+            id,
             name: profile
                 .map(|profile| profile.subject_name.as_str())
                 .or(name)
-                .unwrap_or(id)
-                .to_string(),
+                .unwrap_or(id),
             is_self: id == viewer,
             left: profile
                 .and_then(|profile| profile.subject_left_at)
                 .map(|date| text_with("wb_profiles_left_hint", &[("date", &day(&date, zone))])),
             has_profile: profile.is_some(),
-            tags: custom
-                .tags
-                .iter()
-                .map(|tag| PickedTag {
-                    id: tag.id.clone(),
-                    label: tag.label.clone(),
-                    is_picked: put.contains(&tag.id),
-                })
-                .collect(),
+            tags: picked_tags(custom, put),
             counted: counted_notes(notes.len()),
             next_erased: next_erased(notes.iter().map(|note| &note.expires_at).min(), zone)
                 .unwrap_or_default(),
@@ -236,31 +212,24 @@ impl PersonFile {
                 .iter()
                 .map(|note| shown_note(note, viewer, zone))
                 .collect(),
-            templates: custom
-                .note_templates
-                .iter()
-                .map(|template| Template {
-                    label: template.label.clone(),
-                    text: template.text.clone(),
-                })
-                .collect(),
+            templates: &custom.note_templates,
         }
     }
 }
 
-fn shown_note(note: &ProfileNote, viewer: &str, zone: &Tz) -> Kept {
+fn shown_note<'a>(note: &'a ProfileNote, viewer: &str, zone: &Tz) -> Kept<'a> {
     let erased = text_with(
         "wb_profiles_note_expiry",
         &[("date", &day(&note.expires_at, zone))],
     );
     Kept {
-        id: note.id.clone(),
+        id: &note.id,
         said: format!(
             "{} · {} · {erased}",
             note.author_name,
             day(&note.created_at, zone)
         ),
-        content: note.content.clone(),
+        content: &note.content,
         is_sensitive: note.sensitive,
         extended: note
             .extended_at

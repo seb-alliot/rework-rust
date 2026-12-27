@@ -94,12 +94,12 @@ pub(super) struct Task {
 impl Task {
     /// The severest first, then what the reader has a part in, then what
     /// waits for the longest, then the most numerous.
-    pub(super) fn rank(&self) -> impl Ord + use<> {
+    pub(super) fn rank(&self) -> impl Ord + use<'_> {
         (
             self.severity,
             self.mine.unwrap_or(0) == 0,
             self.oldest_at.is_none(),
-            self.oldest_at.clone(),
+            self.oldest_at.as_deref(),
             Reverse(self.count),
         )
     }

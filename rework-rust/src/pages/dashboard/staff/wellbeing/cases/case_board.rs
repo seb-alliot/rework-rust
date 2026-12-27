@@ -1,6 +1,7 @@
 //! The cases in columns: open, the steps the cell added, watched, closed. The
 //! script fills them from the lines of the list.
 use runique::prelude::*;
+use std::borrow::Cow;
 
 use super::labels;
 use crate::saved::Status;
@@ -10,8 +11,8 @@ const MOST_STAGES: usize = 6;
 
 /// As `wb_case_board` of `components/wellbeing/case_board.html` takes it.
 #[derive(Serialize)]
-pub struct Board {
-    columns: Vec<Column>,
+pub struct Board<'a> {
+    columns: Vec<Column<'a>>,
     /// The cell moves the cases and names its steps; the direction, under an
     /// emergency access, only reads.
     may_write: bool,
@@ -19,25 +20,25 @@ pub struct Board {
 }
 
 #[derive(Serialize)]
-struct Column {
+struct Column<'a> {
     /// The code of a status, or the id of a step.
-    id: String,
-    label: String,
+    id: &'a str,
+    label: Cow<'a, str>,
     tone: &'static str,
     is_stage: bool,
 }
 
-impl Board {
-    pub fn of(status: &Status) -> Self {
-        let of_status = |code: &str| Column {
-            id: code.to_string(),
-            label: labels::status(code),
+impl<'a> Board<'a> {
+    pub fn of(status: &'a Status) -> Self {
+        let of_status = |code: &'static str| Column {
+            id: code,
+            label: labels::status(code).into(),
             tone: labels::status_tone(code),
             is_stage: false,
         };
         let stages = status.board_columns.iter().map(|stage| Column {
-            id: stage.id.clone(),
-            label: stage.label.clone(),
+            id: &stage.id,
+            label: Cow::Borrowed(&stage.label),
             tone: "primary",
             is_stage: true,
         });

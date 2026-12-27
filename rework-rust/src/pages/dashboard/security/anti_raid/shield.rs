@@ -144,7 +144,7 @@ pub struct Waiting {
 }
 
 impl Emergency {
-    pub fn of(config: &Config, waiting: Waiting) -> Self {
+    pub fn of(config: &Config, waiting: &Waiting) -> Self {
         let raid = is_on(config, "raidModeActive");
         let minutes = whole_number_in(config, "antiRaidAutoDisableMinutes")
             .map_or_else(|| "?".to_string(), |minutes| minutes.to_string());

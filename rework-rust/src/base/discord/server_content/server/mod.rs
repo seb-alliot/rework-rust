@@ -1,4 +1,5 @@
 //! What Discord says of a server, its channels, its roles and its members.
+mod described_member;
 mod described_server;
 
 use std::time::Duration;
@@ -16,7 +17,8 @@ use crate::{
     },
 };
 
-pub use described_server::{Channel, Member, Role, Server, User};
+pub use described_member::{Member, User};
+pub use described_server::{Channel, Role, Server};
 
 const SERVER_TTL: Duration = Duration::from_secs(10);
 

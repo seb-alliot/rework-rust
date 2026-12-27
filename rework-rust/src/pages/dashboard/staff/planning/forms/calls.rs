@@ -2,6 +2,7 @@
 use runique::prelude::*;
 
 use crate::{address::Address, answer::CallRights};
+use named_members::Identity;
 use tools::forms::form_choices::Choice;
 
 #[derive(Serialize)]
@@ -20,11 +21,11 @@ struct Pick {
 }
 
 impl CallsForm {
-    /// `names`: those of the members who already have the right.
+    /// `members`: those who already have the right.
     pub fn of(
-        rights: &CallRights,
+        rights: CallRights,
         roles: Vec<Choice>,
-        names: &HashMap<String, String>,
+        members: &HashMap<String, Identity>,
         address: &Address,
     ) -> Self {
         Self {
@@ -40,10 +41,12 @@ impl CallsForm {
                 .collect(),
             members: rights
                 .allowed_user_ids
-                .iter()
+                .into_iter()
                 .map(|id| Pick {
-                    id: id.clone(),
-                    name: names.get(id).unwrap_or(id).clone(),
+                    name: members
+                        .get(&id)
+                        .map_or_else(|| id.clone(), |member| member.display_name.clone()),
+                    id,
                     picked: true,
                 })
                 .collect(),

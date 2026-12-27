@@ -114,15 +114,6 @@ mkdirSync(dirname(labelsAt), { recursive: true });
 writeFileSync(labelsAt, `${JSON.stringify(labels, null, 2)}\n`);
 console.log('-> src/pages/dashboard/community/workflows/catalog.json');
 
-// The bot starts the error of a failed step with the French name of its block.
-const spoken = Object.entries(steps).map(([type, { said_by_bot }]) => `  ${type}: ${JSON.stringify(said_by_bot)},\n`).join('');
-writeFileSync(join(target, 'said_by_bot.js'), `${generated}// How the bot names a step, whatever the visitor's language: in French, at the
-// start of the errors it saves.
-export const SAID_BY_BOT = {
-${spoken}};
-`);
-console.log('-> static/js/shared/workflow/said_by_bot.js');
-
 // ── What the translation lacks ──
 const holesOf = (text) => [...text.matchAll(/\{[\w.]+\}/g)].map(([hole]) => hole).sort().join();
 const report = (title, list) => list.length && console.warn(`\n${title} (${list.length}):\n${list.map((each) => `  ${each}`).join('\n')}`);

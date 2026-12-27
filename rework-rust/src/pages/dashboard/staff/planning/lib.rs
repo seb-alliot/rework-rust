@@ -27,7 +27,7 @@ use address::{Address, Asked};
 use answer::{Calendar, Grades, Staff};
 use base_web::response::Failure;
 use clock::Clock;
-use content::{Content, content};
+use content::{Asking, Bubble, Content, People, Planning};
 use dashboard_frame::{
     layout::page_frame::{self, Shell},
     visit::member_visit::{Visit, render_page},
@@ -45,6 +45,7 @@ use tools::{
 
 pub use routes::routes;
 use tools::writing::clock;
+use views::days_shown;
 pub use writes::{
     add_absence, add_call, add_date_poll, add_meeting, add_pin, add_reminder, add_reminder_about,
     add_server_event, add_task, answer_meeting, change_approval, change_call_rights,
@@ -90,7 +91,7 @@ const REQUESTS_TO: TimeDelta = TimeDelta::days(180);
 
 /// What `pages/dashboard/staff/_planning_content.html` shows.
 #[derive(Serialize)]
-struct PlanningPage {
+struct PlanningPage<'a> {
     is_off: bool,
     modules: String,
     /// The page once what is over it closes.
@@ -98,10 +99,18 @@ struct PlanningPage {
     /// The address the writes are under.
     writes: String,
     /// The server's API: the forms and the files read there.
-    api: String,
-    zone: String,
+    api: &'a str,
+    zone: &'a str,
     /// `None` when the bot doesn't answer.
-    content: Option<Content>,
+    content: Option<Content<'a>>,
+    text: Texts,
+}
+
+/// What `PART` shows of it.
+#[derive(Serialize)]
+struct BubblePage<'a> {
+    api: &'a str,
+    content: Option<Bubble<'a>>,
     text: Texts,
 }
 
@@ -130,16 +139,14 @@ pub async fn planning(
 ) -> Result<Response, Failure> {
     let Query(mut asked) = asked.unwrap_or_default();
     asked.tab = request.get_path("tab").map(str::to_owned);
-    let Some((shell, page)) = load(&engine, &visit, &asked).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    Ok(if asked.part.is_some() {
-        render_page(request, PART, None, NAME, &page)
-    } else if is_from_htmx(&request.headers) {
-        render_page(request, CONTENT, None, NAME, &page)
-    } else {
-        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
-    })
+    let is_from_htmx = is_from_htmx(&request.headers);
+    let shown = show(&engine, &visit, &asked, |shell, shown| match shown {
+        Shown::Bubble(bubble) => render_page(request, PART, None, NAME, bubble),
+        Shown::Page(page) if is_from_htmx => render_page(request, CONTENT, None, NAME, page),
+        Shown::Page(page) => render_page(request, TEMPLATE, Some(shell), NAME, page),
+    });
+    let shown = shown.await?;
+    Ok(shown.unwrap_or_else(|| StatusCode::NOT_FOUND.into_response()))
 }
 
 /// What the address the browser is at asks for: a write is answered with it.
@@ -156,25 +163,37 @@ fn read_browser_address(headers: &HeaderMap) -> Asked {
         .unwrap_or_default();
     let tab = address.path().split_once(PATH).map(|(_, tab)| tab);
     asked.tab = tab.and_then(|tab| tab.strip_prefix('/')).map(str::to_owned);
+    // It is the page that is drawn again, whatever is over it.
+    asked.part = None;
     asked
 }
 
-/// `None` for a server the database doesn't know.
-async fn load(
+/// What `asked` shows: the page, or only a bubble over it.
+enum Shown<'a> {
+    Page(&'a PlanningPage<'a>),
+    Bubble(&'a BubblePage<'a>),
+}
+
+/// Has `draw` answer with what `asked` shows. `None` for a server the database doesn't
+/// know.
+async fn show(
     engine: &AEngine,
     visit: &Visit,
     asked: &Asked,
-) -> Result<Option<(Shell, PlanningPage)>, Failure> {
+    draw: impl FnOnce(&Shell, Shown) -> Response,
+) -> Result<Option<Response>, Failure> {
+    let is_part = asked.part.is_some();
+    let member = &visit.member;
     let (shell, staff, grades, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
-        read_answer::<Staff>(staff::team::members::read(
-            visit.engine(),
-            visit.member.clone()
-        )),
-        read_answer::<Grades>(staff::organisation::roles::read(
-            visit.engine(),
-            visit.member.clone()
-        )),
+        page_frame::load(engine, member, PATH),
+        read_answer::<Staff>(staff::team::members::read(visit.engine(), member.clone())),
+        answer_if_needed(
+            !is_part,
+            read_answer::<Grades>(staff::organisation::roles::read(
+                visit.engine(),
+                member.clone()
+            ))
+        ),
         visit.timezone(engine),
     );
     let Some((shell, state)) = shell? else {
@@ -186,23 +205,65 @@ async fn load(
     };
     let address = Address::of(link_to(visit.guild_id(), PATH), asked, clock.today());
     let is_off = state.is_off(MODULE);
-    let content = if is_off {
-        None
-    } else {
-        let (staff, grades) = (staff.unwrap_or_default(), grades.unwrap_or_default());
-        content(visit, &state, asked, &address, clock, &staff, &grades).await
+    let (staff, grades) = (staff.unwrap_or_default(), grades.unwrap_or_default());
+    let people = People::of(&staff, asked.who.as_deref(), &member.session.user_id);
+    let days = days_shown(address.view, address.day);
+    let asking = Asking {
+        visit,
+        state: &state,
+        asked,
+        address: &address,
+        clock,
+        staff: &staff,
+        people: &people,
+        days: &days,
     };
+    let answers = if is_off { None } else { asking.answers().await };
+    let (answers, windows) = answers.unzip();
+    let rights = Rights::of(
+        visit,
+        &state,
+        answers
+            .as_ref()
+            .is_some_and(|answers| answers.creates_calls),
+    );
+    let api = api_of(visit);
+    let planning = answers.as_ref().map(|answers| Planning {
+        rights: &rights,
+        state: &state,
+        asked,
+        address: &address,
+        clock,
+        api: &api,
+        guild_id: visit.guild_id(),
+        days: &days,
+        staff: &people.active,
+        grades: &grades,
+        me: people.me,
+        chosen: &people.chosen,
+        answers,
+    });
+    let text = texts(texts::TEXTS);
+    if is_part {
+        let page = BubblePage {
+            api: &api,
+            content: planning.as_ref().map(Planning::bubble),
+            text,
+        };
+        return Ok(Some(draw(&shell, Shown::Bubble(&page))));
+    }
+    let content = planning.as_ref().zip(windows);
     let page = PlanningPage {
         is_off,
         modules: link_to(visit.guild_id(), "/modules"),
         here: address.here(),
         writes: address.to(""),
-        api: api_of(visit),
-        zone: clock.zone.name().to_owned(),
-        content,
-        text: texts(texts::TEXTS),
+        api: &api,
+        zone: clock.zone.name(),
+        content: content.map(|(planning, windows)| planning.content(windows)),
+        text,
     };
-    Ok(Some((shell, page)))
+    Ok(Some(draw(&shell, Shown::Page(&page))))
 }
 
 /// Where the script and the forms read, without writing.

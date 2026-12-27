@@ -8,7 +8,10 @@ use runique::{
 };
 
 use super::{SAVED, Then, answer};
-use crate::quick_setup;
+use crate::{
+    quick_setup,
+    settings::{Gambling, GameChannels},
+};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     economy::page_writes::{Said, answer_at_once, answer_of_write, sent_form_values},
@@ -40,13 +43,19 @@ async fn save_all(visit: &Visit, mut sent: Value) -> Result<Said, Failure> {
     let part = |sent: &mut Value, name: &str| sent.as_object_mut()?.remove(name);
     let channels = part(&mut sent, "channelIds");
     let games = part(&mut sent, "games");
-    let said = if are_the_settings(visit, &sent).await {
+    // None of the three changes what the others compare.
+    let (are_settings_kept, are_channels_kept, are_games_kept) = tokio::join!(
+        are_the_settings(visit, &sent),
+        are_the_channels(visit, channels.as_ref()),
+        are_the_games(visit, games.as_ref()),
+    );
+    let said = if are_settings_kept {
         Said::default()
     } else {
         change_settings(visit, sent).await?
     };
     if let Some(channels) = channels
-        && !are_the_channels(visit, &channels).await
+        && !are_channels_kept
     {
         answer_of_write(rpg_channels::save_channels(
             visit.engine(),
@@ -56,7 +65,7 @@ async fn save_all(visit: &Visit, mut sent: Value) -> Result<Said, Failure> {
         .await?;
     }
     if let Some(games) = games
-        && !are_the_games(visit, &games).await
+        && !are_games_kept
     {
         answer_of_write(gambling::save_gambling(
             visit.engine(),
@@ -84,21 +93,34 @@ async fn are_the_settings(visit: &Visit, sent: &Value) -> bool {
 }
 
 /// Whether the game is already played in `sent`, in any order.
-async fn are_the_channels(visit: &Visit, sent: &Value) -> bool {
-    let sorted = |ids: &Value| {
-        let ids = ids.as_array().into_iter().flatten();
-        let mut ids: Vec<String> = ids.filter_map(Value::as_str).map(String::from).collect();
-        ids.sort();
-        ids
+async fn are_the_channels(visit: &Visit, sent: Option<&Value>) -> bool {
+    let Some(sent) = sent else {
+        return false;
     };
-    let saved = read_answer::<Value>(rpg_channels::read(visit.engine(), visit.member.clone()));
-    let saved = saved.await;
-    saved.is_some_and(|saved| sorted(&saved["channelIds"]) == sorted(sent))
+    let saved = rpg_channels::read(visit.engine(), visit.member.clone());
+    let Some(saved) = read_answer::<GameChannels>(saved).await else {
+        return false;
+    };
+    let mut saved: Vec<&str> = saved.channel_ids.iter().map(String::as_str).collect();
+    let sent = sent.as_array().into_iter().flatten();
+    let mut sent: Vec<&str> = sent.filter_map(Value::as_str).collect();
+    saved.sort_unstable();
+    sent.sort_unstable();
+    saved == sent
 }
 
-async fn are_the_games(visit: &Visit, sent: &Value) -> bool {
-    let saved = read_answer::<Value>(gambling::read(visit.engine(), visit.member.clone())).await;
-    saved.is_some_and(|saved| saved["games"] == *sent)
+async fn are_the_games(visit: &Visit, sent: Option<&Value>) -> bool {
+    let Some(sent) = sent else {
+        return false;
+    };
+    let saved = gambling::read(visit.engine(), visit.member.clone());
+    let saved = read_answer::<Gambling>(saved).await;
+    saved.zip(sent.as_object()).is_some_and(|(saved, sent)| {
+        saved.games.len() == sent.len()
+            && sent
+                .iter()
+                .all(|(id, is_open)| saved.games.get(id).is_some_and(|saved| is_open == saved))
+    })
 }
 
 /// `PATCH /economy/config`, whose route holds the rights and the limits.

@@ -18,7 +18,10 @@ use guild_clans::formulaires::Rebalancing;
 use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{is_from_htmx, refused, why_refused},
-    writing::translated_texts::{Texts, number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, number, text, text_with},
+    },
 };
 
 const PLAN: &str = "pages/dashboard/leveling/_clan_rebalance_plan.html";
@@ -85,7 +88,7 @@ struct PlanPart {
     error: String,
     plan: Option<PlanShown>,
     word: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -164,7 +167,7 @@ pub async fn preview(visit: Visit, request: Page) -> Result<Response, Failure> {
         error,
         plan,
         word: text("clan_rebalance_confirm_word"),
-        text: texts(super::texts::TEXTS),
+        text: kept_texts(super::texts::TEXTS),
     };
     Ok(render_page(request, PLAN, None, "rebalance", &part))
 }
@@ -233,14 +236,13 @@ fn shown_plan(plan: Plan) -> PlanShown {
     let count = plan.moves.len().to_string();
     let moves = plan
         .moves
-        .iter()
+        .into_iter()
         .map(|mover| {
             let to = mover.to_clan_id.as_deref().unwrap_or_default();
             MoveRow {
-                key: mover.key.clone(),
                 sent: format!("{}:{}:{to}", mover.key, mover.clan_id),
-                name: mover.display_name.clone(),
-                avatar: mover.avatar_url.clone(),
+                name: mover.display_name,
+                avatar: mover.avatar_url,
                 accounts: if mover.user_ids.len() > 1 {
                     let count = mover.user_ids.len().to_string();
                     text_with("clan_rebalance_linked_accounts", &[("count", &count)])
@@ -263,6 +265,7 @@ fn shown_plan(plan: Plan) -> PlanShown {
                     "current" => text("clan_rebalance_basis_current"),
                     _ => text("clan_rebalance_basis_none"),
                 },
+                key: mover.key,
             }
         })
         .collect();
@@ -272,10 +275,10 @@ fn shown_plan(plan: Plan) -> PlanShown {
         basis,
         left_out: plan
             .exclusion_counts
-            .iter()
+            .into_iter()
             .map(|(reason, count)| {
-                let known = REASONS.iter().find(|(name, _)| name == reason);
-                let said = known.map_or_else(|| reason.clone(), |(_, said)| text(said));
+                let known = REASONS.iter().find(|(name, _)| *name == reason);
+                let said = known.map_or(reason, |(_, said)| text(said));
                 format!("{said} : {count}")
             })
             .collect(),
@@ -283,10 +286,10 @@ fn shown_plan(plan: Plan) -> PlanShown {
         moves,
         kept: plan
             .excluded_members
-            .iter()
+            .into_iter()
             .map(|member| Kept {
-                key: member.key.clone(),
-                name: member.display_name.clone(),
+                key: member.key,
+                name: member.display_name,
             })
             .collect(),
         check: text_with("clan_rebalance_confirm_desc", &[("count", &count)]),

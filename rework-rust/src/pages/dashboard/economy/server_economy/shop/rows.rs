@@ -3,28 +3,26 @@ use runique::prelude::*;
 
 use super::{
     Reader,
-    bot_answers::{Code, Currency, Item, Kind, Offer, Order, Role, Status},
+    bot_answers::{Code, Item, Kind, Offer, Order, Role, Status},
     forms::{USUAL_PERIOD, switched},
 };
-use tools::writing::translated_texts::{
-    day, day_and_time, number, text, text_with, without_custom_emoji,
-};
+use tools::writing::translated_texts::{day, day_and_time, number, text, text_with};
 
 #[derive(Serialize)]
-pub(super) struct PendingRow {
-    pub(super) id: String,
+pub(super) struct PendingRow<'a> {
+    pub(super) id: &'a str,
     title: String,
     people: String,
-    note: Option<String>,
+    note: Option<&'a str>,
     /// Where it is decided: `{decide}/approve` and `{decide}/refuse`.
     decide: String,
     refund: String,
 }
 
 #[derive(Serialize)]
-pub(super) struct OfferRow {
-    pub(super) name: String,
-    pub(super) category: Option<String>,
+pub(super) struct OfferRow<'a> {
+    pub(super) name: &'a str,
+    pub(super) category: Option<&'a str>,
     summary: String,
     sales: String,
     is_role_out_of_reach: bool,
@@ -34,14 +32,14 @@ pub(super) struct OfferRow {
     delete: String,
     delete_question: String,
     edit: String,
-    pub(super) id: String,
+    pub(super) id: &'a str,
     up: String,
     down: String,
 }
 
 #[derive(Serialize)]
-pub(super) struct CodeRow {
-    pub(super) code: String,
+pub(super) struct CodeRow<'a> {
+    pub(super) code: &'a str,
     details: String,
     is_on: bool,
     switch: String,
@@ -59,25 +57,23 @@ pub(super) struct OrderRow {
     tone: &'static str,
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a> {
     pub(super) fn price(&self, amount: i64) -> String {
-        let Currency { name, emoji } = &self.answer.currency;
-        let written = format!("{} {} {name}", number(amount), without_custom_emoji(emoji));
+        let written = format!("{} {}", number(amount), self.currency);
         written.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
-    fn role(&self, id: &Option<String>) -> Option<&Role> {
-        let id = id.as_deref()?;
-        self.answer.roles.iter().find(|role| role.id == id)
+    pub(super) fn role(&self, id: Option<&str>) -> Option<&'a Role> {
+        self.roles.get(id?).copied()
     }
 
-    pub(super) fn role_name<'b>(&'b self, id: &'b Option<String>) -> &'b str {
+    pub(super) fn role_name(&self, id: Option<&'a str>) -> &'a str {
         self.role(id)
-            .map_or_else(|| id.as_deref().unwrap_or_default(), |role| &role.name)
+            .map_or_else(|| id.unwrap_or_default(), |role| &role.name)
     }
 
-    fn summary(&self, offer: &Offer) -> String {
-        let role = self.role_name(&offer.role_id);
+    fn summary(&self, offer: &'a Offer) -> String {
+        let role = self.role_name(offer.role_id.as_deref());
         let count = number(offer.quantity);
         // What the server wrote goes last: it could hold a mark too.
         match (offer.kind, offer.duration_days) {
@@ -94,10 +90,8 @@ impl Reader<'_> {
                 ],
             ),
             (Kind::Item, _) => {
-                let items = &self.answer.items;
-                let item = items
-                    .iter()
-                    .find(|item| Some(&item.id) == offer.item_id.as_ref());
+                let item = offer.item_id.as_deref();
+                let item = item.and_then(|id| self.items.get(id).copied());
                 let name = item.map_or_else(|| "?".to_owned(), Item::label);
                 text_with("ste_shop_sum_item", &[("count", &count), ("item", &name)])
             }
@@ -106,9 +100,7 @@ impl Reader<'_> {
         }
     }
 
-    pub(super) fn offer(&self, index: usize) -> OfferRow {
-        let offers = &self.answer.offers;
-        let offer = &offers[index];
+    pub(super) fn offer(&self, offer: &'a Offer) -> OfferRow<'a> {
         let mut price = self.price(offer.price);
         if offer.kind == Kind::Subscription {
             let days = offer.duration_days.unwrap_or(USUAL_PERIOD).to_string();
@@ -133,13 +125,13 @@ impl Reader<'_> {
         }
         let place = format!("{}/offers/{}", self.address, offer.id);
         OfferRow {
-            name: offer.name.clone(),
-            category: offer.category.clone(),
+            name: &offer.name,
+            category: offer.category.as_deref(),
             summary: format!("{} · {price}", self.summary(offer)),
             sales: sales.join(" · "),
             is_role_out_of_reach: offer.role_id.is_some()
                 && !self
-                    .role(&offer.role_id)
+                    .role(offer.role_id.as_deref())
                     .is_some_and(|role| role.assignable),
             is_on: offer.enabled,
             switch: format!("{place}/{}", switched(offer.enabled)),
@@ -150,13 +142,13 @@ impl Reader<'_> {
                 text_with("ste_shop_offer_delete_confirm", &[("name", &offer.name)])
             ),
             edit: format!("{}?offer={}", self.address, offer.id),
-            id: offer.id.clone(),
+            id: &offer.id,
             up: format!("{place}/up"),
             down: format!("{place}/down"),
         }
     }
 
-    pub(super) fn code(&self, code: &Code) -> CodeRow {
+    pub(super) fn code(&self, code: &'a Code) -> CodeRow<'a> {
         let uses = number(code.uses);
         let mut details = vec![
             match code.percent_off {
@@ -181,7 +173,7 @@ impl Reader<'_> {
         }
         let place = format!("{}/codes/{}", self.address, code.id);
         CodeRow {
-            code: code.code.clone(),
+            code: &code.code,
             details: details.join(" · "),
             is_on: code.enabled,
             switch: format!("{place}/{}", switched(code.enabled)),
@@ -205,13 +197,13 @@ impl Reader<'_> {
         }
     }
 
-    pub(super) fn pending(&self, order: &Order) -> PendingRow {
+    pub(super) fn pending(&self, order: &'a Order) -> PendingRow<'a> {
         let price = self.price(order.price);
         PendingRow {
-            id: order.id.clone(),
+            id: &order.id,
             title: format!("{} · {price}", order.offer_name),
             people: self.people(order),
-            note: order.note.clone().filter(|note| !note.is_empty()),
+            note: order.note.as_deref().filter(|note| !note.is_empty()),
             decide: format!("{}/orders/{}", self.address, order.id),
             refund: text_with(
                 "ste_shop_refuse_desc",

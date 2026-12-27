@@ -61,7 +61,7 @@ pub async fn save(
         return Ok(answer);
     }
     let address = opened.address();
-    let part = show(&engine, &visit, request, asked).await?;
+    let part = show(&engine, &visit, request, &asked).await?;
     Ok(moved_to(saying_if_any(part, &said), &address))
 }
 
@@ -194,6 +194,6 @@ async fn answer(
     if let Some(answer) = answer_at_once(&request, &opened, done.err(), &said).await {
         return Ok(answer);
     }
-    let part = show(engine, visit, request, opened.asked()).await?;
+    let part = show(engine, visit, request, &opened.asked()).await?;
     Ok(saying_if_any(part, &said))
 }

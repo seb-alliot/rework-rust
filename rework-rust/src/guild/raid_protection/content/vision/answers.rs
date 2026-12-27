@@ -1,17 +1,32 @@
 //! What this page answers, as sent in JSON.
-
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownVision<'a> {
-    pub lists: Vec<Value>,
+    pub lists: Vec<ShownList<'a>>,
     pub reviews: Vec<ShownReview<'a>>,
     pub guild_catalog_count: u64,
     pub global_catalog_count: u64,
     pub blocked_total: i64,
     pub max_lists: u8,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownList<'a> {
+    pub id: &'a str,
+    pub guild_id: &'a str,
+    pub name: &'a str,
+    pub enabled: bool,
+    pub review_channel_id: Option<&'a str>,
+    pub sanction: Option<&'a str>,
+    pub duration_min: Option<i32>,
+    pub created_by: Option<&'a str>,
+    pub created_at: String,
+    pub updated_at: String,
+    /// The images it forbids.
+    pub image_count: i64,
 }
 
 #[derive(Serialize)]

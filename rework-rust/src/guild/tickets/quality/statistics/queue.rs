@@ -1,17 +1,35 @@
 //! The queue as it is now, and how the delays of the period kept the
 //! objectives of the server.
-use chrono::TimeDelta;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
-};
+use runique::prelude::{Serialize, *};
 
 use super::{
-    durations::{durations, minutes_between, share_kept},
+    durations::{Durations, durations, minutes_between, share_kept},
     service_clock::{ClockState, Objectives, Ticket, clock},
 };
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_support::ticket::TicketStatus;
+
+/// The share of the objectives of the server kept over the period.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ObjectivesKept {
+    configured: bool,
+    first_response_minutes: Option<i64>,
+    resolution_hours: Option<i64>,
+    first_response_met: Option<f64>,
+    resolution_met: Option<f64>,
+}
+
+/// The queue as it is now.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Backlog {
+    active: usize,
+    unassigned: usize,
+    waiting_staff: usize,
+    breached: usize,
+    oldest_active_at: Option<IsoDate>,
+}
 
 /// The delays of the tickets opened over the period.
 #[derive(Default)]
@@ -57,29 +75,28 @@ impl Delays {
         delays
     }
 
-    pub(super) fn first_response(&self) -> Value {
+    pub(super) fn first_response(&self) -> Durations {
         durations(&self.first_responses)
     }
 
-    pub(super) fn resolution(&self) -> Value {
+    pub(super) fn resolution(&self) -> Durations {
         durations(&self.resolutions)
     }
 
     /// The share of the objectives kept.
-    pub(super) fn objectives_kept(&self, objectives: &Objectives) -> Value {
-        let minutes_of = |delay: Option<TimeDelta>| delay.map(|delay| delay.num_minutes());
-        json!({
-            "configured": objectives.first_response.is_some() || objectives.resolution.is_some(),
-            "firstResponseMinutes": minutes_of(objectives.first_response),
-            "resolutionHours": objectives.resolution.map(|delay| delay.num_hours()),
-            "firstResponseMet": share_kept(self.answers_kept, self.answers_measured),
-            "resolutionMet": share_kept(self.resolutions_kept, self.resolutions_measured),
-        })
+    pub(super) fn objectives_kept(&self, objectives: &Objectives) -> ObjectivesKept {
+        ObjectivesKept {
+            configured: objectives.first_response.is_some() || objectives.resolution.is_some(),
+            first_response_minutes: objectives.first_response.map(|delay| delay.num_minutes()),
+            resolution_hours: objectives.resolution.map(|delay| delay.num_hours()),
+            first_response_met: share_kept(self.answers_kept, self.answers_measured),
+            resolution_met: share_kept(self.resolutions_kept, self.resolutions_measured),
+        }
     }
 }
 
 /// The tickets the staff is working on, and those that ask for an action.
-pub(super) fn backlog(active: &[Ticket], objectives: &Objectives, now: NaiveDateTime) -> Value {
+pub(super) fn backlog(active: &[Ticket], objectives: &Objectives, now: NaiveDateTime) -> Backlog {
     // A first answer that came late counts in the share of objectives kept,
     // not here: only what asks for an action does.
     let mut breached = 0;
@@ -108,11 +125,11 @@ pub(super) fn backlog(active: &[Ticket], objectives: &Objectives, now: NaiveDate
         })
         .count();
     let oldest = active.iter().map(|ticket| ticket.created_at).min();
-    json!({
-            "active": active.len(),
-            "unassigned": unassigned,
-            "waitingStaff": waiting_staff,
-            "breached": breached,
-            "oldestActiveAt": oldest.as_ref().map(iso_date),
-    })
+    Backlog {
+        active: active.len(),
+        unassigned,
+        waiting_staff,
+        breached,
+        oldest_active_at: oldest.map(IsoDate),
+    }
 }

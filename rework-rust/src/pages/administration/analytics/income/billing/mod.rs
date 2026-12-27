@@ -14,8 +14,9 @@ use administration_frame::{
 use bot_answers::Answer;
 use page_content::{Billing, Panel, Row};
 use tools::writing::{
+    kept_texts::kept_texts,
     local_dates::{LocalDate, Written},
-    translated_texts::{number, text, text_with, texts},
+    translated_texts::{number, text, text_with},
 };
 
 const TEMPLATE: &str = "pages/administration/billing.html";
@@ -107,7 +108,7 @@ pub async fn billing(Query(asked): Query<Asked>, visit: Visit) -> Response {
             .map(|server| Row::of(server, answer.trial_days))
             .collect(),
         failure,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "billing", &page).await
 }

@@ -5,6 +5,7 @@
 mod announcements;
 mod answer;
 mod current_season;
+mod facts;
 mod form;
 mod page_content;
 mod page_texts;

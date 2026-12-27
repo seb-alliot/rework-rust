@@ -6,9 +6,8 @@ use runique::prelude::*;
 
 use guild_analytics as analytics;
 use server_analytics_frame::{
-    answers::Anomaly,
     drawing::{
-        chart_card::{Card, ChartCard, Metric, SERIES, relative_delta, written_number},
+        chart_card::{ChartCard, Metric, SERIES, relative_delta, written_number},
         time_series::Aggregate,
     },
     overview::{Ask, read_annotations},
@@ -71,24 +70,13 @@ pub async fn load(ask: &Ask<'_>) -> Option<Engagement> {
     let points = &answer.points;
     let pick = |read: fn(&Point) -> f64| points.iter().map(read).collect::<Vec<f64>>();
     let tile = |id, label: &str, hint: &str, now: Vec<f64>, before: Vec<f64>, color| Metric {
-        id,
-        label: text(label),
-        short: None,
         hint: Some(text(hint)),
-        color,
-        format: written_average,
         value: written_average(average(&now)),
         delta: relative_delta(average(&now), average(&before)),
-        previous: None,
-        invert: false,
         aggregate: Aggregate::Average,
         daily: now,
         prev_daily: before,
-        hourly: None,
-        breakdown: None,
-        anomaly_key: None,
-        forecast: false,
-        tag: None,
+        ..Metric::plain(id, label, color, written_average)
     };
     let stickiness_now = pick(|point| stickiness(point.dau, point.mau));
     let stickiness_before = pick(|point| stickiness(point.prev_dau, point.prev_mau));
@@ -131,22 +119,8 @@ pub async fn load(ask: &Ask<'_>) -> Option<Engagement> {
             )
         },
     ];
-    let no_anomalies: &[Anomaly] = &[];
-    let card = Card {
-        settings,
-        tab: "engagement",
-        metrics,
-        dates: points.iter().map(|point| point.date_key.clone()).collect(),
-        hourly_possible: false,
-        anomalies: no_anomalies,
-        annotations: &annotations,
-        may_annotate: true,
-        member_id: &ask.visit.member.session.user_id,
-        may_delete_any: ask.may_delete_any,
-        forecast_allowed: false,
-        here: ask.here.clone(),
-    }
-    .draw(None, None);
+    let dates = points.iter().map(|point| point.date_key.clone()).collect();
+    let card = ask.daily_card(settings, "engagement", metrics, dates, &annotations, false);
     Some(Engagement {
         channel_ignored: answer.channel_ignored,
         card,

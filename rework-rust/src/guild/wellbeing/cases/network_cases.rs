@@ -2,18 +2,19 @@
 //! of the network entrust to the member. Both cells must share, and the member
 //! still be in theirs: it is checked each time.
 use chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{QueryTrait, TransactionTrait};
 use sea_query::SelectStatement;
 
-use super::case_record::{add_events, context, open_fields};
-use crate::{Cell, JOURNAL, UNREADABLE, check_session, refused};
-use base_database::{db::now, whole_row::whole_row};
+use super::{
+    case_record::{add_events, context},
+    shown_case::{ShownNote, opened},
+};
+use crate::{Cell, JOURNAL, check_session, readable_text, refused};
+use base_database::db::now;
 use base_discord::server_content::server;
-use base_security::secret_box::open_wellbeing;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_support::{
     guild_network_member as network, wellbeing_case as case, wellbeing_case_event as event,
     wellbeing_case_note as note, wellbeing_config as config,
@@ -44,12 +45,14 @@ pub fn servers_around(guild_id: &str) -> SelectStatement {
 /// The cells that share within the network of the server, its own included.
 /// None outside a network.
 pub async fn sharing_cells(db: &ADb, guild_id: &str) -> Result<Vec<config::Model>, DbErr> {
+    sharing(guild_id).all(db).await
+}
+
+fn sharing(guild_id: &str) -> Select<config::Entity> {
     config::Entity::find()
         .filter(config::Column::GuildId.in_subquery(servers_around(guild_id)))
         .filter(config::Column::Enabled.eq(true))
         .filter(config::Column::NetworkPool.eq(true))
-        .all(db)
-        .await
 }
 
 /// The other servers whose cell shares with this one; none for who isn't in the
@@ -63,12 +66,13 @@ async fn sharing_with(db: &ADb, cell: &Cell) -> Result<Vec<String>, DbErr> {
     if !shares {
         return Ok(Vec::new());
     }
-    let cells = sharing_cells(db, cell.guild_id()).await?;
-    Ok(cells
-        .into_iter()
-        .map(|config| config.guild_id)
-        .filter(|id| id != cell.guild_id())
-        .collect())
+    sharing(cell.guild_id())
+        .select_only()
+        .column(config::Column::GuildId)
+        .filter(config::Column::GuildId.ne(cell.guild_id()))
+        .into_tuple()
+        .all(db)
+        .await
 }
 
 type Row = (
@@ -94,7 +98,7 @@ pub async fn read(
     let others = sharing_with(db, &cell).await?;
     let cases = entrusted(db, home, user_id, &others).await?;
 
-    let mut shown: Vec<Value> = Vec::with_capacity(cases.len());
+    let mut shown = Vec::with_capacity(cases.len());
     for (id, guild_id, title, name, category, severity, status, updated_at, subject) in cases {
         // Never one about them.
         if subject.as_deref() == Some(user_id) {
@@ -106,21 +110,38 @@ pub async fn read(
         let Some(server) = &*server else {
             continue;
         };
-        let read =
-            |text: &str| open_wellbeing(text, &guild_id).unwrap_or_else(|| UNREADABLE.to_owned());
-        shown.push(json!({
-            "id": id,
-            "title": read(&title),
-            "subjectName": read(&name),
-            "category": category,
-            "severity": severity,
-            "status": status,
-            "updatedAt": iso_date(&updated_at),
-            "guildName": server.name,
-            "guildId": guild_id,
-        }));
+        shown.push(EntrustedCase {
+            id,
+            title: readable_text(&title, &guild_id),
+            subject_name: readable_text(&name, &guild_id),
+            category,
+            severity,
+            status,
+            updated_at: IsoDate(updated_at),
+            guild_name: server.name.clone(),
+            guild_id,
+        });
     }
-    Ok(Json(json!({ "cases": shown })).into_response())
+    Ok(Json(EntrustedAnswer { cases: shown }).into_response())
+}
+
+#[derive(Serialize)]
+struct EntrustedAnswer {
+    cases: Vec<EntrustedCase>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct EntrustedCase {
+    id: String,
+    title: String,
+    subject_name: String,
+    category: String,
+    severity: String,
+    status: String,
+    updated_at: IsoDate,
+    guild_name: String,
+    guild_id: String,
 }
 
 /// The cases of the servers `others` that `user_id` follows from `home`.
@@ -218,36 +239,43 @@ pub async fn read_one(
         .order_by_asc(note::Column::CreatedAt)
         .all(db)
         .await?;
-    let of_case = context(&case_id);
-    let notes: Vec<Value> = notes
-        .iter()
-        .map(|note| {
-            let mut shown = whole_row(note);
-            open_fields(&mut shown, &["content", "originalContent"], &of_case);
-            shown
-        })
-        .collect();
-    let mut item = whole_row(&case);
-    open_fields(
-        &mut item,
-        &["title", "subjectName", "summary"],
-        &case.guild_id,
-    );
-    Ok(Json(json!({
-        "item": {
-            "id": case.id,
-            "guildName": server.name,
-            "title": item["title"],
-            "subjectName": item["subjectName"],
-            "summary": item["summary"],
-            "category": case.category,
-            "severity": case.severity,
-            "status": case.status,
-            "updatedAt": iso_date(&case.updated_at),
-            "notes": notes,
-        },
-    }))
-    .into_response())
+    let (of_server, of_case) = (case.guild_id.as_str(), context(&case_id));
+    let item = SharedCase {
+        id: &case.id,
+        guild_name: &server.name,
+        title: opened(&case.title, of_server),
+        subject_name: opened(&case.subject_name, of_server),
+        summary: opened(&case.summary, of_server),
+        category: &case.category,
+        severity: &case.severity,
+        status: &case.status,
+        updated_at: IsoDate(case.updated_at),
+        notes: notes
+            .iter()
+            .map(|note| ShownNote::of(note, &of_case))
+            .collect(),
+    };
+    Ok(Json(SharedCaseAnswer { item }).into_response())
+}
+
+#[derive(Serialize)]
+struct SharedCaseAnswer<'a> {
+    item: SharedCase<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SharedCase<'a> {
+    id: &'a str,
+    guild_name: &'a str,
+    title: String,
+    subject_name: String,
+    summary: String,
+    category: &'a str,
+    severity: &'a str,
+    status: &'a str,
+    updated_at: IsoDate,
+    notes: Vec<ShownNote<'a>>,
 }
 
 /// Writes in the history of the case that the member opened it, unless they
@@ -256,7 +284,10 @@ async fn viewed(db: &ADb, cell: &Cell, case_id: &str) -> Result<bool, DbErr> {
     let transaction = db.begin().await?;
     // Locked: two readings at once would both be written, from the same line.
     case::Entity::find_by_id(case_id)
+        .select_only()
+        .column(case::Column::Id)
         .lock_exclusive()
+        .into_tuple::<String>()
         .one(&transaction)
         .await?;
     let lately = event::Entity::find()

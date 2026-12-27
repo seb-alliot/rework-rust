@@ -12,8 +12,9 @@ use dashboard_frame::visit::member_visit::Visit;
 use tools::{
     page::page_links::link_to,
     writing::{
+        kept_texts::kept_texts,
         local_dates::{LocalDate, Written},
-        translated_texts::{Texts, text_with, texts},
+        translated_texts::{Texts, text_with},
     },
 };
 
@@ -79,7 +80,7 @@ struct MessagesPart {
     found: Found,
     /// Those after the ones already shown.
     continues: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn member_messages(
@@ -122,7 +123,7 @@ pub async fn member_messages(
         // What went wrong is said in place of the whole list.
         continues: asked.offset.is_some() && found.error.is_empty() && !found.is_indexing,
         found,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(visit.show_part(TEMPLATE, "part", &part).await)
 }

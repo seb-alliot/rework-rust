@@ -2,21 +2,21 @@
 //! they come from or by their text.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
     translation::{t, tf},
-    utils::aliases::ADb,
 };
+
+use sea_orm::Condition;
+use sea_query::CaseStatement;
 
 use super::{note, tell_changed};
 use crate::formulaires::TagRule;
 use base_bot::told::tag_automod::check_pattern;
 use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::now;
 use base_web::response::Failure;
-use base_writing::format::{iso_date, merged};
-use entities_protection::tag_automod_rule::{ActiveModel, Column, Entity, Model};
+use base_writing::format::iso_date;
+use entities_protection::tag_automod_rule::{Column, Entity, Model};
 use form_shared::{save_in_row, why_refused};
 use guild_core::{access::InGuild, network::data_server};
 
@@ -59,12 +59,17 @@ async fn check_written_right(regex: Option<String>) -> Result<(), Failure> {
     }
 }
 
-async fn find_rule(db: &ADb, data_id: &str, id: &str) -> Result<Model, Failure> {
-    let rule = Entity::find_by_id(id)
-        .filter(Column::GuildId.eq(data_id))
-        .one(db)
-        .await?;
-    rule.ok_or_else(not_found)
+/// The rule `id` of the server.
+fn of_server(data_id: &str, id: &str) -> Condition {
+    Condition::all()
+        .add(Column::Id.eq(id))
+        .add(Column::GuildId.eq(data_id))
+}
+
+/// The name of the rule just written, refused when none was.
+fn name_in(written: Vec<Model>) -> Result<String, Failure> {
+    let rule = written.into_iter().next();
+    rule.map(|rule| rule.name).ok_or_else(not_found)
 }
 
 /// Adds the rule `sent` from the assistant. Whoever calls it has checked the rights of
@@ -122,7 +127,14 @@ pub async fn save_sent(
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    find_rule(db, &data_id, id).await?;
+    if Entity::find()
+        .filter(of_server(&data_id, id))
+        .count(db)
+        .await?
+        == 0
+    {
+        return Err(not_found());
+    }
     save_in_row(sent.forms_mut(), TagRule::NAME, "id", id);
     let form = match ValidationForm::try_form(sent, request).await {
         Ok(form) => form,
@@ -146,10 +158,13 @@ pub async fn switch(
     is_on: bool,
 ) -> Result<(), Failure> {
     let data_id = data_server(&engine.db, &member.guild_id).await;
-    let mut row: ActiveModel = find_rule(&engine.db, &data_id, id).await?.into();
-    row.enabled = Set(is_on);
-    let rule = row.update(&engine.db).await?;
-    finish(engine, member, CHANGED, &rule.name).await;
+    let changed = Entity::update_many()
+        .col_expr(Column::Enabled, Expr::value(is_on))
+        .col_expr(Column::UpdatedAt, Expr::value(now()))
+        .filter(of_server(&data_id, id))
+        .exec_with_returning(&engine.db)
+        .await?;
+    finish(engine, member, CHANGED, &name_in(changed)?).await;
     Ok(())
 }
 
@@ -157,24 +172,33 @@ pub async fn switch(
 /// itself; kept by hand, it stays.
 pub async fn keep_block(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
     let data_id = data_server(&engine.db, &member.guild_id).await;
-    let rule = find_rule(&engine.db, &data_id, id).await?;
-    let is_after_wave = rule.source == AFTER_A_WAVE;
-    let mut row: ActiveModel = rule.into();
-    if is_after_wave {
-        row.source = Set(TagRule::BY_HAND.to_string());
-        row.expires_at = Set(None);
-    }
-    let rule = row.update(&engine.db).await?;
-    finish(engine, member, CHANGED, &rule.name).await;
+    let is_after_wave = || Column::Source.eq(AFTER_A_WAVE);
+    let source = CaseStatement::new()
+        .case(is_after_wave(), TagRule::BY_HAND)
+        .finally(Expr::col(Column::Source));
+    let no_end: Option<NaiveDateTime> = None;
+    let expires_at = CaseStatement::new()
+        .case(is_after_wave(), no_end)
+        .finally(Expr::col(Column::ExpiresAt));
+    let changed = Entity::update_many()
+        .col_expr(Column::Source, source.into())
+        .col_expr(Column::ExpiresAt, expires_at.into())
+        .col_expr(Column::UpdatedAt, Expr::value(now()))
+        .filter(of_server(&data_id, id))
+        .exec_with_returning(&engine.db)
+        .await?;
+    finish(engine, member, CHANGED, &name_in(changed)?).await;
     Ok(())
 }
 
 pub async fn remove(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let rule = find_rule(db, &data_id, id).await?;
-    Entity::delete_by_id(id).exec(db).await?;
-    finish(engine, member, REMOVED, &rule.name).await;
+    let removed = Entity::delete_many()
+        .filter(of_server(&data_id, id))
+        .exec_with_returning(db)
+        .await?;
+    finish(engine, member, REMOVED, &name_in(removed)?).await;
     Ok(())
 }
 
@@ -185,34 +209,58 @@ async fn finish(engine: &AEngine, member: &InGuild, action: &str, details: &str)
     tell_changed(&member.guild_id);
 }
 
-pub(super) fn rule_as_json(rule: &Model) -> Value {
-    merged([
-        json!({
-            "id": rule.id,
-            "guildId": rule.guild_id,
-            "name": rule.name,
-            "enabled": rule.enabled,
-            "effect": rule.effect,
-            "targetType": rule.target_type,
-            "targetGuildId": rule.target_guild_id,
-            "targetName": rule.target_name,
-            "targetIcon": rule.target_icon,
-            "pattern": rule.pattern,
-            "matchMode": rule.match_mode,
-        }),
-        json!({
-            "action": rule.action,
-            "durationMin": rule.duration_min,
-            "roleId": rule.role_id,
-            "message": rule.message,
-            "escalateAfterMin": rule.escalate_after_min,
-            "escalateAction": rule.escalate_action,
-            "escalateDurationMin": rule.escalate_duration_min,
-            "expiresAt": rule.expires_at.as_ref().map(iso_date),
-            "source": rule.source,
-            "createdBy": rule.created_by,
-            "createdAt": iso_date(&rule.created_at),
-            "updatedAt": iso_date(&rule.updated_at),
-        }),
-    ])
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownRule<'a> {
+    pub id: &'a str,
+    pub guild_id: &'a str,
+    pub name: &'a str,
+    pub enabled: bool,
+    pub effect: &'a str,
+    pub target_type: &'a str,
+    pub target_guild_id: Option<&'a str>,
+    pub target_name: Option<&'a str>,
+    pub target_icon: Option<&'a str>,
+    pub pattern: Option<&'a str>,
+    pub match_mode: &'a str,
+    pub action: &'a str,
+    pub duration_min: Option<i32>,
+    pub role_id: Option<&'a str>,
+    pub message: Option<&'a str>,
+    pub escalate_after_min: Option<i32>,
+    pub escalate_action: Option<&'a str>,
+    pub escalate_duration_min: Option<i32>,
+    pub expires_at: Option<String>,
+    pub source: &'a str,
+    pub created_by: Option<&'a str>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+pub(super) fn shown_rule(rule: &Model) -> ShownRule<'_> {
+    ShownRule {
+        id: &rule.id,
+        guild_id: &rule.guild_id,
+        name: &rule.name,
+        enabled: rule.enabled,
+        effect: &rule.effect,
+        target_type: &rule.target_type,
+        target_guild_id: rule.target_guild_id.as_deref(),
+        target_name: rule.target_name.as_deref(),
+        target_icon: rule.target_icon.as_deref(),
+        pattern: rule.pattern.as_deref(),
+        match_mode: &rule.match_mode,
+        action: &rule.action,
+        duration_min: rule.duration_min,
+        role_id: rule.role_id.as_deref(),
+        message: rule.message.as_deref(),
+        escalate_after_min: rule.escalate_after_min,
+        escalate_action: rule.escalate_action.as_deref(),
+        escalate_duration_min: rule.escalate_duration_min,
+        expires_at: rule.expires_at.as_ref().map(iso_date),
+        source: &rule.source,
+        created_by: rule.created_by.as_deref(),
+        created_at: iso_date(&rule.created_at),
+        updated_at: iso_date(&rule.updated_at),
+    }
 }

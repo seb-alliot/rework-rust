@@ -27,14 +27,14 @@ pub struct Guild {
     pub icon: Option<String>,
     #[serde(default)]
     pub owner: bool,
-    #[serde(default)]
-    permissions: String,
+    #[serde(default, deserialize_with = "permissions::written")]
+    permissions: u128,
 }
 
 impl Guild {
     /// Whether Discord lets its holder manage the server.
     pub fn is_admin(&self) -> bool {
-        permissions::manage_server(permissions::parse(&self.permissions))
+        permissions::manage_server(self.permissions)
     }
 }
 

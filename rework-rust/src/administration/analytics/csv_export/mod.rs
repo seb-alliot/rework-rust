@@ -23,22 +23,38 @@ struct Table {
     rows: Vec<Row>,
 }
 
-fn csv_cell(text: &str) -> String {
+fn add_cell(table: &mut String, text: &str) {
     if text.contains(['"', ',', '\n', '\r']) {
-        format!("\"{}\"", text.replace('"', "\"\""))
+        table.push('"');
+        table.push_str(&text.replace('"', "\"\""));
+        table.push('"');
     } else {
-        text.to_string()
+        table.push_str(text);
     }
+}
+
+fn add_line(table: &mut String, row: &Row) {
+    for (place, text) in row.iter().enumerate() {
+        if place > 0 {
+            table.push(',');
+        }
+        add_cell(table, text);
+    }
+    table.push_str("\r\n");
 }
 
 /// The mark at the start tells Excel that the accents are in UTF-8.
 fn table_as_csv(table: &Table) -> String {
-    let line = |row: &Row| {
-        let cells: Vec<String> = row.iter().map(|text| csv_cell(text)).collect();
-        cells.join(",")
-    };
-    let rows: Vec<String> = table.rows.iter().map(line).collect();
-    format!("\u{feff}{}\r\n{}\r\n", line(&table.head), rows.join("\r\n"))
+    let mut text = String::from("\u{feff}");
+    add_line(&mut text, &table.head);
+    for row in &table.rows {
+        add_line(&mut text, row);
+    }
+    // Without any row, an empty line still follows the head.
+    if table.rows.is_empty() {
+        text.push_str("\r\n");
+    }
+    text
 }
 
 pub async fn read(

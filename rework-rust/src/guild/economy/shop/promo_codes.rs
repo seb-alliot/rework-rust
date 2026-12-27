@@ -1,11 +1,10 @@
 //! `/api/shop-admin/{guild_id}/codes`: the promo codes of the shop, a
 //! discount in percent or a fixed amount on all offers or on some.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 use sea_orm::SqlErr;
 
 use super::{MOST_CODES, enter, refused};
-use crate::formulaires::PromoCode;
+use crate::{answer_of, formulaires::PromoCode};
 use base_web::{request::JsonBody, response::Failure};
 use entities_games::shop_promo_code::{Column, Entity};
 use guild_core::access::Own;
@@ -33,7 +32,7 @@ pub async fn create(
     }
     code.guild_id = Set(data_id);
     let saved = code.insert(db).await.map_err(code_taken)?;
-    Ok((StatusCode::CREATED, Json(json!({ "id": saved.id }))).into_response())
+    Ok((StatusCode::CREATED, answer_of("id", saved.id)).into_response())
 }
 
 /// `PATCH /codes/{code_id}`: what isn't sent stays as it was.
@@ -55,7 +54,7 @@ pub async fn change(
     let mut code = PromoCode::read(&body, Some(&existing)).map_err(bad_request)?;
     code.id = Set(existing.id);
     code.update(db).await.map_err(code_taken)?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(answer_of("ok", true))
 }
 
 /// `DELETE /codes/{code_id}`
@@ -71,7 +70,7 @@ pub async fn remove(
         .filter(Column::GuildId.eq(data_id))
         .exec(db)
         .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(answer_of("ok", true))
 }
 
 fn bad_request(code: &str) -> Failure {

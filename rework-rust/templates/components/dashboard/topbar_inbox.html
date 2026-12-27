@@ -2,7 +2,7 @@
    `pages/dashboard_frame/layout/page_frame/mod.rs`. `is_beside`: it comes with a part of the page,
    and takes the place of the one shown. `news`: what just came in, for
    `notification_alerts.js`. #}
-{% component topbar_inbox(inbox, is_beside: bool = false, news = "") %}
+{% component topbar_inbox(inbox, is_beside: bool = false, news = none) %}
 <a class="btn btn-ghost btn-sm btn-icon topbar__inbox"
    id="topbar-inbox"
    {% if is_beside %}hx-swap-oob="true"{% endif %}

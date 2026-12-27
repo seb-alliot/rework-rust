@@ -4,7 +4,7 @@ use runique::{
     translation::{t, tf},
 };
 
-use super::bad_request;
+use super::{bad_request, settings_in_force::ServerClans};
 use crate::formulaires::{Bounded, ClansSettings};
 use base_database::db::set_if_sent;
 use base_web::response::Failure;
@@ -122,7 +122,7 @@ pub(super) fn changes_in(sent: &Value) -> Result<guild::ActiveModel, Failure> {
 /// the next ones. A date left out is the one in place.
 pub(super) fn check_season(
     changes: &guild::ActiveModel,
-    current: &guild::Model,
+    current: &ServerClans,
 ) -> Result<(), Failure> {
     let (starts, ends) = (&changes.clan_season_starts_at, &changes.clan_season_ends_at);
     if !starts.is_set() && !ends.is_set() {
@@ -141,7 +141,7 @@ pub(super) fn check_season(
 }
 
 /// Both stakes, as soon as one is sent: the other is the one in place.
-pub(super) fn set_stakes(sent: &Value, current: &guild::Model, changes: &mut guild::ActiveModel) {
+pub(super) fn set_stakes(sent: &Value, current: &ServerClans, changes: &mut guild::ActiveModel) {
     let (least, most) = (sent.get("betMinStake"), sent.get("betMaxStake"));
     if least.is_none() && most.is_none() {
         return;

@@ -1,26 +1,27 @@
-//! What the community does: its levels, its invitations, its economy, its
-//! tickets, its events and the polls of its staff.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
+//! What the community does: its levels, its invitations, its economy and its
+//! tickets.
 use runique::prelude::*;
 use sea_orm::Condition;
-use sea_query::{Asterisk, Func, FunctionCall};
+use sea_query::Func;
 
-use super::{MOST_LISTED, Reading, Section, percent};
+use super::{Reading, Section, count, percent};
 use base_database::db::read_column;
-use base_writing::{format::iso_date, sent_values::date_in};
-use entities_community_life::event::{self, EventStatus, EventType};
 use entities_games::{economy_config, rpg_profile};
 use entities_measures::{guild_invite, member_invite};
 use entities_progression::{level_config, member_level};
 use entities_support::ticket::{self, TicketStatus};
-use entities_team::{staff_poll as poll, staff_poll::PollStatus, staff_poll_vote as vote};
 
-fn count() -> FunctionCall {
-    Func::count(Expr::col(Asterisk))
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Leveling {
+    enabled: bool,
+    ranked_members: i64,
+    average_level: Option<f64>,
+    top_level: Option<i32>,
+    active_members: i64,
 }
 
-pub(super) async fn leveling(reading: &Reading<'_>) -> Section {
+pub(super) async fn leveling(reading: &Reading<'_>) -> Section<Leveling> {
     use member_level::{Column, Entity};
     let db = &reading.engine.db;
     let lately = Condition::all().add(Column::LastXpGain.gte(reading.since));
@@ -44,17 +45,27 @@ pub(super) async fn leveling(reading: &Reading<'_>) -> Section {
         (level_config::Column::GuildId, reading.guild_id),
     );
     let (levels, enabled) = tokio::try_join!(levels, enabled)?;
-    let (ranked, average, top, active) = levels.unwrap_or_default();
-    Ok(json!({
-        "enabled": enabled.unwrap_or(false),
-        "rankedMembers": ranked,
-        "averageLevel": average.map(|level| (level * 10.0).round() / 10.0),
-        "topLevel": top,
-        "activeMembers": active,
-    }))
+    let (ranked_members, average, top_level, active_members) = levels.unwrap_or_default();
+    Ok(Leveling {
+        enabled: enabled.unwrap_or(false),
+        ranked_members,
+        average_level: average.map(|level| (level * 10.0).round() / 10.0),
+        top_level,
+        active_members,
+    })
 }
 
-pub(super) async fn invites(reading: &Reading<'_>) -> Section {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Invites {
+    active_codes: i64,
+    total_joined: i64,
+    total_left: i64,
+    joined_recently: i64,
+    retention_percent: Option<i64>,
+}
+
+pub(super) async fn invites(reading: &Reading<'_>) -> Section<Invites> {
     use member_invite::{Column, Entity};
     let db = &reading.engine.db;
     let left = Condition::all().add(Column::LeftAt.is_not_null());
@@ -76,16 +87,27 @@ pub(super) async fn invites(reading: &Reading<'_>) -> Section {
         .one(db);
     let (arrivals, codes) = tokio::try_join!(arrivals, codes)?;
     let (joined, gone, lately) = arrivals.unwrap_or_default();
-    Ok(json!({
-        "activeCodes": codes.unwrap_or(0),
-        "totalJoined": joined,
-        "totalLeft": gone,
-        "joinedRecently": lately,
-        "retentionPercent": percent(joined - gone, joined),
-    }))
+    Ok(Invites {
+        active_codes: codes.unwrap_or(0),
+        total_joined: joined,
+        total_left: gone,
+        joined_recently: lately,
+        retention_percent: percent(joined - gone, joined),
+    })
 }
 
-pub(super) async fn economy(reading: &Reading<'_>) -> Section {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Economy {
+    enabled: bool,
+    currency_name: Option<String>,
+    currency_emoji: Option<String>,
+    total_balance: i64,
+    players: i64,
+    active_players: i64,
+}
+
+pub(super) async fn economy(reading: &Reading<'_>) -> Section<Economy> {
     use rpg_profile::{Column, Entity};
     let db = &reading.engine.db;
     let lately = Condition::all().add(Column::UpdatedAt.gte(reading.since));
@@ -108,22 +130,30 @@ pub(super) async fn economy(reading: &Reading<'_>) -> Section {
         .into_tuple::<(bool, String, String)>()
         .one(db);
     let (players, config) = tokio::try_join!(players, config)?;
-    let (held, players, active) = players.unwrap_or_default();
-    let (enabled, name, emoji) = match config {
+    let (held, players, active_players) = players.unwrap_or_default();
+    let (enabled, currency_name, currency_emoji) = match config {
         Some((enabled, name, emoji)) => (enabled, Some(name), Some(emoji)),
         None => (false, None, None),
     };
-    Ok(json!({
-        "enabled": enabled,
-        "currencyName": name,
-        "currencyEmoji": emoji,
-        "totalBalance": held.unwrap_or(0),
-        "players": players,
-        "activePlayers": active,
-    }))
+    Ok(Economy {
+        enabled,
+        currency_name,
+        currency_emoji,
+        total_balance: held.unwrap_or(0),
+        players,
+        active_players,
+    })
 }
 
-pub(super) async fn tickets(reading: &Reading<'_>) -> Section {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Tickets {
+    open: i64,
+    claimed: i64,
+    closed_recently: i64,
+}
+
+pub(super) async fn tickets(reading: &Reading<'_>) -> Section<Tickets> {
     use ticket::{Column, Entity};
     let closed_lately = Condition::all()
         .add(Column::Status.eq(TicketStatus::Closed))
@@ -148,130 +178,9 @@ pub(super) async fn tickets(reading: &Reading<'_>) -> Section {
             .find(|(status, _)| *status == wanted)
             .map_or(0, |(_, tickets)| *tickets)
     };
-    Ok(json!({
-        "open": of(TicketStatus::Open),
-        "claimed": of(TicketStatus::Claimed),
-        "closedRecently": of(TicketStatus::Closed),
-    }))
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ListedUpcoming<'a> {
-    pub id: &'a str,
-    pub title: &'a str,
-    #[serde(rename = "type")]
-    pub kind: &'a str,
-    pub status: &'a str,
-    pub starts_at: Option<String>,
-}
-
-pub(super) async fn events(reading: &Reading<'_>) -> Section {
-    use event::{Column, Entity};
-    type Row = (
-        String,
-        String,
-        EventType,
-        EventStatus,
-        Option<String>,
-        Option<String>,
-    );
-    let rows: Vec<Row> = Entity::find()
-        .select_only()
-        .columns([
-            Column::Id,
-            Column::Title,
-            Column::Kind,
-            Column::Status,
-            Column::TriggerType,
-            Column::TriggerValue,
-        ])
-        .filter(Column::GuildId.eq(reading.data_id))
-        .filter(Column::Status.is_in([EventStatus::Published, EventStatus::Ongoing]))
-        .order_by_desc(Column::CreatedAt)
-        .limit(MOST_LISTED * 2)
-        .into_tuple()
-        .all(&reading.engine.db)
-        .await?;
-
-    // The dated ones first, the nearest ahead; those a number of members
-    // starts close the list.
-    let mut upcoming: Vec<(Option<NaiveDateTime>, &Row)> = rows
-        .iter()
-        .map(|row| {
-            let is_scheduled = row.4.as_deref() == Some("SCHEDULED");
-            let starts_at = row.5.as_deref().filter(|_| is_scheduled).and_then(date_in);
-            (starts_at, row)
-        })
-        .collect();
-    upcoming.sort_by_key(|(starts_at, _)| (starts_at.is_none(), *starts_at));
-    let upcoming: Vec<_> = upcoming
-        .into_iter()
-        .take(MOST_LISTED as usize)
-        .map(
-            |(starts_at, (id, title, kind, status, ..))| ListedUpcoming {
-                id,
-                title,
-                kind: kind.db_value(),
-                status: status.db_value(),
-                starts_at: starts_at.as_ref().map(iso_date),
-            },
-        )
-        .collect();
-    Ok(json!({ "total": rows.len(), "upcoming": upcoming }))
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ListedLatest<'a> {
-    pub id: &'a str,
-    pub title: &'a str,
-    pub closes_at: Option<String>,
-    pub vote_count: i64,
-}
-
-pub(super) async fn polls(reading: &Reading<'_>) -> Section {
-    use poll::{Column, Entity};
-    let db = &reading.engine.db;
-    let open = Entity::find()
-        .select_only()
-        .filter(Column::GuildId.eq(reading.data_id))
-        .filter(Column::Status.eq(PollStatus::Open));
-    let counted = open
-        .clone()
-        .expr_as(count(), "polls")
-        .into_tuple::<i64>()
-        .one(db);
-    let latest = open
-        .columns([Column::Id, Column::Title, Column::ClosesAt])
-        .order_by_desc(Column::CreatedAt)
-        .limit(MOST_LISTED)
-        .into_tuple::<(String, String, Option<NaiveDateTime>)>()
-        .all(db);
-    let (counted, latest) = tokio::try_join!(counted, latest)?;
-
-    let mut votes: HashMap<String, i64> = HashMap::new();
-    if !latest.is_empty() {
-        let poll_ids: Vec<&str> = latest.iter().map(|(id, ..)| id.as_str()).collect();
-        let found: Vec<(String, i64)> = vote::Entity::find()
-            .select_only()
-            .column(vote::Column::PollId)
-            .expr_as(count(), "votes")
-            .filter(vote::Column::PollId.is_in(poll_ids))
-            .group_by(vote::Column::PollId)
-            .into_tuple()
-            .all(db)
-            .await?;
-        votes.extend(found);
-    }
-    let latest: Vec<_> = latest
-        .iter()
-        .map(|(id, title, closes_at)| ListedLatest {
-            id,
-            title,
-            closes_at: closes_at.as_ref().map(iso_date),
-            vote_count: votes.get(id).copied().unwrap_or(0),
-        })
-        .collect();
-    Ok(json!({ "openCount": counted.unwrap_or(0), "open": latest }))
+    Ok(Tickets {
+        open: of(TicketStatus::Open),
+        claimed: of(TicketStatus::Claimed),
+        closed_recently: of(TicketStatus::Closed),
+    })
 }

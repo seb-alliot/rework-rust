@@ -2,20 +2,21 @@
 //! they were put, the frames and lines drawn around them. Only a line from a
 //! pole to its parent is real data; the rest is kept apart, in
 //! `/staff/org-canvas`. `org_canvas.js` moves, links and saves them.
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
-use super::chart::{Schema, SchemaPole};
-use crate::staff_management::{Staff, grades_and_poles::organisation::PoleLook, here};
+use super::{
+    canvas_lines::{Edge, edges},
+    chart::{Schema, SchemaPole},
+};
+use crate::staff_management::{Staff, as_json, grades_and_poles::organisation::PoleLook, here};
 use tools::writing::translated_texts::{text, text_with};
 
-const CARD_WIDTH: f64 = 200.0;
-const CARD_HEIGHT: f64 = 84.0;
+pub(super) const CARD_WIDTH: f64 = 200.0;
+pub(super) const CARD_HEIGHT: f64 = 84.0;
 const STAGE_WIDTH: u32 = 3000;
 const STAGE_HEIGHT: u32 = 1800;
-const OCHRE: &str = "#c9a227";
 const USUAL_ACCENT: &str = "#6366f1";
 
 /// `/staff/org-canvas`.
@@ -27,7 +28,7 @@ pub struct CanvasAnswer {
 #[derive(Default, Deserialize, Serialize)]
 struct Saved {
     #[serde(default)]
-    nodes: HashMap<String, Spot>,
+    nodes: BTreeMap<String, Spot>,
     #[serde(default)]
     frames: Vec<SavedFrame>,
     #[serde(default)]
@@ -35,9 +36,9 @@ struct Saved {
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
-struct Spot {
-    x: f64,
-    y: f64,
+pub(super) struct Spot {
+    pub(super) x: f64,
+    pub(super) y: f64,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -54,11 +55,11 @@ struct SavedFrame {
 }
 
 #[derive(Deserialize, Serialize)]
-struct SavedLink {
-    id: String,
-    from: String,
-    to: String,
-    style: String,
+pub(super) struct SavedLink {
+    pub(super) id: String,
+    pub(super) from: String,
+    pub(super) to: String,
+    pub(super) style: String,
     #[serde(default)]
     linked: bool,
 }
@@ -107,19 +108,6 @@ struct Frame {
     dashed: bool,
 }
 
-#[derive(Serialize)]
-struct Edge {
-    key: String,
-    path: String,
-    color: &'static str,
-    dash: &'static str,
-    from: String,
-    to: String,
-    /// The saved line it draws; none for a pole's parent.
-    link: Option<String>,
-    title: String,
-}
-
 impl Board {
     pub fn of(
         staff: &Staff,
@@ -140,105 +128,74 @@ impl Board {
                 .copied()
                 .unwrap_or(Spot { x: 40.0, y: 40.0 })
         };
-        let known = |id: &str| poles.iter().any(|pole| pole.id == id);
-        let parents = poles.iter().filter_map(|pole| {
-            let parent = pole
-                .parent_hierarchy_id
-                .as_deref()
-                .filter(|parent| known(parent))?;
-            Some(Edge {
-                key: format!("p:{}", pole.id),
-                path: path(spot(parent), spot(&pole.id)),
-                color: "var(--primary-color)",
-                dash: "",
-                from: parent.to_string(),
-                to: pole.id.clone(),
-                link: None,
-                title: text("sm_canvas_detach"),
-            })
-        });
-        let drawn = saved
-            .links
-            .iter()
-            .filter(|link| known(&link.from) && known(&link.to))
-            .map(|link| {
-                let is_dashed = link.style == "dashed";
-                Edge {
-                    key: link.id.clone(),
-                    path: path(spot(&link.from), spot(&link.to)),
-                    color: if is_dashed {
-                        "var(--on-surface-variant)"
-                    } else {
-                        OCHRE
-                    },
-                    dash: if is_dashed { "6 6" } else { "" },
-                    from: link.from.clone(),
-                    to: link.to.clone(),
-                    link: Some(link.id.clone()),
-                    title: text("sm_canvas_remove_link"),
-                }
-            });
-        let edges = parents.chain(drawn).collect();
+        let siblings: Vec<_> = poles.iter().map(Sibling::of).collect();
         Self {
             edits: staff.rights.writes_grades && is_read,
             cards: poles
                 .iter()
-                .map(|pole| {
-                    let Spot { x, y } = spot(&pole.id);
-                    BoardCard {
-                        id: pole.id.clone(),
-                        name: pole.name.clone(),
-                        look: PoleLook::of(&pole.name, pole.icon.as_deref(), pole.color.as_deref()),
-                        description: pole.description.clone().unwrap_or_default(),
-                        members: text_with(
-                            "sm_canvas_members",
-                            &[("count", &pole.member_count.to_string())],
-                        ),
-                        x,
-                        y,
-                        accent: pole
-                            .color
-                            .clone()
-                            .filter(|color| !color.is_empty())
-                            .unwrap_or_else(|| USUAL_ACCENT.to_string()),
-                        adds_label: format!("{} — {}", text("sm_canvas_add_subpole"), pole.name),
-                    }
-                })
+                .map(|pole| BoardCard::of(pole, spot(&pole.id)))
                 .collect(),
-            frames: saved
-                .frames
-                .iter()
-                .map(|frame| Frame {
-                    id: frame.id.clone(),
-                    label: frame.label.clone(),
-                    x: frame.x,
-                    y: frame.y,
-                    w: frame.w,
-                    h: frame.h,
-                    tint: frame
-                        .color
-                        .clone()
-                        .unwrap_or_else(|| "var(--primary-color)".to_string()),
-                    dashed: frame.dashed,
-                })
-                .collect(),
-            edges,
+            edges: edges(poles, &saved.links, spot),
+            saved: as_json(&saved),
+            parents: as_json(&siblings),
+            frames: saved.frames.into_iter().map(Frame::of).collect(),
             width: STAGE_WIDTH,
             height: STAGE_HEIGHT,
-            saved: json!(saved).to_string(),
-            parents: json!(
-                poles
-                    .iter()
-                    .map(|pole| json!({
-                        "id": pole.id,
-                        "name": pole.name,
-                        "parent": pole.parent_hierarchy_id,
-                        "sort": pole.sort_order.unwrap_or_default(),
-                    }))
-                    .collect::<Vec<_>>()
-            )
-            .to_string(),
             here: here(guild_id),
+        }
+    }
+}
+
+impl BoardCard {
+    fn of(pole: &SchemaPole, Spot { x, y }: Spot) -> Self {
+        let count = pole.member_count.to_string();
+        let color = pole.color.as_deref().filter(|color| !color.is_empty());
+        Self {
+            id: pole.id.clone(),
+            name: pole.name.clone(),
+            look: PoleLook::of(&pole.name, pole.icon.as_deref(), pole.color.as_deref()),
+            description: pole.description.clone().unwrap_or_default(),
+            members: text_with("sm_canvas_members", &[("count", &count)]),
+            x,
+            y,
+            accent: color.unwrap_or(USUAL_ACCENT).to_string(),
+            adds_label: format!("{} — {}", text("sm_canvas_add_subpole"), pole.name),
+        }
+    }
+}
+
+impl Frame {
+    fn of(frame: SavedFrame) -> Self {
+        let tint = frame.color;
+        Self {
+            id: frame.id,
+            label: frame.label,
+            x: frame.x,
+            y: frame.y,
+            w: frame.w,
+            h: frame.h,
+            tint: tint.unwrap_or_else(|| "var(--primary-color)".to_string()),
+            dashed: frame.dashed,
+        }
+    }
+}
+
+/// Where a pole stands among its siblings.
+#[derive(Serialize)]
+struct Sibling<'a> {
+    id: &'a str,
+    name: &'a str,
+    parent: Option<&'a str>,
+    sort: i64,
+}
+
+impl<'a> Sibling<'a> {
+    fn of(pole: &'a SchemaPole) -> Self {
+        Self {
+            id: &pole.id,
+            name: &pole.name,
+            parent: pole.parent_hierarchy_id.as_deref(),
+            sort: pole.sort_order.unwrap_or_default(),
         }
     }
 }
@@ -274,26 +231,4 @@ fn auto_spots(poles: &[SchemaPole]) -> HashMap<&str, Spot> {
             (pole.id.as_str(), spot)
         })
         .collect()
-}
-
-/// From the bottom of the upper card to the top of the lower one; side by side
-/// when they are level.
-fn path(from: Spot, to: Spot) -> String {
-    let from_x = from.x + CARD_WIDTH / 2.0;
-    let to_x = to.x + CARD_WIDTH / 2.0;
-    if to.y > from.y + CARD_HEIGHT {
-        let from_y = from.y + CARD_HEIGHT;
-        let middle = f64::midpoint(from_y, to.y);
-        return format!("M{from_x},{from_y} V{middle} H{to_x} V{}", to.y);
-    }
-    if from.y > to.y + CARD_HEIGHT {
-        let to_y = to.y + CARD_HEIGHT;
-        let middle = f64::midpoint(to_y, from.y);
-        return format!("M{from_x},{} V{middle} H{to_x} V{to_y}", from.y);
-    }
-    let is_left = from.x < to.x;
-    let y = from.y + CARD_HEIGHT / 2.0;
-    let start = if is_left { from.x + CARD_WIDTH } else { from.x };
-    let end = if is_left { to.x } else { to.x + CARD_WIDTH };
-    format!("M{start},{y} H{end}")
 }

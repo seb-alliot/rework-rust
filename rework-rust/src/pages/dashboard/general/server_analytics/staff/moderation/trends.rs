@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{
     KINDS,
-    bot_answers::{TrendsAnswer, TypeSeries},
+    bot_answers::{Moderator, Offender, TrendsAnswer, TypeSeries},
     kind_label,
 };
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
@@ -70,41 +70,11 @@ pub(super) fn trends_shown(
     compare: bool,
     members: &MemberFiles<'_>,
 ) -> Trends {
-    let recidivism = &answer.recidivism;
-    let again = match (recidivism.rate, recidivism.previous_rate) {
-        (Some(rate), Some(previous)) if compare && previous != 0.0 => {
-            relative_delta(rate, previous).map(|delta| Change::percent(delta).inverted())
-        }
-        _ => None,
-    };
     let mut series: Vec<&TypeSeries> = answer.by_type.series.iter().collect();
     series.sort_by_key(|series| KINDS.iter().position(|(known, _)| *known == series.kind));
     let fallback = text("an_member_fallback");
     Trends {
-        figures: vec![
-            Figure::new("anx_fact_sanctions", written_number(answer.total))
-                .since(answer.total, compare.then_some(answer.previous_total)),
-            Figure::new("anx_modt_sanctioned", written_number(recidivism.sanctioned)),
-            Figure::new(
-                "anx_modt_recidivism",
-                recidivism
-                    .rate
-                    .map_or_else(|| "–".to_string(), |rate| percent(rate, 1)),
-            )
-            .hint(text("anx_modt_recidivism_hint"))
-            .changed(again),
-            Figure::new(
-                "anx_modt_delay",
-                answer
-                    .report_delay
-                    .median_sec
-                    .map_or_else(|| "–".to_string(), duration),
-            )
-            .hint(text_with(
-                "anx_modt_delay_hint",
-                &[("count", &written_number(answer.report_delay.reports))],
-            )),
-        ],
+        figures: figures(answer, compare),
         by_type: (!series.is_empty()).then(|| {
             stacked(
                 answer
@@ -128,66 +98,100 @@ pub(super) fn trends_shown(
         moderators: answer
             .moderators
             .iter()
-            .map(|moderator| {
-                let parts: Vec<(&str, f64)> = KINDS
-                    .iter()
-                    .filter_map(|(kind, _)| {
-                        let count = moderator.types.get(*kind).copied().unwrap_or_default();
-                        (count > 0.0).then_some((*kind, count))
-                    })
-                    .collect();
-                ModeratorRow {
-                    member: members.show(
-                        &moderator.user_id,
-                        Some(moderator.name.as_deref().unwrap_or(&fallback)),
-                        None,
-                    ),
-                    count: written_number(moderator.count),
-                    share: percent(moderator.share, 0),
-                    change: match relative_delta(moderator.count, moderator.previous) {
-                        Some(delta) => change_in(delta, "percent", "n"),
-                        None => text("anx_delta_new"),
-                    },
-                    mix_label: parts
-                        .iter()
-                        .map(|(kind, count)| {
-                            format!("{} {}", kind_label(kind), written_number(*count))
-                        })
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                    mix: parts
-                        .iter()
-                        .map(|(kind, count)| MixPart {
-                            count: *count,
-                            color: SERIES[kind_place(kind)],
-                            title: format!("{} : {}", kind_label(kind), written_number(*count)),
-                        })
-                        .collect(),
-                }
-            })
+            .map(|moderator| moderator_row(moderator, &fallback, members))
             .collect(),
-        offenders: recidivism
+        offenders: answer
+            .recidivism
             .offenders
             .iter()
-            .map(|offender| {
-                let mut meta = text_with(
-                    "anx_modt_offender_count",
-                    &[("count", &written_number(offender.count))],
-                );
-                if let Some(day) = offender.last.as_deref().and_then(|last| last.get(..10)) {
-                    meta.push_str(" · ");
-                    meta.push_str(&day_and_month(day));
-                }
-                OffenderRow {
-                    member: members.show(
-                        &offender.user_id,
-                        Some(offender.name.as_deref().unwrap_or(&fallback)),
-                        None,
-                    ),
-                    meta,
-                }
-            })
+            .map(|offender| offender_row(offender, &fallback, members))
             .collect(),
         automod,
+    }
+}
+
+fn figures(answer: &TrendsAnswer, compare: bool) -> Vec<Figure> {
+    let recidivism = &answer.recidivism;
+    let again = match (recidivism.rate, recidivism.previous_rate) {
+        (Some(rate), Some(previous)) if compare && previous != 0.0 => {
+            relative_delta(rate, previous).map(|delta| Change::percent(delta).inverted())
+        }
+        _ => None,
+    };
+    vec![
+        Figure::new("anx_fact_sanctions", written_number(answer.total))
+            .since(answer.total, compare.then_some(answer.previous_total)),
+        Figure::new("anx_modt_sanctioned", written_number(recidivism.sanctioned)),
+        Figure::new(
+            "anx_modt_recidivism",
+            recidivism
+                .rate
+                .map_or_else(|| "–".to_string(), |rate| percent(rate, 1)),
+        )
+        .hint(text("anx_modt_recidivism_hint"))
+        .changed(again),
+        Figure::new(
+            "anx_modt_delay",
+            answer
+                .report_delay
+                .median_sec
+                .map_or_else(|| "–".to_string(), duration),
+        )
+        .hint(text_with(
+            "anx_modt_delay_hint",
+            &[("count", &written_number(answer.report_delay.reports))],
+        )),
+    ]
+}
+
+/// `fallback`: the name of a member the bot no longer knows.
+fn moderator_row(moderator: &Moderator, fallback: &str, members: &MemberFiles<'_>) -> ModeratorRow {
+    let mut mix = Vec::new();
+    let mut said = Vec::new();
+    for (place, (kind, _)) in KINDS.iter().enumerate() {
+        let count = moderator.types.get(*kind).copied().unwrap_or_default();
+        if count > 0.0 {
+            let (label, written) = (kind_label(kind), written_number(count));
+            said.push(format!("{label} {written}"));
+            mix.push(MixPart {
+                count,
+                color: SERIES[place],
+                title: format!("{label} : {written}"),
+            });
+        }
+    }
+    ModeratorRow {
+        member: members.show(
+            &moderator.user_id,
+            Some(moderator.name.as_deref().unwrap_or(fallback)),
+            None,
+        ),
+        count: written_number(moderator.count),
+        share: percent(moderator.share, 0),
+        change: match relative_delta(moderator.count, moderator.previous) {
+            Some(delta) => change_in(delta, "percent", "n"),
+            None => text("anx_delta_new"),
+        },
+        mix_label: said.join(", "),
+        mix,
+    }
+}
+
+fn offender_row(offender: &Offender, fallback: &str, members: &MemberFiles<'_>) -> OffenderRow {
+    let mut meta = text_with(
+        "anx_modt_offender_count",
+        &[("count", &written_number(offender.count))],
+    );
+    if let Some(day) = offender.last.as_deref().and_then(|last| last.get(..10)) {
+        meta.push_str(" · ");
+        meta.push_str(&day_and_month(day));
+    }
+    OffenderRow {
+        member: members.show(
+            &offender.user_id,
+            Some(offender.name.as_deref().unwrap_or(fallback)),
+            None,
+        ),
+        meta,
     }
 }

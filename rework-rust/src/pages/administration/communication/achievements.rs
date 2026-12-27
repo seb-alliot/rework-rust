@@ -12,8 +12,9 @@ use administration_frame::{
 use guild_core::user::rank_card::catalogue::{ACHIEVEMENTS, Achievement, MANUAL};
 use page_profile::rank_card::{Drawing, Tier, drawing, label_text, tiers};
 use tools::writing::{
+    kept_texts::kept_texts,
     local_dates::{LocalDate, Written},
-    translated_texts::{Texts, number, text, text_with, texts},
+    translated_texts::{Texts, number, text, text_with},
 };
 
 const TEMPLATE: &str = "pages/administration/achievements.html";
@@ -67,7 +68,7 @@ struct AchievementsPage {
     longest_note: usize,
     tiers: Vec<Tier>,
     awards: Vec<Award>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -110,7 +111,7 @@ pub async fn achievements(visit: Visit) -> Response {
                 Award::of(achievement, holders, &given.profiles)
             })
             .collect(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "achievements", &page).await
 }

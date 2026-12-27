@@ -90,9 +90,9 @@ impl Asked<'_> {
 
 /// What `components/site/gallery.html` shows.
 #[derive(Serialize)]
-pub struct Gallery {
+pub struct Gallery<'a> {
     /// The page without the gallery.
-    closes_to: String,
+    closes_to: &'a str,
     title: String,
     description: String,
     may_manage: bool,
@@ -103,7 +103,7 @@ pub struct Gallery {
     categories: Vec<FilterLink>,
     /// The category kept while searching.
     category: &'static str,
-    search: String,
+    search: &'a str,
     /// The bot didn't answer.
     is_missing: bool,
     cards: Vec<Card>,
@@ -136,12 +136,12 @@ struct Card {
 }
 
 /// The gallery over the page `here`, with what the bot `listed`.
-pub fn gallery(
+pub fn gallery<'a>(
     listed: Option<TemplatesAnswer>,
-    asked: &Asked,
-    here: &str,
+    asked: &Asked<'a>,
+    here: &'a str,
     may_manage: bool,
-) -> Gallery {
+) -> Gallery<'a> {
     let category = asked.category().unwrap_or_default();
     let search = asked.search.trim();
     let is_sharing = asked.gallery == "share" && may_manage;
@@ -167,7 +167,7 @@ pub fn gallery(
         ("ste_gal_title", "ste_gal_desc")
     };
     Gallery {
-        closes_to: here.to_string(),
+        closes_to: here,
         title: text(title),
         description: text(description),
         may_manage,
@@ -176,12 +176,12 @@ pub fn gallery(
         browse_href: opened("1", category),
         categories,
         category,
-        search: search.to_string(),
+        search,
         is_missing: listed.is_none(),
         cards: listed
             .map(|answer| answer.templates)
             .unwrap_or_default()
-            .iter()
+            .into_iter()
             .map(|template| card(template, may_manage))
             .collect(),
         share_categories: CATEGORIES
@@ -199,13 +199,19 @@ pub fn gallery(
     }
 }
 
-fn card(template: &Template, may_manage: bool) -> Card {
+fn card(template: Template, may_manage: bool) -> Card {
+    let delete_question = format!(
+        "{}\n\n{}",
+        text("ste_gal_delete_title"),
+        text_with("ste_gal_delete_desc", &[("name", &template.name)])
+    );
+    let thumb = template_thumbnail(&template);
     // One of Kotbo's own is named after its category.
     let own_title = CATEGORIES
         .iter()
         .find(|(category, _)| template.official && *category == template.category)
         .map(|(_, label)| text(label));
-    let title = own_title.unwrap_or_else(|| template.name.clone());
+    let title = own_title.unwrap_or(template.name);
     let pages = number(template.page_count);
     let mut said = text_with("ste_gal_pages", &[("count", &pages)]);
     if !template.official {
@@ -226,11 +232,6 @@ fn card(template: &Template, may_manage: bool) -> Card {
         format!("• {}", text("ste_gal_impact_keep")),
     ]
     .join("\n");
-    let delete_question = format!(
-        "{}\n\n{}",
-        text("ste_gal_delete_title"),
-        text_with("ste_gal_delete_desc", &[("name", &template.name)])
-    );
     let is_mine = template.mine && may_manage;
     Card {
         id: urlencoding::encode(&template.id).into_owned(),
@@ -241,9 +242,9 @@ fn card(template: &Template, may_manage: bool) -> Card {
         } else {
             None
         },
-        description: template.description.clone().unwrap_or_default(),
+        description: template.description.unwrap_or_default(),
         said,
-        thumb: template_thumbnail(template),
+        thumb,
         can_be_deleted: is_mine,
         can_be_reported: !is_mine && !template.official,
         apply_question,

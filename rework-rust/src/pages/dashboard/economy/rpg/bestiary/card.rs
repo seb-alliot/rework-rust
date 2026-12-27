@@ -1,25 +1,27 @@
 //! A creature as the bestiary lists it.
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
-use super::{Monster, title_name};
-use crate::{Known, quests::points_label, titles::Title};
+use super::Monster;
+use crate::{Known, quests::points_label, titles::TitlesById};
 use tools::{
     discord::discord_text::{Piece, pieces},
     writing::translated_texts::{day, number, text, text_with},
 };
 
 #[derive(Serialize)]
-pub struct Card {
+pub struct Card<'a> {
     emoji: Vec<Piece>,
-    name: String,
+    name: &'a str,
     badges: Vec<Badge>,
-    description: String,
+    description: &'a str,
     /// Its icon, and its value.
     stats: [(&'static str, String); 4],
     xp: String,
     coins: String,
-    facts: Vec<Fact>,
-    loot: Vec<Row>,
+    facts: Vec<Fact<'a>>,
+    loot: Vec<Row<'a>>,
     is_on: bool,
     /// Turns it on or off, once `/on` or `/off` follows.
     switches: String,
@@ -38,18 +40,18 @@ struct Badge {
 
 /// What it gives besides, or what became of it.
 #[derive(Default, Serialize)]
-struct Fact {
+struct Fact<'a> {
     icon: &'static str,
-    label: String,
+    label: Cow<'a, str>,
     hint: String,
     /// The clans don't take it for now.
     is_dormant: bool,
 }
 
 #[derive(Serialize)]
-struct Row {
+struct Row<'a> {
     emoji: Vec<Piece>,
-    name: String,
+    name: &'a str,
     chance: String,
 }
 
@@ -61,11 +63,11 @@ struct Delete {
     question: String,
 }
 
-impl Card {
+impl<'a> Card<'a> {
     /// `days`: how long its fights are counted for.
     pub(super) fn of(
-        monster: &Monster,
-        titles: &[Title],
+        monster: &'a Monster,
+        titles: &TitlesById<'a>,
         days: i64,
         address: &str,
         known: &Known,
@@ -73,9 +75,9 @@ impl Card {
         let own = format!("{}/monsters/{}", known.home, monster.id);
         Self {
             emoji: pieces(&monster.emoji),
-            name: monster.name.clone(),
+            name: &monster.name,
             badges: badges(monster),
-            description: monster.description.clone(),
+            description: &monster.description,
             stats: [
                 ("heart", number(monster.health)),
                 ("zap", number(monster.attack)),
@@ -90,7 +92,7 @@ impl Card {
                 .iter()
                 .map(|loot| Row {
                     emoji: pieces(&loot.emoji),
-                    name: loot.item_name.clone(),
+                    name: &loot.item_name,
                     chance: match loot.coin_bonus {
                         0 => format!("{} %", loot.chance()),
                         bonus => format!("{} % +{}", loot.chance(), number(bonus)),
@@ -98,7 +100,6 @@ impl Card {
                 })
                 .collect(),
             is_on: monster.enabled,
-            switches: own.clone(),
             edit: format!("{address}&edit={}", monster.id),
             edit_label: text(if monster.is_shipped() {
                 "eco_bestiary_btn_customize"
@@ -106,6 +107,7 @@ impl Card {
                 "eco_btn_edit"
             }),
             delete: (!monster.is_shipped()).then(|| Delete::of(monster, &own)),
+            switches: own,
         }
     }
 }
@@ -143,13 +145,18 @@ fn badges(monster: &Monster) -> Vec<Badge> {
     badges
 }
 
-fn facts(monster: &Monster, titles: &[Title], days: i64, known: &Known) -> Vec<Fact> {
+fn facts<'a>(
+    monster: &'a Monster,
+    titles: &TitlesById<'a>,
+    days: i64,
+    known: &Known,
+) -> Vec<Fact<'a>> {
     let config = known.config;
     let mut facts = Vec::new();
     if let Some(hours) = monster.boss_respawn_hours.filter(|_| monster.is_boss) {
         facts.push(Fact {
             icon: "clock",
-            label: text_with("eco_bestiary_respawn", &[("hours", &hours.to_string())]),
+            label: text_with("eco_bestiary_respawn", &[("hours", &hours.to_string())]).into(),
             ..Fact::default()
         });
     }
@@ -157,22 +164,23 @@ fn facts(monster: &Monster, titles: &[Title], days: i64, known: &Known) -> Vec<F
     if monster.clan_points > 0 && config.has_teams(is_by_guilds) {
         facts.push(Fact {
             icon: "flag",
-            label: points_label(monster.clan_points, is_by_guilds),
+            label: points_label(monster.clan_points, is_by_guilds).into(),
             is_dormant: !is_by_guilds && !config.clan_points_from_rpg,
             ..Fact::default()
         });
     }
-    if let Some(title) = title_name(&monster.win_title_id, titles) {
+    let title = monster.win_title_id.as_deref();
+    if let Some(title) = title.and_then(|id| titles.get(id)) {
         facts.push(Fact {
             icon: "crown",
-            label: title.to_owned(),
+            label: title.name.as_str().into(),
             ..Fact::default()
         });
     }
     if let Some(first) = &monster.first_kill {
         facts.push(Fact {
             icon: "award",
-            label: first.name().to_owned(),
+            label: first.name().into(),
             hint: text_with(
                 "eco_bestiary_first_kill_hint",
                 &[("date", &day(&first.at, &known.zone))],
@@ -182,7 +190,7 @@ fn facts(monster: &Monster, titles: &[Title], days: i64, known: &Known) -> Vec<F
     } else if monster.has_first_kill_reward() {
         facts.push(Fact {
             icon: "award",
-            label: text("eco_bestiary_first_kill_open"),
+            label: text("eco_bestiary_first_kill_open").into(),
             ..Fact::default()
         });
     }
@@ -195,7 +203,8 @@ fn facts(monster: &Monster, titles: &[Title], days: i64, known: &Known) -> Vec<F
                     ("rate", &rate.to_string()),
                     ("battles", &number(monster.battles.battles)),
                 ],
-            ),
+            )
+            .into(),
             hint: text_with("eco_bestiary_winrate_hint", &[("days", &days.to_string())]),
             ..Fact::default()
         });

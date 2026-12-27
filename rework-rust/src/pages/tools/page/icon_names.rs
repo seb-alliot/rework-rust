@@ -1,4 +1,5 @@
 //! The icons the bot names as its Svelte dashboard does, such as `LayoutGrid`.
+use std::{collections::HashSet, sync::LazyLock};
 
 /// Those `static/icons.svg` has under another name.
 const RENAMED: [(&str, &str); 3] = [
@@ -7,6 +8,14 @@ const RENAMED: [(&str, &str); 3] = [
     ("Paper", "file-text"),
 ];
 const SYMBOLS: &str = include_str!("../../../../static/icons.svg");
+
+/// The names of these symbols.
+static KNOWN: LazyLock<HashSet<&str>> = LazyLock::new(|| {
+    let after = SYMBOLS.split("id=\"").skip(1);
+    after
+        .filter_map(|rest| Some(rest.split_once('"')?.0))
+        .collect()
+});
 
 /// `LayoutGrid` as `layout-grid`.
 pub fn icon_of(name: &str) -> String {
@@ -29,7 +38,7 @@ pub fn icon_of(name: &str) -> String {
 /// The same for a name written by hand: `None` when there is no such icon.
 pub fn known_icon(name: &str) -> Option<String> {
     let icon = icon_of(name);
-    SYMBOLS.contains(&format!("id=\"{icon}\"")).then_some(icon)
+    KNOWN.contains(icon.as_str()).then_some(icon)
 }
 
 /// The icon of a family of notifications.

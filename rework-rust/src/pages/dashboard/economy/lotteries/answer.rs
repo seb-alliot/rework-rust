@@ -177,6 +177,32 @@ pub struct Request {
     pub created_at: DateTime<Utc>,
 }
 
+impl Offer {
+    /// The item it is paid with, if any.
+    pub fn item(&self) -> Option<&str> {
+        match &self.price {
+            Price::Item { item_id, .. } => Some(item_id),
+            _ => None,
+        }
+    }
+}
+
+impl Prize {
+    pub fn item(&self) -> Option<&str> {
+        match self {
+            Self::Item { item_id, .. } => Some(item_id),
+            _ => None,
+        }
+    }
+
+    pub fn role(&self) -> Option<&str> {
+        match self {
+            Self::Role { role_id } => Some(role_id),
+            _ => None,
+        }
+    }
+}
+
 impl Lottery {
     pub fn is_over(&self) -> bool {
         matches!(self.status, Status::Drawn | Status::Cancelled)

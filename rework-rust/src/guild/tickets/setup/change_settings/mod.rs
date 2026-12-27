@@ -20,16 +20,16 @@ use crate::{
 };
 use base_bot::told::live_updates::{TICKETS, tell_pages};
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::{db::read_column, whole_row::whole_row};
+use base_database::{
+    db::{now, read_column},
+    whole_row::whole_row,
+};
 use base_security::crypto::{hex, random_bytes};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_servers::guild::{ActiveModel, Column, Entity};
 use form_shared::sent_columns::checked;
-use guild_core::{
-    access::{InGuild, Own},
-    save,
-};
+use guild_core::access::{InGuild, Own};
 use sent_settings::{Sent, with_automations, with_limits, with_looks, with_rules};
 
 pub async fn change(
@@ -43,25 +43,24 @@ pub async fn change(
     let sent = Sent(body);
     let address = TicketSettings::address_in(text(sent.get("ticketWebSlug")))
         .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &t(why)))?;
-    check_is_free(db, guild_id, address.as_deref()).await?;
     let secret = sent.get("ticketInboundEmailSecret");
     let secret = secret.map(|secret| TicketSettings::secret_in(text(Some(secret))));
-    let secret = mail_secret(
-        db,
-        guild_id,
-        sent.is_on("ticketInboundEmailEnabled"),
-        secret,
-    )
-    .await?;
-    let mut changes = ActiveModel {
+    let takes_mails = sent.is_on("ticketInboundEmailEnabled");
+    let changes = ActiveModel {
         ticket_web_slug: sent.if_sent("ticketWebSlug", |_| address.clone()),
-        ticket_inbound_email_secret: secret,
         ..with_automations(
             &sent,
             with_limits(&sent, with_rules(&sent, with_looks(&sent))),
         )
     };
-    keep_answer_with_key(db, guild_id, &mut changes).await?;
+    let changes = completed(
+        db,
+        guild_id,
+        address.as_deref(),
+        (takes_mails, secret),
+        changes,
+    )
+    .await?;
     save_settings(&engine, guild_id, changes).await
 }
 
@@ -76,19 +75,23 @@ pub async fn change_sent(
     enter_to_change(db, member).await?;
     sent.with_whole_numbers();
     let form = checked(sent, request).await?;
-    check_is_free(db, guild_id, form.address().as_deref()).await?;
-    let secret = TicketSettings::secret_in(form.secret());
-    let secret = mail_secret(db, guild_id, form.takes_mails(), Some(secret)).await?;
-
     let mut changes = form.changes();
-    changes.ticket_inbound_email_secret = secret;
     if let Some(sent) = request.prisme.checked_data() {
         changes.ticket_types = Set(ticket_types::types(&TicketSettings::kinds(sent)));
         let profiles = ticket_types::profiles(&TicketSettings::profiles(sent));
         changes.ticket_reply_profiles = Set(Some(profiles));
         changes.ticket_support_hours = Set(hours_sent(sent));
     }
-    keep_answer_with_key(db, guild_id, &mut changes).await?;
+    let secret = TicketSettings::secret_in(form.secret());
+    let address = form.address();
+    let changes = completed(
+        db,
+        guild_id,
+        address.as_deref(),
+        (form.takes_mails(), Some(secret)),
+        changes,
+    )
+    .await?;
     save_settings(engine, guild_id, changes).await
 }
 
@@ -102,18 +105,47 @@ async fn enter_to_change(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     Err(Failure::refused(StatusCode::FORBIDDEN, &why))
 }
 
+/// `changes` with what depends on the database: the address must be free, the
+/// secret of the mails, and the automatic answer that needs a key. `mails`: whether
+/// the server takes them, and the secret sent.
+async fn completed(
+    db: &ADb,
+    guild_id: &str,
+    address: Option<&str>,
+    (takes_mails, sent): (bool, Option<&str>),
+    mut changes: ActiveModel,
+) -> Result<ActiveModel, Failure> {
+    let (free, secret, kept) = tokio::join!(
+        check_is_free(db, guild_id, address),
+        mail_secret(db, guild_id, takes_mails, sent),
+        keep_answer_with_key(db, guild_id, &mut changes),
+    );
+    // The first refusal is the one of the address, as when they were read in turn.
+    free?;
+    let secret = secret?;
+    kept?;
+    changes.ticket_inbound_email_secret = secret;
+    Ok(changes)
+}
+
 async fn save_settings(
     engine: &AEngine,
     guild_id: &str,
     changes: ActiveModel,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    save(db, guild_id, changes).await?;
+    let saved = Entity::update_many()
+        .set(ActiveModel {
+            updated_at: Set(now()),
+            ..changes
+        })
+        .filter(Column::Id.eq(guild_id))
+        .exec_with_returning(db)
+        .await?;
     forget_server_at_once(engine, guild_id).await;
     tell_pages(guild_id, TICKETS);
-    let server = Entity::find_by_id(guild_id.to_string()).one(db).await?;
     // The bot answers with everything it knows of the server.
-    let config = server.as_ref().map(whole_row);
+    let config = saved.first().map(whole_row);
     Ok(Json(json!({ "success": true, "config": config })).into_response())
 }
 

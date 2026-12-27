@@ -7,13 +7,15 @@
 
 .input {
   width: 100%;
+  min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--field-border-color);
   border-radius: 0.5rem;
   background: var(--surface-container);
   color: var(--on-surface);
   font-family: inherit;
-  font-size: 0.875rem;
+  /* Under 1rem, Safari zooms in on a phone and stays there. */
+  font-size: 1rem;
   line-height: 1.4;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -26,3 +28,4 @@
 .input[aria-invalid="true"] { border-color: var(--error-color); }
 .input:disabled { opacity: 0.5; cursor: not-allowed; }
 textarea.input { resize: vertical; }
+@media (min-width: 768px) { .input { min-height: auto; font-size: 0.875rem; } }

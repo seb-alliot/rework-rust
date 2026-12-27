@@ -15,8 +15,9 @@ use dashboard_frame::rendered;
 use tools::{
     discord::discord_conversation::ShownMessage,
     writing::{
+        kept_texts::kept_texts,
         local_dates::{DatedText, LocalDate, Written},
-        translated_texts::{Texts, text, text_with, texts},
+        translated_texts::{Texts, text, text_with},
     },
 };
 
@@ -64,7 +65,7 @@ struct SharedTranscript {
     /// Where a visitor signs in, to come back here.
     sign_in: Option<String>,
     record: Option<Record>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// Its dates are UTC until the browser writes them where it is.
@@ -119,7 +120,7 @@ impl SharedTranscript {
             problem: None,
             sign_in: None,
             record: None,
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         };
         match read {
             Ok((title, record)) => {

@@ -95,11 +95,29 @@ impl Board {
 
     /// The card `id` of the list.
     pub(super) async fn card(&self, db: &ADb, id: &str) -> Result<card::Model, Failure> {
+        let card = self.card_named(id).one(db).await?;
+        card.ok_or_else(card_not_found)
+    }
+
+    /// The identifier of that card, to know that it is there.
+    pub(super) async fn card_id(&self, db: &ADb, id: &str) -> Result<String, Failure> {
+        let card = self
+            .card_named(id)
+            .select_only()
+            .column(card::Column::Id)
+            .into_tuple()
+            .one(db)
+            .await?;
+        card.ok_or_else(card_not_found)
+    }
+
+    fn card_named(&self, id: &str) -> Select<card::Entity> {
         card::Entity::find_by_id(id)
             .filter(card::Column::ListId.eq(self.list.id.as_str()))
             .filter(card::Column::GuildId.eq(self.data_id.as_str()))
-            .one(db)
-            .await?
-            .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.list_card_not_found"))
     }
+}
+
+fn card_not_found() -> Failure {
+    refused(StatusCode::NOT_FOUND, "api.list_card_not_found")
 }

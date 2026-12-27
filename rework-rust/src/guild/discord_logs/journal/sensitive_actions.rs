@@ -1,6 +1,8 @@
 //! The actions that weigh on a server: bans, accesses, security turned off. The
 //! journal is free text: it is compared without its capitals nor its accents, as
 //! `packages/shared/src/logs/sensitive.ts` does.
+use std::cell::LazyCell;
+
 use base_writing::format::without_accents;
 
 const SECURITY: [&str; 8] = [
@@ -62,21 +64,22 @@ const IN_ORDER: [&[&str]; 9] = [
 
 pub fn is_sensitive(action: &str, module: &str) -> bool {
     let action = without_accents(action);
-    let module = without_accents(module);
     let says = |texts: &[&str]| texts.iter().any(|text| action.contains(text));
+    // Few actions need their module read.
+    let module = LazyCell::new(|| without_accents(module));
     let is_about = |texts: &[&str]| texts.iter().any(|text| module.contains(text));
     let mut words = action.split(|letter: char| !letter.is_ascii_alphanumeric() && letter != '_');
     // `channel.delete`, `channel_delete`: the codes of the bot.
-    let code: String = action
-        .chars()
-        .filter(|letter| !" _.-".contains(*letter))
-        .collect();
+    let has_code = |code: &str| {
+        let kept = action.replace([' ', '_', '.', '-'], "");
+        kept.contains(code)
+    };
 
     says(&PHRASES)
         || words.any(|word| {
             WORDS.contains(&word) || word.starts_with("unban") || word.starts_with("expuls")
         })
-        || code.contains("channeldelete")
+        || has_code("channeldelete")
         || IN_ORDER.iter().any(|texts| follow(&action, texts))
         || (says(&TURNED_OFF) && is_about(&SECURITY))
         || (says(&["permission", "acces role"])

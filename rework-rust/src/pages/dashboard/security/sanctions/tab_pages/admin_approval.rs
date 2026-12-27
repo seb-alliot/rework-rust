@@ -145,14 +145,10 @@ impl Approvals {
                         }),
                         decision_reason: request
                             .decision_reason
-                            .clone()
                             .filter(|reason| !reason.is_empty()),
-                        reason: request
-                            .request_reason
-                            .clone()
-                            .filter(|reason| !reason.is_empty()),
+                        reason: request.request_reason.filter(|reason| !reason.is_empty()),
                         is_pending: request.status == "PENDING",
-                        via: request.requested_via.clone(),
+                        via: request.requested_via,
                         id: request.id,
                         status,
                         tone,

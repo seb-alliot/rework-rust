@@ -3,6 +3,7 @@
 //! and summed for each one to set the two against each other.
 use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t};
+use sea_orm::DerivePartialModel;
 
 use crate::{
     Asked, enter_paid_analysis, enter_to_read,
@@ -13,6 +14,15 @@ use entities_measures::member_daily_stat::{Column, Entity};
 use guild_core::access::InGuild;
 
 const USUAL_PERIOD: i64 = 30;
+
+/// What the member did on a day.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+struct Day {
+    date_key: String,
+    messages_count: i32,
+    voice_minutes: i32,
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,11 +59,12 @@ pub async fn read_one(
     let period = days_asked(&asked, "period", USUAL_PERIOD, 7, 90);
 
     // The counters stay with their own server, even inside a network.
-    let days = Entity::find()
+    let days: Vec<Day> = Entity::find()
         .filter(Column::GuildId.eq(member.guild_id.as_str()))
         .filter(Column::UserId.eq(user_id))
         .filter(Column::DateKey.gte(key(moved(today(), -period))))
         .order_by_asc(Column::DateKey)
+        .into_partial_model()
         .all(db)
         .await?;
 

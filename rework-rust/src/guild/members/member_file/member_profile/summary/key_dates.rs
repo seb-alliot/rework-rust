@@ -3,17 +3,11 @@
 //! reader's time zone.
 use chrono::{Datelike, NaiveDate, TimeZone};
 use chrono_tz::Tz;
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use base_database::db::now;
 use base_scheduling::calendar::next_celebration;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_community_life::member_birthday as birthday;
 use entities_sanctions::sanction::{self, SanctionStatus, SanctionType};
 
@@ -54,47 +48,62 @@ pub(super) async fn sanction_end(
         .await
 }
 
+/// A date to remember, with what its kind tells more.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct KeyDate {
+    kind: &'static str,
+    on: NaiveDate,
+    in_days: i64,
+    /// How many years an anniversary makes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    years: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sanction_type: Option<&'static str>,
+    /// When a sanction ends, to the second.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    at: Option<IsoDate>,
+}
+
 /// The closest first.
 pub(super) fn key_dates(
     zone: Tz,
     joined: Option<NaiveDateTime>,
     birthday: Option<(i32, i32)>,
     sanction_end: Option<(SanctionType, NaiveDateTime)>,
-) -> Vec<Value> {
+) -> Vec<KeyDate> {
     let day_of = |at: &NaiveDateTime| zone.from_utc_datetime(at).date_naive();
     let today = day_of(&now());
-    let days_to = |day: NaiveDate| (day - today).num_days();
+    let date = |kind: &'static str, on: NaiveDate| KeyDate {
+        kind,
+        on,
+        in_days: (on - today).num_days(),
+        years: None,
+        sanction_type: None,
+        at: None,
+    };
     let mut dates = Vec::new();
     if let Some((next, years)) = joined
         .map(|joined| day_of(&joined))
         .and_then(|joined| next_anniversary(joined, today))
     {
-        dates.push((
-            days_to(next),
-            json!({ "kind": "join_anniversary", "on": next, "years": years }),
-        ));
+        dates.push(KeyDate {
+            years: Some(years),
+            ..date("join_anniversary", next)
+        });
     }
     if let Some(next) = birthday.and_then(|(day, month)| next_celebration(day, month, today)) {
-        dates.push((days_to(next), json!({ "kind": "birthday", "on": next })));
+        dates.push(date("birthday", next));
     }
     if let Some((kind, at)) = sanction_end {
-        let day = day_of(&at);
-        dates.push((
-            days_to(day),
-            json!({
-                "kind": "sanction_end",
-                "on": day,
-                "sanctionType": kind.db_value(),
-                "at": iso_date(&at),
-            }),
-        ));
+        dates.push(KeyDate {
+            sanction_type: Some(kind.db_value()),
+            at: Some(IsoDate(at)),
+            ..date("sanction_end", day_of(&at))
+        });
     }
-    dates.sort_by_key(|(in_days, _)| *in_days);
-    let dates = dates.into_iter().map(|(in_days, mut date)| {
-        date["inDays"] = json!(in_days);
-        date
-    });
-    dates.collect()
+    dates.sort_by_key(|date| date.in_days);
+    dates
 }
 
 /// The next time the day they joined comes back, and how many years it makes: never the

@@ -21,7 +21,6 @@ use base_discord_people::identities::{banner_of, icon_of};
 use base_settings::SETTINGS;
 use base_web::response::Failure;
 use base_writing::format::{iso_date, number_in_base_36};
-use entities_servers::guild;
 use entities_websites::{
     community_site as site, site_page as page,
     site_page::{SitePageKind, SiteVisibility},
@@ -84,23 +83,23 @@ struct Listed {
 }
 
 impl Listed {
-    fn shown(&self) -> ShownPageOfState {
+    fn shown(self) -> ShownPageOfState {
         ShownPageOfState {
-            id: self.id.clone(),
-            kind: self.kind.db_value().to_string(),
-            slug: self.slug.clone(),
-            title: self.title.clone(),
-            parent_id: self.parent_id.clone(),
+            id: self.id,
+            kind: self.kind.db_value(),
+            slug: self.slug,
+            title: self.title,
+            parent_id: self.parent_id,
             sort_order: self.sort_order,
-            tags: self.tags.as_deref().unwrap_or_default().to_vec(),
-            visibility: self.visibility.db_value().to_string(),
+            tags: self.tags.unwrap_or_default(),
+            visibility: self.visibility.db_value(),
             published_at: self.published_at.as_ref().map(iso_date),
             first_published_at: self.first_published_at.as_ref().map(iso_date),
             scheduled_at: self.scheduled_at.as_ref().map(iso_date),
             has_unpublished_changes: self.has_unpublished_changes,
             archived_at: self.archived_at.as_ref().map(iso_date),
-            author_id: self.author_id.clone(),
-            last_edited_by_id: self.last_edited_by_id.clone(),
+            author_id: self.author_id,
+            last_edited_by_id: self.last_edited_by_id,
             updated_at: iso_date(&self.updated_at),
         }
     }
@@ -123,19 +122,14 @@ async fn pages(db: &ADb, member: &SiteMember) -> Result<Vec<ShownPageOfState>, D
         .into_partial_model::<Listed>()
         .all(db)
         .await?;
-    Ok(pages.iter().map(Listed::shown).collect())
+    Ok(pages.into_iter().map(Listed::shown).collect())
 }
 
 /// Which of the modules of the site run on the server: all of them for one
 /// the database doesn't know.
 async fn modules(db: &ADb, guild_id: &str) -> Result<ShownModule, DbErr> {
-    let server = guild::Entity::find_by_id(guild_id.to_string())
-        .one(db)
-        .await?;
-    let running = match &server {
-        Some(server) => features::of_server(db, server).await?.1,
-        None => Default::default(),
-    };
+    let server = features::of_server_named(db, guild_id).await?;
+    let running = server.map_or_else(Default::default, |(.., running)| running);
     let runs = |key: &str| running.get(key) != Some(&false);
     Ok(ShownModule {
         site: runs("site"),

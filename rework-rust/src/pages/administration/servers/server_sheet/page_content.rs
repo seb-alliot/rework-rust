@@ -17,7 +17,10 @@ use tools::{
         page_links::{home_of, query_of},
     },
     people::initial_avatars::initial_of,
-    writing::translated_texts::{Texts, number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, number, text, text_with},
+    },
 };
 
 /// What `pages/administration/server_sheet.html` shows.
@@ -33,7 +36,7 @@ pub(super) struct ServerSheet {
     /// Why there is no sheet.
     failure: Option<String>,
     sheet: Option<Shown>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -130,7 +133,7 @@ impl ServerSheet {
                 .collect(),
             failure,
             sheet: sheet.map(|sheet| Shown::of(&sheet, members, &id, &picked)),
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
             id,
         }
     }

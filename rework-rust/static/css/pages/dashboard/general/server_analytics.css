@@ -3,7 +3,7 @@
 .anx :where(dl, dd, p) { margin: 0; }
 
 /* Stays on top while the page scrolls. */
-.anx-bar { position: sticky; top: 3.5rem; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--outline-variant); background: var(--surface); }
+.anx-bar { position: sticky; top: var(--app-navbar-height, 3.5rem); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--outline-variant); background: var(--surface); }
 .anx-bar__nav { display: flex; align-items: center; gap: 0.125rem; min-width: 0; max-width: 100%; padding: 0.25rem; overflow-x: auto; border: 1px solid var(--outline-variant); border-radius: 1.25rem; background: var(--surface-container); }
 .anx-bar__tab { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2rem; padding: 0 0.875rem; border: 0; border-radius: 999px; background: transparent; color: var(--on-surface-variant); font-family: inherit; font-size: 0.875rem; white-space: nowrap; text-decoration: none; cursor: pointer; }
 .anx-bar__tab:hover { color: var(--on-surface); }

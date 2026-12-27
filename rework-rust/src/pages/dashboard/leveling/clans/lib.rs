@@ -4,6 +4,7 @@ mod answer;
 mod bets;
 mod clan_list;
 mod danger_zone;
+mod places;
 mod points;
 mod rebalance;
 mod routes;
@@ -14,14 +15,11 @@ mod writes;
 pub use routes::routes;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use runique::prelude::serde_json::Value;
 use runique::{
     axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
 };
 
 use answer::Overview;
-use base_discord::server_content::channel_lists as channels;
-use base_discord::server_content::server;
 use base_web::response::Failure;
 use bets::BetsTab;
 use clan_list::ClanList;
@@ -33,14 +31,18 @@ use dashboard_frame::{
         server_choices,
     },
 };
+use places::{Places, places};
 use points::PointsTab;
 pub use rebalance::{launch as launch_rebalance, preview as preview_rebalance};
 use seasons::Seasons;
 use tools::{
     figures::measures::PageTab,
-    forms::{form_choices::Choice, htmx_forms::is_from_htmx},
+    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 pub use writes::change_settings;
 pub use writes::{
@@ -119,7 +121,7 @@ struct ClansPage {
     points: Option<PointsTab>,
     bets: Option<BetsTab>,
     admin: Option<DangerZone>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn clans(
@@ -201,60 +203,29 @@ async fn load(
         points: None,
         bets: None,
         admin: None,
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
-    if let Some(overview) = &overview {
+    if let Some(overview) = overview {
         match tab {
             Tab::Clans => {
                 let places = places(visit).await;
                 let roles = server_choices::roles(visit).await.unwrap_or_default();
-                page.list = Some(clan_list::load(visit, overview, places, roles, request));
+                page.list = Some(clan_list::load(visit, overview, places, &roles, request));
             }
             Tab::Seasons => {
                 let zone = visit.timezone(engine).await?;
-                page.seasons = Some(seasons::load(overview, &zone, request));
+                page.seasons = Some(seasons::load(&overview, &zone, request));
             }
-            Tab::Points => page.points = Some(points::load(visit, overview, request).await),
+            Tab::Points => page.points = Some(points::load(visit, &overview, request).await),
             Tab::Bets => {
                 let places = places(visit).await;
                 let roles = server_choices::roles(visit).await.unwrap_or_default();
                 page.bets = Some(bets::load(visit, overview, places, roles, request).await);
             }
-            Tab::Admin => page.admin = Some(danger_zone::load(overview)),
+            Tab::Admin => page.admin = Some(danger_zone::load(&overview)),
         }
     }
     Ok(Some((shell, page)))
-}
-
-/// Where the bot may write: every such channel, and those among them that hold
-/// plain messages.
-#[derive(Default)]
-struct Places {
-    all: Vec<Choice>,
-    written: Vec<Choice>,
-}
-
-/// Empty when Discord doesn't answer.
-async fn places(visit: &Visit) -> Places {
-    let Ok(server) = server::server(visit.guild_id()).await else {
-        return Places::default();
-    };
-    let Some(server) = server.as_ref().as_ref() else {
-        return Places::default();
-    };
-    let channels = channels::writable(server);
-    let choice_of = |channel: &Value| Choice {
-        id: channel["id"].as_str().unwrap_or_default().to_string(),
-        name: format!("#{}", channel["name"].as_str().unwrap_or_default()),
-    };
-    Places {
-        all: channels.iter().map(choice_of).collect(),
-        written: channels
-            .iter()
-            .filter(|channel| !matches!(channel["type"].as_str(), Some("forum" | "media")))
-            .map(choice_of)
-            .collect(),
-    }
 }
 
 /// What an action on every member asks first: its word is written to confirm.
@@ -292,8 +263,9 @@ fn next_season() -> Asked {
 }
 
 /// Changes when `settings` do: the page of who isn't editing them opens again.
-fn version_of(settings: &Value) -> String {
+fn version_of(settings: &impl Serialize) -> String {
     let mut hasher = DefaultHasher::new();
-    settings.to_string().hash(&mut hasher);
+    let written = serde_json::to_string(settings).unwrap_or_default();
+    written.hash(&mut hasher);
     format!("{:x}", hasher.finish())
 }

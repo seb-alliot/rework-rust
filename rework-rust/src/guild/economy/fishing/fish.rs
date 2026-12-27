@@ -1,7 +1,6 @@
 //! `GET /economy/fish`: the species that are fished on a server, how many of
 //! each were caught, and what filling the fish book gives.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use std::{borrow::Cow, collections::BTreeMap};
 
 use crate::enter;
 use base_web::response::Failure;
@@ -10,6 +9,8 @@ use entities_games::{
     rpg_fish, rpg_fish_book_reward as book_reward, rpg_fish_catch as fish_catch, rpg_title,
 };
 use guild_core::{access::InGuild, network::data_server};
+use runique::prelude::*;
+use sea_orm::QueryTrait;
 
 /// The rarities, the most common first, and the weight of each when a fish
 /// bites.
@@ -61,28 +62,136 @@ fn rank(rarity: &str) -> i8 {
         .map_or(-1, |rank| rank as i8)
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FishAnswer<'a> {
+    pub rarity_weights: BTreeMap<&'static str, u8>,
+    pub species: Vec<ShownFish<'a>>,
+    pub rewards: Vec<ShownBookReward<'a>>,
+}
+
+/// A shipped species belongs to no server: the page is told neither of one, nor of dates.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownFish<'a> {
+    pub id: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub guild_id: Option<&'a str>,
+    pub name: &'a str,
+    pub emoji: &'a str,
+    pub rarity: &'a str,
+    pub value: i32,
+    pub xp: i32,
+    pub enabled: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+    pub scope: &'static str,
+    pub overrides_default: bool,
+    pub key: Cow<'a, str>,
+    pub caught: i64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownBookReward<'a> {
+    pub tier: &'static str,
+    pub coin_reward: i32,
+    pub xp_reward: i32,
+    pub clan_points: i32,
+    pub item_name: Option<&'a str>,
+    pub role_id: Option<&'a str>,
+    pub title_id: Option<&'a str>,
+    pub custom: bool,
+    pub title_name: Option<&'a str>,
+}
+
 /// A species of the server: its own, or a shipped one it changed.
-fn of_server(
-    row: &rpg_fish::Model,
-    replaces_shipped: bool,
-    caught: &HashMap<String, i64>,
-) -> Value {
-    json!({
-        "id": row.id,
-        "guildId": row.guild_id,
-        "name": row.name,
-        "emoji": row.emoji,
-        "rarity": row.rarity,
-        "value": row.value,
-        "xp": row.xp,
-        "enabled": row.enabled,
-        "createdAt": iso_date(&row.created_at),
-        "updatedAt": iso_date(&row.updated_at),
-        "scope": "GUILD",
-        "overridesDefault": replaces_shipped,
-        "key": row.id,
-        "caught": caught.get(&row.name).copied().unwrap_or(0),
-    })
+fn of_server(row: &rpg_fish::Model, replaces_shipped: bool, caught: i64) -> ShownFish<'_> {
+    ShownFish {
+        id: Some(&row.id),
+        guild_id: Some(&row.guild_id),
+        name: &row.name,
+        emoji: &row.emoji,
+        rarity: &row.rarity,
+        value: row.value,
+        xp: row.xp,
+        enabled: row.enabled,
+        created_at: Some(iso_date(&row.created_at)),
+        updated_at: Some(iso_date(&row.updated_at)),
+        scope: "GUILD",
+        overrides_default: replaces_shipped,
+        key: Cow::Borrowed(&row.id),
+        caught,
+    }
+}
+
+/// The species that are fished: the shipped ones, then those the server created.
+fn species<'a>(rows: &'a [rpg_fish::Model], caught: &HashMap<String, i64>) -> Vec<ShownFish<'a>> {
+    let caught = |name: &str| caught.get(name).copied().unwrap_or(0);
+    let mut species: Vec<ShownFish<'_>> = Vec::with_capacity(SHIPPED.len() + rows.len());
+    for (name, emoji, rarity, value, xp) in SHIPPED {
+        // With two rows of the same name, the latest one wins, as in the bot.
+        species.push(match rows.iter().rev().find(|row| row.name == name) {
+            Some(row) => of_server(row, true, caught(name)),
+            None => ShownFish {
+                id: None,
+                guild_id: None,
+                name,
+                emoji,
+                rarity,
+                value: i32::from(value),
+                xp: i32::from(xp),
+                enabled: true,
+                created_at: None,
+                updated_at: None,
+                scope: "DEFAULT",
+                overrides_default: false,
+                key: Cow::Owned(format!("default:{name}")),
+                caught: caught(name),
+            },
+        });
+    }
+    let created = rows.iter().filter(|row| !is_shipped(&row.name));
+    species.extend(created.map(|row| of_server(row, false, caught(&row.name))));
+    species.sort_by_key(|fish| rank(fish.rarity));
+    species
+}
+
+/// What each step of the fish book gives, the usual reward where the server set none.
+fn rewards<'a>(
+    rows: &'a [book_reward::Model],
+    titles: &'a HashMap<String, String>,
+) -> Vec<ShownBookReward<'a>> {
+    let steps = BOOK.iter().map(|&(tier, coins, xp)| {
+        let Some(reward) = rows.iter().find(|reward| reward.tier == tier) else {
+            return ShownBookReward {
+                tier,
+                coin_reward: i32::from(coins),
+                xp_reward: i32::from(xp),
+                clan_points: 0,
+                item_name: None,
+                role_id: None,
+                title_id: None,
+                custom: false,
+                title_name: None,
+            };
+        };
+        let title_id = reward.title_id.as_deref();
+        ShownBookReward {
+            tier,
+            coin_reward: reward.coin_reward,
+            xp_reward: reward.xp_reward,
+            clan_points: reward.clan_points,
+            item_name: reward.item_name.as_deref(),
+            role_id: reward.role_id.as_deref(),
+            title_id,
+            custom: true,
+            title_name: title_id.and_then(|id| titles.get(id)).map(String::as_str),
+        }
+    });
+    steps.collect()
 }
 
 /// `GET /economy/fish`: `{ rarityWeights, species, rewards }`. The species go
@@ -100,7 +209,7 @@ pub async fn read(
         .filter(rpg_fish::Column::GuildId.eq(data_id.as_str()))
         .order_by_asc(rpg_fish::Column::CreatedAt)
         .all(db);
-    let rewards = book_reward::Entity::find()
+    let given = book_reward::Entity::find()
         .filter(book_reward::Column::GuildId.eq(data_id.as_str()))
         .all(db);
     let caught = fish_catch::Entity::find()
@@ -111,93 +220,25 @@ pub async fn read(
         .group_by(fish_catch::Column::FishName)
         .into_tuple::<(String, i64)>()
         .all(db);
-    let (rows, rewards, caught) = tokio::try_join!(rows, rewards, caught)?;
+    let title_ids = book_reward::Entity::find()
+        .select_only()
+        .column(book_reward::Column::TitleId)
+        .filter(book_reward::Column::GuildId.eq(data_id.as_str()))
+        .filter(book_reward::Column::TitleId.is_not_null())
+        .into_query();
+    let titles = rpg_title::Entity::find()
+        .select_only()
+        .columns([rpg_title::Column::Id, rpg_title::Column::Name])
+        .filter(rpg_title::Column::Id.in_subquery(title_ids))
+        .into_tuple::<(String, String)>()
+        .all(db);
+    let (rows, given, caught, titles) = tokio::try_join!(rows, given, caught, titles)?;
     let caught: HashMap<String, i64> = caught.into_iter().collect();
-
-    let title_ids: Vec<&str> = rewards
-        .iter()
-        .filter_map(|reward| reward.title_id.as_deref())
-        .collect();
-    let titles: HashMap<String, String> = if title_ids.is_empty() {
-        HashMap::new()
-    } else {
-        rpg_title::Entity::find()
-            .select_only()
-            .columns([rpg_title::Column::Id, rpg_title::Column::Name])
-            .filter(rpg_title::Column::Id.is_in(title_ids))
-            .into_tuple::<(String, String)>()
-            .all(db)
-            .await?
-            .into_iter()
-            .collect()
-    };
-
-    let mut species: Vec<(i8, Value)> = Vec::with_capacity(SHIPPED.len() + rows.len());
-    for (name, emoji, rarity, value, xp) in SHIPPED {
-        // With two rows of the same name, the latest one wins, as in the bot.
-        let shown = match rows.iter().rev().find(|row| row.name == name) {
-            Some(row) => (rank(&row.rarity), of_server(row, true, &caught)),
-            None => (
-                rank(rarity),
-                json!({
-                    "name": name,
-                    "emoji": emoji,
-                    "rarity": rarity,
-                    "value": value,
-                    "xp": xp,
-                    "id": null,
-                    "enabled": true,
-                    "scope": "DEFAULT",
-                    "overridesDefault": false,
-                    "key": format!("default:{name}"),
-                    "caught": caught.get(name).copied().unwrap_or(0),
-                }),
-            ),
-        };
-        species.push(shown);
-    }
-    for row in rows.iter().filter(|row| !is_shipped(&row.name)) {
-        species.push((rank(&row.rarity), of_server(row, false, &caught)));
-    }
-    species.sort_by_key(|(rank, _)| *rank);
-    let species: Vec<Value> = species.into_iter().map(|(_, fish)| fish).collect();
-
-    let rewards: Vec<Value> = BOOK
-        .iter()
-        .map(
-            |&(tier, coins, xp)| match rewards.iter().find(|reward| reward.tier == tier) {
-                Some(reward) => json!({
-                    "tier": tier,
-                    "coinReward": reward.coin_reward,
-                    "xpReward": reward.xp_reward,
-                    "clanPoints": reward.clan_points,
-                    "itemName": reward.item_name,
-                    "roleId": reward.role_id,
-                    "titleId": reward.title_id,
-                    "custom": true,
-                    "titleName": reward.title_id.as_ref().and_then(|id| titles.get(id)),
-                }),
-                None => json!({
-                    "tier": tier,
-                    "coinReward": coins,
-                    "xpReward": xp,
-                    "clanPoints": 0,
-                    "itemName": null,
-                    "roleId": null,
-                    "titleId": null,
-                    "custom": false,
-                    "titleName": null,
-                }),
-            },
-        )
-        .collect();
-
-    let weights: serde_json::Map<String, Value> = RARITIES
-        .iter()
-        .map(|&(rarity, weight)| (rarity.to_string(), json!(weight)))
-        .collect();
-    Ok(
-        Json(json!({ "rarityWeights": weights, "species": species, "rewards": rewards }))
-            .into_response(),
-    )
+    let titles: HashMap<String, String> = titles.into_iter().collect();
+    Ok(Json(FishAnswer {
+        rarity_weights: BTreeMap::from(RARITIES),
+        species: species(&rows, &caught),
+        rewards: rewards(&given, &titles),
+    })
+    .into_response())
 }

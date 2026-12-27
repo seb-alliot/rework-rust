@@ -6,6 +6,8 @@ mod extras;
 mod meetings_and_calls;
 mod reminders;
 
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
 use super::{
@@ -22,7 +24,7 @@ use list_pins::{PinLists, Pins};
 use meetings_and_calls::Presences;
 use reminders::Reminders;
 use tools::{
-    discord::discord_text::{Piece, pieces_naming},
+    discord::discord_text::{Piece, pieces_named},
     forms::form_choices::Choice,
     writing::translated_texts::{text, text_with},
 };
@@ -33,8 +35,8 @@ pub use badges::priority;
 pub const DEEDS: &str = "plan-deeds";
 
 #[derive(Default, Serialize)]
-pub struct Details {
-    title: String,
+pub struct Details<'a> {
+    title: Cow<'a, str>,
     kind: String,
     layer: &'static str,
     icon: &'static str,
@@ -42,13 +44,13 @@ pub struct Details {
     badges: Vec<Badge>,
     lines: Vec<Fact>,
     /// Whose absence or task it is.
-    person: Option<Face>,
-    guests: Vec<Face>,
-    names: Vec<String>,
+    person: Option<Face<'a>>,
+    guests: Vec<Face<'a>>,
+    names: Vec<&'a str>,
     description: Vec<Piece>,
     answer: Option<Answer>,
     answer_text: String,
-    presences: Option<Presences>,
+    presences: Option<Presences<'a>>,
     steps: Vec<Step>,
     /// The box of a task.
     done: Option<Done>,
@@ -57,10 +59,10 @@ pub struct Details {
     /// How long a task takes.
     length: Option<Length>,
     /// The rest of a task, changed in its sheet.
-    fields: Option<TaskFields>,
-    reminders: Option<Reminders>,
+    fields: Option<TaskFields<'a>>,
+    reminders: Option<Reminders<'a>>,
     note: Option<String>,
-    links: Vec<Link>,
+    links: Vec<Link<'a>>,
     /// The doing lists a task is pinned in.
     pins: Option<Pins>,
     /// Everything about it, for its bubble; `None` when the bubble says it all.
@@ -76,10 +78,10 @@ struct Fact {
 }
 
 #[derive(Serialize)]
-struct Link {
+struct Link<'a> {
     label: String,
     icon: &'static str,
-    href: String,
+    href: Cow<'a, str>,
     is_outside: bool,
 }
 
@@ -94,7 +96,7 @@ struct Removal {
 /// What the details are read with.
 pub struct Reader<'a> {
     pub clock: Clock,
-    pub rights: &'a Rights,
+    pub rights: &'a Rights<'a>,
     pub me: Option<&'a str>,
     pub staff: &'a [&'a Person],
     /// How many minutes a task is made longer by.
@@ -104,15 +106,15 @@ pub struct Reader<'a> {
     /// `None` when the member can't see the doing lists.
     pub lists: Option<&'a PinLists>,
     pub guild_id: &'a str,
-    pub address: &'a Address,
+    pub address: &'a Address<'a>,
 }
 
-impl Reader<'_> {
-    pub fn read(&self, item: &Item) -> Details {
+impl<'a> Reader<'a> {
+    pub fn read(&self, item: &Item<'a>) -> Details<'a> {
         let about = item.layer.about();
         let details = Details {
             title: if item.title.is_empty() {
-                text(about.label)
+                text(about.label).into()
             } else {
                 item.title.clone()
             },
@@ -178,14 +180,13 @@ impl Reader<'_> {
     }
 
     fn described(&self, description: Option<&String>) -> Vec<Piece> {
-        let names: HashMap<String, String> = self
-            .channels
-            .iter()
-            .map(|channel| (channel.id.clone(), channel.name.clone()))
-            .collect();
+        let name = |id: &str| {
+            let channel = self.channels.iter().find(|channel| channel.id == id)?;
+            Some(channel.name.clone())
+        };
         description
             .filter(|words| !words.trim().is_empty())
-            .map_or_else(Vec::new, |words| pieces_naming(words, &names))
+            .map_or_else(Vec::new, |words| pieces_named(words, &name))
     }
 
     fn removal(&self, kind: &str, id: &str) -> Removal {

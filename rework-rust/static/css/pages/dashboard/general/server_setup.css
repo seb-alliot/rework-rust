@@ -1,7 +1,7 @@
 .setup-page, .setup-page__part { display: grid; gap: 1rem; }
 .setup-page__progress { display: flex; align-items: center; gap: 0.75rem; font-size: 0.8125rem; font-weight: 500; }
 .setup-page__progress .setup__bar { flex: 1; margin: 0; }
-.setup-page__next { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.875rem; }
+.setup-page__next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.875rem; }
 .setup-page__action { display: flex; flex-direction: column; gap: 0.375rem; padding: 1rem; color: inherit; font-size: 0.875rem; text-decoration: none; }
 .setup-page__action:hover strong, .setup-page__step:hover strong { color: var(--primary-color); }
 .setup-page__action:first-child { border-color: color-mix(in srgb, var(--primary-color) 45%, transparent); }

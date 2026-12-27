@@ -2,12 +2,12 @@
 //! its board, its ranking and its seeds.
 use runique::prelude::*;
 
-use super::{
-    answer::{Entrant, Tournament},
-    tournament_board::Board,
-};
+use super::{answer::Tournament, tournament_board::Board, tournament_seeds::Seeds};
 use guild_events::formulaires::SeedSwap;
-use tools::writing::translated_texts::{Texts, text, text_with, texts};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, text, text_with},
+};
 
 /// What `event_control.js` says.
 const SAID: &[&str] = &[
@@ -45,7 +45,7 @@ pub struct Panel {
     has_set_detail: bool,
     /// Where a match opens, before its place in the tree.
     matches: String,
-    said: Texts,
+    said: &'static Texts,
 }
 
 /// As `menu` of `components/actions/menu.html` takes it.
@@ -91,25 +91,6 @@ struct Standing {
     sets: String,
 }
 
-#[derive(Serialize)]
-struct Seeds {
-    is_played: bool,
-    /// Before the seed that is moved.
-    swaps: String,
-    form: SeedSwap,
-    entrants: Vec<Seeded>,
-}
-
-#[derive(Serialize)]
-struct Seeded {
-    seed: i64,
-    name: String,
-    /// What its list is for, read out.
-    label: String,
-    /// `3. Name`, as the other lists offer it.
-    choice: String,
-}
-
 impl Panel {
     /// `address`: the page's own; `swap`: the form of the seeds; `public`: the page
     /// anyone follows the tournament on.
@@ -150,26 +131,8 @@ impl Panel {
             },
         };
 
-        let format = text(match settings.format.as_str() {
-            "DOUBLE" => "tn_format_double",
-            "GROUPS" => "tn_format_groups",
-            _ => "tn_format_single",
-        });
-        let mut summary = vec![format, format!("BO{}", settings.best_of)];
-        if let Some(best_of) = settings.final_best_of.filter(|best_of| *best_of != 0) {
-            summary.push(text_with(
-                "tn_final_bo",
-                &[("bestOf", &best_of.to_string())],
-            ));
-        }
-        summary.push(if settings.team_size > 1 {
-            text_with("tn_teams_of", &[("size", &settings.team_size.to_string())])
-        } else {
-            text("tn_solo")
-        });
-
         Self {
-            summary: summary.join(" · "),
+            summary: summary_of(tournament),
             is_seeded,
             may_generate: tournament.registrations >= 2,
             not_generated: text_with(
@@ -180,36 +143,7 @@ impl Panel {
             file_name: tournament.event.title.clone(),
             board_address: at("board"),
             address: address.to_string(),
-            more: vec![
-                Step {
-                    label: text("tn_regenerate_random"),
-                    description: text("tn_regenerate_desc"),
-                    icon: "refresh-cw",
-                    form: "event-changes",
-                    sends: format!("{address}/shuffle"),
-                    confirms: [
-                        text("tn_regenerate_confirm_title"),
-                        text("tn_regenerate_confirm_desc"),
-                    ]
-                    .join("\n\n"),
-                    confirm_label: text("tn_regenerate_confirm_btn"),
-                    tone: "warning",
-                },
-                Step {
-                    label: text("tn_reset"),
-                    description: text("tn_reset_desc"),
-                    icon: "rotate-ccw",
-                    form: "event-changes",
-                    sends: format!("{address}/reset"),
-                    confirms: [
-                        text("tn_reset_confirm_title"),
-                        text("tn_reset_confirm_desc"),
-                    ]
-                    .join("\n\n"),
-                    confirm_label: text("tn_reset_confirm_btn"),
-                    tone: "danger",
-                },
-            ],
+            more: more_steps(address),
             tabs: vec![
                 tab("tn_tab_board", "git-branch", "board", !is_seeded, 0),
                 tab("tn_tab_standings", "trophy", "standings", !is_seeded, 0),
@@ -228,9 +162,67 @@ impl Panel {
             seeds: (shown == "seeds").then(|| Seeds::of(tournament, address, swap)),
             has_set_detail: settings.set_detail,
             matches: format!("{address}/matches"),
-            said: texts(SAID),
+            said: kept_texts(SAID),
         }
     }
+}
+
+/// The format, how many sets, and how many play together.
+fn summary_of(tournament: &Tournament) -> String {
+    let settings = &tournament.settings;
+
+    let format = text(match settings.format.as_str() {
+        "DOUBLE" => "tn_format_double",
+        "GROUPS" => "tn_format_groups",
+        _ => "tn_format_single",
+    });
+    let mut summary = vec![format, format!("BO{}", settings.best_of)];
+    if let Some(best_of) = settings.final_best_of.filter(|best_of| *best_of != 0) {
+        summary.push(text_with(
+            "tn_final_bo",
+            &[("bestOf", &best_of.to_string())],
+        ));
+    }
+    summary.push(if settings.team_size > 1 {
+        text_with("tn_teams_of", &[("size", &settings.team_size.to_string())])
+    } else {
+        text("tn_solo")
+    });
+
+    summary.join(" · ")
+}
+
+fn more_steps(address: &str) -> Vec<Step> {
+    vec![
+        Step {
+            label: text("tn_regenerate_random"),
+            description: text("tn_regenerate_desc"),
+            icon: "refresh-cw",
+            form: "event-changes",
+            sends: format!("{address}/shuffle"),
+            confirms: [
+                text("tn_regenerate_confirm_title"),
+                text("tn_regenerate_confirm_desc"),
+            ]
+            .join("\n\n"),
+            confirm_label: text("tn_regenerate_confirm_btn"),
+            tone: "warning",
+        },
+        Step {
+            label: text("tn_reset"),
+            description: text("tn_reset_desc"),
+            icon: "rotate-ccw",
+            form: "event-changes",
+            sends: format!("{address}/reset"),
+            confirms: [
+                text("tn_reset_confirm_title"),
+                text("tn_reset_confirm_desc"),
+            ]
+            .join("\n\n"),
+            confirm_label: text("tn_reset_confirm_btn"),
+            tone: "danger",
+        },
+    ]
 }
 
 impl Standings {
@@ -261,31 +253,6 @@ impl Standings {
                     wins: row.wins,
                     losses: row.losses,
                     sets: format!("{} – {}", row.sets_won, row.sets_lost),
-                })
-                .collect(),
-        }
-    }
-}
-
-impl Seeds {
-    fn of(tournament: &Tournament, address: &str, form: SeedSwap) -> Self {
-        let mut entrants: Vec<&Entrant> = tournament.entrants.iter().collect();
-        entrants.sort_by_key(|entrant| entrant.seed);
-        Self {
-            is_played: tournament
-                .stages
-                .iter()
-                .flat_map(|stage| stage.rounds.iter().flatten())
-                .any(|played| played.is_played()),
-            swaps: format!("{address}/seeds"),
-            form,
-            entrants: entrants
-                .into_iter()
-                .map(|entrant| Seeded {
-                    seed: entrant.seed,
-                    name: entrant.name.clone(),
-                    label: text_with("tn_swap_with", &[("name", &entrant.name)]),
-                    choice: format!("{}. {}", entrant.seed, entrant.name),
                 })
                 .collect(),
         }

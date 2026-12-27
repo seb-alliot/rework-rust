@@ -25,13 +25,11 @@ fn channels(rules: &[Rule]) -> (Vec<String>, bool) {
                 .map_or(&[][..], |rule| rule.allowed_channel_ids.as_slice())
         })
         .collect();
-    let sorted = |list: &[String]| {
-        let mut list = list.to_vec();
-        list.sort();
-        list
-    };
-    let first = sorted(lists[0]);
-    let diverged = lists.iter().any(|list| sorted(list) != first);
+    let mut sorted: Vec<Vec<&String>> = lists.iter().map(|list| list.iter().collect()).collect();
+    for list in &mut sorted {
+        list.sort_unstable();
+    }
+    let diverged = sorted.windows(2).any(|pair| pair[0] != pair[1]);
     let together = discord_ids(
         lists
             .iter()

@@ -3,15 +3,17 @@
 //!
 //! Writing a note stays with the bot: a report is copied to the staff's own
 //! server.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use crate::{account_in, enter, line_named, record_write, refused, section_closed};
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_team::staff_manager_note as note;
 use guild_core::{
-    access::InGuild, network::data_server, staff_rows as rows, staff_rows::staff_by_id,
+    access::InGuild,
+    network::data_server,
+    staff_rows::{StaffMember, staff_by_id},
 };
 
 #[derive(Deserialize)]
@@ -48,40 +50,65 @@ pub async fn read(
         }
         None => Vec::new(),
     };
-    let authors: Vec<&str> = notes
+    let authors: HashSet<&str> = notes
         .iter()
         .map(|note| note.author_user_id.as_str())
         .collect();
     let authors = staff_by_id(db, authors.into_iter()).await?;
 
-    let notes: Vec<Value> = notes
+    let notes = notes
         .iter()
-        .map(|note| {
-            let mut shown = note_as_json(note);
-            shown["author"] = authors
-                .get(&note.author_user_id)
-                .map(rows::staff_member)
-                .into();
-            shown
+        .map(|note| SignedNote {
+            note: note.into(),
+            author: authors.get(&note.author_user_id).map(StaffMember::from),
         })
         .collect();
-    Ok(Json(json!({ "notes": notes })).into_response())
+    Ok(Json(NotesAnswer { notes }).into_response())
+}
+
+#[derive(Serialize)]
+struct NotesAnswer<'a> {
+    notes: Vec<SignedNote<'a>>,
+}
+
+#[derive(Serialize)]
+struct SignedNote<'a> {
+    #[serde(flatten)]
+    note: ManagerNote<'a>,
+    author: Option<StaffMember<'a>>,
 }
 
 /// A note under the names the database gives its columns.
-pub fn note_as_json(note: &note::Model) -> Value {
-    json!({
-        "id": note.id,
-        "guildId": note.guild_id,
-        "staffUserId": note.staff_user_id,
-        "authorUserId": note.author_user_id,
-        "content": note.content,
-        "title": note.title,
-        "category": note.category,
-        "warningId": note.warning_id,
-        "createdAt": iso_date(&note.created_at),
-        "updatedAt": iso_date(&note.updated_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ManagerNote<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    staff_user_id: &'a str,
+    author_user_id: &'a str,
+    content: &'a str,
+    title: Option<&'a str>,
+    category: &'a str,
+    warning_id: Option<&'a str>,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+}
+
+impl<'a> From<&'a note::Model> for ManagerNote<'a> {
+    fn from(note: &'a note::Model) -> Self {
+        Self {
+            id: &note.id,
+            guild_id: &note.guild_id,
+            staff_user_id: &note.staff_user_id,
+            author_user_id: &note.author_user_id,
+            content: &note.content,
+            title: note.title.as_deref(),
+            category: &note.category,
+            warning_id: note.warning_id.as_deref(),
+            created_at: IsoDate(note.created_at),
+            updated_at: IsoDate(note.updated_at),
+        }
+    }
 }
 
 #[derive(Deserialize)]

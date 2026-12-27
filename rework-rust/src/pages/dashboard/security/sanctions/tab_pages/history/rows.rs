@@ -1,14 +1,18 @@
 //! A sanction in the list.
-use std::cmp::Ordering;
+use std::{cmp::Ordering, collections::HashSet};
 
+use chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::{
-    labels::{status_label, type_label},
+    labels::{duration_label, status_label, type_label},
     saved::{Report, Sanction},
 };
-use dashboard_frame::people::shown_members::ShownMember;
-use tools::{forms::form_choices::SelectOption, writing::translated_texts::text};
+use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use tools::{
+    forms::form_choices::SelectOption,
+    writing::translated_texts::{date_and_time, text},
+};
 
 #[derive(Serialize)]
 pub(super) struct Column {
@@ -30,12 +34,12 @@ pub(super) struct Column {
 }
 
 #[derive(Serialize)]
-pub(super) struct Row {
-    pub(super) id: String,
+pub(super) struct Row<'a> {
+    pub(super) id: &'a str,
     pub(super) date: String,
     pub(super) kind: String,
-    pub(super) archived: Option<String>,
-    pub(super) locked: Option<String>,
+    pub(super) archived: Option<&'a str>,
+    pub(super) locked: Option<&'a str>,
     pub(super) target: ShownMember,
     pub(super) moderator: ShownMember,
     pub(super) duration: String,
@@ -54,6 +58,37 @@ pub(super) struct ReportAction {
     hint: String,
     /// The dossier's address; none when the report is another's to write.
     href: Option<String>,
+}
+
+impl<'a> Row<'a> {
+    pub(super) fn of(
+        sanction: &'a Sanction,
+        report: ReportAction,
+        members: &MemberFiles<'_>,
+        zone: &Tz,
+    ) -> Self {
+        let shown = |id: &str, tag: &str| members.show(id, Some(&format!("@{tag}")), None);
+        let is_archived = sanction.archived_at.is_some();
+        Self {
+            id: &sanction.id,
+            date: date_and_time(&sanction.created_at, zone),
+            kind: type_label(&sanction.kind, sanction.weight),
+            archived: is_archived.then(|| sanction.archive_reason.as_deref().unwrap_or_default()),
+            locked: (!sanction.appealable)
+                .then(|| sanction.appeal_lock_reason.as_deref().unwrap_or_default()),
+            target: shown(&sanction.target_user_id, &sanction.target_tag),
+            moderator: shown(&sanction.moderator_user_id, &sanction.moderator_tag),
+            duration: duration_label(sanction.duration_seconds),
+            status: status_label(&sanction.status),
+            status_tone: match sanction.status.as_str() {
+                "ACTIVE" => "warning",
+                "RESOLVED" => "success",
+                _ => "error",
+            },
+            report,
+            is_archived,
+        }
+    }
 }
 
 pub(super) fn value_of<'a>(sanction: &'a Sanction, key: &str) -> &'a str {
@@ -88,9 +123,10 @@ pub(super) fn compare(left: &Sanction, right: &Sanction, field: &str) -> Orderin
 /// The values a column offers, among all the sanctions, named as shown.
 pub(super) fn options_of(sanctions: &[Sanction], key: &str, picked: &[&str]) -> Vec<SelectOption> {
     let mut options: Vec<SelectOption> = Vec::new();
+    let mut seen = HashSet::new();
     for sanction in sanctions {
         let value = value_of(sanction, key);
-        if options.iter().any(|option| option.value == value) {
+        if !seen.insert(value) {
             continue;
         }
         let label = match key {

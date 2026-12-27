@@ -1,17 +1,16 @@
 //! What each member of the staff handled over the period.
-use runique::prelude::Serialize;
-use runique::prelude::{serde_json::Value, *};
+use runique::prelude::{Serialize, *};
 
 use super::{
     MOST_AGENTS,
-    durations::{InOrder, average, durations, minutes_between},
+    durations::{Durations, InOrder, average, durations, minutes_between},
     service_clock::Ticket,
 };
 
 /// What a member of the staff handled over the period.
 #[derive(Default)]
-struct Agent {
-    name: Option<String>,
+struct Agent<'a> {
+    name: Option<&'a str>,
     handled: usize,
     closed: usize,
     unanswered: usize,
@@ -19,13 +18,13 @@ struct Agent {
     resolutions: Vec<f64>,
 }
 
-fn handled_by_agent(opened: &[&Ticket]) -> InOrder<Agent> {
+fn handled_by_agent<'a>(opened: &[&'a Ticket]) -> InOrder<'a, Agent<'a>> {
     let mut agents: InOrder<Agent> = InOrder::new();
-    for ticket in opened {
+    for ticket in opened.iter().copied() {
         if let Some(claimed_by) = ticket.claimed_by_id.as_deref() {
             let agent = agents.entry(claimed_by);
             if agent.name.is_none() {
-                agent.name.clone_from(&ticket.claimed_by_name);
+                agent.name = ticket.claimed_by_name.as_deref();
             }
             agent.handled += 1;
             agent.unanswered += usize::from(ticket.staff_reminders > 0);
@@ -42,7 +41,7 @@ fn handled_by_agent(opened: &[&Ticket]) -> InOrder<Agent> {
         ) {
             let agent = agents.entry(responder);
             if agent.name.is_none() && ticket.claimed_by_id.as_deref() == Some(responder) {
-                agent.name.clone_from(&ticket.claimed_by_name);
+                agent.name = ticket.claimed_by_name.as_deref();
             }
             agent
                 .first_responses
@@ -54,13 +53,13 @@ fn handled_by_agent(opened: &[&Ticket]) -> InOrder<Agent> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AgentStatistics {
-    pub user_id: String,
-    pub name: String,
+pub struct AgentStatistics<'a> {
+    pub user_id: &'a str,
+    pub name: &'a str,
     pub handled: usize,
     pub closed: usize,
-    pub first_response: Value,
-    pub resolution: Value,
+    pub first_response: Durations,
+    pub resolution: Durations,
     pub rating: Option<f64>,
     pub ratings: usize,
     pub open_now: usize,
@@ -69,12 +68,12 @@ pub struct AgentStatistics {
 
 /// Those who handled the most first. `ratings` are of the period, each with
 /// the staff member it is for.
-pub(super) fn agents_shown(
-    opened: &[&Ticket],
+pub(super) fn agents_shown<'a>(
+    opened: &[&'a Ticket],
     active: &[Ticket],
     ratings: &[(i32, Option<String>, NaiveDateTime)],
     since: NaiveDateTime,
-) -> Vec<AgentStatistics> {
+) -> Vec<AgentStatistics<'a>> {
     let mut agents = handled_by_agent(opened);
     let mut notes_by_staff: HashMap<&str, Vec<f64>> = HashMap::new();
     for (note, staff_id, created_at) in ratings {
@@ -102,26 +101,20 @@ pub(super) fn agents_shown(
     });
     agents
         .entries
-        .iter()
+        .into_iter()
         .take(MOST_AGENTS)
         .map(|(user_id, agent)| {
-            let own = notes_by_staff
-                .get(user_id.as_str())
-                .map_or(&[][..], Vec::as_slice);
+            let own = notes_by_staff.get(user_id).map_or(&[][..], Vec::as_slice);
             AgentStatistics {
-                user_id: user_id.to_string(),
-                name: agent
-                    .name
-                    .as_deref()
-                    .unwrap_or(user_id.as_str())
-                    .to_string(),
+                user_id,
+                name: agent.name.unwrap_or(user_id),
                 handled: agent.handled,
                 closed: agent.closed,
                 first_response: durations(&agent.first_responses),
                 resolution: durations(&agent.resolutions),
                 rating: average(own),
                 ratings: own.len(),
-                open_now: open_by_staff.get(user_id.as_str()).copied().unwrap_or(0),
+                open_now: open_by_staff.get(user_id).copied().unwrap_or(0),
                 unanswered: agent.unanswered,
             }
         })

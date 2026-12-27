@@ -56,30 +56,35 @@ fn is_invisible(c: char) -> bool {
 }
 
 /// The letters a character is sorted as, in lower case.
-fn sorted_as(c: char) -> Vec<char> {
-    match c {
-        'ß' | 'ẞ' => vec!['s', 's'],
-        'æ' | 'Æ' => vec!['a', 'e'],
-        'œ' | 'Œ' => vec!['o', 'e'],
-        'ø' | 'Ø' => vec!['o', STROKE],
-        'ł' | 'Ł' => vec!['l', STROKE],
-        'đ' | 'Đ' => vec!['d', STROKE],
-        _ => c.to_lowercase().collect(),
-    }
+fn sorted_as(c: char) -> impl Iterator<Item = char> {
+    let pair = match c {
+        'ß' | 'ẞ' => Some(['s', 's']),
+        'æ' | 'Æ' => Some(['a', 'e']),
+        'œ' | 'Œ' => Some(['o', 'e']),
+        'ø' | 'Ø' => Some(['o', STROKE]),
+        'ł' | 'Ł' => Some(['l', STROKE]),
+        'đ' | 'Đ' => Some(['d', STROKE]),
+        _ => None,
+    };
+    let alone = pair.is_none().then(|| c.to_lowercase());
+    pair.into_iter()
+        .flatten()
+        .chain(alone.into_iter().flatten())
 }
 
 /// To sort by name as `a.localeCompare(b)` does: the smallest first.
 pub fn place_of(name: &str) -> Place {
     let mut place = Place {
-        letters: Vec::new(),
-        accents: Vec::new(),
-        cases: Vec::new(),
+        letters: Vec::with_capacity(name.len()),
+        accents: Vec::with_capacity(name.len()),
+        cases: Vec::with_capacity(name.len()),
     };
     for written in name.chars().filter(|c| !is_invisible(*c)) {
         // Letters drawn otherwise (𝓐, Ａ) are sorted as plain ones, after them.
-        let is_drawn = !std::iter::once(written)
-            .nfd()
-            .eq(std::iter::once(written).nfkd());
+        let is_drawn = !written.is_ascii()
+            && !std::iter::once(written)
+                .nfd()
+                .eq(std::iter::once(written).nfkd());
         for c in std::iter::once(written).nfkd() {
             let case = u8::from(c.is_uppercase()) * 2 + u8::from(is_drawn);
             for letter in sorted_as(c) {

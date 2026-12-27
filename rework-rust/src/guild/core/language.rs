@@ -1,7 +1,6 @@
 //! `/api/dashboard/guilds/{guild_id}/language`: the language the bot answers in.
 //! Without a choice, it follows the one the server declares on Discord. The bot
 //! changes it: it writes its published panels again in the new language.
-use runique::prelude::serde_json::json;
 use runique::translation::Lang;
 use runique::{prelude::*, utils::aliases::ADb};
 
@@ -13,6 +12,16 @@ pub use base_writing::languages::AVAILABLE;
 use entities_servers::guild;
 
 const FALLBACK: &str = "en";
+
+#[derive(Serialize)]
+struct Answer {
+    mode: &'static str,
+    locale: &'static str,
+    detected: Option<&'static str>,
+    available: &'static [&'static str],
+    /// Only a change writes the bot's panels again.
+    rerender: Option<()>,
+}
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -29,14 +38,13 @@ pub async fn read(
     let chosen = chosen.as_deref().and_then(known);
     // Discord out of reach only costs what it declares.
     let detected = of_discord_server(&member.guild_id).await;
-    Ok(Json(json!({
-        "mode": if chosen.is_some() { "manual" } else { "auto" },
-        "locale": chosen.or(detected).unwrap_or(FALLBACK),
-        "detected": detected,
-        "available": AVAILABLE,
-        // Only a change writes the bot's panels again.
-        "rerender": null,
-    }))
+    Ok(Json(Answer {
+        mode: if chosen.is_some() { "manual" } else { "auto" },
+        locale: chosen.or(detected).unwrap_or(FALLBACK),
+        detected,
+        available: &AVAILABLE,
+        rerender: None,
+    })
     .into_response())
 }
 
@@ -77,7 +85,8 @@ fn known(language: &str) -> Option<&'static str> {
 
 /// The language to speak where Discord's `locale` is in use.
 fn closest(locale: &str) -> &'static str {
-    if locale.to_lowercase().starts_with("fr") {
+    let language = locale.get(..2);
+    if language.is_some_and(|language| language.eq_ignore_ascii_case("fr")) {
         "fr"
     } else {
         "en"

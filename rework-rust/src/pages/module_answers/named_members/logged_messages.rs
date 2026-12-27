@@ -1,12 +1,12 @@
 //! The messages the bot keeps in its logs, drawn as Discord does: the names their
 //! mentions stand for, and one message alone.
 use chrono_tz::Tz;
-use runique::prelude::serde_json::{self, Value, json};
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use tools::discord::{
-    discord_conversation::{Conversation, ShownMessage},
+    discord_conversation::{Entities, LoneMessage, ShownMessage},
     discord_text::mentioned_members,
 };
 
@@ -62,24 +62,20 @@ impl Logged<'_> {
     /// The message alone, as `discord_conversation` takes them; nothing for one that
     /// can't be read.
     pub fn drawn(&self, entities: &Value, zone: &Tz) -> Vec<ShownMessage> {
-        let mut authors = json!({});
-        authors[self.author_id] = json!({
-            "displayName": self.author_name,
-            "avatarUrl": self.author_avatar.unwrap_or_default(),
-            "bot": self.is_bot,
-        });
-        serde_json::from_value::<Conversation>(json!({
-            "messages": [{
-                "id": self.id,
-                "author": { "id": self.author_id, "username": self.author_name },
-                "content": self.content,
-                "timestamp": self.date,
-                "edited_timestamp": self.edited_at,
-            }],
-            "entities": entities,
-            "authors": authors,
-        }))
-        .map(|conversation| conversation.shown(zone))
-        .unwrap_or_default()
+        let Ok(entities) = Entities::deserialize(entities) else {
+            return Vec::new();
+        };
+        let message = LoneMessage {
+            id: self.id,
+            author_id: self.author_id,
+            author_name: self.author_name,
+            author_avatar: self.author_avatar,
+            is_bot: self.is_bot,
+            content: self.content,
+            date: self.date,
+            edited_at: self.edited_at,
+            files: Vec::new(),
+        };
+        vec![message.drawn(&entities, zone)]
     }
 }

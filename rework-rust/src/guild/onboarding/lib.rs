@@ -25,6 +25,16 @@ use guild_core::{access::InGuild, modules::plan, not_found, save};
 /// The setup only keeps a handful of answers.
 const MAX_LENGTH: usize = 16_384;
 
+/// What ending the setup reads of a server: its plan, its subscription, its kind
+/// of access, its activation code, then the setup kept.
+type Known = (
+    String,
+    Option<String>,
+    String,
+    Option<String>,
+    Option<Value>,
+);
+
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
@@ -89,21 +99,37 @@ pub async fn complete(
 ) -> Result<Response, Failure> {
     let deferred = body.get("deferred") == Some(&Value::Bool(true));
     let guild_id = member.guild_id.as_str();
-    let Some(guild) = search!(guild::Entity => Id eq guild_id)
-        .first(&engine.db)
-        .await?
-    else {
+    let known: Option<Known> = guild::Entity::find_by_id(guild_id)
+        .select_only()
+        .columns([
+            guild::Column::Plan,
+            guild::Column::StripeSubscriptionId,
+            guild::Column::AccessType,
+            guild::Column::ActivationCode,
+            guild::Column::OnboardingState,
+        ])
+        .into_tuple()
+        .one(&engine.db)
+        .await?;
+    let Some((plan, subscription, access_type, code, state)) = known else {
         return Ok(not_found());
     };
 
     let reason = if deferred {
         "différé depuis welcome"
-    } else if !SETTINGS.sells_plans || plan::is_served(&guild) {
+    } else if !SETTINGS.sells_plans
+        || plan::is_served_by(
+            &plan,
+            subscription.as_deref(),
+            &access_type,
+            code.as_deref(),
+        )
+    {
         "dernier écran, rien à payer"
     } else {
         "dernier écran, offre gratuite"
     };
-    let mut state = match guild.onboarding_state {
+    let mut state = match state {
         Some(Value::Object(state)) => state,
         _ => serde_json::Map::new(),
     };

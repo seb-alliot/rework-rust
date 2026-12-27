@@ -1,11 +1,12 @@
 //! `POST /economy/recipes` and `DELETE /economy/recipes/{recipe_id}`: the
 //! recipes a server writes for its workshop. The shipped ones are shared by
 //! every server: nobody changes them here.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::{ActiveValue::Unchanged, Condition};
 
-use crate::{enter, formulaires::Recipe, record_write, refused};
+use crate::{answer_of, enter, formulaires::Recipe, record_write, refused};
 use base_database::{db::read_column, whole_row::whole_row};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
@@ -18,6 +19,12 @@ use guild_core::{access::InGuild, network::data_server};
 #[derive(Deserialize)]
 pub struct RecipeInPath {
     recipe_id: String,
+}
+
+#[derive(Serialize)]
+pub struct SavedRecipe {
+    pub success: bool,
+    pub recipe: Value,
 }
 
 fn invalid(why: &str) -> Failure {
@@ -68,7 +75,20 @@ pub async fn save_recipe(
     let crafted_id = text(body.get("resultItemId"));
 
     let data_id = data_server(db, &member.guild_id).await;
-    let items = item_names(db, &data_id).await?;
+    let id = Some(text(body.get("id"))).filter(|id| !id.is_empty());
+    let mut twin = Entity::find()
+        .filter(Column::GuildId.eq(data_id.as_str()))
+        .filter(Column::ResultItemId.eq(crafted_id));
+    if let Some(id) = id {
+        twin = twin.filter(Column::Id.ne(id));
+    }
+    let owner = async {
+        match id {
+            Some(id) => read_column::<Entity, _>(db, Column::GuildId, (Column::Id, id)).await,
+            None => Ok(None),
+        }
+    };
+    let (items, twins, owner) = tokio::try_join!(item_names(db, &data_id), twin.count(db), owner)?;
     let crafted = items
         .get(crafted_id)
         .ok_or_else(|| invalid("api.recipe_item_unknown"))?;
@@ -85,21 +105,12 @@ pub async fn save_recipe(
             return Err(invalid("api.recipe_ingredient_itself"));
         }
     }
-
-    let id = Some(text(body.get("id"))).filter(|id| !id.is_empty());
-    let mut twin = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .filter(Column::ResultItemId.eq(crafted_id));
-    if let Some(id) = id {
-        twin = twin.filter(Column::Id.ne(id));
-    }
-    if twin.count(db).await? > 0 {
+    if twins > 0 {
         let why = tf("api.recipe_already_there", &[crafted]);
         return Err(Failure::refused(StatusCode::CONFLICT, &why));
     }
 
     let (recipe, action, kind) = if let Some(id) = id {
-        let owner = read_column::<Entity, _>(db, Column::GuildId, (Column::Id, id)).await?;
         check_owner(owner, &data_id)?;
         let row = ActiveModel {
             id: Unchanged(id.to_string()),
@@ -115,7 +126,11 @@ pub async fn save_recipe(
         (row.insert(db).await?, "Création recette RPG", "Création")
     };
     record_write(&engine, &member, kind, action, &recipe.id).await;
-    Ok(Json(json!({ "success": true, "recipe": whole_row(&recipe) })).into_response())
+    Ok(Json(SavedRecipe {
+        success: true,
+        recipe: whole_row(&recipe),
+    })
+    .into_response())
 }
 
 /// `DELETE /economy/recipes/{recipe_id}`.
@@ -127,10 +142,14 @@ pub async fn remove(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let recipe = Entity::find_by_id(recipe_id.as_str()).one(db).await?;
-    let owner = recipe.as_ref().map(|recipe| recipe.guild_id.clone());
+    let recipe = Entity::find_by_id(recipe_id.as_str())
+        .select_only()
+        .columns([Column::GuildId, Column::ResultItemId])
+        .into_tuple::<(Option<String>, String)>()
+        .one(db)
+        .await?;
+    let (owner, crafted_id) = recipe.unzip();
     check_owner(owner, &data_id)?;
-    let crafted_id = recipe.map(|recipe| recipe.result_item_id);
     let crafted_id = crafted_id.unwrap_or_default();
     let name = read_column::<rpg_item::Entity, String>(
         db,
@@ -143,5 +162,5 @@ pub async fn remove(
 
     let action = "Suppression recette RPG";
     record_write(&engine, &member, "Suppression", action, &name).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(answer_of("success", true))
 }

@@ -1,4 +1,6 @@
 //! The filters of the inbox, and what they offer.
+use std::fmt::Write as _;
+
 use runique::prelude::*;
 
 use super::{ARCHIVED, PATH, UNREAD};
@@ -44,7 +46,7 @@ impl<'a> Filters<'a> {
         let mut address = link_to(guild_id, &format!("{PATH}?status={}", self.status));
         for (name, value) in [("guild", self.guild), ("category", self.category)] {
             if let Some(value) = value {
-                address.push_str(&format!("&{name}={value}"));
+                let _ = write!(address, "&{name}={value}");
             }
         }
         address

@@ -2,10 +2,7 @@
 use runique::{forms::fields::BinaryField, prelude::*};
 
 use super::{PageForm, SHOWN, Sent, add_fields, add_lines, picture_file};
-use crate::{
-    camel_case, leave_labels_to_page, name_field_as,
-    settings_parts::{field_text, toggle},
-};
+use crate::{camel_case, leave_labels_to_page, name_field_as, settings_parts::toggle};
 
 /// For `customize`, in a form drawn from a model: its columns take the name the page
 /// sends and what `F::FIELDS` says of it, then come the fields and the lists that no
@@ -57,13 +54,4 @@ fn draw_column(form: &mut Forms, column: &str, name: &str, kind: Sent) {
     }
     form.field_required(column, false);
     name_field_as(form, column, name);
-}
-
-/// What the field sent as `name` holds: that of a model is kept under its column.
-pub(super) fn held<'a>(form: &'a Forms, name: &str) -> &'a str {
-    if form.fields().contains_key(name) {
-        return field_text(form, name);
-    }
-    let field = form.fields().values().find(|field| field.name() == name);
-    field.map(|field| field.value().trim()).unwrap_or_default()
 }

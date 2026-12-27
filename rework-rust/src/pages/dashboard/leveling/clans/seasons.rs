@@ -4,7 +4,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, answer::Overview, next_season, season_badge};
 use guild_clans::formulaires::SeasonPlan;
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 /// What `seasons.js` says: the time left, the dates, and why they are refused.
 const DRAWN: &[&str] = &[
@@ -30,7 +30,7 @@ pub struct Seasons {
     /// On the clock of the server: `seasons.js` writes them on that of the member.
     start: Moment,
     end: Moment,
-    drawn: Texts,
+    drawn: &'static Texts,
 }
 
 /// An instant as the fields of a date and of a time hold it.
@@ -65,6 +65,6 @@ pub fn load(overview: &Overview, zone: &Tz, request: &Page) -> Seasons {
         is_planned: !starts_at.is_empty() && !ends_at.is_empty(),
         starts_at,
         ends_at,
-        drawn: texts(DRAWN),
+        drawn: kept_texts(DRAWN),
     }
 }

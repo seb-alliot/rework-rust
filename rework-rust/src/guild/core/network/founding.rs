@@ -3,17 +3,18 @@
 //!
 //! Reading the network shows names Discord gives, and a server joining or
 //! leaving changes at once whose data the bot uses: those stay with the bot.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{axum::body::Bytes, prelude::*, translation::t};
 use sea_orm::TransactionTrait;
 
 use crate::{
     access::Own,
-    modules::plan::{FREE, plan_of},
+    modules::plan::{FREE, opened_plan},
 };
+use base_database::db::read_column;
 use base_web::response::Failure;
 use base_writing::{
-    format::iso_date,
+    format::IsoDate,
     sent_values::{cut_text, text},
 };
 use entities_servers::guild;
@@ -25,19 +26,43 @@ const USUAL_NAME: &str = "Réseau multi-serveurs";
 const LONGEST_NAME: usize = 80;
 
 /// The line of a network, as the bot's own answer writes it.
-fn network_as_json(network: &network::Model) -> Value {
-    json!({
-        "id": network.id,
-        "name": network.name,
-        "ownerUserId": network.owner_user_id,
-        "planKey": network.plan_key,
-        "maxGuilds": network.max_guilds,
-        "billingStatus": network.billing_status,
-        "stripeSubscriptionId": network.stripe_subscription_id,
-        "notes": network.notes,
-        "createdAt": iso_date(&network.created_at),
-        "updatedAt": iso_date(&network.updated_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Network {
+    id: String,
+    name: String,
+    owner_user_id: String,
+    plan_key: String,
+    max_guilds: i32,
+    billing_status: String,
+    stripe_subscription_id: Option<String>,
+    notes: Option<String>,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+}
+
+#[derive(Serialize)]
+struct Saved {
+    network: Network,
+}
+
+impl From<network::Model> for Saved {
+    fn from(network: network::Model) -> Self {
+        Self {
+            network: Network {
+                id: network.id,
+                name: network.name,
+                owner_user_id: network.owner_user_id,
+                plan_key: network.plan_key,
+                max_guilds: network.max_guilds,
+                billing_status: network.billing_status,
+                stripe_subscription_id: network.stripe_subscription_id,
+                notes: network.notes,
+                created_at: IsoDate(network.created_at),
+                updated_at: IsoDate(network.updated_at),
+            },
+        }
+    }
 }
 
 /// A body that isn't JSON counts as an empty one, as in the bot.
@@ -59,28 +84,32 @@ pub async fn save(
     let guild_id = member.guild_id.as_str();
     let user_id = member.session.user_id.as_str();
 
-    let already = joined::Entity::find()
+    let already: Option<(String, String)> = joined::Entity::find()
+        .select_only()
+        .columns([joined::Column::Role, joined::Column::NetworkId])
         .filter(joined::Column::GuildId.eq(guild_id))
+        .into_tuple()
         .one(db)
         .await?;
-    if let Some(already) = already {
+    if let Some((role, network_id)) = already {
         // A server that joined shares the network's data without changing it.
-        if already.role != PRIMARY {
+        if role != PRIMARY {
             let why = t("api.network_primary_only");
             return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
         }
         let renamed = network::ActiveModel {
-            id: Set(already.network_id),
+            id: Set(network_id),
             name: Set(name.to_string()),
             ..Default::default()
         }
         .update(db)
         .await?;
-        return Ok(Json(json!({ "network": network_as_json(&renamed) })).into_response());
+        return Ok(Json(Saved::from(renamed)).into_response());
     }
 
-    let server = guild::Entity::find_by_id(guild_id).one(db).await?;
-    if server.is_none_or(|server| plan_of(&server) == FREE) {
+    let owner = (guild::Column::Id, guild_id);
+    let plan = read_column::<guild::Entity, String>(db, guild::Column::Plan, owner).await?;
+    if plan.is_none_or(|plan| opened_plan(&plan) == FREE) {
         let why = t("api.network_needs_plan");
         return Err(Failure::refused(StatusCode::PAYMENT_REQUIRED, &why));
     }
@@ -102,6 +131,5 @@ pub async fn save(
     .insert(&transaction)
     .await?;
     transaction.commit().await?;
-    let answer = json!({ "network": network_as_json(&founded) });
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
+    Ok((StatusCode::CREATED, Json(Saved::from(founded))).into_response())
 }

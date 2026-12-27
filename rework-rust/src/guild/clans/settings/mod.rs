@@ -4,8 +4,8 @@
 //! to the bot, which knows the plan and the modules that follow: it then takes the
 //! whole request.
 mod sent_settings;
+mod settings_in_force;
 
-use runique::prelude::Serialize;
 use runique::{
     axum::{body::Body, http},
     http::request::Request as Page,
@@ -21,16 +21,16 @@ use sea_orm::{DatabaseTransaction, TransactionTrait};
 use super::{CLANS, LEVELING, record_write};
 use crate::formulaires::ClansSettings;
 use base_bot::relay::forward_to_bot;
-use base_database::db::read_column;
+use base_database::db::{now, read_column};
 use base_web::{request::json_and_request, response::Failure};
-use base_writing::format::iso_date;
 use entities_servers::guild;
 use form_shared::{first_refusal, save_in_row};
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},
 };
-use sent_settings::{changes_in, check_season, number_within, set_stakes};
+use sent_settings::{changes_in, check_season, set_stakes};
+use settings_in_force::{ServerClans, settings_as_json};
 
 /// The switch of the module.
 const ENABLED: &str = "clansEnabled";
@@ -40,109 +40,6 @@ const SET_BY_LEVELING: [&str; 2] = ["clanRewardXpBoost", "clanRewardXpBoostRate"
 
 fn bad_request(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ShownSettings<'a> {
-    pub clans_enabled: bool,
-    pub clan_auto_assign_on_join: bool,
-    pub clan_weekly_digest: bool,
-    pub clan_xp_from_level_up: bool,
-    pub clan_xp_per_level_up: i32,
-    pub clan_xp_level_up_proportional: bool,
-    pub clan_xp_reference_level: i32,
-    pub clan_xp_from_boost: bool,
-    pub clan_xp_per_boost: i32,
-    pub clan_announcement_channel_id: Option<&'a str>,
-    pub clan_points_feed_channel_id: Option<&'a str>,
-    pub clan_reward_giveaway: bool,
-    pub clan_reward_xp_boost: bool,
-    pub clan_reward_xp_boost_rate: f64,
-    pub clan_reward_leader_role: bool,
-    pub clan_season_starts_at: Option<String>,
-    pub clan_season_ends_at: Option<String>,
-    pub bets_enabled: bool,
-    pub bet_channel_id: Option<&'a str>,
-    pub bet_announcement_channel_id: Option<&'a str>,
-    pub bet_min_stake: i32,
-    pub bet_max_stake: i32,
-    pub bet_max_open_per_member: i32,
-    pub bet_accept_window_hours: i32,
-    pub bet_allow_debt: bool,
-    pub bet_max_debt: i32,
-    pub bet_debt_reset_on_season: bool,
-    pub bet_resolver_role_ids: &'a [String],
-    pub bet_allow_pool: bool,
-    pub bet_allow_teams: bool,
-    pub bet_allow_open: bool,
-    pub bet_stake_mode: &'a str,
-    pub bet_max_participants: i32,
-    pub bet_max_sides: i32,
-    pub bet_season_reward_enabled: bool,
-    pub bet_season_reward_role_id: Option<&'a str>,
-    pub bet_reward_top1: i32,
-    pub bet_reward_top2: i32,
-    pub bet_reward_top3: i32,
-}
-
-/// The settings in force, those of the bets brought back within their limits.
-fn settings_as_json(guild: &guild::Model) -> ShownSettings<'_> {
-    let (least_stake, most_stake) = ClansSettings::stakes(guild.bet_min_stake, guild.bet_max_stake);
-    let stake_mode = ClansSettings::STAKE_MODES
-        .into_iter()
-        .find(|mode| *mode == guild.bet_stake_mode)
-        .unwrap_or(ClansSettings::STAKE_MODES[0]);
-    ShownSettings {
-        clans_enabled: guild.clans_enabled,
-        clan_auto_assign_on_join: guild.clan_auto_assign_on_join,
-        clan_weekly_digest: guild.clan_weekly_digest,
-        clan_xp_from_level_up: guild.clan_xp_from_level_up,
-        clan_xp_per_level_up: guild.clan_xp_per_level_up,
-        clan_xp_level_up_proportional: guild.clan_xp_level_up_proportional,
-        clan_xp_reference_level: guild.clan_xp_reference_level,
-        clan_xp_from_boost: guild.clan_xp_from_boost,
-        clan_xp_per_boost: guild.clan_xp_per_boost,
-        clan_announcement_channel_id: guild.clan_announcement_channel_id.as_deref(),
-        clan_points_feed_channel_id: guild.clan_points_feed_channel_id.as_deref(),
-        clan_reward_giveaway: guild.clan_reward_giveaway,
-        clan_reward_xp_boost: guild.clan_reward_xp_boost,
-        clan_reward_xp_boost_rate: guild.clan_reward_xp_boost_rate,
-        clan_reward_leader_role: guild.clan_reward_leader_role,
-        clan_season_starts_at: guild.clan_season_starts_at.as_ref().map(iso_date),
-        clan_season_ends_at: guild.clan_season_ends_at.as_ref().map(iso_date),
-        bets_enabled: guild.bets_enabled,
-        bet_channel_id: guild.bet_channel_id.as_deref(),
-        bet_announcement_channel_id: guild.bet_announcement_channel_id.as_deref(),
-        bet_min_stake: least_stake,
-        bet_max_stake: most_stake,
-        bet_max_open_per_member: number_within(
-            guild.bet_max_open_per_member,
-            &ClansSettings::OPEN_BETS,
-        ),
-        bet_accept_window_hours: number_within(
-            guild.bet_accept_window_hours,
-            &ClansSettings::HOURS_TO_ACCEPT,
-        ),
-        bet_allow_debt: guild.bet_allow_debt,
-        bet_max_debt: number_within(guild.bet_max_debt, &ClansSettings::DEBT),
-        bet_debt_reset_on_season: guild.bet_debt_reset_on_season,
-        bet_resolver_role_ids: guild.bet_resolver_role_ids.as_deref().unwrap_or_default(),
-        bet_allow_pool: guild.bet_allow_pool,
-        bet_allow_teams: guild.bet_allow_teams,
-        bet_allow_open: guild.bet_allow_open,
-        bet_stake_mode: stake_mode,
-        bet_max_participants: number_within(
-            guild.bet_max_participants,
-            &ClansSettings::PARTICIPANTS,
-        ),
-        bet_max_sides: number_within(guild.bet_max_sides, &ClansSettings::SIDES),
-        bet_season_reward_enabled: guild.bet_season_reward_enabled,
-        bet_season_reward_role_id: guild.bet_season_reward_role_id.as_deref(),
-        bet_reward_top1: number_within(guild.bet_reward_top1, &ClansSettings::FIRST_BONUS),
-        bet_reward_top2: number_within(guild.bet_reward_top2, &ClansSettings::SECOND_BONUS),
-        bet_reward_top3: number_within(guild.bet_reward_top3, &ClansSettings::THIRD_BONUS),
-    }
 }
 
 /// Whether something else than the bonus of the winners is sent.
@@ -175,16 +72,36 @@ fn not_theirs() -> Failure {
 }
 
 /// The server, which nobody else changes until the end of `transaction`.
-async fn held(transaction: &DatabaseTransaction, guild_id: &str) -> Result<guild::Model, Failure> {
+async fn held(transaction: &DatabaseTransaction, guild_id: &str) -> Result<ServerClans, Failure> {
     let current = guild::Entity::find_by_id(guild_id)
         .lock_exclusive()
+        .into_partial_model()
         .one(transaction)
         .await?;
-    current.ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found")))
+    current.ok_or_else(unknown_server)
+}
+
+/// The least and the most a bet of the server takes, held the same way.
+async fn held_stakes(
+    transaction: &DatabaseTransaction,
+    guild_id: &str,
+) -> Result<(i32, i32), Failure> {
+    let current = guild::Entity::find_by_id(guild_id)
+        .select_only()
+        .columns([guild::Column::BetMinStake, guild::Column::BetMaxStake])
+        .lock_exclusive()
+        .into_tuple()
+        .one(transaction)
+        .await?;
+    current.ok_or_else(unknown_server)
+}
+
+fn unknown_server() -> Failure {
+    Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found"))
 }
 
 /// Tells the journal and the bot.
-async fn finish(engine: &AEngine, member: &InGuild, saved: &guild::Model) {
+async fn finish(engine: &AEngine, member: &InGuild, saved: &ServerClans) {
     let details = format!(
         "Paramètres clans mis à jour. Activé: {}, Auto-assignation à la jointure: {}, \
          XP Level Up: {} ({} pts)",
@@ -210,8 +127,8 @@ pub async fn save_sent(
     }
     // These settings belong to the server itself, in a network too.
     let transaction = db.begin().await?;
-    let current = held(&transaction, guild_id).await?;
-    sent.complete_stakes(current.bet_min_stake, current.bet_max_stake);
+    let (least_stake, most_stake) = held_stakes(&transaction, guild_id).await?;
+    sent.complete_stakes(least_stake, most_stake);
     save_in_row(sent.forms_mut(), ClansSettings::NAME, "id", guild_id);
     let form = match ValidationForm::try_form(sent, request).await {
         Ok(form) => form,
@@ -257,8 +174,13 @@ pub async fn save_settings(
     check_season(&changes, &current)?;
     set_stakes(&sent, &current, &mut changes);
     let saved = if changes.is_changed() {
-        changes.id = Set(guild_id.to_string());
-        changes.update(&transaction).await?
+        changes.updated_at = Set(now());
+        guild::Entity::update_many()
+            .set(changes)
+            .filter(guild::Column::Id.eq(guild_id))
+            .exec(&transaction)
+            .await?;
+        held(&transaction, guild_id).await?
     } else if sent.get(ENABLED).is_some() {
         current
     } else {

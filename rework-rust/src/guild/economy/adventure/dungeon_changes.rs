@@ -4,22 +4,23 @@
 use runique::axum::{body::Body, extract::FromRequest, http};
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::ActiveValue::{self, Unchanged};
+use sea_orm::ActiveValue::Unchanged;
 
 use super::dungeons::MOST_DUNGEONS;
 use crate::{
-    creatures::bestiary::Bestiary,
+    answer_of,
+    creatures::known_monsters::{Bestiary, Creature},
     enter,
     formulaires::Dungeon,
     record_write, refused, refused_by_bot, refused_by_form,
-    rewards::reward_checks::{check_items, check_role, check_titles},
+    rewards::reward_checks::{check_items, check_role, check_titles, named},
 };
 use base_bot::relay::forward_to_bot;
 use base_database::whole_row::whole_row;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_games::{
-    rpg_dungeon::{ActiveModel, Column, Entity, Model},
+    rpg_dungeon::{ActiveModel, Column, Entity},
     rpg_dungeon_run as run,
 };
 use guild_core::{access::InGuild, network::data_server};
@@ -36,7 +37,7 @@ async fn read(
     db: &ADb,
     member: &InGuild,
     data_id: &str,
-    bestiary: &Bestiary,
+    bestiary: &Bestiary<Creature>,
     body: &Value,
 ) -> Result<ActiveModel, Failure> {
     let columns = match Dungeon::read(body) {
@@ -59,33 +60,43 @@ async fn read(
         return Err(refused_by_bot(db, member, WRONG, why, &values).await);
     }
 
-    let named = |column: &ActiveValue<Option<String>>| column.try_as_ref().cloned().flatten();
-    let given = |first, second| [named(first), named(second)];
+    let given = |first, second| -> Vec<&str> {
+        [named(first), named(second)]
+            .into_iter()
+            .flatten()
+            .collect()
+    };
     let names = given(
         &columns.completion_item_name,
         &columns.first_clear_item_name,
     );
-    let names: Vec<&str> = names.iter().flatten().map(String::as_str).collect();
-    check_items(db, member, data_id, &names).await?;
     let ids = given(&columns.completion_title_id, &columns.first_clear_title_id);
-    let ids: Vec<&str> = ids.iter().flatten().map(String::as_str).collect();
-    check_titles(db, data_id, &ids).await?;
-    let ids = given(&columns.completion_role_id, &columns.first_clear_role_id);
-    for role_id in ids.iter().flatten() {
+    let (items, titles) = tokio::join!(
+        check_items(db, member, data_id, &names),
+        check_titles(db, data_id, &ids),
+    );
+    items.and(titles)?;
+    for role_id in given(&columns.completion_role_id, &columns.first_clear_role_id) {
         check_role(db, member, role_id).await?;
     }
     Ok(columns)
 }
 
+/// The name of the dungeon.
 async fn find(
     db: &ADb,
     member: &InGuild,
     data_id: &str,
     dungeon_id: &str,
-) -> Result<Model, Failure> {
-    let dungeon = Entity::find_by_id(dungeon_id).one(db).await?;
+) -> Result<String, Failure> {
+    let dungeon = Entity::find_by_id(dungeon_id)
+        .select_only()
+        .columns([Column::GuildId, Column::Name])
+        .into_tuple::<(String, String)>()
+        .one(db)
+        .await?;
     let (status, why) = match dungeon {
-        Some(dungeon) if dungeon.guild_id == data_id => return Ok(dungeon),
+        Some((owner, name)) if owner == data_id => return Ok(name),
         Some(_) => (StatusCode::FORBIDDEN, "x5_dungeon_other_guild"),
         None => (StatusCode::NOT_FOUND, "x5_dungeon_not_found"),
     };
@@ -102,7 +113,7 @@ pub async fn save_dungeon(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let bestiary = Bestiary::of_server(db, &data_id).await?;
+    let bestiary = Bestiary::<Creature>::of_server(db, &data_id).await?;
     if bestiary.shipped().next().is_none() {
         // The bot writes the monsters of its game the first time.
         return Ok(forward_to_bot(request).await);
@@ -124,23 +135,30 @@ pub async fn save_dungeon(
     if let Some(id) = id {
         twin = twin.filter(Column::Id.ne(id));
     }
-    if twin.count(db).await? > 0 {
+    // The dungeon to change is there, or the server has room for another.
+    let count = async {
+        match id {
+            Some(id) => find(db, &member, &data_id, id).await.map(|_| 0),
+            None => {
+                let of_server = Entity::find().filter(Column::GuildId.eq(data_id.as_str()));
+                Ok(of_server.count(db).await?)
+            }
+        }
+    };
+    let (twins, count) = tokio::join!(twin.count(db), count);
+    if twins? > 0 {
         let (status, why) = (StatusCode::CONFLICT, "x5_dungeon_name_taken");
         return Err(refused_by_bot(db, &member, status, why, &[("name", name)]).await);
     }
 
+    let count = count?;
     let (dungeon, action) = if let Some(id) = id {
-        find(db, &member, &data_id, id).await?;
         let row = ActiveModel {
             id: Unchanged(id.to_string()),
             ..columns
         };
         (row.update(db).await?, "Modification donjon RPG")
     } else {
-        let count = Entity::find()
-            .filter(Column::GuildId.eq(data_id.as_str()))
-            .count(db)
-            .await?;
         if count >= u64::from(MOST_DUNGEONS) {
             let most = MOST_DUNGEONS.to_string();
             let values = [("max", most.as_str())];
@@ -156,7 +174,7 @@ pub async fn save_dungeon(
     let floors = dungeon.boss_names.as_ref().map_or(0, Vec::len);
     let details = format!("{} ({floors} étages)", dungeon.name);
     record_write(&engine, &member, "Manuel", action, &details).await;
-    Ok(Json(json!({ "dungeon": whole_row(&dungeon) })).into_response())
+    Ok(answer_of("dungeon", whole_row(&dungeon)))
 }
 
 /// `PATCH /economy/dungeons/{dungeon_id}`: `{ enabled }`.
@@ -186,7 +204,7 @@ pub async fn switch(
         "Fermeture donjon RPG"
     };
     record_write(&engine, &member, "Manuel", action, &dungeon.name).await;
-    Ok(Json(json!({ "dungeon": whole_row(&dungeon) })).into_response())
+    Ok(answer_of("dungeon", whole_row(&dungeon)))
 }
 
 /// `DELETE /economy/dungeons/{dungeon_id}`. With games under way, the bot
@@ -200,18 +218,18 @@ pub async fn remove(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let dungeon = find(db, &member, &data_id, &dungeon_id).await?;
     let under_way = run::Entity::find()
         .filter(run::Column::DungeonId.eq(dungeon_id.as_str()))
         .filter(run::Column::Status.eq("ACTIVE"))
-        .count(db)
-        .await?;
+        .count(db);
+    let (name, under_way) = tokio::join!(find(db, &member, &data_id, &dungeon_id), under_way);
+    let (name, under_way) = (name?, under_way?);
     if under_way > 0 {
         return Ok(forward_to_bot(request).await);
     }
     Entity::delete_by_id(dungeon_id).exec(db).await?;
 
     let action = "Suppression donjon RPG";
-    record_write(&engine, &member, "Manuel", action, &dungeon.name).await;
+    record_write(&engine, &member, "Manuel", action, &name).await;
     Ok(Json(json!({ "success": true, "settledRuns": 0 })).into_response())
 }

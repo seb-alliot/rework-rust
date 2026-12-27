@@ -4,3 +4,4 @@ pub(super) mod case_record;
 pub mod case_tasks;
 pub mod network_cases;
 pub mod network_referents;
+pub(super) mod shown_case;

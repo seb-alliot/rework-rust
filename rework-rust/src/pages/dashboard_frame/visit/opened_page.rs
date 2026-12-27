@@ -38,11 +38,11 @@ impl OpenedPage {
 
     pub fn address(&self) -> String {
         let mut address = self.here.clone();
-        if !self.tab.is_empty() {
-            address.push_str(&format!("/{}", self.tab));
-        }
-        if !self.query.is_empty() {
-            address.push_str(&format!("?{}", self.query));
+        for (mark, part) in [('/', &self.tab), ('?', &self.query)] {
+            if !part.is_empty() {
+                address.push(mark);
+                address.push_str(part);
+            }
         }
         address
     }

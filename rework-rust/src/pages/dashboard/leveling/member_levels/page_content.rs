@@ -28,7 +28,7 @@ use tools::{
     figures::measures::CountedTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 /// What `pages/dashboard/leveling/_member_levels_content.html` shows.
@@ -55,7 +55,7 @@ struct LevelsPage {
     leaderboard: Option<Leaderboard>,
     /// To bring one from another bot.
     ranking: Option<ImportTab>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What every answer of the page reads.
@@ -136,7 +136,7 @@ pub(super) async fn show(
         announcements: None,
         leaderboard: None,
         ranking: None,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     if let Some(answer) = &answer {
         let config = &answer.config;

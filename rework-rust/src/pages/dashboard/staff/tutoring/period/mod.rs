@@ -24,18 +24,18 @@ use tools::{
 };
 
 #[derive(Serialize)]
-pub struct PeriodView {
+pub struct PeriodView<'a> {
     /// `None` when the bot doesn't find it, or it isn't the member's.
-    shown: Option<Shown>,
+    shown: Option<Shown<'a>>,
 }
 
 #[derive(Serialize)]
-struct Shown {
+struct Shown<'a> {
     /// The page, which what is written is sent under.
     address: String,
-    title: String,
+    title: &'a str,
     description: String,
-    head: Card,
+    head: Card<'a>,
     status: Badge,
     mentor: String,
     /// Coaches it while it goes on: reports, objectives, missions, decision.
@@ -43,23 +43,23 @@ struct Shown {
     is_ongoing: bool,
     /// The options of who manages it.
     menu: Vec<MenuItem>,
-    objectives: Vec<Step>,
+    objectives: Vec<Step<'a>>,
     /// Who manages may build the path when it is empty.
     programs: Option<String>,
-    missions: Missions,
-    logbook: Logbook,
+    missions: Missions<'a>,
+    logbook: Logbook<'a>,
     readiness: Vec<Ready>,
-    conclusion: Option<String>,
+    conclusion: Option<&'a str>,
     reports_every: String,
-    reports: Vec<ReportRow>,
+    reports: Vec<ReportRow<'a>>,
     voice: Option<String>,
-    absences: Vec<AbsenceRow>,
-    objective_states: Vec<Choice>,
-    report_kinds: Vec<Choice>,
-    statuses: Vec<Choice>,
+    absences: Vec<AbsenceRow<'a>>,
+    objective_states: [Choice<'static>; 3],
+    report_kinds: [Choice<'static>; 3],
+    statuses: [Choice<'static>; 2],
     /// An administrator may close it before the minimum duration.
     may_force: bool,
-    edit: Option<EditForm>,
+    edit: Option<EditForm<'a>>,
 }
 
 /// The tutoring `id`; `None` when it isn't found, or isn't the member's.
@@ -82,11 +82,13 @@ pub(super) async fn read(visit: &Visit, id: &str) -> Option<PeriodAnswer> {
     .await
 }
 
-pub async fn load(visit: &Visit, id: &str, zone: &Tz) -> Option<PeriodView> {
-    let Some(PeriodAnswer { period, role }) = read(visit, id).await else {
-        return Some(PeriodView { shown: None });
-    };
-    let candidates = if role == Role::Manager {
+/// The tutoring `id`, with who it can be given to for who manages it.
+pub async fn read_with_candidates(
+    visit: &Visit,
+    id: &str,
+) -> Option<(PeriodAnswer, Option<Candidates>)> {
+    let answer = read(visit, id).await?;
+    let candidates = if answer.role == Role::Manager {
         read_answer::<Candidates>(tutoring::candidates::read(
             visit.engine(),
             visit.member.clone(),
@@ -95,18 +97,28 @@ pub async fn load(visit: &Visit, id: &str, zone: &Tz) -> Option<PeriodView> {
     } else {
         None
     };
-    Some(PeriodView {
-        shown: Some(shown_period(visit, period, role, candidates, zone)),
-    })
+    Some((answer, candidates))
 }
 
-fn shown_period(
+pub fn shown<'a>(
     visit: &Visit,
-    period: Detail,
-    role: Role,
-    candidates: Option<Candidates>,
+    read: Option<&'a (PeriodAnswer, Option<Candidates>)>,
     zone: &Tz,
-) -> Shown {
+) -> PeriodView<'a> {
+    PeriodView {
+        shown: read.map(|(PeriodAnswer { period, role }, candidates)| {
+            shown_period(visit, period, *role, candidates.as_ref(), zone)
+        }),
+    }
+}
+
+fn shown_period<'a>(
+    visit: &Visit,
+    period: &'a Detail,
+    role: Role,
+    candidates: Option<&'a Candidates>,
+    zone: &Tz,
+) -> Shown<'a> {
     let guild = visit.guild_id();
     let summary = &period.summary;
     let is_manager = role == Role::Manager;
@@ -115,7 +127,7 @@ fn shown_period(
     let name = summary.apprentice.name();
     let address = format!("{}/{}", link_to(guild, PATH), summary.id);
     let menu = if is_manager {
-        manager_menu(&address, &name)
+        manager_menu(&address, name)
     } else {
         Vec::new()
     };
@@ -141,30 +153,30 @@ fn shown_period(
         coaches,
         is_ongoing,
         menu,
-        objectives: objectives(&period),
+        objectives: objectives(period),
         programs: is_manager.then(|| link_to(guild, &format!("{PATH}/programs"))),
-        missions: missions(&period, role, guild),
-        logbook: logbook(&period, role, is_ongoing, zone),
-        readiness: readiness(&period),
-        conclusion: (!is_ongoing).then(|| summary.notes.clone().unwrap_or_default()),
+        missions: missions(period, role, guild),
+        logbook: logbook(period, role, is_ongoing, zone),
+        readiness: readiness(period),
+        conclusion: (!is_ongoing).then(|| summary.notes.as_deref().unwrap_or_default()),
         reports_every: text_with(
             "tu_reports_every",
             &[("days", &period.config.report_interval_days.to_string())],
         ),
-        reports: reports(&period, zone),
-        voice: voice(&period),
-        absences: absences(&period, zone),
-        objective_states: vec![
+        reports: reports(period, zone),
+        voice: voice(period),
+        absences: absences(period, zone),
+        objective_states: [
             Choice::of("UNCHECKED", text("tu_obj_todo")),
             Choice::of("KNOWN", text("tu_obj_seen")),
             Choice::of("ACQUIRED", text("tu_obj_acquired")),
         ],
-        report_kinds: vec![
+        report_kinds: [
             Choice::of("POSITIVE", text("tu_report_positive")),
             Choice::of("NEUTRAL", text("tu_report_neutral")),
             Choice::of("NEGATIVE", text("tu_report_negative")),
         ],
-        statuses: vec![
+        statuses: [
             Choice::of("PASSED", text("tu_decision_pass")),
             Choice::of("FAILED", text("tu_decision_fail")),
         ],

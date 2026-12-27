@@ -18,7 +18,7 @@ use guild_mcp_keys::{self as mcp_keys, formulaires::NewKey};
 use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::is_from_htmx,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 /// What `pages/dashboard/configuration/ai_connection.html` shows.
@@ -39,7 +39,7 @@ struct ConnectionPage {
     assistants: Vec<Assistant>,
     gemini_example: String,
     logs: Option<Vec<ShownLog>>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// The page, or for htmx the part it asks for: the dialog when one is opened,
@@ -55,8 +55,8 @@ pub(super) async fn show(
     let has_dialog = asked.new.is_some() || asked.logs.is_some();
     let is_made = sent.made.is_some();
     let id = visit.guild_id();
-    let zone = visit.timezone(engine).await?;
-    let (keys, logs) = tokio::join!(
+    let (zone, keys, logs, mut link, shell) = tokio::join!(
+        visit.timezone(engine),
         async {
             if is_part && has_dialog && !is_made {
                 return None;
@@ -68,8 +68,20 @@ pub(super) async fn show(
             asked.logs.as_ref()?;
             let logs = visit.ask_bot::<Logs>("/mcp-logs").await;
             Some(logs.unwrap_or_default())
-        }
+        },
+        // Without htmx, the link comes with the page.
+        async {
+            let key_id = asked.direct.as_deref()?;
+            direct_link(engine, visit, &request.headers, key_id).await
+        },
+        async {
+            if is_part {
+                return Ok(None);
+            }
+            page_frame::load(engine, &visit.member, PATH).await
+        },
     );
+    let zone = zone?;
     let keys = keys.flatten();
     let form = sent.refused.or_else(|| {
         (asked.new.is_some() && !is_made).then(|| {
@@ -78,11 +90,6 @@ pub(super) async fn show(
             form
         })
     });
-    // Without htmx, the link comes with the page.
-    let mut link = match asked.direct.as_deref() {
-        Some(key_id) => direct_link(engine, visit, &request.headers, key_id).await,
-        None => None,
-    };
     let endpoint = format!("{}/api/mcp/{id}", SETTINGS.dashboard_url);
     let page = ConnectionPage {
         address: address_of(visit),
@@ -117,13 +124,13 @@ pub(super) async fn show(
                 .collect()
         }),
         endpoint,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     if is_part {
         let part = if has_dialog { DIALOG_PART } else { KEYS_PART };
         return Ok(render_page(request, part, None, "connection", &page));
     }
-    let Some((shell, _)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let Some((shell, _)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     Ok(render_page(

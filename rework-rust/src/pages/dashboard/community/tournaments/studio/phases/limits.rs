@@ -17,14 +17,13 @@ pub(super) const USUAL_SLICE: i64 = 4;
 
 impl Phase {
     /// Within the limits of the bot. `index`: its place among the phases.
-    fn within_limits(&self, index: usize) -> Self {
-        let source = &self.source;
+    fn within_limits(self, index: usize) -> Self {
+        let source = self.source;
         let first = source.first.clamp(1, MOST_ENTRANTS - 1);
         let lobby_size = self.lobby_size.clamp(2, 100);
         let points: Vec<_> = self
             .points
-            .iter()
-            .copied()
+            .into_iter()
             .filter(|points| (0..=MOST_POINTS).contains(points))
             .take(MOST_POINT_PLACES)
             .collect();
@@ -58,12 +57,12 @@ impl Phase {
             } else {
                 points
             },
-            layout: self.layout.clone(),
+            layout: self.layout,
         }
     }
 }
 
-pub fn within_limits<'a>(phases: impl Iterator<Item = &'a Phase>) -> Vec<Phase> {
+pub fn within_limits(phases: impl Iterator<Item = Phase>) -> Vec<Phase> {
     phases
         .enumerate()
         .map(|(index, phase)| phase.within_limits(index))

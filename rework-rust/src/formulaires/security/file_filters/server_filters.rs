@@ -1,14 +1,11 @@
 //! `POST /dashboard/{guild_id}/security/filters/servers`: what comes from other
 //! servers, and the files, that the bot removes from the messages
 //! (`pages::dashboard::security::server_filters`).
-use runique::{
-    prelude::{serde_json::json, *},
-    translation::t,
-};
+use runique::prelude::{serde_json::json, *};
 
 use super::file_lists::{extensions_in, families};
 use entities_protection::raid_protection_config;
-use form_shared::leave_labels_to_page;
+use form_shared::{dashboard_text as text, leave_labels_to_page};
 
 // Only the columns the page shows: one sent empty would be emptied. Its three
 // lists have fields of their own.
@@ -74,10 +71,6 @@ const EXPLAINED: [&str; 6] = [
     "file_sanction",
 ];
 
-fn text(name: &str) -> String {
-    t(&format!("dashboard.{name}")).into_owned()
-}
-
 fn choices(labels: &Labels) -> Vec<(String, String)> {
     let written = |label: &str| {
         if label.contains('_') {
@@ -112,10 +105,8 @@ impl ServerFilters {
         let mut servers = row.other_servers.clone().unwrap_or_default();
         if self.is_submitted() {
             let kept = self.form.fields()[Self::SERVERS].value().to_string();
-            servers.retain(|entry| {
-                let id = entry.split('|').next();
-                kept.split(',').any(|kept| Some(kept) == id)
-            });
+            let kept: HashSet<&str> = kept.split(',').collect();
+            servers.retain(|entry| entry.split('|').next().is_some_and(|id| kept.contains(id)));
         } else {
             let list = |saved: &Option<Vec<String>>, mark: &str| {
                 saved.as_deref().unwrap_or_default().join(mark)

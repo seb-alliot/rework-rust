@@ -27,7 +27,10 @@ use tools::{
     figures::measures::CountedTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 /// The days a scan reaches back, unless one is picked.
@@ -50,7 +53,7 @@ struct Telemetry {
 
 /// What `pages/dashboard/security/double_accounts.html` shows.
 #[derive(Serialize)]
-struct DoubleAccountsPage {
+struct DoubleAccountsPage<'a> {
     guild_id: String,
     is_off: bool,
     modules: String,
@@ -68,12 +71,12 @@ struct DoubleAccountsPage {
     links: Option<Links>,
     detections: Option<Detections>,
     report: Option<Report>,
-    network: Option<Network>,
+    network: Option<Network<'a>>,
     identity: Option<Identity>,
     settings: Option<Settings>,
     rights: Option<RoleRights>,
     automod: Option<AutomodTriggers>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -84,126 +87,139 @@ struct ScanDay {
 }
 
 /// The page, or its parts for htmx.
-pub(super) async fn show(
+pub(super) fn show(
     engine: &AEngine,
     visit: &Visit,
     mut request: Page,
     tab: Tab,
     asked: Asked,
-) -> Result<Response, Failure> {
-    let (shell, suspects, telemetry) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
-        visit.ask_bot::<Suspects>("/detections"),
-        read_answer::<Telemetry>(message_logs::read_state(
-            visit.engine(),
-            visit.member.clone()
-        )),
-    );
-    let Some((shell, state)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let id = visit.guild_id();
-    let here = tab.address(id);
-    // The tab with its filters: where the report sends back, and what the buttons keep.
-    let filtered = asked.address(&here);
-    let members = MemberFiles::of(visit, &state);
-    let suspects = suspects.map(|suspects| suspects.detections);
-    let count = suspects
-        .as_ref()
-        .filter(|found| !found.is_empty())
-        .map(|found| found.len().to_string());
-    let mut page = DoubleAccountsPage {
-        guild_id: id.to_string(),
-        is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
-        tabs: TABS
-            .iter()
-            .map(|&(each, label, icon)| CountedTab {
-                label: text(label),
-                icon,
-                href: Tab(each).address(id),
-                active: each == tab.0,
-                count: (each == "detections").then(|| count.clone()).flatten(),
-            })
-            .collect(),
-        tab: tab.0,
-        page: link_to(id, PATH),
-        here: here.clone(),
-        query: asked.query(),
-        may_moderate: visit.member.access.can_manage_settings() || state.may_moderate(MODULE),
-        scan_days: (1..=30)
-            .map(|day| ScanDay {
-                value: day,
-                label: text_with(
-                    if day > 1 {
-                        "da_day_other"
-                    } else {
-                        "da_day_one"
-                    },
-                    &[("n", &day.to_string())],
-                ),
-                picked: day == SCAN_DAYS,
-            })
-            .collect(),
-        telemetry: telemetry.map(|telemetry| telemetry.enabled),
-        links: None,
-        detections: None,
-        report: None,
-        network: None,
-        identity: None,
-        settings: None,
-        rights: None,
-        automod: None,
-        text: texts(TEXTS),
-    };
-    match tab.0 {
-        "links" => {
-            let zone = visit.timezone(engine).await?;
-            page.links = Links::ask(visit, &members, asked.status.as_deref(), &here, &zone).await;
-        }
-        "detections" => {
-            let zone = visit.timezone(engine).await?;
-            if let Some(suspects) = suspects {
-                if let Some(report) = asked.report.as_deref() {
-                    page.report =
-                        Report::ask(visit, &members, &suspects, report, &filtered, &zone).await;
+) -> impl Future<Output = Result<Response, Failure>> {
+    Box::pin(async move {
+        let (shell, suspects, telemetry) = tokio::join!(
+            page_frame::load(engine, &visit.member, PATH),
+            visit.ask_bot::<Suspects>("/detections"),
+            read_answer::<Telemetry>(message_logs::read_state(
+                visit.engine(),
+                visit.member.clone()
+            )),
+        );
+        let Some((shell, state)) = shell? else {
+            return Ok(StatusCode::NOT_FOUND.into_response());
+        };
+        let id = visit.guild_id();
+        let here = tab.address(id);
+        // The tab with its filters: where the report sends back, and what the buttons keep.
+        let filtered = asked.address(&here);
+        let members = MemberFiles::of(visit, &state);
+        let suspects = suspects.map(|suspects| suspects.detections);
+        let count = suspects
+            .as_ref()
+            .filter(|found| !found.is_empty())
+            .map(|found| found.len().to_string());
+        let mut page = DoubleAccountsPage {
+            guild_id: id.to_string(),
+            is_off: state.is_off(MODULE),
+            modules: link_to(id, "/modules"),
+            tabs: tabs_of(&tab, id, count.as_deref()),
+            tab: tab.0,
+            page: link_to(id, PATH),
+            here: here.clone(),
+            query: asked.query(),
+            may_moderate: visit.member.access.can_manage_settings() || state.may_moderate(MODULE),
+            scan_days: scan_days(),
+            telemetry: telemetry.map(|telemetry| telemetry.enabled),
+            links: None,
+            detections: None,
+            report: None,
+            network: None,
+            identity: None,
+            settings: None,
+            rights: None,
+            automod: None,
+            text: kept_texts(TEXTS),
+        };
+        match tab.0 {
+            "links" => {
+                let zone = visit.timezone(engine).await?;
+                page.links =
+                    Links::ask(visit, &members, asked.status.as_deref(), &here, &zone).await;
+            }
+            "detections" => {
+                let zone = visit.timezone(engine).await?;
+                if let Some(suspects) = suspects {
+                    if let Some(report) = asked.report.as_deref() {
+                        page.report =
+                            Report::ask(visit, &members, &suspects, report, &filtered, &zone).await;
+                    }
+                    page.detections = Some(Detections::of(suspects, &asked, &members, &here));
                 }
-                page.detections = Some(Detections::of(suspects, &asked, &members, &here));
+            }
+            "network" => page.network = suspects.as_deref().map(Network::of),
+            "verification" => {
+                let (channels, roles) = tokio::join!(
+                    server_choices::text_channels(visit),
+                    server_choices::roles(visit)
+                );
+                let lists = Lists {
+                    channels: channels.unwrap_or_default(),
+                    voice: Vec::new(),
+                    roles: roles.unwrap_or_default(),
+                };
+                page.identity = Some(Identity::ask(visit, &lists, true).await);
+            }
+            "config" => {
+                let (settings, rights) =
+                    tokio::join!(Settings::ask(visit), RoleRights::ask(visit, MODULE));
+                page.settings = settings;
+                page.rights = rights;
+            }
+            _ => {
+                let zone = visit.timezone(engine).await?;
+                let days = automod_triggers::Asked {
+                    days: asked.days.unwrap_or_default(),
+                };
+                page.automod = AutomodTriggers::ask_at(visit, &days, &zone, here).await;
             }
         }
-        "network" => page.network = suspects.map(|suspects| Network::of(&suspects)),
-        "verification" => {
-            let (channels, roles) = tokio::join!(
-                server_choices::text_channels(visit),
-                server_choices::roles(visit)
-            );
-            let lists = Lists {
-                channels: channels.unwrap_or_default(),
-                voice: Vec::new(),
-                roles: roles.unwrap_or_default(),
-            };
-            page.identity = Some(Identity::ask(visit, &lists, true).await);
-        }
-        "config" => {
-            let (settings, rights) =
-                tokio::join!(Settings::ask(visit), RoleRights::ask(visit, MODULE));
-            page.settings = settings;
-            page.rights = rights;
-        }
-        _ => {
-            let zone = visit.timezone(engine).await?;
-            let days = automod_triggers::Asked {
-                days: asked.days.unwrap_or_default(),
-            };
-            page.automod = AutomodTriggers::ask_at(visit, &days, &zone, here).await;
-        }
-    }
-    let form = blank::<CardSettings>(&request, CardSettings::NAME);
-    request.context.insert("cards_form", &form);
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PARTS, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "accounts", &page))
+        let form = blank::<CardSettings>(&request, CardSettings::NAME);
+        request.context.insert("cards_form", &form);
+        let (template, shell) = if is_from_htmx(&request.headers) {
+            (PARTS, None)
+        } else {
+            (TEMPLATE, Some(&shell))
+        };
+        Ok(render_page(request, template, shell, "accounts", &page))
+    })
+}
+
+/// The tabs, with how many are suspected.
+fn tabs_of(open: &Tab, guild_id: &str, suspected: Option<&str>) -> Vec<CountedTab> {
+    TABS.iter()
+        .map(|&(each, label, icon)| CountedTab {
+            label: text(label),
+            icon,
+            href: Tab(each).address(guild_id),
+            active: each == open.0,
+            count: suspected
+                .filter(|_| each == "detections")
+                .map(str::to_string),
+        })
+        .collect()
+}
+
+fn scan_days() -> Vec<ScanDay> {
+    (1..=30)
+        .map(|day| ScanDay {
+            value: day,
+            label: text_with(
+                if day > 1 {
+                    "da_day_other"
+                } else {
+                    "da_day_one"
+                },
+                &[("n", &day.to_string())],
+            ),
+            picked: day == SCAN_DAYS,
+        })
+        .collect()
 }

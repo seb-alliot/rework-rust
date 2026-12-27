@@ -20,8 +20,9 @@ use tools::{
     page::page_links::link_to,
     people::initial_avatars::own_avatar,
     writing::{
+        kept_texts::kept_texts,
         local_dates::{LocalDate, Written},
-        translated_texts::{Texts, decimal, number, text, text_with, texts},
+        translated_texts::{Texts, decimal, number, text, text_with},
     },
 };
 
@@ -124,7 +125,7 @@ struct Comparison {
     sections: Vec<Section>,
     /// The statistics of one of them can't be read.
     is_partial: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -186,39 +187,41 @@ pub(super) async fn compare(
         sections: sections.collect(),
         is_partial: known.iter().any(|known| known["insights"].is_null()),
         members,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(visit.show_part(TEMPLATE, "compare", &page).await)
 }
 
 /// What the list and the sheet tell of the member: `listed`, `summary`, `insights` and
 /// `activeSanctions`, null for what can't be read.
-async fn known(visit: &Visit, id: &str) -> Value {
-    let listed = read_answer::<Value>(async {
-        let path = format!("/members/search?q={id}&limit=1&botFilter=all&serverStatus=all");
-        search::read(visit.engine(), visit.member.clone(), query_in(&path)?).await
-    });
-    let sheet = read_answer::<Value>(async {
-        member_profile::read_summary(
-            visit.engine(),
-            visit.member.clone(),
-            path_with("user_id", id)?,
-            query_in("/summary?days=90")?,
-        )
-        .await
-    });
-    let (listed, sheet) = tokio::join!(listed, sheet);
-    let mut known = sheet.unwrap_or_else(|| json!({}));
-    known["listed"] = listed.map_or(Value::Null, |mut answer| answer["members"][0].take());
-    // A signal of the sheet, missing for who has none.
-    let sanctions = known["summary"]["signals"].as_array().map(|signals| {
-        let active = signals
-            .iter()
-            .find(|signal| signal["key"] == "active_sanction");
-        active.map_or(json!(0), |signal| signal["count"].clone())
-    });
-    known["activeSanctions"] = sanctions.unwrap_or_default();
-    known
+fn known(visit: &Visit, id: &str) -> impl Future<Output = Value> {
+    Box::pin(async move {
+        let listed = read_answer::<Value>(async {
+            let path = format!("/members/search?q={id}&limit=1&botFilter=all&serverStatus=all");
+            search::read(visit.engine(), visit.member.clone(), query_in(&path)?).await
+        });
+        let sheet = read_answer::<Value>(async {
+            member_profile::read_summary(
+                visit.engine(),
+                visit.member.clone(),
+                path_with("user_id", id)?,
+                query_in("/summary?days=90")?,
+            )
+            .await
+        });
+        let (listed, sheet) = tokio::join!(listed, sheet);
+        let mut known = sheet.unwrap_or_else(|| json!({}));
+        known["listed"] = listed.map_or(Value::Null, |mut answer| answer["members"][0].take());
+        // A signal of the sheet, missing for who has none.
+        let sanctions = known["summary"]["signals"].as_array().map(|signals| {
+            let active = signals
+                .iter()
+                .find(|signal| signal["key"] == "active_sanction");
+            active.map_or_else(|| json!(0), |signal| signal["count"].clone())
+        });
+        known["activeSanctions"] = sanctions.unwrap_or_default();
+        known
+    })
 }
 
 impl Compared {

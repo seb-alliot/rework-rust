@@ -30,7 +30,10 @@ use tools::writing::clock::Clock;
 use tools::{
     answers::route_answers::{path_with, query_in, read_answer, read_answer_or_why},
     forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
-    writing::translated_texts::{Texts, text_with, texts as read_texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text_with},
+    },
 };
 
 const STEP: &str = "pages/dashboard/moderation/_custom_form_step.html";
@@ -156,7 +159,7 @@ pub async fn save_steps(
 #[derive(Serialize)]
 struct NewStep {
     step: Step,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// `GET /forms/{form}/steps/new`: one more, beside those in the query.
@@ -171,7 +174,7 @@ pub async fn new_step(Query(written): Query<StrMap>, _visit: Visit, request: Pag
     let next = used.iter().max().map_or(0, |last| last + 1);
     let added = NewStep {
         step: Step::of(next, String::new(), false),
-        text: read_texts(texts::STEP),
+        text: kept_texts(texts::STEP),
     };
     render_page(request, STEP, None, "added", &added)
 }

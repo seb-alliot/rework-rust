@@ -11,6 +11,8 @@
         <link rel="stylesheet"
               href='{% static "components/dashboard/topbar.css" %}'>
         <link rel="stylesheet"
+              href='{% static "components/dashboard/server_switcher.css" %}'>
+        <link rel="stylesheet"
               href='{% static "components/feedback/notices.css" %}'>
         <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
         <link rel="stylesheet"
@@ -46,6 +48,9 @@
         <script {% csp %}
                 type="module"
                 src='{% static "components/dashboard/topbar.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/dashboard/server_switcher.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/navigation/command_palette.js" %}'></script>

@@ -10,11 +10,14 @@
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/navigation/command_palette.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/dashboard/topbar.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/dashboard/server_switcher.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet"
@@ -63,28 +66,13 @@
             </div>
             {% if wrapped.servers | length > 1 %}
                 <div data-wrapped-servers>
-                    <button class="topbar__pill" type="button" popovertarget="server-menu">
+                    <button class="topbar__pill" type="button" aria-haspopup="dialog" data-opens-servers>
                         {% if server %}{{ <server_icon name={server.name} icon_url={server.icon_url or ""} /> }}{% endif %}
                         <span class="sr-only">{{ text.sbx_switch_server }}</span>
                         <span class="topbar__name">{% if server and server.name %}{{ server.name }}{% else %}{{ text.sbx_server }}{% endif %}</span>
                         {{ <icon name="chevron-down" size={16} /> }}
                     </button>
-                    <nav class="menu server-menu"
-                         id="server-menu"
-                         popover
-                         aria-label="{{ text.sbx_switch_server }}">
-                        {% for one in wrapped.servers %}
-                            {% set is_current = server and one.id == server.id %}
-                            <a class="menu__item"
-                               href="/wrapped?guild={{ one.id }}"
-                               data-server="{{ one.id }}"
-                               {% if is_current %}aria-current="true"{% endif %}>
-                                {{ <server_icon name={one.name} icon_url={one.icon_url or ""} /> }}
-                                <span class="topbar__name">{{ one.name }}</span>
-                                {% if is_current %}{{ <icon name="check" size={14} /> }}{% endif %}
-                            </a>
-                        {% endfor %}
-                    </nav>
+                    {{ <server_switcher servers={wrapped.groups} text={text} /> }}
                 </div>
             {% endif %}
         </header>
@@ -195,10 +183,10 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "components/actions/menu.js" %}'></script>
+            src='{% static "components/layout/modal.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "components/layout/modal.js" %}'></script>
+            src='{% static "components/dashboard/server_switcher.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/forms/search_select.js" %}'></script>

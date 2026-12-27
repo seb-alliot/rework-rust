@@ -26,7 +26,10 @@ use dashboard_frame::{
 use tools::{
     figures::measures::PageTab,
     page::page_links::home_of,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/role_sheet.html";
@@ -57,7 +60,7 @@ struct RolePage {
     /// One of the two, by the section.
     summary: Option<Summary>,
     permissions: Option<Vec<ShownPermission>>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 type RoleInPath = Result<Path<InPath>, PathRejection>;
@@ -119,7 +122,7 @@ async fn show(
         permissions: card
             .filter(|_| section == Section::Permissions)
             .map(Opened::permissions),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(render_page(request, TEMPLATE, Some(&shell), "page", &page))
 }

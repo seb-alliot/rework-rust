@@ -3,17 +3,20 @@
 use runique::{axum::extract::Request, prelude::*};
 
 use super::{
-    Asked,
+    Asked, CLOCK_TEXTS,
     adventures::{QuestBar, QuestShown, RaidBar, RaidShown, SoloShown, Summary, TEXTS, quest_bars},
     amount,
     answer::{Rpg, RpgClan, rpg},
-    clock_texts, color_or_usual,
+    color_or_usual,
 };
-use crate::server::{GuildInPath, Notice, Server, open_public_page, rendered, texts_with_frame};
+use crate::server::{FRAME_TEXTS, GuildInPath, Notice, Server, open_public_page, rendered};
 use tools::{
     figures::measures::PageTab,
     page::page_links::query_of,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::{kept_as, kept_lists},
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/public_server/rpg.html";
@@ -42,8 +45,8 @@ struct RpgPage {
     quests: Vec<QuestShown>,
     summary: Summary,
     clans: Vec<ClanRow>,
-    clock_texts: Texts,
-    text: Texts,
+    clock_texts: &'static Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -146,8 +149,6 @@ impl RpgPage {
         let quests: Vec<_> = answer.quests.iter().map(QuestShown::of).collect();
         let clans = answer.clans.iter();
         let clans = clans.map(|clan| clan.shown(&answer, &quests)).collect();
-        let mut said = texts_with_frame(TEXTS);
-        said.extend(texts(OWN_TEXTS));
         Self {
             title: if server.name.is_empty() {
                 title
@@ -166,8 +167,8 @@ impl RpgPage {
             summary: answer.summary(),
             quests,
             clans,
-            clock_texts: clock_texts(),
-            text: said,
+            clock_texts: kept_as(CLOCK_TEXTS),
+            text: kept_lists(&[TEXTS, FRAME_TEXTS, OWN_TEXTS]),
         }
     }
 }

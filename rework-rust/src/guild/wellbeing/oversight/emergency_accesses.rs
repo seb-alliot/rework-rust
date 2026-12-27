@@ -5,7 +5,7 @@ use runique::prelude::*;
 
 use crate::Cell;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_support::wellbeing_break_glass_log::{Column, Entity, Model};
 use guild_core::access::InGuild;
 
@@ -27,48 +27,51 @@ pub async fn read(
         .limit(MOST_LISTED)
         .all(&engine.db)
         .await?;
-    let logs: Vec<_> = accesses.iter().map(access_as_json).collect();
+    let logs: Vec<_> = accesses.iter().map(ShownAccess::from).collect();
     Ok(Json(LogsAnswer { logs }).into_response())
 }
 
+/// An access asked for in an emergency.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownAccess<'a> {
-    pub id: &'a str,
-    pub guild_id: &'a str,
-    pub actor_id: &'a str,
-    pub actor_name: &'a str,
-    pub case_id: Option<&'a str>,
-    pub subject_user_id: Option<&'a str>,
-    pub reason: &'a str,
-    pub status: &'a str,
-    pub approved_by_id: Option<&'a str>,
-    pub approved_by_name: Option<&'a str>,
-    pub decided_at: Option<String>,
-    pub ended_by_id: Option<&'a str>,
-    pub ended_by_name: Option<&'a str>,
-    pub ended_at: Option<String>,
-    pub expires_at: String,
-    pub created_at: String,
+    id: &'a str,
+    guild_id: &'a str,
+    actor_id: &'a str,
+    actor_name: &'a str,
+    case_id: Option<&'a str>,
+    subject_user_id: Option<&'a str>,
+    reason: &'a str,
+    status: &'a str,
+    approved_by_id: Option<&'a str>,
+    approved_by_name: Option<&'a str>,
+    decided_at: Option<IsoDate>,
+    ended_by_id: Option<&'a str>,
+    ended_by_name: Option<&'a str>,
+    ended_at: Option<IsoDate>,
+    expires_at: IsoDate,
+    created_at: IsoDate,
 }
 
-fn access_as_json(access: &Model) -> ShownAccess<'_> {
-    ShownAccess {
-        id: &access.id,
-        guild_id: &access.guild_id,
-        actor_id: &access.actor_id,
-        actor_name: &access.actor_name,
-        case_id: access.case_id.as_deref(),
-        subject_user_id: access.subject_user_id.as_deref(),
-        reason: &access.reason,
-        status: &access.status,
-        approved_by_id: access.approved_by_id.as_deref(),
-        approved_by_name: access.approved_by_name.as_deref(),
-        decided_at: access.decided_at.as_ref().map(iso_date),
-        ended_by_id: access.ended_by_id.as_deref(),
-        ended_by_name: access.ended_by_name.as_deref(),
-        ended_at: access.ended_at.as_ref().map(iso_date),
-        expires_at: iso_date(&access.expires_at),
-        created_at: iso_date(&access.created_at),
+impl<'a> From<&'a Model> for ShownAccess<'a> {
+    fn from(access: &'a Model) -> Self {
+        Self {
+            id: &access.id,
+            guild_id: &access.guild_id,
+            actor_id: &access.actor_id,
+            actor_name: &access.actor_name,
+            case_id: access.case_id.as_deref(),
+            subject_user_id: access.subject_user_id.as_deref(),
+            reason: &access.reason,
+            status: &access.status,
+            approved_by_id: access.approved_by_id.as_deref(),
+            approved_by_name: access.approved_by_name.as_deref(),
+            decided_at: access.decided_at.map(IsoDate),
+            ended_by_id: access.ended_by_id.as_deref(),
+            ended_by_name: access.ended_by_name.as_deref(),
+            ended_at: access.ended_at.map(IsoDate),
+            expires_at: IsoDate(access.expires_at),
+            created_at: IsoDate(access.created_at),
+        }
     }
 }

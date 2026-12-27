@@ -15,7 +15,7 @@ use tools::forms::form_choices::Choice;
 pub async fn writable_channels(visit: &Visit) -> Option<Vec<Choice>> {
     let server = server::server(visit.guild_id()).await.ok()?;
     let server = server.as_ref().as_ref()?;
-    Some(named(&channels::writable(server), "#").collect())
+    Some(named(channels::writable(server), "#").collect())
 }
 
 /// The channels a thread or a message of the bot can be pinned in: written ones,
@@ -23,18 +23,17 @@ pub async fn writable_channels(visit: &Visit) -> Option<Vec<Choice>> {
 pub async fn text_channels(visit: &Visit) -> Option<Vec<Choice>> {
     let server = server::server(visit.guild_id()).await.ok()?;
     let server = server.as_ref().as_ref()?;
-    let channels: Vec<Value> = channels::writable(server)
+    let channels = channels::writable(server)
         .into_iter()
-        .filter(|channel| matches!(channel["type"].as_str(), Some("text" | "announcement")))
-        .collect();
-    Some(named(&channels, "#").collect())
+        .filter(|channel| matches!(channel["type"].as_str(), Some("text" | "announcement")));
+    Some(named(channels, "#").collect())
 }
 
 /// The channels members talk in; `None` when Discord doesn't answer.
 pub async fn voice_channels(visit: &Visit) -> Option<Vec<Choice>> {
     let server = server::server(visit.guild_id()).await.ok()?;
     let server = server.as_ref().as_ref()?;
-    Some(named(&channels::voice(server), "🔊 ").collect())
+    Some(named(channels::voice(server), "🔊 ").collect())
 }
 
 /// The channels the bot may write in, and the categories.
@@ -49,8 +48,8 @@ pub async fn places(visit: &Visit) -> Option<Places> {
     let server = server::server(visit.guild_id()).await.ok()?;
     let server = server.as_ref().as_ref()?;
     Some(Places {
-        channels: named(&channels::writable(server), "#").collect(),
-        categories: named(&channels::categories(server), "📁 ").collect(),
+        channels: named(channels::writable(server), "#").collect(),
+        categories: named(channels::categories(server), "📁 ").collect(),
     })
 }
 
@@ -63,17 +62,13 @@ pub async fn categories_and_channels(visit: &Visit) -> Option<Vec<Choice>> {
     Some(categories.into_iter().chain(channels).collect())
 }
 
-fn named(channels: &[Value], mark: &str) -> impl Iterator<Item = Choice> {
-    let text_of = |channel: &Value, key: &str| {
-        channel
-            .get(key)
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_string()
-    };
-    channels.iter().map(move |channel| Choice {
-        id: text_of(channel, "id"),
-        name: format!("{mark}{}", text_of(channel, "name")),
+fn named(channels: impl IntoIterator<Item = Value>, mark: &str) -> impl Iterator<Item = Choice> {
+    channels.into_iter().map(move |mut channel| Choice {
+        name: format!("{mark}{}", channel["name"].as_str().unwrap_or_default()),
+        id: match channel["id"].take() {
+            Value::String(id) => id,
+            _ => String::new(),
+        },
     })
 }
 

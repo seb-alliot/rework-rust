@@ -3,20 +3,12 @@
 pub mod availability;
 pub mod date_polls;
 
-use runique::prelude::*;
+use super::answer::{Named, Staff};
 
-use super::answer::Staff;
-
-/// Someone to pick, by their Discord id.
-#[derive(Serialize)]
-pub struct Pick {
-    id: String,
-    name: String,
-}
-
-fn picks(staff: &Staff) -> impl Iterator<Item = Pick> {
-    staff.members.iter().map(|person| Pick {
-        id: person.user_id.clone(),
+/// Everyone, by their Discord id.
+fn picks(staff: &Staff) -> impl Iterator<Item = Named<'_>> {
+    staff.members.iter().map(|person| Named {
+        id: &person.user_id,
         name: person.name(),
     })
 }

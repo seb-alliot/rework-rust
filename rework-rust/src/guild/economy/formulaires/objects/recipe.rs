@@ -68,6 +68,14 @@ impl Recipe {
     }
 }
 
+/// An ingredient, as a recipe keeps it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Ingredient {
+    pub item_name: String,
+    pub quantity: i64,
+}
+
 /// The ingredients sent, by the name of the item, each once.
 fn ingredients(sent: Option<&Value>) -> Result<Value, Failure> {
     let sent = match sent {
@@ -95,8 +103,10 @@ fn ingredients(sent: Option<&Value>) -> Result<Value, Failure> {
             return Err(wrong_saying(&tf("api.recipe_ingredient_twice", &[name])));
         }
         known.push(name);
-        let quantity = clamped(entry.get("quantity"), 1..=MOST_OF_ONE, 1);
-        ingredients.push(json!({ "itemName": name, "quantity": quantity }));
+        ingredients.push(Ingredient {
+            item_name: name.to_string(),
+            quantity: i64::from(clamped(entry.get("quantity"), 1..=MOST_OF_ONE, 1)),
+        });
     }
-    Ok(Value::Array(ingredients))
+    Ok(json!(ingredients))
 }

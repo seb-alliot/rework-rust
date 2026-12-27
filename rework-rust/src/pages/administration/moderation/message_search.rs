@@ -11,8 +11,9 @@ use administration_frame::{
 use tools::{
     page::page_links::query_of,
     writing::{
+        kept_texts::kept_texts,
         local_dates::{LocalDate, Written},
-        translated_texts::{Texts, text, text_with, texts},
+        translated_texts::{Texts, text, text_with},
     },
 };
 
@@ -96,7 +97,7 @@ struct MessageSearch {
     messages: Option<Vec<Message>>,
     /// The address of the next ones.
     more: Option<String>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -159,7 +160,7 @@ pub async fn message_search(Query(asked): Query<Asked>, visit: Visit) -> Respons
         messages,
         more,
         asked,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "search", &page).await
 }

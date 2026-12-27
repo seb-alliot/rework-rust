@@ -10,7 +10,7 @@ use super::{
     form_of, refused,
 };
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::short_id;
+use base_database::db::{read_column, short_id};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use entities_questionnaires::custom_form as form;
@@ -19,13 +19,9 @@ use entities_servers::guild;
 use entities_team::staff_hierarchy as pole;
 use guild_core::{
     access::{InGuild, Own},
-    modules::plan::{FREE, plan_of},
+    modules::plan::{FREE, opened_plan},
 };
 use guild_recruitment_forms as recruitment_forms;
-
-/// What the list leaves out unless the structure is asked for.
-pub(super) const ONLY_WITH_STRUCTURE: [&str; 4] =
-    ["structure", "theme", "customCss", "acceptedCount"];
 
 /// `POST /custom-forms`: a form open at once. Its theme and its CSS are
 /// cleaned before they are kept.
@@ -156,10 +152,9 @@ async fn added(
     new: form::ActiveModel,
 ) -> Result<form::Model, Failure> {
     let db = &engine.db;
-    let on_free_plan = guild::Entity::find_by_id(member.guild_id.as_str())
-        .one(db)
-        .await?
-        .is_none_or(|guild| plan_of(&guild) == FREE);
+    let of_server = (guild::Column::Id, member.guild_id.as_str());
+    let plan = read_column::<guild::Entity, String>(db, guild::Column::Plan, of_server).await?;
+    let on_free_plan = plan.is_none_or(|plan| opened_plan(&plan) == FREE);
 
     let transaction = db.begin().await?;
     // The server is held meanwhile: two requests at once could pass the limit
@@ -216,18 +211,23 @@ async fn added(
     Ok(form)
 }
 
-/// What the dashboard shows of the pole a form recruits for, `null` without one.
-pub(super) fn pole_of(form: &form::Model, poles: &[pole::Model]) -> Value {
-    let pole = poles
-        .iter()
-        .find(|pole| Some(pole.id.as_str()) == form.hierarchy_id.as_deref());
-    match pole {
-        Some(pole) => json!({
-            "id": pole.id,
-            "name": pole.name,
-            "color": pole.color,
-            "icon": pole.icon,
-        }),
-        None => Value::Null,
-    }
+/// What the dashboard shows of the pole a form recruits for.
+#[derive(Serialize)]
+pub(super) struct ShownPole<'a> {
+    id: &'a str,
+    name: &'a str,
+    color: Option<&'a str>,
+    icon: Option<&'a str>,
+}
+
+/// `None` for a form that recruits for no pole.
+pub(super) fn pole_of<'a>(form: &form::Model, poles: &'a [pole::Model]) -> Option<ShownPole<'a>> {
+    let id = form.hierarchy_id.as_deref()?;
+    let pole = poles.iter().find(|pole| pole.id == id)?;
+    Some(ShownPole {
+        id: &pole.id,
+        name: &pole.name,
+        color: pole.color.as_deref(),
+        icon: pole.icon.as_deref(),
+    })
 }

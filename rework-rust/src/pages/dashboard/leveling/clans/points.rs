@@ -1,5 +1,4 @@
 //! What earns points for a clan, and the points given or taken by hand.
-use runique::prelude::serde_json::json;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
@@ -13,7 +12,7 @@ use guild_leveling as leveling;
 use tools::{
     answers::route_answers::read_answer,
     forms::form_choices::Choice,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 /// What `points.js` says of the scale as it is set.
@@ -43,7 +42,7 @@ pub struct PointsTab {
     curve: Option<LevelCurve>,
     to_clan: Giving,
     to_member: Giving,
-    drawn: Texts,
+    drawn: &'static Texts,
 }
 
 /// `is_member`: given to a member rather than to a clan.
@@ -66,18 +65,18 @@ pub fn giving(overview: Option<&Overview>, is_member: bool, request: &Page) -> G
 
 pub async fn load(visit: &Visit, overview: &Overview, request: &Page) -> PointsTab {
     let to_clan = giving(Some(overview), false, request);
-    let settings = json!({
-        "clanXpFromLevelUp": overview.clan_xp_from_level_up,
-        "clanXpPerLevelUp": overview.clan_xp_per_level_up,
-        "clanXpLevelUpProportional": overview.clan_xp_level_up_proportional,
-        "clanXpReferenceLevel": overview.clan_xp_reference_level,
-        "clanXpFromBoost": overview.clan_xp_from_boost,
-        "clanXpPerBoost": overview.clan_xp_per_boost,
-        "clans": to_clan.clans,
-    });
+    let version = version_of(&(
+        overview.clan_xp_from_level_up,
+        overview.clan_xp_per_level_up,
+        overview.clan_xp_level_up_proportional,
+        overview.clan_xp_reference_level,
+        overview.clan_xp_from_boost,
+        overview.clan_xp_per_boost,
+        &to_clan.clans,
+    ));
     PointsTab {
         form: request.form(ClansSettings::NAME),
-        version: version_of(&settings),
+        version,
         by_level_up: overview.clan_xp_from_level_up,
         points_by_level_up: overview.clan_xp_per_level_up,
         is_proportional: overview.clan_xp_level_up_proportional,
@@ -92,6 +91,6 @@ pub async fn load(visit: &Visit, overview: &Overview, request: &Page) -> PointsT
         .and_then(|levels| levels.config),
         to_clan,
         to_member: giving(None, true, request),
-        drawn: texts(DRAWN),
+        drawn: kept_texts(DRAWN),
     }
 }

@@ -9,7 +9,7 @@ use sea_orm::{ActiveValue::Unchanged, Condition, IntoActiveModel, TransactionTra
 use sea_query::{Func, OnConflict};
 
 use crate::{
-    enter,
+    answer_of, enter,
     formulaires::{Monster, drops_in},
     record_write, refused,
     rewards::reward_checks::{check_items, check_role, check_titles},
@@ -141,16 +141,24 @@ pub async fn save_monster(
     let old_role = before
         .as_ref()
         .and_then(|one| one.first_kill_role_id.as_ref());
-    if let Some(role_id) = form.first_role.as_ref().filter(|id| Some(*id) != old_role) {
-        check_role(db, &member, role_id).await?;
-    }
-    check_items(db, &member, &data_id, &form.items()).await?;
+    let new_role = form.first_role.as_ref().filter(|id| Some(*id) != old_role);
+    let role = async {
+        match new_role {
+            Some(role_id) => check_role(db, &member, role_id).await,
+            None => Ok(()),
+        }
+    };
+    let items = form.items();
     let titles: Vec<&str> = [&form.first_title, &form.win_title]
         .into_iter()
         .filter_map(|title| title.as_deref())
         .collect();
-    check_titles(db, &data_id, &titles).await?;
-
+    let (role, items, titles) = tokio::join!(
+        role,
+        check_items(db, &member, &data_id, &items),
+        check_titles(db, &data_id, &titles),
+    );
+    role.and(items).and(titles)?;
     let (monster, action, hides_shipped) = match before {
         None => {
             check_free(db, &data_id, &form.name, None).await?;
@@ -180,7 +188,7 @@ pub async fn save_monster(
         details += " - copie propre au serveur du monstre livré de base";
     }
     record_write(&engine, &member, "Manuel", action, &details).await;
-    Ok(Json(json!({ "monster": monster_as_json(&monster) })).into_response())
+    Ok(answer_of("monster", monster_as_json(&monster)))
 }
 
 /// `PATCH /economy/monsters/{monster_id}`: `{ enabled }`.
@@ -206,11 +214,11 @@ pub async fn switch(
         row.update(db).await?
     } else {
         // A copy already there keeps what the server wrote on it.
-        let read_again = drops_in(&monster.drops);
+        let read_again = json!(drops_in(&monster.drops));
         let copy = ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
             guild_id: Set(Some(data_id)),
-            drops: Set(Value::Array(read_again)),
+            drops: Set(read_again),
             enabled: Set(is_on),
             ..monster.into_active_model()
         };
@@ -230,7 +238,7 @@ pub async fn switch(
         "Désactivation monstre RPG"
     };
     record_write(&engine, &member, "Manuel", action, &named(&monster)).await;
-    Ok(Json(json!({ "monster": monster_as_json(&monster) })).into_response())
+    Ok(answer_of("monster", monster_as_json(&monster)))
 }
 
 /// `DELETE /economy/monsters/{monster_id}`: a monster of the server. Removing

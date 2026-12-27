@@ -1,10 +1,10 @@
 //! The key a Google form signs its answers with. Only its SHA-256 is kept:
 //! the key itself is given once, when it is made.
-use runique::prelude::serde_json::json;
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::{DatabaseTransaction, TransactionTrait};
 
-use super::{Doing, FOR_GOOGLE, FormInPath, enter, not_found, refused};
+use super::{Doing, FOR_GOOGLE, FormInPath, enter, form_of, not_found, refused};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_security::crypto::{hex, random_bytes, sha256_hex};
 use base_web::response::Failure;
@@ -109,24 +109,33 @@ pub async fn regenerate(
     // The former key goes and the new one comes together: the form never ends
     // up without any, nor with two.
     let transaction = db.begin().await?;
-    let form = form::Entity::find_by_id(form_id)
-        .filter(form::Column::GuildId.eq(data_id))
+    let (name, structure, former) = form_of(&data_id, &form_id)
+        .select_only()
+        .columns([
+            form::Column::Name,
+            form::Column::Structure,
+            form::Column::ApiKeyId,
+        ])
         .lock(sea_query::LockType::NoKeyUpdate)
+        .into_tuple::<(String, Value, Option<String>)>()
         .one(&transaction)
         .await?
         .ok_or_else(not_found)?;
-    if form.structure["type"] != FOR_GOOGLE {
+    if structure["type"] != FOR_GOOGLE {
         return Err(Failure::refused(
             StatusCode::BAD_REQUEST,
             &t("api.recruitment_key_google_only"),
         ));
     }
-    if let Some(former) = form.api_key_id.as_deref() {
+    if let Some(former) = former.as_deref() {
         forget(&transaction, former).await?;
     }
-    let key = add(&transaction, &member.guild_id, &author, &form.name).await?;
-    let mut form: form::ActiveModel = form.into();
-    form.api_key_id = Set(Some(key.id));
+    let key = add(&transaction, &member.guild_id, &author, &name).await?;
+    let form = form::ActiveModel {
+        id: Set(form_id),
+        api_key_id: Set(Some(key.id)),
+        ..Default::default()
+    };
     form.update(&transaction).await?;
     transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;

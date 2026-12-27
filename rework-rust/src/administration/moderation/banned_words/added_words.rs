@@ -5,6 +5,7 @@ use runique::prelude::{
     *,
 };
 use sea_orm::{ConnectionTrait, TransactionTrait};
+use sea_query::CaseStatement;
 
 use super::{TARGET, category_in, listed, normalised, refused};
 use base_database::{db::now, whole_row::whole_row};
@@ -14,6 +15,9 @@ use bot_administrators::{Admin, Decision};
 use entities_protection::banned_word::{ActiveModel, Column, Entity};
 use forms_nicknames::is_reserved;
 use unicode_normalization::UnicodeNormalization;
+
+/// The words rewritten by one query: a query takes a limited number of values.
+const WORDS_AT_ONCE: usize = 1000;
 
 /// A word sent, with what is kept beside it.
 struct Entry {
@@ -176,11 +180,11 @@ fn without_marks(word: &str) -> String {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AddedWordsCleanUpAnswer<'a> {
+pub struct AddedWordsCleanUpAnswer {
     pub ok: bool,
     pub cleaned_count: usize,
     pub duplicate_count: usize,
-    pub words: &'a [ListedWord],
+    pub words: Vec<ListedWord>,
 }
 
 #[derive(Serialize)]
@@ -247,13 +251,15 @@ pub async fn clean_up(
             .exec(&transaction)
             .await?;
     }
-    for (id, word) in rewritten {
+    for rewritten in rewritten.chunks(WORDS_AT_ONCE) {
+        let words = rewritten
+            .iter()
+            .fold(CaseStatement::new(), |words, (id, word)| {
+                words.case(Column::Id.eq(id.as_str()), Expr::value(word.as_str()))
+            });
         Entity::update_many()
-            .set(ActiveModel {
-                word: Set(word),
-                ..Default::default()
-            })
-            .filter(Column::Id.eq(id))
+            .col_expr(Column::Word, words.into())
+            .filter(Column::Id.is_in(rewritten.iter().map(|(id, _)| id.as_str())))
             .exec(&transaction)
             .await?;
     }
@@ -269,20 +275,20 @@ pub async fn clean_up(
     admin.log(db, decision).await;
     let words: Vec<_> = listed(db)
         .await?
-        .iter()
+        .into_iter()
         .map(|word| ListedWord {
-            id: word.id.clone(),
-            word: word.word.clone(),
-            category: word.category.clone(),
+            id: word.id,
+            word: word.word,
+            category: word.category,
             enabled: word.enabled,
-            guild_id: word.guild_id.clone(),
+            guild_id: word.guild_id,
         })
         .collect();
     Ok(Json(AddedWordsCleanUpAnswer {
         ok: true,
         cleaned_count: cleaned,
         duplicate_count: removed,
-        words: &words,
+        words,
     })
     .into_response())
 }

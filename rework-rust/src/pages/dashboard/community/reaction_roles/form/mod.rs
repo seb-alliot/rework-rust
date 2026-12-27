@@ -2,14 +2,13 @@
 //! a published one being changed. `reaction_roles/form.js` keeps it alive.
 mod rows;
 
-use runique::prelude::{
-    Serialize,
-    serde_json::{Map, Value as Json, json},
-};
+use std::collections::{BTreeMap, HashMap};
+
+use runique::prelude::{Serialize, serde_json};
 
 use super::{
     rules::{self, Known},
-    saved::{Menu, Preset},
+    saved::{BotRoleAccess, Menu, Preset},
 };
 use guild_reaction_roles::formulaires::{LONGEST_LABEL, MOST_BUTTONS};
 use rows::{Row, rows_of_menu, rows_of_preset};
@@ -200,22 +199,39 @@ pub fn form(source: &Source, known: &Known, here: &str) -> Form {
                 .collect(),
         ),
         channels: known.channels.clone(),
-        known: known_to_script(known).to_string(),
+        known: known_to_script(known),
         most_buttons: MOST_BUTTONS,
         longest_description: LONGEST_DESCRIPTION,
     }
 }
 
-fn known_to_script(known: &Known) -> Json {
-    let roles: Map<String, Json> = known
-        .roles
-        .iter()
-        .map(|role| {
-            (
-                role.id.clone(),
-                json!({ "name": role.name, "position": role.position }),
-            )
-        })
-        .collect();
-    json!({ "roles": roles, "access": known.access, "counts": known.counts })
+/// What `reaction_roles/form.js` reads.
+#[derive(Serialize)]
+struct KnownToScript<'a> {
+    /// By their id.
+    roles: BTreeMap<&'a str, RoleToScript<'a>>,
+    access: Option<BotRoleAccess>,
+    counts: &'a HashMap<String, i64>,
+}
+
+#[derive(Serialize)]
+struct RoleToScript<'a> {
+    name: &'a str,
+    position: i64,
+}
+
+fn known_to_script(known: &Known) -> String {
+    let told = KnownToScript {
+        roles: known
+            .roles
+            .iter()
+            .map(|role| {
+                let (name, position) = (role.name.as_str(), role.position);
+                (role.id.as_str(), RoleToScript { name, position })
+            })
+            .collect(),
+        access: known.access,
+        counts: &known.counts,
+    };
+    serde_json::to_string(&told).unwrap_or_default()
 }

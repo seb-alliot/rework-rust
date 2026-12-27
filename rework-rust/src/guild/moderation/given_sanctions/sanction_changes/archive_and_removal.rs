@@ -115,7 +115,7 @@ pub(super) async fn delete(
     if deleted.is_empty() {
         return Ok(0);
     }
-    let reports: Vec<(String, Option<String>)> = report::Entity::find()
+    let reports: Vec<Attached> = report::Entity::find()
         .select_only()
         .columns([report::Column::Id, report::Column::SanctionId])
         .filter(report::Column::GuildId.eq(data_id))
@@ -123,7 +123,7 @@ pub(super) async fn delete(
         .into_tuple()
         .all(&transaction)
         .await?;
-    let files: Vec<(String, Option<String>)> = evidence::Entity::find()
+    let files: Vec<Attached> = evidence::Entity::find()
         .select_only()
         .columns([evidence::Column::Id, evidence::Column::SanctionId])
         .filter(evidence::Column::GuildId.eq(data_id))
@@ -131,18 +131,15 @@ pub(super) async fn delete(
         .into_tuple()
         .all(&transaction)
         .await?;
-    let of = |attached: &[(String, Option<String>)], id: &str| -> Vec<String> {
-        let of = attached.iter().filter(|(_, of)| of.as_deref() == Some(id));
-        of.map(|(attached, _)| attached.clone()).collect()
-    };
+    let (mut reports, mut files) = (by_sanction(reports), by_sanction(files));
 
     let kept = deleted.iter().map(|sanction| deletion::ActiveModel {
         id: Set(Uuid::now_v7().to_string()),
         guild_id: Set(data_id.to_string()),
         sanction_id: Set(sanction.id.clone()),
         snapshot: Set(snapshot(sanction)),
-        report_ids: Set(Some(of(&reports, &sanction.id))),
-        evidence_file_ids: Set(Some(of(&files, &sanction.id))),
+        report_ids: Set(Some(reports.remove(&sanction.id).unwrap_or_default())),
+        evidence_file_ids: Set(Some(files.remove(&sanction.id).unwrap_or_default())),
         deleted_by_user_id: Set(member.session.user_id.clone()),
         deleted_by_tag: Set(Some(member.session.username.clone())),
         deleted_at: Set(now()),
@@ -158,4 +155,17 @@ pub(super) async fn delete(
         .await?;
     transaction.commit().await?;
     Ok(gone.rows_affected)
+}
+
+/// What is attached to a sanction, and that sanction.
+type Attached = (String, Option<String>);
+
+fn by_sanction(attached: Vec<Attached>) -> HashMap<String, Vec<String>> {
+    let mut of: HashMap<_, Vec<_>> = HashMap::new();
+    for (id, sanction_id) in attached {
+        if let Some(sanction_id) = sanction_id {
+            of.entry(sanction_id).or_default().push(id);
+        }
+    }
+    of
 }

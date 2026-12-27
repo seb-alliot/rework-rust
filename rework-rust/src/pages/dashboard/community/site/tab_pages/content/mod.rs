@@ -27,10 +27,10 @@ const VIEWS: [(&str, &str, &str); 4] = [
 ];
 
 #[derive(Serialize)]
-pub struct Content {
+pub struct Content<'a> {
     /// The views the member can open; shown when there are several.
     views: Vec<FilterLink>,
-    pages: Option<PageList>,
+    pages: Option<PageList<'a>>,
     pub comments: Option<Comments>,
 }
 
@@ -77,7 +77,7 @@ fn is_open(view: &str, state: &SiteState) -> bool {
 }
 
 /// The tab on `view`; its comments are added by `comments`.
-pub fn content(state: &SiteState, view: &str, asked: &Asked) -> Content {
+pub fn content<'a>(state: &'a SiteState, view: &str, asked: &Asked<'a>) -> Content<'a> {
     let page_address = link_to(asked.guild_id, "/site");
     let views: Vec<FilterLink> = VIEWS
         .iter()
@@ -94,7 +94,7 @@ pub fn content(state: &SiteState, view: &str, asked: &Asked) -> Content {
         .map(|(_, kind, _)| *kind);
     Content {
         views,
-        pages: kind.map(|kind| page_list(state, kind, &address_of(&page_address, view), asked)),
+        pages: kind.map(|kind| page_list(state, kind, address_of(&page_address, view), asked)),
         comments: None,
     }
 }

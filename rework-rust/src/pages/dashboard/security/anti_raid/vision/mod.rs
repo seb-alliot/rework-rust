@@ -4,7 +4,7 @@
 mod bot_answers;
 mod lists;
 
-use runique::prelude::{serde_json::json, *};
+use runique::prelude::{serde_json, *};
 
 use lists::{ImageCard, ListRow, Opened};
 use tools::{
@@ -12,6 +12,7 @@ use tools::{
     writing::translated_texts::{ago, text, text_with},
 };
 
+use bot_answers::Block;
 pub use bot_answers::{Blocks, Images, Overview};
 
 /// How many images are sent at once.
@@ -71,121 +72,123 @@ impl Panel {
         page: &str,
         channels: &[Choice],
     ) -> Self {
-        let channel = |id: &str| channel_name(id, channels);
-        let list_name = |id: &Option<String>| {
-            id.as_ref().map(|id| {
-                overview
-                    .lists
-                    .iter()
-                    .find(|list| list.id == *id)
-                    .map_or("?", |list| list.name.as_str())
-                    .to_string()
-            })
+        let Overview {
+            lists,
+            reviews,
+            guild_catalog_count,
+            global_catalog_count,
+            blocked_total,
+            max_lists,
+        } = overview;
+        let name_of = |id: &str| {
+            let list = lists.iter().find(|list| list.id == id);
+            list.map(|list| list.name.as_str())
         };
-        let opened_id = opened.as_ref().map(|(id, _)| id.clone());
-        let percent = |value: f64| format!("{} %", (value * 100.0).round());
+        let opened_id = opened.as_ref().map(|(id, _)| id.as_str());
+        let is_full = lists.len() >= max_lists;
+        let rows = lists.iter();
+        let rows = rows.map(|list| ListRow::of(list, page, opened_id, channels));
+        let rows = rows.collect();
+        let catalog = CatalogRow {
+            href: format!("{page}?list=server"),
+            count: text_with(
+                "vis_image_count",
+                &[("count", &guild_catalog_count.to_string())],
+            ),
+            is_open: opened_id == Some("server"),
+        };
         Self {
             stats: vec![
                 Stat {
                     label: text("vis_stat_blocked"),
-                    value: overview.blocked_total.to_string(),
+                    value: blocked_total.to_string(),
                 },
                 Stat {
                     label: text("vis_stat_global"),
-                    value: overview.global_catalog_count.to_string(),
+                    value: global_catalog_count.to_string(),
                 },
                 Stat {
                     label: text("vis_server_catalog"),
-                    value: overview.guild_catalog_count.to_string(),
+                    value: guild_catalog_count.to_string(),
                 },
                 Stat {
                     label: text("vis_stat_lists"),
-                    value: format!("{} / {}", overview.lists.len(), overview.max_lists),
+                    value: format!("{} / {}", lists.len(), max_lists),
                 },
             ],
             blocks: blocks
-                .map(|blocks| blocks.blocks)
-                .unwrap_or_default()
                 .into_iter()
-                .map(|block| BlockRow {
-                    channel: channel(&block.channel_id),
-                    sanction: block.sanction,
-                    found: if block.kind == "OCR" {
-                        text("vis_history_ocr")
-                    } else {
-                        format!(
-                            "{} · {}",
-                            text("vis_history_catalog"),
-                            percent(block.similarity.unwrap_or(0.0))
-                        )
-                    },
-                    when: ago(&block.created_at),
-                    author: block.author_id,
-                })
+                .flat_map(|blocks| blocks.blocks)
+                .map(|block| BlockRow::of(block, channels))
                 .collect(),
-            reviews: overview
-                .reviews
-                .iter()
+            reviews: reviews
+                .into_iter()
                 .map(|review| ReviewCard {
-                    id: review.id.clone(),
-                    thumb: review.thumb.clone().unwrap_or_default(),
+                    id: review.id,
+                    thumb: review.thumb.unwrap_or_default(),
                     score: percent(review.score),
-                    list: list_name(&review.list_id)
-                        .map(|name| text_with("vis_from_list", &[("name", &name)]))
-                        .unwrap_or_default(),
-                    author: review.author_id.clone(),
+                    list: review.list_id.as_deref().map_or_else(String::new, |id| {
+                        text_with("vis_from_list", &[("name", name_of(id).unwrap_or("?"))])
+                    }),
+                    author: review.author_id,
                     place: format!(
                         "{} · {}",
-                        channel(&review.channel_id),
+                        channel_name(&review.channel_id, channels),
                         ago(&review.created_at)
                     ),
                 })
                 .collect(),
-            catalog: CatalogRow {
-                href: format!("{page}?list=server"),
-                count: text_with(
-                    "vis_image_count",
-                    &[("count", &overview.guild_catalog_count.to_string())],
-                ),
-                is_open: opened_id.as_deref() == Some("server"),
-            },
-            can_create: overview.lists.len() < overview.max_lists,
-            create_placeholder: text(if overview.lists.len() < overview.max_lists {
-                "vis_new_list_ph"
-            } else {
+            catalog,
+            can_create: !is_full,
+            create_placeholder: text(if is_full {
                 "vis_max_lists"
+            } else {
+                "vis_new_list_ph"
             }),
-            lists: overview
-                .lists
-                .iter()
-                .map(|list| ListRow::of(list, page, opened_id.as_deref(), channels))
-                .collect(),
-            opened: opened.map(|(id, images)| {
-                let name = overview
-                    .lists
-                    .iter()
-                    .find(|list| list.id == id)
-                    .map(|list| list.name.clone());
-                Opened {
-                    title: name.map_or_else(
-                        || text("vis_catalog_images"),
-                        |name| text_with("vis_list_images", &[("name", &name)]),
-                    ),
-                    drop_hint: text_with("vis_drop_hint", &[("count", &UPLOAD_BATCH.to_string())]),
-                    images: images
-                        .map(|images| images.images)
-                        .unwrap_or_default()
-                        .into_iter()
-                        .map(ImageCard::of)
-                        .collect(),
-                    list_id: if id == "server" {
-                        "null".to_string()
-                    } else {
-                        json!(id).to_string()
-                    },
-                    id,
-                }
+            lists: rows,
+            opened: opened.map(|(id, images)| Opened {
+                title: name_of(&id).map_or_else(
+                    || text("vis_catalog_images"),
+                    |name| text_with("vis_list_images", &[("name", name)]),
+                ),
+                drop_hint: text_with("vis_drop_hint", &[("count", &UPLOAD_BATCH.to_string())]),
+                images: images
+                    .map(|images| images.images)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(ImageCard::of)
+                    .collect(),
+                list_id: if id == "server" {
+                    "null".to_string()
+                } else {
+                    serde_json::to_string(&id).unwrap_or_default()
+                },
+                id,
             }),
+        }
+    }
+}
+
+fn percent(value: f64) -> String {
+    format!("{} %", (value * 100.0).round())
+}
+
+impl BlockRow {
+    fn of(block: Block, channels: &[Choice]) -> Self {
+        Self {
+            channel: channel_name(&block.channel_id, channels),
+            sanction: block.sanction,
+            found: if block.kind == "OCR" {
+                text("vis_history_ocr")
+            } else {
+                format!(
+                    "{} · {}",
+                    text("vis_history_catalog"),
+                    percent(block.similarity.unwrap_or(0.0))
+                )
+            },
+            when: ago(&block.created_at),
+            author: block.author_id,
         }
     }
 }

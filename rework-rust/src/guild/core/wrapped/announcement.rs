@@ -3,7 +3,6 @@
 //! done. For the server's administrators.
 //!
 //! Choosing the channel stays with the bot: it checks it may write there.
-use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
 use crate::{access, network::data_server};
@@ -54,9 +53,26 @@ pub async fn read(
     // Without a line, the bot announces in the channel it picks itself.
     let (enabled, channel_id, status, attempts) =
         saved.unwrap_or((true, None, "NONE".to_string(), 0));
-    Ok(Json(json!({
-        "settings": { "enabled": enabled, "channelId": channel_id },
-        "announced": is_over(&status, attempts),
-    }))
+    Ok(Json(Answer {
+        settings: Announcement {
+            enabled,
+            channel_id,
+        },
+        announced: is_over(&status, attempts),
+    })
     .into_response())
+}
+
+#[derive(Serialize)]
+struct Answer {
+    settings: Announcement,
+    announced: bool,
+}
+
+/// Whether the bot announces the Wrapped, and where.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Announcement {
+    pub enabled: bool,
+    pub channel_id: Option<String>,
 }

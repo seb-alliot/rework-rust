@@ -5,14 +5,17 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 use sea_orm::TransactionTrait;
 
-use super::{Doing, enter, note, rows, told};
+use super::{Doing, enter, note, told};
 use base_database::db::{create_or_change, now, set_if_present};
 use base_web::{request::JsonBody, response::Failure};
 use entities_settings::{
     dashboard_feature_config as settings, dashboard_feature_role_access as role_rule,
     dashboard_role_access as level_rule, notification_target as target,
 };
-use guild_core::access::Own;
+use guild_core::{
+    access::Own,
+    staff_rows::{LevelRule, NotificationTarget, RoleRule, SectionSettings},
+};
 
 /// The name of the section's line, as the bot writes it.
 const SECTION_NAME: &str = "Absences Staff";
@@ -25,7 +28,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
-    let Some(saved) = saved_settings(db, &member.guild_id).await? else {
+    let Some(saved) = settings_of(&member.guild_id).one(db).await? else {
         return Ok(Json(json!({ "config": null })).into_response());
     };
     let id = saved.id.as_str();
@@ -40,11 +43,28 @@ pub async fn read(
             .filter(target::Column::FeatureId.eq(id))
             .all(db),
     )?;
-    let mut config = rows::settings(&saved);
-    config["roleAccess"] = level_rules.iter().map(rows::level_rule).collect();
-    config["roleAccessByRole"] = role_rules.iter().map(rows::role_rule).collect();
-    config["notificationTargets"] = targets.iter().map(rows::notification_target).collect();
-    Ok(Json(json!({ "config": config })).into_response())
+    let config = SettingsInFull {
+        settings: (&saved).into(),
+        role_access: level_rules.iter().map(LevelRule::from).collect(),
+        role_access_by_role: role_rules.iter().map(RoleRule::from).collect(),
+        notification_targets: targets.iter().map(NotificationTarget::from).collect(),
+    };
+    Ok(Json(ConfigAnswer { config }).into_response())
+}
+
+#[derive(Serialize)]
+struct ConfigAnswer<'a> {
+    config: SettingsInFull<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SettingsInFull<'a> {
+    #[serde(flatten)]
+    settings: SectionSettings<'a>,
+    role_access: Vec<LevelRule<'a>>,
+    role_access_by_role: Vec<RoleRule<'a>>,
+    notification_targets: Vec<NotificationTarget<'a>>,
 }
 
 /// What the page sends. A field left out, or `null`, keeps what is saved.
@@ -112,8 +132,7 @@ pub async fn save_settings(
 
     // The rules are replaced with the line they hang on, or not at all.
     let transaction = engine.db.begin().await?;
-    let existing = saved_settings(&transaction, guild_id).await?;
-    let mut metadata = metadata_of(existing);
+    let mut metadata = saved_metadata(&transaction, guild_id).await?;
     if let Some(address) = sent.webhook_url {
         metadata["webhookUrl"] = json!(address);
     }
@@ -160,11 +179,15 @@ pub async fn save_settings(
 }
 
 /// What the section's line keeps besides its columns.
-fn metadata_of(saved: Option<settings::Model>) -> Value {
-    saved
-        .and_then(|saved| saved.metadata)
-        .filter(Value::is_object)
-        .unwrap_or_else(|| json!({}))
+async fn saved_metadata<C: ConnectionTrait>(db: &C, guild_id: &str) -> Result<Value, DbErr> {
+    let saved = settings_of(guild_id)
+        .select_only()
+        .column(settings::Column::Metadata)
+        .into_tuple::<Option<Value>>()
+        .one(db)
+        .await?;
+    let saved = saved.flatten().filter(Value::is_object);
+    Ok(saved.unwrap_or_else(|| json!({})))
 }
 
 /// `PUT /absences/approval`: `{ requireApproval }`. Apart from the settings,
@@ -183,7 +206,7 @@ pub async fn write_approval(
     let guild_id = member.guild_id.as_str();
 
     let transaction = db.begin().await?;
-    let mut metadata = metadata_of(saved_settings(&transaction, guild_id).await?);
+    let mut metadata = saved_metadata(&transaction, guild_id).await?;
     metadata["requireApproval"] = json!(is_required);
     let row = settings::ActiveModel {
         guild_id: Set(guild_id.to_string()),
@@ -209,13 +232,8 @@ pub async fn write_approval(
 }
 
 /// The section's line on the server.
-async fn saved_settings<C: ConnectionTrait>(
-    db: &C,
-    guild_id: &str,
-) -> Result<Option<settings::Model>, DbErr> {
+fn settings_of(guild_id: &str) -> Select<settings::Entity> {
     settings::Entity::find()
         .filter(settings::Column::GuildId.eq(guild_id))
         .filter(settings::Column::FeatureKey.eq(super::ABSENCES))
-        .one(db)
-        .await
 }

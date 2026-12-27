@@ -3,17 +3,13 @@ use std::ops::RangeInclusive;
 
 use runique::{
     axum::{body::Body, http},
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
     translation::t,
 };
 
 use super::{enter, record_write};
-use crate::settings::{of_server, within_limits};
+use crate::settings::{ClaimRules, of_server};
 use base_bot::relay::forward_to_bot;
-use base_database::db::set_if_present;
 use base_discord::server_content::server;
 use base_web::{request::json_and_request, response::Failure};
 use entities_servers::guild as server_row;
@@ -28,50 +24,16 @@ pub(super) const OPEN_MINUTES: RangeInclusive<i32> = 5..=1440;
 pub(super) const ACTIVITY_MINUTES: RangeInclusive<i32> = 5..=120;
 
 /// The messages a channel may have to get before a drop.
-pub(super) const MOST_MESSAGES: f64 = 50.0;
-
-/// `settings` with what the page sends; the rules to pick up a drop one by
-/// one, as it may send only one of them.
-fn with_sent_settings(mut settings: Value, sent: &Value) -> Value {
-    for switch in [
-        "dropsEnabled",
-        "dropMentionJackpotOnly",
-        "dropJackpotEnabled",
-    ] {
-        if let Some(on) = sent.get(switch).and_then(Value::as_bool) {
-            settings[switch] = json!(on);
-        }
-    }
-    for id in ["dropChannelId", "dropMentionRoleId"] {
-        if let Some(sent) = sent.get(id) {
-            settings[id] = json!(sent.as_str().filter(|id| !id.is_empty()));
-        }
-    }
-    for number in [
-        "dropLifetimeMinutes",
-        "dropDeleteAfterMinutes",
-        "dropJackpotChance",
-        "dropJackpotMultiplier",
-    ] {
-        if let Some(sent) = sent.get(number).filter(|sent| !sent.is_null()) {
-            settings[number] = sent.clone();
-        }
-    }
-    let rules = sent.get("dropClaimRules").and_then(Value::as_object);
-    for (rule, sent) in rules.into_iter().flatten() {
-        settings["dropClaimRules"][rule.as_str()] = sent.clone();
-    }
-    settings
-}
+pub(super) const MOST_MESSAGES: i32 = 50;
 
 /// The rules to pick up a drop, in a line of the journal.
-fn told(rules: &Value) -> String {
-    let above_none = |rule: &str| rules[rule].as_i64().filter(|limit| *limit > 0);
+fn told(rules: &ClaimRules<'_>) -> String {
+    let above_none = |limit: i64| Some(limit).filter(|limit| *limit > 0);
     let told: Vec<String> = [
-        above_none("dailyLimit").map(|limit| format!("{limit} par 24 h")),
-        above_none("minMemberDays").map(|days| format!("{days} j d'ancienneté")),
-        rules["requiredRoleId"]
-            .as_str()
+        above_none(rules.daily_limit).map(|limit| format!("{limit} par 24 h")),
+        above_none(rules.min_member_days).map(|days| format!("{days} j d'ancienneté")),
+        rules
+            .required_role_id
             .map(|role_id| format!("rôle {role_id}")),
     ]
     .into_iter()
@@ -102,17 +64,20 @@ pub async fn save_settings(
         let why = t("api.server_not_in_database");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    let mut kept = before.clone();
-    kept["dropClaimRules"] = within_limits(&before)["dropClaimRules"].clone();
-    let after = within_limits(&with_sent_settings(kept, &body));
-    if after["dropsEnabled"] != before["dropsEnabled"] {
+    let before = before.shown();
+    let (was_enabled, former_role) = (
+        before.drops_enabled,
+        before.drop_claim_rules.required_role_id,
+    );
+    let after = before.with_sent(&body);
+    if after.drops_enabled != was_enabled {
         return Ok(forward_to_bot(request).await);
     }
 
     // A role deleted since doesn't keep the rest from being saved.
-    let rules = &after["dropClaimRules"];
-    let role_id = rules["requiredRoleId"].as_str();
-    let is_new = role_id != before["dropClaimRules"]["requiredRoleId"].as_str();
+    let rules = &after.drop_claim_rules;
+    let role_id = rules.required_role_id;
+    let is_new = role_id != former_role;
     if let Some(role_id) = role_id.filter(|_| is_new) {
         let known = server::server(guild_id).await.ok();
         let known = known.as_deref().and_then(Option::as_ref);
@@ -122,29 +87,27 @@ pub async fn save_settings(
         }
     }
 
-    let words = |key: &str| Set(after[key].as_str().map(str::to_string));
-    let whole = |key: &str| set_if_present(after[key].as_i64().map(|number| number as i32));
-    let is_on = |key: &str| set_if_present(after[key].as_bool());
+    let owned = |id: Option<&str>| Set(id.map(str::to_string));
     let changes = server_row::ActiveModel {
-        drop_channel_id: words("dropChannelId"),
-        drop_mention_role_id: words("dropMentionRoleId"),
-        drop_mention_jackpot_only: is_on("dropMentionJackpotOnly"),
-        drop_lifetime_minutes: whole("dropLifetimeMinutes"),
-        drop_delete_after_minutes: whole("dropDeleteAfterMinutes"),
-        drop_jackpot_enabled: is_on("dropJackpotEnabled"),
-        drop_jackpot_chance: whole("dropJackpotChance"),
-        drop_jackpot_multiplier: whole("dropJackpotMultiplier"),
-        drop_claim_rules: Set(rules.clone()),
+        drop_channel_id: owned(after.drop_channel_id),
+        drop_mention_role_id: owned(after.drop_mention_role_id),
+        drop_mention_jackpot_only: Set(after.drop_mention_jackpot_only),
+        drop_lifetime_minutes: Set(after.drop_lifetime_minutes),
+        drop_delete_after_minutes: Set(after.drop_delete_after_minutes),
+        drop_jackpot_enabled: Set(after.drop_jackpot_enabled),
+        drop_jackpot_chance: Set(after.drop_jackpot_chance),
+        drop_jackpot_multiplier: Set(after.drop_jackpot_multiplier),
+        drop_claim_rules: Set(json!(rules)),
         ..Default::default()
     };
     guild_core::save(db, guild_id, changes).await?;
 
-    let deleted = match after["dropDeleteAfterMinutes"].as_i64() {
-        Some(minutes) if minutes > 0 => format!("{minutes} min"),
-        _ => "jamais".to_string(),
+    let deleted = match after.drop_delete_after_minutes {
+        0 => "jamais".to_string(),
+        minutes => format!("{minutes} min"),
     };
-    let jackpot = if after["dropJackpotEnabled"] == true {
-        let (chance, by) = (&after["dropJackpotChance"], &after["dropJackpotMultiplier"]);
+    let jackpot = if after.drop_jackpot_enabled {
+        let (chance, by) = (after.drop_jackpot_chance, after.drop_jackpot_multiplier);
         format!("1/{chance} x{by}")
     } else {
         "non".to_string()
@@ -152,8 +115,8 @@ pub async fn save_settings(
     let details = format!(
         "Drops activés: {}, durée de vie: {} min, suppression du message: {deleted}, \
          jackpot: {jackpot}, règles de ramassage: {}",
-        after["dropsEnabled"],
-        after["dropLifetimeMinutes"],
+        after.drops_enabled,
+        after.drop_lifetime_minutes,
         told(rules)
     );
     record_write(

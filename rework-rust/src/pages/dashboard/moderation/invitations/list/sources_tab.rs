@@ -1,4 +1,6 @@
 //! The tab of the provenances.
+use std::{borrow::Cow, collections::HashMap};
+
 use runique::prelude::*;
 
 use super::{
@@ -12,7 +14,7 @@ use tools::{
 };
 
 pub struct Source<'a> {
-    pub(super) name: String,
+    pub(super) name: &'a str,
     invites: Vec<&'a Counted<'a>>,
     pub(super) joined: i64,
     pub(super) left: i64,
@@ -21,69 +23,64 @@ pub struct Source<'a> {
 /// The invitations under one name, the case aside, the best first.
 pub fn sources<'a>(invites: &'a [Counted<'a>]) -> Vec<Source<'a>> {
     let mut sources: Vec<Source> = Vec::new();
+    let mut places: HashMap<String, usize> = HashMap::new();
     for one in invites {
         let Some(name) = named_source(one.invite) else {
             continue;
         };
-        let key = name.to_lowercase();
-        let at = sources
-            .iter()
-            .position(|source| source.name.to_lowercase() == key);
-        let source = match at {
-            Some(at) => &mut sources[at],
-            None => {
-                sources.push(Source {
-                    name: name.to_string(),
-                    invites: Vec::new(),
-                    joined: 0,
-                    left: 0,
-                });
-                sources.last_mut().expect("just pushed")
-            }
-        };
+        let place = *places.entry(name.to_lowercase()).or_insert_with(|| {
+            sources.push(Source {
+                name,
+                invites: Vec::new(),
+                joined: 0,
+                left: 0,
+            });
+            sources.len() - 1
+        });
+        let source = &mut sources[place];
         source.invites.push(one);
         source.joined += one.joined;
         source.left += one.left;
     }
-    sources.sort_by(|a, b| b.joined.cmp(&a.joined).then_with(|| a.name.cmp(&b.name)));
+    sources.sort_by(|a, b| b.joined.cmp(&a.joined).then_with(|| a.name.cmp(b.name)));
     sources
 }
 
 #[derive(Serialize)]
-pub struct SourcesTab {
+pub struct SourcesTab<'a> {
     tag: Option<TagJoins>,
     /// The overview of the tag was read: the card shows, empty or not.
     has_tag_card: bool,
-    leading: Option<Leading>,
-    editing: Option<Editing>,
+    leading: Option<Leading<'a>>,
+    editing: Option<Editing<'a>>,
     performance: String,
     coverage: String,
-    rows: Vec<SourceRow>,
-    untracked: Option<Untracked>,
+    rows: Vec<SourceRow<'a>>,
+    untracked: Option<Untracked<'a>>,
 }
 
 #[derive(Serialize)]
-struct Leading {
-    name: String,
+struct Leading<'a> {
+    name: &'a str,
     joins: String,
 }
 
 /// The provenance of one invitation, being named.
 #[derive(Serialize)]
-pub struct Editing {
-    pub code: String,
+pub struct Editing<'a> {
+    pub code: &'a str,
     pub title: String,
-    pub value: String,
+    pub value: &'a str,
     pub closes_to: String,
 }
 
 #[derive(Serialize)]
-struct SourceRow {
+struct SourceRow<'a> {
     rank: usize,
-    name: String,
+    name: &'a str,
     /// The length of its bar, against the first.
     bar: i64,
-    codes: Vec<CodeLink>,
+    codes: Vec<CodeLink<'a>>,
     joined: String,
     stayed: String,
     retention: String,
@@ -91,38 +88,38 @@ struct SourceRow {
 }
 
 #[derive(Serialize)]
-struct CodeLink {
-    code: String,
-    title: String,
+struct CodeLink<'a> {
+    code: &'a str,
+    title: Cow<'a, str>,
     href: String,
 }
 
 #[derive(Serialize)]
-struct Untracked {
+struct Untracked<'a> {
     said: String,
-    codes: Vec<CodeLink>,
+    codes: Vec<CodeLink<'a>>,
 }
 
-pub fn sources_tab(
-    invites: &[Counted],
-    sources: &[Source],
+pub fn sources_tab<'a>(
+    invites: &'a [Counted<'a>],
+    sources: &[Source<'a>],
     total_joined: i64,
     tag: Option<Option<Tag>>,
     at: &Where,
     may_manage: bool,
-) -> SourcesTab {
+) -> SourcesTab<'a> {
     let tracked_invites = invites
         .iter()
         .filter(|one| named_source(one.invite).is_some())
         .count() as i64;
     let tracked_joins: i64 = sources.iter().map(|source| source.joined).sum();
     let leading_joins = sources.first().map_or(0, |source| source.joined);
-    let link = |one: &Counted| CodeLink {
-        code: one.invite.code.clone(),
+    let link = |one: &'a Counted<'a>| CodeLink {
+        code: &one.invite.code,
         title: if may_manage {
-            text_with("iv_rename_code", &[("code", &one.invite.code)])
+            text_with("iv_rename_code", &[("code", &one.invite.code)]).into()
         } else {
-            one.invite.code.clone()
+            one.invite.code.as_str().into()
         },
         href: at
             .asked
@@ -145,32 +142,9 @@ pub fn sources_tab(
     };
     SourcesTab {
         has_tag_card: tag.is_some(),
-        tag: tag.flatten().map(|tag| TagJoins {
-            holders_label: text("tjc_holders"),
-            holders_value: number(tag.holders),
-            gained_label: text("tjc_gained"),
-            gained_value: format!(
-                "{}{}",
-                if tag.gained > 0 { "+" } else { "" },
-                number(tag.gained)
-            ),
-            unknown_label: text("tjc_unknown"),
-            unknown_value: number(tag.unknown_joins),
-            unknown_hint: text_with(
-                "tjc_unknown_hint",
-                &[
-                    ("count", &number(tag.unknown_joins)),
-                    (
-                        "pct",
-                        &tag.unknown_share
-                            .map_or_else(|| "–".to_string(), |share| percent(share, 0)),
-                    ),
-                ],
-            ),
-            days_text: text_with("tjc_days", &[("days", &tag.days_measured.to_string())]),
-        }),
+        tag: tag.flatten().map(|tag| tag_joins(&tag)),
         leading: sources.first().map(|source| Leading {
-            name: source.name.clone(),
+            name: source.name,
             joins: joins_text(source.joined),
         }),
         editing: editing(invites, at, may_manage),
@@ -197,7 +171,7 @@ pub fn sources_tab(
                 let rate = retention(source.joined, source.left);
                 SourceRow {
                     rank: rank + 1,
-                    name: source.name.clone(),
+                    name: source.name,
                     bar: if leading_joins > 0 {
                         share(source.joined, leading_joins).max(5)
                     } else {
@@ -225,14 +199,42 @@ pub fn sources_tab(
     }
 }
 
+/// The arrivals of the server's tag.
+fn tag_joins(tag: &Tag) -> TagJoins {
+    TagJoins {
+        holders_label: text("tjc_holders"),
+        holders_value: number(tag.holders),
+        gained_label: text("tjc_gained"),
+        gained_value: format!(
+            "{}{}",
+            if tag.gained > 0 { "+" } else { "" },
+            number(tag.gained)
+        ),
+        unknown_label: text("tjc_unknown"),
+        unknown_value: number(tag.unknown_joins),
+        unknown_hint: text_with(
+            "tjc_unknown_hint",
+            &[
+                ("count", &number(tag.unknown_joins)),
+                (
+                    "pct",
+                    &tag.unknown_share
+                        .map_or_else(|| "–".to_string(), |share| percent(share, 0)),
+                ),
+            ],
+        ),
+        days_text: text_with("tjc_days", &[("days", &tag.days_measured.to_string())]),
+    }
+}
+
 /// The form of `?source=`, for who may name the invitations.
-pub fn editing(invites: &[Counted], at: &Where, may_manage: bool) -> Option<Editing> {
+pub fn editing<'a>(invites: &[Counted<'a>], at: &Where, may_manage: bool) -> Option<Editing<'a>> {
     let code = at.asked.one("source").filter(|_| may_manage)?;
     let one = invites.iter().find(|one| one.invite.code == code)?;
     Some(Editing {
-        code: one.invite.code.clone(),
+        code: &one.invite.code,
         title: text_with("iv_naming_code", &[("code", &one.invite.code)]),
-        value: one.invite.source_label.clone().unwrap_or_default(),
+        value: one.invite.source_label.as_deref().unwrap_or_default(),
         closes_to: at.asked.with(at.here, &[("source", None)]),
     })
 }

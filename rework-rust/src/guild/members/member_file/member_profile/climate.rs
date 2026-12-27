@@ -2,14 +2,12 @@
 //! which emotions. Everything is read from the daily counters, never from the
 //! messages themselves.
 use chrono::TimeDelta;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Map;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use super::{day_key, rounded, to_tenth};
 use base_database::db::now;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_protection::{aegis_detection as detection, aegis_member_daily_stat as daily};
 
 /// The latest detections shown.
@@ -39,8 +37,19 @@ pub struct ShownSummary {
     pub toxic_rate: Option<f64>,
     pub avg_toxicity: Option<f64>,
     pub emotion_analyzed: i64,
-    pub emotions: Map<String, Value>,
-    pub dominant: Option<String>,
+    pub emotions: Emotions,
+    pub dominant: Option<&'static str>,
+}
+
+/// How many messages carry each of [`EMOTIONS`].
+#[derive(Serialize)]
+pub struct Emotions {
+    joy: i64,
+    sad: i64,
+    anger: i64,
+    fear: i64,
+    surprise: i64,
+    neutral: i64,
 }
 
 impl Counted {
@@ -99,11 +108,7 @@ impl Counted {
     }
 
     fn summary(&self) -> ShownSummary {
-        let emotions: serde_json::Map<String, Value> = EMOTIONS
-            .iter()
-            .zip(self.emotions)
-            .map(|(emotion, count)| ((*emotion).to_string(), json!(count)))
-            .collect();
+        let [joy, sad, anger, fear, surprise, neutral] = self.emotions;
         ShownSummary {
             analyzed: self.analyzed,
             toxic: self.toxic,
@@ -111,10 +116,33 @@ impl Counted {
             toxic_rate: self.toxic_rate(),
             avg_toxicity: self.average_toxicity(),
             emotion_analyzed: self.emotion_analyzed,
-            emotions: emotions.clone(),
-            dominant: self.dominant_emotion().map(String::from),
+            emotions: Emotions {
+                joy,
+                sad,
+                anger,
+                fear,
+                surprise,
+                neutral,
+            },
+            dominant: self.dominant_emotion(),
         }
     }
+}
+
+/// What is read of a detection.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "detection::Entity")]
+struct Detected {
+    id: String,
+    kind: String,
+    source: String,
+    status: String,
+    action: String,
+    toxicity: Option<f64>,
+    emotion: Option<String>,
+    channel_id: String,
+    created_at: NaiveDateTime,
+    excerpt: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -135,7 +163,7 @@ pub struct ListedDetection {
     pub toxicity: Option<f64>,
     pub emotion: Option<String>,
     pub channel_id: String,
-    pub created_at: String,
+    pub created_at: IsoDate,
     pub excerpt: Option<String>,
 }
 
@@ -169,6 +197,7 @@ pub async fn climate_of_member(
         .filter(detection::Column::AuthorId.eq(user_id))
         .order_by_desc(detection::Column::CreatedAt)
         .limit(DETECTIONS_SHOWN)
+        .into_partial_model::<Detected>()
         .all(db);
     let (counters, detections) = tokio::try_join!(counters, detections)?;
 
@@ -204,7 +233,7 @@ pub async fn climate_of_member(
             toxicity: detection.toxicity,
             emotion: detection.emotion,
             channel_id: detection.channel_id,
-            created_at: iso_date(&detection.created_at),
+            created_at: IsoDate(detection.created_at),
             excerpt: detection.excerpt.filter(|_| with_excerpts),
         })
         .collect();

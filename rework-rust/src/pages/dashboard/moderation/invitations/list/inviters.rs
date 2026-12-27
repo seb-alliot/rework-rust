@@ -1,4 +1,6 @@
 //! The best inviters, and the suspended ones.
+use std::collections::{HashMap, hash_map::Entry};
+
 use chrono::{DateTime, Utc};
 use runique::prelude::*;
 
@@ -32,10 +34,12 @@ pub fn top_inviters(listed: &Listed, at: &Where) -> Vec<Inviter> {
         last: Option<DateTime<Utc>>,
     }
     let mut totals: Vec<Total> = Vec::new();
+    let mut places: HashMap<&str, usize> = HashMap::new();
     for usage in &listed.inviter_usage {
         let name = usage.inviter_tag.as_deref().filter(|name| !name.is_empty());
-        match totals.iter_mut().find(|total| total.id == usage.inviter_id) {
-            Some(total) => {
+        match places.entry(&usage.inviter_id) {
+            Entry::Occupied(place) => {
+                let total = &mut totals[*place.get()];
                 total.joined += usage.count.all;
                 if usage.max.joined_at > total.last {
                     total.last = usage.max.joined_at;
@@ -43,13 +47,16 @@ pub fn top_inviters(listed: &Listed, at: &Where) -> Vec<Inviter> {
                 }
                 total.avatar = total.avatar.or(usage.avatar_url.as_deref());
             }
-            None => totals.push(Total {
-                id: &usage.inviter_id,
-                name,
-                avatar: usage.avatar_url.as_deref(),
-                joined: usage.count.all,
-                last: usage.max.joined_at,
-            }),
+            Entry::Vacant(place) => {
+                place.insert(totals.len());
+                totals.push(Total {
+                    id: &usage.inviter_id,
+                    name,
+                    avatar: usage.avatar_url.as_deref(),
+                    joined: usage.count.all,
+                    last: usage.max.joined_at,
+                });
+            }
         }
     }
     totals.sort_by_key(|total| std::cmp::Reverse(total.joined));
@@ -76,27 +83,27 @@ pub fn top_inviters(listed: &Listed, at: &Where) -> Vec<Inviter> {
 }
 
 #[derive(Serialize)]
-pub struct Suspended {
-    id: String,
+pub struct Suspended<'a> {
+    id: &'a str,
     member: ShownMember,
     reason: String,
     since: String,
 }
 
-pub fn suspended(listed: &Listed, at: &Where) -> Vec<Suspended> {
+pub fn suspended<'a>(listed: &'a Listed, at: &Where) -> Vec<Suspended<'a>> {
     listed
         .suspended_inviters
         .iter()
         .map(|inviter| Suspended {
-            id: inviter.user_id.clone(),
+            id: &inviter.user_id,
             member: at
                 .members
                 .show(&inviter.user_id, inviter.user_tag.as_deref(), None),
             reason: inviter
                 .reason
-                .clone()
+                .as_deref()
                 .filter(|reason| !reason.is_empty())
-                .unwrap_or_else(|| text("iv_no_reason")),
+                .map_or_else(|| text("iv_no_reason"), str::to_string),
             since: date(inviter.created_at, at.zone),
         })
         .collect()

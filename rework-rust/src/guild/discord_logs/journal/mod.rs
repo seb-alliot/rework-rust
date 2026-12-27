@@ -81,9 +81,11 @@ impl Filters {
                 let value = cut_text(value.trim(), LONGEST_VALUE);
                 if !value.is_empty() && !found.iter().any(|known| known == value) {
                     found.push(value.to_string());
+                    if found.len() == MOST_VALUES {
+                        break;
+                    }
                 }
             }
-            found.truncate(MOST_VALUES);
             found
         };
         let mut channels = values("channel");

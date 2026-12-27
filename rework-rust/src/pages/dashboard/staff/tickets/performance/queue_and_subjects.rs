@@ -1,4 +1,6 @@
 //! The queue as it is now, and what the tickets are about.
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
 use super::{bot_answers::Stats, in_minutes};
@@ -18,8 +20,8 @@ pub(super) struct Todo {
 
 /// As `components/analytics/bar_list.html` takes it.
 #[derive(Serialize)]
-pub(super) struct Bar {
-    pub(super) label: String,
+pub(super) struct Bar<'a> {
+    pub(super) label: Cow<'a, str>,
     sub: Option<String>,
     value_label: String,
     percent: f64,
@@ -71,10 +73,10 @@ pub(super) fn live(stats: &Stats) -> Vec<Figure> {
 }
 
 /// A bar each, against the longest.
-pub(super) fn bars(
-    items: impl Iterator<Item = (String, Option<String>, i64)>,
+pub(super) fn bars<'a>(
+    items: impl Iterator<Item = (Cow<'a, str>, Option<String>, i64)>,
     color: Option<&'static str>,
-) -> Vec<Bar> {
+) -> Vec<Bar<'a>> {
     let items: Vec<_> = items.collect();
     let most = items.iter().map(|(.., count)| *count).max();
     let most = most.unwrap_or_default().max(1) as f64;

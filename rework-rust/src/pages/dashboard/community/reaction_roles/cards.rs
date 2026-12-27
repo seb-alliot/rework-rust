@@ -50,7 +50,7 @@ struct RoleLine {
     second_click: Option<String>,
 }
 
-pub fn card(menu: &Menu, is_missing: bool, known: &Known, here: &str) -> Card {
+pub fn card(menu: Menu, is_missing: bool, known: &Known, here: &str) -> Card {
     let buttons = menu.buttons();
     let shown = buttons.as_deref().unwrap_or_default();
     let mode = rules::menu_mode(menu.button_mode.as_deref());
@@ -67,10 +67,7 @@ pub fn card(menu: &Menu, is_missing: bool, known: &Known, here: &str) -> Card {
         .map(|button| button_of(button, counts, known))
         .collect();
     Card {
-        id: menu.id.clone(),
-        title: menu.title.clone(),
         channel: known.channel_name(&menu.channel_id),
-        message_id: menu.message_id.clone().filter(|id| !id.is_empty()),
         mode: rules::mode_label(mode),
         mode_icon: rules::mode_icon(mode),
         blocked: (!blocked.is_empty()).then(|| {
@@ -80,24 +77,25 @@ pub fn card(menu: &Menu, is_missing: bool, known: &Known, here: &str) -> Card {
             )
         }),
         is_missing,
-        description: menu
-            .description
-            .clone()
-            .filter(|written| !written.is_empty())
-            .unwrap_or_else(|| rules::usual_description(mode, shown)),
-        color: menu
-            .embed_color
-            .clone()
-            .unwrap_or_else(|| rules::USUAL_COLOR.to_string()),
         button_rows: rows_of(drawn),
         roles: buttons.as_deref().map(|buttons| {
             buttons
                 .iter()
-                .map(|button| role_line(button, menu, mode, known))
+                .map(|button| role_line(button, menu.button_mode.as_deref(), mode, known))
                 .collect()
         }),
         edit_href: format!("{here}{}", query_of(&[("edit", &menu.id)])),
         copy_href: format!("{here}{}", query_of(&[("copy", &menu.id)])),
+        description: menu
+            .description
+            .filter(|written| !written.is_empty())
+            .unwrap_or_else(|| rules::usual_description(mode, shown)),
+        color: menu
+            .embed_color
+            .unwrap_or_else(|| rules::USUAL_COLOR.to_string()),
+        message_id: menu.message_id.filter(|id| !id.is_empty()),
+        title: menu.title,
+        id: menu.id,
     }
 }
 
@@ -131,11 +129,12 @@ fn rows_of(buttons: Vec<Button>) -> Vec<Vec<Button>> {
     rows
 }
 
-fn role_line(button: &MenuOption, menu: &Menu, mode: &str, known: &Known) -> RoleLine {
+/// `usual`: what the menu does of a click.
+fn role_line(button: &MenuOption, usual: Option<&str>, mode: &str, known: &Known) -> RoleLine {
     let role = button.role_id.as_deref().unwrap_or_default();
     let count = known.counts.get(role).copied();
     let own = button.mode.as_deref().filter(|own| !own.is_empty());
-    let differs = own.is_some() && own != menu.button_mode.as_deref() && mode != rules::EXCLUSIVE;
+    let differs = own.is_some() && own != usual && mode != rules::EXCLUSIVE;
     RoleLine {
         name: known.role_name(role),
         blocker: known.blocker(role),

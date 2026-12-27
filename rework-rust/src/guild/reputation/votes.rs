@@ -1,9 +1,7 @@
 //! `GET /reputation/votes`: every thanks, and the points the staff gave or
 //! took.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
-use sea_orm::Condition;
+use sea_orm::{Condition, DerivePartialModel};
 
 use super::{PICTURE, REPUTATION, start_of};
 use base_discord_people::identities;
@@ -43,6 +41,27 @@ pub struct ShownVotes<'a> {
     pub receiver_name: Option<&'a str>,
     pub receiver_avatar_url: Option<&'a str>,
     pub message_url: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VotesAnswer<'a> {
+    pub next_cursor: Option<String>,
+    pub votes: Vec<ShownVotes<'a>>,
+}
+
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+struct Listed {
+    id: String,
+    kind: ReputationVoteKind,
+    value: i32,
+    giver_id: String,
+    receiver_id: String,
+    reason: Option<String>,
+    channel_id: Option<String>,
+    message_id: Option<String>,
+    created_at: NaiveDateTime,
 }
 
 /// `GET /reputation/votes?period=&userId=&cursor=`, the latest first.
@@ -87,7 +106,7 @@ pub async fn read(
     if let Some(after) = after {
         votes = votes.filter(after.under(Column::CreatedAt, Column::Id));
     }
-    let mut votes = votes.all(db).await?;
+    let mut votes = votes.into_partial_model::<Listed>().all(db).await?;
     // One more line than shown says whether the list goes on.
     let goes_on = votes.len() > PAGE;
     votes.truncate(PAGE);
@@ -102,16 +121,12 @@ pub async fn read(
             .flat_map(|vote| [vote.giver_id.as_str(), vote.receiver_id.as_str()]),
     );
     let known = identities::of_members(db, guild_id, &user_ids, PICTURE).await?;
-    let votes: Vec<_> = votes
+    let votes = votes
         .iter()
         .map(|vote| {
             let (giver, giver_picture) = identities::name_and_picture(&known, &vote.giver_id);
             let (receiver, receiver_picture) =
                 identities::name_and_picture(&known, &vote.receiver_id);
-            let kind = match vote.kind {
-                ReputationVoteKind::Vote => "VOTE",
-                ReputationVoteKind::Adjustment => "ADJUSTMENT",
-            };
             let message_url = match (vote.channel_id.as_deref(), vote.message_id.as_deref()) {
                 (Some(channel_id), Some(message_id))
                     if !channel_id.is_empty() && !message_id.is_empty() =>
@@ -124,7 +139,7 @@ pub async fn read(
             };
             ShownVotes {
                 id: &vote.id,
-                kind,
+                kind: vote.kind.db_value(),
                 value: vote.value,
                 giver_id: &vote.giver_id,
                 receiver_id: &vote.receiver_id,
@@ -140,5 +155,9 @@ pub async fn read(
             }
         })
         .collect();
-    Ok(Json(json!({ "nextCursor": next, "votes": votes })).into_response())
+    Ok(Json(VotesAnswer {
+        next_cursor: next,
+        votes,
+    })
+    .into_response())
 }

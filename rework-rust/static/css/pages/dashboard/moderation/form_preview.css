@@ -1,7 +1,7 @@
 /* The form as it is answered: `components/custom_forms/form_preview.html`. */
 .form-preview { min-height: 100dvh; margin: -1.5rem -2rem -5rem; }
 @media (max-width: 1023px) { .form-preview { margin: -1rem -1rem -4rem; } }
-.form-preview__bar { position: sticky; top: 3.5rem; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--outline-variant); background: var(--surface); color: var(--on-surface); font-family: var(--font-body); }
+.form-preview__bar { position: sticky; top: var(--app-navbar-height, 3.5rem); z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--outline-variant); background: var(--surface); color: var(--on-surface); font-family: var(--font-body); }
 .pf-scope { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; max-width: 42rem; margin: 0 auto; padding: 2rem 1.5rem; }
 .pf-scope p { margin: 0; }
 .pf-scope :is(input, textarea, select) { accent-color: var(--primary-color); font-family: inherit; }

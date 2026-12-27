@@ -197,28 +197,7 @@ impl PoleForm {
         }
         let kept = |value: Option<&Option<String>>| value.cloned().flatten().unwrap_or_default();
         let style = edited.and_then(|pole| pole.separator_style.clone());
-        // The style most others have, for a list that looks the same.
-        let mut counts: Vec<(&str, usize)> = SEPARATORS.iter().map(|style| (*style, 0)).collect();
-        for pole in &organisation.poles {
-            if Some(pole.id.as_str()) == edited.map(|pole| pole.id.as_str()) {
-                continue;
-            }
-            if let Some(count) = counts
-                .iter_mut()
-                .find(|(each, _)| Some(*each) == pole.separator_style.as_deref())
-            {
-                count.1 += 1;
-            }
-        }
-        let most = counts
-            .iter()
-            .map(|(_, count)| *count)
-            .max()
-            .unwrap_or_default();
-        let suggested = counts
-            .iter()
-            .find(|(_, count)| most > 0 && *count == most)
-            .map_or(SEPARATORS[0], |(style, _)| style);
+        let suggested = usual_separator(&organisation.poles, edited);
         let mut members: Vec<_> = known
             .staff
             .active()
@@ -291,4 +270,20 @@ impl PoleForm {
             closes_to: closes_to.to_string(),
         })
     }
+}
+
+/// The separator most poles other than `edited` have, for a list that looks the same.
+fn usual_separator(poles: &[Pole], edited: Option<&Pole>) -> &'static str {
+    let mut most = (SEPARATORS[0], 0);
+    for style in SEPARATORS {
+        let others = poles.iter().filter(|pole| {
+            edited.is_none_or(|edited| edited.id != pole.id)
+                && pole.separator_style.as_deref() == Some(style)
+        });
+        let count = others.count();
+        if count > most.1 {
+            most = (style, count);
+        }
+    }
+    most.0
 }

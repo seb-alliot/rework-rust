@@ -1,10 +1,9 @@
 //! `GET /economy/titles`: the titles players wear, and who owns each one.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::{JoinType, RelationDef};
 
-use crate::enter;
+use crate::{WithRow, enter};
 use base_database::whole_row::whole_row;
 use base_discord_people::present_members::{Known, known_members};
 use base_web::response::Failure;
@@ -19,8 +18,23 @@ use guild_core::{access::InGuild, network::data_server};
 const PICTURE: u16 = 128;
 
 #[derive(Serialize)]
-pub struct TitlesAnswer {
-    pub titles: Vec<Value>,
+pub struct TitlesAnswer<'a> {
+    pub titles: Vec<WithRow<TitleOwners<'a>>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TitleOwners<'a> {
+    pub owner_count: usize,
+    pub owners: Vec<TitleOwner<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TitleOwner<'a> {
+    pub user_id: &'a str,
+    pub display_name: &'a str,
+    pub obtained_at: String,
 }
 
 /// `GET /economy/titles`, by name.
@@ -63,24 +77,27 @@ pub async fn read(
     let user_ids: Vec<&str> = user_ids.into_iter().collect();
     let known = known_members(db, &member.guild_id, &user_ids, PICTURE).await?;
 
-    let mut owners_of: HashMap<&str, Vec<Value>> = HashMap::new();
+    let mut owners_of: HashMap<&str, Vec<TitleOwner<'_>>> = HashMap::new();
     for (title_id, user_id, obtained_at) in &owners {
         let who = known.get(user_id);
         let name = who.and_then(Known::shown_here).unwrap_or(user_id);
-        owners_of.entry(title_id).or_default().push(json!({
-            "userId": user_id,
-            "displayName": name,
-            "obtainedAt": iso_date(obtained_at),
-        }));
+        owners_of.entry(title_id).or_default().push(TitleOwner {
+            user_id,
+            display_name: name,
+            obtained_at: iso_date(obtained_at),
+        });
     }
-    let titles: Vec<Value> = titles
+    let titles = titles
         .iter()
         .map(|title| {
             let owners = owners_of.remove(title.id.as_str()).unwrap_or_default();
-            let mut line = whole_row(title);
-            line["ownerCount"] = json!(owners.len());
-            line["owners"] = json!(owners);
-            line
+            WithRow {
+                row: whole_row(title),
+                more: TitleOwners {
+                    owner_count: owners.len(),
+                    owners,
+                },
+            }
         })
         .collect();
     Ok(Json(TitlesAnswer { titles }).into_response())

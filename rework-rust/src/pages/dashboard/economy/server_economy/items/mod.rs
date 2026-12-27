@@ -8,7 +8,7 @@ use runique::prelude::*;
 
 use super::Known;
 use cards::Card;
-use dashboard_frame::economy::game_items::{Item, Items};
+use dashboard_frame::economy::game_items::Item;
 use form::{COMMON, ItemForm, difficulties};
 use page_difficulties::{Difficulties, Preview};
 use tools::{page::filter_links::FilterLink, writing::translated_texts::text};
@@ -45,10 +45,10 @@ const RARITIES: [(&str, &str); 5] = [
 ];
 
 #[derive(Serialize)]
-pub struct ItemsTab {
+pub struct ItemsTab<'a> {
     /// `None` when the bot doesn't answer.
-    list: Option<List>,
-    form: Option<ItemForm>,
+    list: Option<List<'a>>,
+    form: Option<ItemForm<'a>>,
     /// The address with what is listed, once the form is closed.
     closes_to: String,
     adds: String,
@@ -56,10 +56,10 @@ pub struct ItemsTab {
 }
 
 #[derive(Serialize)]
-struct List {
+struct List<'a> {
     /// Only the kinds the server has.
     filters: Vec<FilterLink>,
-    items: Vec<Card>,
+    items: Vec<Card<'a>>,
 }
 
 /// `weapon, accessory`, in the language of the visitor.
@@ -71,12 +71,11 @@ fn kinds_named(names: &[&str]) -> String {
         .join(", ")
 }
 
-impl ItemsTab {
-    pub fn of(known: &Known, answer: Option<Items>) -> Self {
-        let items = answer.map(|answer| answer.items);
+impl<'a> ItemsTab<'a> {
+    pub fn of(known: &Known, items: Option<&'a [Item]>) -> Self {
         let edited = known.asked.edit.as_deref().and_then(|id| {
             let own = |item: &&Item| item.id == id && item.guild_id.is_some();
-            items.as_ref()?.iter().find(own)
+            items?.iter().find(own)
         });
         let is_written = known.may_manage && (edited.is_some() || known.asked.new.is_some());
         Self {
@@ -84,28 +83,29 @@ impl ItemsTab {
             closes_to: known.listing(""),
             adds: known.listing("new=1"),
             difficulty: difficulties(known),
-            list: items.map(|items| List::of(&items, known)),
+            list: items.map(|items| List::of(items, known)),
         }
     }
 }
 
-impl List {
-    fn of(items: &[Item], known: &Known) -> Self {
-        let kinds = KINDS
-            .iter()
-            .filter(|(id, ..)| items.iter().any(|item| item.kind == *id));
+impl<'a> List<'a> {
+    fn of(items: &'a [Item], known: &Known) -> Self {
+        let kinds: Vec<_> = KINDS
+            .into_iter()
+            .filter(|(id, ..)| items.iter().any(|item| item.kind == *id))
+            .collect();
         let asked = known.asked.kind.as_deref();
         // A kind that is gone leads to every item.
-        let open = asked.filter(|asked| kinds.clone().any(|(id, ..)| id == asked));
+        let open = asked.filter(|asked| kinds.iter().any(|(id, ..)| id == asked));
         let mut filters = vec![FilterLink {
             label: text("eco_bestiary_filter_all"),
             href: known.address.to_owned(),
             active: open.is_none(),
         }];
-        filters.extend(kinds.map(|(id, _, label, _)| FilterLink {
+        filters.extend(kinds.into_iter().map(|(id, _, label, _)| FilterLink {
             label: text(label),
             href: format!("{}?kind={id}", known.address),
-            active: open == Some(*id),
+            active: open == Some(id),
         }));
         Self {
             filters,

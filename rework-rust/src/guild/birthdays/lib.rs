@@ -3,15 +3,18 @@
 //! happens on Discord.
 mod answers;
 pub mod formulaires;
+mod gifts;
 mod routes;
 pub mod settings_changes;
 
-pub use answers::{BirthdaysAnswer, BirthdaysStats, ListedBirthday, ListedGift, ShownSignup};
-use chrono::{Datelike, Months, NaiveDate, NaiveDateTime, NaiveTime};
+pub use answers::{
+    BirthdaysAnswer, BirthdaysStats, ListedBirthday, ListedGift, ShownSettings, ShownSignup,
+};
+use chrono::{Datelike, Months, NaiveDate, NaiveTime};
 pub use routes::routes;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
+use sea_orm::{Condition, QueryTrait};
+use sea_query::{Asterisk, Func};
 
 use base_database::db::now;
 use base_discord::{
@@ -22,7 +25,6 @@ use base_discord_people::identities;
 use base_scheduling::calendar::next_celebration;
 use base_web::response::Failure;
 use entities_community_life::{birthday_config as config, member_birthday as birthday};
-use entities_games::rpg_item as item;
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 use guild_members::member_file::member_profile::reading_zone;
 
@@ -31,55 +33,37 @@ const BIRTHDAYS: &str = "birthdays";
 const DAYS_AHEAD: i64 = 30;
 /// The months whose sign-ups are counted, this one included.
 const SIGNUP_MONTHS: u32 = 6;
-const MOST_ITEMS: u64 = 500;
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 256;
 
-fn settings(saved: Option<&config::Model>) -> Value {
+fn settings(saved: Option<&config::Model>) -> ShownSettings<'_> {
     let Some(saved) = saved else {
-        return json!({
-            "channelId": null,
-            "roleId": null,
-            "message": null,
-            "extraMessages": [],
-            "groupMessage": null,
-            "announceHour": 0,
-            "embedEnabled": false,
-            "embedColor": null,
-            "imageUrl": null,
-            "wishButton": true,
-            "dmEnabled": false,
-            "dmMessage": null,
-            "reminderChannelId": null,
-            "calendarChannelId": null,
-            "giftCoins": 0,
-            "giftXp": 0,
-            "giftRoleId": null,
-            "giftItemId": null,
-            "memberGifts": false,
-        });
+        return ShownSettings {
+            wish_button: true,
+            ..Default::default()
+        };
     };
-    json!({
-        "channelId": saved.channel_id,
-        "roleId": saved.role_id,
-        "message": saved.message,
-        "extraMessages": saved.extra_messages.as_deref().unwrap_or_default(),
-        "groupMessage": saved.group_message,
-        "announceHour": saved.announce_hour,
-        "embedEnabled": saved.embed_enabled,
-        "embedColor": saved.embed_color,
-        "imageUrl": saved.image_url,
-        "wishButton": saved.wish_button,
-        "dmEnabled": saved.dm_enabled,
-        "dmMessage": saved.dm_message,
-        "reminderChannelId": saved.reminder_channel_id,
-        "calendarChannelId": saved.calendar_channel_id,
-        "giftCoins": saved.gift_coins,
-        "giftXp": saved.gift_xp,
-        "giftRoleId": saved.gift_role_id,
-        "giftItemId": saved.gift_item_id,
-        "memberGifts": saved.member_gifts,
-    })
+    ShownSettings {
+        channel_id: saved.channel_id.as_deref(),
+        role_id: saved.role_id.as_deref(),
+        message: saved.message.as_deref(),
+        extra_messages: saved.extra_messages.as_deref().unwrap_or_default(),
+        group_message: saved.group_message.as_deref(),
+        announce_hour: saved.announce_hour,
+        embed_enabled: saved.embed_enabled,
+        embed_color: saved.embed_color.as_deref(),
+        image_url: saved.image_url.as_deref(),
+        wish_button: saved.wish_button,
+        dm_enabled: saved.dm_enabled,
+        dm_message: saved.dm_message.as_deref(),
+        reminder_channel_id: saved.reminder_channel_id.as_deref(),
+        calendar_channel_id: saved.calendar_channel_id.as_deref(),
+        gift_coins: saved.gift_coins,
+        gift_xp: saved.gift_xp,
+        gift_role_id: saved.gift_role_id.as_deref(),
+        gift_item_id: saved.gift_item_id.as_deref(),
+        member_gifts: saved.member_gifts,
+    }
 }
 
 /// Whether the bot can give the birthday role; `None` without a role, or when
@@ -93,15 +77,27 @@ fn role_manageable(
     Some(bot?.can_give(server?, role_id))
 }
 
-/// The months to read for the next days. A leap day may be celebrated in
-/// March.
-fn months_ahead(today: NaiveDate) -> Vec<i32> {
-    let next = |after: u32| (today.month0() + after) % 12 + 1;
-    let mut months: Vec<i32> = (0..3).map(|after| next(after) as i32).collect();
-    if months.contains(&3) && !months.contains(&2) {
-        months.push(2);
+/// The birthdays that may be celebrated in the next days, month by month. A leap
+/// day may be celebrated in March: it is always read.
+fn days_ahead(today: NaiveDate) -> Condition {
+    let of_month = |month: u32, first: u32, last: u32| {
+        Condition::all()
+            .add(birthday::Column::Month.eq(month as i32))
+            .add(birthday::Column::Day.between(first as i32, last as i32))
+    };
+    let mut months: Vec<(u32, u32, u32)> = Vec::new();
+    for day in today.iter_days().take(DAYS_AHEAD as usize) {
+        match months.last_mut() {
+            Some((month, _, last)) if *month == day.month() => *last = day.day(),
+            _ => months.push((day.month(), day.day(), day.day())),
+        }
     }
     months
+        .into_iter()
+        .fold(Condition::any(), |days, (month, first, last)| {
+            days.add(of_month(month, first, last))
+        })
+        .add(of_month(2, 29, 29))
 }
 
 /// The birthdays of the next days, the closest first: who, the day, the
@@ -119,7 +115,7 @@ async fn upcoming(
             birthday::Column::Month,
         ])
         .filter(birthday::Column::GuildId.eq(data_id))
-        .filter(birthday::Column::Month.is_in(months_ahead(today)))
+        .filter(days_ahead(today))
         .into_tuple()
         .all(db)
         .await?;
@@ -148,26 +144,39 @@ async fn signups(db: &ADb, data_id: &str) -> Result<Vec<ShownSignup>, DbErr> {
     let Some(since) = first_of_month(SIGNUP_MONTHS - 1) else {
         return Ok(Vec::new());
     };
-    let dates: Vec<NaiveDateTime> = birthday::Entity::find()
+    let months = (0..SIGNUP_MONTHS).map(|after| since.checked_add_months(Months::new(after)));
+    let months: Vec<NaiveDate> = months.flatten().collect();
+    let mut counting = birthday::Entity::find()
         .select_only()
-        .column(birthday::Column::CreatedAt)
         .filter(birthday::Column::GuildId.eq(data_id))
-        .filter(birthday::Column::CreatedAt.gte(since.and_time(NaiveTime::MIN)))
-        .into_tuple()
-        .all(db)
-        .await?;
-    let months = (0..SIGNUP_MONTHS).rev().filter_map(first_of_month);
-    Ok(months
-        .map(|month| {
-            let is_of_month = |date: &&NaiveDateTime| {
-                (date.year(), date.month()) == (month.year(), month.month())
-            };
-            ShownSignup {
+        .filter(birthday::Column::CreatedAt.gte(since.and_time(NaiveTime::MIN)));
+    // One count for each month, in a single reading.
+    for (at, month) in months.iter().enumerate() {
+        let end = month.checked_add_months(Months::new(1));
+        let within = Condition::all()
+            .add(birthday::Column::CreatedAt.gte(month.and_time(NaiveTime::MIN)))
+            .add_option(
+                end.map(|end| birthday::Column::CreatedAt.lt(end.and_time(NaiveTime::MIN))),
+            );
+        counting = counting.expr_as(
+            Func::count(Expr::col(Asterisk)).filter(within),
+            format!("month_{at}"),
+        );
+    }
+    let counted = db.query_one(counting.as_query()).await?;
+    months
+        .iter()
+        .enumerate()
+        .map(|(at, month)| {
+            let count = counted
+                .as_ref()
+                .map_or(Ok(0), |counted| counted.try_get_by_index::<i64>(at))?;
+            Ok(ShownSignup {
                 month: month.format("%Y-%m").to_string(),
-                count: dates.iter().filter(is_of_month).count(),
-            }
+                count: usize::try_from(count).unwrap_or(0),
+            })
         })
-        .collect())
+        .collect()
 }
 
 /// How many saved their birthday, and how many of them accept to be shown.
@@ -189,35 +198,6 @@ async fn counts(db: &ADb, data_id: &str) -> Result<(i64, i64), DbErr> {
     Ok((of(true) + of(false), of(true)))
 }
 
-/// The items a birthday may give: those of the server and those the game ships
-/// with.
-fn may_be_given(data_id: &str) -> Condition {
-    Condition::any()
-        .add(item::Column::GuildId.is_null())
-        .add(item::Column::GuildId.eq(data_id))
-}
-
-/// The items a birthday may give, by name.
-async fn gifts(db: &ADb, data_id: &str) -> Result<Vec<ListedGift>, DbErr> {
-    let items: Vec<(String, String, String)> = item::Entity::find()
-        .select_only()
-        .columns([item::Column::Id, item::Column::Name, item::Column::Emoji])
-        .filter(may_be_given(data_id))
-        .order_by_asc(item::Column::Name)
-        .limit(MOST_ITEMS)
-        .into_tuple()
-        .all(db)
-        .await?;
-    Ok(items
-        .iter()
-        .map(|(id, name, emoji)| ListedGift {
-            id: id.to_string(),
-            name: name.to_string(),
-            emoji: emoji.to_string(),
-        })
-        .collect())
-}
-
 /// `GET /birthdays`. The whole list of dates never leaves: only their number.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -236,7 +216,7 @@ pub async fn read(
         upcoming(db, &data_id, today),
         counts(db, &data_id),
         signups(db, &data_id),
-        gifts(db, &data_id),
+        gifts::offered(db, &data_id),
     )?;
     let user_ids = identities::once_each(soon.iter().map(|(user_id, ..)| user_id.as_str()));
     let (known, asked, bot) = tokio::join!(

@@ -70,16 +70,21 @@ fn known(names: &[(&'static str, &str)], usual: &'static str, asked: Option<&str
     found.map_or(usual, |(name, _)| name)
 }
 
+/// The id asked, or nothing when it can't be one.
+fn id_in(asked: &Option<String>) -> &str {
+    let asked = asked.as_deref();
+    asked.filter(|id| is_discord_id(id)).unwrap_or_default()
+}
+
 pub async fn load(visit: &Visit, threshold: i64, reader: &Reader<'_>, asked: &Asked) -> Entries {
-    let id_in = |asked: &'_ Option<String>| asked.clone().filter(|id| is_discord_id(id));
-    let channel = id_in(&asked.channel).unwrap_or_default();
-    let member = id_in(&asked.member).unwrap_or_default();
+    let channel = id_in(&asked.channel);
+    let member = id_in(&asked.member);
     let filters = Filters {
         guild_id: reader.guild_id,
         period: known(&PERIODS, USUAL_PERIOD, asked.period.as_deref()),
         sort: known(&SORTS, USUAL_SORT, asked.sort.as_deref()),
-        channel: &channel,
-        member: &member,
+        channel,
+        member,
     };
     let query = query_of(&[
         ("period", filters.period),
@@ -114,10 +119,10 @@ pub async fn load(visit: &Visit, threshold: i64, reader: &Reader<'_>, asked: &As
             let name = match first {
                 Some(entry) => {
                     reader
-                        .author(&member, entry.author_name.as_deref(), None)
+                        .author(member, entry.author_name.as_deref(), None)
                         .name
                 }
-                None => member.clone(),
+                None => member.to_string(),
             };
             OneMember {
                 label: text_with("starboard_member_filter", &[("name", &name)]),

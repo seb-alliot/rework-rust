@@ -56,7 +56,7 @@
 .bl-saving { padding: 0.0625rem 0.375rem; border-radius: 999px; background: color-mix(in srgb, var(--success-color) 16%, transparent); color: var(--success-color); font-size: 0.6875rem; }
 
 /* The plans. */
-.bl-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.bl-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
 .bl-offer { display: flex; flex-direction: column; gap: 0.875rem; min-width: 0; padding: 1.25rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
 .bl-offer.is-current { border-color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color); }
 .bl-offer__head { display: flex; flex-direction: column; gap: 0.25rem; }

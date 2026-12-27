@@ -1,9 +1,5 @@
 //! Where the sanctioned come from, and how old their account is.
-use runique::prelude::Serialize;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
-};
+use runique::prelude::*;
 use sea_orm::{Condition, ExprTrait};
 
 use super::READ_DAYS;
@@ -22,7 +18,19 @@ const MOST_SOURCES: u64 = 10;
 const FEWEST_INVITED: i64 = 3;
 
 /// The sanctions by the age the member's account had.
-pub(super) async fn account_ages(reading: &Reading<'_>) -> Result<Value, DbErr> {
+#[derive(Serialize)]
+pub struct SanctionsByAccountAge {
+    #[serde(rename = "180j-1an")]
+    pub a_year: i64,
+    #[serde(rename = "1an+")]
+    pub older: i64,
+    #[serde(rename = "30-180j")]
+    pub six_months: i64,
+    #[serde(rename = "<30j")]
+    pub a_month: i64,
+}
+
+pub(super) async fn account_ages(reading: &Reading<'_>) -> Result<SanctionsByAccountAge, DbErr> {
     let given_at = || Expr::col((sanction::Entity, sanction::Column::CreatedAt));
     let count = || Func::count(Expr::col(Asterisk));
     let younger_than = |days: i64| {
@@ -59,12 +67,12 @@ pub(super) async fn account_ages(reading: &Reading<'_>) -> Result<Value, DbErr> 
         None => Default::default(),
     };
     let (a_month, six_months, a_year, all) = counts;
-    Ok(json!({
-        "<30j": a_month,
-        "30-180j": six_months - a_month,
-        "180j-1an": a_year - six_months,
-        "1an+": all - a_year,
-    }))
+    Ok(SanctionsByAccountAge {
+        a_month,
+        six_months: six_months - a_month,
+        a_year: a_year - six_months,
+        older: all - a_year,
+    })
 }
 
 #[derive(Serialize)]
@@ -123,7 +131,7 @@ pub(super) async fn toxic_sources(reading: &Reading<'_>) -> Result<Vec<ListedTox
             let (code, invited, sanctioned): (Option<String>, i64, i64) =
                 row.try_get_many_by_index()?;
             Ok(ListedToxicSource {
-                invite_code: code.as_deref().unwrap_or("inconnu").to_string(),
+                invite_code: code.unwrap_or_else(|| "inconnu".to_string()),
                 invited,
                 sanctioned,
                 rate_pct: percent(sanctioned, invited),

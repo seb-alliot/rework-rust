@@ -41,10 +41,10 @@ fn listed(stored: Option<&Value>, most: usize, named: &str, highest: i64) -> Opt
             return None;
         }
         let mut reward = json!({ "roleId": role_id, "coins": coins });
-        reward[named] = json!(place);
+        reward[named] = place.into();
         // Without a role, there is nothing to take back.
         if role_id.is_some() && item.get("rotate") == Some(&Value::Bool(true)) {
-            reward["rotate"] = json!(true);
+            reward["rotate"] = true.into();
         }
         rewards.push((place, reward));
     }

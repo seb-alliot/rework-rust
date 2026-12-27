@@ -1,66 +1,127 @@
 //! `GET /staff/hierarchies`: the poles of the staff, each with its grades
 //! and its members.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
+use sea_orm::DerivePartialModel;
 
-use super::roles;
+use super::roles::ShownGrade;
 use crate::enter;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_team::{
     staff_hierarchy::{Column, Entity, Model},
     staff_member, staff_member_hierarchy_grade as pole_grade, staff_role,
 };
 use guild_core::{access::InGuild, network::data_server};
+use guild_tutoring::by_owner;
 
-pub(crate) fn pole_as_json(pole: &Model) -> Value {
-    json!({
-        "id": pole.id,
-        "guildId": pole.guild_id,
-        "name": pole.name,
-        "description": pole.description,
-        "color": pole.color,
-        "icon": pole.icon,
-        "sortOrder": pole.sort_order,
-        "parentHierarchyId": pole.parent_hierarchy_id,
-        "responsableUserId": pole.responsable_user_id,
-        "discordRoleId": pole.discord_role_id,
-        "poleRoleId": pole.pole_role_id,
-        "separatorRoleId": pole.separator_role_id,
-        "separatorStyle": pole.separator_style,
-        "isStaff": pole.is_staff,
-        "enabled": pole.enabled,
-        "createdAt": iso_date(&pole.created_at),
-        "updatedAt": iso_date(&pole.updated_at),
-    })
+/// A pole, without its grades and its members.
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownPole<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    name: &'a str,
+    description: Option<&'a str>,
+    color: Option<&'a str>,
+    icon: Option<&'a str>,
+    sort_order: i32,
+    parent_hierarchy_id: Option<&'a str>,
+    responsable_user_id: Option<&'a str>,
+    discord_role_id: Option<&'a str>,
+    pole_role_id: Option<&'a str>,
+    separator_role_id: Option<&'a str>,
+    separator_style: Option<&'a str>,
+    is_staff: bool,
+    enabled: bool,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+}
+
+impl<'a> From<&'a Model> for ShownPole<'a> {
+    fn from(pole: &'a Model) -> Self {
+        Self {
+            id: &pole.id,
+            guild_id: &pole.guild_id,
+            name: &pole.name,
+            description: pole.description.as_deref(),
+            color: pole.color.as_deref(),
+            icon: pole.icon.as_deref(),
+            sort_order: pole.sort_order,
+            parent_hierarchy_id: pole.parent_hierarchy_id.as_deref(),
+            responsable_user_id: pole.responsable_user_id.as_deref(),
+            discord_role_id: pole.discord_role_id.as_deref(),
+            pole_role_id: pole.pole_role_id.as_deref(),
+            separator_role_id: pole.separator_role_id.as_deref(),
+            separator_style: pole.separator_style.as_deref(),
+            is_staff: pole.is_staff,
+            enabled: pole.enabled,
+            created_at: IsoDate(pole.created_at),
+            updated_at: IsoDate(pole.updated_at),
+        }
+    }
+}
+
+/// The grade of a member in a pole.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaceInPole<'a> {
+    id: &'a str,
+    staff_member_id: &'a str,
+    hierarchy_id: &'a str,
+    grade: &'a str,
+    joined_at: IsoDate,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+}
+
+impl<'a> From<&'a pole_grade::Model> for PlaceInPole<'a> {
+    fn from(place: &'a pole_grade::Model) -> Self {
+        Self {
+            id: &place.id,
+            staff_member_id: &place.staff_member_id,
+            hierarchy_id: &place.hierarchy_id,
+            grade: &place.grade,
+            joined_at: IsoDate(place.joined_at),
+            created_at: IsoDate(place.created_at),
+            updated_at: IsoDate(place.updated_at),
+        }
+    }
 }
 
 /// What a pole shows of one of its members.
-type MemberCard = (
-    String,
-    String,
-    Option<String>,
-    Option<String>,
-    Option<String>,
-    String,
-);
-
-fn member_card(member: &MemberCard) -> Value {
-    let (id, user_id, username, display_name, avatar_url, grade) = member;
-    json!({
-        "id": id,
-        "userId": user_id,
-        "username": username,
-        "displayName": display_name,
-        "avatarUrl": avatar_url,
-        "grade": grade,
-    })
+#[derive(DerivePartialModel, Serialize)]
+#[sea_orm(entity = "staff_member::Entity")]
+#[serde(rename_all = "camelCase")]
+struct MemberCard {
+    id: String,
+    user_id: String,
+    username: Option<String>,
+    display_name: Option<String>,
+    avatar_url: Option<String>,
+    grade: String,
 }
 
 #[derive(Serialize)]
-pub struct HierarchiesAnswer {
-    pub hierarchies: Vec<Value>,
+#[serde(rename_all = "camelCase")]
+struct MemberOfPole<'a> {
+    #[serde(flatten)]
+    place: PlaceInPole<'a>,
+    staff_member: Option<&'a MemberCard>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PoleInFull<'a> {
+    #[serde(flatten)]
+    pole: ShownPole<'a>,
+    roles: Vec<ShownGrade<'a>>,
+    member_grades: Vec<MemberOfPole<'a>>,
+}
+
+#[derive(Serialize)]
+pub struct HierarchiesAnswer<'a> {
+    pub hierarchies: Vec<PoleInFull<'a>>,
 }
 
 /// `GET /staff/hierarchies`, in the order the server gave them.
@@ -97,52 +158,34 @@ pub async fn read(
         .map(|place| place.staff_member_id.as_str())
         .collect();
     let members: Vec<MemberCard> = staff_member::Entity::find()
-        .select_only()
-        .columns([
-            staff_member::Column::Id,
-            staff_member::Column::UserId,
-            staff_member::Column::Username,
-            staff_member::Column::DisplayName,
-            staff_member::Column::AvatarUrl,
-            staff_member::Column::Grade,
-        ])
         .filter(staff_member::Column::Id.is_in(member_ids))
-        .into_tuple()
+        .into_partial_model()
         .all(db)
         .await?;
-    let members: HashMap<&str, Value> = members
+    let members: HashMap<&str, &MemberCard> = members
         .iter()
-        .map(|member| (member.0.as_str(), member_card(member)))
+        .map(|member| (member.id.as_str(), member))
         .collect();
 
-    let hierarchies: Vec<Value> = poles
+    let mut grades = by_owner(&grades, |grade| grade.hierarchy_id.as_deref().unwrap_or(""));
+    let mut places = by_owner(&places, |place| &place.hierarchy_id);
+    let hierarchies = poles
         .iter()
         .map(|pole| {
-            let grades: Vec<_> = grades
-                .iter()
-                .filter(|grade| grade.hierarchy_id.as_deref() == Some(pole.id.as_str()))
-                .map(roles::role_as_json)
-                .collect();
-            let places: Vec<_> = places
-                .iter()
-                .filter(|place| place.hierarchy_id == pole.id)
-                .map(|place| {
-                    json!({
-                        "id": place.id,
-                        "staffMemberId": place.staff_member_id,
-                        "hierarchyId": place.hierarchy_id,
-                        "grade": place.grade,
-                        "joinedAt": iso_date(&place.joined_at),
-                        "createdAt": iso_date(&place.created_at),
-                        "updatedAt": iso_date(&place.updated_at),
-                        "staffMember": members.get(place.staff_member_id.as_str()),
+            let id = pole.id.as_str();
+            let grades = grades.remove(id).unwrap_or_default();
+            let places = places.remove(id).unwrap_or_default();
+            PoleInFull {
+                pole: pole.into(),
+                roles: grades.into_iter().map(ShownGrade::from).collect(),
+                member_grades: places
+                    .into_iter()
+                    .map(|place| MemberOfPole {
+                        place: place.into(),
+                        staff_member: members.get(place.staff_member_id.as_str()).copied(),
                     })
-                })
-                .collect();
-            let mut pole = pole_as_json(pole);
-            pole["roles"] = grades.into();
-            pole["memberGrades"] = places.into();
-            pole
+                    .collect(),
+            }
         })
         .collect();
     Ok(Json(HierarchiesAnswer { hierarchies }).into_response())

@@ -2,12 +2,14 @@
 //! data written here in the page; the bot checks everything again.
 mod rooms;
 
+use std::borrow::Cow;
+
 use runique::prelude::{
-    serde_json::{Value, json},
+    serde_json::{self, Map, Value},
     *,
 };
 
-use super::{Tower, texts::EDITOR_TEXTS};
+use super::{Size, Tower, clan::ClanTower, texts::EDITOR_TEXTS};
 use crate::Known;
 use rooms::{
     CAPTIVES, CHESTS, EVENTS, FAMILIES, Family, MECHANICS, MODIFIERS, MOST_TRAITS, OFFERS, POWERS,
@@ -15,7 +17,10 @@ use rooms::{
 };
 use tools::{
     forms::form_choices::SelectOption,
-    writing::translated_texts::{text, text_with, texts, without_custom_emoji},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with, without_custom_emoji},
+    },
 };
 
 #[derive(Deserialize)]
@@ -55,31 +60,61 @@ pub struct MapEditor {
     after_note: String,
 }
 
+/// What the page's script takes.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Data<'a> {
+    floors: &'a [Value],
+    foes: Vec<FoeChoice<'a>>,
+    /// Only counted in the climbs done alone.
+    deaths: Cow<'a, Value>,
+    growth: i64,
+    loops: bool,
+    may_edit: bool,
+    size: &'a Size,
+    most_rooms: i64,
+    most_floors: i64,
+    texts: &'static Texts,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FoeChoice<'a> {
+    name: &'a str,
+    label: String,
+    is_boss: bool,
+}
+
 impl MapEditor {
-    pub fn of(
-        floors: Vec<Value>,
-        after: &str,
-        is_clan: bool,
-        tower: &Tower,
-        known: &Known,
-    ) -> Self {
+    /// `clan`: the tower of the clans, when it is the one that is drawn.
+    pub fn of(clan: Option<&ClanTower>, tower: &Tower, known: &Known) -> Self {
         let limits = &tower.limits;
+        let is_clan = clan.is_some();
+        let (floors, after) = match clan {
+            Some(clan) => (&clan.settings.floors, &clan.settings.floors_after),
+            None => (&tower.settings.floors, &tower.settings.floors_after),
+        };
+        let loops = after == "LOOP";
         let path = if is_clan { "tower/clan" } else { "tower" };
-        let data = json!({
-            "floors": floors,
-            "foes": tower.foes.iter().map(Foe::choice).collect::<Vec<_>>(),
-            // The deaths are only counted in the climbs done alone.
-            "deaths": if is_clan { json!({}) } else { tower.death_map.clone() },
-            "growth": tower.settings.floor_growth_percent,
-            "loops": after == "LOOP",
-            "mayEdit": known.may_manage,
-            "size": limits.map_size,
-            "mostRooms": limits.map_rooms_max,
-            "mostFloors": limits.floors_max,
-            "texts": texts(EDITOR_TEXTS),
-        });
+        let data = Data {
+            floors,
+            foes: tower.foes.iter().map(Foe::choice).collect(),
+            deaths: if is_clan {
+                Cow::Owned(Value::Object(Map::new()))
+            } else {
+                Cow::Borrowed(&tower.death_map)
+            },
+            growth: tower.settings.floor_growth_percent,
+            loops,
+            may_edit: known.may_manage,
+            size: &limits.map_size,
+            most_rooms: limits.map_rooms_max,
+            most_floors: limits.floors_max,
+            texts: kept_texts(EDITOR_TEXTS),
+        };
+        let data = serde_json::to_string(&data).unwrap_or_default();
         Self {
-            data: data.to_string().replace('<', "\\u003c"),
+            data: data.replace('<', "\\u003c"),
             writes: format!("POST {}/{path}/layout", known.api),
             saved: text(if is_clan {
                 "api_ok_save_rpg_clan_tower_layout"
@@ -113,7 +148,7 @@ impl MapEditor {
             captives: options(&CAPTIVES, "eco_tower_captive", false),
             chests: options(&CHESTS, "eco_tower_map_chest", false),
             offers: options(&OFFERS, "eco_tower_offer", false),
-            after_note: text(if after == "LOOP" {
+            after_note: text(if loops {
                 "eco_tower_floors_after_loop_note"
             } else {
                 "eco_tower_floors_after_generate_note"
@@ -124,11 +159,15 @@ impl MapEditor {
 
 impl Foe {
     /// As the script takes it.
-    fn choice(&self) -> Value {
+    fn choice(&self) -> FoeChoice<'_> {
         let mut label = format!("{} {}", without_custom_emoji(&self.emoji), self.name);
         if !self.enabled {
             label = format!("{label} · {}", text("eco_tower_map_foe_disabled"));
         }
-        json!({ "name": self.name, "label": label.trim(), "isBoss": self.is_boss })
+        FoeChoice {
+            name: &self.name,
+            label: label.trim().to_owned(),
+            is_boss: self.is_boss,
+        }
     }
 }

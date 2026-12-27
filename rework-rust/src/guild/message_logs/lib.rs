@@ -11,7 +11,7 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 pub use self::{
     recording::{save_settings as configure, state, turn_off},
-    search::{Search, channels, find_messages},
+    search::{Search, channels, find_messages, found, found_channels},
 };
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
@@ -41,7 +41,7 @@ pub async fn read_found(
     Query(search): Query<Search>,
 ) -> Result<Response, Failure> {
     check_read(&engine.db, &member).await?;
-    Ok(Json(find_messages(&engine.db, &member.guild_id, &search).await?).into_response())
+    Ok(Json(found(&engine.db, &member.guild_id, &search).await?).into_response())
 }
 
 #[derive(Deserialize)]
@@ -59,7 +59,7 @@ pub async fn read_channels(
     Query(PostedBy { author_id }): Query<PostedBy>,
 ) -> Result<Response, Failure> {
     check_read(&engine.db, &member).await?;
-    Ok(Json(channels(&engine.db, &member.guild_id, author_id.trim()).await?).into_response())
+    Ok(Json(found_channels(&engine.db, &member.guild_id, author_id.trim()).await?).into_response())
 }
 
 /// `GET /message-logs/stats`

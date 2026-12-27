@@ -13,7 +13,10 @@ use page_journal_table::{Asked, Column, Entry, Journal, JournalTable, State};
 use state_answer::read_state;
 use tools::{
     forms::htmx_forms::is_from_htmx,
-    writing::translated_texts::{Texts, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/activity_log.html";
@@ -117,7 +120,7 @@ struct ActivityLogPage {
     description: String,
     /// `None` when the bot doesn't answer.
     table: Option<JournalTable>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn activity_log(
@@ -140,7 +143,7 @@ pub async fn activity_log(
     let page = ActivityLogPage {
         description: text_with("act_page_desc", &[("guildName", guild)]),
         table: state.map(|state| JOURNAL.table(state, asked, visit.guild_id(), &zone)),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let template = if is_from_htmx(&request.headers) {
         PART

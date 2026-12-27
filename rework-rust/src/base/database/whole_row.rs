@@ -56,16 +56,16 @@ where
 
 fn row_as_json(stored: Stored) -> Value {
     match stored {
-        Stored::Bool(value) => json!(value),
-        Stored::Int(value) => json!(value),
-        Stored::BigInt(value) => json!(value),
-        Stored::Float(value) => json!(value),
-        Stored::Double(value) => json!(value),
-        Stored::String(value) => json!(value),
+        Stored::Bool(value) => value.into(),
+        Stored::Int(value) => value.into(),
+        Stored::BigInt(value) => value.into(),
+        Stored::Float(value) => value.into(),
+        Stored::Double(value) => value.into(),
+        Stored::String(value) => value.into(),
         Stored::Enum(OptionEnum::Some(value)) => json!(value.value),
         Stored::Enum(OptionEnum::None(_)) => Value::Null,
         Stored::Json(value) => value.map_or(Value::Null, |value| *value),
-        Stored::ChronoDateTime(date) => json!(date.as_ref().map(iso_date)),
+        Stored::ChronoDateTime(date) => date.as_ref().map(iso_date).into(),
         // The bot reads a list never written as an empty one.
         Stored::Array(_, values) => {
             let values = values.map(|values| *values).unwrap_or_default();

@@ -1,19 +1,13 @@
 //! Finding a card, and the cards of an element.
-use runique::prelude::Serialize;
-use runique::{
-    db::sql_dialect::like_pattern,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-};
+use runique::{db::sql_dialect::like_pattern, prelude::*};
 use sea_orm::Condition;
 
 use super::{
+    answer_of,
     new_list::is_key,
+    references::{Reference, references},
     refused,
     rights::{Doing, ListRights},
-    shown,
 };
 use crate::sent::{MODULES, TASKS};
 use base_web::{request::non_empty, response::Failure};
@@ -31,11 +25,6 @@ pub struct Searched {
     q: Option<String>,
 }
 
-#[derive(Serialize)]
-pub struct ItemsAnswer {
-    pub items: Vec<Value>,
-}
-
 /// `GET /doing-lists/search?q=`: the cards of the server by their title or
 /// their reference (`BOUT-12`), to link one to another.
 pub async fn search(
@@ -48,7 +37,7 @@ pub async fn search(
     let searched = searched.q.unwrap_or_default();
     let searched = cut_text(searched.trim(), LONGEST_SEARCH);
     if searched.is_empty() {
-        return Ok(Json(json!({ "items": [] })).into_response());
+        return Ok(answer_of("items", Vec::<Reference>::new()));
     }
     let data_id = data_server(db, &member.guild_id).await;
     let data_id = data_id.as_str();
@@ -77,11 +66,10 @@ pub async fn search(
         .filter(wanted)
         .order_by_desc(card::Column::UpdatedAt)
         .limit(MOST_FOUND)
+        .into_partial_model()
         .all(db)
         .await?;
-    let found = shown::references(db, found).await?;
-    let found: Vec<Value> = found.iter().map(shown::Reference::shown).collect();
-    Ok(Json(ItemsAnswer { items: found }).into_response())
+    Ok(answer_of("items", references(db, found).await?))
 }
 
 /// `bout-12` gives `BOUT` and 12; `None` for what isn't a reference.
@@ -138,18 +126,21 @@ pub async fn read_for_source(
     let data_id = data_server(db, &member.guild_id).await;
     let data_id = data_id.as_str();
     let lists = list::Entity::find()
+        .select_only()
+        .columns([list::Column::Id, list::Column::Name, list::Column::Modules])
         .filter(list::Column::GuildId.eq(data_id))
         .order_by_asc(list::Column::CreatedAt)
+        .into_tuple::<(String, String, Option<Vec<String>>)>()
         .all(db)
         .await?;
     // A task of the planning goes in any list.
-    let lists: Vec<&list::Model> = lists
+    let lists: Vec<_> = lists
         .iter()
-        .filter(|list| {
-            from_planning || list.modules.iter().flatten().any(|module| module == source)
+        .filter(|(.., modules)| {
+            from_planning || modules.iter().flatten().any(|module| module == source)
         })
+        .map(|(id, name, _)| ListedList { id, name })
         .collect();
-
     let mut pinned = Vec::new();
     if !lists.is_empty() {
         let cards = card::Entity::find()
@@ -161,7 +152,7 @@ pub async fn read_for_source(
                 card::Column::SourceId
             })
             .filter(card::Column::GuildId.eq(data_id))
-            .filter(card::Column::ListId.is_in(lists.iter().map(|list| list.id.as_str())));
+            .filter(card::Column::ListId.is_in(lists.iter().map(|list| list.id)));
         let cards = if from_planning {
             cards.filter(card::Column::StaffTaskId.is_not_null())
         } else {
@@ -172,13 +163,6 @@ pub async fn read_for_source(
             .all(db)
             .await?;
     }
-    let lists: Vec<_> = lists
-        .iter()
-        .map(|list| ListedList {
-            id: &list.id,
-            name: &list.name,
-        })
-        .collect();
     let pinned: Vec<_> = pinned
         .iter()
         .map(|(id, list_id, source_id)| ListedPinned {

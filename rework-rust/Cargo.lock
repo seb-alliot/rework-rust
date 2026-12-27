@@ -105,7 +105,6 @@ dependencies = [
  "entities_kotbo_admin",
  "entities_servers",
  "entities_settings",
- "entities_team",
  "entities_wrapped_recaps",
  "guild_core",
  "guild_onboarding",
@@ -845,6 +844,7 @@ dependencies = [
  "base_settings",
  "base_web",
  "base_writing",
+ "chrono",
  "entities_servers",
  "entities_support",
  "redis",
@@ -1660,6 +1660,7 @@ dependencies = [
  "form_shared",
  "frontend",
  "guild_core",
+ "guild_custom_domains",
  "guild_setup",
  "guild_state",
  "runique",
@@ -1734,6 +1735,7 @@ dependencies = [
 [[package]]
 name = "derive_form"
 version = "4.1.0-preview"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#3d114ee82078c68137f4cf78c5883e9b1f6ca3ec"
 dependencies = [
  "dotenvy",
  "proc-macro2",
@@ -3201,7 +3203,6 @@ name = "guild_full_state"
 version = "0.1.0"
 dependencies = [
  "base_web",
- "entities_servers",
  "guild_core",
  "guild_moderation",
  "guild_staff",
@@ -3321,7 +3322,6 @@ dependencies = [
  "base_writing",
  "chrono",
  "entities_games",
- "entities_servers",
  "form_shared",
  "guild_core",
  "reqwest",
@@ -6424,7 +6424,6 @@ dependencies = [
  "serde",
  "state_answer",
  "tools",
- "urlencoding",
 ]
 
 [[package]]
@@ -8579,6 +8578,7 @@ dependencies = [
 [[package]]
 name = "runique"
 version = "4.1.0-preview"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#3d114ee82078c68137f4cf78c5883e9b1f6ca3ec"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -8653,6 +8653,7 @@ dependencies = [
 [[package]]
 name = "runique-cli"
 version = "0.1.0"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#3d114ee82078c68137f4cf78c5883e9b1f6ca3ec"
 dependencies = [
  "anyhow",
  "argon2",
@@ -8689,6 +8690,7 @@ dependencies = [
 [[package]]
 name = "runique_atomic"
 version = "0.1.0"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#3d114ee82078c68137f4cf78c5883e9b1f6ca3ec"
 dependencies = [
  "indexmap",
  "runique_i18n",
@@ -8699,6 +8701,7 @@ dependencies = [
 [[package]]
 name = "runique_dsl"
 version = "0.2.0"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#3d114ee82078c68137f4cf78c5883e9b1f6ca3ec"
 dependencies = [
  "proc-macro2",
  "runique_i18n",
@@ -8708,6 +8711,7 @@ dependencies = [
 [[package]]
 name = "runique_i18n"
 version = "0.1.0"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#3d114ee82078c68137f4cf78c5883e9b1f6ca3ec"
 dependencies = [
  "dotenvy",
  "serde_json",

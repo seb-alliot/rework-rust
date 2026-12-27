@@ -1,7 +1,5 @@
 //! `GET /reputation`: the settings, the figures and the leaderboard.
 use chrono::{NaiveDateTime, TimeDelta};
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
 use sea_orm::Condition;
 use sea_query::{Asterisk, Func};
@@ -37,45 +35,64 @@ pub struct ListedTier<'a> {
     pub role_id: &'a str,
 }
 
-pub(super) fn settings(saved: Option<&config::Model>, tiers: &[(i32, String)]) -> Value {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSettings<'a> {
+    pub daily_limit: i32,
+    pub reaction_enabled: bool,
+    pub reaction_emojis: &'a [String],
+    pub xp_per_rep: i32,
+    pub coins_per_rep: i32,
+    pub announce_channel_id: Option<&'a str>,
+    pub min_account_age_days: i32,
+    pub min_member_days: i32,
+    pub same_member_cooldown_days: i32,
+    pub excluded_role_ids: &'a [String],
+    pub excluded_channel_ids: &'a [String],
+    pub tiers: Vec<ListedTier<'a>>,
+}
+
+pub(super) fn settings<'a>(
+    saved: Option<&'a config::Model>,
+    tiers: &'a [(i32, String)],
+) -> ShownSettings<'a> {
     // The tiers belong to the settings: without them there is none.
     let Some(saved) = saved else {
-        return json!({
-            "dailyLimit": 3,
-            "reactionEnabled": false,
-            "reactionEmojis": [],
-            "xpPerRep": 0,
-            "coinsPerRep": 0,
-            "announceChannelId": null,
-            "minAccountAgeDays": 0,
-            "minMemberDays": 0,
-            "sameMemberCooldownDays": 1,
-            "excludedRoleIds": [],
-            "excludedChannelIds": [],
-            "tiers": [],
-        });
+        return ShownSettings {
+            daily_limit: 3,
+            reaction_enabled: false,
+            reaction_emojis: &[],
+            xp_per_rep: 0,
+            coins_per_rep: 0,
+            announce_channel_id: None,
+            min_account_age_days: 0,
+            min_member_days: 0,
+            same_member_cooldown_days: 1,
+            excluded_role_ids: &[],
+            excluded_channel_ids: &[],
+            tiers: Vec::new(),
+        };
     };
-    let tiers: Vec<_> = tiers
-        .iter()
-        .map(|(threshold, role_id)| ListedTier {
-            threshold: *threshold,
-            role_id,
-        })
-        .collect();
-    json!({
-        "dailyLimit": saved.daily_limit,
-        "reactionEnabled": saved.reaction_enabled,
-        "reactionEmojis": saved.reaction_emojis.as_deref().unwrap_or_default(),
-        "xpPerRep": saved.xp_per_rep,
-        "coinsPerRep": saved.coins_per_rep,
-        "announceChannelId": saved.announce_channel_id,
-        "minAccountAgeDays": saved.min_account_age_days,
-        "minMemberDays": saved.min_member_days,
-        "sameMemberCooldownDays": saved.same_member_cooldown_days,
-        "excludedRoleIds": saved.excluded_role_ids.as_deref().unwrap_or_default(),
-        "excludedChannelIds": saved.excluded_channel_ids.as_deref().unwrap_or_default(),
-        "tiers": tiers,
-    })
+    ShownSettings {
+        daily_limit: saved.daily_limit,
+        reaction_enabled: saved.reaction_enabled,
+        reaction_emojis: saved.reaction_emojis.as_deref().unwrap_or_default(),
+        xp_per_rep: saved.xp_per_rep,
+        coins_per_rep: saved.coins_per_rep,
+        announce_channel_id: saved.announce_channel_id.as_deref(),
+        min_account_age_days: saved.min_account_age_days,
+        min_member_days: saved.min_member_days,
+        same_member_cooldown_days: saved.same_member_cooldown_days,
+        excluded_role_ids: saved.excluded_role_ids.as_deref().unwrap_or_default(),
+        excluded_channel_ids: saved.excluded_channel_ids.as_deref().unwrap_or_default(),
+        tiers: tiers
+            .iter()
+            .map(|(threshold, role_id)| ListedTier {
+                threshold: *threshold,
+                role_id,
+            })
+            .collect(),
+    }
 }
 
 /// The figures of the thanks: all of them, those of the week, who gave them,
@@ -153,7 +170,7 @@ fn announcement(lang: Lang) -> ShownAnnouncement<'static> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OverviewAnswer<'a> {
-    pub config: Value,
+    pub config: ShownSettings<'a>,
     pub leaderboard: OverviewLeaderboard<'a>,
     pub stats: OverviewStats,
     pub announcement: ShownAnnouncement<'a>,
@@ -212,12 +229,15 @@ pub async fn read(
         leaders(db, &data_id, since),
     )?;
     let user_ids: Vec<&str> = leaders.iter().map(|(id, _)| id.as_str()).collect();
-    let chosen = server_language::chosen(&engine, guild_id).await;
+    let lang = async {
+        let chosen = server_language::chosen(&engine, guild_id).await;
+        language::spoken(guild_id, chosen.as_deref()).await
+    };
     let (known, asked, bot, lang) = tokio::join!(
         identities::of_members(db, guild_id, &user_ids, PICTURE),
         server::server(guild_id),
         bot_rights::on_server(guild_id),
-        language::spoken(guild_id, chosen.as_deref()),
+        lang,
     );
     let known = known?;
     let asked = asked.ok();

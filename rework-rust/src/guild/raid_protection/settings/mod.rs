@@ -8,10 +8,7 @@ mod corrections;
 mod settings_changes;
 mod shown_settings;
 
-use runique::{
-    prelude::{serde_json::json, *},
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use super::{Doing, enter};
@@ -25,10 +22,19 @@ use guild_core::{
     access::{InGuild, Own},
     network::data_server,
 };
-use shown_settings::{report_stats, settings_as_json};
+use shown_settings::{ReportStats, ShownSettings, report_stats, shown_settings};
 
 pub(crate) use settings_changes::tell_changed;
 pub use settings_changes::{change, check_write, configure, tell_settings_changed};
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SettingsAnswer<'a> {
+    config: ShownSettings<'a>,
+    report_stats: ReportStats,
+    pending_invites: u64,
+    scam_image_count: u64,
+}
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -54,12 +60,12 @@ pub async fn read(
             )
             .count(db),
     )?;
-    let answer = json!({
-        "config": settings_as_json(&settings),
-        "reportStats": report_stats,
-        "pendingInvites": pending_invites,
-        "scamImageCount": scam_images,
-    });
+    let answer = SettingsAnswer {
+        config: shown_settings(&settings),
+        report_stats,
+        pending_invites,
+        scam_image_count: scam_images,
+    };
     Ok(Json(answer).into_response())
 }
 

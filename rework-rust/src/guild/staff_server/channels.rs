@@ -1,25 +1,30 @@
 //! `GET /staff-server/channels`: the channels of the server the staff works
 //! on, for the pages that choose one of them.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::STAFF_SERVER;
 use base_discord::server_content::server::{self, Channel, Server, kind};
 use base_web::response::Failure;
 use base_writing::format::name_sort_key;
-use entities_servers::guild;
 use entities_team::staff_server_link as link;
 use guild_core::{access::InGuild, features};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ChannelsAnswer {
-    pub staff_guild_id: String,
-    pub staff_guild_name: String,
-    pub channels: Vec<Value>,
-    pub voice_channels: Vec<Value>,
-    pub categories: Vec<Value>,
+pub struct ChannelsAnswer<'a> {
+    pub staff_guild_id: &'a str,
+    pub staff_guild_name: &'a str,
+    pub channels: Vec<NamedChannel<'a>>,
+    pub voice_channels: Vec<NamedChannel<'a>>,
+    pub categories: Vec<NamedChannel<'a>>,
+}
+
+#[derive(Serialize)]
+pub struct NamedChannel<'a> {
+    id: &'a str,
+    name: &'a str,
 }
 
 /// Open whatever sections the member has: the pages of the staff, of the
@@ -46,10 +51,8 @@ pub async fn read(
     let of_kinds =
         |kinds: &[u8]| staff_server.map_or_else(Vec::new, |server| channels_of(server, kinds));
     Ok(Json(ChannelsAnswer {
-        staff_guild_id: staff_id.clone(),
-        staff_guild_name: staff_server
-            .map_or(staff_id.as_str(), |server| server.name.as_str())
-            .to_string(),
+        staff_guild_id: &staff_id,
+        staff_guild_name: staff_server.map_or(&staff_id, |server| &server.name),
         channels: of_kinds(&[kind::TEXT, kind::ANNOUNCEMENT]),
         voice_channels: of_kinds(&[kind::VOICE, kind::STAGE]),
         categories: of_kinds(&[kind::CATEGORY]),
@@ -72,15 +75,14 @@ async fn linked_server(db: &ADb, guild_id: &str) -> Result<Option<String>, DbErr
     let Some(staff_id) = staff_id else {
         return Ok(None);
     };
-    let Some(known) = guild::Entity::find_by_id(guild_id).one(db).await? else {
+    let Some((_, _, running)) = features::of_server_named(db, guild_id).await? else {
         return Ok(None);
     };
-    let (_, running) = features::of_server(db, &known).await?;
     Ok((running.get(STAFF_SERVER) == Some(&true)).then_some(staff_id))
 }
 
 /// The channels of these `kinds`, by name.
-fn channels_of(server: &Server, kinds: &[u8]) -> Vec<Value> {
+fn channels_of<'a>(server: &'a Server, kinds: &[u8]) -> Vec<NamedChannel<'a>> {
     let mut channels: Vec<&Channel> = server
         .channels
         .iter()
@@ -89,6 +91,9 @@ fn channels_of(server: &Server, kinds: &[u8]) -> Vec<Value> {
     channels.sort_by_cached_key(|channel| name_sort_key(&channel.name));
     channels
         .into_iter()
-        .map(|channel| json!({ "id": channel.id, "name": channel.name }))
+        .map(|channel| NamedChannel {
+            id: &channel.id,
+            name: &channel.name,
+        })
         .collect()
 }

@@ -1,13 +1,13 @@
 //! The review of the cell.
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{PART, REVIEW, texts::TEXTS};
 use crate::{
     cell_review::CellReview,
-    saved::{Customization, Review, Status},
+    saved::{Review, Status, words_or_none},
 };
 use base_web::response::Failure;
-use dashboard_frame::visit::member_visit::Visit;
+use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_wellbeing as wellbeing;
 use tools::{
     answers::route_answers::read_answer,
@@ -16,14 +16,14 @@ use tools::{
 
 /// What `pages/dashboard/staff/wellbeing_review.html` shows.
 #[derive(Serialize)]
-struct ReviewPart {
+struct ReviewPart<'a> {
     /// `None` when the bot didn't answer, or keeps the figures from the member.
-    review: Option<CellReview>,
+    review: Option<CellReview<'a>>,
     text: Texts,
 }
 
 /// The cell in figures, counted again each time its tab opens.
-pub(super) async fn review(visit: Visit) -> Result<Response, Failure> {
+pub(super) async fn review(visit: &Visit, request: Page) -> Result<Response, Failure> {
     let (status, counted) = tokio::join!(
         read_answer::<Status>(wellbeing::status::read(
             visit.engine(),
@@ -35,29 +35,18 @@ pub(super) async fn review(visit: Visit) -> Result<Response, Failure> {
             visit.request_to("/wellbeing/stats")
         )),
     );
-    let review = match counted {
-        Some(counted) => {
-            let carrying: Vec<&str> = counted
-                .load
-                .iter()
-                .map(|entry| entry.user_id.as_str())
-                .collect();
-            let named = named_members::members(&visit, &carrying).await;
-            let no_custom = Customization::default();
-            let custom = status
-                .as_ref()
-                .and_then(|status| status.customization.as_ref());
-            Some(CellReview::of(
-                &counted,
-                custom.unwrap_or(&no_custom),
-                &named,
-            ))
-        }
-        None => None,
-    };
+    let load = counted.iter().flat_map(|counted| &counted.load);
+    let carrying: Vec<&str> = load.map(|entry| entry.user_id.as_str()).collect();
+    let named = named_members::members(visit, &carrying).await;
+    let custom = status
+        .as_ref()
+        .and_then(|status| status.customization.as_ref());
+    let custom = words_or_none(custom);
     let part = ReviewPart {
-        review,
+        review: counted
+            .as_ref()
+            .map(|counted| CellReview::of(counted, custom, &named)),
         text: texts(TEXTS),
     };
-    Ok(visit.show_part(REVIEW, PART, &part).await)
+    Ok(render_page(request, REVIEW, None, PART, &part))
 }

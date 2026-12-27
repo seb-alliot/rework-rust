@@ -20,8 +20,8 @@ use opened_module::Opened;
 use switching::{apply_modules, switch_module};
 use tools::{
     forms::htmx_forms::{is_from_htmx, with_failure_message},
-    page::page_links::{home_of, link_to},
-    writing::translated_texts::{Texts, texts},
+    page::page_links::{home_of, link_to, query_of},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 pub use catalog::name_of;
@@ -118,7 +118,7 @@ struct ModulesPage {
     address: String,
     plans: String,
     structure: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn modules(
@@ -184,7 +184,7 @@ async fn show(
         address: link_to(id, PATH),
         plans: link_to(id, "/billing"),
         structure: link_to(id, "/setup#structure"),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     if is_from_htmx(&request.headers) {
         return Ok(render_page(request, PART, None, "modules", &page));
@@ -217,14 +217,5 @@ impl Asked {
 }
 
 fn with_query(address: String, search: &str, status: &str, module: &str) -> String {
-    let asked: Vec<_> = [("q", search), ("status", status), ("module", module)]
-        .into_iter()
-        .filter(|(_, value)| !value.is_empty())
-        .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
-        .collect();
-    if asked.is_empty() {
-        address
-    } else {
-        format!("{address}?{}", asked.join("&"))
-    }
+    address + &query_of(&[("q", search), ("status", status), ("module", module)])
 }

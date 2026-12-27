@@ -69,7 +69,7 @@ impl State {
                 .collect(),
             _ => vec![Row::of(Phase::default())],
         };
-        let shape = within_limits(phases.iter().map(|row| &row.phase));
+        let shape = within_limits(phases.iter().map(|row| row.phase.clone()));
         let sample = saved
             .map(|saved| saved.max_entrants)
             .filter(|places| *places > 0)

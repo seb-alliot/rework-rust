@@ -6,6 +6,7 @@ mod member_sheet;
 use chrono::{TimeDelta, Timelike};
 use chrono_tz::Tz;
 use runique::prelude::*;
+use std::hash::Hash;
 
 use super::{answer::Lottery, labels::Labels};
 use bot_answers::{Slot, Stats};
@@ -30,9 +31,9 @@ const HOURS: usize = 24;
 
 /// As `components/lotteries/sales.html` takes it.
 #[derive(Serialize)]
-pub struct SalesPage {
-    id: String,
-    title: String,
+pub struct SalesPage<'a> {
+    id: &'a str,
+    title: &'a str,
     /// `None` when it can't be read.
     figures: Option<Figures>,
     lookup: Lookup,
@@ -75,8 +76,8 @@ pub struct SalesReader<'a> {
     pub zone: Tz,
 }
 
-impl SalesReader<'_> {
-    pub async fn page(self, member: Option<&str>) -> SalesPage {
+impl<'a> SalesReader<'a> {
+    pub async fn page(self, member: Option<&str>) -> SalesPage<'a> {
         let (stats, lookup) = tokio::join!(
             read_answer::<Stats>(async {
                 let id = path_with("lottery_id", &self.lottery.id)?;
@@ -85,8 +86,8 @@ impl SalesReader<'_> {
             self.lookup(member.unwrap_or_default().trim()),
         );
         SalesPage {
-            id: self.lottery.id.clone(),
-            title: self.lottery.title.clone(),
+            id: &self.lottery.id,
+            title: &self.lottery.title,
             figures: stats.map(|stats| self.figures(stats)),
             lookup,
         }
@@ -151,18 +152,20 @@ impl SalesReader<'_> {
         let mut names = Vec::new();
         let mut sold = Vec::new();
         if is_by_hour {
+            let tickets = tickets_by(timeline, |slot| slot.hour);
             let mut hour = first;
             while hour <= last {
                 names.push(day_and_time(&hour, &self.zone));
-                sold.push(tickets_when(timeline, |slot| slot.hour == hour));
+                sold.push(tickets.get(&hour).copied().unwrap_or_default());
                 hour += TimeDelta::hours(1);
             }
         } else {
             let day_of = |date: &DateTime<Utc>| date.with_timezone(&self.zone).date_naive();
+            let tickets = tickets_by(timeline, |slot| day_of(&slot.hour));
             let (first, last) = (day_of(&first), day_of(&last));
             for day in first.iter_days().take_while(|day| *day <= last) {
                 names.push(short_day(&day.to_string()));
-                sold.push(tickets_when(timeline, |slot| day_of(&slot.hour) == day));
+                sold.push(tickets.get(&day).copied().unwrap_or_default());
             }
         }
         let highest = highest_of(&sold).map(|at| {
@@ -184,10 +187,10 @@ impl SalesReader<'_> {
 
     /// Every day together.
     fn by_hour(&self, timeline: &[Slot]) -> Option<Curve> {
-        let hour_of = |slot: &Slot| slot.hour.with_timezone(&self.zone).hour() as usize;
-        let sold: Vec<_> = (0..HOURS)
-            .map(|hour| tickets_when(timeline, |slot| hour_of(slot) == hour))
-            .collect();
+        let mut sold = [0; HOURS];
+        for slot in timeline {
+            sold[slot.hour.with_timezone(&self.zone).hour() as usize] += slot.tickets;
+        }
         let best = highest_of(&sold)?;
         let at = |name, hour: usize| text_with(name, &[("hour", &hour.to_string())]);
         let names = (0..HOURS).map(|hour| at("lot_stats_hour", hour)).collect();
@@ -207,9 +210,16 @@ fn percent_of(part: i64, whole: i64) -> f64 {
     }
 }
 
-fn tickets_when(timeline: &[Slot], is_counted: impl Fn(&Slot) -> bool) -> i64 {
-    let counted = timeline.iter().filter(|slot| is_counted(slot));
-    counted.map(|slot| slot.tickets).sum()
+/// The tickets sold in each moment `moment_of` gives.
+fn tickets_by<Moment: Eq + Hash>(
+    timeline: &[Slot],
+    moment_of: impl Fn(&Slot) -> Moment,
+) -> HashMap<Moment, i64> {
+    let mut tickets = HashMap::new();
+    for slot in timeline {
+        *tickets.entry(moment_of(slot)).or_default() += slot.tickets;
+    }
+    tickets
 }
 
 /// Where the highest value is, the first one if there are several; `None` when

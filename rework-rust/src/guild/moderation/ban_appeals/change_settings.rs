@@ -1,12 +1,11 @@
 //! Saves how the server takes appeals. Turning the module on or off belongs to
 //! the bot, which knows the plan and the modules that follow: it then takes all
 //! the settings.
-use crate::ban_appeals::settings::ShownSettings;
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::{ActiveValue, TransactionTrait};
 
-use super::settings::settings_as_json;
+use super::settings::{ShownSettings, shown_settings};
 use crate::formulaires::AppealSettings;
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{create_or_change, read_column};
@@ -65,33 +64,40 @@ pub async fn save(
     transaction.commit().await?;
 
     forget_server_at_once(engine, guild_id).await;
-    Ok(settings_as_json(db, &saved).await?)
-}
-
-/// How many of the forms `ids` the server has.
-async fn known_forms(db: &ADb, data_id: &str, ids: &[&str]) -> Result<u64, DbErr> {
-    form::Entity::find()
-        .filter(form::Column::Id.is_in(ids.iter().copied()))
-        .filter(form::Column::GuildId.eq(data_id))
-        .count(db)
-        .await
+    Ok(shown_settings(db, saved).await?)
 }
 
 /// Refuses a form of another server: its questions would show here.
 async fn check_forms(db: &ADb, data_id: &str, changes: &ActiveModel) -> Result<(), Failure> {
-    if let ActiveValue::Set(Some(form_id)) = &changes.form_id
-        && known_forms(db, data_id, &[form_id.as_str()]).await? == 0
-    {
+    let usual = match &changes.form_id {
+        ActiveValue::Set(form_id) => form_id.as_deref(),
+        _ => None,
+    };
+    let by_type: Vec<&str> = match &changes.form_id_by_type {
+        ActiveValue::Set(Some(forms)) => {
+            let forms = forms.as_object().into_iter().flat_map(Map::values);
+            forms.filter_map(Value::as_str).collect()
+        }
+        _ => Vec::new(),
+    };
+    let chosen: HashSet<&str> = by_type.iter().copied().chain(usual).collect();
+    if chosen.is_empty() {
+        return Ok(());
+    }
+    let known: Vec<String> = form::Entity::find()
+        .select_only()
+        .column(form::Column::Id)
+        .filter(form::Column::Id.is_in(chosen))
+        .filter(form::Column::GuildId.eq(data_id))
+        .into_tuple()
+        .all(db)
+        .await?;
+    let is_unknown = |id: &&str| !known.iter().any(|known| known == id);
+    if usual.is_some_and(|id| is_unknown(&id)) {
         return Err(refused("api.appeal_form_not_found"));
     }
-    if let ActiveValue::Set(Some(forms)) = &changes.form_id_by_type {
-        let forms = forms.as_object().into_iter().flat_map(Map::values);
-        let mut ids: Vec<&str> = forms.filter_map(Value::as_str).collect();
-        ids.sort_unstable();
-        ids.dedup();
-        if known_forms(db, data_id, &ids).await? != ids.len() as u64 {
-            return Err(refused("api.appeal_type_form_not_found"));
-        }
+    if by_type.iter().any(is_unknown) {
+        return Err(refused("api.appeal_type_form_not_found"));
     }
     Ok(())
 }

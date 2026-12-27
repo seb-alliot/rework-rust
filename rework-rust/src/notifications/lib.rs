@@ -20,10 +20,7 @@ use base_web::{
 };
 use base_writing::format::{is_discord_id, iso_date};
 use entities_settings::notification::{ActiveModel, Column, Entity, Model};
-use guild_core::{
-    notifications::unread::unread,
-    user::guilds::{self, Guild},
-};
+use guild_core::{notifications::unread::unread, user::guilds};
 pub use notification_categories::{CATEGORIES, is_category};
 
 /// What the inbox shows: a filter, and where the last page ended.
@@ -72,10 +69,16 @@ pub async fn list(
             .inspect_err(|error| tracing::warn!(%error, "noms des serveurs indisponibles"))
             .ok()
     };
-    let guilds: &[Guild] = guilds.as_deref().map(Vec::as_slice).unwrap_or_default();
+    let of_page: HashSet<&str> = page.iter().map(|entry| entry.guild_id.as_str()).collect();
+    let names: HashMap<&str, &String> = guilds
+        .iter()
+        .flat_map(|guilds| guilds.iter())
+        .filter(|guild| of_page.contains(guild.id.as_str()))
+        .map(|guild| (guild.id.as_str(), &guild.name))
+        .collect();
     let notifications: Vec<_> = page
         .iter()
-        .map(|entry| notification_as_json(entry, guilds))
+        .map(|entry| shown(entry, names.get(entry.guild_id.as_str()).copied()))
         .collect();
     Ok(Json(NotificationsAnswer {
         notifications,
@@ -204,17 +207,22 @@ async fn find(
     }
     if let Some(cursor) = &asked.cursor {
         // Deleted since the last page: nothing says where to go on from.
-        let Some(last) = mine().filter(Column::Id.eq(cursor)).one(db).await? else {
+        let last: Option<NaiveDateTime> = mine()
+            .select_only()
+            .column(Column::UpdatedAt)
+            .filter(Column::Id.eq(cursor))
+            .into_tuple()
+            .one(db)
+            .await?;
+        let Some(last) = last else {
             return Ok(Vec::new());
         };
         query = query.filter(
-            Condition::any()
-                .add(Column::UpdatedAt.lt(last.updated_at))
-                .add(
-                    Condition::all()
-                        .add(Column::UpdatedAt.eq(last.updated_at))
-                        .add(Column::Id.lt(last.id)),
-                ),
+            Condition::any().add(Column::UpdatedAt.lt(last)).add(
+                Condition::all()
+                    .add(Column::UpdatedAt.eq(last))
+                    .add(Column::Id.lt(cursor)),
+            ),
         );
     }
     query
@@ -225,12 +233,11 @@ async fn find(
         .await
 }
 
-fn notification_as_json<'a>(entry: &'a Model, guilds: &'a [Guild]) -> ShownNotification<'a> {
-    let guild = guilds.iter().find(|guild| guild.id == entry.guild_id);
+fn shown<'a>(entry: &'a Model, guild_name: Option<&'a String>) -> ShownNotification<'a> {
     ShownNotification {
         id: &entry.id,
         guild_id: &entry.guild_id,
-        guild_name: guild.map(|guild| &guild.name),
+        guild_name,
         user_id: &entry.user_id,
         kind: &entry.kind,
         category: &entry.category,

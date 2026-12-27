@@ -8,7 +8,10 @@ use entities_settings::widget_subscription::{Column, Entity};
 use guild_preferences as preferences;
 use tools::{
     answers::route_answers::read_answer,
-    writing::translated_texts::{Texts, day, number, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, day, number, text},
+    },
 };
 
 /// What the script says.
@@ -41,7 +44,7 @@ pub struct Widget {
     subscribers: Vec<Subscriber>,
     /// Whether the server has any card, on or off.
     has_cards: bool,
-    said: Texts,
+    said: &'static Texts,
 }
 
 impl Widget {
@@ -84,7 +87,7 @@ impl Widget {
                     since: day(&card.created_at.and_utc(), &zone),
                 })
                 .collect(),
-            said: texts(SAID),
+            said: kept_texts(SAID),
         })
     }
 }

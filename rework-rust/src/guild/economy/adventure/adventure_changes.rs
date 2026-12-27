@@ -4,17 +4,17 @@
 //! Nobody writes a shipped event: changing one, or taking it out of the draw,
 //! writes a copy of the server's own under the same title.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::tf, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf};
 use sea_orm::ActiveValue::Unchanged;
 
-use super::adventure_events::{choices, of_server, resolved, same_title};
-use crate::{enter, formulaires::AdventureEvent, record_write, refused};
+use super::adventure_events::{choices, of_server, shown, title_key};
+use crate::{
+    answer_of, enter, formulaires::AdventureEvent, record_write, refused,
+    rewards::reward_checks::check_titles,
+};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
-use entities_games::{
-    rpg_adventure_event::{ActiveModel, Entity, Model},
-    rpg_title,
-};
+use entities_games::rpg_adventure_event::{ActiveModel, Entity, Model};
 use guild_core::{access::InGuild, network::data_server};
 
 #[derive(Deserialize)]
@@ -22,31 +22,15 @@ pub struct EventInPath {
     event_id: String,
 }
 
-/// Refuses a title of another server as a reward.
-async fn check_titles(db: &ADb, data_id: &str, gives: &HashSet<String>) -> Result<(), Failure> {
-    if gives.is_empty() {
-        return Ok(());
-    }
-    let wanted: Vec<&str> = gives.iter().map(String::as_str).collect();
-    let known = rpg_title::Entity::find()
-        .filter(rpg_title::Column::GuildId.eq(data_id))
-        .filter(rpg_title::Column::Id.is_in(wanted))
-        .count(db)
-        .await?;
-    if known < gives.len() as u64 {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.game_title_elsewhere"));
-    }
-    Ok(())
-}
-
 fn unknown() -> Failure {
     refused(StatusCode::NOT_FOUND, "api.adventure_not_found")
 }
 
 fn titled<'a>(events: &'a [Model], title: &str, is_shipped: bool) -> Option<&'a Model> {
+    let title = title_key(title);
     events
         .iter()
-        .find(|event| event.guild_id.is_none() == is_shipped && same_title(&event.title, title))
+        .find(|event| event.guild_id.is_none() == is_shipped && title_key(&event.title) == title)
 }
 
 /// Refuses the title of a shipped event, and one the server already uses.
@@ -54,10 +38,11 @@ fn check_free(events: &[Model], title: &str, except: Option<&str>) -> Result<(),
     if titled(events, title, true).is_some() {
         return Err(refused(StatusCode::CONFLICT, "api.adventure_shipped_title"));
     }
+    let key = title_key(title);
     let is_taken = events.iter().any(|event| {
         event.guild_id.is_some()
             && Some(event.id.as_str()) != except
-            && same_title(&event.title, title)
+            && title_key(&event.title) == key
     });
     if is_taken {
         let why = tf("api.adventure_title_taken", &[title]);
@@ -79,9 +64,11 @@ pub async fn save_adventure_event(
     }
     let data_id = data_server(db, &member.guild_id).await;
     let sent = AdventureEvent::read(&body)?;
-    check_titles(db, &data_id, &sent.gives).await?;
-
-    let mut events = of_server(db, &data_id).await?;
+    let gives: Vec<&str> = sent.gives.iter().map(String::as_str).collect();
+    let (titles, events) =
+        tokio::join!(check_titles(db, &data_id, &gives), of_server(db, &data_id),);
+    titles?;
+    let events = events?;
     let id = text(body.get("id"));
     // The row to change, `None` to add one, and the title it takes.
     let (row_id, title) = if id.is_empty() {
@@ -117,27 +104,20 @@ pub async fn save_adventure_event(
         };
         row.insert(db).await?
     };
-    events.retain(|event| event.id != saved.id);
-    let (saved_id, title) = (saved.id.clone(), saved.title.clone());
-    events.push(saved);
-
-    let shown = resolved(&events);
-    let event = shown
-        .into_iter()
-        .find(|event| event["id"] == saved_id.as_str())
-        .ok_or_else(unknown)?;
+    let event = shown(&saved, titled(&events, &saved.title, true).is_some());
     let action = if is_new {
         "Création événement de voyage"
     } else {
         "Modification événement de voyage"
     };
-    let details = if event["overridesGlobal"] == true {
+    let title = &saved.title;
+    let details = if event.overrides_global {
         format!("{title} - version propre au serveur de l’événement livré")
     } else {
-        title
+        title.clone()
     };
     record_write(&engine, &member, "Manuel", action, &details).await;
-    Ok(Json(json!({ "event": event })).into_response())
+    Ok(answer_of("event", event))
 }
 
 /// `PATCH /economy/events/{event_id}`: `{ enabled }`, takes a shipped event
@@ -186,7 +166,7 @@ pub async fn switch(
         "Désactivation événement de voyage"
     };
     record_write(&engine, &member, "Manuel", action, &original.title).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(answer_of("success", true))
 }
 
 /// `DELETE /economy/events/{event_id}`: an event of the server. Removing a

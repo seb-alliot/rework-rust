@@ -2,6 +2,7 @@
 use std::sync::{Mutex, PoisonError};
 
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use base_discord::{
     DiscordError,
@@ -28,15 +29,56 @@ struct Before {
     previous: Option<bool>,
 }
 
+/// What the lock depends on, as the server chose it.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "guild::Entity")]
+pub struct Rules {
+    id: String,
+    regulation_verification_enabled: bool,
+    regulation_lock_enabled: bool,
+    regulation_role_id: Option<String>,
+    regulation_channel_id: Option<String>,
+}
+
+impl Rules {
+    /// `None` for a server the database doesn't know.
+    pub async fn read(db: &ADb, guild_id: &str) -> Result<Option<Self>, DbErr> {
+        guild::Entity::find_by_id(guild_id)
+            .into_partial_model()
+            .one(db)
+            .await
+    }
+}
+
+/// The settings of the lock, with what the channels were before it.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "guild::Entity")]
+struct LockedServer {
+    regulation_verification_enabled: bool,
+    regulation_lock_enabled: bool,
+    regulation_role_id: Option<String>,
+    regulation_channel_id: Option<String>,
+    regulation_lock_snapshot: Option<serde_json::Value>,
+}
+
+impl LockedServer {
+    async fn read(db: &ADb, guild_id: &str) -> Result<Option<Self>, DbErr> {
+        guild::Entity::find_by_id(guild_id)
+            .into_partial_model()
+            .one(db)
+            .await
+    }
+}
+
 /// Two changes on a server go one after the other.
 static TURNS: LazyLock<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>> =
     LazyLock::new(Mutex::default);
 
 /// Puts the channels in line with the settings of the rules, which were those
 /// of `before`. Discord limits its pace: the answer doesn't wait for it.
-pub async fn follow(db: &ADb, before: &guild::Model) -> Result<(), DbErr> {
+pub async fn follow(db: &ADb, before: &Rules) -> Result<(), DbErr> {
     let guild_id = before.id.as_str();
-    let Some(mut after) = search!(guild::Entity => Id eq guild_id).first(db).await? else {
+    let Some(mut after) = Rules::read(db, guild_id).await? else {
         return Ok(());
     };
     if after.regulation_verification_enabled && after.regulation_role_id.is_none() {
@@ -68,8 +110,8 @@ pub async fn follow(db: &ADb, before: &guild::Model) -> Result<(), DbErr> {
     Ok(())
 }
 
-fn is_wanted(guild: &guild::Model) -> bool {
-    guild.regulation_verification_enabled && guild.regulation_lock_enabled
+fn is_wanted(rules: &Rules) -> bool {
+    rules.regulation_verification_enabled && rules.regulation_lock_enabled
 }
 
 async fn verified_role(guild_id: &str) -> Result<String, DiscordError> {
@@ -101,13 +143,12 @@ async fn apply(db: &ADb, guild_id: &str) -> Result<()> {
     );
     let _turn = turn.lock().await;
 
-    let Some(guild) = search!(guild::Entity => Id eq guild_id).first(db).await? else {
+    let Some(rules) = LockedServer::read(db, guild_id).await? else {
         return Ok(());
     };
     let bot_id = server::bot_id().await?;
-    let hidden: Vec<Before> = guild
+    let hidden: Vec<Before> = rules
         .regulation_lock_snapshot
-        .clone()
         .map(serde_json::from_value)
         .transpose()?
         .unwrap_or_default();
@@ -116,9 +157,10 @@ async fn apply(db: &ADb, guild_id: &str) -> Result<()> {
         kept = restore_channels(guild_id, &bot_id, hidden).await?;
         remember(db, guild_id, &kept).await?;
     }
-    if is_wanted(&guild)
-        && let Some(role_id) = &guild.regulation_role_id
-        && let Some(rules_id) = &guild.regulation_channel_id
+    if rules.regulation_verification_enabled
+        && rules.regulation_lock_enabled
+        && let Some(role_id) = &rules.regulation_role_id
+        && let Some(rules_id) = &rules.regulation_channel_id
     {
         hide(db, guild_id, &bot_id, role_id, rules_id, kept).await?;
     }
@@ -136,10 +178,15 @@ async fn restore_channels(
     let Some(server) = server::ask_server(guild_id).await? else {
         return Ok(hidden);
     };
+    let channels: HashMap<&str, &Channel> = server
+        .channels
+        .iter()
+        .map(|channel| (channel.id.as_str(), channel))
+        .collect();
     let mut kept = Vec::new();
     for entry in hidden.into_iter().rev() {
         // Deleted since.
-        let Some(channel) = server.channels.iter().find(|c| c.id == entry.channel_id) else {
+        let Some(&channel) = channels.get(entry.channel_id.as_str()) else {
             continue;
         };
         let target = if entry.target_id == bot_id {
@@ -199,12 +246,15 @@ async fn hide(
 
     // Written down before the channels change: stopped halfway, it can still be
     // undone. What couldn't be put back keeps its first value.
+    let mut known: HashSet<(&str, &str)> = kept
+        .iter()
+        .map(|entry| (entry.channel_id.as_str(), entry.target_id.as_str()))
+        .collect();
+    let mut added = Vec::new();
     for (channel, changes) in &plan {
         for (target, _) in changes {
-            let known =
-                |entry: &Before| entry.channel_id == channel.id && entry.target_id == target.id();
-            if !kept.iter().any(known) {
-                kept.push(Before {
+            if known.insert((channel.id.as_str(), target.id())) {
+                added.push(Before {
                     channel_id: channel.id.clone(),
                     target_id: target.id().to_string(),
                     previous: shown_to(channel, *target),
@@ -212,6 +262,7 @@ async fn hide(
             }
         }
     }
+    kept.extend(added);
     remember(db, guild_id, &kept).await?;
 
     for (channel, changes) in plan {

@@ -2,6 +2,7 @@
 //! address, its synonyms, then the name and the description of its module. As
 //! `paletteSearch.ts` of the Svelte dashboard.
 use guild_core::modules;
+use tools::page::page_links::is_under;
 
 /// For a page, its tabs and the pages under it.
 const SYNONYMS: &[(&str, &str)] = &[
@@ -151,11 +152,6 @@ const MODULES: &[(&str, &str)] = &[
     ("/fun", "fun"),
 ];
 
-fn is_under(path: &str, parent: &str) -> bool {
-    path.strip_prefix(parent)
-        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-}
-
 /// The words `path` is found by, besides its name.
 pub fn words_of(path: &str) -> String {
     let mut words = path.replace(['/', '-'], " ");
@@ -171,7 +167,10 @@ pub fn words_of(path: &str) -> String {
         .find(|(page, _)| is_under(path, page))
         .and_then(|(_, key)| modules::find(key));
     if let Some(module) = module {
-        words.push_str(&format!(" {} {}", module.name, module.description));
+        for told in [&module.name, &module.description] {
+            words.push(' ');
+            words.push_str(told);
+        }
     }
     words
 }

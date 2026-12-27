@@ -4,7 +4,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
-    detection::{Alt, Detection, Evidence, risk_of},
+    detection::{Alt, Detection, Evidence, Reason, risk_of},
     shown_list::{age_label, alts_of},
 };
 use dashboard_frame::{
@@ -76,11 +76,11 @@ impl Report {
             detection.evidence = deep.evidence;
             detection.suspected_alts = deep.suspected_alts;
         }
-        let mut reasons = detection
+        let mut reasons: Vec<&Reason> = detection
             .evidence
-            .as_ref()
-            .map(|evidence| evidence.reasons.clone())
-            .unwrap_or_default();
+            .iter()
+            .flat_map(|evidence| &evidence.reasons)
+            .collect();
         reasons.sort_by_key(|reason| std::cmp::Reverse(reason.score));
         let summary = detection
             .evidence

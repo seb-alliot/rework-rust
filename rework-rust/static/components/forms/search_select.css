@@ -14,8 +14,9 @@
   box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.2);
   list-style: none;
 }
-.search-select__option { padding: 0.5rem 0.75rem; border-radius: 0.5rem; font-size: 0.875rem; cursor: pointer; }
+.search-select__option { min-height: 2.75rem; padding: 0.5rem 0.75rem; border-radius: 0.5rem; font-size: 0.875rem; cursor: pointer; }
 .search-select__option { display: flex; align-items: center; gap: 0.5rem; }
+@media (min-width: 768px) { .search-select__option { min-height: auto; } }
 .search-select__option--active { background: var(--surface-container-high); }
 .search-select__option[aria-selected="true"] { font-weight: 600; }
 .search-select__empty { padding: 0.5rem 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; }

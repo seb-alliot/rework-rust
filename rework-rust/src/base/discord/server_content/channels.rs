@@ -7,7 +7,7 @@ use crate::{
     DiscordError,
     requests::{
         api::{as_bot, change},
-        changes::Target,
+        changes::{Target, write_rule},
     },
     rights::permissions,
 };
@@ -18,10 +18,10 @@ use base_writing::format::is_discord_id;
 pub(super) struct Rule {
     /// Discord never gives a role and a member the same one.
     pub(super) id: String,
-    #[serde(default)]
-    pub(super) allow: String,
-    #[serde(default)]
-    pub(super) deny: String,
+    #[serde(default, deserialize_with = "permissions::written")]
+    pub(super) allow: u128,
+    #[serde(default, deserialize_with = "permissions::written")]
+    pub(super) deny: u128,
 }
 
 /// A channel or a thread as Discord tells it now.
@@ -113,18 +113,12 @@ pub async fn allow(channel: &Found, target: Target<'_>, granted: u128) -> Result
         .permission_overwrites
         .iter()
         .find(|rule| rule.id == target.id());
-    let (allowed, denied) = rule.map_or((0, 0), |rule| {
-        (
-            permissions::parse(&rule.allow),
-            permissions::parse(&rule.deny),
-        )
-    });
-    let path = format!("/channels/{}/permissions/{}", channel.id, target.id());
-    let rule = json!({
-        "type": target.kind(),
-        "allow": (allowed | granted).to_string(),
-        "deny": (denied & !granted).to_string(),
-    });
-    change(Method::PUT, &path, &rule, "").await?;
-    Ok(())
+    let (allowed, denied) = rule.map_or((0, 0), |rule| (rule.allow, rule.deny));
+    write_rule(
+        &channel.id,
+        target,
+        (allowed | granted, denied & !granted),
+        "",
+    )
+    .await
 }

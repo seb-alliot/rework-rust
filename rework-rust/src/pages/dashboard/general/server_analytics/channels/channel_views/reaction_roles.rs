@@ -5,11 +5,7 @@
 use runique::prelude::*;
 
 use server_analytics_frame::{
-    answers::Anomaly,
-    drawing::{
-        chart_card::{Card, ChartCard, Metric, SERIES, relative_delta, written_number},
-        time_series::Aggregate,
-    },
+    drawing::chart_card::{ChartCard, Metric, SERIES, relative_delta, written_number},
     overview::{Ask, read_annotations},
 };
 use tools::{
@@ -121,134 +117,108 @@ pub async fn load(ask: &Ask<'_>) -> Option<ReactionRoles> {
             rows: Vec::new(),
         });
     }
-    let metric = |id,
-                  label: &str,
-                  color,
-                  value: f64,
-                  previous: f64,
-                  daily: fn(&Daily) -> f64,
-                  prev: fn(&Daily) -> f64| Metric {
-        id,
-        label: text(label),
-        short: None,
-        hint: None,
-        color,
-        format: written_number,
-        value: written_number(value),
-        delta: relative_delta(value, previous),
-        previous: Some(written_number(previous)),
-        invert: false,
-        aggregate: Aggregate::Sum,
-        daily: answer.daily.iter().map(daily).collect(),
-        prev_daily: answer.daily.iter().map(prev).collect(),
-        hourly: None,
-        breakdown: None,
-        anomaly_key: None,
-        forecast: true,
-        tag: None,
+    let counted = |metric: Metric, now: f64, before: f64, daily: [fn(&Daily) -> f64; 2]| {
+        let [daily, previous] = daily.map(|read| answer.daily.iter().map(read).collect());
+        Metric {
+            value: written_number(now),
+            delta: relative_delta(now, before),
+            previous: Some(written_number(before)),
+            daily,
+            prev_daily: previous,
+            forecast: true,
+            ..metric
+        }
     };
     let metrics = vec![
-        metric(
-            "added",
-            "anx_rr_added",
-            SERIES[0],
+        counted(
+            Metric::plain("added", "anx_rr_added", SERIES[0], written_number),
             totals.added,
             totals.previous_added,
-            |day| day.added,
-            |day| day.previous_added,
+            [|day| day.added, |day| day.previous_added],
         ),
-        metric(
-            "removed",
-            "anx_rr_removed",
-            SERIES[1],
+        counted(
+            Metric::plain("removed", "anx_rr_removed", SERIES[1], written_number),
             totals.removed,
             totals.previous_removed,
-            |day| day.removed,
-            |day| day.previous_removed,
+            [|day| day.removed, |day| day.previous_removed],
         ),
     ];
-    let no_anomalies: &[Anomaly] = &[];
-    let card = Card {
+    let dates = answer
+        .daily
+        .iter()
+        .map(|day| day.date_key.clone())
+        .collect();
+    let may_forecast = !settings.is_custom();
+    let card = ask.daily_card(
         settings,
-        tab: "reaction-roles",
+        "reaction-roles",
         metrics,
-        dates: answer
-            .daily
-            .iter()
-            .map(|day| day.date_key.clone())
-            .collect(),
-        hourly_possible: false,
-        anomalies: no_anomalies,
-        annotations: &annotations,
-        may_annotate: true,
-        member_id: &ask.visit.member.session.user_id,
-        may_delete_any: ask.may_delete_any,
-        forecast_allowed: !settings.is_custom(),
-        here: ask.here.clone(),
-    }
-    .draw(None, None);
+        dates,
+        &annotations,
+        may_forecast,
+    );
     let most_added = answer
         .roles
         .iter()
         .map(|role| role.added)
         .fold(1.0, f64::max);
-    let mut roles: Vec<&Role> = answer.roles.iter().collect();
+    let role_count = answer.roles.len();
+    let mut roles = answer.roles;
     roles.sort_by(|a, b| b.added.total_cmp(&a.added));
     Some(ReactionRoles {
         is_empty: false,
         card,
         figures: vec![
             Figure::new("anx_rr_net", written_number(totals.net)).hint(text("anx_rr_net_hint")),
-            Figure::new("anx_rr_roles", written_number(answer.roles.len() as f64)),
+            Figure::new("anx_rr_roles", written_number(role_count as f64)),
         ],
         compare: settings.compare,
         rows: roles
             .into_iter()
-            .map(|role| {
-                let name = role
-                    .role_name
-                    .as_ref()
-                    .map_or_else(|| text("anx_rr_role_deleted"), |name| format!("@{name}"));
-                let menu = role
-                    .menu_title
-                    .clone()
-                    .unwrap_or_else(|| text("anx_rr_menu_deleted"));
-                Row {
-                    name: format!(
-                        "{} {}",
-                        role.role_name.as_deref().unwrap_or_default(),
-                        role.menu_title.as_deref().unwrap_or_default()
-                    )
-                    .to_lowercase(),
-                    role: name,
-                    color: role
-                        .role_color
-                        .clone()
-                        .unwrap_or_else(|| "var(--on-surface-variant)".to_string()),
-                    menu,
-                    fill: (role.added / most_added * 100.0).max(2.0),
-                    added: written_number(role.added),
-                    change: relative_delta(role.added, role.previous_added).map_or_else(
-                        || text("anx_delta_new"),
-                        |delta| change_in(delta, "percent", "n"),
-                    ),
-                    removed: written_number(role.removed),
-                    net: if role.net > 0.0 {
-                        format!("+{}", written_number(role.net))
-                    } else {
-                        written_number(role.net)
-                    },
-                    is_negative: role.net < 0.0,
-                    holders: role.holders.map_or_else(|| "–".to_string(), written_number),
-                    spark: spark(&role.spark),
-                    sort: Sort {
-                        added: role.added,
-                        removed: role.removed,
-                        net: role.net,
-                        holders: role.holders.unwrap_or(-1.0),
-                    },
-                }
-            })
+            .map(|role| Row::of(role, most_added))
             .collect(),
     })
+}
+
+impl Row {
+    fn of(role: Role, most_added: f64) -> Self {
+        let name = format!(
+            "{} {}",
+            role.role_name.as_deref().unwrap_or_default(),
+            role.menu_title.as_deref().unwrap_or_default()
+        );
+        Self {
+            name: name.to_lowercase(),
+            role: role
+                .role_name
+                .map_or_else(|| text("anx_rr_role_deleted"), |name| format!("@{name}")),
+            color: role
+                .role_color
+                .unwrap_or_else(|| "var(--on-surface-variant)".to_string()),
+            menu: role
+                .menu_title
+                .unwrap_or_else(|| text("anx_rr_menu_deleted")),
+            fill: (role.added / most_added * 100.0).max(2.0),
+            added: written_number(role.added),
+            change: relative_delta(role.added, role.previous_added).map_or_else(
+                || text("anx_delta_new"),
+                |delta| change_in(delta, "percent", "n"),
+            ),
+            removed: written_number(role.removed),
+            net: if role.net > 0.0 {
+                format!("+{}", written_number(role.net))
+            } else {
+                written_number(role.net)
+            },
+            is_negative: role.net < 0.0,
+            holders: role.holders.map_or_else(|| "–".to_string(), written_number),
+            spark: spark(&role.spark),
+            sort: Sort {
+                added: role.added,
+                removed: role.removed,
+                net: role.net,
+                holders: role.holders.unwrap_or(-1.0),
+            },
+        }
+    }
 }

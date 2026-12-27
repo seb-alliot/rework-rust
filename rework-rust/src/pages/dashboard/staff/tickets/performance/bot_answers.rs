@@ -4,7 +4,7 @@ use runique::prelude::*;
 /// `/tickets/stats`.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Stats {
+pub struct Stats {
     pub(super) window: Window,
     pub(super) daily: Daily,
     pub(super) previous: Previous,

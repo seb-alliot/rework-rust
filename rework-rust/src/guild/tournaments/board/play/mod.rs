@@ -3,7 +3,7 @@ mod rooms;
 
 use runique::prelude::{HashMap, HashSet};
 
-use super::{Entrant, Kind, LayoutState, Match, Stage, Status, Stored, phases::Phase};
+use super::{Entrant, Kind, LayoutState, Match, SharedText, Stage, Status, Stored, phases::Phase};
 
 pub use rooms::{order_by, picked_pairs, picked_rooms};
 
@@ -82,18 +82,19 @@ fn are_places(places: &[i64], size: usize) -> bool {
         && each.iter().all(|place| (1..=size as i64).contains(place))
 }
 
-type Key = (i32, String, i32, i32);
+/// The phase, the stage, the round and the position of a match.
+type Key<'a> = (i32, &'a str, i32, i32);
 
 /// The matches of a tournament, numbered as they are played.
 pub struct Play<'a> {
     number: i64,
-    results: HashMap<Key, &'a Stored>,
+    results: HashMap<Key<'a>, &'a Stored>,
 }
 
 impl<'a> Play<'a> {
     pub fn with(results: &'a [Stored]) -> Self {
         let results = results.iter().map(|stored| {
-            let stage = stored.stage.clone();
+            let stage = stored.stage.as_str();
             let key = (stored.phase, stage, stored.round, stored.position);
             (key, stored)
         });
@@ -130,10 +131,9 @@ impl<'a> Play<'a> {
 
     /// The scores entered for the match, while its players are the same.
     fn scores(&self, place: Place<'_>, players: &[&str]) -> Option<&'a [i64]> {
-        let stage = place.stage.to_string();
         let number = |number: usize| i32::try_from(number).ok();
         let (phase, round) = (number(place.phase)?, number(place.round)?);
-        let key = (phase, stage, round, number(place.position)?);
+        let key = (phase, place.stage, round, number(place.position)?);
         let stored = *self.results.get(&key)?;
         let same = Iterator::eq(
             stored.entrant_ids.iter().map(String::as_str),
@@ -230,7 +230,7 @@ impl<'a> Play<'a> {
 
 /// How well each player finished, the higher the better; missing for those
 /// who still play.
-pub type Keys = HashMap<String, i64>;
+pub type Keys = HashMap<SharedText, i64>;
 
 /// What a phase gives.
 pub struct Outcome {
@@ -257,13 +257,4 @@ impl Input<'_> {
             position,
         }
     }
-}
-
-/// 1 and those who finished ahead, those who still play included: they will.
-pub fn place_in(ids: &[&str], keys: &Keys, id: &str) -> Option<i64> {
-    let key = keys.get(id)?;
-    let ahead = ids
-        .iter()
-        .filter(|other| keys.get(**other).is_none_or(|other| other > key));
-    Some(ahead.count() as i64 + 1)
 }

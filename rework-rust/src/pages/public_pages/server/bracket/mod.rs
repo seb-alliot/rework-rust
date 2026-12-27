@@ -6,7 +6,7 @@ mod followed;
 
 use runique::{axum::extract::Request, prelude::*};
 
-use super::{Notice, Server, ZONE, open_public_page, rendered, texts_with_frame};
+use super::{FRAME_TEXTS, Notice, Server, ZONE, open_public_page, rendered};
 use crate::is_plain;
 use base_bot::relay::{Refusal, read_from_bot_or_why};
 use bot_answers::{Answer, Entrant, Tournament};
@@ -20,7 +20,10 @@ use page_tournaments::{
 };
 use tools::{
     answers::refusal_texts,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_lists,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/public_server/bracket.html";
@@ -65,7 +68,7 @@ struct BracketPage {
     shown: Option<Shown>,
     /// In seconds; `None` once nothing changes any more.
     refresh: Option<f64>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -213,8 +216,6 @@ impl BracketPage {
     }
 
     fn empty(server: Server, notice: Option<Notice>) -> Self {
-        let mut said = texts_with_frame(TEXTS);
-        said.extend(texts(FORMAT_TEXTS));
         Self {
             title: text("trn_public_subtitle"),
             description: text_with("trn_public_meta_desc", &[("guildName", server.said())]),
@@ -223,7 +224,7 @@ impl BracketPage {
             is_live: false,
             shown: None,
             refresh: None,
-            text: said,
+            text: kept_lists(&[TEXTS, FRAME_TEXTS, FORMAT_TEXTS]),
         }
     }
 }

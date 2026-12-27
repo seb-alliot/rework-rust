@@ -1,6 +1,7 @@
 //! The tower: the climb each player does alone, and the one the clans do every
 //! week. A section at a time.
 mod clan;
+mod header;
 mod leaderboards;
 mod map_editor;
 mod merchant;
@@ -13,11 +14,14 @@ mod simulator;
 mod texts;
 mod upgrades;
 
-use runique::prelude::serde_json::{Value, json, to_value};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{self, Value, to_value},
+    *,
+};
 
 use self::{
     clan::{ClanBoard, ClanOverview, ClanRewards, ClanRules, ClanTower},
+    header::Header,
     leaderboards::Board,
     map_editor::MapEditor,
     merchant::MerchantForm,
@@ -29,17 +33,24 @@ use self::{
     simulator::Simulator,
     upgrades::Upgrades,
 };
-use super::Known;
-use dashboard_frame::visit::member_visit::Visit;
+use super::{
+    Asked, Known,
+    prizes::{only_if, saved_items},
+    titles::{Title, saved_titles},
+};
+use dashboard_frame::{
+    economy::game_items::Item,
+    visit::{member_visit::Visit, server_choices},
+};
 use guild_economy::tower;
 use tools::{
     answers::route_answers::read_answer,
-    discord::{
-        discord_text::{Piece, pieces},
-        emojis::Emojis,
+    discord::emojis::Emojis,
+    forms::form_choices::Choice,
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
     },
-    figures::measures::PageTab,
-    writing::translated_texts::{self, Texts, text},
 };
 
 /// `/economy/tower`, as the bot answers it.
@@ -76,54 +87,35 @@ struct Size {
 }
 
 #[derive(Serialize)]
-pub struct TowerTab {
+pub struct TowerTab<'a> {
     /// The query of the open section, in JSON: the page's script comes back to it.
     place: String,
-    header: Header,
+    header: Header<'a>,
     navigation: Vec<Links>,
     /// Where the settings of both towers are written, from the bar under them all.
     saves: String,
     /// Holds `{count}`.
     unsaved: String,
-    shown: Shown,
+    shown: Shown<'a>,
     /// What its fields need; `None` where no emoji is picked.
     emojis: Option<Emojis>,
-    text: Texts,
-}
-
-#[derive(Serialize)]
-struct Header {
-    emoji: Vec<Piece>,
-    /// Without an emoji.
-    icon: &'static str,
-    name: String,
-    /// What it is called without a name of its own.
-    usual_name: String,
-    description: String,
-    /// Said while it is on, and while it is off.
-    states: [String; 2],
-    is_on: bool,
-    is_clan: bool,
-    switch_label: String,
-    /// Shown while the clans have their tower. Empty when it can't be read.
-    towers: Vec<PageTab>,
-    has_clan_tower: bool,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
 #[serde(tag = "kind", content = "content", rename_all = "snake_case")]
-enum Shown {
-    Overview(Overview),
-    Board(Board),
-    Rules(Box<Rules>),
-    Upgrades(Box<Upgrades>),
-    Rewards(Box<Rewards>),
+enum Shown<'a> {
+    Overview(Overview<'a>),
+    Board(Board<'a>),
+    Rules(Box<Rules<'a>>),
+    Upgrades(Box<Upgrades<'a>>),
+    Rewards(Box<Rewards<'a>>),
     Merchant(Box<MerchantForm>),
     Map(Box<MapEditor>),
     Simulator(Simulator),
-    ClanOverview(ClanOverview),
-    ClanBoard(ClanBoard),
-    ClanRules(Box<ClanRules>),
+    ClanOverview(ClanOverview<'a>),
+    ClanBoard(ClanBoard<'a>),
+    ClanRules(Box<ClanRules<'a>>),
     ClanRewards(Box<ClanRewards>),
 }
 
@@ -137,148 +129,125 @@ pub async fn saved_settings(visit: &Visit) -> Option<Value> {
     to_value(tower.await?.settings).ok()
 }
 
-impl TowerTab {
-    pub async fn of(known: &Known<'_>) -> Option<Self> {
-        let (tower, clan) = tokio::join!(
-            read_answer::<Tower>(tower::read(
-                known.visit.engine(),
-                known.visit.member.clone(),
-                known.visit.request_to("/economy/tower")
-            )),
-            read_answer::<ClanTower>(tower::clan::read(
-                known.visit.engine(),
-                known.visit.member.clone()
-            )),
+/// What this tab reads: the open section says what comes with the towers.
+pub struct Read {
+    tower: Tower,
+    /// `None` when it can't be read.
+    clan: Option<ClanTower>,
+    channels: Vec<Choice>,
+    roles: Vec<Choice>,
+    titles: Vec<Title>,
+    /// For the form of a reward only.
+    items: Vec<Item>,
+}
+
+impl Read {
+    pub async fn of(visit: &Visit, asked: &Asked) -> Option<Self> {
+        let is_on = |section: Section| asked.view.as_deref() == Some(section.id());
+        let has_prizes = matches!(
+            asked.part.as_deref(),
+            Some(rewards::SHOP | rewards::MILESTONES)
         );
-        let mut tower = tower?;
-        // Too many to go with each change of the settings.
-        let floors = std::mem::take(&mut tower.settings.floors);
-        let place = Place::asked(known, clan.as_ref());
-        let navigation =
-            navigation::sections(&place, &tower, floors.len(), clan.as_ref(), known.address);
-        let header = Header::of(&place, &tower, clan.as_ref(), known);
-        let mode = if place.is_clan { "clan" } else { "solo" };
-        let query = json!({ "mode": mode, "view": place.section.id() });
+        let shows_prizes = is_on(Section::Rewards) && has_prizes;
+        let (tower, clan, channels, roles, titles, items) = tokio::join!(
+            read_answer(tower::read(
+                visit.engine(),
+                visit.member.clone(),
+                visit.request_to("/economy/tower")
+            )),
+            read_answer(tower::clan::read(visit.engine(), visit.member.clone())),
+            only_if(
+                is_on(Section::Rules),
+                server_choices::writable_channels(visit)
+            ),
+            only_if(shows_prizes, server_choices::roles(visit)),
+            only_if(shows_prizes, saved_titles(visit)),
+            only_if(shows_prizes && asked.is_writing(), saved_items(visit)),
+        );
+        Some(Self {
+            tower: tower?,
+            clan,
+            channels: channels.unwrap_or_default(),
+            roles: roles.unwrap_or_default(),
+            titles,
+            items,
+        })
+    }
+
+    fn section<'a>(&'a self, section: Section, known: &Known) -> Shown<'a> {
+        let tower = &self.tower;
+        match section {
+            Section::Overview => Shown::Overview(Overview::of(tower, known)),
+            Section::Board => Shown::Board(Board::of(tower, known)),
+            Section::Rules => Shown::Rules(Box::new(Rules::of(self, known))),
+            Section::Rewards => match known.asked.part.as_deref() {
+                Some(rewards::SHOP) => {
+                    Shown::Rewards(Box::new(Rewards::of(rewards::Kind::Shop, self, known)))
+                }
+                Some(rewards::MILESTONES) => {
+                    Shown::Rewards(Box::new(Rewards::of(rewards::Kind::Milestone, self, known)))
+                }
+                Some(merchant::MERCHANT) => {
+                    Shown::Merchant(Box::new(MerchantForm::of(tower, known)))
+                }
+                _ => Shown::Upgrades(Box::new(Upgrades::of(tower, known))),
+            },
+            Section::Map => Shown::Map(Box::new(MapEditor::of(None, tower, known))),
+            Section::Simulator => Shown::Simulator(Simulator::of(&tower.settings, known)),
+        }
+    }
+
+    fn clan_section<'a>(
+        &'a self,
+        clan: &'a ClanTower,
+        section: Section,
+        known: &Known,
+    ) -> Shown<'a> {
+        match section {
+            Section::Board => Shown::ClanBoard(ClanBoard::of(clan, known)),
+            Section::Rules => Shown::ClanRules(Box::new(ClanRules::of(clan, &self.channels))),
+            Section::Rewards => Shown::ClanRewards(Box::new(ClanRewards::of(clan))),
+            Section::Map => Shown::Map(Box::new(MapEditor::of(Some(clan), &self.tower, known))),
+            Section::Overview | Section::Simulator => {
+                Shown::ClanOverview(ClanOverview::of(clan, known))
+            }
+        }
+    }
+}
+
+/// The query of an open section.
+#[derive(Serialize)]
+struct Query {
+    mode: &'static str,
+    view: &'static str,
+}
+
+impl<'a> TowerTab<'a> {
+    pub fn of(read: &'a Read, known: &Known) -> Self {
+        let (tower, clan) = (&read.tower, read.clan.as_ref());
+        let place = Place::asked(known, clan);
+        let query = Query {
+            mode: if place.is_clan { "clan" } else { "solo" },
+            view: place.section.id(),
+        };
         let shown = match clan {
-            Some(clan) if place.is_clan => clan_section(place, clan, &tower, known).await,
-            clan => section(place, &tower, floors, clan.as_ref(), known).await,
+            Some(clan) if place.is_clan => read.clan_section(clan, place.section, known),
+            _ => read.section(place.section, known),
         };
         let picks_emojis = known.may_manage
             && matches!(
                 shown,
                 Shown::Rules(_) | Shown::Upgrades(_) | Shown::Rewards(_)
             );
-        Some(Self {
-            place: query.to_string(),
-            header,
-            navigation,
+        Self {
+            place: serde_json::to_string(&query).unwrap_or_default(),
+            header: Header::of(&place, tower, clan, known),
+            navigation: navigation::sections(&place, tower, clan, known.address),
             saves: format!("{}/tower-settings/save", known.home),
             unsaved: text("eco_tower_unsaved"),
             shown,
             emojis: picks_emojis.then(|| Emojis::of(known.visit.guild_id())),
-            text: translated_texts::texts(texts::TEXTS),
-        })
-    }
-}
-
-async fn section(
-    place: Place,
-    tower: &Tower,
-    floors: Vec<Value>,
-    clan: Option<&ClanTower>,
-    known: &Known<'_>,
-) -> Shown {
-    match place.section {
-        Section::Overview => Shown::Overview(Overview::of(tower, known)),
-        Section::Board => Shown::Board(Board::of(tower, known)),
-        Section::Rules => Shown::Rules(Box::new(Rules::of(&tower.settings, clan, known).await)),
-        Section::Rewards => match known.asked.part.as_deref() {
-            Some(rewards::SHOP) => Shown::Rewards(Box::new(
-                Rewards::of(rewards::Kind::Shop, tower, known).await,
-            )),
-            Some(rewards::MILESTONES) => Shown::Rewards(Box::new(
-                Rewards::of(rewards::Kind::Milestone, tower, known).await,
-            )),
-            Some(merchant::MERCHANT) => Shown::Merchant(Box::new(MerchantForm::of(tower, known))),
-            _ => Shown::Upgrades(Box::new(Upgrades::of(tower, known))),
-        },
-        Section::Map => Shown::Map(Box::new(MapEditor::of(
-            floors,
-            &tower.settings.floors_after,
-            false,
-            tower,
-            known,
-        ))),
-        Section::Simulator => Shown::Simulator(Simulator::of(&tower.settings, known)),
-    }
-}
-
-async fn clan_section(
-    place: Place,
-    mut clan: ClanTower,
-    tower: &Tower,
-    known: &Known<'_>,
-) -> Shown {
-    match place.section {
-        Section::Board => Shown::ClanBoard(ClanBoard::of(&clan, known)),
-        Section::Rules => Shown::ClanRules(Box::new(ClanRules::of(&clan, known).await)),
-        Section::Rewards => Shown::ClanRewards(Box::new(ClanRewards::of(&clan))),
-        Section::Map => {
-            let floors = std::mem::take(&mut clan.settings.floors);
-            Shown::Map(Box::new(MapEditor::of(
-                floors,
-                &clan.settings.floors_after,
-                true,
-                tower,
-                known,
-            )))
+            text: kept_texts(texts::TEXTS),
         }
-        Section::Overview | Section::Simulator => {
-            Shown::ClanOverview(ClanOverview::of(&clan, known))
-        }
-    }
-}
-
-impl Header {
-    fn of(place: &Place, tower: &Tower, clan: Option<&ClanTower>, known: &Known) -> Self {
-        let towers = navigation::towers(place, clan, known.address);
-        let has_clan_tower = clan.is_some_and(|clan| clan.settings.enabled);
-        if let Some(clan) = clan.filter(|_| place.is_clan) {
-            return Self {
-                emoji: Vec::new(),
-                icon: "users",
-                name: or_text(&clan.settings.name, "eco_clan_tower_title"),
-                usual_name: text("eco_clan_tower_title"),
-                description: text("eco_clan_tower_short_desc"),
-                states: ["eco_tower_daily_on", "eco_tower_daily_off"].map(text),
-                is_on: clan.settings.enabled,
-                is_clan: true,
-                switch_label: text("eco_clan_tower_title"),
-                towers,
-                has_clan_tower,
-            };
-        }
-        let settings = &tower.settings;
-        Self {
-            emoji: pieces(&settings.emoji),
-            icon: "building",
-            name: or_text(&settings.name, "eco_tower_title"),
-            usual_name: text("eco_tower_title"),
-            description: text("eco_tower_short_desc"),
-            states: ["eco_tower_open", "eco_tower_closed"].map(text),
-            is_on: settings.enabled,
-            is_clan: false,
-            switch_label: text("eco_tower_toggle_aria"),
-            towers,
-            has_clan_tower,
-        }
-    }
-}
-
-fn or_text(value: &str, usual: &str) -> String {
-    if value.is_empty() {
-        text(usual)
-    } else {
-        value.to_owned()
     }
 }

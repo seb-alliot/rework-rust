@@ -59,13 +59,14 @@ impl Known {
 
     /// Whether `row` wasn't there yet; it is from now on.
     pub(super) fn is_new(&mut self, row: &Row) -> bool {
-        let of_target = self.0.entry(row.target_id.clone()).or_default();
+        let of_target = self.0.get(&row.target_id).map_or(&[][..], Vec::as_slice);
         let is_there = of_target.iter().any(|(kind, reason, created_at)| {
             *kind == row.kind
                 && *reason == row.reason
                 && (*created_at - row.created_at).abs() <= SAME_WITHIN
         });
         if !is_there {
+            let of_target = self.0.entry(row.target_id.clone()).or_default();
             of_target.push((row.kind.clone(), row.reason.clone(), row.created_at));
         }
         !is_there

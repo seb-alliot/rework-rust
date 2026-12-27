@@ -35,6 +35,7 @@
 {% set server_channels = "components/forms/server_channels.js" %}
 {% set palette_search = "components/navigation/palette_search.js" %}
 {% set sheet_magnet = "components/layout/sheet_magnet.js" %}
+{% set server_list = "components/dashboard/server_list.js" %}
 {% set winter_sky = "components/seasonal/winter_sky.js" %}
 {% set site_shared = "js/shared/site/index.js" %}
 {# The texts of the automations' catalogue, in the visitor's language. #}
@@ -121,6 +122,7 @@
     "kotbo/sheet-magnet": "{{ sheet_magnet | static | safe }}",
     "kotbo/rich-editor": "{{ rich_editor | static | safe }}",
     "kotbo/site": "{{ site_shared | static | safe }}",
+    "kotbo/server-list": "{{ server_list | static | safe }}",
     "kotbo/winter-sky": "{{ winter_sky | static | safe }}",
     "kotbo/workflow-texts": "{{ workflow_texts | static | safe }}"
     {%- if wrapped is defined or shell is defined %}{% for module in wrapped_modules %},
@@ -169,6 +171,7 @@
     "{{ sheet_magnet | static | safe }}": "{{ sheet_magnet | static_integrity | safe }}",
     "{{ rich_editor | static | safe }}": "{{ rich_editor | static_integrity | safe }}",
     "{{ site_shared | static | safe }}": "{{ site_shared | static_integrity | safe }}",
+    "{{ server_list | static | safe }}": "{{ server_list | static_integrity | safe }}",
     "{{ winter_sky | static | safe }}": "{{ winter_sky | static_integrity | safe }}",
     "{{ workflow_texts | static | safe }}": "{{ workflow_texts | static_integrity | safe }}"
     {%- if wrapped is defined or shell is defined %}{% for module in wrapped_modules %},

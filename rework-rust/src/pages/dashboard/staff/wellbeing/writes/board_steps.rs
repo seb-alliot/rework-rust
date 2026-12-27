@@ -26,10 +26,18 @@ const COLUMNS: &str = "pages/dashboard/staff/_wellbeing_columns.html";
 
 /// What `COLUMNS` shows: the board with the steps as they are now.
 #[derive(Serialize)]
-struct ColumnsPart {
-    board: crate::Board,
+struct ColumnsPart<'a> {
+    board: crate::Board<'a>,
     here: String,
     text: Texts,
+}
+
+/// A step as the route takes it: a new one has no id yet.
+#[derive(Serialize)]
+struct Step {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
+    label: String,
 }
 
 async fn status_of(visit: &Visit) -> Result<Status, Failure> {
@@ -42,13 +50,16 @@ async fn status_of(visit: &Visit) -> Result<Status, Failure> {
 async fn write_steps(
     visit: &Visit,
     request: Page,
-    change: impl FnOnce(&mut Vec<Value>),
+    change: impl FnOnce(&mut Vec<Step>),
 ) -> Result<Response, Failure> {
     let saved = async {
         let status = status_of(visit).await?;
-        let steps = status.board_columns.iter();
-        let mut steps: Vec<Value> = steps
-            .map(|step| json!({ "id": step.id, "label": step.label }))
+        let steps = status.board_columns.into_iter();
+        let mut steps: Vec<Step> = steps
+            .map(|step| Step {
+                id: Some(step.id),
+                label: step.label,
+            })
             .collect();
         change(&mut steps);
         let sent = answer_of_write(async {
@@ -81,10 +92,12 @@ async fn write_steps(
 }
 
 /// The label of a step, or the refusal; `None` when it is left empty.
-async fn step_label(request: &Page) -> Result<Option<Value>, Failure> {
+async fn step_label(request: &Page) -> Result<Option<String>, Failure> {
     let (_, mut body) = sent_form_and_values::<BoardStep>(request).await?;
-    let label = body.remove("label");
-    Ok(label.filter(|label| label.as_str().is_some_and(|label| !label.trim().is_empty())))
+    Ok(match body.remove("label") {
+        Some(Value::String(label)) if !label.trim().is_empty() => Some(label),
+        _ => None,
+    })
 }
 
 /// `POST /wellbeing/columns/new`.
@@ -94,7 +107,7 @@ pub async fn add_step(OwnVisit(visit): OwnVisit, request: Page) -> Result<Respon
         Ok(None) => return Ok(StatusCode::NO_CONTENT.into_response()),
         Err(failure) => return Ok(refused(&request, failure, &here(&visit)).await),
     };
-    let add = |steps: &mut Vec<Value>| steps.push(json!({ "label": label }));
+    let add = |steps: &mut Vec<Step>| steps.push(Step { id: None, label });
     write_steps(&visit, request, add).await
 }
 
@@ -107,9 +120,11 @@ pub async fn rename_step(OwnVisit(visit): OwnVisit, request: Page) -> Result<Res
         Ok(None) => return Ok(StatusCode::NO_CONTENT.into_response()),
         Err(failure) => return Ok(refused(&request, failure, &here(&visit)).await),
     };
-    let rename = |steps: &mut Vec<Value>| {
-        for step in steps.iter_mut().filter(|step| step["id"] == id.as_str()) {
-            step["label"] = label.clone();
+    // A single step at most bears an id.
+    let rename = |steps: &mut Vec<Step>| {
+        let step = steps.iter_mut().find(|step| step.id.as_ref() == Some(&id));
+        if let Some(step) = step {
+            step.label = label;
         }
     };
     write_steps(&visit, request, rename).await
@@ -121,6 +136,6 @@ pub async fn remove_step(OwnVisit(visit): OwnVisit, request: Page) -> Result<Res
         return Ok(refused(&request, failure, &here(&visit)).await);
     }
     let id = named(&request, "column_id");
-    let remove = |steps: &mut Vec<Value>| steps.retain(|step| step["id"] != id.as_str());
+    let remove = |steps: &mut Vec<Step>| steps.retain(|step| step.id.as_ref() != Some(&id));
     write_steps(&visit, request, remove).await
 }

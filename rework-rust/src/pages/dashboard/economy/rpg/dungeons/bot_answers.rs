@@ -88,23 +88,23 @@ pub(super) struct Boss {
 }
 
 impl Dungeon {
-    pub(super) fn chest(&self) -> Prize {
+    pub(super) fn chest(&self) -> Prize<'_> {
         Prize {
             coins: self.completion_coins,
             xp: self.completion_xp,
-            item: self.completion_item_name.clone(),
-            title: self.completion_title_id.clone(),
-            role: self.completion_role_id.clone(),
+            item: self.completion_item_name.as_deref(),
+            title: self.completion_title_id.as_deref(),
+            role: self.completion_role_id.as_deref(),
         }
     }
 
-    pub(super) fn first_clear(&self) -> Prize {
+    pub(super) fn first_clear(&self) -> Prize<'_> {
         Prize {
             coins: self.first_clear_coins,
             xp: self.first_clear_xp,
-            item: self.first_clear_item_name.clone(),
-            title: self.first_clear_title_id.clone(),
-            role: self.first_clear_role_id.clone(),
+            item: self.first_clear_item_name.as_deref(),
+            title: self.first_clear_title_id.as_deref(),
+            role: self.first_clear_role_id.as_deref(),
         }
     }
 }

@@ -1,7 +1,13 @@
 //! The views of the inbox and the tickets they list.
+use chrono_tz::Tz;
 use runique::prelude::*;
 
-use crate::inbox::bot_answers::Row;
+use super::{
+    DISCORD_IMAGES,
+    bot_answers::Row,
+    wording::{age, initial, status_label, tone_of},
+};
+use tools::writing::translated_texts::{date_and_time, text};
 
 pub(super) const VIEWS: [&str; 8] = [
     "open",
@@ -49,6 +55,41 @@ pub(super) struct ShownRow {
     pub(super) subject: String,
     pub(super) status: String,
     pub(super) priority: Option<String>,
+}
+
+impl ShownRow {
+    /// `is_on`: the one opened.
+    pub(super) fn of(row: Row, is_on: bool, is_breached: bool, link: String, zone: &Tz) -> Self {
+        let subject = [row.ticket_type_label.as_deref(), row.reason.as_deref()];
+        let subject = subject.into_iter().flatten();
+        Self {
+            link,
+            is_on,
+            initial: initial(&row.username),
+            tone: tone_of(&row.status),
+            name: format!("@{}", row.username),
+            age: age(row.last_member_message_at.or(row.created_at)),
+            created: row
+                .created_at
+                .map(|at| date_and_time(&at, zone))
+                .unwrap_or_default(),
+            is_breached,
+            subject: subject
+                .filter(|part| !part.is_empty())
+                .collect::<Vec<_>>()
+                .join(" · "),
+            status: status_label(&row.status),
+            priority: match row.priority.as_deref() {
+                Some("URGENT") => Some(text("th_priority_urgent")),
+                Some("HIGH") => Some(text("th_priority_high")),
+                _ => None,
+            },
+            avatar: row
+                .user_avatar
+                .filter(|url| url.starts_with(DISCORD_IMAGES)),
+            id: row.id,
+        }
+    }
 }
 
 pub(super) fn is_breached(row: &Row) -> bool {

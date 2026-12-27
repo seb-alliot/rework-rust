@@ -1,14 +1,14 @@
 //! The candidature that is open: who sent it, what they answered, and what
 //! the member may decide about it.
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
+use runique::prelude::serde_json;
 use runique::prelude::*;
 
 use super::{
     candidates::status_badge,
-    saved::{Candidature, Forms, Hierarchy, Tutor},
+    saved::{Candidature, Forms, Hierarchy, Tutor, filled},
 };
 use page_member_and_staff::staff_management::dates::{from_now, precisely};
 use tools::{
@@ -26,9 +26,9 @@ pub struct Badge {
 }
 
 /// What deciding takes: the right to, and who a newcomer can be entrusted to.
-pub struct Reviewing {
+pub struct Reviewing<'a> {
     /// The address of the page.
-    pub here: String,
+    pub here: &'a str,
     pub may_moderate: bool,
     pub tutors: Vec<Tutor>,
     pub hierarchies: Vec<Hierarchy>,
@@ -36,15 +36,15 @@ pub struct Reviewing {
 
 /// As `components/recruitment/file.html` takes it.
 #[derive(Serialize)]
-pub struct File {
-    id: String,
-    name: String,
+pub struct File<'a> {
+    id: &'a str,
+    name: Cow<'a, str>,
     initial: String,
     status: Badge,
-    form: Option<String>,
+    form: Option<&'a str>,
     sent: String,
     sent_on: String,
-    discord_id: Option<String>,
+    discord_id: Option<&'a str>,
     /// The list without any candidature open.
     back: String,
     /// What is decided is sent under it.
@@ -53,21 +53,21 @@ pub struct File {
     menu: Vec<MenuItem>,
     menu_label: String,
     deciding: Option<Deciding>,
-    auto_reject_reason: Option<String>,
-    rejection_reason: Option<String>,
-    oral_notes: Option<String>,
+    auto_reject_reason: Option<&'a str>,
+    rejection_reason: Option<&'a str>,
+    oral_notes: Option<&'a str>,
     has_ticket: bool,
     reapply: Option<String>,
-    answers: Vec<Written>,
-    notes: String,
+    answers: Vec<Written<'a>>,
+    notes: &'a str,
     /// Sent back with the notes, as the bot asks.
-    saved_status: String,
+    saved_status: &'a str,
 }
 
 #[derive(Serialize)]
-struct Written {
-    question: String,
-    answer: String,
+struct Written<'a> {
+    question: &'a str,
+    answer: Cow<'a, str>,
 }
 
 /// The buttons of the candidature, by where it stands.
@@ -90,18 +90,17 @@ struct Accepting {
     grades: String,
 }
 
-impl File {
+impl<'a> File<'a> {
     pub fn of(
-        read: &Candidature,
-        forms: &Forms,
+        read: &'a Candidature,
+        forms: &'a Forms,
         zone: &Tz,
-        reviewing: &Reviewing,
+        reviewing: Reviewing,
         back: String,
     ) -> Self {
         let name = read.name();
         let sent_at = read.sent_at();
-        let filled =
-            |written: &Option<String>| written.clone().filter(|written| !written.is_empty());
+        let may_moderate = reviewing.may_moderate;
         let address = format!("{}/candidatures/{}", reviewing.here, read.id);
         let delete = MenuItem {
             label: text("recruit_delete_tooltip"),
@@ -120,7 +119,7 @@ impl File {
         let reapply = read.reapply_after.as_deref();
         let reapply = reapply.and_then(|date| date.parse::<DateTime<Utc>>().ok());
         Self {
-            id: read.id.clone(),
+            id: &read.id,
             initial: name
                 .chars()
                 .next()
@@ -129,7 +128,7 @@ impl File {
             menu_label: text_with("recruit_candidate_options", &[("name", &name)]),
             name,
             status: status_badge(&read.status),
-            form: forms.name(read.form()).map(String::from),
+            form: forms.name(read.form()),
             sent: sent_at
                 .map(|date| from_now(&date, zone))
                 .unwrap_or_default(),
@@ -139,17 +138,15 @@ impl File {
             discord_id: filled(&read.discord_id),
             back,
             address,
-            may_moderate: reviewing.may_moderate,
-            menu: if reviewing.may_moderate {
+            may_moderate,
+            menu: if may_moderate {
                 vec![delete]
             } else {
                 Vec::new()
             },
-            deciding: if reviewing.may_moderate {
-                Deciding::of(read, forms, reviewing)
-            } else {
-                None
-            },
+            deciding: may_moderate
+                .then(|| Deciding::of(read, forms, reviewing))
+                .flatten(),
             auto_reject_reason: filled(&read.auto_reject_reason)
                 .filter(|_| read.auto_rejected == Some(true)),
             rejection_reason: filled(&read.rejection_reason).filter(|_| is_refused),
@@ -162,24 +159,23 @@ impl File {
                 .answers(forms)
                 .into_iter()
                 .map(|(question, answer)| Written {
-                    question: forms.question(question).to_string(),
+                    question: forms.question(question),
                     answer,
                 })
                 .collect(),
-            notes: read.notes.clone().unwrap_or_default(),
-            saved_status: read.status.clone(),
+            notes: read.notes.as_deref().unwrap_or_default(),
+            saved_status: &read.status,
         }
     }
 }
 
 impl Deciding {
     /// `None` once the candidature is settled.
-    fn of(read: &Candidature, forms: &Forms, reviewing: &Reviewing) -> Option<Self> {
-        let oral_pass = text("recruit_action_oral_pass");
+    fn of(read: &Candidature, forms: &Forms, reviewing: Reviewing) -> Option<Self> {
         let waiting = |stands| Self {
             stands,
             step: None,
-            pass_label: oral_pass.clone(),
+            pass_label: text("recruit_action_oral_pass"),
             accepting: None,
         };
         match read.status.as_str() {
@@ -196,11 +192,11 @@ impl Deciding {
                     step: steps
                         .get(at)
                         .map(|name| format!("{name} ({}/{})", at + 1, steps.len())),
-                    pass_label: if is_last {
-                        text("recruit_action_accept")
+                    pass_label: text(if is_last {
+                        "recruit_action_accept"
                     } else {
-                        oral_pass
-                    },
+                        "recruit_action_oral_pass"
+                    }),
                     accepting: is_last.then(|| Accepting::of(reviewing)),
                 })
             }
@@ -210,14 +206,14 @@ impl Deciding {
 }
 
 impl Accepting {
-    fn of(reviewing: &Reviewing) -> Self {
-        let named = |tutor: &Tutor| {
+    fn of(reviewing: Reviewing) -> Self {
+        let named = |tutor: Tutor| {
             let names = [&tutor.display_name, &tutor.username];
             let name = names.into_iter().flatten().find(|name| !name.is_empty());
             let name = name.map_or(tutor.user_id.as_str(), String::as_str);
             Choice {
-                id: tutor.user_id.clone(),
                 name: format!("{name} ({})", tutor.grade),
+                id: tutor.user_id,
             }
         };
         let grades: BTreeMap<&str, Vec<&str>> = reviewing
@@ -231,16 +227,16 @@ impl Accepting {
             })
             .collect();
         Self {
-            tutors: reviewing.tutors.iter().map(named).collect(),
+            grades: serde_json::to_string(&grades).unwrap_or_default(),
+            tutors: reviewing.tutors.into_iter().map(named).collect(),
             hierarchies: reviewing
                 .hierarchies
-                .iter()
+                .into_iter()
                 .map(|hierarchy| Choice {
-                    id: hierarchy.id.clone(),
-                    name: hierarchy.name.clone(),
+                    id: hierarchy.id,
+                    name: hierarchy.name,
                 })
                 .collect(),
-            grades: json!(grades).to_string(),
         }
     }
 }

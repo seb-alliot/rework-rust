@@ -8,12 +8,11 @@ use runique::{
     },
     prelude::*,
 };
-use sea_orm::TransactionTrait;
 
 use super::{MODULES, plan::FREE};
 use crate::{
     access::{InGuild, Own},
-    features::{self, Changes},
+    features,
 };
 use base_bot::relay::{forward_to_bot, read_from_bot};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -62,22 +61,16 @@ pub async fn apply(
 /// Writes here the modules the bot runs, `applied`, once it applied a set.
 pub async fn record(engine: &AEngine, member: &InGuild, applied: Applied) -> Result<(), Failure> {
     let plan = applied.plan.as_deref().unwrap_or(FREE);
-    let transaction = engine.db.begin().await?;
     // A module its plan closes doesn't say what the server chose for it.
-    for module in MODULES
+    let states: Vec<(&str, bool)> = MODULES
         .iter()
         .filter(|module| !module.core && module.is_in(plan))
-    {
-        let Some(enabled) = applied.module_states.get(&module.key) else {
-            continue;
-        };
-        let changes = Changes {
-            enabled: Some(*enabled),
-            ..Default::default()
-        };
-        features::change(&transaction, &member.guild_id, &module.key, changes).await?;
-    }
-    transaction.commit().await?;
+        .filter_map(|module| {
+            let enabled = applied.module_states.get(&module.key)?;
+            Some((module.key.as_str(), *enabled))
+        })
+        .collect();
+    features::switch(&engine.db, &member.guild_id, &states).await?;
     forget_server_at_once(engine, &member.guild_id).await;
     Ok(())
 }

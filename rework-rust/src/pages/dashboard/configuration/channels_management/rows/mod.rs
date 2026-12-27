@@ -9,12 +9,12 @@
 //! channels for them on Discord.
 mod counters;
 mod generators;
+mod kept_list;
 mod naming_rules;
 mod panel_buttons;
 mod panel_questions;
 
 use std::{
-    hash::{DefaultHasher, Hash, Hasher},
     ops::ControlFlow,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -33,12 +33,19 @@ use base_web::response::Failure;
 pub use counters::{change_counter, new_counter, save_counter};
 use dashboard_frame::visit::member_visit::render_page;
 pub use generators::{change_generator, new_generator, save_generator};
+use kept_list::{
+    alter, alter_at, ids, insert, place_of_row, prints, put_row, row_changed_meanwhile,
+};
+pub use kept_list::{keys, rows_in};
 pub use naming_rules::{change_naming_rule, config, put_all_rules, rule_keys, save_naming_rule};
 pub use panel_buttons::{change_button, save_button, saved_panel, with_draft_buttons};
 pub use panel_questions::{change_question, new_question, save_question};
 use tools::{
     forms::htmx_forms::{is_from_htmx, refused},
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 /// How the key of a row that isn't saved starts. The ids of the bot hold no dash.
@@ -96,123 +103,6 @@ pub enum Which {
     At(usize),
     /// The one sent, refused.
     Sent(Value, RowState),
-}
-
-/// The keys of rows that have no id: a print of what they hold. Two rows that hold
-/// the same are told apart by their order, and either stands for the other.
-pub fn keys(rows: &[Value]) -> Vec<String> {
-    let prints = prints(rows);
-    let keys = prints.iter().enumerate().map(|(at, print)| {
-        let twins = prints[..at].iter().filter(|other| *other == print).count();
-        match twins {
-            0 => print.clone(),
-            _ => format!("{print}-{twins}"),
-        }
-    });
-    keys.collect()
-}
-
-fn prints(rows: &[Value]) -> Vec<String> {
-    let prints = rows.iter().map(|row| {
-        let mut hasher = DefaultHasher::new();
-        row.to_string().hash(&mut hasher);
-        format!("{:016x}", hasher.finish())
-    });
-    prints.collect()
-}
-
-/// The rows of `list`, none when it isn't one.
-pub fn rows_in(list: &Value) -> Vec<Value> {
-    list.as_array().cloned().unwrap_or_default()
-}
-
-/// Where the row `key` is among those whose keys are `keys`; `None` for a new one.
-fn place_of_row(keys: &[String], key: &str) -> Result<Option<usize>, Failure> {
-    if key.starts_with(NEW) {
-        return Ok(None);
-    }
-    match keys.iter().position(|each| each == key) {
-        Some(at) => Ok(Some(at)),
-        None => Err(row_changed_meanwhile()),
-    }
-}
-
-/// Someone changed or removed the row meanwhile.
-fn row_changed_meanwhile() -> Failure {
-    Failure::refused(StatusCode::CONFLICT, &text("api_err_tv_payload_invalid"))
-}
-
-/// The keys of rows that have an id.
-fn ids(rows: &[Value]) -> Vec<String> {
-    let ids = rows.iter().map(|row| row["id"].as_str());
-    ids.map(|id| id.unwrap_or_default().to_string()).collect()
-}
-
-/// Puts `row` in `rows`, at the place `at` or at the end, and tells where it is. What
-/// was saved and that the form doesn't hold stays.
-fn put_row(rows: &mut Vec<Value>, at: Option<usize>, row: &Value) -> usize {
-    let Some(at) = at else {
-        rows.push(row.clone());
-        return rows.len() - 1;
-    };
-    match (rows[at].as_object_mut(), row.as_object()) {
-        (Some(saved), Some(sent)) => {
-            saved.extend(
-                sent.iter()
-                    .map(|(name, value)| (name.clone(), value.clone())),
-            );
-        }
-        _ => rows[at] = row.clone(),
-    }
-    at
-}
-
-/// Puts the new `row` where the page shows it, and tells where that is: `after` is the
-/// key of the row before it, `FIRST` when it has none.
-fn insert(rows: &mut Vec<Value>, keys: &[String], after: Option<&str>, row: &Value) -> usize {
-    let at = match after {
-        Some(FIRST) => 0,
-        // At the end, should someone have removed that one meanwhile.
-        after => {
-            let before = keys.iter().position(|key| Some(key.as_str()) == after);
-            before.map_or(rows.len(), |before| before + 1)
-        }
-    };
-    rows.insert(at, row.clone());
-    at
-}
-
-/// `up`, `down` or `delete`; `false` for anything else.
-fn alter(rows: &mut Vec<Value>, at: usize, change: &str) -> bool {
-    match change {
-        "delete" => {
-            rows.remove(at);
-        }
-        "up" if at > 0 => rows.swap(at, at - 1),
-        "down" if at + 1 < rows.len() => rows.swap(at, at + 1),
-        // Already the first or the last.
-        "up" | "down" => {}
-        _ => return false,
-    }
-    true
-}
-
-/// Does `change` to the row `key` of `rows`, whose keys are `keys`.
-fn alter_at(
-    rows: &mut Vec<Value>,
-    keys: &[String],
-    key: &str,
-    change: &str,
-) -> Result<(), Failure> {
-    let at = keys
-        .iter()
-        .position(|each| each == key)
-        .ok_or_else(row_changed_meanwhile)?;
-    if alter(rows, at, change) {
-        Ok(())
-    } else {
-        Err(Failure::Refused(StatusCode::NOT_FOUND, Value::Null))
-    }
 }
 
 /// Reads the row sent as the form `name`, with why it is refused, if it is.
@@ -290,7 +180,7 @@ struct Drawn<R, A, F> {
     around: A,
     form: F,
     unsaved: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// `row`, alone, drawn by `template`; `form` is the one it is sent as.
@@ -305,7 +195,7 @@ fn draw(
         around,
         form,
         unsaved: unsaved(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     render_page(request, template, None, "drawn", &drawn)
 }

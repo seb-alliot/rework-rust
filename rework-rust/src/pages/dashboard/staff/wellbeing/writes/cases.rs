@@ -8,11 +8,11 @@ use runique::{
 };
 
 use super::{Told, here, refusal_with_text, told};
-use crate::{BIN, PART, read_bin};
+use crate::show_bin;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
-    visit::member_visit::{OwnVisit, Visit, render_page},
+    visit::member_visit::{OwnVisit, Visit},
 };
 use guild_core::access::Own;
 use guild_wellbeing::{
@@ -55,7 +55,7 @@ pub async fn change_case(OwnVisit(visit): OwnVisit, request: Page) -> Response {
         let (form, mut body) = sent_form_and_values::<CaseChange>(&request).await?;
         form.completes(&mut body);
         let answer = by_bot(&visit, Method::PATCH, &case_in_bot(&request, ""), body).await?;
-        Ok(Told::case_changed(&answer, Some("toast_wb_case_updated")))
+        Ok(Told::case_changed(answer, Some("toast_wb_case_updated")))
     };
     let done = done.await;
     told(&visit, &request, done).await
@@ -73,7 +73,7 @@ pub async fn give_to_network(OwnVisit(visit): OwnVisit, request: Page) -> Respon
         };
         let path = case_in_bot(&request, "/network-referent");
         let answer = by_bot(&visit, Method::PUT, &path, body).await?;
-        Ok(Told::case_changed(&answer, Some(said)))
+        Ok(Told::case_changed(answer, Some(said)))
     };
     let done = done.await;
     told(&visit, &request, done).await
@@ -87,7 +87,7 @@ pub async fn add_case_note(OwnVisit(visit): OwnVisit, request: Page) -> Response
         let answer = by_bot(&visit, Method::POST, &path, body).await;
         let answer =
             answer.map_err(|failure| refusal_with_text(failure, "toast_wb_note_failed"))?;
-        Ok(Told::case_changed(&answer, None))
+        Ok(Told::case_changed(answer, None))
     };
     let done = done.await;
     told(&visit, &request, done).await
@@ -99,7 +99,7 @@ pub async fn correct_case_note(OwnVisit(visit): OwnVisit, request: Page) -> Resp
         let (_, body) = sent_form_and_values::<NoteText>(&request).await?;
         let path = case_in_bot(&request, "/notes/") + &encoded(&request, "note_id");
         let answer = by_bot(&visit, Method::PATCH, &path, body).await?;
-        Ok(Told::case_changed(&answer, Some("toast_wb_note_edited")))
+        Ok(Told::case_changed(answer, Some("toast_wb_note_edited")))
     };
     let done = done.await;
     told(&visit, &request, done).await
@@ -119,7 +119,7 @@ pub async fn answer_reporter(OwnVisit(visit): OwnVisit, request: Page) -> Respon
             &request,
         );
         let answer = answer_of_write(sent).await?;
-        Ok(Told::case_changed(&answer, Some("toast_wb_reply_saved")))
+        Ok(Told::case_changed(answer, Some("toast_wb_reply_saved")))
     };
     let done = done.await;
     told(&visit, &request, done).await
@@ -133,7 +133,7 @@ pub async fn add_case_task(OwnVisit(visit): OwnVisit, request: Page) -> Response
         let form = request.form::<CaseTask>(CaseTask::NAME);
         let sent =
             wellbeing::cases::case_tasks::add_sent(&engine, &visit.member, case_id, form, &request);
-        Ok(Told::case_changed(&answer_of_write(sent).await?, None))
+        Ok(Told::case_changed(answer_of_write(sent).await?, None))
     };
     let done = done.await;
     told(&visit, &request, done).await
@@ -154,7 +154,7 @@ pub async fn tick_case_task(OwnVisit(visit): OwnVisit, request: Page) -> Respons
             let body = JsonBody(Value::Object(body));
             wellbeing::cases::case_tasks::change(engine, member, task, body).await
         });
-        Ok(Told::case_changed(&sent.await?, None))
+        Ok(Told::case_changed(sent.await?, None))
     };
     let done = done.await;
     told(&visit, &request, done).await
@@ -169,7 +169,7 @@ pub async fn remove_case_task(OwnVisit(visit): OwnVisit, request: Page) -> Respo
             let (engine, member) = (visit.engine(), Own(visit.member.clone()));
             wellbeing::cases::case_tasks::remove(engine, member, task).await
         });
-        Ok(Told::case_changed(&sent.await?, None))
+        Ok(Told::case_changed(sent.await?, None))
     };
     let done = done.await;
     told(&visit, &request, done).await
@@ -190,7 +190,7 @@ pub async fn apply_case_plan(OwnVisit(visit): OwnVisit, request: Page) -> Respon
         let said = text_with("toast_wb_plan_applied", &[("count", &added)]);
         Ok(Told {
             said: Some(said),
-            ..Told::case_changed(&answer, None)
+            ..Told::case_changed(answer, None)
         })
     };
     let done = done.await;
@@ -204,7 +204,7 @@ pub async fn add_case_document(OwnVisit(visit): OwnVisit, request: Page) -> Resp
         let path = case_in_bot(&request, "/attachments");
         let answer = by_bot(&visit, Method::POST, &path, body).await?;
         Ok(Told::case_changed(
-            &answer,
+            answer,
             Some("toast_wb_attachment_added"),
         ))
     };
@@ -218,7 +218,7 @@ pub async fn remove_case_document(OwnVisit(visit): OwnVisit, request: Page) -> R
         check_action(&request).await?;
         let path = case_in_bot(&request, "/attachments/") + &encoded(&request, "document_id");
         let answer = by_bot(&visit, Method::DELETE, &path, Map::new()).await?;
-        Ok(Told::case_changed(&answer, None))
+        Ok(Told::case_changed(answer, None))
     };
     let done = done.await;
     told(&visit, &request, done).await
@@ -248,7 +248,7 @@ pub async fn act_on_case(
     let acted = by_bot(&visit, method, &path, Map::new()).await;
     let done = match deed.as_str() {
         "resources" => {
-            acted.map(|answer| Told::case_changed(&answer, Some("toast_wb_resources_sent")))
+            acted.map(|answer| Told::case_changed(answer, Some("toast_wb_resources_sent")))
         }
         "restore" => acted.map(|_| Told {
             said: Some(text("toast_wb_case_restored")),
@@ -273,7 +273,7 @@ async fn extend_case(visit: &Visit, id: &str) -> Result<Told, Failure> {
         wellbeing::cases::case_follow_up::extend(engine, member, case).await
     });
     let answer = sent.await?;
-    Ok(Told::case_changed(&answer, Some("toast_wb_case_extended")))
+    Ok(Told::case_changed(answer, Some("toast_wb_case_extended")))
 }
 
 /// Asks to erase a case of the bin before its time, or approves it: the bin again.
@@ -292,9 +292,6 @@ async fn purge(
     } else {
         "toast_wb_purge_requested"
     });
-    let part = read_bin(engine, visit).await?;
-    Ok(with_failure_message(
-        render_page(request, BIN, None, PART, &part),
-        &said,
-    ))
+    let bin = show_bin(engine, visit, request).await?;
+    Ok(with_failure_message(bin, &said))
 }

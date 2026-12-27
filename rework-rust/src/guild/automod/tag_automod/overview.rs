@@ -1,10 +1,14 @@
 //! `GET /tag-automod`: the settings, the rules, the latest waves, and what the
 //! bot did over a week.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::prelude::*;
+use std::collections::BTreeMap;
 
-use super::{Doing, enter, fleet, rules, settings};
+use runique::prelude::{serde_json::Value, *};
+
+use super::{
+    Doing, enter, fleet,
+    rules::{self, ShownRule},
+    shown_settings::{ShownSettings, USUAL_SETTINGS, shown_settings},
+};
 use base_database::{db::now, whole_row::whole_row};
 use base_discord_people::identities::tag_badge;
 use base_web::response::Failure;
@@ -24,10 +28,10 @@ const FEWEST_WARNINGS: u32 = 3;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct OverviewAnswer {
-    pub config: Value,
+pub struct OverviewAnswer<'a> {
+    pub config: ShownSettings<'a>,
     pub configured: bool,
-    pub rules: Vec<Value>,
+    pub rules: Vec<ListedRule<'a>>,
     pub max_rules: u64,
     pub own_tag: Option<String>,
     pub own_badge_url: Option<String>,
@@ -42,7 +46,16 @@ pub struct OverviewAnswer {
 pub struct OverviewStats {
     pub members_with_other_tag: u64,
     pub events7d: i64,
-    pub by_status: Map<String, Value>,
+    pub by_status: BTreeMap<String, i64>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedRule<'a> {
+    #[serde(flatten)]
+    pub rule: ShownRule<'a>,
+    /// How many other servers warn against the one it aims at.
+    pub fleet_blocks: usize,
 }
 
 pub async fn read(
@@ -98,17 +111,15 @@ pub async fn read(
         .collect();
     let warnings = fleet::warnings_about(db, &targets).await?;
 
-    let is_configured = saved.is_some();
-    let rules: Vec<Value> = rules
+    let rules = rules
         .iter()
         .map(|rule| {
-            let warned = rule
-                .target_guild_id
-                .as_ref()
-                .and_then(|server| warnings.get(server));
-            let mut shown = rules::rule_as_json(rule);
-            shown["fleetBlocks"] = json!(warned.copied().unwrap_or(0));
-            shown
+            let target = rule.target_guild_id.as_ref();
+            let warned = target.and_then(|server| warnings.get(server));
+            ListedRule {
+                rule: rules::shown_rule(rule),
+                fleet_blocks: warned.copied().unwrap_or(0),
+            }
         })
         .collect();
     let (tag, badge) = own_tag.unwrap_or_default();
@@ -116,14 +127,10 @@ pub async fn read(
         .filter(|badge| !badge.is_empty())
         .map(|badge| tag_badge(guild_id, &badge));
     let events: i64 = by_status.iter().map(|(_, events)| events).sum();
-    let by_status: Map<String, Value> = by_status
-        .into_iter()
-        .map(|(status, events)| (status, json!(events)))
-        .collect();
     let waves: Vec<Value> = waves.iter().map(whole_row).collect();
     Ok(Json(OverviewAnswer {
-        config: saved.map_or_else(settings::usual_settings, settings::settings_as_json),
-        configured: is_configured,
+        config: saved.as_ref().map_or(USUAL_SETTINGS, shown_settings),
+        configured: saved.is_some(),
         rules,
         max_rules: rules::MOST_RULES,
         own_tag: tag,
@@ -133,7 +140,7 @@ pub async fn read(
         stats: OverviewStats {
             members_with_other_tag: with_another_tag,
             events7d: events,
-            by_status,
+            by_status: by_status.into_iter().collect(),
         },
         waves,
     })

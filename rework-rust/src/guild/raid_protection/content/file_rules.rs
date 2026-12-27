@@ -1,8 +1,9 @@
 //! The files a channel or a category accepts or
 //! refuses, when they aren't those of the whole server.
-use runique::prelude::serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
+
 use runique::{
-    prelude::*,
+    prelude::{serde_json::Value, *},
     translation::{t, tf},
     utils::aliases::ADb,
 };
@@ -26,6 +27,15 @@ pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     enter(db, member, Doing::Writing).await
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RulesAnswer {
+    rules: Vec<Value>,
+    /// The extensions of each group.
+    groups: BTreeMap<&'static str, &'static [&'static str]>,
+    max_rules: usize,
+}
+
 /// What the page of the filters shows of them.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -41,12 +51,11 @@ pub async fn read(
         .all(db)
         .await?;
 
-    let rules: Vec<Value> = rules.iter().map(whole_row).collect();
-    let groups: Map<String, Value> = GROUPS
-        .iter()
-        .map(|(name, extensions)| (ToString::to_string(name), json!(extensions)))
-        .collect();
-    let answer = json!({ "rules": rules, "groups": groups, "maxRules": MOST_RULES });
+    let answer = RulesAnswer {
+        rules: rules.iter().map(whole_row).collect(),
+        groups: BTreeMap::from(GROUPS),
+        max_rules: MOST_RULES,
+    };
     Ok(Json(answer).into_response())
 }
 

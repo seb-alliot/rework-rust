@@ -3,6 +3,8 @@
 mod chart_kinds;
 mod sparkline;
 
+use std::fmt::Write;
+
 use runique::prelude::Serialize;
 
 pub use chart_kinds::{grouped, lines, stacked};
@@ -145,66 +147,41 @@ impl Plot<'_> {
     pub fn draw(self) -> Chart {
         let scale = Scale::around(self.values());
         let slot = WIDTH / self.names.len().max(1) as f64;
-        let points = |values: &[Option<f64>]| -> Vec<String> {
-            values
-                .iter()
-                .enumerate()
-                .filter_map(|(at, value)| {
-                    let x = (at as f64 + 0.5) * slot;
-                    value.map(|value| format!("{x:.1},{:.1}", scale.y(value)))
-                })
-                .collect()
+        // `None` holds no point: the curve goes on to the next one.
+        let point = |(at, value): (usize, &Option<f64>)| {
+            value.map(|value| ((at as f64 + 0.5) * slot, scale.y(value)))
         };
         let range = self.range.as_ref().map(|[low, high]| {
-            let mut outline = points(high);
-            outline.extend(points(low).into_iter().rev());
-            outline.join(" ")
+            let above = high.iter().enumerate().filter_map(point);
+            joined(above.chain(low.iter().enumerate().rev().filter_map(point)))
         });
-        let every = self.names.len().div_ceil(MOST_NAMES).max(1);
+        let mut slots = slots_of(self.names.len(), |at| self.title(at));
+        for (at, strip) in slots.iter_mut().enumerate() {
+            strip.bar = self.bar(at, slot, &scale);
+        }
+        let first = self.series.first();
         Chart {
-            label: self
-                .series
-                .first()
-                .map(|series| series.label.clone())
-                .unwrap_or_default(),
+            label: first.map(|series| series.label.clone()).unwrap_or_default(),
             color: self.color,
             range,
             areas: Vec::new(),
             lines: Vec::new(),
             bars: Vec::new(),
             highest: (self.written)(scale.highest),
-            slots: (0..self.names.len())
-                .map(|at| Slot {
-                    x: at as f64 * slot,
-                    width: slot,
-                    title: self.title(at),
-                    bar: self.bar(at, slot, &scale),
-                    href: None,
-                    is_picked: false,
-                })
-                .collect(),
+            slots,
             marks: Vec::new(),
-            names: self
-                .names
-                .iter()
-                .enumerate()
-                .step_by(every)
-                .map(|(at, name)| Name {
-                    at: middle(at, self.names.len()),
-                    text: name.clone(),
-                })
-                .collect(),
+            names: names_under(&self.names),
             curves: self
                 .series
-                .iter()
+                .into_iter()
                 .enumerate()
                 .map(|(at, series)| Curve {
-                    label: series.label.clone(),
+                    label: series.label,
                     kind: series.kind,
                     points: if at == 0 && self.has_bars {
                         String::new()
                     } else {
-                        points(&series.values).join(" ")
+                        joined(series.values.iter().enumerate().filter_map(point))
                     },
                 })
                 .collect(),
@@ -223,12 +200,9 @@ impl Plot<'_> {
     fn title(&self, at: usize) -> String {
         let values = self.series.iter().filter_map(|series| {
             let value = series.values.get(at).copied().flatten()?;
-            Some(format!("{} : {}", series.label, (self.written)(value)))
+            Some((series.label.as_str(), (self.written)(value)))
         });
-        std::iter::once(self.names[at].clone())
-            .chain(values)
-            .collect::<Vec<_>>()
-            .join("\n")
+        title_of(&self.names[at], values)
     }
 
     fn bar(&self, at: usize, slot: f64, scale: &Scale) -> Option<Bar> {
@@ -276,4 +250,50 @@ impl Scale {
 /// The middle of the slot `at`, in percent of the width.
 fn middle(at: usize, count: usize) -> f64 {
     (at as f64 + 0.5) / count.max(1) as f64 * 100.0
+}
+
+/// `points` as an SVG `polyline` reads them.
+fn joined(points: impl Iterator<Item = (f64, f64)>) -> String {
+    let mut written = String::new();
+    for (x, y) in points {
+        let space = if written.is_empty() { "" } else { " " };
+        // Writing in a `String` can't fail.
+        let _ = write!(written, "{space}{x:.1},{y:.1}");
+    }
+    written
+}
+
+/// `name`, then a line for each of `values`: `Messages : 120`.
+fn title_of<'a>(name: &str, values: impl Iterator<Item = (&'a str, String)>) -> String {
+    let mut title = name.to_owned();
+    for (label, value) in values {
+        let _ = write!(title, "\n{label} : {value}");
+    }
+    title
+}
+
+/// The strips of `count` values, with nothing drawn in them.
+fn slots_of(count: usize, title: impl Fn(usize) -> String) -> Vec<Slot> {
+    let width = WIDTH / count.max(1) as f64;
+    (0..count)
+        .map(|at| Slot {
+            x: at as f64 * width,
+            width,
+            title: title(at),
+            bar: None,
+            href: None,
+            is_picked: false,
+        })
+        .collect()
+}
+
+/// Those of `names` that fit under the chart.
+fn names_under(names: &[String]) -> Vec<Name> {
+    let every = names.len().div_ceil(MOST_NAMES).max(1);
+    let written = names.iter().enumerate().step_by(every);
+    let names = written.map(|(at, name)| Name {
+        at: middle(at, names.len()),
+        text: name.clone(),
+    });
+    names.collect()
 }

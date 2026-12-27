@@ -84,8 +84,9 @@ fn of_modules() -> Vec<Routes> {
     ]
 }
 
-/// The pages written with Tera, in `templates/`.
-fn of_pages() -> Vec<Routes> {
+/// The pages written with Tera, in `templates/`: the first of the alphabet, then the
+/// others.
+fn first_pages() -> Vec<Routes> {
     vec![
         administration_frame::routes(),
         dashboard_frame::routes(),
@@ -132,6 +133,11 @@ fn of_pages() -> Vec<Routes> {
         page_linked_channels::routes(),
         page_log_settings::routes(),
         page_lotteries::routes(),
+    ]
+}
+
+fn last_pages() -> Vec<Routes> {
+    vec![
         page_management_center::routes(),
         page_marketplace::routes(),
         page_member_and_staff::routes(),
@@ -206,7 +212,8 @@ pub fn routes() -> Routes {
         .merge(sign_in::routes());
     of_modules()
         .into_iter()
-        .chain(of_pages())
+        .chain(first_pages())
+        .chain(last_pages())
         .fold(own, |all, more| all.merge(more))
         .merge(left_to_bot::routes())
 }

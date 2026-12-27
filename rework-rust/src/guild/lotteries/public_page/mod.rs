@@ -3,13 +3,7 @@
 //! them to anyone.
 mod shown_lotteries;
 
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
-};
+use runique::{prelude::*, translation::t};
 
 use base_cache::shared_with_bot;
 use base_web::{
@@ -17,10 +11,10 @@ use base_web::{
     request::VisitorIp,
     response::{Failure, json_error},
 };
-use base_writing::format::{is_discord_id, is_public_id, merged};
+use base_writing::format::{is_discord_id, is_public_id};
 use entities_games::lottery;
 use guild_core::network::data_server;
-use shown_lotteries::{lotteries_as_json, named, runs};
+use shown_lotteries::{Labels, NamedServer, PublicLottery, ShownLotteries, named, runs};
 
 /// A visitor reads the lotteries 90 times a minute at most.
 static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(90, 60));
@@ -41,6 +35,27 @@ fn refused(status: StatusCode, key: &str) -> Response {
     json_error(status, &t(key))
 }
 
+#[derive(Serialize)]
+pub struct LotteriesAnswer<'a> {
+    pub enabled: bool,
+    #[serde(flatten)]
+    pub server: NamedServer,
+    /// Left out where the lotteries don't run.
+    #[serde(flatten)]
+    pub labels: Option<Labels<'a>>,
+    pub lotteries: Vec<PublicLottery<'a>>,
+}
+
+#[derive(Serialize)]
+pub struct LotteryAnswer<'a> {
+    pub enabled: bool,
+    #[serde(flatten)]
+    pub server: NamedServer,
+    #[serde(flatten)]
+    pub labels: Option<Labels<'a>>,
+    pub lottery: Option<PublicLottery<'a>>,
+}
+
 /// Refuses what isn't a server's identifier and a visitor who asks too often.
 fn admitted(guild_id: &str, visitor: &VisitorIp) -> Result<(), Response> {
     if !is_discord_id(guild_id) {
@@ -55,7 +70,7 @@ fn admitted(guild_id: &str, visitor: &VisitorIp) -> Result<(), Response> {
     Ok(())
 }
 
-fn answered(payload: Value) -> Response {
+fn answered(payload: impl Serialize) -> Response {
     (KEPT, Json(payload)).into_response()
 }
 
@@ -75,10 +90,15 @@ pub async fn read(
     }
     let db = &engine.db;
 
-    let server = named(&guild_id).await;
-    if !runs(db, &guild_id).await? {
-        let closed = json!({ "enabled": false, "lotteries": [] });
-        return Ok(Json(merged([closed, server])).into_response());
+    let (server, runs) = tokio::join!(named(&guild_id), runs(db, &guild_id));
+    if !runs? {
+        let closed = LotteriesAnswer {
+            enabled: false,
+            server,
+            labels: None,
+            lotteries: Vec::new(),
+        };
+        return Ok(Json(closed).into_response());
     }
     let data_id = data_server(db, &guild_id).await;
     let of_server =
@@ -95,13 +115,13 @@ pub async fn read(
     let (mut rows, drawn) = tokio::try_join!(open, drawn)?;
     rows.extend(drawn);
 
-    let (labels, lotteries) = lotteries_as_json(db, &guild_id, &data_id, &rows).await?;
-    let payload = merged([
-        json!({ "enabled": true }),
+    let shown = ShownLotteries::of(db, &guild_id, &data_id, rows).await?;
+    let payload = LotteriesAnswer {
+        enabled: true,
         server,
-        labels,
-        json!({ "lotteries": lotteries }),
-    ]);
+        labels: Some(shown.labels()),
+        lotteries: shown.lotteries(&guild_id),
+    };
     shared_with_bot::keep(&engine, &key, &payload, SECONDS_KEPT).await;
     Ok(answered(payload))
 }
@@ -131,10 +151,15 @@ pub async fn read_one(
     }
     let db = &engine.db;
 
-    let server = named(&guild_id).await;
-    if !runs(db, &guild_id).await? {
-        let closed = json!({ "enabled": false, "lottery": null });
-        return Ok(Json(merged([closed, server])).into_response());
+    let (server, runs) = tokio::join!(named(&guild_id), runs(db, &guild_id));
+    if !runs? {
+        let closed = LotteryAnswer {
+            enabled: false,
+            server,
+            labels: None,
+            lottery: None,
+        };
+        return Ok(Json(closed).into_response());
     }
     let data_id = data_server(db, &guild_id).await;
     let row = lottery::Entity::find()
@@ -143,20 +168,21 @@ pub async fn read_one(
         .one(db)
         .await?;
     let rows: Vec<lottery::Model> = row.into_iter().collect();
-    let (labels, mut lotteries) = lotteries_as_json(db, &guild_id, &data_id, &rows).await?;
-    if lotteries.is_empty() {
+    let shown = ShownLotteries::of(db, &guild_id, &data_id, rows).await?;
+    let lottery = shown.lotteries(&guild_id).into_iter().next();
+    if lottery.is_none() {
         return Ok(refused(
             StatusCode::NOT_FOUND,
             "api.public_lottery_not_found",
         ));
     }
 
-    let payload = merged([
-        json!({ "enabled": true }),
+    let payload = LotteryAnswer {
+        enabled: true,
         server,
-        labels,
-        json!({ "lottery": lotteries.swap_remove(0) }),
-    ]);
+        labels: Some(shown.labels()),
+        lottery,
+    };
     shared_with_bot::keep(&engine, &key, &payload, SECONDS_KEPT).await;
     Ok(answered(payload))
 }

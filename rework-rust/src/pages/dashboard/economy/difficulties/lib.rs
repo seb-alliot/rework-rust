@@ -174,10 +174,10 @@ fn details(planned: &Value, texts: &Preview) -> String {
         (count > 0).then(|| text_with(name, &[("count", &count.to_string())]))
     };
     let amount = |value: &Value| match value {
-        Value::Object(figures) => figures.get("health").cloned().unwrap_or_default(),
-        value => value.clone(),
+        Value::Object(figures) => figures.get("health").unwrap_or(&Value::Null).to_string(),
+        value => value.to_string(),
     };
-    let rows = planned["preview"].as_array().cloned().unwrap_or_default();
+    let rows = planned["preview"].as_array().map_or(&[][..], Vec::as_slice);
     // From the first to the last.
     let gap = (rows.len().saturating_sub(1) as f64 / (MOST_SHOWN - 1) as f64).max(1.0);
     let sample = (0..rows.len().min(MOST_SHOWN)).map(|at| {
@@ -185,8 +185,8 @@ fn details(planned: &Value, texts: &Preview) -> String {
         text_with(
             texts.row,
             &[
-                ("before", &amount(&row["before"]).to_string()),
-                ("after", &amount(&row["after"]).to_string()),
+                ("before", &amount(&row["before"])),
+                ("after", &amount(&row["after"])),
                 ("name", row["name"].as_str().unwrap_or_default()),
             ],
         )

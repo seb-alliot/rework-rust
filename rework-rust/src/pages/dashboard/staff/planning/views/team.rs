@@ -24,32 +24,32 @@ use tools::{
 const TEAM_HOURS: (i64, i64) = (8, 23);
 
 #[derive(Serialize)]
-pub struct Team {
+pub struct Team<'a> {
     /// `2026-12-21`, and the minutes its lines go from and to, for the script.
     pub(super) day: String,
     from: i64,
     to: i64,
     days: Vec<PageTab>,
     hours: Vec<Hour>,
-    rows: Vec<Row>,
+    rows: Vec<Row<'a>>,
     pub(super) now: Option<String>,
 }
 
 #[derive(Serialize)]
-struct Row {
-    id: String,
-    face: Face,
+struct Row<'a> {
+    id: &'a str,
+    face: Face<'a>,
     /// `Libre`, `2 éléments · dès 18:00`
     state: String,
-    grade: String,
+    grade: &'a str,
     add: String,
     add_label: String,
     lanes: String,
-    blocks: Vec<Block>,
+    blocks: Vec<Block<'a>>,
 }
 
 impl<'a> Scene<'a> {
-    pub fn team(&self) -> Team {
+    pub fn team(&self) -> Team<'a> {
         let (day, clock) = (self.address.day, &self.clock);
         let shown = self.on(day);
         let timed = shown
@@ -101,10 +101,10 @@ impl<'a> Scene<'a> {
                     let spans: Vec<_> = own.iter().map(|(.., span)| *span).collect();
                     let most = lanes(&spans).into_iter().map(|(_, count)| count).max();
                     Row {
-                        id: person.id.clone(),
+                        id: &person.id,
                         state: self.state(&own),
                         face: Face::of(Some(person)),
-                        grade: person.grade.clone().unwrap_or_default(),
+                        grade: person.grade.as_deref().unwrap_or_default(),
                         add: self.adding(day, "task", &person.id),
                         add_label: text_with("pln_b_add_for", &[("name", &person.name())]),
                         lanes: format!("--lanes: {}", most.unwrap_or(1)),

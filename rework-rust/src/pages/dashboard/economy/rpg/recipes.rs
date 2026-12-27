@@ -1,10 +1,12 @@
 //! What the players craft in the workshop.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
-use super::Known;
-use dashboard_frame::economy::game_items::{self, Item, Items, NamedItem};
-use guild_economy::{self as economy, formulaires::MOST_MATERIALS, objects::recipes};
+use super::{Known, kept::id_kept, prizes::saved_items};
+use dashboard_frame::{
+    economy::game_items::{self, Item, NamedItem},
+    visit::member_visit::Visit,
+};
+use guild_economy::{formulaires::MOST_MATERIALS, objects::recipes};
 use tools::{
     answers::route_answers::read_answer,
     discord::discord_text::{Piece, pieces},
@@ -40,7 +42,7 @@ struct Made {
     emoji: String,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Deserialize, Serialize)]
 struct Material {
     #[serde(rename(deserialize = "itemName"))]
     name: String,
@@ -48,17 +50,17 @@ struct Material {
 }
 
 #[derive(Serialize)]
-pub struct RecipesTab {
-    recipes: Vec<Row>,
+pub struct RecipesTab<'a> {
+    recipes: Vec<Row<'a>>,
     /// There is nothing to craft without an item.
     may_add: bool,
-    form: Option<Form>,
+    form: Option<Form<'a>>,
 }
 
 #[derive(Serialize)]
-struct Row {
+struct Row<'a> {
     emoji: Vec<Piece>,
-    name: String,
+    name: &'a str,
     materials: String,
     details: String,
     is_shipped: bool,
@@ -72,59 +74,70 @@ struct Own {
 }
 
 #[derive(Serialize)]
-struct Form {
+pub struct Form<'a> {
     title: String,
     saves: String,
     /// Gives one more line.
     adds: String,
     kept: String,
-    made: String,
+    made: &'a str,
     items: Vec<Choice>,
-    materials: Vec<Material>,
+    materials: &'a [Material],
     offered: Vec<NamedItem>,
     most_materials: usize,
     cost: i64,
     level: i64,
 }
 
-impl RecipesTab {
-    pub async fn of(known: &Known<'_>) -> Option<Self> {
+/// What this tab reads.
+pub struct Read {
+    recipes: Vec<Recipe>,
+    items: Vec<Item>,
+}
+
+impl Read {
+    pub async fn of(visit: &Visit) -> Option<Self> {
         let (answer, items) = tokio::join!(
-            read_answer::<Answer>(recipes::read(
-                known.visit.engine(),
-                known.visit.member.clone()
-            )),
-            read_answer::<Items>(economy::objects::items::read(
-                known.visit.engine(),
-                known.visit.member.clone()
-            )),
+            read_answer::<Answer>(recipes::read(visit.engine(), visit.member.clone())),
+            saved_items(visit),
         );
-        let recipes = answer?.recipes;
-        let items = items.map(|answer| answer.items).unwrap_or_default();
+        let Answer { recipes } = answer?;
+        Some(Self { recipes, items })
+    }
+
+    /// The one the address asks for.
+    pub fn form<'a>(&'a self, known: &Known) -> Option<Form<'a>> {
         let edited = known.asked.edit.as_deref().and_then(|id| {
             let own = |recipe: &&Recipe| recipe.id == id && recipe.editable;
-            recipes.iter().find(own)
+            self.recipes.iter().find(own)
         });
         let is_written = known.may_manage
-            && !items.is_empty()
+            && !self.items.is_empty()
             && (edited.is_some() || known.asked.new.is_some());
-        Some(Self {
-            may_add: known.may_manage && !items.is_empty(),
-            form: is_written.then(|| Form::of(edited, &items, known)),
-            recipes: recipes
-                .iter()
-                .map(|recipe| Row::of(recipe, known))
-                .collect(),
-        })
+        is_written.then(|| Form::of(edited, &self.items, known))
     }
 }
 
-impl Row {
-    fn of(recipe: &Recipe, known: &Known) -> Self {
+impl<'a> RecipesTab<'a> {
+    pub fn of(read: &'a Read, known: &Known) -> Self {
+        Self {
+            may_add: known.may_manage && !read.items.is_empty(),
+            form: read.form(known),
+            recipes: read
+                .recipes
+                .iter()
+                .map(|recipe| Row::of(recipe, known))
+                .collect(),
+        }
+    }
+}
+
+impl<'a> Row<'a> {
+    fn of(recipe: &'a Recipe, known: &Known) -> Self {
         let name = &recipe.result_item.name;
         Self {
             emoji: pieces(&recipe.result_item.emoji),
-            name: name.clone(),
+            name,
             materials: recipe
                 .ingredients
                 .iter()
@@ -147,12 +160,13 @@ impl Row {
     }
 }
 
-impl Form {
-    fn of(edited: Option<&Recipe>, items: &[Item], known: &Known) -> Self {
-        let materials = edited.map_or_else(Vec::new, |recipe| recipe.ingredients.clone());
+impl<'a> Form<'a> {
+    fn of(edited: Option<&'a Recipe>, items: &[Item], known: &Known) -> Self {
+        let materials = edited.map_or(&[][..], |recipe| &recipe.ingredients);
         let is_picked = |item: &&Item| {
             item.kind == MATERIAL || materials.iter().any(|picked| picked.name == item.name)
         };
+        let id = edited.map(|recipe| recipe.id.as_str());
         Self {
             title: text(if edited.is_some() {
                 "eco_btn_edit"
@@ -160,13 +174,9 @@ impl Form {
                 "eco_recipe_new"
             }),
             saves: format!("{}/recipes/save", known.home),
-            adds: known.adds("recipes", edited.map(|recipe| recipe.id.as_str())),
-            kept: edited
-                .map_or_else(|| json!({}), |recipe| json!({ "id": recipe.id }))
-                .to_string(),
-            made: edited
-                .map(|recipe| recipe.result_item_id.clone())
-                .unwrap_or_default(),
+            adds: known.adds("recipes", id),
+            kept: id_kept(id),
+            made: edited.map_or("", |recipe| &recipe.result_item_id),
             items: game_items::choices(items),
             offered: game_items::by_name(
                 items.iter().filter(is_picked),

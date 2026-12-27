@@ -67,7 +67,7 @@ impl<'a> Sources<'a> {
 #[serde(rename_all = "camelCase")]
 pub struct ListedLink<'a> {
     pub code: &'a str,
-    pub label: Option<&'a &'a str>,
+    pub label: Option<&'a str>,
     pub inviter_id: Option<&'a str>,
     pub inviter_tag: Option<&'a str>,
     pub joined: i64,
@@ -79,7 +79,7 @@ pub struct ListedLink<'a> {
 /// The links that brought the most.
 pub(super) fn shown_links<'a>(
     links: HashMap<&'a str, ByLink<'a>>,
-    labels: &'a HashMap<&'a str, &'a str>,
+    labels: &HashMap<&'a str, &'a str>,
     vanity: Option<&'a str>,
 ) -> Vec<ListedLink<'a>> {
     let mut links: Vec<(&str, ByLink<'_>)> = links.into_iter().collect();
@@ -92,7 +92,7 @@ pub(super) fn shown_links<'a>(
         .take(SHOWN_LINKS)
         .map(|(code, link)| ListedLink {
             code,
-            label: labels.get(code),
+            label: labels.get(code).copied(),
             inviter_id: link.inviter,
             inviter_tag: link.inviter_tag,
             joined: link.came.joined,

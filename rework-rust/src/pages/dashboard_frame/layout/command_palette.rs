@@ -1,12 +1,15 @@
 //! What the search palette (Ctrl K) leads to, `CommandPalette.svelte`: the pages
 //! of the server and their tabs, the console, the member's own pages, and what is
 //! done from anywhere. Read once, when it first opens; the script searches it.
+use std::borrow::Cow;
+
 use runique::{axum::extract::Request, prelude::*};
 
 use super::{
     page_frame::{self, Shell},
-    page_tabs::tabs_of,
+    page_tabs::{Tab, tabs_of},
     page_words::words_of,
+    side_menu::Group,
 };
 use crate::{rendered, visit::member_visit::Visit};
 use base_auth::signed_in::SignedIn;
@@ -14,7 +17,10 @@ use base_web::response::Failure;
 use guild_core::user::access::is_bot_admin;
 use tools::{
     page::page_links::{link_to, tab_link},
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/command_palette.html";
@@ -87,60 +93,72 @@ const CONSOLE: [(&str, &str, &str); 15] = [
 
 /// What `pages/command_palette.html` shows.
 #[derive(Serialize)]
-struct Palette {
-    rows: Vec<Row>,
+struct Palette<'a> {
+    rows: Vec<Row<'a>>,
     /// The addresses of the pages pinned to the menu, in order.
-    pinned: Vec<String>,
-    text: Texts,
+    pinned: &'a [String],
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
-struct Row {
-    label: String,
+struct Row<'a> {
+    label: Cow<'a, str>,
     about: String,
     icon: &'static str,
-    group: String,
+    group: Cow<'a, str>,
     /// Found by them, never shown.
     words: String,
     /// Of a page of the menu, as the browser remembers it.
     path: &'static str,
     /// Empty for what is done on the spot.
-    href: String,
+    href: Cow<'a, str>,
     /// `light` or `dark` for the theme, `feedback`, `logout`, or `missing`: what
     /// was searched for is asked of the team.
     does: &'static str,
 }
 
-impl Row {
-    fn new(label: String, about: String, icon: &'static str, group: &str, href: String) -> Self {
+impl<'a> Row<'a> {
+    fn new(
+        label: impl Into<Cow<'a, str>>,
+        about: String,
+        icon: &'static str,
+        group: impl Into<Cow<'a, str>>,
+        href: impl Into<Cow<'a, str>>,
+    ) -> Self {
         Self {
-            label,
+            label: label.into(),
             about,
             icon,
-            group: group.to_string(),
+            group: group.into(),
             words: String::new(),
             path: "",
-            href,
+            href: href.into(),
             does: "",
         }
     }
 
-    /// A tab of the page named `page`.
-    fn tab(page: &str, name: &str, icon: &'static str, group: &str, href: String) -> Self {
+    /// `tab`, one of the page named `page`.
+    fn tab(page: &str, tab: &Tab, group: impl Into<Cow<'a, str>>, href: String) -> Self {
         Self::new(
-            format!("{page} › {}", text(name)),
+            format!("{page} › {}", text(tab.name)),
             text_with("cp_tab_of", &[("page", page)]),
-            icon,
+            tab.icon,
             group,
             href,
         )
     }
 }
 
-impl Palette {
-    /// `shell`: what surrounds the pages of the server, if there is one.
-    fn of(user_id: &str, is_bot_admin: bool, shell: Option<&Shell>) -> Self {
-        let mut rows = shell.map(pages).unwrap_or_default();
+impl<'a> Palette<'a> {
+    /// `shell`: what surrounds the pages of the server, if there is one. `groups`: those
+    /// of its menu.
+    fn of(
+        user_id: &str,
+        is_bot_admin: bool,
+        shell: Option<&'a Shell>,
+        groups: &'a [Group<'a>],
+    ) -> Self {
+        let mut rows = shell.map_or_else(Vec::new, |shell| pages(shell, groups));
         if is_bot_admin {
             let group = text("cp_group_admin");
             rows.extend(CONSOLE.iter().map(|(href, name, icon)| {
@@ -148,8 +166,8 @@ impl Palette {
                     text(name),
                     text(&format!("{name}_sub")),
                     icon,
-                    &group,
-                    (*href).to_string(),
+                    group.clone(),
+                    *href,
                 )
             }));
         }
@@ -160,35 +178,35 @@ impl Palette {
         rows.extend(actions());
         Self {
             rows,
-            pinned: shell
-                .map(|shell| shell.favorites.clone())
-                .unwrap_or_default(),
-            text: texts(TEXTS),
+            pinned: shell.map_or(&[], |shell| &shell.favorites),
+            text: kept_texts(TEXTS),
         }
     }
 }
 
 /// The pages the member sees in the menu, each followed by its tabs.
-fn pages(shell: &Shell) -> Vec<Row> {
+fn pages<'a>(shell: &Shell, groups: &'a [Group<'a>]) -> Vec<Row<'a>> {
     let mut rows = Vec::new();
-    for (group, pages) in shell.menu.groups() {
+    for (group, pages) in groups {
+        let group = group.as_ref();
+        let about = text_with("cp_page_in", &[("group", group)]);
         for page in pages {
             rows.push(Row {
                 words: words_of(page.path),
                 path: page.path,
                 ..Row::new(
-                    page.name.clone(),
-                    text_with("cp_page_in", &[("group", &group)]),
+                    page.name.as_str(),
+                    about.clone(),
                     page.icon,
-                    &group,
-                    page.href.clone(),
+                    group,
+                    page.href.as_str(),
                 )
             });
             rows.extend(tabs_of(page.path).iter().map(|tab| {
                 let href = tab_link(&shell.guild_id, page.path, tab.id);
                 Row {
                     words: words_of(&format!("{}/{}", page.path, tab.id)),
-                    ..Row::tab(&page.name, tab.name, tab.icon, &group, href)
+                    ..Row::tab(&page.name, tab, group, href)
                 }
             }));
         }
@@ -198,7 +216,7 @@ fn pages(shell: &Shell) -> Vec<Row> {
 
 /// The profile and the preferences. Without a server, the profile is the public
 /// one, and the preferences have no address.
-fn own_pages(user_id: &str, guild_id: Option<&str>) -> Vec<Row> {
+fn own_pages(user_id: &str, guild_id: Option<&str>) -> Vec<Row<'static>> {
     let group = text("cp_group_account");
     let name = text("cp_my_profile");
     let base = format!("{PROFILE}/{user_id}");
@@ -207,28 +225,34 @@ fn own_pages(user_id: &str, guild_id: Option<&str>) -> Vec<Row> {
         None => base.clone(),
     };
     let about = text("cp_user_profile");
-    let mut rows = vec![Row::new(name.clone(), about, "user", &group, profile)];
+    let mut rows = vec![Row::new(
+        name.clone(),
+        about,
+        "user",
+        group.clone(),
+        profile,
+    )];
     let Some(guild_id) = guild_id else {
         return rows;
     };
     rows.extend(tabs_of(PROFILE).iter().map(|tab| {
         let href = link_to(guild_id, &format!("{base}/{}", tab.id));
-        Row::tab(&name, tab.name, tab.icon, &group, href)
+        Row::tab(&name, tab, group.clone(), href)
     }));
     let name = text("cp_preferences");
     rows.extend(tabs_of(PREFERENCES).iter().map(|tab| {
         let href = tab_link(guild_id, PREFERENCES, tab.id);
-        Row::tab(&name, tab.name, tab.icon, &group, href)
+        Row::tab(&name, tab, group.clone(), href)
     }));
     rows
 }
 
-fn actions() -> [Row; 5] {
+fn actions() -> [Row<'static>; 5] {
     let group = text("cp_group_actions");
     let account = text("cp_group_account");
     let action = |name: &str, about: String, icon: &'static str, does: &'static str| Row {
         does,
-        ..Row::new(text(name), about, icon, &group, String::new())
+        ..Row::new(text(name), about, icon, group.clone(), "")
     };
     [
         // The script keeps the theme that changes something.
@@ -238,7 +262,7 @@ fn actions() -> [Row; 5] {
         action("cp_logout", account, "log-out", "logout"),
         // Shown once nothing else is found.
         Row {
-            group: text("cp_group_missing"),
+            group: text("cp_group_missing").into(),
             ..action("cp_suggest", text("cp_suggest_sub"), "lightbulb", "missing")
         },
     ]
@@ -249,11 +273,16 @@ pub async fn of_server(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
 ) -> Result<Response, Failure> {
-    let user_id = visit.member.session.user_id.clone();
-    let framed = page_frame::load(&engine, &visit.member, "").await?;
-    let is_bot_admin = is_bot_admin(&engine.db, &user_id).await?;
+    let session = visit.member.session.clone();
+    let user_id = &session.user_id;
+    let (framed, is_bot_admin) = tokio::join!(
+        page_frame::load(&engine, &visit.member, ""),
+        is_bot_admin(&engine.db, user_id)
+    );
+    let (framed, is_bot_admin) = (framed?, is_bot_admin?);
     let shell = framed.as_ref().map(|(shell, _)| shell);
-    let palette = Palette::of(&user_id, is_bot_admin, shell);
+    let groups = shell.map(|shell| shell.menu.groups()).unwrap_or_default();
+    let palette = Palette::of(user_id, is_bot_admin, shell, &groups);
     Ok(visit.show_part(TEMPLATE, "palette", &palette).await)
 }
 
@@ -264,6 +293,6 @@ pub async fn without_server(
     request: Request,
 ) -> Result<Response, Failure> {
     let is_bot_admin = is_bot_admin(&engine.db, &session.user_id).await?;
-    let palette = Palette::of(&session.user_id, is_bot_admin, None);
+    let palette = Palette::of(&session.user_id, is_bot_admin, None, &[]);
     Ok(rendered(request, TEMPLATE, "palette", &palette).await)
 }

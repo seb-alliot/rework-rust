@@ -1,12 +1,12 @@
 //! `GET /staff-server`: the servers linked with this one, as a community's or
 //! as its staff's, with the roles that stand for each other.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use super::{
     STAFF_SERVER,
-    links::{link_columns, shown_hierarchy, shown_mapping},
+    shown_link::{ShownHierarchy, ShownLink, ShownMapping},
 };
 use base_discord::server_content::server::{self, Server};
 use base_discord_people::identities::icon_of;
@@ -19,7 +19,7 @@ use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
 };
-use guild_staff::organisation::roles;
+use guild_staff::organisation::roles::ShownGrade;
 
 const ICON_SIZE: u16 = 128;
 
@@ -58,6 +58,11 @@ pub async fn read(
         servers_of(&links),
     );
     let (mappings, hierarchies) = (mappings?, hierarchies?);
+    let mut mappings_by_link: HashMap<&str, Vec<_>> = HashMap::new();
+    for (mapping, grade) in &mappings {
+        let of_link = mappings_by_link.entry(&mapping.link_id).or_default();
+        of_link.push((mapping, grade.as_ref()));
+    }
     let links: Vec<_> = links
         .iter()
         .map(|link| {
@@ -69,41 +74,77 @@ pub async fn read(
             } else {
                 (&link.main_guild_id, main)
             };
-
-            let mut shown = link_columns(link);
-            shown["hierarchy"] = link
-                .hierarchy_id
-                .as_ref()
-                .and_then(|id| hierarchies.get(id))
-                .cloned()
-                .into();
-            shown["isMain"] = is_main.into();
-            shown["otherGuildId"] = other_id.as_str().into();
-            shown["otherGuildName"] = name_of(other, other_id).into();
-            shown["otherGuildIcon"] = other.and_then(|other| icon_of(other, ICON_SIZE)).into();
-            shown["mainGuildName"] = name_of(main, &link.main_guild_id).into();
-            shown["staffGuildName"] = name_of(staff, &link.staff_guild_id).into();
-            shown["roleMappings"] = mappings
-                .iter()
-                .filter(|(mapping, _)| mapping.link_id == link.id)
-                .map(|(mapping, grade)| {
-                    let mut shown = shown_mapping(mapping);
-                    shown["staffRole"] = grade.as_ref().map(roles::role_as_json).into();
-                    let main_role = mapping.main_discord_role_id.as_deref();
-                    let (name, color) = role_of(main, main_role);
-                    shown["mainRoleName"] = name.into();
-                    shown["mainRoleColor"] = color.into();
-                    let staff_role = mapping.staff_discord_role_id.as_deref();
-                    let (name, color) = role_of(staff, staff_role);
-                    shown["staffRoleName"] = name.into();
-                    shown["staffRoleColor"] = color.into();
-                    shown
-                })
-                .collect();
-            shown
+            let hierarchy = link.hierarchy_id.as_ref();
+            LinkInFull {
+                link: link.into(),
+                hierarchy: hierarchy
+                    .and_then(|id| hierarchies.get(id))
+                    .map(ShownHierarchy::from),
+                is_main,
+                other_guild_id: other_id,
+                other_guild_name: name_of(other, other_id),
+                other_guild_icon: other.and_then(|other| icon_of(other, ICON_SIZE)),
+                main_guild_name: name_of(main, &link.main_guild_id),
+                staff_guild_name: name_of(staff, &link.staff_guild_id),
+                role_mappings: mappings_by_link
+                    .get(link.id.as_str())
+                    .into_iter()
+                    .flatten()
+                    .map(|(mapping, grade)| MappingInFull::of(mapping, *grade, main, staff))
+                    .collect(),
+            }
         })
         .collect();
     Ok(Json(links).into_response())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LinkInFull<'a> {
+    #[serde(flatten)]
+    link: ShownLink<'a>,
+    hierarchy: Option<ShownHierarchy<'a>>,
+    is_main: bool,
+    other_guild_id: &'a str,
+    other_guild_name: &'a str,
+    other_guild_icon: Option<String>,
+    main_guild_name: &'a str,
+    staff_guild_name: &'a str,
+    role_mappings: Vec<MappingInFull<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MappingInFull<'a> {
+    #[serde(flatten)]
+    mapping: ShownMapping<'a>,
+    staff_role: Option<ShownGrade<'a>>,
+    main_role_name: Option<&'a str>,
+    main_role_color: Option<String>,
+    staff_role_name: Option<&'a str>,
+    staff_role_color: Option<String>,
+}
+
+impl<'a> MappingInFull<'a> {
+    fn of(
+        mapping: &'a mapping::Model,
+        grade: Option<&'a grade::Model>,
+        main: Option<&'a Server>,
+        staff: Option<&'a Server>,
+    ) -> Self {
+        let (main_role_name, main_role_color) =
+            role_of(main, mapping.main_discord_role_id.as_deref());
+        let (staff_role_name, staff_role_color) =
+            role_of(staff, mapping.staff_discord_role_id.as_deref());
+        Self {
+            mapping: mapping.into(),
+            staff_role: grade.map(ShownGrade::from),
+            main_role_name,
+            main_role_color,
+            staff_role_name,
+            staff_role_color,
+        }
+    }
 }
 
 /// The role mappings of the links, each with its grade.
@@ -111,37 +152,19 @@ async fn mappings_of(
     db: &ADb,
     links: &[link::Model],
 ) -> Result<Vec<(mapping::Model, Option<grade::Model>)>, DbErr> {
-    let mappings = mapping::Entity::find()
+    mapping::Entity::find()
         .filter(mapping::Column::LinkId.is_in(links.iter().map(|link| link.id.as_str())))
         .order_by_asc(mapping::Column::Id)
+        .find_also_related(grade::Entity)
         .all(db)
-        .await?;
-    let grade_ids: HashSet<&str> = mappings
-        .iter()
-        .filter_map(|mapping| mapping.staff_role_id.as_deref())
-        .collect();
-    let grades = if grade_ids.is_empty() {
-        Vec::new()
-    } else {
-        grade::Entity::find()
-            .filter(grade::Column::Id.is_in(grade_ids))
-            .all(db)
-            .await?
-    };
-    Ok(mappings
-        .into_iter()
-        .map(|mapping| {
-            let grade = grades
-                .iter()
-                .find(|grade| Some(&grade.id) == mapping.staff_role_id.as_ref())
-                .cloned();
-            (mapping, grade)
-        })
-        .collect())
+        .await
 }
 
 /// The hierarchies the links are about, by identifier.
-async fn hierarchies_of(db: &ADb, links: &[link::Model]) -> Result<HashMap<String, Value>, DbErr> {
+async fn hierarchies_of(
+    db: &ADb,
+    links: &[link::Model],
+) -> Result<HashMap<String, hierarchy::Model>, DbErr> {
     let ids: HashSet<&str> = links
         .iter()
         .filter_map(|link| link.hierarchy_id.as_deref())
@@ -154,8 +177,8 @@ async fn hierarchies_of(db: &ADb, links: &[link::Model]) -> Result<HashMap<Strin
         .all(db)
         .await?;
     Ok(hierarchies
-        .iter()
-        .map(|hierarchy| (hierarchy.id.clone(), shown_hierarchy(hierarchy)))
+        .into_iter()
+        .map(|hierarchy| (hierarchy.id.clone(), hierarchy))
         .collect())
 }
 
@@ -197,7 +220,10 @@ fn name_of<'a>(server: Option<&'a Server>, id: &'a str) -> &'a str {
 
 /// The name and the color of a role on its server; its identifier for a name
 /// when the server no longer has it.
-fn role_of(server: Option<&Server>, role_id: Option<&str>) -> (Option<String>, Option<String>) {
+fn role_of<'a>(
+    server: Option<&'a Server>,
+    role_id: Option<&'a str>,
+) -> (Option<&'a str>, Option<String>) {
     let role = server.and_then(|server| {
         server
             .roles
@@ -206,9 +232,9 @@ fn role_of(server: Option<&Server>, role_id: Option<&str>) -> (Option<String>, O
     });
     match role {
         Some(role) => (
-            Some(role.name.clone()),
+            Some(role.name.as_str()),
             Some(format!("#{:06x}", role.color)),
         ),
-        None => (role_id.map(str::to_string), None),
+        None => (role_id, None),
     }
 }

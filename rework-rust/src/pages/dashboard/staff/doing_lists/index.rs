@@ -19,11 +19,11 @@ pub const NEW: &str = "new";
 pub const DEEDS: &str = "dl-deeds";
 
 #[derive(Serialize)]
-pub struct ListCard {
-    id: String,
-    key: String,
-    name: String,
-    description: Option<String>,
+pub struct ListCard<'a> {
+    id: &'a str,
+    key: &'a str,
+    name: &'a str,
+    description: Option<&'a str>,
     href: String,
     /// `3/8 terminée(s)`.
     progress: String,
@@ -88,14 +88,14 @@ impl ListOptions {
     }
 }
 
-impl ListCard {
-    pub fn of(list: &List, lists: &str, rights: Rights) -> Self {
+impl<'a> ListCard<'a> {
+    pub fn of(list: &'a List, lists: &str, rights: Rights) -> Self {
         let (total, done) = (list.counts.total, list.counts.done);
         Self {
-            id: list.id.clone(),
-            key: list.key.clone(),
-            name: list.name.clone(),
-            description: list.description.clone().filter(|text| !text.is_empty()),
+            id: &list.id,
+            key: &list.key,
+            name: &list.name,
+            description: list.description.as_deref().filter(|text| !text.is_empty()),
             href: format!("{lists}/{}", list.id),
             progress: text_with(
                 "dl_list_progress",
@@ -118,30 +118,30 @@ pub fn share(done: i64, total: i64) -> String {
 
 /// The form of a list, new or changed.
 #[derive(Serialize)]
-pub struct ListForm {
+pub struct ListForm<'a> {
     title: String,
     /// Where it is sent.
     address: String,
-    closes_to: String,
+    closes_to: &'a str,
     is_new: bool,
-    name: String,
-    key: String,
-    description: String,
-    modules: Vec<LinkedModule>,
+    name: &'a str,
+    key: &'a str,
+    description: &'a str,
+    modules: [LinkedModule; 2],
 }
 
 /// A module whose elements the list may pin.
 #[derive(Serialize)]
 struct LinkedModule {
     #[serde(flatten)]
-    choice: Choice,
+    choice: Choice<'static>,
     is_linked: bool,
 }
 
-impl ListForm {
+impl<'a> ListForm<'a> {
     /// The form `list` is changed with, a new one without. `closes_to`: the page it is
     /// on.
-    pub fn of(list: Option<&List>, lists: &str, closes_to: &str) -> Self {
+    pub fn of(list: Option<&'a List>, lists: &str, closes_to: &'a str) -> Self {
         let linked = list.map(|list| list.modules.as_slice()).unwrap_or_default();
         Self {
             title: text(match list {
@@ -154,20 +154,17 @@ impl ListForm {
                 Some(list) => format!("{lists}/{}/details?on_board=1", list.id),
                 None => lists.to_string(),
             },
-            closes_to: closes_to.to_string(),
+            closes_to,
             is_new: list.is_none(),
-            name: list.map(|list| list.name.clone()).unwrap_or_default(),
-            key: list.map(|list| list.key.clone()).unwrap_or_default(),
+            name: list.map_or("", |list| &list.name),
+            key: list.map_or("", |list| &list.key),
             description: list
-                .and_then(|list| list.description.clone())
+                .and_then(|list| list.description.as_deref())
                 .unwrap_or_default(),
-            modules: MODULES
-                .iter()
-                .map(|module| LinkedModule {
-                    choice: Choice::of(module, source_name(module)),
-                    is_linked: linked.iter().any(|linked| linked == module),
-                })
-                .collect(),
+            modules: MODULES.map(|module| LinkedModule {
+                choice: Choice::of(module, source_name(module)),
+                is_linked: linked.iter().any(|linked| linked == module),
+            }),
         }
     }
 }

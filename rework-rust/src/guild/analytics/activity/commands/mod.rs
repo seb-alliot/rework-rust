@@ -6,7 +6,7 @@ pub use answers::{
     CommandUseCount, DayOfCommands, ListedCommandUse, ListedCommandUser, ShownCommands,
     ShownCommandsTotals,
 };
-use runique::prelude::*;
+use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 use sea_query::Func;
 
@@ -27,6 +27,20 @@ const MOST_COMMANDS: usize = 50;
 const MOST_UNUSED: usize = 20;
 const MOST_USERS: u64 = 15;
 
+/// A command on a day: its name, the day, its uses, its errors, the
+/// milliseconds it took.
+type UsesOfDay = (String, String, i64, i64, i64);
+
+/// The uses by day, the members of each command, those of all of them over the
+/// period and over the one before, then who used the most, and how many
+/// commands.
+type Rows = (
+    Vec<UsesOfDay>,
+    Vec<(String, i64)>,
+    Option<(i64, i64)>,
+    Vec<(String, i64, i64)>,
+);
+
 #[derive(Default)]
 struct Usage {
     uses: i64,
@@ -38,82 +52,19 @@ struct Usage {
     daily: Vec<i64>,
 }
 
-/// The whole number of milliseconds a use takes; `None` without any.
-fn average(milliseconds: i64, uses: i64) -> Option<i64> {
-    (uses > 0).then(|| rounded(milliseconds as f64 / uses as f64) as i64)
+/// What each day and each command add up to.
+struct Tally<'a> {
+    daily: Vec<i64>,
+    daily_before: Vec<i64>,
+    commands: Vec<(&'a str, Usage)>,
 }
 
-/// `GET /analytics/commands/stats`, over the period asked.
-pub async fn read(
-    Extension(engine): Extension<AEngine>,
-    member: InGuild,
-    Query(asked): Query<Asked>,
-) -> Result<Response, Failure> {
-    let db = &engine.db;
-    enter_paid_analysis(db, &member).await?;
-    let guild_id = member.guild_id.as_str();
-    let range = Range::asked(&asked);
-    let (start, end) = range.keys();
-    let cache_key = format!("guild:{guild_id}:analytics:commands:{start}:{end}");
-    kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
-        let (first_before, last_before) = range.previous_keys();
-        let used_since = |first: &str| {
-            Entity::find()
-                .select_only()
-                .filter(Column::GuildId.eq(guild_id))
-                .filter(Column::DateKey.gte(first))
-                .filter(Column::DateKey.lte(end.as_str()))
-        };
-        // Both periods follow each other: one reading, added up by the
-        // database, gives the days, the commands and their curves.
-        let by_day = used_since(&first_before)
-            .columns([Column::CommandName, Column::DateKey])
-            .column_as(Column::Uses.sum(), "uses")
-            .column_as(Column::Errors.sum(), "errors")
-            .column_as(Column::TotalMs.sum(), "milliseconds")
-            .group_by(Column::CommandName)
-            .group_by(Column::DateKey)
-            .order_by_asc(Column::CommandName)
-            .into_tuple::<(String, String, i64, i64, i64)>()
-            .all(db);
-        let users_of_each = used_since(&start)
-            .column(Column::CommandName)
-            .expr_as(Func::count_distinct(Expr::col(Column::UserId)), "users")
-            .group_by(Column::CommandName)
-            .into_tuple::<(String, i64)>()
-            .all(db);
-        let users = || Func::count_distinct(Expr::col(Column::UserId));
-        let users_of_all = used_since(&first_before)
-            .expr_as(
-                users().filter(Condition::all().add(Column::DateKey.gte(start.as_str()))),
-                "now",
-            )
-            .expr_as(
-                users().filter(Condition::all().add(Column::DateKey.lte(last_before.as_str()))),
-                "before",
-            )
-            .into_tuple::<(i64, i64)>()
-            .one(db);
-        let first_users = used_since(&start)
-            .column(Column::UserId)
-            .column_as(Column::Uses.sum(), "uses")
-            .expr_as(
-                Func::count_distinct(Expr::col(Column::CommandName)),
-                "commands",
-            )
-            .group_by(Column::UserId)
-            .order_by_desc(Column::Uses.sum())
-            .order_by_asc(Column::UserId)
-            .limit(MOST_USERS)
-            .into_tuple::<(String, i64, i64)>()
-            .all(db);
-        let (by_day, users_of_each, users_of_all, first_users) =
-            tokio::try_join!(by_day, users_of_each, users_of_all, first_users)?;
-
+impl<'a> Tally<'a> {
+    fn of(by_day: &'a [UsesOfDay], range: &Range) -> Self {
         let days = usize::try_from(range.days).unwrap_or(0);
         let (mut daily, mut daily_before) = (vec![0_i64; days], vec![0_i64; days]);
-        let mut commands: Vec<(&str, Usage)> = Vec::new();
-        for (name, day, uses, errors, milliseconds) in &by_day {
+        let mut commands: Vec<(&'a str, Usage)> = Vec::new();
+        for (name, day, uses, errors, milliseconds) in by_day {
             let Some(day) = day_of_key(day) else {
                 continue;
             };
@@ -147,6 +98,39 @@ pub async fn read(
                 daily[place] += uses;
             }
         }
+        Self {
+            daily,
+            daily_before,
+            commands,
+        }
+    }
+}
+
+/// The whole number of milliseconds a use takes; `None` without any.
+fn average(milliseconds: i64, uses: i64) -> Option<i64> {
+    (uses > 0).then(|| rounded(milliseconds as f64 / uses as f64) as i64)
+}
+
+/// `GET /analytics/commands/stats`, over the period asked.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Query(asked): Query<Asked>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter_paid_analysis(db, &member).await?;
+    let guild_id = member.guild_id.as_str();
+    let range = Range::asked(&asked);
+    let (start, end) = range.keys();
+    let cache_key = format!("guild:{guild_id}:analytics:commands:{start}:{end}");
+    kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
+        let (by_day, users_of_each, users_of_all, first_users) =
+            read_rows(db, guild_id, &range).await?;
+        let Tally {
+            daily,
+            daily_before,
+            mut commands,
+        } = Tally::of(&by_day, &range);
         let uses: i64 = daily.iter().sum();
         let errors: i64 = commands.iter().map(|(_, usage)| usage.errors).sum();
         let milliseconds: i64 = commands.iter().map(|(_, usage)| usage.milliseconds).sum();
@@ -223,6 +207,62 @@ pub async fn read(
         })
     })
     .await
+}
+
+async fn read_rows(db: &ADb, guild_id: &str, range: &Range) -> Result<Rows, DbErr> {
+    let (start, end) = range.keys();
+    let (first_before, last_before) = range.previous_keys();
+    let used_since = |first: &str| {
+        Entity::find()
+            .select_only()
+            .filter(Column::GuildId.eq(guild_id))
+            .filter(Column::DateKey.gte(first))
+            .filter(Column::DateKey.lte(end.as_str()))
+    };
+    // Both periods follow each other: one reading, added up by the
+    // database, gives the days, the commands and their curves.
+    let by_day = used_since(&first_before)
+        .columns([Column::CommandName, Column::DateKey])
+        .column_as(Column::Uses.sum(), "uses")
+        .column_as(Column::Errors.sum(), "errors")
+        .column_as(Column::TotalMs.sum(), "milliseconds")
+        .group_by(Column::CommandName)
+        .group_by(Column::DateKey)
+        .order_by_asc(Column::CommandName)
+        .into_tuple::<UsesOfDay>()
+        .all(db);
+    let users_of_each = used_since(&start)
+        .column(Column::CommandName)
+        .expr_as(Func::count_distinct(Expr::col(Column::UserId)), "users")
+        .group_by(Column::CommandName)
+        .into_tuple::<(String, i64)>()
+        .all(db);
+    let users = || Func::count_distinct(Expr::col(Column::UserId));
+    let users_of_all = used_since(&first_before)
+        .expr_as(
+            users().filter(Condition::all().add(Column::DateKey.gte(start.as_str()))),
+            "now",
+        )
+        .expr_as(
+            users().filter(Condition::all().add(Column::DateKey.lte(last_before.as_str()))),
+            "before",
+        )
+        .into_tuple::<(i64, i64)>()
+        .one(db);
+    let first_users = used_since(&start)
+        .column(Column::UserId)
+        .column_as(Column::Uses.sum(), "uses")
+        .expr_as(
+            Func::count_distinct(Expr::col(Column::CommandName)),
+            "commands",
+        )
+        .group_by(Column::UserId)
+        .order_by_desc(Column::Uses.sum())
+        .order_by_asc(Column::UserId)
+        .limit(MOST_USERS)
+        .into_tuple::<(String, i64, i64)>()
+        .all(db);
+    tokio::try_join!(by_day, users_of_each, users_of_all, first_users)
 }
 
 /// The uses counted before they were by day, for a server without any since;

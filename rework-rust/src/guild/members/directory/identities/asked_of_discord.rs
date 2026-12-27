@@ -11,7 +11,8 @@ use base_discord::{
 use base_discord_people::identities::{account_avatar, avatar_of, most_asked};
 use base_scheduling::background::run_in_background;
 use base_writing::format::iso_date;
-use entities_servers::member_profile::{ActiveModel, Column, Entity};
+use entities_servers::member_profile::{Column, Entity};
+use sea_query::CaseStatement;
 
 /// A slow answer of Discord doesn't hold the page back.
 const LONGEST_WAIT: Duration = Duration::from_secs(5);
@@ -107,7 +108,12 @@ pub(crate) fn keep_names(engine: &AEngine, data_id: String, found: &HashMap<Stri
     }
     let names = found
         .iter()
-        .map(|(user_id, identity)| (user_id.clone(), name_to_write(identity)))
+        .map(|(user_id, identity)| Name {
+            user_id: user_id.clone(),
+            username: identity.username.clone(),
+            display_name: identity.display_name.clone(),
+            avatar_url: identity.avatar_url.clone(),
+        })
         .collect();
     let db = engine.db.clone();
     run_in_background("noms des membres", async move {
@@ -115,30 +121,37 @@ pub(crate) fn keep_names(engine: &AEngine, data_id: String, found: &HashMap<Stri
     });
 }
 
-fn name_to_write(identity: &Identity) -> ActiveModel {
-    ActiveModel {
-        username: Set(Some(identity.username.clone())),
-        display_name: Set(Some(identity.display_name.clone())),
-        avatar_url: Set(identity.avatar_url.clone()),
-        updated_at: Set(now()),
-        ..Default::default()
-    }
+/// The name to write for a member.
+struct Name {
+    user_id: String,
+    username: String,
+    display_name: String,
+    avatar_url: Option<String>,
 }
 
 /// Names the lines that have no name; one already there is never replaced.
-async fn write_names(
-    db: &ADb,
-    data_id: &str,
-    names: Vec<(String, ActiveModel)>,
-) -> Result<(), DbErr> {
-    for (user_id, name) in names {
-        Entity::update_many()
-            .set(name)
-            .filter(Column::GuildId.eq(data_id))
-            .filter(Column::UserId.eq(user_id))
-            .filter(Column::Username.is_null())
-            .exec(db)
-            .await?;
+async fn write_names(db: &ADb, data_id: &str, names: Vec<Name>) -> Result<(), DbErr> {
+    let user_ids: Vec<String> = names.iter().map(|name| name.user_id.clone()).collect();
+    let (mut usernames, mut shown_names, mut avatars) = (
+        CaseStatement::new(),
+        CaseStatement::new(),
+        CaseStatement::new(),
+    );
+    for name in names {
+        let of_member = Column::UserId.eq(name.user_id);
+        usernames = usernames.case(of_member.clone(), Expr::value(name.username));
+        shown_names = shown_names.case(of_member.clone(), Expr::value(name.display_name));
+        avatars = avatars.case(of_member, Expr::value(name.avatar_url));
     }
+    Entity::update_many()
+        .col_expr(Column::Username, usernames.into())
+        .col_expr(Column::DisplayName, shown_names.into())
+        .col_expr(Column::AvatarUrl, avatars.into())
+        .col_expr(Column::UpdatedAt, Expr::value(now()))
+        .filter(Column::GuildId.eq(data_id))
+        .filter(Column::UserId.is_in(user_ids))
+        .filter(Column::Username.is_null())
+        .exec(db)
+        .await?;
     Ok(())
 }

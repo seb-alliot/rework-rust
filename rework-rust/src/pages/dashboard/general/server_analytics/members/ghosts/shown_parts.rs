@@ -16,9 +16,8 @@ use tools::{
     writing::translated_texts::{number, text, text_with},
 };
 
-pub(super) fn day_or_never(iso: &Option<String>, zone: &Tz) -> String {
-    iso.as_deref()
-        .and_then(instant)
+pub(super) fn day_or_never(iso: Option<&str>, zone: &Tz) -> String {
+    iso.and_then(instant)
         .map_or_else(|| text("ghost_never"), |at| written_day(&at, zone))
 }
 
@@ -139,8 +138,8 @@ pub(super) fn rows(list: &[MemberAnswer], members: &MemberFiles<'_>, zone: &Tz) 
                 ),
                 status: status.map_or_else(|| member.status.clone(), |status| text(status.label)),
                 color: status.map_or("#747f8d", |status| status.color),
-                last_message: day_or_never(&member.last_message_at, zone),
-                last_silent: day_or_never(&member.last_silent_activity_at, zone),
+                last_message: day_or_never(member.last_message_at.as_deref(), zone),
+                last_silent: day_or_never(member.last_silent_activity_at.as_deref(), zone),
                 messages: number(member.message_count),
                 voice: written_voice(member.voice_time_seconds),
                 protections: member
@@ -172,7 +171,7 @@ pub(super) fn runs(runs: &[RunAnswer], zone: &Tz) -> Vec<Run> {
             by: format!(
                 "{} · {}",
                 run.executed_by_name,
-                day_or_never(&Some(run.started_at.clone()), zone)
+                day_or_never(Some(&run.started_at), zone)
             ),
         })
         .collect()

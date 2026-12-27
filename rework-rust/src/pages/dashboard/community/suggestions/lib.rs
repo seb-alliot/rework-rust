@@ -185,7 +185,7 @@ async fn show(
     };
     if let Some(answer) = answer {
         if tab == Tab::Settings {
-            page.settings = Some(settings::load(visit, &state, answer).await);
+            page.settings = Some(settings::load(visit, &state, answer, channels).await);
         } else {
             let reader = Reader {
                 guild_id: id,

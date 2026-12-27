@@ -2,8 +2,10 @@
 //! of them with what the staff needs to judge it.
 mod answers;
 
-pub use answers::{AppealAnswer, AppealsAnswer, ListedEarlierAppeal, ListedPastSanction};
-use runique::prelude::serde_json::{Value, json};
+use answers::{
+    AppealAnswer, AppealsAnswer, ContestedLine, Contesting, ListedEarlierAppeal,
+    ListedPastSanction, ShownAppeal, ShownContested,
+};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::enter;
@@ -56,49 +58,52 @@ pub async fn read(
         .all(db)
         .await?;
 
-    let contested: Vec<(
-        String,
-        String,
-        contested::SanctionType,
-        contested::AppealItemOutcome,
-    )> = if appeals.is_empty() {
-        Vec::new()
-    } else {
-        contested::Entity::find()
-            .select_only()
-            .columns([
-                contested::Column::AppealId,
-                contested::Column::Id,
-                contested::Column::SanctionType,
-                contested::Column::Outcome,
-            ])
-            .filter(contested::Column::AppealId.is_in(appeals.iter().map(|one| one.id.as_str())))
-            .order_by_asc(contested::Column::CreatedAt)
-            .into_tuple()
-            .all(db)
-            .await?
-    };
-
-    let appeals: Vec<Value> = appeals
+    let mut contested = contested_by(db, &appeals).await?;
+    let appeals = appeals
         .iter()
-        .map(|one| {
-            let sanctions: Vec<_> = contested
-                .iter()
-                .filter(|(appeal_id, ..)| *appeal_id == one.id)
-                .map(|(_, id, kind, outcome)| {
-                    json!({
-                        "id": id,
-                        "sanctionType": kind.db_value(),
-                        "outcome": outcome.db_value(),
-                    })
-                })
-                .collect();
-            let mut shown = appeal_as_json(one);
-            shown["sanctions"] = Value::Array(sanctions);
-            shown
+        .map(|one| Contesting {
+            appeal: ShownAppeal::of(one),
+            sanctions: contested.remove(&one.id).unwrap_or_default(),
         })
         .collect();
     Ok(Json(AppealsAnswer { appeals }).into_response())
+}
+
+/// The sanctions each of `appeals` contests, in the order they were added.
+async fn contested_by(
+    db: &ADb,
+    appeals: &[appeal::Model],
+) -> Result<HashMap<String, Vec<ContestedLine>>, DbErr> {
+    let mut contested: HashMap<_, Vec<_>> = HashMap::new();
+    if appeals.is_empty() {
+        return Ok(contested);
+    }
+    let sanctions = contested::Entity::find()
+        .select_only()
+        .columns([
+            contested::Column::AppealId,
+            contested::Column::Id,
+            contested::Column::SanctionType,
+            contested::Column::Outcome,
+        ])
+        .filter(contested::Column::AppealId.is_in(appeals.iter().map(|one| one.id.as_str())))
+        .order_by_asc(contested::Column::CreatedAt)
+        .into_tuple::<(
+            String,
+            String,
+            contested::SanctionType,
+            contested::AppealItemOutcome,
+        )>()
+        .all(db)
+        .await?;
+    for (appeal_id, id, kind, outcome) in sanctions {
+        contested.entry(appeal_id).or_default().push(ContestedLine {
+            id,
+            sanction_type: kind.db_value(),
+            outcome: outcome.db_value(),
+        });
+    }
+    Ok(contested)
 }
 
 /// `GET /appeals/{appeal_id}`: the appeal, the member's whole record and
@@ -132,10 +137,11 @@ pub async fn read_one(
         earlier_appeals(db, &data_id, &found),
     )?;
 
-    let mut appeal = appeal_as_json(&found);
-    appeal["sanctions"] = contested.iter().map(contested_shown).collect();
     Ok(Json(AppealAnswer {
-        appeal,
+        appeal: Contesting {
+            appeal: ShownAppeal::of(&found),
+            sanctions: contested.iter().map(ShownContested::of).collect(),
+        },
         sanctions: record,
         previous_appeals: earlier,
     })
@@ -149,61 +155,12 @@ fn status_named(sent: &str) -> Option<BanAppealStatus> {
         .find(|status| status.db_value() == sent)
 }
 
-fn appeal_as_json(appeal: &appeal::Model) -> Value {
-    json!({
-        "id": appeal.id,
-        "guildId": appeal.guild_id,
-        "userId": appeal.user_id,
-        "userTag": appeal.user_tag,
-        "avatar": appeal.avatar,
-        "data": appeal.data,
-        "formId": appeal.form_id,
-        "status": appeal.status.db_value(),
-        "banReason": appeal.ban_reason,
-        "staffChannelId": appeal.staff_channel_id,
-        "staffMessageId": appeal.staff_message_id,
-        "infoRequest": appeal.info_request,
-        "infoResponse": appeal.info_response,
-        "infoRequestedAt": appeal.info_requested_at.as_ref().map(iso_date),
-        "messages": appeal.messages,
-        "decidedByUserId": appeal.decided_by_user_id,
-        "decidedByTag": appeal.decided_by_tag,
-        "decisionReason": appeal.decision_reason,
-        "decidedAt": appeal.decided_at.as_ref().map(iso_date),
-        "dmDelivered": appeal.dm_delivered,
-        "createdAt": iso_date(&appeal.created_at),
-        "updatedAt": iso_date(&appeal.updated_at),
-    })
-}
-
-fn contested_shown(sanction: &contested::Model) -> Value {
-    json!({
-        "id": sanction.id,
-        "appealId": sanction.appeal_id,
-        "guildId": sanction.guild_id,
-        "sanctionId": sanction.sanction_id,
-        "sanctionType": sanction.sanction_type.db_value(),
-        "sanctionReason": sanction.sanction_reason,
-        "sanctionCreatedAt": iso_date(&sanction.sanction_created_at),
-        "moderatorUserId": sanction.moderator_user_id,
-        "moderatorTag": sanction.moderator_tag,
-        "memberStatement": sanction.member_statement,
-        "outcome": sanction.outcome.db_value(),
-        "outcomeNote": sanction.outcome_note,
-        "decidedAt": sanction.decided_at.as_ref().map(iso_date),
-        "decidedByUserId": sanction.decided_by_user_id,
-        "decidedByTag": sanction.decided_by_tag,
-        "createdAt": iso_date(&sanction.created_at),
-        "updatedAt": iso_date(&sanction.updated_at),
-    })
-}
-
 /// The member's latest sanctions on the server, archived ones included.
-async fn record_of<'a>(
-    db: &'a ADb,
-    data_id: &'a str,
-    user_id: &'a str,
-) -> Result<Vec<ListedPastSanction<'a>>, DbErr> {
+async fn record_of(
+    db: &ADb,
+    data_id: &str,
+    user_id: &str,
+) -> Result<Vec<ListedPastSanction>, DbErr> {
     type Row = (
         String,
         sanction::SanctionType,
@@ -253,11 +210,11 @@ async fn record_of<'a>(
 }
 
 /// The other appeals of the same member, the latest first.
-async fn earlier_appeals<'a>(
-    db: &'a ADb,
-    data_id: &'a str,
-    appeal: &'a appeal::Model,
-) -> Result<Vec<ListedEarlierAppeal<'a>>, DbErr> {
+async fn earlier_appeals(
+    db: &ADb,
+    data_id: &str,
+    appeal: &appeal::Model,
+) -> Result<Vec<ListedEarlierAppeal>, DbErr> {
     type Row = (
         String,
         BanAppealStatus,

@@ -28,7 +28,10 @@ use tools::{
     },
     forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused, with_failure_message},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, day, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, day, text},
+    },
 };
 
 pub use routes::routes;
@@ -94,7 +97,7 @@ struct BackupsPage {
     backups: Option<Vec<Card>>,
     editor: Option<Editor>,
     import: Option<ImportedBackup>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn backups(
@@ -268,7 +271,7 @@ async fn show(
         }),
         import,
         editor,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PART, None)

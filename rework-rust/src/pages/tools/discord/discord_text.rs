@@ -16,12 +16,17 @@ pub struct Piece {
 
 /// `text` cut around the emojis of a server (`<:name:id>`), shown as images.
 pub fn pieces(text: &str) -> Vec<Piece> {
-    pieces_naming(text, &HashMap::new())
+    pieces_named(text, &|_| None)
 }
 
 /// The same with its mentions (`<@id>`, `<@&id>`, `<#id>`): `names` holds what
 /// to write, by id.
 pub fn pieces_naming(text: &str, names: &HashMap<String, String>) -> Vec<Piece> {
+    pieces_named(text, &|id| names.get(id).cloned())
+}
+
+/// The same with what to write asked of `name_of`, by id.
+pub fn pieces_named(text: &str, name_of: &impl Fn(&str) -> Option<String>) -> Vec<Piece> {
     let mut pieces = Vec::new();
     let mut plain = String::new();
     let mut rest = text;
@@ -32,7 +37,7 @@ pub fn pieces_naming(text: &str, names: &HashMap<String, String>) -> Vec<Piece> 
             let inside = &tag[1..end];
             Some((
                 end,
-                custom_emoji(inside).or_else(|| mention(inside, names))?,
+                custom_emoji(inside).or_else(|| mention(inside, name_of))?,
             ))
         });
         rest = match drawn {
@@ -90,10 +95,10 @@ pub fn mentioned_members(text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-fn mention(tag: &str, names: &HashMap<String, String>) -> Option<Piece> {
+fn mention(tag: &str, name_of: &impl Fn(&str) -> Option<String>) -> Option<Piece> {
     Some(Piece {
         kind: "mention",
-        value: names.get(mentioned_id(tag)?)?.clone(),
+        value: name_of(mentioned_id(tag)?)?,
         url: String::new(),
         name: String::new(),
     })

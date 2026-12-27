@@ -6,7 +6,10 @@ use super::answer::{MenuPage, Step, Thread, USUAL_COLOR, USUAL_DELAY};
 use dashboard_frame::visit::member_visit::Visit;
 use tools::{
     forms::form_choices::{Choice, Select, SelectOption, with_missing_choices},
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 /// The bot's own limits.
@@ -64,13 +67,13 @@ pub struct ThreadTab {
     usual_color: &'static str,
     image_url: String,
     thumbnail_url: String,
-    preview_texts: Texts,
+    preview_texts: &'static Texts,
     steps: Vec<StepRow>,
     most_steps: usize,
     pages: Vec<PageRow>,
     most_pages: usize,
     roles: Vec<Choice>,
-    form_texts: Texts,
+    form_texts: &'static Texts,
 }
 
 /// A choice of `components/actions/segmented.html`.
@@ -128,7 +131,7 @@ pub fn channel_link(visit: &Visit) -> String {
 
 /// One more message.
 pub fn new_step(at: usize) -> StepRow {
-    step_row(at, &Step::default())
+    step_row(at, Step::default())
 }
 
 /// One more choice: it links to a channel, where a saved one without any links to
@@ -156,20 +159,21 @@ pub fn load(visit: &Visit, saved: Thread, channels: Vec<Choice>, roles: Vec<Choi
     let given: Vec<&Option<String>> = saved.pages.iter().map(|page| &page.role_id).collect();
     let mut kept: Vec<&Option<String>> = linked.iter().collect();
     kept.push(&saved.channel_id);
+    let channels = with_missing_choices(channels, &kept, "#");
+    let roles = with_missing_choices(roles, &given, "@");
     let archive = saved.auto_archive_minutes.to_string();
     ThreadTab {
         is_on: saved.enabled,
-        channel_id: saved.channel_id.clone().unwrap_or_default(),
-        channels: with_missing_choices(channels, &kept, "#"),
+        channel_id: saved.channel_id.unwrap_or_default(),
+        channels,
         modes: [
             pick("public", "announcements_thread_mode_public"),
             pick("private", "announcements_thread_mode_private"),
         ],
-        mode: saved.thread_mode.clone(),
+        mode: saved.thread_mode,
         usual_name: text("bot_welcome_thread_name"),
         name_template: saved
             .thread_name_template
-            .clone()
             .unwrap_or_else(|| text("bot_welcome_thread_name")),
         archive: Select {
             name: "autoArchiveMinutes",
@@ -182,50 +186,47 @@ pub fn load(visit: &Visit, saved: Thread, channels: Vec<Choice>, roles: Vec<Choi
         shows_typing: saved.typing_enabled,
         deletes_idle: saved.inactivity_delete_enabled,
         idle_hours: saved.inactivity_delete_hours,
-        sender: saved.webhook_name.clone(),
-        sender_avatar: saved.webhook_avatar_url.clone().unwrap_or_default(),
+        sender: saved.webhook_name,
+        sender_avatar: saved.webhook_avatar_url.unwrap_or_default(),
         has_menu: saved.menu_enabled,
         styles: [
             pick("buttons", "announcements_thread_menu_style_buttons"),
             pick("select", "announcements_thread_menu_style_select"),
         ],
-        style: saved.menu_style.clone(),
+        style: saved.menu_style,
         menu_placeholder: saved
             .menu_placeholder
-            .clone()
             .unwrap_or_else(|| text("bot_welcome_menu_placeholder")),
         usual_title: text("bot_welcome_embed_title"),
         title: saved
             .embed_title
-            .clone()
             .unwrap_or_else(|| text("bot_welcome_embed_title")),
         description: saved
             .embed_description
-            .clone()
             .unwrap_or_else(|| text("bot_welcome_embed_desc")),
-        color: saved.embed_color.clone(),
+        color: saved.embed_color,
         usual_color: USUAL_COLOR,
-        image_url: saved.embed_image_url.clone().unwrap_or_default(),
-        thumbnail_url: saved.embed_thumbnail_url.clone().unwrap_or_default(),
-        preview_texts: texts(PREVIEW_TEXTS),
+        image_url: saved.embed_image_url.unwrap_or_default(),
+        thumbnail_url: saved.embed_thumbnail_url.unwrap_or_default(),
+        preview_texts: kept_texts(PREVIEW_TEXTS),
         steps: (0..)
-            .zip(&saved.steps)
+            .zip(saved.steps)
             .map(|(at, step)| step_row(at, step))
             .collect(),
         most_steps: MOST_STEPS,
         pages,
         most_pages: MOST_PAGES,
-        roles: with_missing_choices(roles, &given, "@"),
-        form_texts: texts(FORM_TEXTS),
+        roles,
+        form_texts: kept_texts(FORM_TEXTS),
     }
 }
 
-fn step_row(at: usize, step: &Step) -> StepRow {
+fn step_row(at: usize, step: Step) -> StepRow {
     StepRow {
         at,
-        content: step.content.clone(),
-        name: step.name.clone().unwrap_or_default(),
-        avatar_url: step.avatar_url.clone().unwrap_or_default(),
+        content: step.content,
+        name: step.name.unwrap_or_default(),
+        avatar_url: step.avatar_url.unwrap_or_default(),
         delay: step.delay_ms.unwrap_or(USUAL_DELAY),
     }
 }

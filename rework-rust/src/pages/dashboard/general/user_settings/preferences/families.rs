@@ -5,7 +5,10 @@ use entities_settings::notification_preference::{Column, Entity, Model};
 use member_notifications::CATEGORIES;
 use tools::{
     page::icon_names::category_icon,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 /// Where a family of notifications reaches the member.
@@ -26,7 +29,7 @@ pub struct Family {
 pub struct FamilyRow {
     family: Family,
     here: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 impl FamilyRow {
@@ -48,7 +51,7 @@ impl FamilyRow {
         Ok(Some(Self {
             family: Family::of(category, saved.as_ref()),
             here,
-            text: texts(&["ntf_prefs_dashboard", "ntf_prefs_digest", "ntf_prefs_dm"]),
+            text: kept_texts(&["ntf_prefs_dashboard", "ntf_prefs_digest", "ntf_prefs_dm"]),
         }))
     }
 }

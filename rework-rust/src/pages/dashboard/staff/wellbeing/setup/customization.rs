@@ -5,10 +5,8 @@
 use runique::prelude::*;
 
 use crate::{
-    cases::labels,
-    saved::{
-        Category, CrisisTask, CustomSource, Customization, Named, NoteTemplate, PlanTask, TaskPlan,
-    },
+    cases::labels::{Offered, offered_categories},
+    saved::{CrisisTask, CustomSource, Customization, Named, NoteTemplate, PlanTask, TaskPlan},
 };
 use guild_wellbeing::formulaires::{
     MOST_CATEGORIES, MOST_CRISIS_TASKS, MOST_NOTE_TEMPLATES, MOST_PLAN_TASKS, MOST_PLANS, MOST_TAGS,
@@ -73,35 +71,30 @@ impl Block {
 /// The blocks as `wb_own_block` of `components/wellbeing/customization.html`
 /// takes them.
 #[derive(Serialize)]
-pub struct Blocks {
-    blocks: Vec<Block>,
+pub struct Blocks<'a> {
+    blocks: &'a [Block],
     /// The usual ones while the cell wrote none.
-    categories: Vec<Category>,
-    tags: Vec<Named>,
-    crisis_tasks: Vec<CrisisTask>,
+    categories: Vec<Offered<'a>>,
+    tags: &'a [Named],
+    crisis_tasks: &'a [CrisisTask],
     /// The steps are the bot's.
     crisis_default: bool,
-    task_plans: Vec<TaskPlan>,
-    note_templates: Vec<NoteTemplate>,
+    task_plans: &'a [TaskPlan],
+    note_templates: &'a [NoteTemplate],
     most: Most,
 }
 
-impl Blocks {
+impl<'a> Blocks<'a> {
     /// Those of `blocks` alone are drawn.
-    pub fn of(saved: Customization, blocks: Vec<Block>) -> Self {
-        let categories = if saved.categories.is_empty() {
-            labels::usual_categories().into()
-        } else {
-            saved.categories
-        };
+    pub fn of(saved: &'a Customization, blocks: &'a [Block]) -> Self {
         Self {
             blocks,
-            categories,
-            tags: saved.tags,
-            crisis_tasks: saved.crisis_tasks,
+            categories: offered_categories(saved),
+            tags: &saved.tags,
+            crisis_tasks: &saved.crisis_tasks,
             crisis_default: saved.crisis_default,
-            task_plans: saved.task_plans,
-            note_templates: saved.note_templates,
+            task_plans: &saved.task_plans,
+            note_templates: &saved.note_templates,
             most: MOST,
         }
     }
@@ -114,7 +107,7 @@ pub struct Line {
     pub at: usize,
     /// The plans a category may start a case with.
     pub plans: Vec<TaskPlan>,
-    category: Category,
+    category: Offered<'static>,
     tag: Named,
     step: CrisisTask,
     plan: TaskPlan,
@@ -128,12 +121,7 @@ impl Line {
             block,
             at,
             plans,
-            category: Category {
-                id: none(),
-                label: none(),
-                template: none(),
-                plan_id: None,
-            },
+            category: Offered::default(),
             tag: Named {
                 id: none(),
                 label: none(),
@@ -165,16 +153,16 @@ pub fn blank_task() -> PlanTask {
 
 /// As `wb_customization` of `components/wellbeing/customization.html` takes it.
 #[derive(Serialize)]
-pub struct OwnWords {
-    blocks: Blocks,
-    sources: Vec<Source>,
+pub struct OwnWords<'a> {
+    blocks: Blocks<'a>,
+    sources: Vec<Source<'a>>,
 }
 
 /// A cell of the network whose words may be taken.
 #[derive(Serialize)]
-struct Source {
-    id: String,
-    name: String,
+struct Source<'a> {
+    id: &'a str,
+    name: &'a str,
     kinds: [Kind; 5],
 }
 
@@ -186,22 +174,22 @@ struct Kind {
     has_any: bool,
 }
 
-impl OwnWords {
-    pub fn of(saved: Customization, sources: Vec<CustomSource>) -> Self {
+impl<'a> OwnWords<'a> {
+    pub fn of(saved: &'a Customization, sources: &'a [CustomSource]) -> Self {
         let kind = |id, label: &str, count: i64| Kind {
             id,
             label: text_with(label, &[("count", &number(count))]),
             has_any: count > 0,
         };
         Self {
-            blocks: Blocks::of(saved, Block::ALL.to_vec()),
+            blocks: Blocks::of(saved, &Block::ALL),
             sources: sources
-                .into_iter()
+                .iter()
                 .map(|source| {
-                    let counts = source.counts;
+                    let counts = &source.counts;
                     Source {
-                        id: source.guild_id,
-                        name: source.guild_name,
+                        id: &source.guild_id,
+                        name: &source.guild_name,
                         kinds: [
                             kind(
                                 Block::Categories,

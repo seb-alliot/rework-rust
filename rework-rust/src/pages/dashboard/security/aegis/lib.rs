@@ -34,7 +34,7 @@ use scale::{Scale, zone_of};
 use tools::{
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 pub use self::writes::{change_state, decide_detection, save_settings, test_sentence};
@@ -152,7 +152,7 @@ struct AegisPage {
     here: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn aegis(
@@ -166,72 +166,74 @@ pub async fn aegis(
 }
 
 /// The page, or its parts for htmx.
-async fn show(
+fn show(
     engine: &AEngine,
     visit: &Visit,
     mut request: Page,
     asked: Asked,
     tested: Option<Tested>,
-) -> Result<Response, Failure> {
-    let (shell, answer) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>("/aegis"),
-    );
-    let Some((shell, state)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let id = visit.guild_id();
-    let content = match answer {
-        None => None,
-        Some(mut answer) => {
-            let sub = match asked.sub.as_deref() {
-                Some("review") => "review",
-                Some("modules") => "modules",
-                Some(_) => "settings",
-                None if answer.pending_count > 0 => "review",
-                None => "settings",
-            };
-            let config = answer.take_config();
-            let shown = match sub {
-                "settings" => Shown::Settings(Box::new(Settings::load(visit, &config).await)),
-                "review" => {
-                    let zone = visit.timezone(engine).await?;
-                    Shown::Review(
-                        Review::load(
-                            visit,
-                            &MemberFiles::of(visit, &state),
-                            &zone,
-                            asked.status.as_deref(),
-                            asked.pages.unwrap_or(1).clamp(1, 10),
-                            &config,
-                            answer.can_review,
+) -> impl Future<Output = Result<Response, Failure>> {
+    Box::pin(async move {
+        let (shell, answer) = tokio::join!(
+            page_frame::load(engine, &visit.member, PATH),
+            visit.ask_bot::<Answer>("/aegis"),
+        );
+        let Some((shell, state)) = shell? else {
+            return Ok(StatusCode::NOT_FOUND.into_response());
+        };
+        let id = visit.guild_id();
+        let content = match answer {
+            None => None,
+            Some(mut answer) => {
+                let sub = match asked.sub.as_deref() {
+                    Some("review") => "review",
+                    Some("modules") => "modules",
+                    Some(_) => "settings",
+                    None if answer.pending_count > 0 => "review",
+                    None => "settings",
+                };
+                let config = answer.take_config();
+                let shown = match sub {
+                    "settings" => Shown::Settings(Box::new(Settings::load(visit, &config).await)),
+                    "review" => {
+                        let zone = visit.timezone(engine).await?;
+                        Shown::Review(
+                            Review::load(
+                                visit,
+                                &MemberFiles::of(visit, &state),
+                                &zone,
+                                asked.status.as_deref(),
+                                asked.pages.unwrap_or(1).clamp(1, 10),
+                                &config,
+                                answer.can_review,
+                            )
+                            .await,
                         )
-                        .await,
-                    )
-                }
-                _ => Shown::Modules(settings::load_modules(visit, &config).await),
-            };
-            Some(Content {
-                tested,
-                ..content(&config, &answer, sub, shown, id)
-            })
-        }
-    };
-    let page = AegisPage {
-        is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
-        on_free_plan: state.plan == FREE,
-        plans: link_to(id, "/billing"),
-        here: link_to(id, PATH),
-        content,
-        text: texts(texts::TEXTS),
-    };
-    let form = blank::<AegisSettings>(&request, AegisSettings::NAME);
-    request.context.insert("aegis_form", &form);
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PARTS, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "aegis", &page))
+                    }
+                    _ => Shown::Modules(settings::load_modules(visit, &config).await),
+                };
+                Some(Content {
+                    tested,
+                    ..content(&config, &answer, sub, shown, id)
+                })
+            }
+        };
+        let page = AegisPage {
+            is_off: state.is_off(MODULE),
+            modules: link_to(id, "/modules"),
+            on_free_plan: state.plan == FREE,
+            plans: link_to(id, "/billing"),
+            here: link_to(id, PATH),
+            content,
+            text: kept_texts(texts::TEXTS),
+        };
+        let form = blank::<AegisSettings>(&request, AegisSettings::NAME);
+        request.context.insert("aegis_form", &form);
+        let (template, shell) = if is_from_htmx(&request.headers) {
+            (PARTS, None)
+        } else {
+            (TEMPLATE, Some(&shell))
+        };
+        Ok(render_page(request, template, shell, "aegis", &page))
+    })
 }

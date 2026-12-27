@@ -1,5 +1,7 @@
 //! The small curve beside a figure, and the average that smooths a curve.
 
+use super::joined;
+
 /// The size of a small curve, as `components/analytics/sparkline.html` draws it.
 const SPARK_WIDTH: f64 = 72.0;
 
@@ -22,9 +24,9 @@ pub fn spark_within(values: &[f64], width: f64, height: f64) -> Option<String> {
     let points = values.iter().enumerate().map(|(at, value)| {
         let risen = value.max(0.0) / highest * (height - 2.0 * SPARK_MARGIN);
         let x = SPARK_MARGIN + at as f64 * step;
-        format!("{x:.1},{:.1}", height - SPARK_MARGIN - risen)
+        (x, height - SPARK_MARGIN - risen)
     });
-    Some(points.collect::<Vec<_>>().join(" "))
+    Some(joined(points))
 }
 
 /// Each value averaged with those before it, over `window` values.

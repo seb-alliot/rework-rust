@@ -19,7 +19,7 @@ use crate::{
     rendered,
 };
 use base_auth::signed_in::SignedIn;
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/not_found.html";
 
@@ -53,7 +53,7 @@ struct NotFound {
     signed_in: bool,
     /// The bar above, of the first server they open.
     shell: Option<Shell>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// The route of a page: what it doesn't find is said by `pages/not_found.html`.
@@ -109,7 +109,7 @@ pub async fn not_found(request: Request) -> Response {
     let page = NotFound {
         signed_in,
         shell,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let mut answer = rendered(Request::from_parts(parts, body), TEMPLATE, "missing", &page).await;
     if answer.status().is_success() {

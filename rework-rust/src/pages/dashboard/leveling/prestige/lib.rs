@@ -37,7 +37,10 @@ use tools::{
     figures::measures::CountedTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, number, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, number, text},
+    },
 };
 pub use writes::{
     adjust_points, cancel_event, change_roles, create_channel, link_role, preview_decay, read_sync,
@@ -116,7 +119,7 @@ pub struct Asked {
 
 /// What `pages/dashboard/leveling/_prestige_content.html` shows.
 #[derive(Serialize)]
-struct PrestigePage {
+struct PrestigePage<'a> {
     address: String,
     api: String,
     is_off: bool,
@@ -129,11 +132,11 @@ struct PrestigePage {
     /// One of them, the tab's; none when the bot doesn't answer.
     home: Option<Home>,
     gains: Option<GainsTab>,
-    ladder: Option<LadderTab>,
+    ladder: Option<LadderTab<'a>>,
     announcements: Option<Announcements>,
-    events: Option<Events>,
+    events: Option<Events<'a>>,
     board: Option<Board>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What every answer of the page reads.
@@ -184,7 +187,7 @@ async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<Loaded>, Failure
 }
 
 /// The page, or its part for htmx.
-async fn show(
+fn show(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
@@ -192,81 +195,85 @@ async fn show(
     asked: &Asked,
     loaded: Loaded,
     refused: Option<RankingSettings>,
-) -> Result<Response, Failure> {
-    let id = visit.guild_id();
-    let Loaded {
-        shell,
-        is_off,
-        may_manage,
-        overview,
-    } = loaded;
-    let is_home = tab == Tab::Home;
-    let count = overview
-        .as_ref()
-        .map(|overview| overview.stats.ranked_members)
-        .filter(|count| *count > 0);
-    let mut page = PrestigePage {
-        address: link_to(id, PATH),
-        api: format!("/api/dashboard/guilds/{id}/ranked"),
-        is_off,
-        may_manage,
-        modules: link_to(id, "/modules"),
-        other_side: if is_home { Tab::Gains } else { Tab::Home }.address(id),
-        is_home,
-        tabs: Tab::SHOWN
-            .into_iter()
-            .map(|(each, _, label, icon)| CountedTab {
-                label: text(label),
-                icon,
-                href: each.address(id),
-                active: each == tab,
-                count: count.filter(|_| each == Tab::Leaderboard).map(number),
-            })
-            .collect(),
-        home: None,
-        gains: None,
-        ladder: None,
-        announcements: None,
-        events: None,
-        board: None,
-        text: texts(texts::TEXTS),
-    };
-    if let Some(overview) = &overview {
-        match tab {
-            Tab::Home => {
-                let roles = server_choices::roles(visit).await;
-                page.home = Some(presets::load(visit, overview, roles.as_deref(), &request));
-            }
-            Tab::Gains => {
-                page.gains = Some(gains::load(overview, &request, refused));
-            }
-            Tab::Ladder => {
-                let roles = server_choices::roles(visit).await;
-                page.ladder = Some(ladder::load(overview, roles.as_deref(), &request, refused));
-            }
-            Tab::Announcements => {
-                let channels = server_choices::text_channels(visit).await;
-                page.announcements =
-                    Some(announcements::load(overview, channels, &request, refused));
-            }
-            Tab::Events => {
-                let zone = visit.timezone(engine).await?;
-                let channels = server_choices::text_channels(visit).await;
-                page.events = Some(events::load(overview, channels, &zone, &request));
-            }
-            Tab::Leaderboard => {
-                let zone = visit.timezone(engine).await?;
-                let board = leaderboard::load(visit, overview, asked, &zone, &request);
-                page.board = Some(board.await);
+) -> impl Future<Output = Result<Response, Failure>> {
+    Box::pin(async move {
+        let id = visit.guild_id();
+        let Loaded {
+            shell,
+            is_off,
+            may_manage,
+            overview,
+        } = loaded;
+        let is_home = tab == Tab::Home;
+        // Read once, by the tab that shows them.
+        let roles;
+        let count = overview
+            .as_ref()
+            .map(|overview| overview.stats.ranked_members)
+            .filter(|count| *count > 0);
+        let mut page = PrestigePage {
+            address: link_to(id, PATH),
+            api: format!("/api/dashboard/guilds/{id}/ranked"),
+            is_off,
+            may_manage,
+            modules: link_to(id, "/modules"),
+            other_side: if is_home { Tab::Gains } else { Tab::Home }.address(id),
+            is_home,
+            tabs: Tab::SHOWN
+                .into_iter()
+                .map(|(each, _, label, icon)| CountedTab {
+                    label: text(label),
+                    icon,
+                    href: each.address(id),
+                    active: each == tab,
+                    count: count.filter(|_| each == Tab::Leaderboard).map(number),
+                })
+                .collect(),
+            home: None,
+            gains: None,
+            ladder: None,
+            announcements: None,
+            events: None,
+            board: None,
+            text: kept_texts(texts::TEXTS),
+        };
+        if let Some(overview) = &overview {
+            match tab {
+                Tab::Home => {
+                    roles = server_choices::roles(visit).await;
+                    page.home = Some(presets::load(visit, overview, roles.as_deref(), &request));
+                }
+                Tab::Gains => {
+                    page.gains = Some(gains::load(overview, &request, refused));
+                }
+                Tab::Ladder => {
+                    roles = server_choices::roles(visit).await;
+                    page.ladder = Some(ladder::load(overview, roles.as_deref(), &request, refused));
+                }
+                Tab::Announcements => {
+                    let channels = server_choices::text_channels(visit).await;
+                    page.announcements =
+                        Some(announcements::load(overview, channels, &request, refused));
+                }
+                Tab::Events => {
+                    let zone = visit.timezone(engine).await?;
+                    let channels = server_choices::text_channels(visit).await;
+                    page.events = Some(events::load(overview, channels, &zone, &request));
+                }
+                Tab::Leaderboard => {
+                    let zone = visit.timezone(engine).await?;
+                    let board = leaderboard::load(visit, overview, asked, &zone, &request);
+                    page.board = Some(board.await);
+                }
             }
         }
-    }
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "prestige", &page))
+        let (template, shell) = if is_from_htmx(&request.headers) {
+            (PART, None)
+        } else {
+            (TEMPLATE, Some(&shell))
+        };
+        Ok(render_page(request, template, shell, "prestige", &page))
+    })
 }
 
 /// `color` when it is `#rrggbb`: it goes in a style.

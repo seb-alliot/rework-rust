@@ -7,34 +7,31 @@
 pub mod appearance;
 mod form_writes;
 pub mod formulaires;
+mod listed_form;
 pub mod public_form;
 mod routes;
+mod shown_form;
 pub mod submissions;
 
-use runique::prelude::Serialize;
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use base_web::response::Failure;
-use base_writing::format::iso_date;
-use entities_community_life::event;
+use entities_community_life::event::{self, EventStatus};
 use entities_questionnaires::{custom_form as form, custom_form_submission as answer};
 use entities_team::staff_hierarchy as pole;
-use form_writes::{ONLY_WITH_STRUCTURE, pole_of};
+use form_writes::{ShownPole, pole_of};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
     network::data_server,
 };
 
+use listed_form::Listed;
+use shown_form::without_content;
+
 pub use form_writes::{create, duplicate};
 pub use routes::routes;
+pub use shown_form::{ShownForm, form_as_json};
 
 /// The module, and the section that writes the forms.
 const CUSTOM_FORMS: &str = "custom_forms";
@@ -94,8 +91,29 @@ async fn form_of(db: &ADb, data_id: &str, form_id: &str) -> Result<form::Model, 
 }
 
 #[derive(Serialize)]
-pub struct FormsAnswer {
-    pub forms: Vec<Value>,
+struct FormsAnswer<'a> {
+    forms: Vec<CountedForm<'a>>,
+}
+
+/// A form with what is attached to it.
+#[derive(Serialize)]
+struct CountedForm<'a> {
+    #[serde(flatten)]
+    form: ShownForm<'a>,
+    /// Only for one form alone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    events: Option<Vec<ListedEvent<'a>>>,
+    #[serde(rename = "_count")]
+    counted: Counted,
+    hierarchy: Option<ShownPole<'a>>,
+}
+
+#[derive(Serialize)]
+struct Counted {
+    submissions: i64,
+    /// Only in the list.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    events: Option<i64>,
 }
 
 /// `GET /custom-forms`: the latest first, each with how many answers and events
@@ -111,9 +129,13 @@ pub async fn read(
     let with_structure = asked.include_structure.as_deref() == Some("true");
     let forms = form::Entity::find()
         .filter(form::Column::GuildId.eq(data_id))
-        .order_by_desc(form::Column::CreatedAt)
-        .all(db)
-        .await?;
+        .order_by_desc(form::Column::CreatedAt);
+    let forms = if with_structure {
+        forms.all(db).await?
+    } else {
+        let forms = forms.into_partial_model::<Listed>().all(db).await?;
+        forms.into_iter().map(form::Model::from).collect()
+    };
     let ids = || forms.iter().map(|form| form.id.as_str());
     let answers = answer::Entity::find()
         .select_only()
@@ -138,34 +160,35 @@ pub async fn read(
         .all(db);
     let (answers, events, poles) = tokio::try_join!(answers, events, poles)?;
 
-    let forms: Vec<_> = forms
+    let answers: HashMap<&str, i64> = answers
         .iter()
-        .map(|form| {
-            let answers = answers
-                .iter()
-                .find(|(of, _)| *of == form.id)
-                .map_or(0, |(_, answers)| *answers);
-            let events = events
-                .iter()
-                .find(|(of, _)| of.as_deref() == Some(form.id.as_str()))
-                .map_or(0, |(_, events)| *events);
-            let mut shown = form_as_json(form);
-            if !with_structure && let Some(shown) = shown.as_object_mut() {
-                for key in ONLY_WITH_STRUCTURE {
-                    shown.remove(key);
-                }
-            }
-            shown["_count"] = json!({ "submissions": answers, "events": events });
-            shown["hierarchy"] = pole_of(form, &poles);
-            shown
-        })
+        .map(|(form_id, answers)| (form_id.as_str(), *answers))
         .collect();
+    let events: HashMap<&str, i64> = events
+        .iter()
+        .filter_map(|(form_id, events)| Some((form_id.as_deref()?, *events)))
+        .collect();
+    let count = |counts: &HashMap<&str, i64>, id: &str| counts.get(id).copied().unwrap_or(0);
+    let forms = forms.iter().map(|form| CountedForm {
+        form: if with_structure {
+            form_as_json(form)
+        } else {
+            without_content(form)
+        },
+        events: None,
+        counted: Counted {
+            submissions: count(&answers, &form.id),
+            events: Some(count(&events, &form.id)),
+        },
+        hierarchy: pole_of(form, &poles),
+    });
+    let forms = forms.collect();
     Ok(Json(FormsAnswer { forms }).into_response())
 }
 
 #[derive(Serialize)]
-pub struct FormAnswer {
-    pub form: Value,
+struct FormAnswer<'a> {
+    form: CountedForm<'a>,
 }
 
 #[derive(Serialize)]
@@ -186,7 +209,14 @@ pub async fn read_one(
     let data_id = enter(db, &member, Doing::Reading).await?;
     let form = form_of(db, &data_id, &form_id).await?;
     let events = event::Entity::find()
+        .select_only()
+        .columns([
+            event::Column::Id,
+            event::Column::Title,
+            event::Column::Status,
+        ])
         .filter(event::Column::FormId.eq(form.id.as_str()))
+        .into_tuple::<(String, String, EventStatus)>()
         .all(db);
     let answers = answer::Entity::find()
         .filter(answer::Column::FormId.eq(form.id.as_str()))
@@ -198,45 +228,22 @@ pub async fn read_one(
 
     let events: Vec<_> = events
         .iter()
-        .map(|event| ListedEvent {
-            id: &event.id,
-            title: &event.title,
-            status: event.status.db_value(),
+        .map(|(id, title, status)| ListedEvent {
+            id,
+            title,
+            status: status.db_value(),
         })
         .collect();
-    let mut shown = form_as_json(&form);
-    shown["events"] = json!(events);
-    shown["_count"] = json!({ "submissions": answers });
-    shown["hierarchy"] = pole_of(&form, &poles);
+    let shown = CountedForm {
+        form: form_as_json(&form),
+        events: Some(events),
+        counted: Counted {
+            submissions: i64::try_from(answers).unwrap_or(i64::MAX),
+            events: None,
+        },
+        hierarchy: pole_of(&form, &poles),
+    };
     Ok(Json(FormAnswer { form: shown }).into_response())
-}
-
-/// A form as the dashboard reads it, here and with the event it is attached to.
-pub fn form_as_json(form: &form::Model) -> Value {
-    json!({
-        "id": form.id,
-        "guildId": form.guild_id,
-        "name": form.name,
-        "description": form.description,
-        "isActive": form.is_active,
-        "isRecruitment": form.is_recruitment,
-        "requiresDiscordAuth": form.requires_discord_auth,
-        "maxSubmissionsPerUser": form.max_submissions_per_user,
-        "closesAt": form.closes_at.as_ref().map(iso_date),
-        "maxSubmissions": form.max_submissions,
-        "structure": form.structure,
-        "theme": form.theme,
-        "customCss": form.custom_css,
-        "hierarchyId": form.hierarchy_id,
-        "recruitmentFlow": form.recruitment_flow,
-        "maxPendingCandidatures": form.max_pending_candidatures,
-        "maxAcceptedCandidatures": form.max_accepted_candidatures,
-        "acceptedCapMode": form.accepted_cap_mode,
-        "acceptedCount": form.accepted_count,
-        "autoClosedReason": form.auto_closed_reason,
-        "createdAt": iso_date(&form.created_at),
-        "updatedAt": iso_date(&form.updated_at),
-    })
 }
 
 fn refused(status: StatusCode, why: &str) -> Failure {

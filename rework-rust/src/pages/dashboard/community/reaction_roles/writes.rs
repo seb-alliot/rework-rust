@@ -49,13 +49,13 @@ pub async fn change_menu(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let deed = request.get_path("deed").unwrap_or_default().to_string();
+    let deed = request.get_path("deed").unwrap_or_default();
     if deed != "change" {
         check_action(&request).await?;
     }
-    let id = urlencoding::encode(request.get_path("menu_id").unwrap_or_default()).into_owned();
+    let id = urlencoding::encode(request.get_path("menu_id").unwrap_or_default());
     let path = format!("{PATH}/{id}");
-    let (written, said, notified) = match deed.as_str() {
+    let (written, said, notified) = match deed {
         "change" => {
             let written = match menu_in(&visit, &request).await {
                 Ok(menu) => ask_bot(&visit, Method::PATCH, &path, &menu).await,

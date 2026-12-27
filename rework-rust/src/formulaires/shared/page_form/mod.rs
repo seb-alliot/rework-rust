@@ -17,7 +17,7 @@ use runique::{
 };
 
 use super::settings_parts::ON;
-use sent_values::{put_form_fields, put_lists};
+use sent_values::SentForm;
 
 pub use crate::page_form;
 pub use shown_fields::describe;
@@ -85,10 +85,10 @@ pub trait PageForm: RuniqueForm {
 
     /// What the route reads. `sent`: what the browser sent, whose token was checked.
     fn body(&self, sent: &StrMap) -> Map<String, Value> {
-        let form = self.forms();
+        let form = SentForm::new(self.forms(), sent);
         let mut body = Map::new();
-        put_form_fields(&mut body, form, sent, "", Self::FIELDS);
-        put_lists(&mut body, form, sent, "", Self::LISTS);
+        form.put_fields(&mut body, "", Self::FIELDS);
+        form.put_lists(&mut body, "", Self::LISTS);
         body
     }
 }

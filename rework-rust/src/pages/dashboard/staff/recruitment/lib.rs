@@ -31,7 +31,7 @@ use self::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::page_frame,
     visit::member_visit::{Visit, render_page},
 };
 use guild_custom_forms as custom_forms;
@@ -67,18 +67,18 @@ pub struct Asked {
 
 /// What `pages/dashboard/staff/_recruitment_content.html` shows.
 #[derive(Serialize)]
-struct RecruitmentPage {
+struct RecruitmentPage<'a> {
     is_off: bool,
     modules: String,
     may_configure: bool,
     tabs: Vec<PageTab>,
     shows_forms: bool,
     /// On the tab of the candidatures; `None` when the bot doesn't give them.
-    board: Option<Board>,
+    board: Option<Board<'a>>,
     /// On the other tab; `None` when the bot doesn't give them.
     google_forms: Option<GoogleForms>,
     /// The page's own address, under which it is written.
-    here: String,
+    here: &'a str,
     /// The key just made, shown this once.
     key: Option<MadeKey>,
     /// Where a form of recruitment is made.
@@ -117,7 +117,7 @@ impl Known {
             };
         }
         let ((candidatures, forms), tutors, hierarchies) = tokio::join!(
-            candidatures_and_forms(visit),
+            candidatures_and_forms(visit, false),
             read_answer::<TutorsAnswer>(eligible_tutors::read(
                 visit.engine(),
                 visit.member.clone()
@@ -137,8 +137,12 @@ impl Known {
 }
 
 /// The candidatures, `None` when the bot doesn't give them, and the forms they
-/// answer: a form that can't be read leaves its ids as they are.
-async fn candidatures_and_forms(visit: &Visit) -> (Option<Vec<Candidate>>, Forms) {
+/// answer: a form that can't be read leaves its ids as they are. `keeps_sent`: with
+/// the candidatures as the bot gives them.
+async fn candidatures_and_forms(
+    visit: &Visit,
+    keeps_sent: bool,
+) -> (Option<Vec<Candidate>>, Forms) {
     let (candidatures, own, custom) = tokio::join!(
         read_answer::<CandidaturesAnswer>(candidatures::read(visit.engine(), visit.member.clone())),
         read_answer::<FormsAnswer>(recruitment_forms::read(
@@ -155,8 +159,8 @@ async fn candidatures_and_forms(visit: &Visit) -> (Option<Vec<Candidate>>, Forms
         }),
     );
     (
-        candidatures.map(CandidaturesAnswer::read),
-        Forms::read(&[own, custom]),
+        candidatures.map(|answer| answer.read(keeps_sent)),
+        Forms::read([own, custom]),
     )
 }
 
@@ -167,35 +171,35 @@ pub async fn recruitment(
     request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
-    let Some((shell, page)) = load(&engine, &visit, asked, None).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    Ok(if is_from_htmx(&request.headers) {
-        render_page(request, CONTENT, None, NAME, &page)
-    } else {
-        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
-    })
+    show(&engine, &visit, request, asked, None).await
 }
 
-/// `None` for a server the database doesn't know. `key`: the one just made.
-async fn load(
+/// The page as `asked`, or its content for htmx. `key`: the one just made.
+async fn show(
     engine: &AEngine,
     visit: &Visit,
+    request: Page,
     asked: Asked,
     key: Option<MadeKey>,
-) -> Result<Option<(Shell, RecruitmentPage)>, Failure> {
+) -> Result<Response, Failure> {
     let view = View::of(asked);
-    let (shell, known, zone) = tokio::join!(
+    let manages = visit.member.access.can_manage_settings();
+    let (shell, known, zone, settings) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         Known::ask(visit, view.shows_forms),
         visit.timezone(engine),
+        async {
+            if !manages {
+                return None;
+            }
+            Some(Settings::ask(visit).await)
+        },
     );
     let Some((shell, state)) = shell? else {
-        return Ok(None);
+        return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let zone = zone?;
     let id = visit.guild_id();
-    let manages = visit.member.access.can_manage_settings();
     let may_configure = manages || state.may_configure(MODULE);
     let here = link_to(id, PATH);
     let Known {
@@ -206,16 +210,18 @@ async fn load(
         hierarchies,
     } = known;
     let reviewing = Reviewing {
-        here: here.clone(),
+        here: &here,
         may_moderate: manages || state.may_moderate(MODULE),
         tutors,
         hierarchies,
     };
-    let board = candidatures.map(|all| Board::of(&all, &forms, &view, &here, &zone, &reviewing));
-    let settings = if may_configure {
-        Some(Settings::ask(visit).await)
-    } else {
-        None
+    let board = candidatures
+        .as_ref()
+        .map(|all| Board::of(all, &forms, &view, &zone, reviewing));
+    let settings = match settings {
+        // The right of a member who doesn't manage the server is in its state.
+        None if may_configure => Some(Settings::ask(visit).await),
+        settings => settings,
     };
     let tab = |label: &str, icon, tab: &str| PageTab {
         label: text(label),
@@ -233,8 +239,8 @@ async fn load(
         ],
         shows_forms: view.shows_forms,
         board,
-        google_forms: google_forms.map(|answer| GoogleForms::of(&answer, id, &here)),
-        here,
+        google_forms: google_forms.map(|answer| GoogleForms::of(answer, id, &here)),
+        here: &here,
         key,
         forms_page: link_to(id, "/forms"),
         settings,
@@ -242,5 +248,9 @@ async fn load(
         save_step: text_with("recruit_script_step5", &[("mod", "{mod}")]),
         text: texts(texts::TEXTS),
     };
-    Ok(Some((shell, page)))
+    Ok(if is_from_htmx(&request.headers) {
+        render_page(request, CONTENT, None, NAME, &page)
+    } else {
+        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
+    })
 }

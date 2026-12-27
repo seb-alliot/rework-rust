@@ -36,7 +36,7 @@ pub struct Insights {
     cards: Vec<Card>,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Deserialize, Serialize)]
 struct Killer {
     name: String,
     deaths: i64,
@@ -69,12 +69,12 @@ struct Card {
 }
 
 #[derive(Serialize)]
-pub struct Overview {
+pub struct Overview<'a> {
     figures: Vec<Tile>,
     alerts: Vec<Alert>,
-    first: Vec<Line>,
+    first: Vec<Line<'a>>,
     board: String,
-    killers: Vec<Killer>,
+    killers: &'a [Killer],
     /// Empty while no one reached a drawn floor.
     cards: Vec<CardLine>,
 }
@@ -139,8 +139,8 @@ impl Tile {
     }
 }
 
-impl Overview {
-    pub fn of(tower: &Tower, known: &Known) -> Self {
+impl<'a> Overview<'a> {
+    pub fn of(tower: &'a Tower, known: &Known) -> Self {
         let insights = &tower.insights;
         let has_cards = insights.cards.iter().any(|card| card.arrivals > 0);
         Self {
@@ -148,7 +148,7 @@ impl Overview {
             alerts: alerts(tower, known.address),
             first: leaderboards::season(tower, FIRST, false, known),
             board: Section::Board.at(known.address, false),
-            killers: insights.top_killers.clone(),
+            killers: &insights.top_killers,
             cards: if has_cards {
                 insights.cards.iter().map(Card::line).collect()
             } else {
@@ -209,10 +209,8 @@ fn alerts(tower: &Tower, address: &str) -> Vec<Alert> {
     }
     let deadliest = tower.insights.deadliest_floor.as_ref();
     if let Some(floor) = deadliest.filter(|floor| floor.deaths > 0) {
-        let label = floor
-            .label
-            .clone()
-            .unwrap_or_else(|| floor.floor.to_string());
+        let number_of_it = floor.floor.to_string();
+        let label = floor.label.as_deref().unwrap_or(&number_of_it);
         let name = if floor.name.is_empty() {
             String::new()
         } else {
@@ -223,7 +221,7 @@ fn alerts(tower: &Tower, address: &str) -> Vec<Alert> {
             text: text_with(
                 "eco_tower_alert_deadliest",
                 &[
-                    ("floor", &label),
+                    ("floor", label),
                     ("name", &name),
                     ("count", &number(floor.deaths)),
                 ],

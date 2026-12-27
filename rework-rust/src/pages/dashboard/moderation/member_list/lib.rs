@@ -32,7 +32,10 @@ use tools::{
         htmx_forms::is_from_htmx,
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 pub use routes::routes;
@@ -124,7 +127,7 @@ struct MembersPage {
     most_picked: usize,
     too_many_picked: String,
     picked_columns: Vec<String>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -187,7 +190,7 @@ pub async fn members(
             ],
         },
         query: search.text,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let template = if is_from_htmx(&request.headers) {
         PART

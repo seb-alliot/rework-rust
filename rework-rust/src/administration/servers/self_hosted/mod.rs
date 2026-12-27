@@ -2,7 +2,7 @@
 //! Kotbo. One can be banned, or allowed to run.
 mod answers;
 
-pub use answers::{InstancesAnswer, ListedOrphan};
+pub use answers::{InstancesAnswer, ListedOrphan, ShownBan, ShownInstance};
 use chrono::TimeDelta;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
@@ -11,7 +11,7 @@ use sea_query::OnConflict;
 
 use base_database::{db::now, whole_row::whole_row};
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::{iso_date, merged};
+use base_writing::format::iso_date;
 use bot_administrators::{Admin, Decision};
 use entities_kotbo_admin::{
     authorized_instance as allowed, banned_instance as ban, bot_instance_stats as instance,
@@ -77,7 +77,7 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
 
     let online_since = now() - TimeDelta::minutes(ONLINE_MINUTES);
     let mut met: HashSet<&str> = HashSet::new();
-    let shown: Vec<Value> = instances
+    let shown: Vec<ShownInstance> = instances
         .iter()
         .map(|instance| {
             let client = by_client.get(instance.bot_client_id.as_str()).copied();
@@ -91,18 +91,18 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
             );
             let ban = client.or(machine);
             let is_online = instance.last_ping_at > online_since;
-            let state = json!({
-                "status": if is_online { "online" } else { "stale" },
-                "banned": ban.is_some(),
-                "ban": ban.map(|ban| json!({
-                    "reason": ban.reason,
-                    "mode": ban.mode,
-                    "bannedBy": ban.banned_by,
-                    "createdAt": iso_date(&ban.created_at),
-                })),
-                "authorized": allowed.contains(&instance.bot_client_id),
-            });
-            merged([whole_row(instance), state])
+            ShownInstance {
+                instance: whole_row(instance),
+                status: if is_online { "online" } else { "stale" },
+                banned: ban.is_some(),
+                ban: ban.map(|ban| ShownBan {
+                    reason: ban.reason.as_deref(),
+                    mode: &ban.mode,
+                    banned_by: &ban.banned_by,
+                    created_at: iso_date(&ban.created_at),
+                }),
+                authorized: allowed.contains(&instance.bot_client_id),
+            }
         })
         .collect();
     let orphans: Vec<_> = bans

@@ -89,7 +89,7 @@ impl Webhook {
         Ok(Log {
             lines: deliveries
                 .deliveries
-                .iter()
+                .into_iter()
                 .map(|delivery| delivery.line(address, zone))
                 .collect(),
             more: deliveries
@@ -108,11 +108,13 @@ impl Webhook {
         page: &str,
         id: &str,
     ) -> Result<Option<Sent>, Failure> {
-        let Some(delivery) = log::find(&engine.db, &self.id, id).await? else {
+        let (delivery, zone) =
+            tokio::join!(log::find(&engine.db, &self.id, id), visit.timezone(engine));
+        let Some(delivery) = delivery? else {
             return Ok(None);
         };
         let delivery: Delivery = serde_json::from_value(log::delivery_as_json(&delivery))?;
-        let zone = visit.timezone(engine).await?;
+        let zone = zone?;
         let again = format!("{page}/{}/deliveries/{}/redeliver", self.id, delivery.id);
         Ok(Some(Sent {
             detail: delivery.detail(&zone),
@@ -145,11 +147,10 @@ impl Delivery {
             .map(|date| day_and_time(date, zone))
     }
 
-    fn line(&self, address: &str, zone: &Tz) -> Line {
+    fn line(self, address: &str, zone: &Tz) -> Line {
         let (status, tone) = self.outcome();
         Line {
             href: address_with(address, "delivery", &self.id),
-            event: self.event.clone(),
             result: self.response_status.map_or(status, |code| code.to_string()),
             tone,
             facts: [
@@ -163,6 +164,7 @@ impl Delivery {
             .into_iter()
             .flatten()
             .collect(),
+            event: self.event,
         }
     }
 

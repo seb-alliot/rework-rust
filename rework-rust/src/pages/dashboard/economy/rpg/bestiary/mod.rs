@@ -9,15 +9,21 @@ use runique::prelude::*;
 
 use self::{card::Card, form::Form};
 use super::{
-    Known,
-    titles::{self, Title},
+    Asked, Known,
+    prizes::{only_if, saved_items},
+    titles::{self, Title, saved_titles},
 };
 use balance::{FULL_WEIGHT_AT, LEAST_WEIGHT, ScaleOf, scales};
 use bot_answers::{Answer, Loot, Monster};
+use dashboard_frame::{
+    economy::game_items::Item,
+    visit::{member_visit::Visit, server_choices},
+};
 use guild_economy::creatures::bestiary;
 use page_difficulties::Preview;
 use tools::{
     answers::route_answers::read_answer,
+    forms::form_choices::Choice,
     page::filter_links::FilterLink,
     writing::translated_texts::{text, text_with},
 };
@@ -66,7 +72,7 @@ impl Kind {
 }
 
 #[derive(Serialize)]
-pub struct BestiaryTab {
+pub struct BestiaryTab<'a> {
     /// Whether the clans take the points of the fights; `None` without clans.
     clan_bridge: Option<bool>,
     saves_bridge: String,
@@ -75,13 +81,13 @@ pub struct BestiaryTab {
     filters: Vec<FilterLink>,
     /// The address with what is listed.
     address: String,
-    monsters: Vec<Card>,
+    monsters: Vec<Card<'a>>,
     new_boss: String,
     new_monster: String,
     exports: String,
     export_name: String,
     import: Import,
-    form: Option<Form>,
+    form: Option<Form<'a>>,
 }
 
 /// For `js/pages/dashboard/economy/rpg.js`.
@@ -91,30 +97,62 @@ struct Import {
     question: String,
 }
 
-impl BestiaryTab {
-    pub async fn of(known: &Known<'_>) -> Option<Self> {
-        let (answer, titles) = tokio::join!(
-            read_answer::<Answer>(bestiary::read(
-                known.visit.engine(),
-                known.visit.member.clone()
-            )),
-            titles::saved_titles(known.visit),
+/// What this tab reads.
+pub struct Read {
+    answer: Answer,
+    titles: Vec<Title>,
+    /// The next two for the form only.
+    items: Vec<Item>,
+    roles: Vec<Choice>,
+}
+
+impl Read {
+    pub async fn of(visit: &Visit, asked: &Asked) -> Option<Self> {
+        let is_writing = asked.is_writing();
+        let (answer, titles, items, roles) = tokio::join!(
+            read_answer(bestiary::read(visit.engine(), visit.member.clone())),
+            saved_titles(visit),
+            only_if(is_writing, saved_items(visit)),
+            only_if(is_writing, server_choices::roles(visit)),
         );
-        let answer = answer?;
-        let (kind_id, kind) = Kind::asked(known.asked.kind.as_deref());
-        let address = format!("{}?kind={kind_id}", known.address);
-        let form = if known.may_manage {
-            Form::asked(&answer.monsters, &titles, &address, known).await
-        } else {
-            None
-        };
         Some(Self {
+            answer: answer?,
+            titles,
+            items,
+            roles: roles.unwrap_or_default(),
+        })
+    }
+
+    /// The one the address asks for.
+    pub fn form<'a>(&'a self, known: &Known) -> Option<Form<'a>> {
+        let asked = known.asked;
+        let edited = asked.edit.as_deref().and_then(|id| {
+            let mut monsters = self.answer.monsters.iter();
+            monsters.find(|monster| monster.id == id)
+        });
+        let is_written = known.may_manage && (edited.is_some() || asked.new.is_some());
+        is_written.then(|| Form::of(edited, self, known))
+    }
+}
+
+/// The address with what is listed.
+fn listed_at(known: &Known) -> (String, Kind) {
+    let (id, kind) = Kind::asked(known.asked.kind.as_deref());
+    (format!("{}?kind={id}", known.address), kind)
+}
+
+impl<'a> BestiaryTab<'a> {
+    pub fn of(read: &'a Read, known: &Known) -> Self {
+        let answer = &read.answer;
+        let titles = titles::by_id(&read.titles);
+        let (address, kind) = listed_at(known);
+        Self {
             clan_bridge: known
                 .config
                 .clans_enabled
                 .then_some(known.config.clan_points_from_rpg),
             saves_bridge: format!("{}/clan-bridge/save", known.home),
-            scales: scales(&answer, known),
+            scales: scales(answer, known),
             scale_hint: format!(
                 "{} {}",
                 text_with(
@@ -152,13 +190,7 @@ impl BestiaryTab {
                 ),
             },
             address,
-            form,
-        })
+            form: read.form(known),
+        }
     }
-}
-
-fn title_name<'a>(id: &Option<String>, titles: &'a [Title]) -> Option<&'a str> {
-    let id = id.as_ref()?;
-    let title = titles.iter().find(|title| title.id == *id)?;
-    Some(&title.name)
 }

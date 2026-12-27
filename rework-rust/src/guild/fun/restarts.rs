@@ -1,13 +1,20 @@
 //! `POST /fun/{game}/reset`: starts a game again. The riddle isn't among them:
 //! the bot posts the new one in its channel.
-use runique::prelude::serde_json::json;
+use runique::prelude::Serialize;
 use runique::prelude::*;
 
-use super::{enter, games, note, progress};
+use super::{GameState, enter, games, note, progress};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_community_life::fun_game_state::ActiveModel;
 use guild_core::{access::InGuild, network::data_server};
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestartAnswer<'a> {
+    pub success: bool,
+    pub game_state: GameState<'a>,
+}
 
 /// Writes `changes` where the games of the server stand, and tells the journal.
 async fn restarted(
@@ -32,7 +39,11 @@ async fn restarted(
 
     note(db, member, action, details).await;
     forget_server_at_once(engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true, "gameState": progress(&games) })).into_response())
+    Ok(Json(RestartAnswer {
+        success: true,
+        game_state: progress(&games),
+    })
+    .into_response())
 }
 
 /// `POST /fun/counting/reset`: back to 0. The record stays.

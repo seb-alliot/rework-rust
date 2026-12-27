@@ -2,9 +2,10 @@
 //! where to set it, read from the settings themselves: a setting erased is to
 //! do again. As the bot's `setupJourney.ts`, but in the visitor's language.
 mod routes;
+mod steps;
 
 pub use routes::routes;
-use std::borrow::Cow;
+pub use steps::Step;
 
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
@@ -14,6 +15,7 @@ use base_web::response::{Failure, json_error};
 use entities_servers::{guild, welcome_config};
 use entities_settings::dashboard_feature_config as feature;
 use guild_core::{access::InGuild, not_found};
+use steps::{engagement_steps, essential_steps, is_filled, moderation_steps};
 
 /// The modules the steps depend on.
 const MODULES: [&str; 4] = ["automod", "raid_protection", "tickets", "welcome_goodbye"];
@@ -30,41 +32,6 @@ struct Settings {
     ticket_channel_id: Option<String>,
     sanction_alert_channel_id: Option<String>,
     ticket_quota_open_enabled: bool,
-}
-
-#[derive(Serialize)]
-pub struct Step<'a> {
-    pub key: &'static str,
-    /// The order of the groups is the advised one.
-    pub group: &'static str,
-    pub label: Cow<'static, str>,
-    /// What the server gains: without it, a box to tick is a chore.
-    pub why: Cow<'static, str>,
-    pub done: bool,
-    pub href: &'static str,
-    /// What precisely is missing, when it isn't plain.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub detail: Option<Cow<'a, str>>,
-}
-
-impl Step<'_> {
-    fn new(key: &'static str, group: &'static str, done: bool, href: &'static str) -> Self {
-        Self {
-            key,
-            group,
-            label: Cow::Borrowed(""),
-            why: Cow::Borrowed(""),
-            done,
-            href,
-            detail: None,
-        }
-    }
-
-    fn with_texts(mut self, label: Cow<'static, str>, why: Cow<'static, str>) -> Self {
-        self.label = label;
-        self.why = why;
-        self
-    }
 }
 
 pub async fn setup_journey(
@@ -134,7 +101,10 @@ impl Progress {
                 .find(|(found, _)| found == key)
                 .is_none_or(|(_, enabled)| *enabled)
         };
-        build_steps(&self.settings, &enabled, self.welcomes)
+        let mut steps = essential_steps(&self.settings);
+        steps.extend(moderation_steps(&self.settings, enabled));
+        steps.extend(engagement_steps(&self.settings, enabled, self.welcomes));
+        steps
     }
 }
 
@@ -148,140 +118,4 @@ async fn stored_module_states(db: &ADb, guild_id: &str) -> Result<Vec<(String, b
         .into_tuple()
         .all(db)
         .await
-}
-
-fn build_steps<'a>(
-    settings: &'a Settings,
-    enabled: &dyn Fn(&str) -> bool,
-    welcomes: bool,
-) -> Vec<Step<'a>> {
-    let has = |value: &Option<String>| is_filled(value.as_deref());
-    let missing: Vec<Cow<str>> = [
-        (
-            &settings.ticket_category_id,
-            t("bot.y4_setupJourney_detail_category"),
-        ),
-        (
-            &settings.ticket_staff_role_id,
-            t("bot.y4_setupJourney_detail_staff_role"),
-        ),
-        (
-            &settings.ticket_channel_id,
-            t("bot.y4_setupJourney_detail_panel_channel"),
-        ),
-    ]
-    .into_iter()
-    .filter(|(value, _)| !has(value))
-    .map(|(_, name)| name)
-    .collect();
-
-    vec![
-        // Always done, on purpose: a progress that starts at one is finished
-        // more often. The server is only recorded once the bot is on it.
-        Step::new("installed", "essentiel", true, "/").with_texts(
-            t("bot.y4_setupJourney_installed_label"),
-            t("bot.y4_setupJourney_installed_why"),
-        ),
-        Step::new(
-            "logs",
-            "essentiel",
-            has(&settings.log_channel_id),
-            "/logs/settings",
-        )
-        .with_texts(t("bot.setup_step_logs_label"), t("bot.setup_step_logs_why")),
-        Step::new(
-            "moderator-role",
-            "essentiel",
-            has(&settings.moderator_role_id),
-            "/security/sanctions/settings",
-        )
-        .with_texts(
-            t("bot.setup_step_moderator_role_label"),
-            t("bot.setup_step_moderator_role_why"),
-        ),
-        // It has a default: recalled so that nobody finds the offset later.
-        Step {
-            detail: Some(Cow::Borrowed(settings.timezone.as_str())),
-            ..Step::new(
-                "timezone",
-                "essentiel",
-                is_filled(Some(settings.timezone.as_str())),
-                "/management",
-            )
-            .with_texts(
-                t("bot.setup_step_timezone_label"),
-                t("bot.setup_step_timezone_why"),
-            )
-        },
-        Step::new(
-            "regulation",
-            "moderation",
-            has(&settings.regulation_channel_id),
-            "/regulation",
-        )
-        .with_texts(
-            t("bot.setup_step_regulation_label"),
-            t("bot.setup_step_regulation_why"),
-        ),
-        Step::new(
-            "security",
-            "moderation",
-            enabled("automod") && enabled("raid_protection"),
-            "/security/quick-setup",
-        )
-        .with_texts(
-            t("bot.setup_step_security_label"),
-            t("bot.y4_setupJourney_security_why"),
-        ),
-        Step::new(
-            "sanction-alerts",
-            "moderation",
-            has(&settings.sanction_alert_channel_id),
-            "/security/sanctions/settings",
-        )
-        .with_texts(
-            t("bot.setup_step_sanction_alerts_label"),
-            t("bot.setup_step_sanction_alerts_why"),
-        ),
-        Step {
-            detail: (!missing.is_empty()).then(|| Cow::Owned(missing.join(", "))),
-            ..Step::new(
-                "tickets",
-                "engagement",
-                enabled("tickets") && missing.is_empty(),
-                "/tickets/config",
-            )
-            .with_texts(
-                t("bot.setup_step_tickets_label"),
-                t("bot.setup_step_tickets_why"),
-            )
-        },
-        Step::new(
-            "ticket-quotas",
-            "engagement",
-            settings.ticket_quota_open_enabled,
-            "/tickets/config",
-        )
-        .with_texts(
-            t("bot.setup_step_ticket_quotas_label"),
-            t("bot.setup_step_ticket_quotas_why"),
-        ),
-        // The message leaves from the welcome's own channel, not the
-        // announcements' one.
-        Step::new(
-            "welcome",
-            "engagement",
-            enabled("welcome_goodbye") && welcomes,
-            "/announcement/welcome",
-        )
-        .with_texts(
-            t("bot.setup_step_welcome_label"),
-            t("bot.setup_step_welcome_why"),
-        ),
-    ]
-}
-
-/// Holds a value that can be used.
-fn is_filled(value: Option<&str>) -> bool {
-    value.is_some_and(|value| !value.trim().is_empty())
 }

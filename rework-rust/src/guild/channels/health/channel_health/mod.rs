@@ -28,7 +28,7 @@ use guild_core::{
     features::sections::{self, Sections},
     network::data_server,
 };
-use sent_and_shown::{Sent, alert_shown, channels_in, settings_as_json};
+use sent_and_shown::{Changes, alert_shown, channels_in, settings_as_json};
 
 /// The module, and its section.
 const CHANNEL_HEALTH: &str = "channel_health";
@@ -103,8 +103,6 @@ pub async fn configure(
     enter(db, &member, Doing::Writing).await?;
     let guild_id = member.guild_id.as_str();
 
-    let sent = Sent(&body);
-    let invalid = || Failure::refused(StatusCode::BAD_REQUEST, &t("api.channel_health_invalid"));
     let excluded = match body.get("excludedChannelIds") {
         None => None,
         Some(sent) => Some(channels_in(sent).ok_or_else(|| {
@@ -112,24 +110,10 @@ pub async fn configure(
             Failure::refused(StatusCode::BAD_REQUEST, &why)
         })?),
     };
-    let enabled = sent.switch("enabled").map_err(|()| invalid())?;
-    let alert_channel_id = sent
-        .text_or_none("alertChannelId")
-        .map_err(|()| invalid())?;
-    let split_mode = sent.text("splitMode").map_err(|()| invalid())?;
-    let archive_mode = sent.text("archiveMode").map_err(|()| invalid())?;
-    let analysis_period_days = sent.whole("analysisPeriodDays").map_err(|()| invalid())?;
-    let overload_msg_per_hour = sent.whole("overloadMsgPerHour").map_err(|()| invalid())?;
-    let overload_unique_users = sent.whole("overloadUniqueUsers").map_err(|()| invalid())?;
-    let underused_msg_per_day = sent.whole("underusedMsgPerDay").map_err(|()| invalid())?;
-    let underused_unique_users = sent.whole("underusedUniqueUsers").map_err(|()| invalid())?;
-    let dead_msg_per_week = sent.whole("deadMsgPerWeek").map_err(|()| invalid())?;
-    let archive_category_id = sent
-        .text_or_none("archiveCategoryId")
-        .map_err(|()| invalid())?;
-    let split_name_template = sent.text("splitNameTemplate").map_err(|()| invalid())?;
-    let weekly_digest_enabled = sent.switch("weeklyDigestEnabled").map_err(|()| invalid())?;
-    let weekly_digest_day = sent.whole("weeklyDigestDay").map_err(|()| invalid())?;
+    let changes = Changes::sent(&body, excluded).map_err(|()| {
+        let why = t("api.channel_health_invalid");
+        Failure::refused(StatusCode::BAD_REQUEST, &why)
+    })?;
 
     let saved = settings::Entity::find_by_id(guild_id).one(db).await?;
     let is_new = saved.is_none();
@@ -146,57 +130,13 @@ pub async fn configure(
                 guild_id: Set(guild_id.to_string()),
                 ..Default::default()
             };
-            if let (None, Some(trap)) = (&excluded, trap.flatten()) {
+            if let (None, Some(trap)) = (&changes.excluded_channel_ids, trap.flatten()) {
                 row.excluded_channel_ids = Set(Some(vec![trap]));
             }
             row
         }
     };
-    if let Some(enabled) = enabled {
-        row.enabled = Set(enabled);
-    }
-    if let Some(channel) = alert_channel_id {
-        row.alert_channel_id = Set(channel);
-    }
-    if let Some(mode) = split_mode {
-        row.split_mode = Set(mode);
-    }
-    if let Some(mode) = archive_mode {
-        row.archive_mode = Set(mode);
-    }
-    if let Some(days) = analysis_period_days {
-        row.analysis_period_days = Set(days);
-    }
-    if let Some(messages) = overload_msg_per_hour {
-        row.overload_msg_per_hour = Set(messages);
-    }
-    if let Some(members) = overload_unique_users {
-        row.overload_unique_users = Set(members);
-    }
-    if let Some(messages) = underused_msg_per_day {
-        row.underused_msg_per_day = Set(messages);
-    }
-    if let Some(members) = underused_unique_users {
-        row.underused_unique_users = Set(members);
-    }
-    if let Some(messages) = dead_msg_per_week {
-        row.dead_msg_per_week = Set(messages);
-    }
-    if let Some(excluded) = excluded {
-        row.excluded_channel_ids = Set(Some(excluded));
-    }
-    if let Some(category) = archive_category_id {
-        row.archive_category_id = Set(category);
-    }
-    if let Some(template) = split_name_template {
-        row.split_name_template = Set(template);
-    }
-    if let Some(enabled) = weekly_digest_enabled {
-        row.weekly_digest_enabled = Set(enabled);
-    }
-    if let Some(day) = weekly_digest_day {
-        row.weekly_digest_day = Set(day);
-    }
+    changes.apply(&mut row);
     let saved = if is_new {
         create_or_change(db, row, &[settings::Column::GuildId]).await?
     } else {

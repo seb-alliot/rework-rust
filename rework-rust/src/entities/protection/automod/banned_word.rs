@@ -25,7 +25,6 @@ model! {
             (guild_id, word) as "banned_words_guildId_word_key",
         ],
         indexes: [
-            (guild_id, word) as "banned_words_guildId_word_idx",
             (guild_id, enabled) as "banned_words_guildId_enabled_idx",
         ],
     },

@@ -70,16 +70,16 @@ pub async fn add(
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    if is_allowed_in_nicknames(db, &member.guild_id, word).await? {
-        let why = tf("api.banned_word_allowed", &[word]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
-    }
     let already = Entity::find()
         .filter(Column::GuildId.eq(data_id.as_str()))
         .filter(Column::Word.eq(word))
-        .count(db)
-        .await?;
-    if already > 0 {
+        .count(db);
+    let (allowed, already) = tokio::join!(allowed_in_nicknames(db, &member.guild_id), already);
+    if allowed?.iter().any(|kept| kept == word) {
+        let why = tf("api.banned_word_allowed", &[word]);
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    }
+    if already? > 0 {
         return Err(already_there());
     }
 
@@ -119,11 +119,19 @@ pub async fn switch(
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let Some(word) = word_of_server(db, &data_id, word_id).await? else {
+    let allowed = async {
+        if is_enabled {
+            allowed_in_nicknames(db, &member.guild_id).await
+        } else {
+            Ok(Vec::new())
+        }
+    };
+    let (word, allowed) = tokio::try_join!(word_of_server(db, &data_id, word_id), allowed)?;
+    let Some(word) = word else {
         let why = t("api.banned_word_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    if is_enabled && is_allowed_in_nicknames(db, &member.guild_id, &word.to_lowercase()).await? {
+    if allowed.contains(&word.to_lowercase()) {
         let why = tf("api.banned_word_allowed_on", &[word.as_str()]);
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
@@ -145,15 +153,15 @@ pub async fn remove(engine: &AEngine, member: &InGuild, word_id: &str) -> Result
     enter(db, member, Doing::Removing).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let Some(word) = word_of_server(db, &data_id, word_id).await? else {
+    let removed = Entity::delete_many()
+        .filter(Column::Id.eq(word_id))
+        .filter(Column::GuildId.eq(data_id))
+        .exec_with_returning(db)
+        .await?;
+    let Some(banned_word::Model { word, .. }) = removed.into_iter().next() else {
         let why = t("api.banned_word_not_removable");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-
-    Entity::delete_many()
-        .filter(Column::Id.eq(word_id))
-        .exec(db)
-        .await?;
 
     told(engine, &member.guild_id).await;
     let entry = journal::Entry {
@@ -199,16 +207,15 @@ async fn told(engine: &AEngine, guild_id: &str) {
     tell_bot(guild_id, after_write::BANNED_WORDS);
 }
 
-/// Whether the server lets nicknames hold `word` as it is.
-async fn is_allowed_in_nicknames(db: &ADb, guild_id: &str, word: &str) -> Result<bool, DbErr> {
+/// The words the server lets nicknames hold as they are.
+async fn allowed_in_nicknames(db: &ADb, guild_id: &str) -> Result<Vec<String>, DbErr> {
     let allowed: Option<Option<Vec<String>>> = read_column::<guild::Entity, _>(
         db,
         guild::Column::NicknameModerationWhitelist,
         (guild::Column::Id, guild_id),
     )
     .await?;
-    let allowed = allowed.flatten().unwrap_or_default();
-    Ok(allowed.iter().any(|kept| kept == word))
+    Ok(allowed.flatten().unwrap_or_default())
 }
 
 /// The word `word_id` of the server's own list; `None` for Kotbo's and for

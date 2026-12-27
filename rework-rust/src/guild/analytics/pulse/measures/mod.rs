@@ -5,7 +5,7 @@ mod staff_and_channels;
 
 use chrono::{Datelike, NaiveDate};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
+use sea_orm::{Condition, DerivePartialModel};
 
 use super::scoring::{Day, Habit, Measures, Week};
 use crate::{
@@ -16,7 +16,7 @@ use entities_measures::{
     guild_daily_stat as daily, member_daily_stat as member_day, pulse_snapshot as snapshot,
 };
 use sea_query::Func;
-use staff_and_channels::{answers, channels, health_alerts, tickets, toxicity};
+use staff_and_channels::{Answers, Toxicity, answers, channels, health_alerts, tickets, toxicity};
 
 /// The days the habits of the server come from.
 const HABIT_DAYS: i64 = 28;
@@ -31,16 +31,54 @@ pub(super) struct Read {
     pub previous_scores: Vec<i32>,
 }
 
-pub(super) async fn of_day(db: &ADb, guild_id: &str, date: NaiveDate) -> Result<Read, DbErr> {
-    let (days, tickets, alerts, previous_scores, active, answers, toxicity) = tokio::try_join!(
-        days_until(db, guild_id, date),
+/// What the scores of neighbouring days are made from, read once for all of
+/// them.
+pub(super) struct Shared {
+    days: Vec<(NaiveDate, Day)>,
+    /// By day, as the counters write it.
+    answers: HashMap<String, Answers>,
+    toxicity: HashMap<String, Toxicity>,
+}
+
+/// What the days from `first` to `last` are measured with.
+pub(super) async fn shared_by(
+    db: &ADb,
+    guild_id: &str,
+    (first, last): (NaiveDate, NaiveDate),
+) -> Result<Shared, DbErr> {
+    let (days, answers, toxicity) = tokio::try_join!(
+        days_around(db, guild_id, (first, last)),
+        answers(db, guild_id, (first, last)),
+        toxicity(db, guild_id, (first, last)),
+    )?;
+    Ok(Shared {
+        days,
+        answers,
+        toxicity,
+    })
+}
+
+/// `date` must be one of the days `shared` was read for.
+pub(super) async fn of_day(
+    db: &ADb,
+    guild_id: &str,
+    date: NaiveDate,
+    shared: &Shared,
+) -> Result<Read, DbErr> {
+    let (tickets, alerts, previous_scores, active) = tokio::try_join!(
         tickets(db, guild_id, date),
         health_alerts(db, guild_id, date),
         scores_before(db, guild_id, date),
         active_members(db, guild_id, date),
-        answers(db, guild_id, date),
-        toxicity(db, guild_id, date),
     )?;
+    let habits_from = moved(date, -HABIT_DAYS);
+    let days: Vec<&(NaiveDate, Day)> = shared
+        .days
+        .iter()
+        .filter(|(day, _)| (habits_from..=date).contains(day))
+        .collect();
+    let answers = shared.answers.get(&key(date)).copied().unwrap_or_default();
+    let toxicity = shared.toxicity.get(&key(date)).copied().unwrap_or_default();
     let channels = channels(db, guild_id, date).await?;
     let unhealthy = if channels > 0 {
         alerts.min(channels)
@@ -48,7 +86,7 @@ pub(super) async fn of_day(db: &ADb, guild_id: &str, date: NaiveDate) -> Result<
         alerts
     };
 
-    let before: Vec<&(NaiveDate, Day)> = days.iter().filter(|(day, _)| *day < date).collect();
+    let before: Vec<_> = days.iter().filter(|(day, _)| *day < date).collect();
     let weekday = date.weekday();
     let same_weekday = before.iter().filter(|(day, _)| day.weekday() == weekday);
     let last_week: Vec<&Day> = days
@@ -105,18 +143,35 @@ fn habit_of<'a>(days: impl Iterator<Item = &'a Day>) -> Option<Habit> {
     })
 }
 
-/// The days up to `date` the habits are read from, `date` included.
-async fn days_until(
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "daily::Entity")]
+struct Counted {
+    date_key: String,
+    total_members: i32,
+    total_bots: i32,
+    total_humans: i32,
+    messages_count: i32,
+    voice_minutes: i32,
+    active_members: i32,
+    active_voice_members: i32,
+    members_joined: i32,
+    members_left: i32,
+    sanctions_count: i32,
+}
+
+/// The days the habits of `first` to `last` are read from, `last` included.
+async fn days_around(
     db: &ADb,
     guild_id: &str,
-    date: NaiveDate,
+    (first, last): (NaiveDate, NaiveDate),
 ) -> Result<Vec<(NaiveDate, Day)>, DbErr> {
     use daily::{Column, Entity};
-    let days = Entity::find()
+    let days: Vec<Counted> = Entity::find()
         .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::DateKey.gte(key(moved(date, -HABIT_DAYS))))
-        .filter(Column::DateKey.lte(key(date)))
+        .filter(Column::DateKey.gte(key(moved(first, -HABIT_DAYS))))
+        .filter(Column::DateKey.lte(key(last)))
         .order_by_asc(Column::DateKey)
+        .into_partial_model()
         .all(db)
         .await?;
     Ok(days

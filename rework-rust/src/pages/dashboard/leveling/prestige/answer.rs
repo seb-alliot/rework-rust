@@ -1,5 +1,5 @@
 //! What the bot answers about the prestige ranking.
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::serde_json::{Map, Value, to_value};
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::steps::percent;
@@ -26,7 +26,8 @@ pub struct Overview {
     pub events: Vec<Event>,
 }
 
-#[derive(Deserialize)]
+/// Written as it is read: each setting under the name its form sends.
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
     pub rp_per_xp: f64,
@@ -61,35 +62,7 @@ pub struct Config {
 impl Config {
     /// What the forms may send, as it is saved.
     pub fn saved(&self) -> Value {
-        json!({
-            "rpPerXp": self.rp_per_xp,
-            "reactionRp": self.reaction_rp,
-            "reactionDailyCap": self.reaction_daily_cap,
-            "dailyRpCap": self.daily_rp_cap,
-            "streakEnabled": self.streak_enabled,
-            "streakBonusPerDay": self.streak_bonus_per_day,
-            "streakMaxBonus": self.streak_max_bonus,
-            "streakGraceDays": self.streak_grace_days,
-            "streakWeeklyFreezes": self.streak_weekly_freezes,
-            "streakMaxFreezes": self.streak_max_freezes,
-            "decayEnabled": self.decay_enabled,
-            "decayGraceDays": self.decay_grace_days,
-            "decayRpPerDay": self.decay_rp_per_day,
-            "decayPercentPerDay": self.decay_percent_per_day,
-            "decayFloorTierKey": self.decay_floor_tier_key,
-            "ladderTierCount": self.ladder_tier_count,
-            "ladderBaseRp": self.ladder_base_rp,
-            "ladderExponent": self.ladder_exponent,
-            "ladderDivisions": self.ladder_divisions,
-            "tierRolesEnabled": self.tier_roles_enabled,
-            "tierRolesExclusive": self.tier_roles_exclusive,
-            "announceChannelId": self.announce_channel_id,
-            "announcePromotions": self.announce_promotions,
-            "announceDemotions": self.announce_demotions,
-            "announcePromotionMessage": self.announce_promotion_message,
-            "announceDemotionMessage": self.announce_demotion_message,
-            "globalLeaderboard": self.global_leaderboard,
-        })
+        to_value(self).unwrap_or_default()
     }
 
     /// What `sent` changes. Writing the curve again would draw the ladder again,

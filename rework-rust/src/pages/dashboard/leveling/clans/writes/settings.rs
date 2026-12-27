@@ -72,48 +72,55 @@ pub async fn change_settings(visit: &Visit, sent: Map<String, Value>) -> Result<
         request
             .headers_mut()
             .insert(http::header::CONTENT_TYPE, json);
-        settings::save_settings(visit.engine(), Own(visit.member.clone()), request).await
+        Box::pin(settings::save_settings(
+            visit.engine(),
+            Own(visit.member.clone()),
+            request,
+        ))
+        .await
     })
     .await
     .map(|_| ())
 }
 
 /// Both dates, on the clock of the member; on that of the server without script.
-async fn plan_season(
+fn plan_season(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
     here: &str,
-) -> Result<Response, Failure> {
-    let form = request.form::<SeasonPlan>(SeasonPlan::NAME);
-    let plan = match ValidationForm::try_form(form, &request).await {
-        Ok(form) => form.into_form(),
-        Err(form) => return Ok(refused(&request, why_refused(form.forms()), here).await),
-    };
-    let (Some(starts), Some(ends)) = (plan.starts_at(), plan.ends_at()) else {
-        let failure = bad_request("clan_err_invalid_dates");
-        return Ok(refused(&request, failure, here).await);
-    };
-    let zone = match plan.zone().parse::<Tz>() {
-        Ok(zone) => zone,
-        Err(_) => visit.timezone(engine).await?,
-    };
-    let (starts, ends) = (instant(starts, &zone), instant(ends, &zone));
-    if starts >= ends {
-        let failure = bad_request("clan_err_end_before_start");
-        return Ok(refused(&request, failure, here).await);
-    }
-    let dates = Map::from_iter([
-        (
-            "clanSeasonStartsAt".to_string(),
-            json!(iso_date(&starts.naive_utc())),
-        ),
-        (
-            "clanSeasonEndsAt".to_string(),
-            json!(iso_date(&ends.naive_utc())),
-        ),
-    ]);
-    change_planning(engine, visit, request, dates, "clan_success_planning_saved").await
+) -> impl Future<Output = Result<Response, Failure>> {
+    Box::pin(async move {
+        let form = request.form::<SeasonPlan>(SeasonPlan::NAME);
+        let plan = match ValidationForm::try_form(form, &request).await {
+            Ok(form) => form.into_form(),
+            Err(form) => return Ok(refused(&request, why_refused(form.forms()), here).await),
+        };
+        let (Some(starts), Some(ends)) = (plan.starts_at(), plan.ends_at()) else {
+            let failure = bad_request("clan_err_invalid_dates");
+            return Ok(refused(&request, failure, here).await);
+        };
+        let zone = match plan.zone().parse::<Tz>() {
+            Ok(zone) => zone,
+            Err(_) => visit.timezone(engine).await?,
+        };
+        let (starts, ends) = (instant(starts, &zone), instant(ends, &zone));
+        if starts >= ends {
+            let failure = bad_request("clan_err_end_before_start");
+            return Ok(refused(&request, failure, here).await);
+        }
+        let dates = Map::from_iter([
+            (
+                "clanSeasonStartsAt".to_string(),
+                json!(iso_date(&starts.naive_utc())),
+            ),
+            (
+                "clanSeasonEndsAt".to_string(),
+                json!(iso_date(&ends.naive_utc())),
+            ),
+        ]);
+        change_planning(engine, visit, request, dates, "clan_success_planning_saved").await
+    })
 }
 
 /// `POST /clans/seasons/forget`: no season follows by itself any more.

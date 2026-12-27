@@ -1,12 +1,7 @@
 //! What the bot answers about the server and the member.
 use runique::prelude::*;
 
-use super::{Paired, Server, image_url};
-use guild_core::{access::Access, user::views::OpenGuild};
-use tools::{
-    page::page_links::home_of,
-    writing::translated_texts::{text, text_with},
-};
+use guild_core::access::Access;
 
 /// What the pages read of the server's state (`guild::state`).
 #[derive(Deserialize)]
@@ -148,45 +143,6 @@ struct Role {
     name: String,
     position: i64,
     managed: bool,
-}
-
-/// The servers to switch to.
-pub(super) struct Servers {
-    pub(super) list: Vec<Server>,
-    pub(super) paired: Option<Paired>,
-    pub(super) sees_billing: bool,
-}
-
-impl Servers {
-    pub(super) fn among(guilds: &[OpenGuild], id: &str) -> Self {
-        let here = guilds.iter().find(|guild| guild.id == id);
-        let paired = here
-            .and_then(|here| here.paired_guild_id.as_deref())
-            .and_then(|paired| guilds.iter().find(|guild| guild.id == paired))
-            .map(|paired| Paired {
-                label: text(if paired.is_staff_server {
-                    "navbar_staff_server"
-                } else {
-                    "navbar_main_server"
-                }),
-                title: text_with("nav_switch_to_paired", &[("name", paired.name)]),
-                href: home_of(paired.id),
-            });
-        Self {
-            list: guilds
-                .iter()
-                .map(|guild| Server {
-                    id: guild.id.to_string(),
-                    name: guild.name.to_string(),
-                    icon_url: image_url("icons", guild.id, guild.icon),
-                    href: home_of(guild.id),
-                    current: guild.id == id,
-                })
-                .collect(),
-            paired,
-            sees_billing: here.is_some_and(|here| here.billing_access),
-        }
-    }
 }
 
 impl Member {

@@ -11,7 +11,6 @@ mod risk;
 mod social;
 
 use chrono_tz::Tz;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Servers, linked_accounts};
@@ -65,36 +64,50 @@ impl Rules {
     }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Statistics {
+    user_id: String,
+    period: i64,
+    timezone: &'static str,
+    logging_enabled: bool,
+    activity: activity::Activity,
+    risk: risk::Risk,
+    social: social::ShownRelationsOfMember,
+    ranking: ranking::ShownRankingOfMember,
+}
+
 pub async fn statistics_of_member(
     db: &ADb,
     servers: Servers<'_>,
     user_id: &str,
     days: i64,
     zone: Tz,
-) -> Result<Value, DbErr> {
+) -> Result<Statistics, DbErr> {
     // Linked accounts count as one member: a second account must not thin out
     // their risk nor their activity.
-    let accounts = linked_accounts::of_member_or_alone(db, servers.data, user_id).await;
+    let (accounts, rules) = tokio::join!(
+        linked_accounts::of_member_or_alone(db, servers.data, user_id),
+        Rules::of(db, servers.own),
+    );
+    let rules = rules?;
     let accounts: Vec<&str> = accounts.iter().map(String::as_str).collect();
-    let rules = Rules::of(db, servers.own).await?;
-
-    let (activity, risk, social) = tokio::try_join!(
+    let (activity, risk, social, places) = tokio::try_join!(
         activity::activity_of_member(db, servers.own, &accounts, days, zone),
         risk::risk_of_member(db, servers.data, &accounts, rules),
         social::relations_of_member(db, servers, &accounts, days),
+        ranking::Places::of(db, servers.data, &accounts),
     )?;
-    let ranking =
-        ranking::ranking_of_member(db, servers.data, &accounts, &activity.daily_trend, days)
-            .await?;
+    let ranking = places.shown(&activity.daily_trend, days);
 
-    Ok(json!({
-        "userId": user_id,
-        "period": days,
-        "timezone": zone.name(),
-        "loggingEnabled": rules.records_messages,
-        "activity": activity,
-        "risk": risk,
-        "social": social,
-        "ranking": ranking,
-    }))
+    Ok(Statistics {
+        user_id: user_id.to_string(),
+        period: days,
+        timezone: zone.name(),
+        logging_enabled: rules.records_messages,
+        activity,
+        risk,
+        social,
+        ranking,
+    })
 }

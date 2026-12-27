@@ -6,6 +6,7 @@ mod dungeons;
 mod figures;
 mod fishing;
 mod guilds;
+mod kept;
 pub mod lines;
 mod page_content;
 mod page_texts;
@@ -14,6 +15,7 @@ mod quests;
 mod raid;
 mod recipes;
 mod routes;
+mod tabs;
 mod titles;
 mod tower;
 pub mod writes;
@@ -26,8 +28,7 @@ use runique::{
 
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
-use page_content::{Known, may_manage, open, read_config, show};
-use page_texts::TEXTS;
+use page_content::{Known, show};
 
 pub use routes::routes;
 
@@ -174,6 +175,11 @@ pub struct Asked {
 }
 
 impl Asked {
+    /// Whether a form may open, over something or for something new.
+    fn is_writing(&self) -> bool {
+        self.edit.is_some() || self.new.is_some()
+    }
+
     /// Without what it opens: the list it was opened from.
     fn closed(self) -> Self {
         Self {

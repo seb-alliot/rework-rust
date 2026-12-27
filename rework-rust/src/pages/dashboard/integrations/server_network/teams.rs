@@ -16,7 +16,10 @@ use tools::{
     answers::refusal_texts::refusal_text,
     forms::htmx_forms::{check_token, is_from_htmx, refused, saved_form, sent_field},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const PART: &str = "pages/dashboard/integrations/_network_team.html";
@@ -30,7 +33,7 @@ struct ShownTeam {
     address: String,
     team: Team,
     changed: Option<ShownMember>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Default, Serialize)]
@@ -126,7 +129,7 @@ fn show(
         address: format!("{}/{team_id}", link_to(guild_id, TEAMS_PATH)),
         team,
         changed,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     render_page(request, PART, None, "network", &shown)
 }

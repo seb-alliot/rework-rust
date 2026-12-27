@@ -132,7 +132,17 @@ async fn save(
         cell.noted(engine, "Manuel", ACTION, line).await;
     }
     let customization = Customization::of(Some(&saved));
-    Ok(Json(json!({ "customization": customization })).into_response())
+    Ok(Json(CustomizationAnswer { customization }).into_response())
+}
+
+#[derive(Serialize)]
+struct CustomizationAnswer<'a> {
+    customization: Customization<'a>,
+}
+
+#[derive(Serialize)]
+struct ColumnsAnswer<'a> {
+    columns: Vec<Labeled<'a>>,
 }
 
 /// `PUT /wellbeing/customization`: only the lists it sends change.
@@ -197,7 +207,7 @@ pub async fn write_columns(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let cell = Cell::enter_as_team(db, member).await?;
-    let columns: Vec<Labeled> = columns(sent.get("columns").unwrap_or(&Value::Null));
+    let columns = columns(sent.get("columns").unwrap_or(&Value::Null));
     let saved = serde_json::to_value(&columns).unwrap_or_default();
 
     let transaction = db.begin().await?;
@@ -207,7 +217,7 @@ pub async fn write_columns(
         ..Default::default()
     };
     changes.update(&transaction).await?;
-    let kept = columns.iter().map(|column| column.id.as_str());
+    let kept = columns.iter().map(|column| column.id.as_ref());
     case::Entity::update_many()
         .set(case::ActiveModel {
             stage: Set(None),
@@ -221,12 +231,12 @@ pub async fn write_columns(
         .await?;
     transaction.commit().await?;
 
-    let labels: Vec<&str> = columns.iter().map(|column| column.label.as_str()).collect();
+    let labels: Vec<&str> = columns.iter().map(|column| column.label).collect();
     let details = match labels.as_slice() {
         [] => "Colonnes du suivi : aucune".to_owned(),
         labels => format!("Colonnes du suivi : {}", labels.join(", ")),
     };
     let action = "Colonnes Cellule de suivi";
     cell.noted(&engine, "Manuel", action, &details).await;
-    Ok(Json(json!({ "columns": columns })).into_response())
+    Ok(Json(ColumnsAnswer { columns }).into_response())
 }

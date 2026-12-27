@@ -143,6 +143,11 @@ fn language() -> usize {
     usize::from(current_lang().code() != "fr")
 }
 
+/// `déc.`, or `Dec`. `month0`: 0 for January.
+pub(super) fn short_month(month0: u32) -> &'static str {
+    SHORT_MONTHS[language()][month0 as usize]
+}
+
 pub fn capitalized(text: &str) -> String {
     let mut letters = text.chars();
     letters.next().map_or_else(String::new, |first| {
@@ -153,17 +158,18 @@ pub fn capitalized(text: &str) -> String {
 /// `Lun.`, or `Mon`
 pub fn short_weekday(day: NaiveDate) -> String {
     let name = WEEKDAYS[language()][day.weekday().num_days_from_monday() as usize];
-    let short: String = name.chars().take(3).collect();
+    // Those of both languages start with three plain letters.
+    let short = &name[..3];
     if language() == 0 {
-        format!("{}.", capitalized(&short))
+        format!("{}.", capitalized(short))
     } else {
-        short
+        short.to_owned()
     }
 }
 
 /// `21 déc.`, or `Dec 21`
 pub fn short_day(day: NaiveDate) -> String {
-    let month = SHORT_MONTHS[language()][day.month0() as usize];
+    let month = short_month(day.month0());
     if language() == 0 {
         format!("{} {month}", day.day())
     } else {

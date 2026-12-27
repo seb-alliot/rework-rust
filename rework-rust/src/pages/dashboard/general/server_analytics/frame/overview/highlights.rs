@@ -1,4 +1,6 @@
 //! The three highlights, each leading to its view.
+use std::fmt::Write as _;
+
 use runique::prelude::*;
 
 use crate::{
@@ -109,7 +111,7 @@ pub(super) fn highlights(
                     "anx_unit_points",
                     &[("value", &decimal((delta.abs() * 10.0).round() / 10.0, 1))],
                 );
-                said.push_str(&format!(", {sign}{points}"));
+                let _ = write!(said, ", {sign}{points}");
             }
             said
         }),

@@ -27,7 +27,7 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 use writes::{Sent, add_rule, add_server, remove_rule, save_filters};
 
@@ -112,7 +112,7 @@ struct FiltersPage {
     may_manage: bool,
     /// `None` when the settings can't be read.
     content: Option<Content>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -146,64 +146,66 @@ fn filters_form(
 }
 
 /// The page, or its parts for htmx.
-async fn show(
+fn show(
     engine: &AEngine,
     visit: &Visit,
     mut request: Page,
     sent: Sent,
-) -> Result<Response, Failure> {
-    let (shell, row, rules, targets) = tokio::join!(
-        page_frame::load(engine, &visit.member, FILTERS),
-        settings::settings_of_server(&engine.db, &visit.member),
-        read_answer::<SavedRules>(file_rules::read(visit.engine(), Own(visit.member.clone()))),
-        targets(visit),
-    );
-    let Some((shell, state)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let id = visit.guild_id();
-    let content = row.ok().zip(rules).map(|(row, rules)| {
-        let (form, servers) = sent.filters.unwrap_or_else(|| filters_form(&request, &row));
-        let mut rule = sent
-            .rule
-            .unwrap_or_else(|| blank::<FileRule>(&request, FileRule::NAME));
-        rule.offer(targets.clone());
-        let content = Content {
-            has_jail: row.jail_role_id.is_some(),
-            tags_page: filter_page(id, "tags"),
-            server_count: count_of("sff_server_list", servers.len(), MOST_SERVERS),
-            has_room: servers.len() < MOST_SERVERS,
-            servers: servers.into_iter().map(OtherServer::of).collect(),
-            groups: groups(&rules, form.forms(), ServerFilters::GROUPS),
-            rules: Rules {
-                title: count_of("sff_rules", rules.rules.len(), rules.max_rules),
-                has_room: rules.rules.len() < rules.max_rules,
-                groups: groups(&rules, rule.forms(), FileRule::GROUPS),
-                list: rules
-                    .rules
-                    .into_iter()
-                    .map(|rule| Rule::of(rule, &targets))
-                    .collect(),
-            },
+) -> impl Future<Output = Result<Response, Failure>> {
+    Box::pin(async move {
+        let (shell, row, rules, targets) = tokio::join!(
+            page_frame::load(engine, &visit.member, FILTERS),
+            settings::settings_of_server(&engine.db, &visit.member),
+            read_answer::<SavedRules>(file_rules::read(visit.engine(), Own(visit.member.clone()))),
+            targets(visit),
+        );
+        let Some((shell, state)) = shell? else {
+            return Ok(StatusCode::NOT_FOUND.into_response());
         };
-        request.context.insert("filters_form", &form);
-        request.context.insert("new_rule", &rule);
-        content
-    });
-    let page = FiltersPage {
-        is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
-        tabs: filter_tabs(id, TAB),
-        here: filter_page(id, TAB),
-        may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
-        content,
-        text: texts(TEXTS),
-    };
-    let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
-    let (template, shell) = if is_parts {
-        (PARTS, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "filters", &page))
+        let id = visit.guild_id();
+        let content = row.ok().zip(rules).map(|(row, rules)| {
+            let (form, servers) = sent.filters.unwrap_or_else(|| filters_form(&request, &row));
+            let mut rule = sent
+                .rule
+                .unwrap_or_else(|| blank::<FileRule>(&request, FileRule::NAME));
+            rule.offer(targets.clone());
+            let content = Content {
+                has_jail: row.jail_role_id.is_some(),
+                tags_page: filter_page(id, "tags"),
+                server_count: count_of("sff_server_list", servers.len(), MOST_SERVERS),
+                has_room: servers.len() < MOST_SERVERS,
+                servers: servers.iter().map(|entry| OtherServer::of(entry)).collect(),
+                groups: groups(&rules, form.forms(), ServerFilters::GROUPS),
+                rules: Rules {
+                    title: count_of("sff_rules", rules.rules.len(), rules.max_rules),
+                    has_room: rules.rules.len() < rules.max_rules,
+                    groups: groups(&rules, rule.forms(), FileRule::GROUPS),
+                    list: rules
+                        .rules
+                        .into_iter()
+                        .map(|rule| Rule::of(rule, &targets))
+                        .collect(),
+                },
+            };
+            request.context.insert("filters_form", &form);
+            request.context.insert("new_rule", &rule);
+            content
+        });
+        let page = FiltersPage {
+            is_off: state.is_off(MODULE),
+            modules: link_to(id, "/modules"),
+            tabs: filter_tabs(id, TAB),
+            here: filter_page(id, TAB),
+            may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
+            content,
+            text: kept_texts(TEXTS),
+        };
+        let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
+        let (template, shell) = if is_parts {
+            (PARTS, None)
+        } else {
+            (TEMPLATE, Some(&shell))
+        };
+        Ok(render_page(request, template, shell, "filters", &page))
+    })
 }

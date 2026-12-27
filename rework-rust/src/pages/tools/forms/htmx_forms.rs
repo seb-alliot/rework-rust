@@ -1,11 +1,36 @@
 //! The forms htmx sends: what the pages answer them. Their other half is
 //! `static/js/shared/swapped_forms.js`.
+use std::{collections::BTreeMap, fmt::Write};
+
 use runique::{error, http::request::Request as Page, prelude::*};
 
 use crate::writing::translated_texts::text;
 use base_web::response::Failure;
 use form_shared::ActionForm;
 pub use form_shared::why_refused;
+
+/// The names of the events the page's scripts listen to.
+const FEEDBACK: &str = "kotbo:feedback";
+const SAYS: &str = "kotbo:says";
+const ASKS: &str = "kotbo:asks";
+
+/// What the header of an answer tells the scripts, by name of event.
+type Events<'a> = BTreeMap<&'a str, Detail<'a>>;
+
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Detail<'a> {
+    Said {
+        text: &'a str,
+        tone: &'a str,
+    },
+    Asked {
+        picked: &'a str,
+        details: &'a str,
+        confirms: &'a str,
+    },
+    Free(&'a serde_json::Value),
+}
 
 /// Whether htmx asks: it takes the form alone, where the browser takes a page.
 pub fn is_from_htmx(headers: &HeaderMap) -> bool {
@@ -44,13 +69,12 @@ pub fn saying_partly(fragment: Response, said: &str) -> Response {
 /// `fragment`, with `said` written on the page, where its `[data-feedback]` is, and up
 /// to three `notifications` beside it: `static/components/feedback/page_feedback.js`.
 pub fn telling_in_page(mut fragment: Response, said: &str, notifications: &[String]) -> Response {
-    let mut told = serde_json::json!({ "kotbo:feedback": { "text": said, "tone": "success" } });
+    let tone = "success";
+    let mut told = Events::from([(FEEDBACK, Detail::Said { text: said, tone })]);
     if let Some(text) = notifications.first() {
-        told["kotbo:says"] = serde_json::json!({ "text": text, "tone": "success" });
+        told.insert(SAYS, Detail::Said { text, tone });
     }
-    if let Some(header) = in_header(&told.to_string()) {
-        fragment.headers_mut().insert("hx-trigger", header);
-    }
+    tell("hx-trigger", &mut fragment, &told);
     // One header holds one event of a name: the next ones follow the swap.
     let later = ["hx-trigger-after-swap", "hx-trigger-after-settle"];
     let others = later.into_iter().zip(notifications.iter().skip(1));
@@ -61,10 +85,9 @@ pub fn telling_in_page(mut fragment: Response, said: &str, notifications: &[Stri
 
 /// The same for what was saved, but didn't go through as asked.
 pub fn telling_failure_in_page(mut fragment: Response, said: &str) -> Response {
-    let told = serde_json::json!({ "kotbo:feedback": { "text": said, "tone": "error" } });
-    if let Some(header) = in_header(&told.to_string()) {
-        fragment.headers_mut().insert("hx-trigger", header);
-    }
+    let tone = "error";
+    let told = Events::from([(FEEDBACK, Detail::Said { text: said, tone })]);
+    tell("hx-trigger", &mut fragment, &told);
     fragment
 }
 
@@ -87,13 +110,12 @@ pub fn telling_script(
     event: &str,
     detail: &serde_json::Value,
 ) -> Response {
-    let mut told = serde_json::json!({ event: detail });
+    let mut told = Events::from([(event, Detail::Free(detail))]);
     if let Some(text) = said {
-        told["kotbo:says"] = serde_json::json!({ "text": text, "tone": "success" });
+        let tone = "success";
+        told.insert(SAYS, Detail::Said { text, tone });
     }
-    if let Some(header) = in_header(&told.to_string()) {
-        fragment.headers_mut().insert("hx-trigger", header);
-    }
+    tell("hx-trigger", &mut fragment, &told);
     fragment
 }
 
@@ -107,11 +129,17 @@ fn with_message_when(
     said: &str,
     tone: &str,
 ) -> Response {
-    let said = serde_json::json!({ "kotbo:says": { "text": said, "tone": tone } }).to_string();
-    if let Some(header) = in_header(&said) {
-        fragment.headers_mut().insert(when, header);
-    }
+    let told = Events::from([(SAYS, Detail::Said { text: said, tone })]);
+    tell(when, &mut fragment, &told);
     fragment
+}
+
+/// Writes `told` in the header `when` of `answer`.
+fn tell(when: &'static str, answer: &mut Response, told: &Events<'_>) {
+    let json = serde_json::to_string(told).ok();
+    if let Some(header) = json.and_then(|json| in_header(&json)) {
+        answer.headers_mut().insert(when, header);
+    }
 }
 
 /// `json` as a header, which holds no accent: JSON has another way to write them.
@@ -120,7 +148,7 @@ fn in_header(json: &str) -> Option<HeaderValue> {
     for letter in json.encode_utf16() {
         match u8::try_from(letter) {
             Ok(letter) if letter.is_ascii() => header.push(char::from(letter)),
-            _ => header.push_str(&format!("\\u{letter:04x}")),
+            _ => write!(header, "\\u{letter:04x}").ok()?,
         }
     }
     HeaderValue::from_str(&header).ok()
@@ -129,13 +157,13 @@ fn in_header(json: &str) -> Option<HeaderValue> {
 /// Nothing is changed yet: the button `picked` of the form that was sent has a
 /// question to ask first, whose end is `details`. `kotbo:asks` tells its script.
 pub fn asking(picked: &str, details: &str, confirms: &str) -> Response {
-    let asked = serde_json::json!({
-        "kotbo:asks": { "picked": picked, "details": details, "confirms": confirms },
-    });
+    let asked = Detail::Asked {
+        picked,
+        details,
+        confirms,
+    };
     let mut response = StatusCode::NO_CONTENT.into_response();
-    if let Some(header) = in_header(&asked.to_string()) {
-        response.headers_mut().insert("hx-trigger", header);
-    }
+    tell("hx-trigger", &mut response, &Events::from([(ASKS, asked)]));
     response
 }
 

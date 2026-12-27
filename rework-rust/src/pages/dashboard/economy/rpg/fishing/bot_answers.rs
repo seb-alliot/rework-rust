@@ -70,13 +70,13 @@ impl Reward {
         }
     }
 
-    pub(super) fn prize(&self) -> Prize {
+    pub(super) fn prize(&self) -> Prize<'_> {
         Prize {
             coins: self.coin_reward,
             xp: self.xp_reward,
-            item: self.item_name.clone(),
-            title: self.title_id.clone(),
-            role: self.role_id.clone(),
+            item: self.item_name.as_deref(),
+            title: self.title_id.as_deref(),
+            role: self.role_id.as_deref(),
         }
     }
 }

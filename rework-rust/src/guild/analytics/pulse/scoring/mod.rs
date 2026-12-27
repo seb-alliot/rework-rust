@@ -6,16 +6,17 @@
 //! the same marks: both must change together, with `MODEL_VERSION`.
 mod factors;
 mod measured_day;
+mod parts;
 
 use runique::prelude::*;
 
 use crate::{median, rounded};
-use factors::{
-    Dimension, Factor, Raw, activity, engagement, growth, health, moderation, whole_score,
-};
+use factors::{Dimension, Raw, whole_score};
+use parts::{activity, engagement, growth, health, moderation};
 
-pub(super) use factors::{FEWEST_QUESTIONS, TOXICITY};
+pub(super) use factors::Factor;
 pub(super) use measured_day::{Day, Habit, Measures, Week};
+pub(super) use parts::{FEWEST_QUESTIONS, TOXICITY};
 
 pub(super) const MODEL_VERSION: i32 = 2;
 

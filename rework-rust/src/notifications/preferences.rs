@@ -27,16 +27,25 @@ pub async fn read(
     Extension(engine): Extension<AEngine>,
     SignedIn(session): SignedIn,
 ) -> Result<Response, Failure> {
-    let saved = search!(Entity => UserId eq session.user_id.as_str())
+    let saved: Vec<(String, bool, bool, bool)> = Entity::find()
+        .select_only()
+        .columns([
+            Column::Category,
+            Column::Dashboard,
+            Column::Dm,
+            Column::Digest,
+        ])
+        .filter(Column::UserId.eq(session.user_id.as_str()))
+        .into_tuple()
         .all(&engine.db)
         .await?;
     let categories = CATEGORIES.map(|category| {
-        let saved = saved.iter().find(|row| row.category == category);
+        let saved = saved.iter().find(|(saved, ..)| saved == category);
         Preference {
             category: category.to_string(),
-            dashboard: saved.is_none_or(|row| row.dashboard),
-            dm: saved.is_none_or(|row| row.dm),
-            digest: saved.is_some_and(|row| row.digest),
+            dashboard: saved.is_none_or(|(_, dashboard, ..)| *dashboard),
+            dm: saved.is_none_or(|(.., dm, _)| *dm),
+            digest: saved.is_some_and(|(.., digest)| *digest),
         }
     });
     Ok(Json(serde_json::json!({ "categories": categories })).into_response())

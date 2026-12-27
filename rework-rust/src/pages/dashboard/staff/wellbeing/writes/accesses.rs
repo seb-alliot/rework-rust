@@ -9,7 +9,7 @@ use runique::{
 };
 
 use super::here;
-use crate::{Asked, NAME, TEMPLATE, page_of};
+use crate::{Asked, NAME, TEMPLATE, show};
 use base_web::response::Failure;
 use dashboard_frame::{
     staff::answers::{answer_of_write, by_bot, encoded, named, sent_fields, sent_form_and_values},
@@ -43,11 +43,15 @@ async fn page_after(
         success!(request.notices => said);
         return Ok(leaving_for(&request, &here(visit)));
     }
-    let Some((shell, page)) = page_of(engine, visit, &Asked::default()).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let page = render_page(request, TEMPLATE, Some(&shell), NAME, &page);
-    Ok(with_failure_message(page, &said))
+    let asked = Asked::default();
+    let shown = show(engine, visit, &asked, |shell, page| {
+        with_failure_message(
+            render_page(request, TEMPLATE, Some(shell), NAME, page),
+            &said,
+        )
+    });
+    let shown = shown.await?;
+    Ok(shown.unwrap_or_else(|| StatusCode::NOT_FOUND.into_response()))
 }
 
 /// `POST /wellbeing/access/ask`: the direction reads the cases for a while, at once or

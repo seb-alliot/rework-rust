@@ -1,78 +1,92 @@
 //! The kinds of tickets, their profiles and the questions they ask.
+use std::borrow::Cow;
+
 use runique::prelude::{
     serde_json::{Map, Value},
     *,
 };
 
 use super::{
-    Settings,
-    choices::{Lists, is_gone, picked_choices, string, strings},
+    choices::{Field, Fields, Lists, Picks, is_gone, objects, picked_choices, string, strings},
     questions::{Question, questions_of},
 };
 use base_security::crypto::{hex, random_bytes};
-use tools::{
-    forms::form_choices::Choice,
-    writing::translated_texts::{text, text_with},
-};
+use tools::writing::translated_texts::{text, text_with};
 
 /// A line of the profiles the staff answers under.
 #[derive(Serialize)]
-pub struct Profile {
+pub struct Profile<'a> {
     /// Its number among the lines of the form.
     pub(super) at: usize,
-    pub(super) id: String,
-    pub(super) name: String,
-    pub(super) avatar_url: String,
+    pub(super) id: Cow<'a, str>,
+    pub(super) name: &'a str,
+    pub(super) avatar_url: &'a str,
 }
 
 /// A kind of ticket, its own button of the panel.
 #[derive(Serialize)]
-pub struct Kind {
+pub struct Kind<'a> {
     /// Its number among the lines of the form.
     at: usize,
     /// Just asked for: its window opens.
-    is_new: bool,
-    values: Map<String, Value>,
-    picks: HashMap<&'static str, Vec<Choice>>,
+    pub(super) is_new: bool,
+    values: Fields<'a>,
+    picks: Picks<'a>,
     missing: Vec<&'static str>,
-    questions: Vec<Question>,
+    questions: Vec<Question<'a>>,
+}
+
+/// The fields of a kind.
+#[derive(Clone, Copy)]
+pub(super) enum Saved<'a> {
+    Own(&'a Map<String, Value>),
+    /// The one kind there was, among the former settings.
+    Former(&'a Map<String, Value>),
+}
+
+impl<'a> Saved<'a> {
+    fn get(self, name: &str) -> Option<&'a Value> {
+        match self {
+            Self::Own(kind) => kind.get(name),
+            Self::Former(config) => config.get(match name {
+                "id" => "ticketTypeId",
+                "label" => "ticketEmbedButtonText",
+                "description" => "ticketEmbedDesc",
+                "categoryId" => "ticketCategoryId",
+                _ => return None,
+            }),
+        }
+    }
+
+    fn string(self, name: &str) -> &'a str {
+        self.get(name).and_then(Value::as_str).unwrap_or_default()
+    }
+
+    fn strings(self, name: &str) -> Vec<&'a str> {
+        match self {
+            Self::Own(kind) => strings(kind, name),
+            Self::Former(_) => Vec::new(),
+        }
+    }
 }
 
 /// As the bot keeps them; without any, one made of the former settings.
-pub(super) fn kinds_of(
-    config: &Map<String, Value>,
-    lists: &Lists,
-    staff_categories: Option<&[Choice]>,
-) -> Vec<Kind> {
-    let saved: Vec<&Map<String, Value>> = config
-        .get("ticketTypes")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(Value::as_object)
-        .collect();
-    if saved.is_empty() {
-        let mut former = Map::new();
-        for (from, to) in [
-            ("ticketTypeId", "id"),
-            ("ticketEmbedButtonText", "label"),
-            ("ticketEmbedDesc", "description"),
-            ("ticketCategoryId", "categoryId"),
-        ] {
-            former.insert(to.into(), Value::from(string(config, from)));
-        }
-        return vec![Kind::of(0, &former, lists, staff_categories)];
-    }
-    saved
-        .into_iter()
+pub(super) fn kinds_of<'a>(config: &'a Map<String, Value>, lists: Lists<'a>) -> Vec<Kind<'a>> {
+    let kinds: Vec<_> = objects(config, "ticketTypes")
         .enumerate()
-        .map(|(at, kind)| Kind::of(at, kind, lists, staff_categories))
-        .collect()
+        .map(|(at, kind)| Kind::of(at, Saved::Own(kind), lists))
+        .collect();
+    if kinds.is_empty() {
+        vec![Kind::of(0, Saved::Former(config), lists)]
+    } else {
+        kinds
+    }
 }
 
-fn cut_label(text: &str, longest: usize) -> String {
-    text.chars().take(longest).collect()
+/// The first `longest` letters of `text`.
+fn cut(text: &str, longest: usize) -> &str {
+    let end = text.char_indices().nth(longest);
+    end.map_or(text, |(end, _)| &text[..end])
 }
 
 /// What a kind or a profile is known by, for one that has none yet.
@@ -80,195 +94,164 @@ pub(super) fn new_id<const N: usize>() -> String {
     random_bytes::<N>().map_or_else(String::new, |bytes| hex(&bytes))
 }
 
-impl Settings {
-    /// The line `at` of the kinds, as `saved` in it.
-    pub fn kind_at(&self, at: usize, saved: &Map<String, Value>) -> Kind {
-        let lists = Lists {
-            channels: Some(&self.channels),
-            categories: Some(&self.categories),
-            roles: Some(&self.roles),
-        };
-        let staff = self.staff_server.as_ref();
-        let staff_categories = staff.map(|server| server.categories.as_slice());
-        Kind::of(at, saved, &lists, staff_categories)
-    }
-
-    /// One more, the `place`th, in the category `category_id` of the settings.
-    pub fn new_kind(&self, at: usize, place: usize, category_id: &str) -> Kind {
-        let label = text_with(
-            "e1_tickets_default_ticket_label",
-            &[("index", &place.to_string())],
-        );
-        let mut saved = Map::new();
-        saved.insert("label".into(), Value::from(label));
-        saved.insert("categoryId".into(), Value::from(category_id));
-        Kind {
-            is_new: true,
-            ..self.kind_at(at, &saved)
-        }
-    }
-
-    /// The same kind as `sent`, under a name that says so.
-    pub fn copy_of(&self, at: usize, mut sent: Map<String, Value>) -> Kind {
-        let suffix = text("tkc2_type_copy_suffix");
-        let label = format!("{} {suffix}", string(&sent, "label"));
-        sent.insert("label".into(), Value::from(cut_label(label.trim(), 80)));
-        sent.remove("id");
-        self.kind_at(at, &sent)
-    }
+fn default_label(place: usize) -> String {
+    text_with(
+        "e1_tickets_default_ticket_label",
+        &[("index", &place.to_string())],
+    )
 }
 
-impl Profile {
+/// One more kind, the `place`th, in the category `category_id` of the settings.
+pub fn new_kind(place: usize, category_id: &str) -> Map<String, Value> {
+    Map::from_iter([
+        ("label".into(), Value::from(default_label(place))),
+        ("categoryId".into(), Value::from(category_id)),
+    ])
+}
+
+/// The same kind as `sent`, under a name that says so.
+pub fn copy_of(mut sent: Map<String, Value>) -> Map<String, Value> {
+    let suffix = text("tkc2_type_copy_suffix");
+    let label = format!("{} {suffix}", string(&sent, "label"));
+    sent.insert("label".into(), Value::from(cut(label.trim(), 80)));
+    sent.remove("id");
+    sent
+}
+
+impl Profile<'_> {
     pub fn new(at: usize) -> Self {
         Self {
             at,
-            id: new_id::<6>(),
-            name: String::new(),
-            avatar_url: String::new(),
+            id: new_id::<6>().into(),
+            name: "",
+            avatar_url: "",
         }
     }
 }
 
-impl Kind {
-    pub(super) fn of(
-        at: usize,
-        saved: &Map<String, Value>,
-        lists: &Lists,
-        staff_categories: Option<&[Choice]>,
-    ) -> Self {
-        let own = |name: &str| string(saved, name);
-        let trimmed = |name: &str| own(name).trim().to_string();
-        let mut values = Map::new();
-        let mut put = |name: &str, value: Value| {
-            values.insert(name.into(), value);
-        };
-        let id = trimmed("id");
-        put(
+/// `text`, or `usual` when it is none of `known`.
+fn known_or<'a>(text: &'a str, known: &[&str], usual: &'a str) -> Field<'a> {
+    if known.contains(&text) { text } else { usual }.into()
+}
+
+/// What a kind says of itself, or what it is at first.
+fn values_of(at: usize, saved: Saved<'_>) -> Fields<'_> {
+    let trimmed = |name: &str| saved.string(name).trim();
+    let id = trimmed("id");
+    let label = cut(trimmed("label"), 80);
+    let emoji = cut(trimmed("emoji"), 64);
+    let mode = saved.string("mode");
+    let style = saved.string("buttonStyle");
+    let mut values: Fields = HashMap::from([
+        (
             "id",
-            Value::from(if id.is_empty() { new_id::<16>() } else { id }),
-        );
-        let label = trimmed("label");
-        put(
+            if id.is_empty() {
+                Field::Text(new_id::<16>().into())
+            } else {
+                id.into()
+            },
+        ),
+        (
             "label",
-            Value::from(if label.is_empty() {
-                text_with(
-                    "e1_tickets_default_ticket_label",
-                    &[("index", &(at + 1).to_string())],
-                )
+            if label.is_empty() {
+                Field::Text(default_label(at + 1).into())
             } else {
-                cut_label(&label, 80)
-            }),
-        );
-        put(
-            "description",
-            Value::from(cut_label(&trimmed("description"), 200)),
-        );
-        let emoji = trimmed("emoji");
-        put(
-            "emoji",
-            Value::from(if emoji.is_empty() {
-                "📩".to_string()
-            } else {
-                cut_label(&emoji, 64)
-            }),
-        );
-        for name in [
-            "welcomeTitle",
-            "welcomeDesc",
-            "embedColor",
-            "embedThumbnail",
-            "embedImage",
-            "embedFooter",
-            "panelTitle",
-            "panelDesc",
-        ] {
-            put(name, Value::from(own(name)));
-        }
-        let style = own("buttonStyle");
-        put(
+                label.into()
+            },
+        ),
+        ("description", cut(trimmed("description"), 200).into()),
+        ("emoji", if emoji.is_empty() { "📩" } else { emoji }.into()),
+        (
             "buttonStyle",
-            Value::from(
-                if ["SECONDARY", "SUCCESS", "DANGER"].contains(&style.as_str()) {
-                    style
-                } else {
-                    "PRIMARY".to_string()
-                },
-            ),
-        );
-        let mode = own("mode");
-        put(
-            "mode",
-            Value::from(if ["CHANNEL", "DM", "THREAD"].contains(&mode.as_str()) {
-                mode
-            } else {
-                String::new()
-            }),
-        );
-        for name in ["anonymous", "staffServerRelay", "staffServerChannel"] {
-            put(
-                name,
-                Value::from(saved.get(name) == Some(&Value::Bool(true))),
-            );
-        }
-        for name in ["formEnabled", "webEnabled"] {
-            let is_on = saved.get(name).and_then(Value::as_bool).unwrap_or(true);
-            put(name, Value::from(is_on));
-        }
-        // Sent as JSON: `null` follows the server.
-        for name in ["lockUntilClaim", "requireApproval"] {
-            let shown = match saved.get(name) {
-                Some(Value::Bool(true)) => "true",
-                Some(Value::Bool(false)) => "false",
-                _ => "null",
-            };
-            put(name, Value::from(shown));
-        }
-        for name in [
-            "quotaOpenMax",
-            "quotaCooldownMinutes",
-            "quotaPeriodMax",
-            "quotaReopenMax",
-        ] {
-            let shown = saved
-                .get(name)
-                .and_then(Value::as_f64)
-                .map(|number| number.to_string())
-                .unwrap_or_default();
-            put(name, Value::from(shown));
-        }
+            known_or(style, &["SECONDARY", "SUCCESS", "DANGER"], "PRIMARY"),
+        ),
+        ("mode", known_or(mode, &["CHANNEL", "DM", "THREAD"], "")),
+    ]);
+    let texts = [
+        "welcomeTitle",
+        "welcomeDesc",
+        "embedColor",
+        "embedThumbnail",
+        "embedImage",
+        "embedFooter",
+        "panelTitle",
+        "panelDesc",
+    ];
+    values.extend(texts.map(|name| (name, saved.string(name).into())));
+    let is_on = |name: &str| saved.get(name).and_then(Value::as_bool);
+    values.extend(
+        ["anonymous", "staffServerRelay", "staffServerChannel"]
+            .map(|name| (name, Field::Switch(is_on(name).unwrap_or_default()))),
+    );
+    values.extend(
+        ["formEnabled", "webEnabled"].map(|name| (name, Field::Switch(is_on(name) != Some(false)))),
+    );
+    // Sent as JSON: `null` follows the server.
+    values.extend(["lockUntilClaim", "requireApproval"].map(|name| {
+        let shown = match is_on(name) {
+            Some(true) => "true",
+            Some(false) => "false",
+            None => "null",
+        };
+        (name, shown.into())
+    }));
+    let quotas = [
+        "quotaOpenMax",
+        "quotaCooldownMinutes",
+        "quotaPeriodMax",
+        "quotaReopenMax",
+    ];
+    values.extend(quotas.map(|name| {
+        let number = saved.get(name).and_then(Value::as_f64);
+        let shown = number.map(|number| number.to_string()).unwrap_or_default();
+        (name, Field::Text(shown.into()))
+    }));
+    values
+}
+
+impl<'a> Kind<'a> {
+    /// The line `at` of the kinds, as `saved` in it.
+    pub(super) fn of(at: usize, saved: Saved<'a>, lists: Lists<'a>) -> Self {
+        let mut values = values_of(at, saved);
         let mut picks = HashMap::new();
         let mut missing = Vec::new();
         for (name, list) in [
             ("categoryId", lists.categories),
             ("panelChannelId", lists.channels),
-            ("staffServerCategoryId", staff_categories),
+            ("staffServerCategoryId", lists.staff_categories),
         ] {
-            let id = own(name);
-            if is_gone(&id, list) {
+            let id = saved.string(name);
+            if is_gone(id, list) {
                 missing.push(name);
             }
-            picks.insert(name, picked_choices(std::slice::from_ref(&id), list));
-            values.insert(name.into(), Value::from(id));
+            picks.insert(name, picked_choices(&[id], list));
+            values.insert(name, id.into());
         }
-        let mut staff = strings(saved, "staffRoleIds");
-        if staff.is_empty() && !own("staffRoleId").is_empty() {
-            staff.push(own("staffRoleId"));
+        let mut staff = saved.strings("staffRoleIds");
+        let first = saved.string("staffRoleId");
+        if staff.is_empty() && !first.is_empty() {
+            staff.push(first);
         }
-        picks.insert("staffRoleIds", picked_choices(&staff, lists.roles));
-        values.insert("staffRoleIds".into(), Value::from(staff));
-        for name in ["supervisorRoleIds", "pingRoleIds", "openerRoleIds"] {
-            let ids = strings(saved, name);
+        let of = |name| (name, saved.strings(name));
+        for (name, ids) in [
+            ("staffRoleIds", staff),
+            of("supervisorRoleIds"),
+            of("pingRoleIds"),
+            of("openerRoleIds"),
+        ] {
             picks.insert(name, picked_choices(&ids, lists.roles));
-            values.insert(name.into(), Value::from(ids));
+            values.insert(name, Field::Ids(ids));
         }
-        let questions = questions_of(at, saved);
         Self {
             at,
             is_new: false,
             values,
             picks,
             missing,
-            questions,
+            questions: match saved {
+                Saved::Own(kind) => questions_of(at, kind),
+                Saved::Former(_) => Vec::new(),
+            },
         }
     }
 }

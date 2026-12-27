@@ -12,11 +12,14 @@ pub mod formulaires;
 mod list_changes;
 mod new_list;
 pub mod planning_tasks;
+mod references;
 mod rights;
 mod routes;
 mod sent;
 mod shown;
 pub mod steps;
+
+use std::collections::BTreeMap;
 
 use runique::{
     prelude::{
@@ -29,12 +32,14 @@ use runique::{
 
 use self::sent::MODULES;
 use base_web::response::Failure;
+use card_thread::{Links, ShownLink};
 use entities_team::{
     doing_list as list, doing_list_column as step, doing_list_event as event,
     doing_list_item as card, staff_member,
 };
 use guild_core::{access::InGuild, journal, network::data_server};
 use rights::{Board, Doing, ListRights};
+use shown::{Around, ListedStep, ShownCard, ShownList};
 
 pub use card_search::{read_for_source, search};
 pub use list_changes::{change, remove};
@@ -83,31 +88,45 @@ pub async fn read(
         .all(db);
     let (lists, steps, cards) = tokio::try_join!(lists, steps, cards)?;
 
-    let lists: Vec<Value> = lists
+    let cards: HashMap<String, i64> = cards.into_iter().collect();
+    let mut by_list: HashMap<&str, Counts> = HashMap::new();
+    for (step_id, list_id, is_done) in &steps {
+        let held = cards.get(step_id).copied().unwrap_or(0);
+        let counts = by_list.entry(list_id).or_default();
+        counts.total += held;
+        if *is_done {
+            counts.done += held;
+        }
+    }
+    let lists = lists
         .iter()
-        .map(|list| {
-            let (mut total, mut done) = (0, 0);
-            for (step_id, _, is_done) in steps.iter().filter(|(_, of, _)| *of == list.id) {
-                let held: i64 = cards
-                    .iter()
-                    .filter(|(in_step, _)| in_step == step_id)
-                    .map(|(_, cards)| cards)
-                    .sum();
-                total += held;
-                if *is_done {
-                    done += held;
-                }
-            }
-            counted(list, total, done)
+        .map(|list| CountedList {
+            list: shown::list(list),
+            counts: by_list.remove(list.id.as_str()).unwrap_or_default(),
         })
         .collect();
-    Ok(Json(json!({ "lists": lists, "modules": MODULES })).into_response())
+    let modules = MODULES;
+    Ok(Json(ListsAnswer { lists, modules }).into_response())
 }
 
-fn counted(list: &list::Model, total: i64, done: i64) -> Value {
-    let mut shown = shown::list(list);
-    shown["counts"] = json!({ "total": total, "done": done });
-    shown
+#[derive(Serialize)]
+struct ListsAnswer<'a> {
+    lists: Vec<CountedList<'a>>,
+    modules: [&'static str; 2],
+}
+
+/// A list, with how many of its cards are done.
+#[derive(Serialize)]
+struct CountedList<'a> {
+    #[serde(flatten)]
+    list: ShownList<'a>,
+    counts: Counts,
+}
+
+#[derive(Default, Serialize)]
+struct Counts {
+    total: i64,
+    done: i64,
 }
 
 /// `GET /doing-lists/assignees`: the staff a card can be given to.
@@ -119,12 +138,23 @@ pub async fn read_assignees(
     ListRights::to(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
     let members = staff_member::Entity::find()
+        .select_only()
+        .columns(shown::ASSIGNEE)
         .filter(staff_member::Column::GuildId.eq(data_id))
         .order_by_asc(staff_member::Column::Username)
+        .into_tuple()
         .all(db)
         .await?;
-    let members: Vec<Value> = members.iter().map(shown::assignee).collect();
-    Ok(Json(json!({ "members": members })).into_response())
+    let members: Vec<_> = members.into_iter().map(shown::Assignee::of).collect();
+    Ok(answer_of("members", members))
+}
+
+#[derive(Serialize)]
+struct ListAnswer<'a> {
+    list: ShownList<'a>,
+    columns: Vec<ListedStep<'a>>,
+    items: Vec<ShownCard<'a>>,
+    links: Vec<ShownLink<'a>>,
 }
 
 /// `GET /doing-lists/{list_id}`: a list with its steps, its cards and the
@@ -144,14 +174,16 @@ pub async fn read_one(
         .order_by_asc(card::Column::CreatedAt)
         .all(db);
     let (steps, cards) = tokio::try_join!(steps, cards)?;
-    let links = card_thread::links_of(db, &board.data_id, &cards).await?;
-    let steps: Vec<Value> = steps.iter().map(shown::step).collect();
-    Ok(Json(json!({
-        "list": shown::list(&board.list),
-        "columns": steps,
-        "items": shown::cards(db, &cards).await?,
-        "links": links,
-    }))
+    let (links, around) = tokio::try_join!(
+        Links::of(db, &board.data_id, &cards),
+        Around::of(db, &cards),
+    )?;
+    Ok(Json(ListAnswer {
+        list: shown::list(&board.list),
+        columns: steps.iter().map(shown::step).collect(),
+        items: cards.iter().map(|card| around.shown(card)).collect(),
+        links: links.shown().collect(),
+    })
     .into_response())
 }
 
@@ -187,6 +219,11 @@ async fn tell_thread(
     if let Err(error) = line.insert(db).await {
         tracing::warn!(%error, kind, "fil de la carte non mis à jour");
     }
+}
+
+/// `{ name: value }`, for the routes that answer with a single thing.
+fn answer_of(name: &str, value: impl Serialize) -> Response {
+    Json(BTreeMap::from([(name, value)])).into_response()
 }
 
 fn answer_ok() -> Response {

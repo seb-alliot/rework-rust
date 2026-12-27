@@ -8,14 +8,17 @@ use dashboard_frame::visit::member_visit::Visit;
 use guild_preferences::layout_presets;
 use tools::{
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text_with},
+    },
 };
 
 #[derive(Serialize)]
 pub struct LayoutsPart {
     here: String,
     layouts: Vec<KeptLayout>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -65,7 +68,7 @@ impl LayoutsPart {
         Ok(Self {
             here: format!("{}/home/presets", link_to(guild_id, "/")),
             layouts: layouts.collect(),
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         })
     }
 }

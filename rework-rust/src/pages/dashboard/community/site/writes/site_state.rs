@@ -5,6 +5,7 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    serde::de::IgnoredAny,
 };
 
 use super::{Then, accepted, answer, answer_alone, ask_site};
@@ -105,7 +106,8 @@ pub async fn save_profile(
         Ok(form) => {
             let member = SiteMember::of(&engine.db, &visit.member).await?;
             let write = staff_profile::save_profile(visit.engine(), member, JsonBody(form.body()));
-            read_answer_or_why::<Value>(write).await.map_err(|refusal| {
+            let written = read_answer_or_why::<IgnoredAny>(write).await;
+            written.map(|_| Value::Null).map_err(|refusal| {
                 Failure::refused(refusal.status, &reasons::refusal_text(refusal))
             })
         }

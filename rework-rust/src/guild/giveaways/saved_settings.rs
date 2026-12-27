@@ -107,7 +107,8 @@ pub async fn add(
         Some(sent) => appearance::kept_settings(sent),
         None => {
             let in_force = settings::in_force(&engine, &member.guild_id).await;
-            appearance::kept_settings(&in_force.map_err(not_added)?.0)
+            let in_force = in_force.map_err(not_added)?;
+            appearance::kept_settings(&json!(in_force.shown(&member.guild_id)))
         }
     };
     let same_name = Entity::find()
@@ -166,19 +167,19 @@ pub async fn change(
 
     let of_server = || Entity::find().filter(Column::GuildId.eq(data_id.as_str()));
     let known = of_server()
+        .select_only()
+        .column(Column::Id)
         .filter(Column::Id.eq(preset_id.as_str()))
-        .one(db)
-        .await
-        .map_err(not_changed)?;
-    if known.is_none() {
-        return Err(refused("api.giveaway_saved_settings_missing"));
-    }
+        .into_tuple::<String>()
+        .one(db);
     let same_name = of_server()
         .filter(Column::Name.ilike(like_pattern("", name, "")))
         .filter(Column::Id.ne(preset_id.as_str()))
-        .count(db)
-        .await
-        .map_err(not_changed)?;
+        .count(db);
+    let (known, same_name) = tokio::try_join!(known, same_name).map_err(not_changed)?;
+    if known.is_none() {
+        return Err(refused("api.giveaway_saved_settings_missing"));
+    }
     if same_name > 0 {
         return Err(refused("api.giveaway_saved_settings_name_taken"));
     }

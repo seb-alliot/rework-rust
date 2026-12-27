@@ -35,35 +35,34 @@ struct Row {
 
 impl Articles {
     /// `here`: the list.
-    pub fn of(articles: &[Article], may_edit: bool, here: &str, zone: &Tz) -> Self {
-        let row = |article: &Article| {
-            let summary = filled(&article.summary);
+    pub fn of(articles: Vec<Article>, may_edit: bool, here: &str, zone: &Tz) -> Self {
+        let row = |article: Article| {
+            let summary = filled(article.summary);
             let words = [
                 article.title.as_str(),
                 summary.as_deref().unwrap_or_default(),
                 article.author_name.as_str(),
-            ];
+            ]
+            .join("\n")
+            .to_lowercase();
             let date = article.published_at.parse::<DateTime<Utc>>();
             Row {
-                title: article.title.clone(),
-                image: filled(&article.image_url),
-                category: article.category.clone(),
-                subcategory: filled(&article.subcategory),
-                author: article.author_name.clone(),
-                author_avatar: filled(&article.author_avatar),
-                date: date.map_or_else(
-                    |_| article.published_at.clone(),
-                    |date| date_and_time(&date, zone),
-                ),
+                title: article.title,
+                image: filled(article.image_url),
+                category: article.category,
+                subcategory: filled(article.subcategory),
+                author: article.author_name,
+                author_avatar: filled(article.author_avatar),
+                date: date.map_or_else(|_| article.published_at, |date| date_and_time(&date, zone)),
                 published: article.published,
-                words: words.join("\n").to_lowercase(),
+                words,
                 summary,
                 edit: format!("{here}{}", query_of(&[("edit", &article.id)])),
-                id: article.id.clone(),
+                id: article.id,
             }
         };
         Self {
-            rows: articles.iter().map(row).collect(),
+            rows: articles.into_iter().map(row).collect(),
             may_edit,
             delete_question: text("news_confirm_delete_article"),
         }

@@ -1,8 +1,13 @@
-//! How hard the raid is for the server, and when it opens.
+//! How hard the raid is for the server, what it gives, and who fights it.
 use runique::prelude::*;
 
 use super::{ASSAULTS, BOUGHT_ASSAULTS, HEALTH_BOUND, HEALTH_PER_MEMBER, PERCENT, Settings};
-use crate::{Known, figures::Figure, raid::Boss};
+use crate::{
+    Config, Known,
+    figures::{Figure, REWARD},
+    quests::GUILD,
+    raid::Boss,
+};
 use tools::{
     forms::form_choices::SelectOption,
     writing::translated_texts::{text, text_with, without_custom_emoji},
@@ -30,7 +35,57 @@ pub(super) struct Start {
     hint: String,
 }
 
+impl Mode {
+    pub(super) fn both(config: &Config) -> [Self; 2] {
+        let mode = |id, is_guilds, [name, description, off]: [&str; 3]| Self {
+            id,
+            name: text(name),
+            description: text(description),
+            off: (!config.has_teams(is_guilds)).then(|| text(off)),
+            is_advised: !is_guilds,
+            is_picked: config.is_by_guilds() == is_guilds,
+        };
+        [
+            mode(
+                "CLAN",
+                false,
+                [
+                    "eco_raid_mode_clan",
+                    "eco_raid_mode_clan_desc",
+                    "eco_raid_mode_clan_off",
+                ],
+            ),
+            mode(
+                GUILD,
+                true,
+                [
+                    "eco_raid_mode_guild",
+                    "eco_raid_mode_guild_desc",
+                    "eco_raid_mode_guild_off",
+                ],
+            ),
+        ]
+    }
+}
+
 impl Settings {
+    pub(super) fn rewards(&self, currency: &str) -> [Figure; 2] {
+        [
+            Figure::of(
+                "raidXpReward",
+                "eco_raid_reward_xp",
+                self.raid_xp_reward,
+                REWARD,
+            ),
+            Figure::labelled(
+                "raidCoinReward",
+                text_with("eco_raid_reward_coins", &[("currency", currency)]),
+                self.raid_coin_reward,
+                REWARD,
+            ),
+        ]
+    }
+
     pub(super) fn balance(&self) -> [Figure; 6] {
         [
             Figure::of(

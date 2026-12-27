@@ -1,5 +1,7 @@
 //! What the forms taken from a model share once a page sends them: the check of the
 //! whole form, and what it changes of a row.
+use std::collections::HashSet;
+
 use runique::{
     http::request::Request as Page,
     prelude::{serde_json::json, *},
@@ -42,14 +44,14 @@ pub fn as_typed(form: &mut Forms, names: &[&str]) {
 /// aren't sent either when they are off: they are always written. After `request.form`.
 pub fn keep_unsent<F: ModelForm>(form: &mut Forms, request: &Page, boxes: &[&str]) {
     let sent = request.prisme.checked_data();
-    let mut columns: Vec<String> = Vec::new();
+    let mut columns: HashSet<String> = HashSet::new();
     for (column, field) in form.fields() {
         let is_sent = sent.is_some_and(|sent| sent.contains_key(field.name()));
         if is_sent || boxes.contains(&column.as_str()) {
-            columns.push(column.clone());
+            columns.insert(column.clone());
         }
     }
-    save_only::<F>(form, |column| columns.iter().any(|sent| sent == column));
+    save_only::<F>(form, |column| columns.contains(column));
 }
 
 /// `value` for the column `name`, unless the form leaves it as it is.

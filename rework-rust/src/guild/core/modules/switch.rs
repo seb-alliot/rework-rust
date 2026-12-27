@@ -9,11 +9,10 @@ use runique::{
     },
     prelude::{serde_json::json, *},
 };
-use sea_orm::TransactionTrait;
 
 use crate::{
     access::{InGuild, Own},
-    features::{self, Changes},
+    features,
 };
 use base_bot::relay::forward_to_bot;
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -24,19 +23,31 @@ use base_web::response::Failure;
 /// module `key` on for want of a plan: its own database keeps the free one.
 /// `None` for any other refusal, and always without `OPEN_ALL`.
 pub fn opened_anyway(refusal: StatusCode, key: &str) -> Option<serde_json::Value> {
+    opened(refusal, key).map(|opened| json!(opened))
+}
+
+fn opened(refusal: StatusCode, key: &str) -> Option<Opened> {
     if !SETTINGS.open_all || refusal != StatusCode::PAYMENT_REQUIRED {
         return None;
     }
     let module = super::find(key)?;
-    let needed: Vec<&str> = super::requirements(module)
-        .into_iter()
-        .map(|required| required.key.as_str())
-        .collect();
-    Some(json!({
-        "moduleKey": module.key,
-        "enabled": true,
-        "enabledRequirements": needed,
-    }))
+    Some(Opened {
+        module_key: &module.key,
+        enabled: true,
+        enabled_requirements: super::requirements(module)
+            .iter()
+            .map(|required| required.key.as_str())
+            .collect(),
+    })
+}
+
+/// The answer of a module turned on without the plan.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Opened {
+    module_key: &'static str,
+    enabled: bool,
+    enabled_requirements: Vec<&'static str>,
 }
 
 /// The largest answer read from the bot: a few module keys.
@@ -55,6 +66,19 @@ struct Switched {
     disabled_dependents: Vec<String>,
 }
 
+impl Switched {
+    /// Each module changed, with whether it runs now.
+    fn states(&self) -> impl Iterator<Item = (&str, bool)> {
+        let on = self.enabled_requirements.iter().map(|key| (key, true));
+        let off = self.disabled_dependents.iter().map(|key| (key, false));
+        [(&self.module_key, self.enabled)]
+            .into_iter()
+            .chain(on)
+            .chain(off)
+            .map(|(key, enabled)| (key.as_str(), enabled))
+    }
+}
+
 pub async fn switch_module(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -65,8 +89,11 @@ pub async fn switch_module(
     let path = request.uri().path().to_owned();
     let answer = forward_to_bot(request).await;
     let key = path.rsplit('/').next().unwrap_or_default();
-    if let Some(opened) = opened_anyway(answer.status(), key) {
-        record_answer(&engine, &member, opened.clone()).await?;
+    if let Some(opened) = opened(answer.status(), key) {
+        let states = [(opened.module_key, opened.enabled)]
+            .into_iter()
+            .chain(opened.enabled_requirements.iter().map(|key| (*key, true)));
+        record(&engine, &member, states).await?;
         return Ok(Json(opened).into_response());
     }
     // Refused, or put off until later (202): nothing changed yet.
@@ -81,7 +108,7 @@ pub async fn switch_module(
         tracing::error!("réponse du bot illisible après le changement d'un module");
         return Ok(StatusCode::BAD_GATEWAY.into_response());
     };
-    record(&engine, &member, switched).await?;
+    record(&engine, &member, switched.states()).await?;
     Ok(Response::from_parts(parts, Body::from(body)))
 }
 
@@ -93,27 +120,18 @@ pub async fn record_answer(
     answer: serde_json::Value,
 ) -> Result<(), Failure> {
     match serde_json::from_value::<Switched>(answer) {
-        Ok(switched) => record(engine, member, switched).await,
+        Ok(switched) => record(engine, member, switched.states()).await,
         Err(_) => Ok(()),
     }
 }
 
-async fn record(engine: &AEngine, member: &InGuild, switched: Switched) -> Result<(), Failure> {
-    let on = switched.enabled_requirements.iter().map(|key| (key, true));
-    let off = switched.disabled_dependents.iter().map(|key| (key, false));
-    let transaction = engine.db.begin().await?;
-    for (key, enabled) in [(&switched.module_key, switched.enabled)]
-        .into_iter()
-        .chain(on)
-        .chain(off)
-    {
-        let changes = Changes {
-            enabled: Some(enabled),
-            ..Default::default()
-        };
-        features::change(&transaction, &member.guild_id, key, changes).await?;
-    }
-    transaction.commit().await?;
+async fn record<'a>(
+    engine: &AEngine,
+    member: &InGuild,
+    states: impl Iterator<Item = (&'a str, bool)>,
+) -> Result<(), Failure> {
+    let states: Vec<(&str, bool)> = states.collect();
+    features::switch(&engine.db, &member.guild_id, &states).await?;
     forget_server_at_once(engine, &member.guild_id).await;
     Ok(())
 }

@@ -2,10 +2,11 @@
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
+use sea_orm::DerivePartialModel;
 
 use super::SiteMember;
 use base_web::response::Failure;
-use entities_websites::site_asset::{Column, Entity, Model};
+use entities_websites::site_asset::{Column, Entity};
 
 const MOST_IMAGES: u64 = 500;
 /// Where the site serves its images (`SITE_ASSET_PATH_PREFIX` of the bot).
@@ -28,6 +29,7 @@ pub async fn read(
         .filter(Column::SiteId.eq(site.id.as_str()))
         .order_by_desc(Column::CreatedAt)
         .limit(MOST_IMAGES)
+        .into_partial_model::<Listed>()
         .all(&engine.db)
         .await?;
     let assets: Vec<_> = images.iter().map(image_as_json).collect();
@@ -46,7 +48,19 @@ pub struct ShownImage<'a> {
     pub file_name: &'a str,
 }
 
-fn image_as_json(image: &Model) -> ShownImage<'_> {
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+struct Listed {
+    id: String,
+    width: Option<i32>,
+    height: Option<i32>,
+    size_bytes: i32,
+    mime_type: String,
+    file_name: String,
+    storage_key: String,
+}
+
+fn image_as_json(image: &Listed) -> ShownImage<'_> {
     let extension = extension_of(&image.storage_key);
     ShownImage {
         id: &image.id,

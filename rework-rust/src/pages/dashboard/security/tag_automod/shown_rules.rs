@@ -32,12 +32,11 @@ pub(super) struct ShownRule {
     delete_label: String,
 }
 
-pub(super) fn shown_rule(rule: &Rule, here: &str) -> ShownRule {
+pub(super) fn shown_rule(rule: Rule, here: &str) -> ShownRule {
     let is_server = rule.target_type == "SERVER";
     let target = if is_server {
         rule.target_name
-            .clone()
-            .or_else(|| rule.target_guild_id.clone())
+            .or(rule.target_guild_id)
             .unwrap_or_default()
     } else {
         let mode = text(match rule.match_mode.as_str() {
@@ -47,7 +46,7 @@ pub(super) fn shown_rule(rule: &Rule, here: &str) -> ShownRule {
         });
         format!(
             "{} · {}",
-            rule.pattern.clone().unwrap_or_default(),
+            rule.pattern.unwrap_or_default(),
             mode.to_lowercase()
         )
     };
@@ -62,9 +61,7 @@ pub(super) fn shown_rule(rule: &Rule, here: &str) -> ShownRule {
         _ => String::new(),
     };
     ShownRule {
-        id: rule.id.clone(),
-        name: rule.name.clone(),
-        icon_url: rule.target_icon.clone().filter(|_| is_server),
+        icon_url: rule.target_icon.filter(|_| is_server),
         icon: if is_server { "globe" } else { "tag" },
         target,
         enabled: rule.enabled,
@@ -82,6 +79,8 @@ pub(super) fn shown_rule(rule: &Rule, here: &str) -> ShownRule {
         edit: format!("{here}?rule={}", rule.id),
         deleted: text_with("tam_rule_deleted", &[("name", &rule.name)]),
         delete_label: text_with("tam_delete_rule", &[("name", &rule.name)]),
+        id: rule.id,
+        name: rule.name,
     }
 }
 

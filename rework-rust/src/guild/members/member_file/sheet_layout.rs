@@ -1,7 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/member-case-layout`: the tabs of a
 //! member's sheet, in the order each staff role reads them.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::TransactionTrait;
 
@@ -54,6 +54,14 @@ pub struct ShownSheetLayout<'a> {
     pub hidden_tabs: &'a [String],
 }
 
+#[derive(Serialize)]
+struct SheetLayouts<'a> {
+    mine: Option<ShownSheetLayout<'a>>,
+    /// Every rule, for an administrator only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rules: Option<Vec<Value>>,
+}
+
 /// `GET /member-case-layout`: the first rule about a role of the reader, and
 /// every rule for an administrator.
 pub async fn read(
@@ -83,11 +91,9 @@ pub async fn read(
         tab_order: rule.tab_order.as_deref().unwrap_or_default(),
         hidden_tabs: rule.hidden_tabs.as_deref().unwrap_or_default(),
     });
-    let mut shown = json!({ "mine": mine });
-    if member.access.can_manage_settings() {
-        shown["rules"] = rules.iter().map(whole_row).collect();
-    }
-    Ok(Json(shown).into_response())
+    let is_admin = member.access.can_manage_settings();
+    let rules = is_admin.then(|| rules.iter().map(whole_row).collect());
+    Ok(Json(SheetLayouts { mine, rules }).into_response())
 }
 
 /// The texts of the list `sent` that `accepts` takes, each one once.

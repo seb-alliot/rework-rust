@@ -3,14 +3,11 @@
 //! who may read the file.
 mod texts;
 
-use runique::{
-    axum::extract::{FromRequest, Request},
-    http::request::Request as Page,
-    prelude::*,
-};
+use runique::{axum::extract::Request, prelude::*};
 
+use crate::rendered;
 use frontend::link_preview;
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/evidence_file.html";
 
@@ -31,8 +28,8 @@ pub struct InPath {
 #[derive(Serialize)]
 struct EvidencePage {
     file_id: String,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 pub async fn evidence_file(Path(InPath { file_id }): Path<InPath>, request: Request) -> Response {
@@ -45,18 +42,10 @@ pub async fn evidence_file(Path(InPath { file_id }): Path<InPath>, request: Requ
     if file_id.is_empty() || !file_id.chars().all(is_plain) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let mut page = match Page::from_request(request, &()).await {
-        Ok(page) => page,
-        Err(refused) => return refused,
-    };
     let shown = EvidencePage {
         file_id,
-        said: texts(SAID),
-        text: texts(texts::TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(texts::TEXTS),
     };
-    page.context.insert("evidence", &shown);
-    match page.render(TEMPLATE) {
-        Ok(response) => response,
-        Err(failure) => failure.into_response(),
-    }
+    rendered(request, TEMPLATE, "evidence", &shown).await
 }

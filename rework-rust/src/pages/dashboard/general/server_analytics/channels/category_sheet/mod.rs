@@ -29,7 +29,10 @@ use server_analytics_frame::{
 use tools::{
     answers::route_answers::{path_with, query_in, read_long_answer_or_say},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/category_sheet.html";
@@ -59,7 +62,7 @@ struct CategoryPage {
     sheet: Option<Sheet>,
     /// Why there is no sheet.
     refusal: Option<String>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn category_sheet(
@@ -115,7 +118,7 @@ pub async fn category_sheet(
         ),
         sheet,
         refusal: answer.err(),
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "page", &page).await)
 }

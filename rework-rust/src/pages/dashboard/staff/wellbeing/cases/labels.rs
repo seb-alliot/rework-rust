@@ -2,8 +2,9 @@
 //! was closed, and its category, the cell's own or a usual one.
 use chrono_tz::Tz;
 use runique::prelude::*;
+use std::borrow::Cow;
 
-use crate::saved::{Category, Customization, Event};
+use crate::saved::{Customization, Event};
 use tools::writing::translated_texts::{day, text, text_with};
 
 pub const STATUSES: [&str; 3] = ["OPEN", "MONITORING", "CLOSED"];
@@ -51,34 +52,56 @@ fn usual_category(id: &str) -> Option<String> {
     }
 }
 
-/// The categories offered while the cell wrote none, with the outline of the
-/// summary each one proposes.
-pub fn usual_categories() -> [Category; 4] {
-    let usual = |id: &str, label: &str, outline: &str| Category {
-        id: id.to_string(),
-        label: text(label),
-        template: text(outline),
-        plan_id: None,
-    };
+/// A category offered; `template`: what the summary starts from; `plan_id`: the plan
+/// of tasks such a case starts with.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Offered<'a> {
+    pub id: &'a str,
+    pub label: Cow<'a, str>,
+    pub template: Cow<'a, str>,
+    pub plan_id: Option<&'a str>,
+}
+
+/// The cell's categories, or the usual ones while it wrote none, with the outline of
+/// the summary each one proposes.
+pub fn offered_categories(custom: &Customization) -> Vec<Offered<'_>> {
+    if !custom.categories.is_empty() {
+        let own = custom.categories.iter().map(|category| Offered {
+            id: &category.id,
+            label: Cow::Borrowed(&category.label),
+            template: Cow::Borrowed(&category.template),
+            plan_id: category.plan_id.as_deref(),
+        });
+        return own.collect();
+    }
     [
-        usual("SOUTIEN", "wb_cat_soutien", "wb_tpl_soutien"),
-        usual("MEDIATION", "wb_cat_mediation", "wb_tpl_mediation"),
-        usual("SIGNALEMENT", "wb_cat_signalement", "wb_tpl_signalement"),
-        usual("SUIVI", "wb_cat_suivi", "wb_tpl_suivi"),
+        ("SOUTIEN", "wb_cat_soutien", "wb_tpl_soutien"),
+        ("MEDIATION", "wb_cat_mediation", "wb_tpl_mediation"),
+        ("SIGNALEMENT", "wb_cat_signalement", "wb_tpl_signalement"),
+        ("SUIVI", "wb_cat_suivi", "wb_tpl_suivi"),
     ]
+    .into_iter()
+    .map(|(id, label, outline)| Offered {
+        id,
+        label: text(label).into(),
+        template: text(outline).into(),
+        plan_id: None,
+    })
+    .collect()
 }
 
 /// The cell's own name for it. The usual ones are offered while the cell wrote
 /// none, and still name the cases filed under them; any other is one the cell
 /// removed since.
-pub fn category(custom: &Customization, id: &str) -> String {
+pub fn category<'a>(custom: &'a Customization, id: &str) -> Cow<'a, str> {
     custom
         .categories
         .iter()
         .find(|category| category.id == id)
-        .map(|category| category.label.clone())
-        .or_else(|| usual_category(id))
-        .unwrap_or_else(|| text("wb_cat_other"))
+        .map(|category| Cow::Borrowed(category.label.as_str()))
+        .or_else(|| usual_category(id).map(Cow::Owned))
+        .unwrap_or_else(|| text("wb_cat_other").into())
 }
 
 /// The tone of a `badge` for a status.

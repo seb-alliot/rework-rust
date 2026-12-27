@@ -2,7 +2,10 @@
 mod answers;
 
 pub use answers::{ShownReaction, ShownReactionCountDetails};
-use runique::prelude::serde_json::{self, Map, Value, json};
+use runique::prelude::{
+    Deserialize,
+    serde_json::{Map, Value, json},
+};
 
 use super::{Members, PICTURE, text};
 use base_discord::server_content::server::{self, Member, Server, User};
@@ -259,7 +262,7 @@ pub(super) fn shown_author(
     let user_id = text(user, "id");
     let picture = match (member, server) {
         (Some(member), Some(server)) => avatar_of(server.id(), member, PICTURE),
-        _ => serde_json::from_value::<User>(user.clone())
+        _ => User::deserialize(user)
             .ok()
             .and_then(|user| account_avatar(&user, PICTURE)),
     };

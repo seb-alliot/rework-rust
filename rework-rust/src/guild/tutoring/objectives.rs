@@ -1,13 +1,13 @@
 //! `/tutoring/items`: what a newcomer has to reach, for every tutoring or
 //! for those of one pole and grade.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{Doing, enter, note, tutoring_changes::non_empty_text};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{rights::bot_rights, server_content::server};
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::{is_discord_id, iso_date};
+use base_writing::format::{IsoDate, is_discord_id};
 use entities_team::{
     staff_hierarchy as pole,
     tutoring_item::{ActiveModel, Column, Entity, Model},
@@ -25,21 +25,51 @@ pub struct ObjectiveInPath {
     item_id: String,
 }
 
-pub(super) fn objective_as_json(objective: &Model) -> Value {
-    json!({
-        "id": objective.id,
-        "guildId": objective.guild_id,
-        "category": objective.category,
-        "title": objective.title,
-        "description": objective.description,
-        "sortOrder": objective.sort_order,
-        "hierarchyId": objective.hierarchy_id,
-        "grade": objective.grade,
-        "grantRoleIds": objective.grant_role_ids.as_deref().unwrap_or_default(),
-        "grantDashboardSection": objective.grant_dashboard_section,
-        "createdAt": iso_date(&objective.created_at),
-        "updatedAt": iso_date(&objective.updated_at),
-    })
+/// An objective as the pages read it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct ShownObjective<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    category: &'a str,
+    title: &'a str,
+    description: Option<&'a str>,
+    sort_order: i32,
+    hierarchy_id: Option<&'a str>,
+    grade: Option<&'a str>,
+    grant_role_ids: &'a [String],
+    grant_dashboard_section: Option<&'a str>,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+}
+
+impl<'a> From<&'a Model> for ShownObjective<'a> {
+    fn from(objective: &'a Model) -> Self {
+        Self {
+            id: &objective.id,
+            guild_id: &objective.guild_id,
+            category: &objective.category,
+            title: &objective.title,
+            description: objective.description.as_deref(),
+            sort_order: objective.sort_order,
+            hierarchy_id: objective.hierarchy_id.as_deref(),
+            grade: objective.grade.as_deref(),
+            grant_role_ids: objective.grant_role_ids.as_deref().unwrap_or_default(),
+            grant_dashboard_section: objective.grant_dashboard_section.as_deref(),
+            created_at: IsoDate(objective.created_at),
+            updated_at: IsoDate(objective.updated_at),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct ObjectivesAnswer<'a> {
+    items: Vec<ShownObjective<'a>>,
+}
+
+#[derive(Serialize)]
+struct ObjectiveAnswer<'a> {
+    item: ShownObjective<'a>,
 }
 
 /// `GET /tutoring/items`, in the order the server gave them.
@@ -55,8 +85,8 @@ pub async fn read(
         .order_by_asc(Column::SortOrder)
         .all(db)
         .await?;
-    let items: Vec<_> = objectives.iter().map(objective_as_json).collect();
-    Ok(Json(json!({ "items": items })).into_response())
+    let items = objectives.iter().map(ShownObjective::from).collect();
+    Ok(Json(ObjectivesAnswer { items }).into_response())
 }
 
 /// Refuses a role the bot can't give: reaching the objective would then give
@@ -82,6 +112,25 @@ async fn check_roles(guild_id: &str, role_ids: &[String]) -> Result<(), Failure>
         let why = t("api.tutoring_role_out_of_reach");
         Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
     }
+}
+
+/// The pole `sent`; none for one of another server, or that is gone.
+pub(super) async fn pole_sent(
+    db: &ADb,
+    data_id: &str,
+    sent: Option<&Value>,
+) -> Result<Option<String>, DbErr> {
+    let wanted = sent.and_then(Value::as_str).filter(|id| !id.is_empty());
+    let Some(wanted) = wanted else {
+        return Ok(None);
+    };
+    pole::Entity::find_by_id(wanted)
+        .select_only()
+        .column(pole::Column::Id)
+        .filter(pole::Column::GuildId.eq(data_id))
+        .into_tuple::<String>()
+        .one(db)
+        .await
 }
 
 /// `POST /tutoring/items`: adds an objective, or changes the one `id` names.
@@ -111,20 +160,8 @@ pub async fn save_objective(
             return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
         }
     }
-    // A pole of another server, or one that is gone, stands for all of them.
-    let pole_id = body.get("hierarchyId").and_then(Value::as_str);
-    let pole_id = match pole_id.filter(|id| !id.is_empty()) {
-        Some(id) => {
-            pole::Entity::find_by_id(id)
-                .select_only()
-                .column(pole::Column::Id)
-                .filter(pole::Column::GuildId.eq(data_id.as_str()))
-                .into_tuple::<String>()
-                .one(db)
-                .await?
-        }
-        None => None,
-    };
+    // Without a pole, it stands for all of them.
+    let pole_id = pole_sent(db, &data_id, body.get("hierarchyId")).await?;
     let role_ids = body.get("grantRoleIds").and_then(Value::as_array);
     let role_ids: Option<Vec<String>> = role_ids.map(|sent| {
         let ids = sent.iter().filter_map(Value::as_str);
@@ -164,7 +201,9 @@ pub async fn save_objective(
     let details = format!("« {} » ({}).", objective.title, objective.category);
     note(db, &member, action, &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    let made = json!({ "item": objective_as_json(&objective) });
+    let made = ObjectiveAnswer {
+        item: (&objective).into(),
+    };
     Ok((StatusCode::CREATED, Json(made)).into_response())
 }
 
@@ -177,18 +216,20 @@ pub async fn remove(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Managing).await?;
 
-    let Some(objective) = Entity::find()
-        .filter(Column::Id.eq(item_id))
+    let Some(title) = Entity::find_by_id(item_id.as_str())
+        .select_only()
+        .column(Column::Title)
         .filter(Column::GuildId.eq(data_id))
+        .into_tuple::<String>()
         .one(db)
         .await?
     else {
         let why = t("api.tutoring_objective_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    Entity::delete_by_id(objective.id.clone()).exec(db).await?;
+    Entity::delete_by_id(item_id).exec(db).await?;
 
-    let details = format!("« {} ».", objective.title);
+    let details = format!("« {title} ».");
     note(db, &member, "Objectif de tutorat supprimé", &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())

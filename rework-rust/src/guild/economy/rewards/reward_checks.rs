@@ -1,7 +1,7 @@
 //! What a reward of the game may be made of: an item players can own, a title
 //! of the server, a role the bot may give.
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
+use sea_orm::{ActiveValue, Condition};
 
 use crate::{refused, refused_by_bot};
 use base_discord::{
@@ -19,6 +19,11 @@ pub(crate) fn items_of(data_id: &str) -> Condition {
     Condition::any()
         .add(item::Column::GuildId.is_null())
         .add(item::Column::GuildId.eq(data_id))
+}
+
+/// What `column` was set to, when it isn't left out nor emptied.
+pub(crate) fn named(column: &ActiveValue<Option<String>>) -> Option<&str> {
+    column.try_as_ref()?.as_deref()
 }
 
 /// Refuses the name of an item the server doesn't have: it would be announced

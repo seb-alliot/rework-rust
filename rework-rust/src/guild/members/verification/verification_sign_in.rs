@@ -7,6 +7,7 @@ use runique::{
     prelude::*,
     translation::t,
 };
+use sea_orm::DerivePartialModel;
 
 use base_database::db::now;
 use base_settings::SETTINGS;
@@ -27,6 +28,17 @@ pub struct AskedInPath {
 pub struct Asked {
     #[serde(default, rename = "clientInfo")]
     client_info: Option<String>,
+}
+
+/// What is read of the verification a link opens.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+struct Asking {
+    id: String,
+    guild_id: String,
+    status: VerificationStatus,
+    level: VerificationLevel,
+    expires_at: NaiveDateTime,
 }
 
 /// What Discord gives back to the bot, in the order the bot writes it.
@@ -69,6 +81,7 @@ pub async fn start(
     let db = &engine.db;
     let pending = Entity::find()
         .filter(Column::Token.eq(token.as_str()))
+        .into_partial_model::<Asking>()
         .one(db)
         .await?;
     // A request past its end is marked so, whatever became of it.

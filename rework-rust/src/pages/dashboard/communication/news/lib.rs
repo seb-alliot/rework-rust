@@ -33,7 +33,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::{link_to, query_of},
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/communication/news.html";
@@ -76,7 +79,7 @@ struct NewsPage {
     articles: Option<Articles>,
     shows_channels: bool,
     category_channels: Option<CategoryChannels>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn news(
@@ -137,7 +140,7 @@ async fn show(
         let server = server.as_ref().and_then(|server| server.as_ref().as_ref());
         let channels = server.map(channels::writable).unwrap_or_default();
         let saved = saved.unwrap_or_default();
-        Some(CategoryChannels::of(&saved, &channels, may_edit, &feed))
+        Some(CategoryChannels::of(saved, &channels, may_edit, &feed))
     } else {
         None
     };
@@ -161,7 +164,6 @@ async fn show(
         new_href: format!("{here}{}", query_of(&[("new", "1")])),
         categories: CATEGORIES.map(text).to_vec(),
         articles: articles
-            .as_deref()
             .filter(|_| editor.is_none() && !shows_channels)
             .map(|articles| Articles::of(articles, may_edit, &here, &zone)),
         here,
@@ -170,7 +172,7 @@ async fn show(
         editor,
         shows_channels,
         category_channels,
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PART, None)

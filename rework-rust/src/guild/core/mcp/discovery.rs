@@ -2,7 +2,6 @@
 //! server of a Discord server (RFC 8414, RFC 9728, and the OpenID alias some
 //! clients probe first). Nothing is read from the database.
 use reqwest::Url;
-use runique::prelude::serde_json::{Value, json};
 use runique::{axum::http::HeaderMap, prelude::*};
 
 use base_web::{cors, request::non_empty};
@@ -11,6 +10,9 @@ use base_web::{cors, request::non_empty};
 const WHOLE_ADDRESS_NEEDED: &str =
     "Utilise l endpoint MCP complet du serveur Discord: /api/mcp/:guildId";
 const RESOURCE_NEEDED: &str = "Ajoute ?resource=https://host/api/mcp/:guildId ou utilise /.well-known/oauth-protected-resource/api/mcp/:guildId";
+
+/// The code of a request that names no server.
+const SERVER_NEEDED: &str = "guild_scoped_mcp_endpoint_required";
 
 #[derive(Deserialize)]
 pub struct Asked {
@@ -33,12 +35,12 @@ pub async fn authorization_server(Query(asked): Query<Asked>, headers: HeaderMap
     let answer = match named.as_deref().and_then(server_named_by) {
         Some(base) => Json(authorization_server_of(&base)).into_response(),
         None => {
-            let why = json!({
-                "error": "guild_scoped_mcp_endpoint_required",
-                "error_description": WHOLE_ADDRESS_NEEDED,
-                "endpoint_format": format!("{}/api/mcp/:guildId", public_base(&headers)),
-            });
-            (StatusCode::BAD_REQUEST, Json(why)).into_response()
+            let endpoint_format = format!("{}/api/mcp/:guildId", public_base(&headers));
+            refused(Refusal {
+                error: SERVER_NEEDED,
+                error_description: Some(WHOLE_ADDRESS_NEEDED),
+                endpoint_format: Some(endpoint_format),
+            })
         }
     };
     cors::open_to_all(answer)
@@ -48,13 +50,11 @@ pub async fn authorization_server(Query(asked): Query<Asked>, headers: HeaderMap
 pub async fn protected_resource(Query(asked): Query<Asked>) -> Response {
     let answer = match asked.resource.as_deref().and_then(server_named_by) {
         Some(base) => Json(protected_resource_of(&base)).into_response(),
-        None => {
-            let why = json!({
-                "error": "guild_scoped_mcp_endpoint_required",
-                "error_description": RESOURCE_NEEDED,
-            });
-            (StatusCode::BAD_REQUEST, Json(why)).into_response()
-        }
+        None => refused(Refusal {
+            error: SERVER_NEEDED,
+            error_description: Some(RESOURCE_NEEDED),
+            endpoint_format: None,
+        }),
     };
     cors::open_to_all(answer)
 }
@@ -83,37 +83,77 @@ pub async fn authorization_server_of_server(
 }
 
 fn invalid_server() -> Response {
-    let why = json!({ "error": "invalid_guild_id" });
-    (StatusCode::BAD_REQUEST, Json(why)).into_response()
-}
-
-fn protected_resource_of(base: &str) -> Value {
-    json!({
-        "resource": base,
-        "authorization_servers": [base],
-        "bearer_methods_supported": ["header"],
-        "scopes_supported": ["mcp"],
-        "resource_documentation": format!("{base}/.well-known/oauth-protected-resource"),
+    refused(Refusal {
+        error: "invalid_guild_id",
+        error_description: None,
+        endpoint_format: None,
     })
 }
 
-fn authorization_server_of(base: &str) -> Value {
-    json!({
-        "issuer": base,
-        "authorization_endpoint": format!("{base}/oauth/authorize"),
-        "token_endpoint": format!("{base}/oauth/token"),
-        "registration_endpoint": format!("{base}/oauth/register"),
-        "response_types_supported": ["code"],
-        "code_challenge_methods_supported": ["S256"],
-        "grant_types_supported": ["authorization_code", "refresh_token"],
-        "token_endpoint_auth_methods_supported": [
+/// Why no server was found, as OAuth clients read it.
+#[derive(Serialize)]
+struct Refusal {
+    error: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error_description: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    endpoint_format: Option<String>,
+}
+
+fn refused(why: Refusal) -> Response {
+    (StatusCode::BAD_REQUEST, Json(why)).into_response()
+}
+
+#[derive(Serialize)]
+struct ProtectedResource<'a> {
+    resource: &'a str,
+    authorization_servers: [&'a str; 1],
+    bearer_methods_supported: [&'static str; 1],
+    scopes_supported: [&'static str; 1],
+    resource_documentation: String,
+}
+
+fn protected_resource_of(base: &str) -> ProtectedResource<'_> {
+    ProtectedResource {
+        resource: base,
+        authorization_servers: [base],
+        bearer_methods_supported: ["header"],
+        scopes_supported: ["mcp"],
+        resource_documentation: format!("{base}/.well-known/oauth-protected-resource"),
+    }
+}
+
+#[derive(Serialize)]
+struct AuthorizationServer<'a> {
+    issuer: &'a str,
+    authorization_endpoint: String,
+    token_endpoint: String,
+    registration_endpoint: String,
+    response_types_supported: [&'static str; 1],
+    code_challenge_methods_supported: [&'static str; 1],
+    grant_types_supported: [&'static str; 2],
+    token_endpoint_auth_methods_supported: [&'static str; 3],
+    authorization_response_iss_parameter_supported: bool,
+    scopes_supported: [&'static str; 2],
+}
+
+fn authorization_server_of(base: &str) -> AuthorizationServer<'_> {
+    AuthorizationServer {
+        issuer: base,
+        authorization_endpoint: format!("{base}/oauth/authorize"),
+        token_endpoint: format!("{base}/oauth/token"),
+        registration_endpoint: format!("{base}/oauth/register"),
+        response_types_supported: ["code"],
+        code_challenge_methods_supported: ["S256"],
+        grant_types_supported: ["authorization_code", "refresh_token"],
+        token_endpoint_auth_methods_supported: [
             "none",
             "client_secret_post",
             "client_secret_basic",
         ],
-        "authorization_response_iss_parameter_supported": true,
-        "scopes_supported": ["mcp", "offline_access"],
-    })
+        authorization_response_iss_parameter_supported: true,
+        scopes_supported: ["mcp", "offline_access"],
+    }
 }
 
 /// The identifiers the MCP server accepts are a little wider than Discord's.

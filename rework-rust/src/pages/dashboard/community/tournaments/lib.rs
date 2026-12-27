@@ -163,12 +163,20 @@ async fn show(
     let edited = asked.edit.as_deref().filter(|_| may_manage);
     let opened = edited.or(asked.t.as_deref()).filter(|id| is_id(id));
     let detail = async { detail_of(visit, opened?).await };
-    let (shell, answer, detail, channels, zone) = tokio::join!(
+    // Only the studio offers them.
+    let roles = async {
+        if edited.is_none() && !(may_manage && asked.new.is_some()) {
+            return Vec::new();
+        }
+        server_choices::roles(visit).await.unwrap_or_default()
+    };
+    let (shell, answer, detail, channels, zone, roles) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(listing::read(visit.engine(), visit.member.clone())),
         detail,
         server_choices::writable_channels(visit),
         visit.timezone(engine),
+        roles,
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -184,7 +192,7 @@ async fn show(
         Content::Studio(Box::new(Studio::of(Start {
             saved: edited_detail,
             channels,
-            roles: server_choices::roles(visit).await.unwrap_or_default(),
+            roles,
             address: &address,
             zone,
         })))

@@ -6,17 +6,23 @@
 //! guardian holds a room of two by two, from its top left corner.
 mod drawing_rules;
 mod floor;
+mod room;
+mod ways;
 
-use crate::tower::floors::floor::ShownFloorPlan;
 use runique::{
     prelude::{serde_json::Value, *},
-    translation::tf,
+    translation::{t, tf},
 };
 
-use floor::Why;
-
 pub(super) use drawing_rules::{MOST_FLOORS, MOST_ROOMS, SIDE};
-pub(super) use floor::Floor;
+pub use floor::Floor;
+
+/// Why a floor is refused, for whoever draws it.
+type Why = String;
+
+fn reason_text(key: &str) -> Why {
+    t(key).into_owned()
+}
 
 /// The floors sent by the page, in the order of the climb: one that can't be
 /// played refuses them all.
@@ -40,18 +46,14 @@ pub(super) fn drawn(sent: &[Value]) -> Result<Vec<Floor>, Why> {
 }
 
 /// The drawn floors kept in the database, without those that can't be played.
-pub(super) fn read(stored: &Value) -> Vec<Floor> {
-    let stored = stored.as_array().into_iter().flatten();
+pub(super) fn read(stored: &[Value]) -> Vec<Floor> {
+    let stored = stored.iter();
     let mut floors: Vec<Floor> = stored.filter_map(|floor| Floor::of(floor).ok()).collect();
     // The first one has no floor before it to be a variant of.
     if let Some(first) = floors.first_mut() {
         first.is_variant = false;
     }
     floors
-}
-
-pub(super) fn floors_as_json(floors: &[Floor]) -> Vec<ShownFloorPlan<'_>> {
-    floors.iter().map(Floor::shown).collect()
 }
 
 /// The floors in a line of the journal.

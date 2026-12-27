@@ -4,7 +4,7 @@
 //! own under the same title, which then hides the original; one written
 //! without any choice takes the original out of the draw.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
@@ -17,8 +17,9 @@ use base_writing::sent_values::number;
 use entities_games::rpg_adventure_event::{Column, Entity, Model};
 use guild_core::{access::InGuild, network::data_server};
 
-pub(crate) fn same_title(one: &str, other: &str) -> bool {
-    one.trim().to_lowercase() == other.trim().to_lowercase()
+/// A title as two events are compared by.
+pub(crate) fn title_key(title: &str) -> String {
+    title.trim().to_lowercase()
 }
 
 #[derive(Serialize)]
@@ -62,33 +63,53 @@ pub(crate) fn choices(stored: &Value) -> Vec<ShownChoice<'_>> {
         .collect()
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownEvent<'a> {
+    pub id: &'a str,
+    pub guild_id: Option<&'a str>,
+    pub title: &'a str,
+    pub description: &'a str,
+    pub emoji: &'a str,
+    pub enabled: bool,
+    pub choices: Vec<ShownChoice<'a>>,
+    pub scope: &'static str,
+    pub overrides_global: bool,
+}
+
+/// `has_original`: a shipped event has the same title.
+pub(crate) fn shown(event: &Model, has_original: bool) -> ShownEvent<'_> {
+    let choices = choices(&event.choices);
+    let is_own = event.guild_id.is_some();
+    ShownEvent {
+        id: &event.id,
+        guild_id: event.guild_id.as_deref(),
+        title: &event.title,
+        description: &event.description,
+        emoji: &event.emoji,
+        enabled: !choices.is_empty(),
+        choices,
+        scope: if is_own { "GUILD" } else { "GLOBAL" },
+        overrides_global: is_own && has_original,
+    }
+}
+
 /// The events of a server: its own, and the shipped ones it didn't rewrite.
-pub(crate) fn resolved(events: &[Model]) -> Vec<Value> {
-    let (shipped, own): (Vec<&Model>, Vec<&Model>) =
-        events.iter().partition(|event| event.guild_id.is_none());
-    let has_twin = |event: &Model, among: &[&Model]| {
-        among
-            .iter()
-            .any(|other| same_title(&other.title, &event.title))
+fn resolved(events: &[Model]) -> Vec<ShownEvent<'_>> {
+    let titles: Vec<String> = events.iter().map(|event| title_key(&event.title)).collect();
+    let titles_of = |is_shipped: bool| -> HashSet<&str> {
+        let events = events.iter().zip(&titles);
+        events
+            .filter(|(event, _)| event.guild_id.is_none() == is_shipped)
+            .map(|(_, title)| title.as_str())
+            .collect()
     };
+    let (shipped, own) = (titles_of(true), titles_of(false));
     events
         .iter()
-        .filter(|event| event.guild_id.is_some() || !has_twin(event, &own))
-        .map(|event| {
-            let choices = choices(&event.choices);
-            let is_own = event.guild_id.is_some();
-            json!({
-                "id": event.id,
-                "guildId": event.guild_id,
-                "title": event.title,
-                "description": event.description,
-                "emoji": event.emoji,
-                "enabled": !choices.is_empty(),
-                "choices": choices,
-                "scope": if is_own { "GUILD" } else { "GLOBAL" },
-                "overridesGlobal": is_own && has_twin(event, &shipped),
-            })
-        })
+        .zip(&titles)
+        .filter(|(event, title)| event.guild_id.is_some() || !own.contains(title.as_str()))
+        .map(|(event, title)| shown(event, shipped.contains(title.as_str())))
         .collect()
 }
 
@@ -106,8 +127,8 @@ pub(crate) async fn of_server(db: &ADb, data_id: &str) -> Result<Vec<Model>, DbE
 }
 
 #[derive(Serialize)]
-pub struct EventsAnswer {
-    pub events: Vec<Value>,
+pub struct EventsAnswer<'a> {
+    pub events: Vec<ShownEvent<'a>>,
     pub limits: EventsLimits,
 }
 

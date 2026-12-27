@@ -41,7 +41,7 @@ pub(super) const ASSISTANTS: [(&str, &str, &str, &str); 4] = [
 #[derive(Serialize)]
 pub(super) struct DirectLink {
     pub(super) link: MadeLink,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
 }
 
 #[derive(Serialize)]

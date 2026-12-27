@@ -3,7 +3,7 @@ use std::cmp::Ordering;
 
 use runique::prelude::{HashMap, Serialize};
 
-use super::{Entrant, Kind, Match, Status};
+use super::{Entrant, Kind, Match, SharedText, Status};
 
 #[derive(Clone, Copy, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -29,7 +29,7 @@ impl Tally {
     }
 }
 
-pub type Tallies = HashMap<String, Tally>;
+pub type Tallies = HashMap<SharedText, Tally>;
 
 /// The duels that are over, free passes left out. One settled by forfeit
 /// counts without a set.

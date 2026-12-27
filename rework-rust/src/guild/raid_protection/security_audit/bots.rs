@@ -81,7 +81,7 @@ pub fn count(read: &Read) -> usize {
 
 fn flag(
     report: &mut Report,
-    id: &str,
+    id: &'static str,
     (severity, weight): (Severity, i64),
     texts: &str,
     bots: &[&Member],

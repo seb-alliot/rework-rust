@@ -19,7 +19,7 @@ use entities_servers::guild;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
-    network::data_server,
+    network::{data_server, known_server},
 };
 
 /// The module, and its section.
@@ -78,18 +78,32 @@ pub async fn read_public(
         let why = t("api.guild_id_invalid");
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     };
-    if guild::Entity::find_by_id(guild_id).count(db).await? == 0 {
+    // The articles are read before knowing whether the server exists: `data_server`
+    // keeps every id it is asked, and anyone may send any here.
+    let believed = known_server(guild_id).unwrap_or_else(|| guild_id.to_string());
+    let (servers, mut articles) = tokio::try_join!(
+        guild::Entity::find_by_id(guild_id).count(db),
+        published_articles(db, &believed),
+    )?;
+    if servers == 0 {
         let why = t("api.guild_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
-    let articles = article::Entity::find()
-        .filter(article::Column::GuildId.eq(data_server(db, guild_id).await))
+    let data_id = data_server(db, guild_id).await;
+    if data_id != believed {
+        articles = published_articles(db, &data_id).await?;
+    }
+    let articles: Vec<_> = articles.iter().map(article_as_json).collect();
+    Ok(Json(articles).into_response())
+}
+
+async fn published_articles(db: &ADb, data_id: &str) -> Result<Vec<article::Model>, DbErr> {
+    article::Entity::find()
+        .filter(article::Column::GuildId.eq(data_id))
         .filter(article::Column::Published.eq(true))
         .order_by_desc(article::Column::PublishedAt)
         .all(db)
-        .await?;
-    let articles: Vec<_> = articles.iter().map(article_as_json).collect();
-    Ok(Json(articles).into_response())
+        .await
 }
 
 #[derive(Serialize)]

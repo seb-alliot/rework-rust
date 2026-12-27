@@ -6,7 +6,8 @@ use runique::{
 
 use super::{
     Answer,
-    tried_rule::{SimField, fields_of, rule},
+    rule_in_service::{InService, rule},
+    tried_rule::{SimField, fields_of},
 };
 use base_web::response::Failure;
 use dashboard_frame::{security::answers::from_bot, visit::member_visit::Visit};
@@ -77,7 +78,7 @@ pub(super) fn saved_under(
 pub(super) async fn saved_rule(
     visit: &Visit,
     kind: &str,
-) -> Option<(Vec<SimField>, Option<Value>)> {
+) -> Option<(Vec<SimField>, Option<InService>)> {
     let (automod, raid) = tokio::join!(
         read_answer::<Answer>(automod::filters::read(visit.engine(), visit.member.clone())),
         async {

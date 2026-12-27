@@ -32,7 +32,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 /// What the parts of the page send. Each draws its own fields.
@@ -77,7 +80,7 @@ struct ChannelsPage {
     temp_voice: Option<TempVoice>,
     access: Option<AccessRequests>,
     honeypot: Option<Honeypot>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// The question asked before edits are lost.
@@ -137,7 +140,7 @@ pub(super) async fn show(
         temp_voice: None,
         access: None,
         honeypot: None,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     if !page.is_off {
         match tab {
@@ -152,12 +155,13 @@ pub(super) async fn show(
                 );
             }
             Tab::Pinned => page.pinned = pinned_messages::load(visit).await,
-            Tab::Counters => page.counters = counters::load(visit).await,
+            Tab::Counters => page.counters = Box::pin(counters::load(visit)).await,
             Tab::TempVoice => {
                 let here = link_to(id, &tab.path());
-                page.temp_voice = temp_voice::load(visit, &here, asked.sub.as_deref()).await;
+                page.temp_voice =
+                    Box::pin(temp_voice::load(visit, &here, asked.sub.as_deref())).await;
             }
-            Tab::AccessRequests => page.access = access_requests::load(visit).await,
+            Tab::AccessRequests => page.access = Box::pin(access_requests::load(visit)).await,
             Tab::Honeypot => page.honeypot = honeypot::load(visit).await,
         }
     }

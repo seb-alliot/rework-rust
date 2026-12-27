@@ -789,4 +789,9 @@ model! {
         has_many: GuildLogEventConfig via guild_id as log_event_configs,
         has_many: TempVoiceChannel via guild_id as temp_voice_channels,
     },
+    meta: {
+        indexes: [
+            (billing_owner_id) as "guilds_billingOwnerId_idx",
+        ],
+    },
 }

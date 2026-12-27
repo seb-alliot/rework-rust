@@ -26,7 +26,7 @@ use page_profile::{rank_card::RankCard, saved::RankCardAnswer};
 use page_site::reasons::reasons;
 use tools::{
     people::initial_avatars::{color_of, initial_of},
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const TEMPLATE: &str = "pages/member_space.html";
@@ -90,8 +90,8 @@ struct MemberSpace {
     rank_card: RankCard,
     /// Why a page of a site isn't created.
     site_reasons: String,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 pub async fn member_space(
@@ -145,8 +145,8 @@ pub async fn member_space(
         longest_bio: LONGEST_BIO,
         rank_card: RankCard::of(card.ok().and_then(Result::ok)),
         site_reasons: reasons(),
-        said: texts(SAID),
-        text: texts(texts::TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(texts::TEXTS),
     };
     let request = Request::from_parts(parts, body);
     rendered(request, TEMPLATE, "space", &page).await

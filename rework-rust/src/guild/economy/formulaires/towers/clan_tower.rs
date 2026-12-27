@@ -6,6 +6,7 @@ use std::ops::RangeInclusive;
 use runique::prelude::{serde_json::Value, *};
 
 use super::tower_settings::behavior_after_last_floor;
+use crate::tower::clan::Settings;
 use base_writing::sent_values::{clamped, cut_text};
 use entities_games::rpg_clan_tower_config::ActiveModel;
 
@@ -27,56 +28,46 @@ pub const MILESTONE: RangeInclusive<i32> = 1..=10_000;
 /// The settings in place, `before` as the page reads them, with what it sends: one it
 /// leaves out, or that can't be read, stays. `None` when the milestones don't go up, as they
 /// would otherwise seem to be saved.
-pub fn read(sent: &Value, before: &Value) -> Option<ActiveModel> {
+pub(crate) fn read(sent: &Value, before: &Settings<'_>) -> Option<ActiveModel> {
     let field = |key: &str| sent.get(key);
-    let words = |key: &str| {
-        let word = field(key).and_then(Value::as_str);
-        word.or(before[key].as_str()).unwrap_or_default()
-    };
-    let whole = |key: &str, limits| {
-        let before = before[key].as_i64().unwrap_or_default();
-        clamped(field(key), limits, before as i32)
-    };
-    let is_on = |key: &str| {
-        let before = before[key].as_bool();
-        Set(field(key).and_then(Value::as_bool).or(before) == Some(true))
-    };
+    let words = |key: &str| field(key).and_then(Value::as_str);
+    let whole = |key: &str, limits, before| Set(clamped(field(key), limits, before));
+    let is_on =
+        |key: &str, before: bool| Set(field(key).and_then(Value::as_bool).unwrap_or(before));
     let each = |list: &[Value], limits: RangeInclusive<i32>| {
         [0, 1, 2].map(|at| clamped(list.get(at), limits.clone(), 0))
     };
 
     let milestones = match field("milestones") {
-        None => {
-            let kept = before["milestones"].as_array();
-            each(kept.map(Vec::as_slice).unwrap_or_default(), MILESTONE)
-        }
+        None => before.milestones,
         Some(sent) => {
             let sent = sent.as_array().filter(|sent| sent.len() == 3)?;
             Some(each(sent, MILESTONE)).filter(|sent| go_up(*sent))?
         }
     };
     let podium = field("podiumPoints").and_then(Value::as_array);
-    let podium = podium.or(before["podiumPoints"].as_array());
-    let podium = podium.map(Vec::as_slice).unwrap_or_default();
-    let name = cut_text(words("name").trim(), LONGEST_NAME);
+    let podium = podium.map_or(before.podium_points, |sent| each(sent, PODIUM_POINTS));
+    let name = cut_text(words("name").unwrap_or(before.name).trim(), LONGEST_NAME);
     let name = if name.is_empty() { USUAL_NAME } else { name };
-    let floors_after = field("floorsAfter")
-        .and_then(Value::as_str)
-        .filter(|sent| behavior_after_last_floor(sent) == *sent);
-    let floors_after = floors_after.or(before["floorsAfter"].as_str());
-    let channel_id = field("announceChannelId").unwrap_or(&before["announceChannelId"]);
+    let floors_after = words("floorsAfter")
+        .filter(|sent| behavior_after_last_floor(sent) == *sent)
+        .unwrap_or(before.floors_after);
+    let channel_id = match field("announceChannelId") {
+        Some(sent) => sent.as_str().and_then(channel),
+        None => before.announce_channel_id,
+    };
     Some(ActiveModel {
-        enabled: is_on("enabled"),
+        enabled: is_on("enabled", before.enabled),
         name: Set(name.to_string()),
-        floors_after: Set(behavior_after_last_floor(floors_after.unwrap_or_default()).to_string()),
-        generated_fog: is_on("generatedFog"),
-        weekday: Set(whole("weekday", WEEKDAY)),
-        hour: Set(whole("hour", HOUR)),
-        duration_hours: Set(whole("durationHours", DURATION)),
-        points_per_floor: Set(whole("pointsPerFloor", POINTS)),
-        podium_points: Set(Some(each(podium, PODIUM_POINTS).to_vec())),
+        floors_after: Set(floors_after.to_string()),
+        generated_fog: is_on("generatedFog", before.generated_fog),
+        weekday: whole("weekday", WEEKDAY, before.weekday),
+        hour: whole("hour", HOUR, before.hour),
+        duration_hours: whole("durationHours", DURATION, before.duration_hours),
+        points_per_floor: whole("pointsPerFloor", POINTS, before.points_per_floor),
+        podium_points: Set(Some(podium.to_vec())),
         milestones: Set(Some(milestones.to_vec())),
-        announce_channel_id: Set(channel_id.as_str().and_then(channel).map(str::to_string)),
+        announce_channel_id: Set(channel_id.map(str::to_string)),
         ..Default::default()
     })
 }

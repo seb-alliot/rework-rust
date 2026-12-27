@@ -34,7 +34,10 @@ use tools::{
         },
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const STEP: &str = "pages/dashboard/communication/_campaign_step.html";
@@ -45,7 +48,7 @@ const AUDIENCE: &str = "pages/dashboard/communication/_campaign_audience.html";
 struct NewStep {
     step: StepFields,
     form: StepChoices,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -115,7 +118,7 @@ pub async fn new_step(RawQuery(query): RawQuery, visit: Visit, request: Page) ->
         form: StepChoices {
             channels: channels.unwrap_or_default(),
         },
-        text: texts(WINDOW_TEXTS),
+        text: kept_texts(WINDOW_TEXTS),
     };
     render_page(request, STEP, None, "added", &row)
 }

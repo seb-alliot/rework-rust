@@ -1,6 +1,6 @@
 //! What the bot answers about the candidatures, and about the forms they came
 //! from.
-use std::collections::HashMap;
+use std::{borrow::Cow, collections::HashMap, mem};
 
 use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
@@ -20,19 +20,28 @@ pub struct CandidaturesAnswer {
 }
 
 impl CandidaturesAnswer {
-    /// One that can't be read is left out.
-    pub fn read(self) -> Vec<Candidate> {
+    /// One that can't be read is left out. `keeps_sent`: for the JSON file.
+    pub fn read(self, keeps_sent: bool) -> Vec<Candidate> {
         let read = |sent: Json| {
-            let read = Candidature::deserialize(&sent).ok()?;
-            Some(Candidate { sent, read })
+            Some(if keeps_sent {
+                Candidate {
+                    read: Candidature::deserialize(&sent).ok()?,
+                    sent: Some(sent),
+                }
+            } else {
+                Candidate {
+                    read: Candidature::deserialize(sent).ok()?,
+                    sent: None,
+                }
+            })
         };
         self.candidatures.into_iter().filter_map(read).collect()
     }
 }
 
 pub struct Candidate {
-    /// As the bot gave it: what the JSON file holds.
-    pub sent: Json,
+    /// As the bot gave it, for the JSON file alone.
+    pub sent: Option<Json>,
     pub read: Candidature,
 }
 
@@ -66,10 +75,10 @@ impl Candidature {
             .unwrap_or_default()
     }
 
-    pub fn name(&self) -> String {
+    pub fn name(&self) -> Cow<'_, str> {
         match self.username.as_deref() {
-            Some(name) if !name.is_empty() => name.to_string(),
-            _ => text("recruit_anonymous"),
+            Some(name) if !name.is_empty() => name.into(),
+            _ => text("recruit_anonymous").into(),
         }
     }
 
@@ -79,11 +88,11 @@ impl Candidature {
 
     /// The questions answered, with what was written: in the order of the
     /// form, the ones it doesn't know after.
-    pub fn answers(&self, forms: &Forms) -> Vec<(&str, String)> {
+    pub fn answers(&self, forms: &Forms) -> Vec<(&str, Cow<'_, str>)> {
         let Some(data) = self.data.as_ref().and_then(Json::as_object) else {
             return Vec::new();
         };
-        let mut answers: Vec<(&str, String)> = data
+        let mut answers: Vec<_> = data
             .iter()
             .filter(|(_, value)| match value {
                 Json::Null | Json::Object(_) => false,
@@ -97,19 +106,21 @@ impl Candidature {
     }
 }
 
-fn filled(id: &Option<String>) -> Option<&str> {
+pub fn filled(id: &Option<String>) -> Option<&str> {
     id.as_deref().filter(|id| !id.is_empty())
 }
 
 /// An answer as a text: the picked ones of a list side by side.
-fn answer_text(value: &Json) -> String {
-    let one = |value: &Json| match value {
-        Json::String(text) => text.clone(),
-        Json::Null => String::new(),
-        other => other.to_string(),
-    };
+fn answer_text(value: &Json) -> Cow<'_, str> {
+    fn one(value: &Json) -> Cow<'_, str> {
+        match value {
+            Json::String(text) => text.into(),
+            Json::Null => "".into(),
+            other => other.to_string().into(),
+        }
+    }
     match value {
-        Json::Array(picked) => picked.iter().map(one).collect::<Vec<_>>().join(", "),
+        Json::Array(picked) => picked.iter().map(one).collect::<Vec<_>>().join(", ").into(),
         other => one(other),
     }
 }
@@ -134,23 +145,30 @@ pub struct Forms {
 impl Forms {
     /// A list the bot didn't give is left out; of two forms with the same id,
     /// the last one counts.
-    pub fn read(answers: &[Option<FormsAnswer>; 2]) -> Self {
+    pub fn read(answers: [Option<FormsAnswer>; 2]) -> Self {
         let mut known = Self::default();
-        let text_of = |part: &Json, key: &str| {
-            let text = part.get(key).and_then(Json::as_str);
-            text.filter(|text| !text.is_empty()).map(String::from)
+        let text_of = |part: &mut Json, key: &str| match part.get_mut(key) {
+            Some(Json::String(text)) if !text.is_empty() => Some(mem::take(text)),
+            _ => None,
         };
-        for form in answers.iter().flatten().flat_map(|answer| &answer.forms) {
-            let Some(id) = text_of(form, "id") else {
+        let forms = answers
+            .into_iter()
+            .flatten()
+            .flat_map(|answer| answer.forms);
+        for mut form in forms {
+            let Some(id) = text_of(&mut form, "id") else {
                 continue;
             };
-            if let Some(name) = text_of(form, "name") {
+            if let Some(name) = text_of(&mut form, "name") {
                 known.names.insert(id.clone(), name);
             }
-            if let Some(path) = form.get("recruitmentFlow").filter(|path| path.is_object()) {
-                known.paths.insert(id, path.clone());
+            let path = form.get_mut("recruitmentFlow").map(Json::take);
+            if let Some(path) = path.filter(Json::is_object) {
+                known.paths.insert(id, path);
             }
-            let questions = form.pointer("/structure/fields").and_then(Json::as_array);
+            let questions = form
+                .pointer_mut("/structure/fields")
+                .and_then(Json::as_array_mut);
             for (rank, question) in questions.into_iter().flatten().enumerate() {
                 let (Some(id), Some(label)) = (text_of(question, "id"), text_of(question, "label"))
                 else {
@@ -182,19 +200,18 @@ impl Forms {
     }
 
     /// The steps between a candidature and its acceptance, by name.
-    pub fn steps(&self, form: &str) -> Vec<String> {
+    pub fn steps(&self, form: &str) -> Vec<&str> {
         let written = self.paths.get(form).and_then(|path| path.get("steps"));
         let Some(steps) = written.and_then(Json::as_array) else {
-            return vec![USUAL_STEP.to_string()];
+            return vec![USUAL_STEP];
         };
         steps
             .iter()
             .filter_map(|step| step.get("name").and_then(Json::as_str))
             .map(|name| {
-                name.trim()
-                    .chars()
-                    .take(LONGEST_STEP_NAME)
-                    .collect::<String>()
+                let name = name.trim();
+                let end = name.char_indices().nth(LONGEST_STEP_NAME);
+                end.map_or(name, |(end, _)| &name[..end])
             })
             .filter(|name| !name.is_empty())
             .take(MOST_STEPS)
@@ -229,7 +246,7 @@ struct Count {
 
 impl GoogleForm {
     /// `None` for a form of another kind, or one that can't be read.
-    pub fn read(form: &Json) -> Option<Self> {
+    pub fn read(form: Json) -> Option<Self> {
         let form = Self::deserialize(form).ok()?;
         let kind = form.structure.as_ref()?.get("type")?.as_str()?;
         (kind == "google").then_some(form)

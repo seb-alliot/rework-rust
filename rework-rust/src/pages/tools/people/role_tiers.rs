@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use crate::{
-    forms::form_choices::{Choice, with_missing_choices},
+    forms::form_choices::{Choice, with_missing_ids},
     writing::translated_texts::{text, text_with},
 };
 use form_shared::role_tier_lines::{MOST_TIERS, tier_field, tiers_as_text};
@@ -104,12 +104,10 @@ impl RoleTiers {
     /// `texts`: what the names of their texts start with.
     pub fn of(rows: Vec<Tier>, roles: Option<Vec<Choice>>, texts: &str) -> Self {
         let said = |name: &str| text(&format!("{texts}_{name}"));
-        let saved: Vec<Option<String>> =
-            rows.iter().map(|tier| Some(tier.role_id.clone())).collect();
         Self {
-            roles: with_missing_choices(
+            roles: with_missing_ids(
                 roles.unwrap_or_default(),
-                &saved.iter().collect::<Vec<_>>(),
+                rows.iter().map(|tier| tier.role_id.as_str()),
                 "",
             ),
             shown: tiers_as_text(

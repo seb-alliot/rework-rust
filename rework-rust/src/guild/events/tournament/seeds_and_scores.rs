@@ -12,7 +12,7 @@ use sea_orm::TransactionTrait;
 
 use super::{
     bracket, changed,
-    computed_board::{computed, tournament},
+    computed_board::{computed, own_tournament},
     language, refused, scores,
 };
 use crate::{EventInPath, kind_of};
@@ -79,8 +79,7 @@ pub async fn generate(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    kind_of(db, &member, &event_id).await?;
-    let loaded = tournament(db, &event_id).await?;
+    let loaded = own_tournament(db, &member, &event_id).await?;
     let shuffle = sent.get("shuffle").and_then(Value::as_bool) == Some(true);
 
     if loaded.registrations.len() < 2 {
@@ -123,8 +122,7 @@ pub async fn reset(
     JsonBody(_): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    kind_of(db, &member, &event_id).await?;
-    let loaded = tournament(db, &event_id).await?;
+    let loaded = own_tournament(db, &member, &event_id).await?;
 
     let transaction = db.begin().await?;
     played::Entity::delete_many()
@@ -157,8 +155,7 @@ pub async fn swap(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    kind_of(db, &member, &event_id).await?;
-    let mut loaded = tournament(db, &event_id).await?;
+    let mut loaded = own_tournament(db, &member, &event_id).await?;
     let lang = language(&engine, &loaded.event.guild_id).await;
     // Taken out of the list: the same seed asked twice finds nobody the
     // second time.
@@ -198,8 +195,7 @@ pub async fn report(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let event_id = path.event_id.as_str();
-    kind_of(db, &member, event_id).await?;
-    let loaded = tournament(db, event_id).await?;
+    let loaded = own_tournament(db, &member, event_id).await?;
     let lang = language(&engine, &loaded.event.guild_id).await;
     let (round, position) = match_key(&path, &lang)?;
 

@@ -1,23 +1,19 @@
 //! What a card of the list tells of the moderation: the sanctions in force, the recent
 //! warnings, and whether the staff left a note. By the rules of the signals of the sheet,
 //! so that both say the same.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 use sea_query::{Asterisk, Expr, Func};
 
+use super::listed_members::ListedMember;
 use crate::member_file::member_profile::{RECENT_WARNS, STILL_IN_FORCE};
 use base_database::db::now;
 use entities_sanctions::sanction::{self, SanctionStatus, SanctionType};
 use entities_servers::member_profile as profile;
 
-#[derive(Default)]
-struct Marks {
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Marks {
     active_sanctions: i64,
     recent_warns: i64,
     has_note: bool,
@@ -25,13 +21,12 @@ struct Marks {
 
 /// Adds `moderation` to the members who have something to tell. The list is shown without
 /// them when they can't be read.
-pub(super) async fn add_to(db: &ADb, data_id: &str, members: &mut [Value]) {
-    let ids = members.iter().filter_map(|each| each["id"].as_str());
-    let ids: Vec<String> = ids.map(str::to_string).collect();
-    if ids.is_empty() {
+pub(super) async fn add_to(db: &ADb, data_id: &str, members: &mut [ListedMember]) {
+    if members.is_empty() {
         return;
     }
-    let marks = match marks_of(db, data_id, &ids).await {
+    let ids: Vec<&str> = members.iter().map(|member| member.id.as_str()).collect();
+    let mut marks = match marks_of(db, data_id, &ids).await {
         Ok(marks) => marks,
         Err(error) => {
             tracing::warn!(%error, "repères de modération des membres illisibles");
@@ -39,22 +34,11 @@ pub(super) async fn add_to(db: &ADb, data_id: &str, members: &mut [Value]) {
         }
     };
     for member in members {
-        let known = member["id"].as_str().and_then(|id| marks.get(id));
-        if let Some(known) = known {
-            member["moderation"] = json!({
-                "activeSanctions": known.active_sanctions,
-                "recentWarns": known.recent_warns,
-                "hasNote": known.has_note,
-            });
-        }
+        member.moderation = marks.remove(&member.id);
     }
 }
 
-async fn marks_of(
-    db: &ADb,
-    data_id: &str,
-    ids: &[String],
-) -> Result<HashMap<String, Marks>, DbErr> {
+async fn marks_of(db: &ADb, data_id: &str, ids: &[&str]) -> Result<HashMap<String, Marks>, DbErr> {
     let count = |of: Condition| Func::count(Expr::col(Asterisk)).filter(of);
     let active = Condition::all()
         .add(sanction::Column::Status.eq(SanctionStatus::Active))
@@ -68,7 +52,7 @@ async fn marks_of(
         .expr_as(count(active), "active")
         .expr_as(count(warns), "warns")
         .filter(sanction::Column::GuildId.eq(data_id))
-        .filter(sanction::Column::TargetUserId.is_in(ids))
+        .filter(sanction::Column::TargetUserId.is_in(ids.iter().copied()))
         .filter(sanction::Column::ArchivedAt.is_null())
         .group_by(sanction::Column::TargetUserId)
         .into_tuple::<(String, i64, i64)>()
@@ -77,7 +61,7 @@ async fn marks_of(
         .select_only()
         .columns([profile::Column::UserId, profile::Column::ModeratorNote])
         .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::UserId.is_in(ids))
+        .filter(profile::Column::UserId.is_in(ids.iter().copied()))
         .filter(profile::Column::ModeratorNote.is_not_null())
         .into_tuple::<(String, String)>()
         .all(db);

@@ -148,17 +148,19 @@ pub(crate) fn without_id(mut row: Value) -> Value {
 /// `usual` with the settings of `draft`, but for those that can't be read: a number
 /// being written, for one.
 pub(crate) fn with_settings<T: DeserializeOwned>(
-    mut usual: Map<String, Value>,
+    usual: Map<String, Value>,
     draft: &Draft,
 ) -> Option<T> {
+    let mut read = Value::Object(usual);
     for (name, value) in &draft.settings {
-        let before = usual.insert(name.clone(), value.clone());
-        if from_value::<T>(Value::Object(usual.clone())).is_err() {
+        let before = read.as_object_mut()?.insert(name.clone(), value.clone());
+        if T::deserialize(&read).is_err() {
+            let settings = read.as_object_mut()?;
             match before {
-                Some(before) => usual.insert(name.clone(), before),
-                None => usual.remove(name),
+                Some(before) => settings.insert(name.clone(), before),
+                None => settings.remove(name),
             };
         }
     }
-    from_value(Value::Object(usual)).ok()
+    from_value(read).ok()
 }

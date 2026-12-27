@@ -16,7 +16,10 @@ use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
 use guild_setup::{Progress, Step};
 use tools::{
     page::{page_links::link_to, setup_steps::step_texts},
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/server_setup.html";
@@ -63,7 +66,7 @@ struct SetupPage {
     here: String,
     /// The page of the plans.
     plans: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -158,7 +161,7 @@ pub async fn setup(
             .collect(),
         here: link_to(id, PATH),
         plans: link_to(id, "/billing"),
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "setup", &page).await)
 }

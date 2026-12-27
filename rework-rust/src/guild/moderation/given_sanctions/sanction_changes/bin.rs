@@ -69,8 +69,11 @@ fn row_in(snapshot: &Value) -> Option<sanction::ActiveModel> {
         id: Set(text("id")?),
         guild_id: Set(text("guildId")?),
         origin_guild_id: Set(text("originGuildId")),
-        kind: Set(text("type")?.parse::<SanctionType>().ok()?),
-        status: Set(text("status")?.parse::<SanctionStatus>().ok()?),
+        kind: Set(snapshot["type"].as_str()?.parse::<SanctionType>().ok()?),
+        status: Set(snapshot["status"]
+            .as_str()?
+            .parse::<SanctionStatus>()
+            .ok()?),
         target_user_id: Set(text("targetUserId")?),
         target_tag: Set(text("targetTag")),
         moderator_user_id: Set(text("moderatorUserId")?),
@@ -118,21 +121,24 @@ pub async fn restore(engine: &AEngine, member: &InGuild, id: &str) -> Result<(),
         ));
     }
     let sanction_id = deletion.sanction_id.as_str();
-    let is_taken = sanction::Entity::find_by_id(sanction_id).count(db).await? > 0;
-    if is_taken {
+    let scale = deletion.snapshot["sanctionTableId"].as_str();
+    let has_lost_scale = async {
+        let Some(table_id) = scale else {
+            return Ok(false);
+        };
+        let known = sanction_table::Entity::find_by_id(table_id).count(db);
+        Ok(known.await? == 0)
+    };
+    let taken = sanction::Entity::find_by_id(sanction_id).count(db);
+    let (taken, has_lost_scale) = tokio::try_join!(taken, has_lost_scale)?;
+    if taken > 0 {
         return Err(refused(StatusCode::CONFLICT, "api.sanction_id_taken"));
     }
     let Some(mut row) = row_in(&deletion.snapshot) else {
         tracing::error!(deletion = id, "instantané de sanction illisible");
         return Err(refused(StatusCode::INTERNAL_SERVER_ERROR, "api.internal"));
     };
-    // Its scale may be gone since.
-    if let Some(table_id) = deletion.snapshot["sanctionTableId"].as_str()
-        && sanction_table::Entity::find_by_id(table_id)
-            .count(db)
-            .await?
-            == 0
-    {
+    if has_lost_scale {
         row.sanction_table_id = Set(None);
     }
 

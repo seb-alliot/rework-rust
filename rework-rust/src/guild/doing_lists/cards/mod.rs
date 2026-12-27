@@ -2,6 +2,8 @@
 //! pins an element of a linked module or a task of the planning.
 mod card_changes;
 mod new_card;
+mod pinned_element;
+mod sent_fields;
 
 use runique::prelude::*;
 use sea_orm::ActiveValue::Unchanged;
@@ -16,7 +18,7 @@ use guild_core::access::Own;
 pub use card_changes::change;
 pub use new_card::add;
 
-const LONGEST_DESCRIPTION: usize = 4000;
+pub(super) const LONGEST_DESCRIPTION: usize = 4000;
 
 /// How far up a card's parents are followed to find a loop.
 const DEEPEST: usize = 50;
@@ -84,8 +86,8 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let board = Board::open(db, &member, &path.list_id, Doing::Removing).await?;
-    let card = board.card(db, &path.item_id).await?;
-    card::Entity::delete_by_id(card.id).exec(db).await?;
+    let card_id = board.card_id(db, &path.item_id).await?;
+    card::Entity::delete_by_id(card_id).exec(db).await?;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
     Ok(answer_ok())
 }

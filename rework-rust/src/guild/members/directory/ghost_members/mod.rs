@@ -7,17 +7,13 @@
 mod recount;
 mod settings;
 
-use runique::prelude::Serialize;
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     utils::aliases::ADb,
 };
 
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_measures::ghost_prune_run as run;
 use entities_servers::member_profile as profile;
 use guild_core::{
@@ -26,7 +22,7 @@ use guild_core::{
     network::data_server,
 };
 use recount::Status;
-use settings::Settings;
+use settings::{Settings, ShownSettings};
 
 pub use recount::recompute;
 pub use settings::configure;
@@ -78,17 +74,39 @@ fn present(data_id: &str) -> Select<profile::Entity> {
 }
 
 #[derive(Serialize)]
-pub struct DistributionAnswer {
-    pub distribution: StatusCounts,
-    pub config: Value,
+struct DistributionAnswer<'a> {
+    distribution: Distribution,
+    config: ShownSettings<'a>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct StatusCounts {
-    pub counts: Value,
-    pub total: i64,
-    pub last_computed_at: Option<String>,
+struct Distribution {
+    counts: Counts,
+    total: i64,
+    last_computed_at: Option<IsoDate>,
+}
+
+/// How many members have each of [`STATUSES`], under its name.
+#[derive(Serialize)]
+#[serde(rename_all = "UPPERCASE")]
+struct Counts {
+    active: i64,
+    spectator: i64,
+    inactive: i64,
+    new: i64,
+}
+
+impl From<[i64; 4]> for Counts {
+    /// In the order of [`STATUSES`].
+    fn from([active, spectator, inactive, new]: [i64; 4]) -> Self {
+        Self {
+            active,
+            spectator,
+            inactive,
+            new,
+        }
+    }
 }
 
 /// `GET /ghost-members`: how many members have each status, as last computed,
@@ -118,26 +136,15 @@ pub async fn read(
             .filter(|(name, _)| name.as_deref() == Some(status.name()));
         named.map(|(_, members)| members).sum()
     };
-    let counts = counted(STATUSES.map(having));
     Ok(Json(DistributionAnswer {
-        distribution: StatusCounts {
-            counts,
+        distribution: Distribution {
+            counts: STATUSES.map(having).into(),
             total,
-            last_computed_at: settings.last_computed_at.as_ref().map(iso_date),
+            last_computed_at: settings.last_computed_at,
         },
         config: settings.shown(&member.guild_id),
     })
     .into_response())
-}
-
-/// How many members have each of [`STATUSES`], under its name.
-fn counted(members: [i64; 4]) -> Value {
-    let named = STATUSES.iter().zip(members);
-    Value::Object(
-        named
-            .map(|(status, members)| (status.name().to_string(), json!(members)))
-            .collect(),
-    )
 }
 
 #[derive(Default, Deserialize)]
@@ -167,8 +174,8 @@ pub struct ListedRun<'a> {
     pub failures: Option<&'a Value>,
     pub reason: Option<&'a str>,
     pub criteria: Option<&'a Value>,
-    pub started_at: String,
-    pub completed_at: Option<String>,
+    pub started_at: IsoDate,
+    pub completed_at: Option<IsoDate>,
 }
 
 /// `GET /ghost-members/runs?take=`: the latest times inactive members were
@@ -208,8 +215,8 @@ pub async fn read_runs(
             failures: run.failures.as_ref(),
             reason: run.reason.as_deref(),
             criteria: run.criteria.as_ref(),
-            started_at: iso_date(&run.started_at),
-            completed_at: run.completed_at.as_ref().map(iso_date),
+            started_at: IsoDate(run.started_at),
+            completed_at: run.completed_at.map(IsoDate),
         })
         .collect();
     Ok(Json(RunsAnswer { runs }).into_response())

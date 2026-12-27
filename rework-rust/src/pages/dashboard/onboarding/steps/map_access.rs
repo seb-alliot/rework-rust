@@ -10,7 +10,10 @@ use guild_core::language;
 use tools::{
     answers::route_answers::read_answer,
     discord::discord_text::Piece,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/map-access.html";
@@ -88,8 +91,8 @@ struct MappingScreen {
     explained: Vec<Explained>,
     /// Where the examples that aren't of a text channel are shown, as the server names it.
     usual_channel: String,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -132,8 +135,8 @@ pub async fn show_map_access(visit: Visit) -> Result<Response, Failure> {
         usual_channel: Lang::from(language.as_str())
             .get("dashboard.bot_ch_general")
             .into_owned(),
-        said: texts(SAID),
-        text: texts(TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(TEXTS),
     };
     Ok(visit.show_part(TEMPLATE, "screen", &screen).await)
 }

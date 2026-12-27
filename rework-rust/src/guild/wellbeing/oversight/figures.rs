@@ -1,9 +1,9 @@
 //! `GET /wellbeing/stats`: the cell in figures, never what a case holds: its
 //! directors read them too.
-use crate::people::team::Load;
+use std::collections::BTreeMap;
+
 use chrono::{Datelike, Months, NaiveDate, TimeDelta};
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
 use runique::{
     axum::{body::Body, http},
     prelude::*,
@@ -15,7 +15,7 @@ use sea_query::Func;
 use crate::{
     CLOSED, Cell, listed,
     people::{profiles, team},
-    setup::customization::{Customization, board_columns},
+    setup::customization::{board_columns, tags_of},
 };
 use base_bot::relay::forward_to_bot;
 use base_database::db::now;
@@ -58,12 +58,48 @@ impl Case {
 type Moments = (Option<NaiveDateTime>, Option<NaiveDateTime>);
 
 #[derive(Serialize)]
-pub struct FiguresAnswer {
-    pub stats: Value,
-    pub profiles: Value,
-    pub stages: Vec<Value>,
-    pub tags: Vec<Value>,
-    pub load: Vec<Load>,
+pub struct FiguresAnswer<'a> {
+    stats: Figures<'a>,
+    profiles: NoteFigures,
+    stages: Vec<Counted<'a>>,
+    tags: Vec<Counted<'a>>,
+    load: Vec<team::Load<'a>>,
+}
+
+/// How many open cases carry a step of the board, or a tag.
+#[derive(Serialize)]
+struct Counted<'a> {
+    label: &'a str,
+    count: usize,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Figures<'a> {
+    opened_last_30: usize,
+    closed_last_30: usize,
+    active: usize,
+    critical_unassigned: usize,
+    active_by_category: BTreeMap<&'a str, usize>,
+    closed_by_reason: BTreeMap<&'a str, usize>,
+    median_triage_hours: Option<i64>,
+    months: Vec<Month>,
+}
+
+#[derive(Serialize)]
+struct Month {
+    month: String,
+    opened: usize,
+    closed: usize,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NoteFigures {
+    people: i64,
+    notes: i64,
+    sensitive: i64,
+    expiring_soon: i64,
 }
 
 pub async fn read(
@@ -86,25 +122,30 @@ pub async fn read(
 
     let open: Vec<&Case> = cases.iter().filter(|case| case.is_open()).collect();
     let config = cell.config.as_ref();
-    let stages: Vec<_> = board_columns(config)
-        .iter()
+    let stages = board_columns(config)
+        .into_iter()
         .map(|column| {
             let count = open
                 .iter()
-                .filter(|case| case.stage.as_ref() == Some(&column.id))
+                .filter(|case| case.stage.as_deref() == Some(column.id.as_ref()))
                 .count();
-            json!({ "label": column.label, "count": count })
+            Counted {
+                label: column.label,
+                count,
+            }
         })
         .collect();
-    let tags: Vec<_> = Customization::of(config)
-        .tags
-        .iter()
+    let tags = tags_of(config)
+        .into_iter()
         .map(|tag| {
             let count = open
                 .iter()
-                .filter(|case| listed(&case.tag_ids).contains(&tag.id))
+                .filter(|case| listed(&case.tag_ids).iter().any(|id| *id == tag.id))
                 .count();
-            json!({ "label": tag.label, "count": count })
+            Counted {
+                label: tag.label,
+                count,
+            }
         })
         .collect();
     let followed = open.iter().filter_map(|case| {
@@ -113,15 +154,15 @@ pub async fn read(
     });
     Ok(Json(FiguresAnswer {
         stats: figures(&cases, &moments),
-        profiles: notes.clone(),
-        stages: stages.clone(),
-        tags: tags.clone(),
+        profiles: notes,
+        stages,
+        tags,
         load: team::load(&members, followed),
     })
     .into_response())
 }
 
-fn figures(cases: &[Case], moments: &HashMap<String, Moments>) -> Value {
+fn figures<'a>(cases: &'a [Case], moments: &HashMap<String, Moments>) -> Figures<'a> {
     let now = now();
     let since = now - TimeDelta::days(RECENT_DAYS);
     let moments_of = |case: &Case| moments.get(&case.id).copied().unwrap_or_default();
@@ -134,24 +175,24 @@ fn figures(cases: &[Case], moments: &HashMap<String, Moments>) -> Value {
         }
     };
 
-    let mut by_category = Map::new();
-    let mut by_reason = Map::new();
+    let mut by_category = BTreeMap::new();
+    let mut by_reason = BTreeMap::new();
     let mut critical_alone = 0;
     for case in cases {
         if case.is_open() {
-            count_one(&mut by_category, &case.category);
+            *by_category.entry(case.category.as_str()).or_default() += 1;
             if case.severity == "CRITICAL" && case.assignee().is_none() {
                 critical_alone += 1;
             }
         } else {
             // Closed before the reasons, or from Discord.
             let reason = case.closed_reason.as_deref().unwrap_or("UNSPECIFIED");
-            count_one(&mut by_reason, reason);
+            *by_reason.entry(reason).or_default() += 1;
         }
     }
 
     let first_day = NaiveDate::from_ymd_opt(now.year(), now.month(), 1).unwrap_or_default();
-    let months: Vec<Value> = (0..MONTHS)
+    let months = (0..MONTHS)
         .rev()
         .map(|ago| {
             let start = first_day - Months::new(ago);
@@ -159,11 +200,11 @@ fn figures(cases: &[Case], moments: &HashMap<String, Moments>) -> Value {
                 |date: NaiveDateTime| (date.year(), date.month()) == (start.year(), start.month());
             let opened = cases.iter().filter(|case| is_in(case.created_at)).count();
             let closed = cases.iter().filter_map(closed_at).filter(|at| is_in(*at));
-            json!({
-                "month": start.format("%Y-%m").to_string(),
-                "opened": opened,
-                "closed": closed.count(),
-            })
+            Month {
+                month: start.format("%Y-%m").to_string(),
+                opened,
+                closed: closed.count(),
+            }
         })
         .collect();
 
@@ -178,21 +219,16 @@ fn figures(cases: &[Case], moments: &HashMap<String, Moments>) -> Value {
         .collect();
     let opened = cases.iter().filter(|case| case.created_at >= since).count();
     let closed = cases.iter().filter_map(closed_at).filter(|at| *at >= since);
-    json!({
-        "openedLast30": opened,
-        "closedLast30": closed.count(),
-        "active": cases.iter().filter(|case| case.is_open()).count(),
-        "criticalUnassigned": critical_alone,
-        "activeByCategory": by_category,
-        "closedByReason": by_reason,
-        "medianTriageHours": median(waited),
-        "months": months,
-    })
-}
-
-fn count_one(counts: &mut Map<String, Value>, name: &str) {
-    let so_far = counts.get(name).and_then(Value::as_i64).unwrap_or_default();
-    counts.insert(name.to_owned(), json!(so_far + 1));
+    Figures {
+        opened_last_30: opened,
+        closed_last_30: closed.count(),
+        active: cases.iter().filter(|case| case.is_open()).count(),
+        critical_unassigned: critical_alone,
+        active_by_category: by_category,
+        closed_by_reason: by_reason,
+        median_triage_hours: median(waited),
+        months,
+    }
 }
 
 /// Rounded; `None` without any value.
@@ -243,7 +279,7 @@ async fn moments(db: &ADb, cell: &Cell) -> Result<HashMap<String, Moments>, DbEr
 
 /// How many people the cell keeps notes on, and how many notes. The member's
 /// own file isn't counted.
-async fn notes(db: &ADb, cell: &Cell) -> Result<Value, DbErr> {
+async fn notes(db: &ADb, cell: &Cell) -> Result<NoteFigures, DbErr> {
     let files = profiles::profiles_of_others(cell)
         .select_only()
         .column(profile::Column::Id)
@@ -266,10 +302,10 @@ async fn notes(db: &ADb, cell: &Cell) -> Result<Value, DbErr> {
         .one(db)
         .await?;
     let (people, notes, sensitive, expiring) = counts.unwrap_or_default();
-    Ok(json!({
-        "people": people,
-        "notes": notes,
-        "sensitive": sensitive,
-        "expiringSoon": expiring,
-    }))
+    Ok(NoteFigures {
+        people,
+        notes,
+        sensitive,
+        expiring_soon: expiring,
+    })
 }

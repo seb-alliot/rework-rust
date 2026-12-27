@@ -4,6 +4,7 @@
 //! the rule, with the roles of the members it keeps in its memory.
 mod report;
 mod routes;
+mod rule_in_service;
 mod saved_rule;
 mod texts;
 mod tried_rule;
@@ -34,7 +35,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::{is_from_htmx, refused, saying_failed, with_failure_message},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 use tried_rule::{Asked, KINDS, SimField, fields_of, setting};
 
@@ -72,14 +76,14 @@ struct SimulatorPage {
     content: Option<Content>,
     /// `None` until a rule is played.
     report: Option<Report>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// The report alone, under the same names.
 #[derive(Serialize)]
 struct ShownReport {
     report: Option<Report>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -127,7 +131,7 @@ pub async fn simulate(
     }
     let shown = ShownReport {
         report: Some(report),
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     Ok(render_page(request, REPORT, None, "simulator", &shown))
 }
@@ -254,7 +258,7 @@ async fn show(
         tabs: filter_tabs(id, TAB),
         content,
         report,
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     let form = blank::<CardSettings>(&request, CardSettings::NAME);
     request.context.insert("cards_form", &form);

@@ -5,7 +5,7 @@ use crate::answer::Config;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_leveling::formulaires::LevelUpMessage;
 use tools::{
-    forms::form_choices::{Choice, with_missing_choices},
+    forms::form_choices::{Choice, with_missing_ids},
     writing::translated_texts::text,
 };
 
@@ -69,11 +69,11 @@ pub async fn load(
     choices.extend(channels.unwrap_or_default());
     let saved = config
         .level_up_channel_id
-        .clone()
+        .as_deref()
         .filter(|id| !id.is_empty());
     Announcements {
-        channels: with_missing_choices(choices, &[&saved], "#"),
-        channel_id: saved.unwrap_or_default(),
+        channels: with_missing_ids(choices, saved.into_iter(), "#"),
+        channel_id: saved.unwrap_or_default().to_string(),
         is_gone: place == Place::Gone,
         may_create: place.may_create(),
         message: sent.as_ref().map_or_else(

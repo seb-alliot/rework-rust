@@ -3,12 +3,10 @@ mod cards;
 mod known;
 mod steps;
 
-use std::collections::HashMap;
-
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use super::{Rights, saved::Card};
+use super::Rights;
 use steps::{ShownStep, shown_step};
 
 pub use known::Known;
@@ -33,10 +31,10 @@ impl Progress {
 
 /// What `components/doing_lists/board.html` shows.
 #[derive(Serialize)]
-pub struct Board {
+pub struct Board<'a> {
     /// The page of the list, under which it is written.
-    here: String,
-    steps: Vec<ShownStep>,
+    here: &'a str,
+    steps: Vec<ShownStep<'a>>,
     /// The list takes elements of other modules and has no card yet.
     tells_how_to_pin: bool,
 }
@@ -51,21 +49,16 @@ pub struct Reader<'a> {
     pub zone: &'a Tz,
 }
 
-impl Board {
-    pub fn of(known: &Known, modules: &[String], reader: &Reader) -> Self {
-        let cards_by_id: HashMap<&str, &Card> = known
-            .cards
-            .iter()
-            .map(|card| (card.id.as_str(), card))
-            .collect();
+impl<'a> Board<'a> {
+    pub fn of(known: &Known<'a>, modules: &[String], reader: &Reader<'a>) -> Self {
         let steps = known
             .steps
             .iter()
             .enumerate()
-            .map(|(at, step)| shown_step(known, step, at, &cards_by_id, reader))
+            .map(|(at, step)| shown_step(known, step, at, reader))
             .collect();
         Self {
-            here: reader.here.to_string(),
+            here: reader.here,
             steps,
             tells_how_to_pin: !modules.is_empty() && known.cards.is_empty(),
         }

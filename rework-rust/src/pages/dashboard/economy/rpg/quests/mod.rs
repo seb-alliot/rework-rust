@@ -5,6 +5,7 @@ mod form;
 use runique::prelude::*;
 
 use super::Known;
+use dashboard_frame::visit::member_visit::Visit;
 use form::{Form, mode_name};
 use guild_economy::rewards::quests;
 use page_quests::objectives;
@@ -22,7 +23,7 @@ pub const GUILD: &str = "RPG_GUILD";
 
 /// `/economy/quests`, as the bot answers it.
 #[derive(Deserialize)]
-struct Answer {
+pub struct Read {
     quests: Vec<Quest>,
     objectives: Vec<String>,
 }
@@ -48,17 +49,17 @@ struct Quest {
 }
 
 #[derive(Serialize)]
-pub struct QuestsTab {
+pub struct QuestsTab<'a> {
     are_clans_off: bool,
-    quests: Vec<Card>,
-    form: Option<Form>,
+    quests: Vec<Card<'a>>,
+    form: Option<Form<'a>>,
 }
 
 #[derive(Serialize)]
-struct Card {
+struct Card<'a> {
     emoji: Vec<Piece>,
-    name: String,
-    description: String,
+    name: &'a str,
+    description: &'a str,
     badges: Vec<Badge>,
     goal: String,
     xp: Option<String>,
@@ -84,28 +85,29 @@ struct Points {
     is_dormant: bool,
 }
 
-impl QuestsTab {
-    pub async fn of(known: &Known<'_>) -> Option<Self> {
-        let answer = read_answer::<Answer>(quests::read(
-            known.visit.engine(),
-            known.visit.member.clone(),
-        ))
-        .await?;
+impl Read {
+    pub async fn of(visit: &Visit) -> Option<Self> {
+        read_answer(quests::read(visit.engine(), visit.member.clone())).await
+    }
+}
+
+impl<'a> QuestsTab<'a> {
+    pub fn of(read: &'a Read, known: &Known) -> Self {
         let edited = known
             .asked
             .edit
             .as_deref()
-            .and_then(|id| answer.quests.iter().find(|quest| quest.id == id));
+            .and_then(|id| read.quests.iter().find(|quest| quest.id == id));
         let is_written = known.may_manage && (edited.is_some() || known.asked.new.is_some());
-        Some(Self {
+        Self {
             are_clans_off: !known.config.clans_enabled,
-            form: is_written.then(|| Form::of(edited, &answer.objectives, known)),
-            quests: answer
+            form: is_written.then(|| Form::of(edited, &read.objectives, known)),
+            quests: read
                 .quests
                 .iter()
                 .map(|quest| Card::of(quest, known))
                 .collect(),
-        })
+        }
     }
 }
 
@@ -119,8 +121,8 @@ impl Quest {
     }
 }
 
-impl Card {
-    fn of(quest: &Quest, known: &Known) -> Self {
+impl<'a> Card<'a> {
+    fn of(quest: &'a Quest, known: &Known) -> Self {
         let badge = |name, tone| Badge {
             label: text(name),
             tone,
@@ -142,8 +144,8 @@ impl Card {
         let is_by_guilds = quest.is_by_guilds();
         Self {
             emoji: pieces(&quest.emoji),
-            name: quest.name.clone(),
-            description: quest.description.clone(),
+            name: &quest.name,
+            description: &quest.description,
             badges,
             goal: text_with(
                 "eco_quest_goal",

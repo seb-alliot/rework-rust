@@ -4,7 +4,7 @@ use runique::prelude::{
     *,
 };
 
-use super::levels::levels;
+use super::levels::LEVELS;
 use tools::writing::translated_texts::{text, text_with};
 
 /// The switches a level counts: `AUTOMOD_FILTER_TOTAL`.
@@ -50,7 +50,8 @@ pub(super) fn setup_of(
                 .all(|(key, value)| saved.get(key) == Some(value))
         })
     };
-    let levels = levels();
+    let levels = &*LEVELS;
+    let nothing = Map::new();
     let active = levels
         .iter()
         .position(|level| holds(&level.filters, filters) && holds(&level.raid, raid));
@@ -65,8 +66,8 @@ pub(super) fn setup_of(
             is_recommended: level.is_recommended,
             is_active: active == Some(index),
             tiles: tiles(
-                level.filters.as_object().unwrap_or(&Map::new()),
-                level.raid.as_object().unwrap_or(&Map::new()),
+                level.filters.as_object().unwrap_or(&nothing),
+                level.raid.as_object().unwrap_or(&nothing),
             ),
         })
         .collect();

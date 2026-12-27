@@ -1,6 +1,5 @@
 //! `GET /drops/history`: the past drops of a server, a page at a time.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use base_web::{request::non_empty, response::Failure};
@@ -54,6 +53,12 @@ pub async fn read(
     Ok(Json(HasMoreAnswer { has_more, drops }).into_response())
 }
 
+#[derive(Clone, Serialize)]
+pub struct DroppedItem {
+    pub name: String,
+    pub emoji: String,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownHistory {
@@ -66,7 +71,7 @@ pub struct ShownHistory {
     pub jackpot: bool,
     pub max_claims: i32,
     pub claim_count: i32,
-    pub item: Option<Value>,
+    pub item: Option<DroppedItem>,
     pub created_at: String,
     pub expires_at: String,
     pub closed_at: Option<String>,
@@ -102,42 +107,37 @@ pub(super) async fn page(
         .filter_map(|drop| drop.item_id.as_deref())
         .filter(|id| !id.is_empty())
         .collect();
-    let items: Vec<(String, String, String)> = if item_ids.is_empty() {
+    let items = if item_ids.is_empty() {
         Vec::new()
     } else {
         item::Entity::find()
             .select_only()
             .columns([item::Column::Id, item::Column::Name, item::Column::Emoji])
             .filter(item::Column::Id.is_in(item_ids))
-            .into_tuple()
+            .into_tuple::<(String, String, String)>()
             .all(db)
             .await?
     };
 
-    let drops: Vec<_> = drops
-        .iter()
-        .map(|drop| {
-            let item = drop
-                .item_id
-                .as_ref()
-                .and_then(|id| items.iter().find(|(known, _, _)| known == id))
-                .map(|(_, name, emoji)| json!({ "name": name, "emoji": emoji }));
-            ShownHistory {
-                id: drop.id.clone(),
-                kind: drop.kind.clone(),
-                mode: drop.mode.clone(),
-                channel_id: drop.channel_id.clone(),
-                amount: drop.amount,
-                jackpot: drop.jackpot,
-                max_claims: drop.max_claims,
-                claim_count: drop.claim_count,
-                item: item.clone(),
-                created_at: iso_date(&drop.created_at),
-                expires_at: iso_date(&drop.expires_at),
-                closed_at: drop.closed_at.as_ref().map(iso_date),
-            }
-        })
+    let items = items.into_iter();
+    let items: HashMap<String, DroppedItem> = items
+        .map(|(id, name, emoji)| (id, DroppedItem { name, emoji }))
         .collect();
+    let drops = drops.into_iter().map(|drop| ShownHistory {
+        item: drop.item_id.and_then(|id| items.get(&id).cloned()),
+        id: drop.id,
+        kind: drop.kind,
+        mode: drop.mode,
+        channel_id: drop.channel_id,
+        amount: drop.amount,
+        jackpot: drop.jackpot,
+        max_claims: drop.max_claims,
+        claim_count: drop.claim_count,
+        created_at: iso_date(&drop.created_at),
+        expires_at: iso_date(&drop.expires_at),
+        closed_at: drop.closed_at.as_ref().map(iso_date),
+    });
+    let drops = drops.collect();
     Ok((has_more, drops))
 }
 

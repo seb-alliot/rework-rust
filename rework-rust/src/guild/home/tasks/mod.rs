@@ -11,19 +11,12 @@ mod queues;
 mod reader;
 mod task;
 
-use runique::{
-    prelude::{
-        serde_json::{self, json},
-        *,
-    },
-    translation::current_lang,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, translation::current_lang, utils::aliases::ADb};
 
-use base_cache::shared_with_bot::{keep, kept};
+use base_cache::shared_with_bot::{keep, kept_as};
 use base_database::db::now;
 use base_web::response::Failure;
-use base_writing::{format::iso_date, sent_values};
+use base_writing::{format::IsoDate, sent_values};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 use guild_setup::Progress;
 use task::{Preview, Severity, Subject, Task};
@@ -52,6 +45,14 @@ struct Gap {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     detail: Option<String>,
     why: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct HomeTasks {
+    tasks: Vec<Task>,
+    setup: Option<Setup>,
+    generated_at: IsoDate,
 }
 
 /// What every reader of the server shares.
@@ -96,15 +97,15 @@ pub async fn read(
             task.mine = Some(reader.reports_mine);
         }
     }
-    tasks.sort_by_cached_key(Task::rank);
+    tasks.sort_by(|one, other| one.rank().cmp(&other.rank()));
     let setup = server
         .setup
         .filter(|setup| is_admin && !setup.missing.is_empty());
-    Ok(Json(json!({
-        "tasks": tasks,
-        "setup": setup,
-        "generatedAt": iso_date(&now()),
-    }))
+    Ok(Json(HomeTasks {
+        tasks,
+        setup,
+        generated_at: IsoDate(now()),
+    })
     .into_response())
 }
 
@@ -118,9 +119,7 @@ async fn of_server(
     // Not the key of the bot, which keeps its French texts there.
     let lang = current_lang().code();
     let key = format!("guild:{guild_id}:home-tasks:{lang}");
-    if let Some(kept) = kept(engine, &key).await
-        && let Ok(kept) = serde_json::from_value(kept)
-    {
+    if let Some(kept) = kept_as(engine, &key).await {
         return kept;
     }
     let db = &engine.db;
@@ -140,7 +139,7 @@ async fn of_server(
     };
     // Without Discord, the faults are asked for again at the next reading.
     if is_whole {
-        keep(engine, &key, &json!(found), KEPT_SECONDS).await;
+        keep(engine, &key, &found, KEPT_SECONDS).await;
     }
     found
 }
@@ -153,13 +152,11 @@ async fn of_reader(
     sections: &Sections,
 ) -> Result<OfReader, DbErr> {
     let key = format!("guild:{guild_id}:home-tasks:{user_id}");
-    if let Some(kept) = kept(engine, &key).await
-        && let Ok(kept) = serde_json::from_value(kept)
-    {
+    if let Some(kept) = kept_as(engine, &key).await {
         return Ok(kept);
     }
     let found = reader::waiting(&engine.db, data_id, user_id, sections).await?;
-    keep(engine, &key, &json!(found), KEPT_SECONDS).await;
+    keep(engine, &key, &found, KEPT_SECONDS).await;
     Ok(found)
 }
 

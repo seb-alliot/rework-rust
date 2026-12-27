@@ -88,12 +88,12 @@ impl XpGains {
     pub fn settings(&self) -> Map<String, Value> {
         let mut settings = numbers_sent(&self.form, &Self::NUMBERS);
         settings.extend(toggles_sent(&self.form, &Self::TOGGLES));
-        settings.extend(Self::IDS.map(|name| (name.to_string(), json!(self.ids(name)))));
+        settings.extend(Self::IDS.map(|name| (name.to_string(), self.ids(name).into())));
         let multipliers = self.multipliers().into_iter();
         let multipliers: Map<String, Value> = multipliers
             .map(|multiplier| (multiplier.role_id, json!(multiplier.times)))
             .collect();
-        settings.insert(Self::MULTIPLIERS.to_string(), json!(multipliers));
+        settings.insert(Self::MULTIPLIERS.to_string(), multipliers.into());
         settings
     }
 

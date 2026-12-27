@@ -79,7 +79,7 @@ struct Shown {
     sentence: String,
     /// What the search looks in.
     words: String,
-    icon: String,
+    icon: &'static str,
     is_known: bool,
     is_orphaned: bool,
     enabled: bool,
@@ -91,26 +91,84 @@ struct Shown {
     failures: String,
 }
 
+/// The address of the runs `asked` keeps.
+fn runs_path(run_status: &str, run_workflow: &str, before: Option<&str>) -> String {
+    let mut path = format!("/workflows/executions?take={RUNS_PAGE}");
+    let asked = [("status", run_status), ("workflowId", run_workflow)];
+    for (name, value) in asked.into_iter().filter(|(_, value)| !value.is_empty()) {
+        path.extend(["&", name, "=", &urlencoding::encode(value)]);
+    }
+    if let Some(before) = before {
+        path.extend(["&before=", &urlencoding::encode(before)]);
+    }
+    path
+}
+
+fn filters_over(workflows: &[Workflow]) -> Vec<Filter> {
+    let active = workflows.iter().filter(|workflow| workflow.enabled).count();
+    [
+        ("all", "wf_filter_all", workflows.len()),
+        ("active", "wf_filter_active", active),
+        ("inactive", "wf_filter_paused", workflows.len() - active),
+    ]
+    .into_iter()
+    .map(|(value, label, count)| Filter {
+        label: format!("{} ({count})", text(label)),
+        value,
+    })
+    .collect()
+}
+
+/// `failures` is the address of the runs of this one that failed.
+fn shown_workflow(workflow: Workflow, failures: String, now: DateTime<Utc>, zone: &Tz) -> Shown {
+    let trigger = CATALOG.triggers.get(&workflow.trigger_type);
+    let sentence = trigger.map(|trigger| catalog_text(&trigger.sentence));
+    let words = [
+        workflow.name.as_str(),
+        workflow.description.as_deref().unwrap_or_default(),
+        sentence.as_deref().unwrap_or(&workflow.trigger_type),
+    ]
+    .join(" ")
+    .to_lowercase();
+    let success = (workflow.run_count > 0).then(|| {
+        let rate =
+            (workflow.success_count as f64 / workflow.run_count as f64 * 100.0).round() as i64;
+        text_with("wf_success_rate", &[("n", &rate.to_string())])
+    });
+    Shown {
+        words,
+        id: workflow.id,
+        name: workflow.name,
+        description: workflow.description.filter(|said| !said.is_empty()),
+        is_known: trigger.is_some(),
+        sentence: sentence.unwrap_or_else(|| {
+            text_with("wf_trigger_unknown", &[("type", &workflow.trigger_type)])
+        }),
+        icon: trigger.map_or("alert-triangle", |trigger| &trigger.icon),
+        is_orphaned: CATALOG.paused.contains(&workflow.trigger_type),
+        enabled: workflow.enabled,
+        is_silent: workflow.enabled
+            && workflow.run_count == 0
+            && now - workflow.updated_at > Duration::hours(SILENT_AFTER_HOURS),
+        runs: text_with("wf_runs", &[("n", &workflow.run_count.to_string())]),
+        success,
+        last: workflow.last_run_at.map_or_else(
+            || text("wf_never_run"),
+            |at| text_with("wf_last_run", &[("date", &day_and_time(&at, zone))]),
+        ),
+        last_error: workflow.last_error.filter(|error| !error.is_empty()),
+        failures,
+    }
+}
+
 pub async fn load(visit: &Visit, asked: &Asked, here: &str, zone: &Tz) -> Option<List> {
     let run_status = asked
         .run_status
-        .clone()
+        .as_deref()
         .filter(|status| RUN_STATUSES.iter().any(|(each, ..)| each == status))
         .unwrap_or_default();
-    let run_workflow = asked.run_workflow.clone().unwrap_or_default();
-    let mut runs_path = format!("/workflows/executions?take={RUNS_PAGE}");
-    if !run_status.is_empty() {
-        runs_path.push_str(&format!("&status={run_status}"));
-    }
-    if !run_workflow.is_empty() {
-        runs_path.push_str(&format!(
-            "&workflowId={}",
-            urlencoding::encode(&run_workflow)
-        ));
-    }
-    if let Some(before) = &asked.before {
-        runs_path.push_str(&format!("&before={}", urlencoding::encode(before)));
-    }
+    let run_workflow = asked.run_workflow.as_deref().unwrap_or_default();
+    let runs_path = runs_path(run_status, run_workflow, asked.before.as_deref());
     let (workflows, runs) = tokio::join!(
         read_answer::<Workflows>(workflows::read(visit.engine(), visit.member.clone())),
         read_answer::<Runs>(async {
@@ -124,75 +182,10 @@ pub async fn load(visit: &Visit, asked: &Asked, here: &str, zone: &Tz) -> Option
         let filters = query_of(&[("run_status", status), ("run_workflow", workflow)]);
         format!("{here}{filters}")
     };
-    let active = workflows.iter().filter(|workflow| workflow.enabled).count();
-    let filters = [
-        ("all", "wf_filter_all", workflows.len()),
-        ("active", "wf_filter_active", active),
-        ("inactive", "wf_filter_paused", workflows.len() - active),
-    ]
-    .into_iter()
-    .map(|(value, label, count)| Filter {
-        label: format!("{} ({count})", text(label)),
-        value,
-    })
-    .collect();
-
-    let now = Utc::now();
-    let names: HashMap<String, String> = workflows
+    let names: HashMap<&str, &str> = workflows
         .iter()
-        .map(|workflow| (workflow.id.clone(), workflow.name.clone()))
+        .map(|workflow| (workflow.id.as_str(), workflow.name.as_str()))
         .collect();
-    let shown = workflows
-        .iter()
-        .map(|workflow| {
-            let trigger = CATALOG.triggers.get(&workflow.trigger_type);
-            let sentence = trigger.map(|trigger| catalog_text(&trigger.sentence));
-            let words = [
-                workflow.name.as_str(),
-                workflow.description.as_deref().unwrap_or_default(),
-                sentence.as_deref().unwrap_or(&workflow.trigger_type),
-            ]
-            .join(" ")
-            .to_lowercase();
-            let success = (workflow.run_count > 0).then(|| {
-                let rate = (workflow.success_count as f64 / workflow.run_count as f64 * 100.0)
-                    .round() as i64;
-                text_with("wf_success_rate", &[("n", &rate.to_string())])
-            });
-            Shown {
-                words,
-                id: workflow.id.clone(),
-                name: workflow.name.clone(),
-                description: workflow
-                    .description
-                    .clone()
-                    .filter(|description| !description.is_empty()),
-                is_known: trigger.is_some(),
-                sentence: sentence.unwrap_or_else(|| {
-                    text_with("wf_trigger_unknown", &[("type", &workflow.trigger_type)])
-                }),
-                icon: trigger
-                    .map_or_else(|| "alert-triangle".into(), |trigger| trigger.icon.clone()),
-                is_orphaned: CATALOG.paused.contains(&workflow.trigger_type),
-                enabled: workflow.enabled,
-                is_silent: workflow.enabled
-                    && workflow.run_count == 0
-                    && now - workflow.updated_at > Duration::hours(SILENT_AFTER_HOURS),
-                runs: text_with("wf_runs", &[("n", &workflow.run_count.to_string())]),
-                success,
-                last: workflow.last_run_at.map_or_else(
-                    || text("wf_never_run"),
-                    |at| text_with("wf_last_run", &[("date", &day_and_time(&at, zone))]),
-                ),
-                last_error: workflow
-                    .last_error
-                    .clone()
-                    .filter(|error| !error.is_empty()),
-                failures: address("FAILED", &workflow.id),
-            }
-        })
-        .collect();
-
     let has_more = runs.len() == RUNS_PAGE;
     let journal = Journal {
         statuses: RUN_STATUSES
@@ -212,7 +205,7 @@ pub async fn load(visit: &Visit, asked: &Asked, here: &str, zone: &Tz) -> Option
             })
             .collect(),
         more: runs.last().filter(|_| has_more).map(|run| {
-            let here = address(&run_status, &run_workflow);
+            let here = address(run_status, run_workflow);
             let mark = if here.contains('?') { '&' } else { '?' };
             let before = run.started_at.to_rfc3339();
             format!("{here}{mark}before={}", urlencoding::encode(&before))
@@ -223,9 +216,16 @@ pub async fn load(visit: &Visit, asked: &Asked, here: &str, zone: &Tz) -> Option
             .collect(),
         is_filtered: !run_status.is_empty() || !run_workflow.is_empty(),
     };
+    let now = Utc::now();
     Some(List {
-        filters,
-        shown,
+        filters: filters_over(&workflows),
+        shown: workflows
+            .into_iter()
+            .map(|workflow| {
+                let failures = address("FAILED", &workflow.id);
+                shown_workflow(workflow, failures, now, zone)
+            })
+            .collect(),
         runs: journal,
     })
 }

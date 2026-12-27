@@ -7,7 +7,10 @@ use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use tools::{
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/_role_hierarchy.html";
@@ -114,7 +117,7 @@ struct RoleHierarchyPart {
     shown: Option<ShownHierarchy>,
     /// Why there is nothing to show, when the bot says it.
     failure: Option<String>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn role_hierarchy(visit: Visit) -> Result<Response, Failure> {
@@ -127,7 +130,7 @@ pub async fn role_hierarchy(visit: Visit) -> Result<Response, Failure> {
         address: link_to(visit.guild_id(), &format!("{PATH}/hierarchy")),
         shown: hierarchy.map(shown_hierarchy),
         failure,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(visit.show_part(TEMPLATE, "hierarchy", &part).await)
 }

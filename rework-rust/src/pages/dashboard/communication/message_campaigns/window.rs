@@ -16,7 +16,10 @@ use tools::{
     answers::route_answers::read_answer,
     forms::form_choices::{Choice, SelectOption, with_missing_choices},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 pub(super) const WINDOW_TEXTS: &[&str] = &[
@@ -66,7 +69,7 @@ pub(super) const WINDOW_TEXTS: &[&str] = &[
 #[derive(Serialize)]
 struct Window {
     form: Form,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -127,15 +130,17 @@ pub(super) async fn show_window(
         let why = text("common_reason_no_permission");
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     }
-    let zone = visit.timezone(engine).await?;
-    let draft = match edited {
-        Some(id) => Some(draft(visit, id).await?),
-        None => None,
-    };
+    let (zone, draft) = tokio::join!(visit.timezone(engine), async {
+        match edited {
+            Some(id) => draft(visit, id).await.map(Some),
+            None => Ok(None),
+        }
+    });
+    let (zone, draft) = (zone?, draft?);
     let here = link_to(visit.guild_id(), PATH);
     let window = Window {
         form: Form::of(draft.as_ref(), &here, visit, &zone).await,
-        text: texts(WINDOW_TEXTS),
+        text: kept_texts(WINDOW_TEXTS),
     };
     Ok(render_page(request, WINDOW, None, "window", &window))
 }

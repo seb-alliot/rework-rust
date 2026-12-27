@@ -20,8 +20,8 @@ use saving::{rule_of, save_access};
 use state_answer::read_state;
 use tools::{
     forms::htmx_forms::is_from_htmx,
-    page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    page::page_links::{link_to, query_of},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 pub use routes::routes;
@@ -97,7 +97,7 @@ struct CommandAccessPage {
     /// `None` when the bot doesn't answer.
     commands: Option<Commands>,
     opened: Option<Opened>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn command_access(
@@ -132,7 +132,7 @@ async fn show(
         action: asked.address(id),
         commands: None,
         opened: None,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     if let Some(State {
         mut command_catalog,
@@ -188,22 +188,12 @@ async fn show(
 impl Asked {
     /// The page as it is shown.
     fn address(&self, guild_id: &str) -> String {
-        let page = link_to(guild_id, PATH);
-        let asked: Vec<_> = [
+        let asked = [
             ("command", &self.command),
             ("filter", &self.filter),
             ("q", &self.q),
-        ]
-        .into_iter()
-        .filter_map(|(name, value)| {
-            let value = value.as_deref().filter(|value| !value.is_empty())?;
-            Some(format!("{name}={}", urlencoding::encode(value)))
-        })
-        .collect();
-        if asked.is_empty() {
-            page
-        } else {
-            format!("{page}?{}", asked.join("&"))
-        }
+        ];
+        let asked = asked.map(|(name, value)| (name, value.as_deref().unwrap_or_default()));
+        link_to(guild_id, PATH) + &query_of(&asked)
     }
 }

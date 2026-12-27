@@ -11,7 +11,7 @@ use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::whole_row::whole_row;
 use base_discord_people::identities::{name_and_picture, of_members, once_each};
 use base_web::response::Failure;
-use base_writing::format::{is_discord_id, iso_date};
+use base_writing::format::{IsoDate, is_discord_id};
 use entities_measures::{
     guild_invite as link, member_invite as arrival, suspended_inviter as suspended,
 };
@@ -29,19 +29,24 @@ const PICTURE: u16 = 256;
 type ByLink = (Option<String>, i64, i64, Option<NaiveDateTime>);
 type ByInviter = (String, Option<String>, i64, i64, Option<NaiveDateTime>);
 
-fn counted(joined: i64, left: i64) -> Value {
-    json!({ "_all": joined, "leftAt": left })
+/// Who came, and who left since.
+#[derive(Serialize)]
+pub struct Arrivals {
+    #[serde(rename = "_all")]
+    joined: i64,
+    #[serde(rename = "leftAt")]
+    left: i64,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownLastArrival {
-    pub joined_at: Option<String>,
+    pub joined_at: Option<IsoDate>,
 }
 
 fn last_arrival(joined_at: Option<NaiveDateTime>) -> ShownLastArrival {
     ShownLastArrival {
-        joined_at: joined_at.as_ref().map(iso_date),
+        joined_at: joined_at.map(IsoDate),
     }
 }
 
@@ -68,7 +73,7 @@ pub struct ListedInvitation<'a> {
     pub inviter_id: &'a str,
     pub inviter_tag: Option<&'a str>,
     #[serde(rename = "_count")]
-    pub _count: Value,
+    pub _count: Arrivals,
     #[serde(rename = "_max")]
     pub _max: ShownLastArrival,
     pub avatar_url: Option<&'a str>,
@@ -79,7 +84,7 @@ pub struct ListedInvitation<'a> {
 pub struct ListedInviteUsage {
     pub invite_code: Option<String>,
     #[serde(rename = "_count")]
-    pub _count: Value,
+    pub _count: Arrivals,
     #[serde(rename = "_max")]
     pub _max: ShownLastArrival,
 }
@@ -142,7 +147,7 @@ pub async fn read(
         .into_iter()
         .map(|(code, joined, left, last_at)| ListedInviteUsage {
             invite_code: code,
-            _count: counted(joined, left),
+            _count: Arrivals { joined, left },
             _max: last_arrival(last_at),
         })
         .collect();
@@ -153,7 +158,10 @@ pub async fn read(
             ListedInvitation {
                 inviter_id: id,
                 inviter_tag: tag.as_deref(),
-                _count: counted(*joined, *left),
+                _count: Arrivals {
+                    joined: *joined,
+                    left: *left,
+                },
                 _max: last_arrival(*last_at),
                 avatar_url: picture,
             }

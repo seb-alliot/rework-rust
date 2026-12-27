@@ -13,7 +13,7 @@ use dashboard_frame::{
 };
 use tools::{
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/studio/posters.html";
@@ -63,7 +63,7 @@ struct PostersPage {
     modules: String,
     poster: Poster,
     zone: &'static str,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn posters(
@@ -88,7 +88,7 @@ pub async fn posters(
             has_giveaways: visit.member.access.can_manage_settings() || state.may_view(GIVEAWAYS),
         },
         zone: clock.zone.name(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "posters", &page).await)
 }

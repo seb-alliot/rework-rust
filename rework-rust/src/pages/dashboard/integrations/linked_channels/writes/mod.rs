@@ -12,7 +12,7 @@ use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{is_from_htmx, refused, saved_form, why_refused, with_failure_message},
     page::page_links::link_to,
-    writing::translated_texts::texts,
+    writing::kept_texts::kept_texts,
 };
 
 pub use links::{link_channels, remove, save, switch};
@@ -137,7 +137,7 @@ async fn answered(
 
 fn beside_list(mut request: Page, mut page: LinkedChannelsPage, mut answer: Answer) -> Response {
     page.is_beside = true;
-    answer.text = texts(WINDOW_TEXTS);
+    answer.text = Some(kept_texts(WINDOW_TEXTS));
     request.context.insert(NAME, &page);
     render_page(request, ANSWER, None, "answer", &answer)
 }

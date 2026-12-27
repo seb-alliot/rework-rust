@@ -1,13 +1,13 @@
 //! `/tutoring/config`: how often a tutor reports, how long a trial lasts at
 //! least and what the tutor sees of the newcomer's activity.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{Doing, enter, note};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_team::tutoring_config::{ActiveModel, Column, Entity, Model};
 use guild_core::access::{InGuild, Own};
 
@@ -69,17 +69,38 @@ pub(super) async fn of_server(db: &ADb, data_id: &str) -> Result<Model, DbErr> {
         .ok_or_else(|| DbErr::RecordNotFound(format!("tutoring_configs {data_id}")))
 }
 
-fn settings_as_json(settings: &Model) -> Value {
-    json!({
-        "guildId": settings.guild_id,
-        "reportIntervalDays": settings.report_interval_days,
-        "reminderDaysBefore": settings.reminder_days_before,
-        "minTestDays": settings.min_test_days,
-        "showVocalActivity": settings.show_vocal_activity,
-        "showAbsences": settings.show_absences,
-        "createdAt": iso_date(&settings.created_at),
-        "updatedAt": iso_date(&settings.updated_at),
-    })
+/// The settings as the pages read them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownSettings<'a> {
+    guild_id: &'a str,
+    report_interval_days: i32,
+    reminder_days_before: i32,
+    min_test_days: i32,
+    show_vocal_activity: bool,
+    show_absences: bool,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+}
+
+impl<'a> From<&'a Model> for ShownSettings<'a> {
+    fn from(settings: &'a Model) -> Self {
+        Self {
+            guild_id: &settings.guild_id,
+            report_interval_days: settings.report_interval_days,
+            reminder_days_before: settings.reminder_days_before,
+            min_test_days: settings.min_test_days,
+            show_vocal_activity: settings.show_vocal_activity,
+            show_absences: settings.show_absences,
+            created_at: IsoDate(settings.created_at),
+            updated_at: IsoDate(settings.updated_at),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct SettingsAnswer<'a> {
+    config: ShownSettings<'a>,
 }
 
 /// `GET /tutoring/config`.
@@ -90,7 +111,8 @@ pub async fn read(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
     let settings = of_server(db, &data_id).await?;
-    Ok(Json(json!({ "config": settings_as_json(&settings) })).into_response())
+    let config = (&settings).into();
+    Ok(Json(SettingsAnswer { config }).into_response())
 }
 
 /// `PATCH /tutoring/config`: only what is sent changes. A switch that isn't
@@ -125,18 +147,21 @@ pub async fn configure(
         }
     }
 
-    of_server(db, &data_id).await?;
+    let mut settings = of_server(db, &data_id).await?;
     if !changed.is_empty() {
         changes.updated_at = Set(now());
-        Entity::update_many()
+        let saved = Entity::update_many()
             .set(changes)
             .filter(Column::GuildId.eq(data_id.as_str()))
-            .exec(db)
+            .exec_with_returning(db)
             .await?;
+        if let Some(saved) = saved.into_iter().next() {
+            settings = saved;
+        }
     }
-    let settings = of_server(db, &data_id).await?;
 
     note(db, &member, "Réglages du tutorat", &changed.join(", ")).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "config": settings_as_json(&settings) })).into_response())
+    let config = (&settings).into();
+    Ok(Json(SettingsAnswer { config }).into_response())
 }

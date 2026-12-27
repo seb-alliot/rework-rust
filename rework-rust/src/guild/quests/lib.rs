@@ -9,7 +9,10 @@ pub use routes::routes;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use self::definition::Definition;
+use self::{
+    definition::Definition,
+    storage::{ShownQuest, quest_as_json},
+};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use guild_core::{
@@ -94,7 +97,9 @@ pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
 ) -> Result<Response, Failure> {
-    let (quests, _) = shown_to(&engine.db, &member).await?;
+    let db = &engine.db;
+    QuestRights::of(db, &member).await?.check_read()?;
+    let quests = storage::all_quests(db, &member.guild_id).await?;
     Ok(Json(quests).into_response())
 }
 
@@ -102,7 +107,8 @@ pub async fn read(
 pub async fn shown_to(db: &ADb, member: &InGuild) -> Result<(Value, QuestRights), Failure> {
     let rights = QuestRights::of(db, member).await?;
     rights.check_read()?;
-    Ok((storage::all_quests(db, &member.guild_id).await?, rights))
+    let quests = storage::all_quests(db, &member.guild_id).await?;
+    Ok((json!(quests), rights))
 }
 
 /// `POST /quests`: adds a quest, or writes the one whose `id` is sent.
@@ -124,7 +130,7 @@ pub async fn write_sent(
     db: &ADb,
     guild_id: &str,
     body: Value,
-) -> Result<(StatusCode, Value), Failure> {
+) -> Result<(StatusCode, ShownQuest), Failure> {
     let id = body.get("id").and_then(Value::as_str);
     let id = id.filter(|id| !id.is_empty());
     let status = if id.is_some() {
@@ -133,7 +139,7 @@ pub async fn write_sent(
         StatusCode::CREATED
     };
     let quest = storage::save(db, guild_id, Definition::read(&body)?, id).await?;
-    Ok((status, storage::quest_as_json(&quest)))
+    Ok((status, quest_as_json(quest)))
 }
 
 /// `PATCH /quests/{quest_id}`: changes the fields sent, the others stay.
@@ -149,13 +155,18 @@ pub async fn change(
     Ok(Json(changed?).into_response())
 }
 
-async fn change_sent(db: &ADb, guild_id: &str, id: &str, body: Value) -> Result<Value, Failure> {
-    let mut fields = storage::quest_as_json(&storage::find(db, guild_id, id).await?);
+async fn change_sent(
+    db: &ADb,
+    guild_id: &str,
+    id: &str,
+    body: Value,
+) -> Result<ShownQuest, Failure> {
+    let mut fields = json!(quest_as_json(storage::find(db, guild_id, id).await?));
     if let (Value::Object(fields), Value::Object(sent)) = (&mut fields, body) {
         fields.extend(sent);
     }
     let quest = storage::save(db, guild_id, Definition::read(&fields)?, Some(id)).await?;
-    Ok(storage::quest_as_json(&quest))
+    Ok(quest_as_json(quest))
 }
 
 /// `DELETE /quests/{quest_id}`

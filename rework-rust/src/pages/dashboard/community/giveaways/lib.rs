@@ -11,6 +11,7 @@ mod templates;
 mod texts;
 mod writes;
 
+use chrono_tz::Tz;
 pub use routes::routes;
 use runique::{
     axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
@@ -30,7 +31,7 @@ use dashboard_frame::{
 use form_choices::Choices;
 use guild_giveaways::{self as giveaways, prize_items, saved_settings};
 use known::{Known, Said};
-use saved::{Contests, Items, Presets, SavedSettings, Templates};
+use saved::{Contest, Contests, Items, Presets, SavedSettings, Templates};
 use templates::{Row, Saved};
 use tools::{
     answers::route_answers::read_answer,
@@ -115,6 +116,43 @@ enum Shown {
     Settings(Settings),
 }
 
+impl Shown {
+    fn in_tab(
+        tab: Tab,
+        contests: Vec<Contest>,
+        known: &Known,
+        files: &MemberFiles<'_>,
+        zone: &Tz,
+    ) -> Self {
+        match tab {
+            Tab::Contests => Self::Contests(ContestList {
+                title: text_with("giv_list_title", &[("count", &contests.len().to_string())]),
+                cards: contests
+                    .into_iter()
+                    .map(|contest| Card::of(contest, &known.channels, files, zone))
+                    .collect(),
+            }),
+            Tab::Templates => {
+                // Until the bot says its own look, the settings in place stand in.
+                let of_the_bot = if known.of_the_bot.is_null() {
+                    &known.config
+                } else {
+                    &known.of_the_bot
+                };
+                Self::Templates(templates::rows(
+                    &known.templates,
+                    &known.channels,
+                    of_the_bot,
+                ))
+            }
+            Tab::Settings => Self::Settings(Settings {
+                bonus: bonus(known),
+                saved: templates::saved_templates(&known.presets, &known.templates, zone),
+            }),
+        }
+    }
+}
+
 #[derive(Serialize)]
 struct ContestList {
     title: String,
@@ -194,35 +232,8 @@ async fn show(
         server: shell.server_name().to_string(),
         zone,
     });
-    let shown = match tab {
-        Tab::Contests => {
-            let files = MemberFiles::of(visit, &state);
-            Shown::Contests(ContestList {
-                title: text_with("giv_list_title", &[("count", &contests.len().to_string())]),
-                cards: contests
-                    .iter()
-                    .map(|contest| Card::of(contest, &known.channels, &files, &zone))
-                    .collect(),
-            })
-        }
-        Tab::Templates => {
-            // Until the bot says its own look, the settings in place stand in.
-            let of_the_bot = if known.of_the_bot.is_null() {
-                &known.config
-            } else {
-                &known.of_the_bot
-            };
-            Shown::Templates(templates::rows(
-                &known.templates,
-                &known.channels,
-                of_the_bot,
-            ))
-        }
-        Tab::Settings => Shown::Settings(Settings {
-            bonus: bonus(&known),
-            saved: templates::saved_templates(&known.presets, &known.templates, &zone),
-        }),
-    };
+    let files = MemberFiles::of(visit, &state);
+    let shown = Shown::in_tab(tab, contests, &known, &files, &zone);
     let page = GiveawaysPage {
         is_off: state.is_off(MODULE),
         modules: link_to(visit.guild_id(), "/modules"),

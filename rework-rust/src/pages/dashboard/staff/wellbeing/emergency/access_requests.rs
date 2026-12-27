@@ -2,6 +2,7 @@
 //! what the member may answer.
 use runique::prelude::*;
 
+use super::subject_of;
 use crate::saved::EmergencyAccess;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use named_members::Identity;
@@ -10,10 +11,10 @@ use tools::writing::translated_texts::text_with;
 /// As `wb_access_requests` of `components/wellbeing/access_requests.html`
 /// takes it.
 #[derive(Serialize)]
-pub struct AccessRequest {
-    id: String,
+pub struct AccessRequest<'a> {
+    id: &'a str,
     title: String,
-    reason: String,
+    reason: &'a str,
     /// The only member whose cases it would open.
     subject: Option<ShownMember>,
     /// The member's own: someone else answers it, they may only take it back.
@@ -21,28 +22,21 @@ pub struct AccessRequest {
 }
 
 /// `named`: the members the accesses are limited to, as the bot knows them.
-pub fn waiting(
-    accesses: &[EmergencyAccess],
+pub fn waiting<'a>(
+    accesses: &'a [EmergencyAccess],
     viewer: &str,
     files: &MemberFiles<'_>,
     named: &HashMap<String, Identity>,
     now: &DateTime<Utc>,
-) -> Vec<AccessRequest> {
+) -> Vec<AccessRequest<'a>> {
     accesses
         .iter()
         .filter(|access| access.is_waiting(now))
         .map(|access| AccessRequest {
-            id: access.id.clone(),
+            id: &access.id,
             title: text_with("wb_pending_by", &[("name", &access.actor_name)]),
-            reason: access.reason.clone(),
-            subject: access.subject_user_id.as_deref().map(|id| {
-                let known = named.get(id);
-                files.show(
-                    id,
-                    known.map(|member| member.display_name.as_str()),
-                    known.and_then(|member| member.avatar_url.as_deref()),
-                )
-            }),
+            reason: &access.reason,
+            subject: subject_of(access, files, named),
             is_own: access.actor_id == viewer,
         })
         .collect()

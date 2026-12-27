@@ -6,10 +6,12 @@
 //! `?events=` shows more of the journal.
 mod bot_answers;
 pub mod labels;
+mod offered_choices;
 mod page_content;
 mod routes;
 mod scan;
 mod settings;
+mod shown_content;
 mod shown_events;
 mod shown_rules;
 mod templates;

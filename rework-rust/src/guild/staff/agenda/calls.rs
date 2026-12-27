@@ -2,14 +2,38 @@
 //!
 //! Planning, changing and canceling a call stay with the bot: it opens the
 //! voice channel and invites on Discord.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use base_web::response::Failure;
 use entities_team::{staff_call as call, staff_call_invitee as invitee};
 use guild_core::{
-    access::InGuild, network::data_server, staff_rows as rows, staff_rows::staff_by_id,
+    access::InGuild,
+    network::data_server,
+    staff_rows::{Call, Invitee, StaffMember, staff_by_id},
 };
+use guild_tutoring::by_owner;
+
+#[derive(Serialize)]
+struct CallsAnswer<'a> {
+    calls: Vec<CallInFull<'a>>,
+}
+
+#[derive(Serialize)]
+struct CallInFull<'a> {
+    #[serde(flatten)]
+    call: Call<'a>,
+    creator: Option<StaffMember<'a>>,
+    invitees: Vec<InvitedMember<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct InvitedMember<'a> {
+    #[serde(flatten)]
+    invitee: Invitee<'a>,
+    staff_member: Option<StaffMember<'a>>,
+}
 
 /// `GET /calls`: the calls of the staff, the latest first, with who planned
 /// each and who is invited.
@@ -38,26 +62,24 @@ pub async fn read(
     );
     let staff = staff_by_id(db, people).await?;
 
-    let calls: Vec<Value> = calls
+    let known = |id: &str| staff.get(id).map(StaffMember::from);
+    let mut invitees = by_owner(&invitees, |invitee| &invitee.call_id);
+    let calls = calls
         .iter()
         .map(|call| {
-            let invitees: Vec<Value> = invitees
-                .iter()
-                .filter(|invitee| invitee.call_id == call.id)
-                .map(|invitee| {
-                    let mut shown = rows::invitee(invitee);
-                    shown["staffMember"] = staff
-                        .get(&invitee.staff_user_id)
-                        .map(rows::staff_member)
-                        .into();
-                    shown
-                })
-                .collect();
-            let mut shown = rows::call(call);
-            shown["creator"] = staff.get(&call.creator_id).map(rows::staff_member).into();
-            shown["invitees"] = invitees.into();
-            shown
+            let invited = invitees.remove(call.id.as_str()).unwrap_or_default();
+            CallInFull {
+                call: call.into(),
+                creator: known(&call.creator_id),
+                invitees: invited
+                    .into_iter()
+                    .map(|invitee| InvitedMember {
+                        invitee: invitee.into(),
+                        staff_member: known(&invitee.staff_user_id),
+                    })
+                    .collect(),
+            }
         })
         .collect();
-    Ok(Json(json!({ "calls": calls })).into_response())
+    Ok(Json(CallsAnswer { calls }).into_response())
 }

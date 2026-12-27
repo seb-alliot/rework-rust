@@ -8,7 +8,10 @@ use administration_frame::{
     figures::{Tile, discord_image},
     visit::Visit,
 };
-use tools::writing::translated_texts::{Texts, number, text, text_with, texts};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, number, text, text_with},
+};
 
 const TEMPLATE: &str = "pages/administration/gdpr_export.html";
 const PATH: &str = "/admin/gdpr";
@@ -89,7 +92,7 @@ struct GdprExport {
     failure: Option<String>,
     /// Nothing before a search.
     person: Option<Person>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -143,7 +146,7 @@ pub async fn gdpr_export(Query(asked): Query<Asked>, visit: Visit) -> Response {
         asked,
         failure,
         person,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "gdpr", &page).await
 }

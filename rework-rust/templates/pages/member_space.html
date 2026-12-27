@@ -10,6 +10,8 @@
     <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/dashboard/topbar.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/dashboard/server_switcher.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/callout.css" %}'>
@@ -234,6 +236,9 @@
     <script {% csp %}
             type="module"
             src='{% static "components/dashboard/topbar.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/dashboard/server_switcher.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "js/shared/declared_actions.js" %}'></script>

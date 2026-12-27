@@ -6,7 +6,7 @@ mod bot_answers;
 
 use runique::prelude::*;
 
-use bot_answers::Answer;
+use bot_answers::{Answer, Hour, Recidivism, Source, Week};
 use dashboard_frame::people::shown_members::MemberFiles;
 use server_analytics_frame::{
     advanced,
@@ -104,34 +104,10 @@ struct HourCell {
 pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<ModerationAdvanced> {
     let answer: Answer = advanced::read(ask, "moderation").await?;
     let recidivism = &answer.recidivism;
-    let mut detail = text_with(
-        "an_adv_recidivism_detail",
-        &[
-            ("recidivists", &written_number(recidivism.recidivists)),
-            ("total", &written_number(recidivism.first_warned)),
-        ],
-    );
-    if let Some(days) = recidivism.avg_days_to_next {
-        detail.push(' ');
-        detail.push_str(&text_with(
-            "an_adv_recidivism_avg_days",
-            &[("days", &written_number(days))],
-        ));
-    }
-    let tallest = answer
-        .pressure
-        .iter()
-        .map(|week| week.per1000)
-        .fold(0.01, f64::max);
     let most_load = answer
         .moderator_load
         .first()
         .map_or(1.0, |load| load.count.max(1.0));
-    let most_hot = answer
-        .hot_hours
-        .iter()
-        .map(|hour| hour.count)
-        .fold(1.0, f64::max);
     let guild_id = ask.visit.guild_id();
     Some(ModerationAdvanced {
         recidivism: recidivism.rate.map_or_else(
@@ -144,25 +120,8 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Moderation
             Some(_) => "success",
             None => "plain",
         },
-        recidivism_detail: detail,
-        pressure: answer.pressure.last().map(|last| Pressure {
-            current: written_number(last.per1000),
-            weeks: answer
-                .pressure
-                .iter()
-                .map(|week| WeekBar {
-                    height: (week.per1000 / tallest * 100.0).max(4.0),
-                    title: text_with(
-                        "an_adv_pressure_bar",
-                        &[
-                            ("week", &week.week),
-                            ("per1000", &written_number(week.per1000)),
-                            ("sanctions", &written_number(week.sanctions)),
-                        ],
-                    ),
-                })
-                .collect(),
-        }),
+        recidivism_detail: recidivism_detail(recidivism),
+        pressure: pressure(&answer.pressure),
         cleanable_bans: written_number(answer.cleanable_bans),
         moderators: answer
             .moderator_load
@@ -196,58 +155,108 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Moderation
             .toxic_sources
             .iter()
             .filter(|source| source.sanctioned > 0.0)
-            .map(|source| SourceShown {
-                code: source.invite_code.clone(),
-                href: invite_sheet(guild_id, &source.invite_code),
-                ratio: text_with(
-                    "an_adv_toxic_ratio",
-                    &[
-                        ("sanctioned", &written_number(source.sanctioned)),
-                        ("invited", &written_number(source.invited)),
-                    ],
-                ),
-                rate: format!("{}%", written_number(source.rate_pct)),
-                tone: if source.rate_pct > 30.0 {
-                    "error"
-                } else if source.rate_pct > 10.0 {
-                    "warning"
-                } else {
-                    "plain"
-                },
-            })
+            .map(|source| source_shown(source, guild_id))
             .collect(),
         hours: (0..24).collect(),
-        days: DAYS
+        days: day_rows(&answer.hot_hours),
+    })
+}
+
+fn recidivism_detail(recidivism: &Recidivism) -> String {
+    let mut detail = text_with(
+        "an_adv_recidivism_detail",
+        &[
+            ("recidivists", &written_number(recidivism.recidivists)),
+            ("total", &written_number(recidivism.first_warned)),
+        ],
+    );
+    if let Some(days) = recidivism.avg_days_to_next {
+        detail.push(' ');
+        detail.push_str(&text_with(
+            "an_adv_recidivism_avg_days",
+            &[("days", &written_number(days))],
+        ));
+    }
+    detail
+}
+
+fn pressure(weeks: &[Week]) -> Option<Pressure> {
+    let last = weeks.last()?;
+    let tallest = weeks.iter().map(|week| week.per1000).fold(0.01, f64::max);
+    Some(Pressure {
+        current: written_number(last.per1000),
+        weeks: weeks
             .iter()
-            .enumerate()
-            .map(|(at, day)| {
-                let label = text(day);
-                DayRow {
-                    cells: (0..24)
-                        .map(|hour| {
-                            let count = answer
-                                .hot_hours
-                                .iter()
-                                .find(|hot| hot.dow as usize == at + 1 && hot.hour as usize == hour)
-                                .map_or(0.0, |hot| hot.count);
-                            HourCell {
-                                level: heat(count, most_hot),
-                                title: text_with(
-                                    "an_adv_hot_hours_cell",
-                                    &[
-                                        ("day", &label),
-                                        ("hour", &hour.to_string()),
-                                        ("count", &written_number(count)),
-                                    ],
-                                ),
-                            }
-                        })
-                        .collect(),
-                    label,
-                }
+            .map(|week| WeekBar {
+                height: (week.per1000 / tallest * 100.0).max(4.0),
+                title: text_with(
+                    "an_adv_pressure_bar",
+                    &[
+                        ("week", &week.week),
+                        ("per1000", &written_number(week.per1000)),
+                        ("sanctions", &written_number(week.sanctions)),
+                    ],
+                ),
             })
             .collect(),
     })
+}
+
+fn source_shown(source: &Source, guild_id: &str) -> SourceShown {
+    SourceShown {
+        code: source.invite_code.clone(),
+        href: invite_sheet(guild_id, &source.invite_code),
+        ratio: text_with(
+            "an_adv_toxic_ratio",
+            &[
+                ("sanctioned", &written_number(source.sanctioned)),
+                ("invited", &written_number(source.invited)),
+            ],
+        ),
+        rate: format!("{}%", written_number(source.rate_pct)),
+        tone: if source.rate_pct > 30.0 {
+            "error"
+        } else if source.rate_pct > 10.0 {
+            "warning"
+        } else {
+            "plain"
+        },
+    }
+}
+
+fn day_rows(hot_hours: &[Hour]) -> Vec<DayRow> {
+    let most = hot_hours.iter().map(|hour| hour.count).fold(1.0, f64::max);
+    let mut counts: HashMap<(usize, usize), f64> = HashMap::with_capacity(hot_hours.len());
+    for hot in hot_hours {
+        counts
+            .entry((hot.dow as usize, hot.hour as usize))
+            .or_insert(hot.count);
+    }
+    DAYS.iter()
+        .enumerate()
+        .map(|(at, day)| {
+            let label = text(day);
+            DayRow {
+                cells: (0..24)
+                    .map(|hour| {
+                        let count = counts.get(&(at + 1, hour)).copied().unwrap_or_default();
+                        HourCell {
+                            level: heat(count, most),
+                            title: text_with(
+                                "an_adv_hot_hours_cell",
+                                &[
+                                    ("day", &label),
+                                    ("hour", &hour.to_string()),
+                                    ("count", &written_number(count)),
+                                ],
+                            ),
+                        }
+                    })
+                    .collect(),
+                label,
+            }
+        })
+        .collect()
 }
 
 /// How dark a cell is: by quarters of the most.

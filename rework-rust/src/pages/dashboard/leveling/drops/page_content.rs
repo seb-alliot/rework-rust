@@ -1,10 +1,7 @@
 //! What the page shows of what is asked.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value as Json, json},
-        *,
-    },
+    prelude::{serde_json::Value as Json, *},
 };
 
 use super::{
@@ -14,7 +11,7 @@ use crate::{
     global_form::GlobalForm,
     history::History,
     kind_form::{KindForm, Known, SHOWN},
-    saved::{Answer, Economy},
+    saved::{Answer, Economy, Global, Kind},
 };
 use base_web::response::Failure;
 use dashboard_frame::{
@@ -30,7 +27,10 @@ use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 /// As `components/actions/tabs.html` takes it.
@@ -41,13 +41,27 @@ struct Tab {
     icon: &'static str,
 }
 
+#[derive(Serialize)]
+struct Version {
+    global: Global,
+    kinds: Vec<Kind>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct State {
+    is_on: bool,
+    is_rpg_on: bool,
+    announcement: Option<Json>,
+}
+
 /// The settings, when the bot gives them.
 #[derive(Serialize)]
 struct Settings {
     /// What the bot holds: the page opens again when it changes.
-    version: Json,
+    version: Version,
     /// What the script reads beside the fields.
-    state: Json,
+    state: State,
     /// Claims given up this week, if any.
     abandoned: Option<String>,
     /// The module is on, but its own switch says otherwise.
@@ -71,7 +85,7 @@ pub(super) struct DropsPage {
     tabs: Vec<Tab>,
     /// `None` when the bot doesn't answer.
     settings: Option<Settings>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// The page, or its part for htmx.
@@ -153,12 +167,11 @@ pub(super) async fn load(
         };
         let kinds = KindForm::all(&answer.configs, &known);
         Settings {
-            version: json!({"global": &answer.global, "kinds": &answer.configs}),
-            state: json!({
-                "isOn": answer.global.drops_enabled,
-                "isRpgOn": is_rpg_on,
-                "announcement": &answer.announcement,
-            }),
+            state: State {
+                is_on: answer.global.drops_enabled,
+                is_rpg_on,
+                announcement: answer.announcement,
+            },
             abandoned: (answer.abandoned_claims > 0).then(|| {
                 text_with(
                     "drop_abandoned_claims_title",
@@ -166,7 +179,11 @@ pub(super) async fn load(
                 )
             }),
             is_paused: is_module_on && !answer.global.drops_enabled,
-            global: GlobalForm::of(&answer.global, channels.clone(), roles),
+            global: GlobalForm::of(&answer.global, channels, roles),
+            version: Version {
+                global: answer.global,
+                kinds: answer.configs,
+            },
             kinds,
             history,
         }
@@ -191,7 +208,7 @@ pub(super) async fn load(
         unsaved: text_with("banner_unsaved_desc", &[("page", &text("drop_page_title"))]),
         tabs: std::iter::once(global).chain(kinds).collect(),
         settings,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(Some((shell, page)))
 }

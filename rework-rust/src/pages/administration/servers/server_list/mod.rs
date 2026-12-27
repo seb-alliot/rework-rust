@@ -18,8 +18,9 @@ use administration_frame::{
 use tools::{
     page::page_links::query_of,
     writing::{
+        kept_texts::kept_texts,
         local_dates::LocalDate,
-        translated_texts::{Texts, decimal, number, text, text_with, texts},
+        translated_texts::{Texts, decimal, number, text, text_with},
     },
 };
 
@@ -102,7 +103,7 @@ struct ServersPage {
     rows: Vec<Row>,
     panel: Option<Panel>,
     refresh: u32,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// A server, with what the script sorts it by.
@@ -158,13 +159,13 @@ impl ServersPage {
                 .iter()
                 .find(|server| Some(server.id.as_str()) == opened)
                 .map(Panel::of),
-            rows: servers.iter().map(Row::of).collect(),
+            rows: servers.into_iter().map(Row::of).collect(),
             refresh: if collecting > 0 {
                 REFRESH_WHILE_COLLECTING
             } else {
                 REFRESH
             },
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }
@@ -200,7 +201,7 @@ fn tiles(count: i64, collecting: i64, stats: Option<&Stats>) -> Vec<Tile> {
 }
 
 impl Row {
-    fn of(server: &Server) -> Self {
+    fn of(server: Server) -> Self {
         Self {
             icon: discord_image(server.icon.as_deref()),
             plan: server.plan_name().to_string(),
@@ -219,8 +220,8 @@ impl Row {
                 .map(|joined| joined.timestamp_millis())
                 .unwrap_or_default(),
             opens: format!("{PATH}{}", query_of(&[("open", &server.id)])),
-            id: server.id.clone(),
-            name: server.name.clone(),
+            id: server.id,
+            name: server.name,
         }
     }
 }

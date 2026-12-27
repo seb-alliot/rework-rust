@@ -76,21 +76,23 @@ pub(super) struct Played {
 
 pub(super) struct Board<'a> {
     number: usize,
-    results: HashMap<String, &'a Stored>,
+    /// By stage, round and position.
+    results: HashMap<(&'a str, usize, usize), &'a Stored<'a>>,
     /// The higher the key, the further the player went; missing while still
     /// in the running.
     pub(super) elimination: HashMap<String, f64>,
 }
 
 impl<'a> Board<'a> {
-    pub(super) fn new(results: &'a [Stored]) -> Self {
+    pub(super) fn new(results: &'a [Stored<'a>]) -> Self {
         Self {
             number: 0,
             results: results
                 .iter()
-                .map(|stored| {
-                    let key = format!("{}:{}:{}", stored.stage, stored.round, stored.position);
-                    (key, stored)
+                .filter_map(|stored| {
+                    let round = usize::try_from(stored.round).ok()?;
+                    let position = usize::try_from(stored.position).ok()?;
+                    Some(((stored.stage, round, position), stored))
                 })
                 .collect(),
             elimination: HashMap::new(),
@@ -145,7 +147,7 @@ impl<'a> Board<'a> {
 
         let stored = self
             .results
-            .get(&format!("{stage}:{round}:{position}"))
+            .get(&(stage, round, position))
             .filter(|stored| stored.player1_id == one.id && stored.player2_id == two.id);
         let Some(stored) = stored else {
             shown.status = Status::Ready;
@@ -153,7 +155,7 @@ impl<'a> Board<'a> {
         };
         shown.score1 = stored.score1;
         shown.score2 = stored.score2;
-        shown.sets = sets_in(stored.sets.as_ref());
+        shown.sets = sets_in(stored.sets);
         let need = i64::from(wins_needed(best_of));
         let (score1, score2) = (i64::from(stored.score1), i64::from(stored.score2));
         if score1 >= need && score1 > score2 {

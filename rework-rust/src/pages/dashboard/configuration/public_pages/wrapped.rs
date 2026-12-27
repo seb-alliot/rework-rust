@@ -21,7 +21,10 @@ use tools::{
         htmx_forms::{is_from_htmx, refused},
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const ANNOUNCE_FORM: &str = "pages/dashboard/configuration/_wrapped_announce_form.html";
@@ -59,7 +62,7 @@ pub(super) struct Wrapped {
     note: String,
     title: String,
     is_refused: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// `POST /public-pages/wrapped`: each choice is saved as it is made. Refused, the
@@ -191,7 +194,8 @@ async fn channels_for(visit: &Visit, announce: &Announce) -> Vec<(String, String
 impl Wrapped {
     pub(super) async fn of(announce: Announce, visit: &Visit, request: &Page) -> Self {
         let mut form = request.form::<WrappedAnnouncement>(WrappedAnnouncement::NAME);
-        form.offer(channels_for(visit, &announce).await);
+        let (channels, guild) = tokio::join!(channels_for(visit, &announce), server_name(visit));
+        form.offer(channels);
         let Announce {
             settings,
             announced,
@@ -209,12 +213,9 @@ impl Wrapped {
             } else {
                 "wr_announce_when"
             }),
-            title: text_with(
-                "wr_announce_msg_title",
-                &[("guild", &server_name(visit).await)],
-            ),
+            title: text_with("wr_announce_msg_title", &[("guild", &guild)]),
             is_refused: false,
-            text: texts(WRAPPED_TEXTS),
+            text: kept_texts(WRAPPED_TEXTS),
         }
     }
 }

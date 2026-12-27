@@ -36,7 +36,7 @@ pub async fn save_settings(
         Ok(form) => {
             let sent = Value::Object(form.into_form().settings());
             let path = format!("{PATH}/config");
-            ask_bot(&visit, Method::PATCH, &path, &sent).await
+            ask_bot(&visit, Method::PATCH, &path, &sent).await.map(drop)
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -58,7 +58,9 @@ pub async fn change_suggestion(
             let written = match ValidationForm::try_form(form, &request).await {
                 Ok(form) => {
                     let sent = form.into_form().body();
-                    ask_bot(&visit, Method::POST, &format!("{path}/resolve"), &sent).await
+                    ask_bot(&visit, Method::POST, &format!("{path}/resolve"), &sent)
+                        .await
+                        .map(drop)
                 }
                 Err(form) => Err(why_refused(form.forms())),
             };
@@ -66,7 +68,9 @@ pub async fn change_suggestion(
         }
         Some("delete") => {
             check_action(&request).await?;
-            let written = ask_bot(&visit, Method::DELETE, &path, &json!({})).await;
+            let written = ask_bot(&visit, Method::DELETE, &path, &json!({}))
+                .await
+                .map(drop);
             (written, "api_ok_delete_suggestion")
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
@@ -103,7 +107,7 @@ async fn answer(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    written: Result<Value, Failure>,
+    written: Result<(), Failure>,
     said: &str,
 ) -> Result<Response, Failure> {
     let opened = OpenedPage::of(visit, &request, PATH);

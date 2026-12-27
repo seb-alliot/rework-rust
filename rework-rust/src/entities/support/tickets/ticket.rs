@@ -174,6 +174,7 @@ model! {
             (guild_id, closed_at) as "tickets_guildId_closedAt_idx",
             (guild_id, claimed_by_id, status) as "tickets_guildId_claimedById_status_idx",
             (status, queued_at) as "tickets_status_queuedAt_idx",
+            (guild_id, requester_email) as "tickets_guildId_requesterEmail_idx",
         ],
     },
 }

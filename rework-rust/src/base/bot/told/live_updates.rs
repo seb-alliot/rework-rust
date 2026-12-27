@@ -1,7 +1,7 @@
 //! Telling the pages open on a server that something changed there: they read
 //! it again. The WebSocket they listen to is the bot's, so the bot is asked to
 //! tell them.
-use runique::prelude::{Duration, serde_json::json, tokio, tracing};
+use runique::prelude::{Duration, Serialize, tokio, tracing};
 
 /// The planning of the staff changed: tasks, lists of tasks, absences.
 pub const PLANNING: &str = "planning_updated";
@@ -26,10 +26,20 @@ pub const NOTIFICATIONS: &str = "notifications_updated";
 
 const LONGEST_WAIT: Duration = Duration::from_secs(5);
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Update {
+    guild_id: String,
+    reason: &'static str,
+}
+
 /// Tells the pages open on the server, without waiting for it: what changed is
 /// already saved.
 pub fn tell_pages(guild_id: &str, reason: &'static str) {
-    let told = json!({ "guildId": guild_id, "reason": reason });
+    let told = Update {
+        guild_id: guild_id.to_string(),
+        reason,
+    };
     tokio::spawn(async move {
         if let Err(why) = super::send_to_bot_and_wait("live-updates", &told, LONGEST_WAIT).await {
             tracing::warn!(reason, why, "pages ouvertes non prévenues");

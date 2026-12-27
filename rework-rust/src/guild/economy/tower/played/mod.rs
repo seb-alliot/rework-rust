@@ -2,8 +2,9 @@
 //! each drawn floor fares.
 mod answers;
 
-pub use answers::{ListedKiller, PlayedFloor, ShownInsights};
-use runique::prelude::serde_json::{Map, Value, json};
+pub use answers::{DeadliestFloor, ListedKiller, PlayedFloor, ShownInsights};
+use std::cmp::Reverse;
+
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{ExprTrait, QueryTrait};
 use sea_query::{Asterisk, Func, Query as Statement};
@@ -29,16 +30,19 @@ fn finished(data_id: &str) -> Select<Entity> {
         .filter(Column::Status.is_in([DEAD, LEFT]))
 }
 
+/// The deaths by the print of a floor, then by room.
+pub(super) type Deaths = HashMap<String, HashMap<String, i64>>;
+
 /// How many died in each room of the drawn floors, whatever the kind of
-/// climb: by the print of the floor, then by room.
+/// climb.
 pub(super) async fn deaths_by_room(
     db: &ADb,
     data_id: &str,
     prints: &[String],
-) -> Result<Value, DbErr> {
-    let mut floors: Map<String, Value> = Map::new();
+) -> Result<Deaths, DbErr> {
+    let mut floors = Deaths::new();
     if prints.is_empty() {
-        return Ok(Value::Object(floors));
+        return Ok(floors);
     }
     let deaths: Vec<(String, String, i64)> = Entity::find()
         .select_only()
@@ -57,17 +61,23 @@ pub(super) async fn deaths_by_room(
         if print.is_empty() || room.is_empty() {
             continue;
         }
-        let rooms = floors.entry(print).or_insert_with(|| json!({}));
-        rooms[room] = json!(deaths);
+        floors.entry(print).or_default().insert(room, deaths);
     }
-    Ok(Value::Object(floors))
+    Ok(floors)
 }
 
 /// How often each drawn floor was reached, and how the climbs that stopped on
 /// it ended.
 struct Fates {
     arrivals: HashMap<String, i64>,
-    ends: HashMap<(String, String), i64>,
+    ends: HashMap<String, Ends>,
+}
+
+/// The climbs that stopped on a floor.
+#[derive(Clone, Copy, Default)]
+struct Ends {
+    deaths: i64,
+    left: i64,
 }
 
 impl Fates {
@@ -117,32 +127,37 @@ impl Fates {
             .iter()
             .map(|row| row.try_get_many_by_index::<(String, i64)>())
             .collect();
-        let ends: Result<_, DbErr> = ends
-            .iter()
-            .map(|row| {
-                let (print, status, runs): (String, String, i64) = row.try_get_many_by_index()?;
-                Ok(((print, status), runs))
-            })
-            .collect();
+        let mut ends_of: HashMap<String, Ends> = HashMap::new();
+        for row in &ends {
+            let (print, status, runs): (String, String, i64) = row.try_get_many_by_index()?;
+            let ends = ends_of.entry(print).or_default();
+            if status == DEAD {
+                ends.deaths = runs;
+            } else {
+                ends.left = runs;
+            }
+        }
         Ok(Self {
             arrivals: arrivals?,
-            ends: ends?,
+            ends: ends_of,
         })
     }
 
-    fn of(&self, index: usize, floor: &Floor, place: &Place, print: &str) -> PlayedFloor {
-        let ended = |how: &str| {
-            let end = (print.to_string(), how.to_string());
-            self.ends.get(&end).copied().unwrap_or(0)
-        };
+    fn of<'a>(
+        &self,
+        index: usize,
+        floor: &'a Floor,
+        place: &'a Place,
+        print: &str,
+    ) -> PlayedFloor<'a> {
         let arrivals = self.arrivals.get(print).copied().unwrap_or(0);
-        let (deaths, left) = (ended(DEAD), ended(LEFT));
+        let Ends { deaths, left } = self.ends.get(print).copied().unwrap_or_default();
         PlayedFloor {
             index,
             floor: place.floor,
-            variant: place.variant.clone(),
+            variant: &place.variant,
             chance: place.chance,
-            name: floor.name.clone(),
+            name: &floor.name,
             arrivals,
             cleared: Ord::max(0, arrivals - deaths - left),
             deaths,
@@ -152,67 +167,52 @@ impl Fates {
 }
 
 /// The floor that killed the most, a variant counting for itself.
-struct Deadly {
-    floor: i32,
-    variant: String,
-    name: String,
-    deaths: i64,
-}
-
-fn deadliest(
-    deaths: Vec<(i32, Option<String>, i64)>,
-    floors: &[Floor],
-    places: &[Place],
+fn deadliest<'a>(
+    deaths: &[(i32, Option<String>, i64)],
+    floors: &'a [Floor],
+    places: &'a [Place],
     prints: &[String],
-) -> Value {
-    let mut deadly: Vec<Deadly> = Vec::new();
+) -> Option<DeadliestFloor<'a>> {
+    // The last one, when two floors were drawn alike.
+    let cards: HashMap<&str, usize> = texts(prints).zip(0..).collect();
+    let mut deadly: Vec<DeadliestFloor<'a>> = Vec::new();
     for (floor, print, deaths) in deaths {
-        // The last one, when two floors were drawn alike.
-        let card = print.and_then(|print| prints.iter().rposition(|known| *known == print));
-        let variant = card.map(|card| places[card].variant.as_str());
-        let variant = variant.unwrap_or_default();
+        let card = print.as_deref().and_then(|print| cards.get(print));
+        let variant = card.map_or("", |card| places[*card].variant.as_str());
         match deadly
             .iter_mut()
-            .find(|known| known.floor == floor && known.variant == variant)
+            .find(|known| known.floor == *floor && known.variant == variant)
         {
             Some(known) => known.deaths += deaths,
-            None => deadly.push(Deadly {
-                floor,
-                variant: variant.to_string(),
-                name: card
-                    .map(|card| floors[card].name.clone())
-                    .unwrap_or_default(),
-                deaths,
+            None => deadly.push(DeadliestFloor {
+                floor: *floor,
+                variant,
+                label: String::new(),
+                name: card.map_or("", |card| floors[*card].name.as_str()),
+                deaths: *deaths,
             }),
         }
     }
-    deadly.sort_by(|a, b| b.deaths.cmp(&a.deaths).then(a.floor.cmp(&b.floor)));
-    let Some(first) = deadly.first() else {
-        return Value::Null;
-    };
+    let first = deadly
+        .into_iter()
+        .min_by_key(|known| (Reverse(known.deaths), known.floor))?;
     let label = if first.variant.is_empty() {
         first.floor.to_string()
     } else {
         format!("{}-{}", first.floor, first.variant)
     };
-    json!({
-        "floor": first.floor,
-        "variant": first.variant,
-        "label": label,
-        "name": first.name,
-        "deaths": first.deaths,
-    })
+    Some(DeadliestFloor { label, ..first })
 }
 
 /// What the finished climbs say of the settings: the average floor, the share
 /// of deaths, what kills the most and where, and the fate of each floor.
-pub(super) async fn insights(
+pub(super) async fn insights<'a>(
     db: &ADb,
     data_id: &str,
-    floors: &[Floor],
-    places: &[Place],
+    floors: &'a [Floor],
+    places: &'a [Place],
     prints: &[String],
-) -> Result<ShownInsights, DbErr> {
+) -> Result<ShownInsights<'a>, DbErr> {
     let ends = finished(data_id)
         .column(Column::Status)
         .column_as(Column::Id.count(), "runs")
@@ -254,12 +254,9 @@ pub(super) async fn insights(
     } else {
         (0.0, 0)
     };
-    let killers: Vec<_> = killers
-        .iter()
-        .map(|(name, deaths)| ListedKiller {
-            name: name.to_string(),
-            deaths: *deaths,
-        })
+    let killers = killers
+        .into_iter()
+        .map(|(name, deaths)| ListedKiller { name, deaths })
         .collect();
     let cards: Vec<_> = floors
         .iter()
@@ -273,7 +270,7 @@ pub(super) async fn insights(
         average_floor: average,
         death_rate,
         top_killers: killers,
-        deadliest_floor: deadliest(deaths, floors, places, prints),
+        deadliest_floor: deadliest(&deaths, floors, places, prints),
         cards,
     })
 }

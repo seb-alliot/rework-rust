@@ -5,17 +5,13 @@
 mod texts;
 
 use runique::{
-    axum::{
-        extract::{FromRequest, Request},
-        http::Uri,
-    },
-    http::request::Request as Page,
+    axum::{extract::Request, http::Uri},
     prelude::*,
 };
 
-use crate::entrance::turned_away;
+use crate::{entrance::turned_away, rendered};
 use base_auth::signed_in::SignedIn;
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/my_servers.html";
 
@@ -49,8 +45,8 @@ const SAID: &[&str] = &[
 /// What `pages/my_servers.html` shows.
 #[derive(Serialize)]
 struct ServersPage {
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 pub async fn my_servers(
@@ -61,17 +57,9 @@ pub async fn my_servers(
     if let Err(refusal) = member {
         return turned_away(refusal, &uri);
     }
-    let mut page = match Page::from_request(request, &()).await {
-        Ok(page) => page,
-        Err(refused) => return refused,
-    };
     let shown = ServersPage {
-        said: texts(SAID),
-        text: texts(texts::TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(texts::TEXTS),
     };
-    page.context.insert("servers", &shown);
-    match page.render(TEMPLATE) {
-        Ok(response) => response,
-        Err(failure) => failure.into_response(),
-    }
+    rendered(request, TEMPLATE, "servers", &shown).await
 }

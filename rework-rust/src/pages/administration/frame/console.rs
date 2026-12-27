@@ -5,7 +5,10 @@ use runique::prelude::*;
 use base_auth::session::Session;
 use tools::{
     people::initial_avatars::{DISCORD_IMAGES, initial_of},
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const HOME: &str = "/admin";
@@ -155,8 +158,8 @@ pub struct Console {
     username: String,
     avatar_url: Option<String>,
     initial: String,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 impl Console {
@@ -197,8 +200,8 @@ impl Console {
             avatar_url: avatar_of(session),
             initial: initial_of(&session.username),
             username: session.username.clone(),
-            said: texts(SAID),
-            text: texts(TEXTS),
+            said: kept_texts(SAID),
+            text: kept_texts(TEXTS),
         }
     }
 

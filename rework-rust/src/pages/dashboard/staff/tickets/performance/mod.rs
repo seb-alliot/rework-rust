@@ -9,7 +9,8 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::PATH;
-use bot_answers::{Delay, Stats};
+pub use bot_answers::Stats;
+use bot_answers::{Backlog, Delay};
 use curve::Measure;
 use dashboard_frame::{people::shown_members::MemberFiles, visit::member_visit::Visit};
 use guild_tickets as tickets;
@@ -21,7 +22,10 @@ use tools::{
         charts::Chart,
         measures::{Figure, MetricTab, PageTab},
     },
-    page::{filter_links::FilterLink, page_links::link_to},
+    page::{
+        filter_links::FilterLink,
+        page_links::{link_to, query_of},
+    },
     writing::translated_texts::{duration, short_day, text, text_with},
 };
 
@@ -34,7 +38,7 @@ const PERIODS: [(&str, &str); 3] = [
 /// A rating under it is a warning.
 const LOW_RATING: f64 = 3.5;
 
-#[derive(Clone, Default, Deserialize)]
+#[derive(Default, Deserialize)]
 #[serde(default)]
 pub struct Asked {
     days: String,
@@ -44,9 +48,18 @@ pub struct Asked {
     sort: String,
 }
 
+/// The same, each one of the choices of the page.
+#[derive(Clone, Copy)]
+pub struct Shown {
+    days: &'static str,
+    compare: &'static str,
+    metric: &'static str,
+    sort: &'static str,
+}
+
 /// As `components/tickets/performance.html` takes it.
 #[derive(Serialize)]
-pub struct Performance {
+pub struct Performance<'a> {
     periods: Vec<PageTab>,
     comparison: PageTab,
     range: String,
@@ -58,105 +71,112 @@ pub struct Performance {
     live: Vec<Figure>,
     columns: Vec<FilterLink>,
     agents: Vec<AgentRow>,
-    by_type: Vec<Bar>,
-    by_tag: Vec<Bar>,
-    ratings: Vec<Bar>,
+    by_type: Vec<Bar<'a>>,
+    by_tag: Vec<Bar<'a>>,
+    ratings: Vec<Bar<'a>>,
 }
 
 /// `None` when the bot doesn't answer.
-pub async fn load(
-    visit: &Visit,
-    files: &MemberFiles<'_>,
-    zone: &Tz,
-    asked: Asked,
-) -> Option<Performance> {
-    let asked = asked.checked();
-    let path = format!(
-        "/tickets/stats?days={}&tz={}",
-        asked.days,
-        urlencoding::encode(zone.name())
-    );
-    let stats = read_answer::<Stats>(async {
+pub async fn read(visit: &Visit, asked: Shown, zone: &Tz) -> Option<Stats> {
+    let zone = urlencoding::encode(zone.name());
+    let path = format!("/tickets/stats?days={}&tz={zone}", asked.days);
+    read_answer(async {
         tickets::quality::statistics::read(visit.engine(), visit.member.clone(), query_in(&path)?)
             .await
     })
-    .await?;
-    let links = Links {
-        asked: &asked,
-        guild_id: visit.guild_id(),
-    };
-    Some(links.performance(&stats, files))
+    .await
 }
 
-/// `asked` if it is one of the choices, else `usual`.
-fn known_or_usual(asked: &str, choices: &[&str], usual: &str) -> String {
-    let is_known = choices.contains(&asked);
-    if is_known { asked } else { usual }.to_string()
+pub fn shown<'a>(
+    guild_id: &str,
+    asked: Shown,
+    stats: &'a Stats,
+    files: &MemberFiles,
+) -> Performance<'a> {
+    Links { asked, guild_id }.performance(stats, files)
 }
 
-impl Asked {
-    fn checked(self) -> Self {
+impl Shown {
+    pub fn of(asked: &Asked) -> Self {
+        let mut periods = PERIODS.into_iter().map(|(days, _)| days);
         Self {
-            days: known_or_usual(&self.days, &PERIODS.map(|(days, _)| days), "30"),
-            compare: known_or_usual(&self.compare, &["no"], ""),
-            metric: Measure::called(&self.metric).id.to_string(),
-            sort: Sort::called(&self.sort).id.to_string(),
+            days: periods.find(|days| *days == asked.days).unwrap_or("30"),
+            compare: if asked.compare == "no" { "no" } else { "" },
+            metric: Measure::called(&asked.metric).id,
+            sort: Sort::called(&asked.sort).id,
         }
     }
 }
 
 struct Links<'a> {
-    asked: &'a Asked,
+    asked: Shown,
     guild_id: &'a str,
 }
 
 impl Links<'_> {
-    fn with(&self, change: impl FnOnce(&mut Asked)) -> String {
-        let mut asked = self.asked.clone();
+    fn with(&self, change: impl FnOnce(&mut Shown)) -> String {
+        let mut asked = self.asked;
         change(&mut asked);
-        let kept: Vec<String> = [
-            ("days", &asked.days, "30"),
-            ("compare", &asked.compare, ""),
-            ("metric", &asked.metric, Measure::ALL[0].id),
-            ("sort", &asked.sort, Sort::ALL[0].id),
-        ]
-        .into_iter()
-        .filter(|(_, value, usual)| value != usual)
-        .map(|(key, value, _)| format!("{key}={}", urlencoding::encode(value)))
-        .collect();
+        let kept = [
+            ("days", asked.days, "30"),
+            ("compare", asked.compare, ""),
+            ("metric", asked.metric, Measure::ALL[0].id),
+            ("sort", asked.sort, Sort::ALL[0].id),
+        ];
+        let kept = kept.map(|(key, value, usual)| (key, if value == usual { "" } else { value }));
         let page = link_to(self.guild_id, &format!("{PATH}/performance"));
-        if kept.is_empty() {
-            page
-        } else {
-            format!("{page}?{}", kept.join("&"))
+        format!("{page}{}", query_of(&kept))
+    }
+
+    fn comparison(&self) -> PageTab {
+        let is_compared = self.asked.compare.is_empty();
+        PageTab {
+            label: text("th_compare_previous"),
+            icon: if is_compared {
+                "check-square"
+            } else {
+                "square"
+            },
+            href: self.with(|asked| asked.compare = if is_compared { "no" } else { "" }),
+            active: is_compared,
         }
     }
 
-    fn performance(&self, stats: &Stats, files: &MemberFiles) -> Performance {
+    /// What waits for the staff, when something does.
+    fn todo(&self, backlog: &Backlog) -> Option<Todo> {
+        let view = if backlog.unassigned > 0 {
+            "unassigned"
+        } else if backlog.waiting_staff > 0 {
+            "waiting_staff"
+        } else {
+            return None;
+        };
+        Some(Todo {
+            text: text_with(
+                "tkp2_todo_text",
+                &[
+                    ("unassigned", &backlog.unassigned.to_string()),
+                    ("waiting", &backlog.waiting_staff.to_string()),
+                    ("breached", &backlog.breached.to_string()),
+                ],
+            ),
+            queue: link_to(self.guild_id, &format!("{PATH}?view={view}")),
+        })
+    }
+
+    fn performance<'s>(&self, stats: &'s Stats, files: &MemberFiles) -> Performance<'s> {
         let is_compared = self.asked.compare.is_empty();
-        let backlog = &stats.backlog;
         Performance {
             periods: PERIODS
                 .into_iter()
                 .map(|(days, label)| PageTab {
                     label: text(label),
                     icon: "",
-                    href: self.with(|asked| asked.days = days.to_string()),
+                    href: self.with(|asked| asked.days = days),
                     active: self.asked.days == days,
                 })
                 .collect(),
-            comparison: PageTab {
-                label: text("th_compare_previous"),
-                icon: if is_compared {
-                    "check-square"
-                } else {
-                    "square"
-                },
-                href: self.with(|asked| {
-                    asked.compare = if is_compared { "no" } else { "" }.to_string();
-                }),
-                active: is_compared,
-            },
+            comparison: self.comparison(),
             range: text_with(
                 "tkp2_range",
                 &[
@@ -170,27 +190,7 @@ impl Links<'_> {
                     ),
                 ],
             ),
-            todo: (backlog.unassigned > 0 || backlog.waiting_staff > 0).then(|| Todo {
-                text: text_with(
-                    "tkp2_todo_text",
-                    &[
-                        ("unassigned", &backlog.unassigned.to_string()),
-                        ("waiting", &backlog.waiting_staff.to_string()),
-                        ("breached", &backlog.breached.to_string()),
-                    ],
-                ),
-                queue: link_to(
-                    self.guild_id,
-                    &format!(
-                        "{PATH}?view={}",
-                        if backlog.unassigned > 0 {
-                            "unassigned"
-                        } else {
-                            "waiting_staff"
-                        }
-                    ),
-                ),
-            }),
+            todo: self.todo(&stats.backlog),
             metrics: Measure::ALL
                 .iter()
                 .map(|measure| self.metric(measure, stats, is_compared))
@@ -206,7 +206,7 @@ impl Links<'_> {
                 .iter()
                 .map(|sort| FilterLink {
                     label: text(sort.label),
-                    href: self.with(|asked| asked.sort = sort.id.to_string()),
+                    href: self.with(|asked| asked.sort = sort.id),
                     active: self.asked.sort == sort.id,
                 })
                 .collect(),
@@ -219,7 +219,7 @@ impl Links<'_> {
                             &[("time", &in_minutes(Some(minutes)))],
                         )
                     });
-                    (each.label.clone(), sub, each.count)
+                    (each.label.as_str().into(), sub, each.count)
                 }),
                 None,
             ),
@@ -227,13 +227,13 @@ impl Links<'_> {
                 stats
                     .by_tag
                     .iter()
-                    .map(|each| (format!("#{}", each.tag), None, each.count)),
+                    .map(|each| (format!("#{}", each.tag).into(), None, each.count)),
                 Some("var(--series-2)"),
             ),
             ratings: bars(
                 (1..=5).rev().map(|score: usize| {
                     let count = stats.satisfaction.distribution.get(score - 1).copied();
-                    (format!("{score} ★"), None, count.unwrap_or_default())
+                    (format!("{score} ★").into(), None, count.unwrap_or_default())
                 }),
                 Some("var(--series-5)"),
             ),

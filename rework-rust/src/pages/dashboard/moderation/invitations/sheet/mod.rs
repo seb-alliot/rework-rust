@@ -100,7 +100,6 @@ impl Sheet {
             .one("view")
             .and_then(|wanted| VIEWS.iter().find(|(id, _)| *id == wanted))
             .map_or("resume", |(id, _)| *id);
-        let sheet_at = |changes: &[(&str, Option<&str>)]| at.asked.with(at.here, changes);
         let closes_to = at.asked.without(at.here, &KEYS);
         let code = at.code.to_string();
         let mut sheet = Sheet {
@@ -114,26 +113,8 @@ impl Sheet {
             closes_to,
             is_suspended: false,
             inviter_id: None,
-            days: DAYS
-                .iter()
-                .map(|each| FilterLink {
-                    label: text(match *each {
-                        "7" => "d7_inv_days_7",
-                        "90" => "d7_inv_days_90",
-                        _ => "d7_inv_days_30",
-                    }),
-                    href: sheet_at(&[("days", Some(*each))]),
-                    active: *each == days,
-                })
-                .collect(),
-            views: VIEWS
-                .iter()
-                .map(|(id, label)| FilterLink {
-                    label: text(label),
-                    href: sheet_at(&[("view", Some(*id)), ("jpage", None)]),
-                    active: *id == view,
-                })
-                .collect(),
+            days: day_links(at, days),
+            views: view_links(at, view),
             view,
             is_missing: details.is_none(),
             resume: None,
@@ -183,9 +164,10 @@ impl Sheet {
             .collect();
         sheet.banner_url = details
             .server_banner_url
-            .clone()
+            .as_deref()
             .filter(|url| url.starts_with("https://cdn.discordapp.com/"))
-            .unwrap_or_default();
+            .unwrap_or_default()
+            .to_string();
         sheet.badges = badges(&details);
         sheet.facts = facts(&details, creator.as_ref(), at);
         sheet.is_suspended = invite.is_suspended;
@@ -195,9 +177,36 @@ impl Sheet {
             "retention" => sheet.retention = retention(&details),
             "qualite" => sheet.quality = quality(&details, members),
             "temporalite" => sheet.timing = timing(&details),
-            "invites" => sheet.people = Some(people(&details, at)),
+            "invites" => sheet.people = Some(people(details.joins, at)),
             _ => sheet.resume = Some(resume_of(&details, &latest, at)),
         }
         sheet
     }
+}
+
+fn day_links(at: &Opened, open: &str) -> Vec<FilterLink> {
+    DAYS.iter()
+        .map(|each| FilterLink {
+            label: text(match *each {
+                "7" => "d7_inv_days_7",
+                "90" => "d7_inv_days_90",
+                _ => "d7_inv_days_30",
+            }),
+            href: at.asked.with(at.here, &[("days", Some(*each))]),
+            active: *each == open,
+        })
+        .collect()
+}
+
+fn view_links(at: &Opened, open: &str) -> Vec<FilterLink> {
+    VIEWS
+        .iter()
+        .map(|(id, label)| FilterLink {
+            label: text(label),
+            href: at
+                .asked
+                .with(at.here, &[("view", Some(*id)), ("jpage", None)]),
+            active: *id == open,
+        })
+        .collect()
 }

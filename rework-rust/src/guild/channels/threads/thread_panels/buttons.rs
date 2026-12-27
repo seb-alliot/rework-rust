@@ -65,12 +65,14 @@ pub async fn have_changed(engine: &AEngine, member: &InGuild, id: &str) -> Resul
     let Some(saved) = thread_rows::last_saved(engine, guild_id, id).await? else {
         return Ok(false);
     };
-    let panel = Entity::find()
-        .filter(Column::Id.eq(id))
+    let buttons: Option<Value> = Entity::find_by_id(id)
+        .select_only()
+        .column(Column::Buttons)
         .filter(Column::GuildId.eq(guild_id))
+        .into_tuple()
         .one(&engine.db)
         .await?;
-    Ok(panel.is_some_and(|panel| panel.buttons != Value::Array(saved)))
+    Ok(buttons.is_some_and(|buttons| buttons != Value::Array(saved)))
 }
 
 /// Holds the new button `key` of the saved panel `id`, which isn't in it yet.

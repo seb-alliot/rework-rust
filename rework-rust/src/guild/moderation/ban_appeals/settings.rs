@@ -1,7 +1,7 @@
 //! `GET /appeals/config`: how the server takes appeals, with the form their
 //! authors fill in.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::enter;
@@ -23,11 +23,16 @@ pub async fn read(
         .filter(settings::Column::GuildId.eq(member.guild_id.as_str()))
         .one(db)
         .await?;
-    let Some(saved) = saved else {
-        return Ok(Json(json!({ "config": null })).into_response());
+    let config = match saved {
+        Some(saved) => Some(shown_settings(db, saved).await?),
+        None => None,
     };
-    let config = settings_as_json(db, &saved).await?;
-    Ok(Json(json!({ "config": config })).into_response())
+    Ok(Json(ConfigAnswer { config }).into_response())
+}
+
+#[derive(Serialize)]
+struct ConfigAnswer {
+    config: Option<ShownSettings>,
 }
 
 #[derive(Serialize)]
@@ -40,7 +45,7 @@ pub struct ShownSettings {
     pub staff_channel_id: Option<String>,
     pub invite_channel_id: Option<String>,
     pub cooldown_days: i32,
-    pub appealable_types: Vec<String>,
+    pub appealable_types: Vec<&'static str>,
     pub max_sanctions_per_appeal: i32,
     pub appeal_window_days: Option<i32>,
     pub cooldown_by_type: Option<Value>,
@@ -52,7 +57,7 @@ pub struct ShownSettings {
     pub appeal_verification: bool,
     pub appeal_save_ip: bool,
     pub appeal_save_device: bool,
-    pub appeal_verification_level: String,
+    pub appeal_verification_level: &'static str,
     #[serde(rename = "notifyOnBanDM")]
     pub notify_on_ban_dm: bool,
     pub welcome_text: Option<String>,
@@ -60,55 +65,66 @@ pub struct ShownSettings {
     pub deny_message: Option<String>,
     pub created_at: String,
     pub updated_at: String,
-    pub form: Value,
+    /// `null` when it is gone.
+    pub form: Option<ShownForm>,
+}
+
+/// The form the authors of the appeals fill in.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownForm {
+    pub id: String,
+    pub name: String,
+    pub structure: Value,
+    pub theme: Option<Value>,
+    pub custom_css: Option<String>,
 }
 
 /// The settings as the page reads them.
-pub(super) async fn settings_as_json(
+pub(super) async fn shown_settings(
     db: &ADb,
-    saved: &settings::Model,
+    saved: settings::Model,
 ) -> Result<ShownSettings, DbErr> {
     let form = match saved.form_id.as_deref() {
         Some(form_id) => form_shown(db, form_id).await?,
-        None => Value::Null,
+        None => None,
     };
     let types = saved.appealable_types.as_deref().unwrap_or_default();
-    let types: Vec<&str> = types.iter().map(|kind| kind.db_value()).collect();
     Ok(ShownSettings {
-        id: saved.id.clone(),
-        guild_id: saved.guild_id.clone(),
+        id: saved.id,
+        guild_id: saved.guild_id,
         enabled: saved.enabled,
-        form_id: saved.form_id.clone(),
-        staff_channel_id: saved.staff_channel_id.clone(),
-        invite_channel_id: saved.invite_channel_id.clone(),
+        form_id: saved.form_id,
+        staff_channel_id: saved.staff_channel_id,
+        invite_channel_id: saved.invite_channel_id,
         cooldown_days: saved.cooldown_days,
-        appealable_types: types.clone().into_iter().map(String::from).collect(),
+        appealable_types: types.iter().map(|kind| kind.db_value()).collect(),
         max_sanctions_per_appeal: saved.max_sanctions_per_appeal,
         appeal_window_days: saved.appeal_window_days,
-        cooldown_by_type: saved.cooldown_by_type.clone(),
-        form_id_by_type: saved.form_id_by_type.clone(),
+        cooldown_by_type: saved.cooldown_by_type,
+        form_id_by_type: saved.form_id_by_type,
         notify_on_sanction_dm: saved.notify_on_sanction_dm,
         exclude_issuing_moderator: saved.exclude_issuing_moderator,
         notify_issuing_moderator: saved.notify_issuing_moderator,
         appeal_verification: saved.appeal_verification,
         appeal_save_ip: saved.appeal_save_ip,
         appeal_save_device: saved.appeal_save_device,
-        appeal_verification_level: saved.appeal_verification_level.db_value().to_string(),
+        appeal_verification_level: saved.appeal_verification_level.db_value(),
         notify_on_ban_dm: saved.notify_on_ban_dm,
-        welcome_text: saved.welcome_text.clone(),
-        accept_message: saved.accept_message.clone(),
-        deny_message: saved.deny_message.clone(),
+        welcome_text: saved.welcome_text,
+        accept_message: saved.accept_message,
+        deny_message: saved.deny_message,
         created_at: iso_date(&saved.created_at),
         updated_at: iso_date(&saved.updated_at),
-        form: form.clone(),
+        form,
     })
 }
 
 /// A form as read: id, name, structure, theme, custom CSS.
 type FormRead = (String, String, Value, Option<Value>, Option<String>);
 
-/// What the page shows of the form; `null` when it is gone.
-async fn form_shown(db: &ADb, form_id: &str) -> Result<Value, DbErr> {
+/// What the page shows of the form; `None` when it is gone.
+async fn form_shown(db: &ADb, form_id: &str) -> Result<Option<ShownForm>, DbErr> {
     let form: Option<FormRead> = form::Entity::find_by_id(form_id)
         .select_only()
         .columns([
@@ -122,14 +138,12 @@ async fn form_shown(db: &ADb, form_id: &str) -> Result<Value, DbErr> {
         .one(db)
         .await?;
     Ok(
-        form.map_or(Value::Null, |(id, name, structure, theme, custom_css)| {
-            json!({
-                "id": id,
-                "name": name,
-                "structure": structure,
-                "theme": theme,
-                "customCss": custom_css,
-            })
+        form.map(|(id, name, structure, theme, custom_css)| ShownForm {
+            id,
+            name,
+            structure,
+            theme,
+            custom_css,
         }),
     )
 }

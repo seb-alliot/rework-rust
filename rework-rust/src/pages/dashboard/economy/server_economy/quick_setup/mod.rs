@@ -7,10 +7,7 @@ mod tiles;
 
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Map, Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
 };
 
 use super::{MODULE, answer::Saved};
@@ -26,7 +23,7 @@ use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/economy/quick_setup.html";
@@ -77,17 +74,13 @@ struct QuickSetupPage {
     may_manage: bool,
     /// `None` when the bot doesn't answer.
     setup: Option<Setup>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What choosing the pace `id` writes; `None` for one that isn't there.
 pub fn values_of(id: Option<&str>) -> Option<Value> {
     let (.., pace) = PRESETS.iter().find(|(known, ..)| Some(*known) == id)?;
-    let values = pace.fields().into_iter();
-    let values: Map<_, _> = values
-        .map(|(name, value)| (name.to_string(), json!(value)))
-        .collect();
-    Some(Value::Object(values))
+    Some(pace.fields().into_iter().collect())
 }
 
 pub async fn quick_setup(
@@ -115,14 +108,14 @@ pub async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Resp
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
     let setup = answer
         .filter(|_| !is_off)
-        .map(|Saved { config }| setup_of(&config, &link_to(id, "/economy")));
+        .map(|Saved { config }| setup_of(&config, link_to(id, "/economy")));
     let page = QuickSetupPage {
         is_off,
         modules: link_to(id, "/modules"),
         address: link_to(id, PATH),
         may_manage,
         setup,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PART, None)

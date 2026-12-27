@@ -74,13 +74,18 @@ pub(super) type Arrival = (
     Option<NaiveDateTime>,
 );
 
-/// When the account was made, came, left, and went through the welcome.
-pub(super) type Newcomer = (
-    Option<NaiveDateTime>,
-    Option<NaiveDateTime>,
-    Option<NaiveDateTime>,
-    Option<NaiveDateTime>,
-);
+/// The newcomers, counted by the database.
+#[derive(Default)]
+pub(super) struct Newcomers {
+    pub(super) came: i64,
+    /// Those whose account was younger than each limit of `AGES`: each count
+    /// holds the ones before it.
+    pub(super) younger: [i64; 4],
+    /// Those whose account has a known age.
+    pub(super) aged: i64,
+    pub(super) welcomed: i64,
+    pub(super) left_at_once: i64,
+}
 
 /// What the arrivals of a link are counted under.
 pub(super) struct ByLink<'a> {

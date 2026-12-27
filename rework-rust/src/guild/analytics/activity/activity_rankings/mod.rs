@@ -4,7 +4,7 @@ mod ranking;
 
 use runique::{
     axum::{body::Body, http},
-    prelude::{serde_json::json, *},
+    prelude::*,
 };
 
 use super::counters::{Counter, Metric};
@@ -18,7 +18,7 @@ use crate::{
 use base_bot::relay::forward_to_bot;
 use base_web::response::Failure;
 use guild_core::access::InGuild;
-use ranking::Ranking;
+use ranking::{RankedItem, Ranking};
 
 const USUAL_LISTED: i64 = 10;
 
@@ -29,6 +29,17 @@ const MOST_LISTED: i64 = 500;
 const READ_AHEAD: u64 = 50;
 
 const KEPT_SECONDS: u64 = 120;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownRankings<'a> {
+    pub available: bool,
+    pub metric: &'a str,
+    pub dimension: &'a str,
+    pub total: i64,
+    pub prev_total: i64,
+    pub items: Vec<RankedItem>,
+}
 
 /// `GET /analytics/activity/rankings?dimension=&metric=&limit=&includeBots=`.
 /// Filtered by role, tag or tenure, it is the bot's to answer.
@@ -86,14 +97,14 @@ pub async fn read(
             }
             None => (0, 0, Vec::new(), true),
         };
-        let read = json!({
-            "available": is_counted,
-            "metric": metric.name(),
-            "dimension": dimension,
-            "total": total,
-            "prevTotal": before,
-            "items": items,
-        });
+        let read = ShownRankings {
+            available: is_counted,
+            metric: metric.name(),
+            dimension,
+            total,
+            prev_total: before,
+            items,
+        };
         kept_if(&read, is_whole && scope.is_certain)
     })
     .await

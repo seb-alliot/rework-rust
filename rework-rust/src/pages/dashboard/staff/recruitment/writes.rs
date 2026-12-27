@@ -10,15 +10,15 @@ use runique::{
 };
 
 use super::{
-    CONTENT, NAME, PATH, TEMPLATE,
+    PATH,
     google_forms::{MadeKey, first_questions},
-    load,
+    show,
 };
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::{answer_of_write, from_bot},
     visit::{
-        member_visit::{OwnVisit, Visit, render_page},
+        member_visit::{OwnVisit, Visit},
         opened_page::OpenedPage,
     },
 };
@@ -98,18 +98,10 @@ async fn show_page_again(
 ) -> Result<Response, Failure> {
     let opened = opened_page(visit, &request);
     // Without htmx the key has to be on this page: another one couldn't show it.
-    let is_alone = is_from_htmx(&request.headers);
-    if !is_alone && key.is_none() {
+    if key.is_none() && !is_from_htmx(&request.headers) {
         return Ok(leaving_for(&request, &opened.address()));
     }
-    let Some((shell, page)) = load(engine, visit, opened.asked(), key).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    Ok(if is_alone {
-        render_page(request, CONTENT, None, NAME, &page)
-    } else {
-        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
-    })
+    show(engine, visit, request, opened.asked(), key).await
 }
 
 /// `POST /recruitment/candidatures/{candidature_id}/approve`: to the interview.

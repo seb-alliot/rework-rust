@@ -53,10 +53,12 @@ impl Place {
     pub(super) fn address(&self) -> String {
         let mut address = self.here.clone();
         if let Some(tab) = &self.tab {
-            address.push_str(&format!("/{tab}"));
+            address.push('/');
+            address.push_str(tab);
         }
         if !self.query.is_empty() {
-            address.push_str(&format!("?{}", self.query));
+            address.push('?');
+            address.push_str(&self.query);
         }
         address
     }

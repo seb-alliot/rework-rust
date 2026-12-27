@@ -2,9 +2,7 @@
 //! them. Every day is a UTC one, written `2026-03-01`: the bot keeps its
 //! counters under such keys.
 use chrono::{DateTime, Days, NaiveDate, NaiveDateTime, NaiveTime, Utc};
-use runique::prelude::serde_json::{Value, json};
-
-use runique::prelude::sea_query::Expr;
+use runique::prelude::{Serialize, sea_query::Expr};
 
 use crate::Asked;
 
@@ -106,6 +104,17 @@ pub(crate) fn day_at_head(sent: &str) -> Option<NaiveDate> {
     sent.get(..10).and_then(day_of_key)
 }
 
+/// The period read and the one before, as the pages show them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownRange {
+    pub start: String,
+    pub end: String,
+    pub prev_start: String,
+    pub prev_end: String,
+    pub days: i64,
+}
+
 /// The days a reading covers, and as many days just before, to compare.
 pub(crate) struct Range {
     pub start: NaiveDate,
@@ -162,13 +171,13 @@ impl Range {
         (start_of_day(self.previous_start), start_of_day(self.start))
     }
 
-    pub fn shown(&self) -> Value {
-        json!({
-            "start": key(self.start),
-            "end": key(self.end),
-            "prevStart": key(self.previous_start),
-            "prevEnd": key(self.previous_end),
-            "days": self.days,
-        })
+    pub fn shown(&self) -> ShownRange {
+        ShownRange {
+            start: key(self.start),
+            end: key(self.end),
+            prev_start: key(self.previous_start),
+            prev_end: key(self.previous_end),
+            days: self.days,
+        }
     }
 }

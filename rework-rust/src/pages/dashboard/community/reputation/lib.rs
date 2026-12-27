@@ -203,7 +203,12 @@ async fn show(
         visit.timezone(engine),
         read_answer::<Answer>(async {
             Ok::<_, Failure>(
-                guild_overview::read(visit.engine(), visit.member.clone(), query_in(&path)?).await,
+                Box::pin(guild_overview::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                    query_in(&path)?,
+                ))
+                .await,
             )
         }),
     );

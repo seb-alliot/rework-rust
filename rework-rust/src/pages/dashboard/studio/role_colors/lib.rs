@@ -24,7 +24,10 @@ use tools::{
         htmx_forms::{accepted, is_from_htmx, leaving_for, refused, with_failure_message},
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/studio/role_colors.html";
@@ -81,7 +84,7 @@ struct RoleColorsPage {
     palette: [&'static str; 12],
     first_color: &'static str,
     grounds: Vec<Ground>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn role_colors(
@@ -109,7 +112,7 @@ pub async fn role_colors(
                 warning: text_with("rolecolor_low_contrast", &[("theme", &text(theme))]),
             })
             .collect(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     // `studio`: the modules of its scripts are declared with this name.
     Ok(visit.show(TEMPLATE, &shell, "studio", &page).await)

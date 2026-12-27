@@ -34,7 +34,7 @@ impl Links<'_> {
         MetricTab {
             change,
             hint: (measure.hint)(stats),
-            href: self.with(|asked| asked.metric = measure.id.to_string()),
+            href: self.with(|asked| asked.metric = measure.id),
             active: measure.id == self.asked.metric,
             ..MetricTab::new(
                 text(measure.label),
@@ -46,26 +46,26 @@ impl Links<'_> {
     }
 
     pub(super) fn chart(&self, stats: &Stats, is_compared: bool) -> Chart {
-        let shown = Measure::called(&self.asked.metric);
+        let shown = Measure::called(self.asked.metric);
         let current = (shown.daily)(&stats.daily.current);
-        let mut series = vec![Series {
-            label: text(shown.label),
-            kind: Kind::Main,
-            values: current.clone(),
-        }];
-        if is_compared {
+        let before = is_compared.then(|| {
             let mut before = (shown.daily)(&stats.daily.previous);
             before.truncate(current.len());
-            series.push(Series {
+            Series {
                 label: text("th_previous_period"),
                 kind: Kind::Previous,
                 values: before,
-            });
-        }
+            }
+        });
+        let current = Series {
+            label: text(shown.label),
+            kind: Kind::Main,
+            values: current,
+        };
         Plot {
             color: shown.color,
             names: stats.daily.dates.iter().map(|day| short_day(day)).collect(),
-            series,
+            series: std::iter::once(current).chain(before).collect(),
             range: None,
             // Counts read better as bars, delays and ratings as a curve.
             has_bars: !shown.is_delay && shown.id != "satisfaction",

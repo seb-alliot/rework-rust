@@ -1,4 +1,6 @@
 //! What the address asks for, and the addresses the page links to.
+use std::fmt::Write as _;
+
 use runique::prelude::*;
 
 use super::{
@@ -11,7 +13,10 @@ use dashboard_frame::people::shown_members::MemberFiles;
 use tools::{
     figures::measures::PageTab,
     page::page_links::link_to,
-    writing::translated_texts::{number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{number, text, text_with},
+    },
 };
 
 const PERIODS: [(&str, &str); 3] = [
@@ -98,7 +103,7 @@ impl Asked {
             ("staffId", &self.staff),
         ] {
             if !value.is_empty() {
-                path.push_str(&format!("&{key}={}", urlencoding::encode(value)));
+                let _ = write!(path, "&{key}={}", urlencoding::encode(value));
             }
         }
         path
@@ -199,7 +204,7 @@ impl Links<'_> {
                     .collect(),
             }),
             here: link_to(self.guild_id, self.path),
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }

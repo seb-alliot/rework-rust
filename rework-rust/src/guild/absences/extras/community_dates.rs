@@ -1,27 +1,36 @@
-//! What the members take part in: events, giveaways, tournaments, lotteries,
-//! XP boosts.
-use runique::prelude::{serde_json::json, *};
-use sea_orm::Condition;
+//! What the members take part in: events and giveaways.
+use std::borrow::Cow;
 
-use super::{Items, Period, non_empty_text, shown_elsewhere, staff_dates::CANCELLED};
+use runique::prelude::*;
+use sea_orm::DerivePartialModel;
+
+use super::{Item, Items, Meta, Period, shown_elsewhere};
 use base_cache::scheduled_events;
-use base_writing::{format::iso_date, sent_values::date_in};
+use base_writing::{format::IsoDate, sent_values::date_in};
 use entities_community_life::{
     event::{self, EventStatus, EventType},
-    giveaway, tournament, tournament_entrant as entrant,
+    giveaway,
 };
-use entities_games::lottery;
-use entities_progression::xp_boost as boost;
 use sea_query::Func;
 
-const MOST_BOOSTS: u64 = 100;
-
 /// Discord's own numbers.
-const EVENT_ACTIVE: i64 = 2;
+const EVENT_ACTIVE: u8 = 2;
 
-const EVENT_COMPLETED: i64 = 3;
+const EVENT_COMPLETED: u8 = 3;
 
-const EVENT_CANCELED: i64 = 4;
+const EVENT_CANCELED: u8 = 4;
+
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "event::Entity")]
+struct OwnEvent {
+    id: String,
+    title: String,
+    description: Option<String>,
+    status: EventStatus,
+    discord_event_id: Option<String>,
+    trigger_type: Option<String>,
+    trigger_value: Option<String>,
+}
 
 /// The events of Discord, then those of Kotbo that have a date and no event
 /// on Discord.
@@ -35,6 +44,7 @@ pub(super) async fn events(
         .filter(event::Column::GuildId.eq(period.data_id))
         .filter(event::Column::Kind.is_in([EventType::Custom, EventType::Tournament]))
         .filter(event::Column::Status.ne(EventStatus::Cancelled))
+        .into_partial_model::<OwnEvent>()
         .all(period.db);
     let read = async {
         tokio::try_join!(
@@ -42,61 +52,54 @@ pub(super) async fn events(
             shown_elsewhere(period, sees_tournaments, sees_lotteries)
         )
     };
-    let (read, on_discord) =
-        tokio::join!(read, scheduled_events::of_server(engine, period.guild_id));
+    let (read, on_discord) = tokio::join!(read, scheduled_events::planned(engine, period.guild_id));
     let (ours, elsewhere) = read?;
 
+    // The last one written wins, as in the bot.
+    let ours_on_discord: HashMap<&str, &OwnEvent> = ours
+        .iter()
+        .filter_map(|event| Some((event.discord_event_id.as_deref()?, event)))
+        .collect();
     let mut items = Vec::new();
     let mut seen: HashSet<&str> = HashSet::new();
-    for planned in &on_discord {
-        let id = planned["id"].as_str().unwrap_or_default();
-        let status = planned["status"].as_i64();
-        let Some(start) = planned["start"].as_str().and_then(date_in) else {
+    for planned in on_discord {
+        let Some(start) = planned.start.as_deref().and_then(date_in) else {
             continue;
         };
-        if elsewhere.contains(id) || status == Some(EVENT_CANCELED) {
+        if elsewhere.contains(&planned.id) || planned.status == EVENT_CANCELED {
             continue;
         }
-        seen.insert(id);
-        if !period.holds(start, planned["end"].as_str().and_then(date_in)) {
+        let ours = ours_on_discord.get_key_value(planned.id.as_str());
+        seen.extend(ours.map(|(id, _)| *id));
+        let end = planned.end.as_deref().and_then(date_in);
+        if !period.holds(start, end) {
             continue;
         }
-        // The last one written wins, as in the bot.
-        let ours = ours
-            .iter()
-            .rfind(|event| event.discord_event_id.as_deref() == Some(id));
-        let href = ours.map_or_else(
-            || "/events".to_string(),
-            |event| format!("/events/edit/{}", event.id),
-        );
-        let status = match status {
-            Some(EVENT_ACTIVE) => "ACTIVE",
-            Some(EVENT_COMPLETED) => "COMPLETED",
-            _ => "SCHEDULED",
-        };
-        items.push(json!({
-            "kind": "server_event",
-            "id": id,
-            "title": planned["name"],
-            "start": planned["start"],
-            "end": planned["end"],
-            "description": planned["description"],
-            "href": href,
-            "externalUrl": planned["url"],
-            "meta": {
-                "status": status,
-                "location": planned["location"],
-                "channelId": planned["channelId"],
-                "interested": planned["userCount"],
-                "managedByKotbo": ours.is_some(),
+        items.push(Item {
+            kind: "server_event",
+            id: planned.id,
+            title: planned.name,
+            start: Some(IsoDate(start)),
+            end: end.map(IsoDate),
+            description: planned.description,
+            external_url: Some(planned.url),
+            href: ours.map_or("/events".into(), |(_, event)| page_of(event)),
+            meta: Meta::ServerEvent {
+                status: match planned.status {
+                    EVENT_ACTIVE => "ACTIVE",
+                    EVENT_COMPLETED => "COMPLETED",
+                    _ => "SCHEDULED",
+                },
+                location: planned.location,
+                channel_id: planned.channel_id,
+                interested: planned.user_count,
+                managed_by_kotbo: ours.is_some(),
             },
-        }));
+        });
     }
     for event in &ours {
-        let is_seen = event
-            .discord_event_id
-            .as_deref()
-            .is_some_and(|id| seen.contains(id));
+        let on_discord = event.discord_event_id.as_deref();
+        let is_seen = on_discord.is_some_and(|id| seen.contains(id));
         if is_seen || event.trigger_type.as_deref() != Some("SCHEDULED") {
             continue;
         }
@@ -104,23 +107,29 @@ pub(super) async fn events(
         let Some(start) = start.filter(|start| period.holds(*start, None)) else {
             continue;
         };
-        items.push(json!({
-            "kind": "server_event",
-            "id": format!("kotbo:{}", event.id),
-            "title": event.title,
-            "start": iso_date(&start),
-            "description": event.description,
-            "href": format!("/events/edit/{}", event.id),
-            "meta": {
-                "status": event.status.db_value(),
-                "location": null,
-                "channelId": null,
-                "interested": null,
-                "managedByKotbo": true,
+        items.push(Item {
+            kind: "server_event",
+            id: format!("kotbo:{}", event.id),
+            title: event.title.clone(),
+            start: Some(IsoDate(start)),
+            end: None,
+            description: event.description.clone(),
+            external_url: None,
+            href: page_of(event),
+            meta: Meta::ServerEvent {
+                status: event.status.db_value(),
+                location: None,
+                channel_id: None,
+                interested: None,
+                managed_by_kotbo: true,
             },
-        }));
+        });
     }
     Ok(items)
+}
+
+fn page_of(event: &OwnEvent) -> Cow<'static, str> {
+    format!("/events/edit/{}", event.id).into()
 }
 
 pub(super) async fn giveaways(period: Period<'_>) -> Items {
@@ -154,132 +163,22 @@ pub(super) async fn giveaways(period: Period<'_>) -> Items {
         .all(period.db)
         .await?;
     let shown = giveaways.into_iter().map(
-        |(id, prize, description, ends_at, ended, winners, channel_id, joined)| {
-            json!({
-                "kind": "giveaway",
-                "id": id,
-                "title": prize,
-                "start": iso_date(&ends_at),
-                "description": description,
-                "href": "/giveaways",
-                "meta": {
-                    "ended": ended,
-                    "participants": joined.unwrap_or(0),
-                    "winnerCount": winners,
-                    "channelId": channel_id,
-                },
-            })
+        |(id, prize, description, ends_at, ended, winners, channel_id, joined)| Item {
+            kind: "giveaway",
+            id,
+            title: prize,
+            start: Some(IsoDate(ends_at)),
+            end: None,
+            description,
+            external_url: None,
+            href: "/giveaways".into(),
+            meta: Meta::Giveaway {
+                ended,
+                participants: joined.unwrap_or(0),
+                winner_count: winners,
+                channel_id,
+            },
         },
     );
-    Ok(shown.collect())
-}
-
-/// Planned in the period, or started before its end and not over before its
-/// start.
-pub(super) async fn tournaments(period: Period<'_>) -> Items {
-    let is_planned = Condition::all()
-        .add(tournament::Column::StartedAt.is_null())
-        .add(tournament::Column::ScheduledAt.between(period.start, period.end));
-    let is_played = Condition::all()
-        .add(tournament::Column::StartedAt.lte(period.end))
-        .add(
-            Condition::any()
-                .add(tournament::Column::FinishedAt.is_null())
-                .add(tournament::Column::FinishedAt.gte(period.start)),
-        );
-    let tournaments = tournament::Entity::find()
-        .filter(tournament::Column::GuildId.eq(period.data_id))
-        .filter(tournament::Column::Status.ne(CANCELLED))
-        .filter(Condition::any().add(is_planned).add(is_played))
-        .all(period.db)
-        .await?;
-    if tournaments.is_empty() {
-        return Ok(Vec::new());
-    }
-    let ids = tournaments.iter().map(|tournament| tournament.id.as_str());
-    let entrants: HashMap<String, i64> = entrant::Entity::find()
-        .select_only()
-        .column(entrant::Column::TournamentId)
-        .column_as(entrant::Column::Id.count(), "entrants")
-        .filter(entrant::Column::TournamentId.is_in(ids))
-        .group_by(entrant::Column::TournamentId)
-        .into_tuple::<(String, i64)>()
-        .all(period.db)
-        .await?
-        .into_iter()
-        .collect();
-    let shown = tournaments.iter().filter_map(|tournament| {
-        // When it is planned until it starts, then when it was really played.
-        let from = tournament.started_at.or(tournament.scheduled_at)?;
-        let to = tournament.started_at.and(tournament.finished_at);
-        Some(json!({
-            "kind": "tournament",
-            "id": tournament.id,
-            "title": tournament.title,
-            "start": iso_date(&from),
-            "end": to.as_ref().map(iso_date),
-            "description": non_empty_text(&tournament.description),
-            "href": "/tournaments",
-            "meta": {
-                "status": tournament.status,
-                "entrants": entrants.get(tournament.id.as_str()).copied().unwrap_or(0),
-            },
-        }))
-    });
-    Ok(shown.collect())
-}
-
-/// When they were drawn, else when they will be.
-pub(super) async fn lotteries(period: Period<'_>) -> Items {
-    let will_be = Condition::all()
-        .add(lottery::Column::DrawnAt.is_null())
-        .add(lottery::Column::EndsAt.between(period.start, period.end));
-    let drawn = lottery::Column::DrawnAt.between(period.start, period.end);
-    let lotteries = lottery::Entity::find()
-        .filter(lottery::Column::GuildId.eq(period.data_id))
-        .filter(lottery::Column::Status.ne(CANCELLED))
-        .filter(Condition::any().add(will_be).add(drawn))
-        .all(period.db)
-        .await?;
-    let shown = lotteries.iter().map(|lottery| {
-        json!({
-            "kind": "lottery",
-            "id": lottery.id,
-            "title": lottery.title,
-            "start": iso_date(lottery.drawn_at.as_ref().unwrap_or(&lottery.ends_at)),
-            "description": non_empty_text(&lottery.description),
-            "href": "/lotteries",
-            "meta": { "status": lottery.status, "tickets": lottery.ticket_count },
-        })
-    });
-    Ok(shown.collect())
-}
-
-/// The boosts of the whole server: the one of a birthday is its member's own.
-/// Without a name, the title is left empty: the page makes one of its
-/// multiplier, in its language.
-pub(super) async fn xp_boosts(period: Period<'_>) -> Items {
-    let boosts = boost::Entity::find()
-        .filter(boost::Column::GuildId.eq(period.data_id))
-        .filter(boost::Column::UserId.is_null())
-        .filter(boost::Column::StartsAt.lte(period.end))
-        .filter(boost::Column::EndsAt.gte(period.start))
-        .limit(MOST_BOOSTS)
-        .all(period.db)
-        .await?;
-    let shown = boosts.iter().map(|boost| {
-        json!({
-            "kind": "xp_boost",
-            "id": boost.id,
-            "title": boost.label.as_deref().unwrap_or_default(),
-            "start": iso_date(&boost.starts_at),
-            "end": iso_date(&boost.ends_at),
-            "href": "/leveling/gains",
-            "meta": {
-                "multiplier": boost.multiplier,
-                "channelId": boost.announce_channel_id,
-            },
-        })
-    });
     Ok(shown.collect())
 }

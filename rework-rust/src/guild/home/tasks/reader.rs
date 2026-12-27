@@ -70,12 +70,12 @@ pub(super) async fn waiting(
     } else {
         Severity::Info
     };
-    let tasks = task_for_waiting(Subject::StaffTasksMine, severity, "/planning/task", &tasks);
+    let tasks = task_for_waiting(Subject::StaffTasksMine, severity, "/planning/task", tasks);
     let polls = task_for_waiting(
         Subject::PollsUnvoted,
         Severity::Info,
         "/staff-management/polls",
-        &polls,
+        polls,
     );
     Ok(OfReader {
         reports_mine: i64::try_from(reports).unwrap_or(i64::MAX),
@@ -84,7 +84,12 @@ pub(super) async fn waiting(
 }
 
 /// Nothing for an empty list.
-fn task_for_waiting(key: Subject, severity: Severity, href: &str, waiting: &[Due]) -> Option<Task> {
+fn task_for_waiting(
+    key: Subject,
+    severity: Severity,
+    href: &str,
+    waiting: Vec<Due>,
+) -> Option<Task> {
     let count = i64::try_from(waiting.len()).unwrap_or(i64::MAX);
     (count > 0).then(|| Task {
         key,
@@ -94,10 +99,10 @@ fn task_for_waiting(key: Subject, severity: Severity, href: &str, waiting: &[Due
         oldest_at: None,
         href: href.to_string(),
         preview: waiting
-            .iter()
+            .into_iter()
             .take(PREVIEWS)
             .map(|(id, title, due)| {
-                Preview::new(id.clone(), shortened(title, LONGEST_TITLE), due.as_ref())
+                Preview::new(id, shortened(&title, LONGEST_TITLE), due.as_ref())
             })
             .collect(),
     })

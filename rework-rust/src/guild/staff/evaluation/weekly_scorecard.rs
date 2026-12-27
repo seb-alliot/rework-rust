@@ -4,7 +4,8 @@
 use chrono::TimeDelta;
 use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::Condition;
+use sea_orm::QueryTrait;
+use sea_query::{Asterisk, Func};
 
 use crate::{DIRECTORY, section_closed};
 use base_database::db::now;
@@ -36,9 +37,9 @@ pub struct MemberInPath {
 struct Week {
     messages: i64,
     voice_minutes: i64,
-    sanctions: u64,
-    tickets: u64,
-    meetings: u64,
+    sanctions: i64,
+    tickets: i64,
+    meetings: i64,
 }
 
 /// The four scores of a week, each out of 100.
@@ -77,14 +78,14 @@ pub struct ScorecardAnswer {
 pub struct WeekOfStaffMember {
     pub message_count: i64,
     pub voice_minutes: i64,
-    pub sanctions_count: u64,
-    pub tickets_closed: u64,
-    pub meetings_attended: u64,
+    pub sanctions_count: i64,
+    pub tickets_closed: i64,
+    pub meetings_attended: i64,
     pub previous_message_count: i64,
     pub previous_voice_minutes: i64,
-    pub previous_sanctions_count: u64,
-    pub previous_tickets_closed: u64,
-    pub previous_meetings_attended: u64,
+    pub previous_sanctions_count: i64,
+    pub previous_tickets_closed: i64,
+    pub previous_meetings_attended: i64,
     pub scores: WeekScores,
     pub burnout_risk: bool,
     pub activity_drop_percent: i64,
@@ -129,14 +130,6 @@ pub async fn read(
         let why = t("api.staff_scorecard_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    let attended: Vec<String> = presence::Entity::find()
-        .select_only()
-        .column(presence::Column::MeetingId)
-        .filter(presence::Column::StaffUserId.eq(line.as_str()))
-        .filter(presence::Column::Status.eq(PresenceStatus::Present))
-        .into_tuple()
-        .all(db)
-        .await?;
 
     let today = now();
     let a_week_ago = today - TimeDelta::days(7);
@@ -145,12 +138,8 @@ pub async fn read(
         data_id: &data_id,
         line: &line,
         account: &user_id,
-        attended: &attended,
     };
-    let (this_week, last_week) = tokio::try_join!(
-        week(db, &who, a_week_ago, None),
-        week(db, &who, two_weeks_ago, Some(a_week_ago)),
-    )?;
+    let (this_week, last_week) = both_weeks(db, &who, a_week_ago, two_weeks_ago).await?;
 
     let scores = this_week.scores();
     let overall = scores.mean().round();
@@ -188,71 +177,99 @@ pub async fn read(
     .into_response())
 }
 
-/// The member whose week is counted: their line in the staff, their Discord
-/// account, and the meetings they were present at.
+/// The member whose week is counted: their line in the staff and their Discord
+/// account.
 struct Who<'a> {
     data_id: &'a str,
     line: &'a str,
     account: &'a str,
-    attended: &'a [String],
 }
 
-/// `column` from `from` on, and before `before` when there is one.
-fn column_within<C: ColumnTrait>(
-    column: C,
-    from: NaiveDateTime,
-    before: Option<NaiveDateTime>,
-) -> Condition {
-    let since = Condition::all().add(column.gte(from));
-    match before {
-        Some(before) => since.add(column.lt(before)),
-        None => since,
-    }
+/// The rows of `rows` since `a_week_ago`, then those of the week before, both by
+/// `date`.
+async fn counts<E: EntityTrait>(
+    db: &ADb,
+    rows: Select<E>,
+    date: E::Column,
+    a_week_ago: NaiveDateTime,
+    two_weeks_ago: NaiveDateTime,
+) -> Result<(i64, i64), DbErr> {
+    let count = |of: Expr| Func::count(Expr::col(Asterisk)).filter(of);
+    let counts = rows
+        .select_only()
+        .expr_as(count(date.gte(a_week_ago)), "this_week")
+        .expr_as(count(date.lt(a_week_ago)), "last_week")
+        .filter(date.gte(two_weeks_ago))
+        .into_tuple()
+        .one(db)
+        .await?;
+    Ok(counts.unwrap_or_default())
 }
 
-async fn week(
+/// The last seven days, then the seven before.
+async fn both_weeks(
     db: &ADb,
     who: &Who<'_>,
-    from: NaiveDateTime,
-    before: Option<NaiveDateTime>,
-) -> Result<Week, DbErr> {
+    a_week_ago: NaiveDateTime,
+    two_weeks_ago: NaiveDateTime,
+) -> Result<(Week, Week), DbErr> {
+    use activity::Column::{ActivityDate, MessageCount, VoiceMinutes};
+    let sum = |column: activity::Column, of: Expr| Func::sum(Expr::col(column)).filter(of);
     let activity = activity::Entity::find()
         .select_only()
-        .column_as(activity::Column::MessageCount.sum(), "messages")
-        .column_as(activity::Column::VoiceMinutes.sum(), "voice_minutes")
+        .expr_as(sum(MessageCount, ActivityDate.gte(a_week_ago)), "messages")
+        .expr_as(sum(VoiceMinutes, ActivityDate.gte(a_week_ago)), "voice")
+        .expr_as(
+            sum(MessageCount, ActivityDate.lt(a_week_ago)),
+            "messages_before",
+        )
+        .expr_as(
+            sum(VoiceMinutes, ActivityDate.lt(a_week_ago)),
+            "voice_before",
+        )
         .filter(activity::Column::GuildId.eq(who.data_id))
         .filter(activity::Column::StaffUserId.eq(who.line))
-        .filter(column_within(activity::Column::ActivityDate, from, before))
-        .into_tuple::<(Option<i64>, Option<i64>)>()
+        .filter(ActivityDate.gte(two_weeks_ago))
+        .into_tuple::<(Option<i64>, Option<i64>, Option<i64>, Option<i64>)>()
         .one(db);
     let sanctions = sanction::Entity::find()
         .filter(sanction::Column::GuildId.eq(who.data_id))
-        .filter(sanction::Column::ModeratorUserId.eq(who.account))
-        .filter(column_within(sanction::Column::CreatedAt, from, before))
-        .count(db);
+        .filter(sanction::Column::ModeratorUserId.eq(who.account));
     let tickets = ticket::Entity::find()
         .filter(ticket::Column::GuildId.eq(who.data_id))
-        .filter(ticket::Column::ClosedById.eq(who.account))
-        .filter(column_within(ticket::Column::ClosedAt, from, before))
-        .count(db);
-    let meetings = async {
-        if who.attended.is_empty() {
-            return Ok(0);
-        }
-        meeting::Entity::find()
-            .filter(meeting::Column::Id.is_in(who.attended.iter().map(String::as_str)))
-            .filter(column_within(meeting::Column::EndedAt, from, before))
-            .count(db)
-            .await
-    };
-    let (activity, sanctions, tickets, meetings) =
-        tokio::try_join!(activity, sanctions, tickets, meetings)?;
-    let (messages, voice_minutes) = activity.unwrap_or_default();
-    Ok(Week {
+        .filter(ticket::Column::ClosedById.eq(who.account));
+    let attended = presence::Entity::find()
+        .select_only()
+        .column(presence::Column::MeetingId)
+        .filter(presence::Column::StaffUserId.eq(who.line))
+        .filter(presence::Column::Status.eq(PresenceStatus::Present))
+        .into_query();
+    let meetings = meeting::Entity::find().filter(meeting::Column::Id.in_subquery(attended));
+    let (sanctioned, closed, ended) = (
+        sanction::Column::CreatedAt,
+        ticket::Column::ClosedAt,
+        meeting::Column::EndedAt,
+    );
+    let (activity, sanctions, tickets, meetings) = tokio::try_join!(
+        activity,
+        counts(db, sanctions, sanctioned, a_week_ago, two_weeks_ago),
+        counts(db, tickets, closed, a_week_ago, two_weeks_ago),
+        counts(db, meetings, ended, a_week_ago, two_weeks_ago),
+    )?;
+    let (messages, voice, messages_before, voice_before) = activity.unwrap_or_default();
+    let this_week = Week {
         messages: messages.unwrap_or(0),
-        voice_minutes: voice_minutes.unwrap_or(0),
-        sanctions,
-        tickets,
-        meetings,
-    })
+        voice_minutes: voice.unwrap_or(0),
+        sanctions: sanctions.0,
+        tickets: tickets.0,
+        meetings: meetings.0,
+    };
+    let last_week = Week {
+        messages: messages_before.unwrap_or(0),
+        voice_minutes: voice_before.unwrap_or(0),
+        sanctions: sanctions.1,
+        tickets: tickets.1,
+        meetings: meetings.1,
+    };
+    Ok((this_week, last_week))
 }

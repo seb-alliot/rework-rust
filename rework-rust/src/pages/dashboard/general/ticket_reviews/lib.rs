@@ -95,7 +95,7 @@ pub struct ReviewsPage {
     here: String,
     /// The reader deletes the reviews.
     deletes: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]

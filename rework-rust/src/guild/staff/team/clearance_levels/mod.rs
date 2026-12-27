@@ -2,18 +2,20 @@
 //! information only: no right depends on it.
 mod answers;
 
-pub use answers::{LevelAnswer, LevelsAnswer, ShownLevel, UpdateLevelAnswer};
+pub use answers::{LevelAnswer, LevelsAnswer, ShownLevel};
 use runique::prelude::serde_json::{Value, json};
 use runique::{http::request::Request as Page, prelude::*, utils::aliases::ADb};
 use sea_orm::{ActiveValue, TransactionTrait};
+use sea_query::CaseStatement;
 
 use crate::{enter, formulaires::ClearanceLevel, record_write, refused};
+use base_database::db::now;
 use base_web::{
     request::JsonBody,
     response::{Failure, refused_by_rule},
 };
 use base_writing::{
-    format::iso_date,
+    format::IsoDate,
     sent_values::{clamped, text},
 };
 use entities_team::{
@@ -35,8 +37,8 @@ fn level_as_json(level: &Model) -> ShownLevel<'_> {
         name: &level.name,
         color: level.color.as_deref(),
         rank: level.rank,
-        created_at: iso_date(&level.created_at),
-        updated_at: iso_date(&level.updated_at),
+        created_at: IsoDate(level.created_at),
+        updated_at: IsoDate(level.updated_at),
     }
 }
 
@@ -83,10 +85,13 @@ fn rank_in(sent: &Value) -> i32 {
     clamped(Some(sent), ClearanceLevel::RANKS, 0)
 }
 
-/// The level `id` of the server.
-async fn of_server(db: &ADb, data_id: &str, id: &str) -> Result<Option<Model>, DbErr> {
+/// The name of the level `id`, `None` when the server has no such level.
+async fn name_of(db: &ADb, data_id: &str, id: &str) -> Result<Option<String>, DbErr> {
     Entity::find_by_id(id)
+        .select_only()
+        .column(Column::Name)
         .filter(Column::GuildId.eq(data_id))
+        .into_tuple()
         .one(db)
         .await
 }
@@ -103,8 +108,8 @@ pub(crate) async fn level_to_give(
         Value::Null => Ok(None),
         Value::String(id) if id.is_empty() => Ok(None),
         Value::String(id) => {
-            let level = of_server(db, data_id, id).await?.ok_or_else(unknown)?;
-            Ok(Some(level.id))
+            name_of(db, data_id, id).await?.ok_or_else(unknown)?;
+            Ok(Some(id.clone()))
         }
         _ => Err(unknown()),
     }
@@ -213,7 +218,7 @@ async fn update(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    if of_server(db, &data_id, level_id).await?.is_none() {
+    if name_of(db, &data_id, level_id).await?.is_none() {
         return Err(not_found());
     }
     changes.id = Set(level_id.to_string());
@@ -222,7 +227,7 @@ async fn update(
     let details = format!("Niveau modifié : {}", level.name);
     let action = "Modification niveau d'habilitation";
     record_write(engine, member, action, &details).await;
-    Ok(Json(UpdateLevelAnswer {
+    Ok(Json(LevelAnswer {
         level: level_as_json(&level),
     })
     .into_response())
@@ -239,7 +244,7 @@ pub async fn remove(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let Some(level) = of_server(db, &data_id, &level_id).await? else {
+    let Some(name) = name_of(db, &data_id, &level_id).await? else {
         return Err(not_found());
     };
 
@@ -256,27 +261,36 @@ pub async fn remove(
         .into_tuple()
         .all(&transaction)
         .await?;
-    for (id, mut poles) in members {
-        let Some(given) = poles.as_object_mut() else {
-            continue;
-        };
-        let before = given.len();
-        given.retain(|_, level| level.as_str() != Some(level_id.as_str()));
-        if given.len() < before {
-            let without = staff_member::ActiveModel {
-                id: Set(id),
-                pole_clearances: Set(poles),
-                ..Default::default()
-            };
-            without.update(&transaction).await?;
-        }
+    let (changed, without): (Vec<String>, Vec<Value>) = members
+        .into_iter()
+        .filter_map(|(id, mut poles)| {
+            let given = poles.as_object_mut()?;
+            let before = given.len();
+            given.retain(|_, level| level.as_str() != Some(level_id.as_str()));
+            (given.len() < before).then_some((id, poles))
+        })
+        .unzip();
+    if !changed.is_empty() {
+        let clearances =
+            changed
+                .iter()
+                .zip(without)
+                .fold(CaseStatement::new(), |clearances, (id, poles)| {
+                    clearances.case(staff_member::Column::Id.eq(id.as_str()), Expr::value(poles))
+                });
+        staff_member::Entity::update_many()
+            .col_expr(staff_member::Column::PoleClearances, clearances.into())
+            .col_expr(staff_member::Column::UpdatedAt, Expr::value(now()))
+            .filter(staff_member::Column::Id.is_in(changed))
+            .exec(&transaction)
+            .await?;
     }
     Entity::delete_by_id(level_id.as_str())
         .exec(&transaction)
         .await?;
     transaction.commit().await?;
 
-    let details = format!("Niveau supprimé : {}", level.name);
+    let details = format!("Niveau supprimé : {name}");
     let action = "Suppression niveau d'habilitation";
     record_write(&engine, &member, action, &details).await;
     Ok(Json(json!({ "ok": true })).into_response())

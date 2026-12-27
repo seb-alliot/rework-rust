@@ -36,7 +36,7 @@ impl Drawer {
             let mut matches = Vec::new();
             let mut losers = Vec::new();
             let mut next = Vec::new();
-            for (position, pair) in current.chunks_exact(2).enumerate() {
+            for (position, (a, b)) in in_pairs(current).enumerate() {
                 let place = Place {
                     phase,
                     stage: "W",
@@ -44,7 +44,7 @@ impl Drawer {
                     position,
                     best_of,
                 };
-                let (played, winner, loser) = self.duel(&place, pair[0].clone(), pair[1].clone());
+                let (played, winner, loser) = self.duel(&place, a, b);
                 matches.push(played);
                 next.push(winner);
                 losers.push(loser);
@@ -65,10 +65,13 @@ impl Drawer {
         picked: Option<Rooms>,
     ) -> Vec<Stage> {
         let slots = first_slots(players, picked);
-        let bracket = self.bracket(index, slots, phase.best_of, phase.final_best_of);
+        let mut bracket = self.bracket(index, slots, phase.best_of, phase.final_best_of);
         let total = bracket.rounds.len();
         let mut stages = vec![Stage::bracket("W", bracket.rounds)];
-        if phase.third_place && total >= 2 {
+        if phase.third_place
+            && total >= 2
+            && let Some((one, other)) = in_pairs(bracket.losers.swap_remove(total - 2)).next()
+        {
             let place = Place {
                 phase: index,
                 stage: "P3",
@@ -76,8 +79,7 @@ impl Drawer {
                 position: 0,
                 best_of: phase.best_of,
             };
-            let beaten = &bracket.losers[total - 2];
-            let (third, ..) = self.duel(&place, beaten[0].clone(), beaten[1].clone());
+            let (third, ..) = self.duel(&place, one, other);
             stages.push(Stage::bracket("P3", vec![vec![third]]));
         }
         stages
@@ -94,17 +96,17 @@ impl Drawer {
         let winners = self.bracket(index, slots, phase.best_of, None);
         let total = winners.losers.len();
         let mut rounds: Vec<Vec<Match>> = Vec::new();
-        let mut current = winners.losers[0].clone();
+        let mut losers = winners.losers.into_iter();
+        let mut current = losers.next().unwrap_or_default();
         if total >= 2 {
             // Between those left, then with the losers of the next round above,
             // crossed so that nobody meets the same opponent at once.
-            current = self.losers_round(index, phase, &mut rounds, in_pairs(&current));
-            for round in 2..=total {
-                let arriving = winners.losers[round - 1].iter().rev().cloned();
-                let pairs = current.into_iter().zip(arriving).collect();
+            current = self.losers_round(index, phase, &mut rounds, in_pairs(current));
+            for (round, beaten) in (2..=total).zip(losers) {
+                let pairs = current.into_iter().zip(beaten.into_iter().rev());
                 current = self.losers_round(index, phase, &mut rounds, pairs);
                 if round < total {
-                    current = self.losers_round(index, phase, &mut rounds, in_pairs(&current));
+                    current = self.losers_round(index, phase, &mut rounds, in_pairs(current));
                 }
             }
         }
@@ -129,12 +131,12 @@ impl Drawer {
         index: usize,
         phase: &Phase,
         rounds: &mut Vec<Vec<Match>>,
-        pairs: Vec<(Slot, Slot)>,
+        pairs: impl Iterator<Item = (Slot, Slot)>,
     ) -> Vec<Slot> {
         let round = rounds.len() + 1;
         let mut matches = Vec::new();
         let mut next = Vec::new();
-        for (position, (a, b)) in pairs.into_iter().enumerate() {
+        for (position, (a, b)) in pairs.enumerate() {
             let place = Place {
                 phase: index,
                 stage: "L",

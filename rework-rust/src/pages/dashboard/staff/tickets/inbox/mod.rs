@@ -7,28 +7,30 @@ mod composer;
 mod member_card;
 mod opened_ticket;
 mod properties;
+mod side_answers;
+mod ticket_ends;
 mod ticket_list;
 mod view_menu;
 mod wording;
+
+use std::collections::BTreeSet;
 
 use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::PATH;
-use bot_answers::{DetailAnswer, ListAnswer, Row, list_at};
+use bot_answers::{DetailAnswer, Row, list_at};
 use dashboard_frame::{layout::page_frame::Overview, visit::member_visit::Visit};
 use guild_tickets as tickets;
-use opened_ticket::{Opened, open};
+use opened_ticket::{Around, Opened, open};
 use ticket_list::{ShownRow, VIEWS, ViewEntry, ViewGroup, WORK_VIEWS, is_breached};
 use tools::{
     answers::route_answers::{path_with, read_answer},
     page::page_links::{link_to, query_of},
-    writing::translated_texts::{date_and_time, text, text_with},
+    writing::translated_texts::{text, text_with},
 };
 use view_menu::{chosen_view, view_groups};
-use wording::{age, counted_tickets, initial, tone_of};
-
-pub use wording::status_label;
+use wording::counted_tickets;
 
 /// The form of the buttons that act at once.
 const DEEDS: &str = "ticket-deeds";
@@ -89,124 +91,152 @@ pub struct Inbox {
     is_lost: bool,
 }
 
-/// Who reads the page, and what the panel shows of the server.
-pub struct Reader<'a> {
-    pub sees_members: bool,
-    pub guild_name: &'a str,
-    pub state: &'a Overview,
+/// The view shown, whose links keep what they don't change.
+struct Shown<'a> {
+    guild_id: &'a str,
+    view: &'static str,
+    sort: &'static str,
+    query: &'a str,
 }
 
-pub async fn load(visit: &Visit, reader: Reader<'_>, zone: &Tz, asked: Asked) -> Inbox {
-    let guild = visit.guild_id();
-    let view = VIEWS
-        .into_iter()
-        .find(|each| *each == asked.view)
-        .unwrap_or("open");
-    let sort = if asked.sort == "oldest" {
-        "oldest"
-    } else {
-        "newest"
-    };
-    let query = asked.q.trim().to_string();
-    let wanted = if is_id(&asked.ticket) {
-        asked.ticket.clone()
-    } else {
-        String::new()
-    };
-    let list_path = format!(
-        "/tickets?limit={PAGE_SIZE}&offset={}&view={view}&sort={sort}{}",
-        asked.offset,
-        if query.is_empty() {
-            String::new()
-        } else {
-            format!("&q={}", urlencoding::encode(&query))
+impl<'a> Shown<'a> {
+    fn of(guild_id: &'a str, asked: &'a Asked) -> Self {
+        let view = VIEWS.into_iter().find(|each| *each == asked.view);
+        let is_oldest_first = asked.sort == "oldest";
+        Self {
+            guild_id,
+            view: view.unwrap_or("open"),
+            sort: if is_oldest_first { "oldest" } else { "newest" },
+            query: asked.q.trim(),
         }
-    );
-    let (answer, detail) = tokio::join!(list_at(visit, &list_path), async {
-        if wanted.is_empty() {
-            None
-        } else {
-            read_ticket(visit, &wanted).await
-        }
-    });
-    let address = |values: &[(&str, &str)]| {
-        let mut all = vec![
-            ("view", if view == "open" { "" } else { view }),
-            ("sort", if sort == "newest" { "" } else { sort }),
-            ("q", query.as_str()),
-        ];
-        for &(name, value) in values {
-            all.retain(|(each, _)| *each != name);
-            all.push((name, value));
-        }
-        link_to(guild, &format!("{PATH}{}", query_of(&all)))
-    };
-    let config = answer.as_ref().map(|answer| &answer.config);
-    let groups = view_groups(guild, answer.as_ref(), view, sort, &query);
-    let current = chosen_view(&groups, view);
+    }
 
-    let tickets = listed_tickets(answer.as_ref(), detail.as_ref(), asked.offset);
-    let rows = answer.as_ref().map(|_| {
-        tickets
-            .iter()
-            .map(|row| shown_row(row, &wanted, address(&[("ticket", &row.id)]), zone))
-            .collect::<Vec<_>>()
+    fn address(&self, values: &[(&str, &str)]) -> String {
+        let kept = [
+            ("view", if self.view == "open" { "" } else { self.view }),
+            ("sort", if self.sort == "newest" { "" } else { self.sort }),
+            ("q", self.query),
+        ];
+        let is_changed = |name: &str| values.iter().any(|(changed, _)| *changed == name);
+        let kept = kept.into_iter().filter(|(name, _)| !is_changed(name));
+        let all: Vec<_> = kept.chain(values.iter().copied()).collect();
+        link_to(self.guild_id, &format!("{PATH}{}", query_of(&all)))
+    }
+
+    fn list_path(&self, offset: usize) -> String {
+        let (view, sort) = (self.view, self.sort);
+        let mut path =
+            format!("/tickets?limit={PAGE_SIZE}&offset={offset}&view={view}&sort={sort}");
+        if !self.query.is_empty() {
+            path.push_str("&q=");
+            path.push_str(&urlencoding::encode(self.query));
+        }
+        path
+    }
+}
+
+/// Who reads the page, and what the panel shows of the server.
+struct Reader<'a> {
+    visit: &'a Visit,
+    state: &'a Overview,
+    zone: &'a Tz,
+    sees_members: bool,
+}
+
+pub async fn load(visit: &Visit, state: &Overview, zone: &Tz, asked: Asked) -> Inbox {
+    let guild = visit.guild_id();
+    let shown = Shown::of(guild, &asked);
+    let Shown {
+        view, sort, query, ..
+    } = shown;
+    let wanted = Some(asked.ticket.as_str()).filter(|id| is_id(id));
+    let list_path = shown.list_path(asked.offset);
+    let (mut answer, detail) = tokio::join!(list_at(visit, &list_path), async {
+        read_ticket(visit, wanted?).await
     });
-    let shown = rows.as_ref().map_or(0, Vec::len);
-    let more = answer
-        .as_ref()
-        .filter(|answer| answer.pagination.has_more)
-        .and_then(|answer| answer.pagination.next_offset)
-        .map(|next| address(&[("offset", &next.to_string()), ("ticket", &wanted)]));
-    let known_tags = known_tags(&tickets);
-    let first = tickets.first().map(|row| address(&[("ticket", &row.id)]));
+    let wanted = wanted.unwrap_or_default();
+    let groups = view_groups(guild, answer.as_ref(), view, sort, query);
+    let current = chosen_view(&groups, view);
+    if let Some(answer) = &mut answer
+        && let Some(detail) = &detail
+        && asked.offset == 0
+    {
+        keep_opened(&mut answer.tickets, detail);
+    }
+    let mut known_tags = BTreeSet::new();
+    let mut sla = None;
+    let opened_id = detail.as_ref().map(|detail| &detail.ticket.row.id);
+    let mut rows = None;
+    let (mut config, mut next) = (None, None);
+    if let Some(answer) = answer {
+        let shown_row = |mut row: Row| {
+            known_tags.append(&mut std::mem::take(&mut row.tags).into_iter().collect());
+            let is_on = row.id == wanted;
+            let is_breached = is_breached(&row);
+            if Some(&row.id) == opened_id {
+                sla = row.sla.take();
+            }
+            let link = shown.address(&[("ticket", &row.id)]);
+            ShownRow::of(row, is_on, is_breached, link, zone)
+        };
+        rows = Some(
+            answer
+                .tickets
+                .into_iter()
+                .map(shown_row)
+                .collect::<Vec<_>>(),
+        );
+        let pagination = answer.pagination;
+        next = pagination.next_offset.filter(|_| pagination.has_more);
+        config = Some(answer.config);
+    }
     let is_lost = !wanted.is_empty() && detail.is_none();
+    let list = shown.address(&[]);
     let opened = match detail {
         Some(detail) => {
-            let row = answer.as_ref().and_then(|answer| {
-                let id = &detail.ticket.row.id;
-                answer.tickets.iter().find(|row| row.id == *id).cloned()
-            });
-            Some(
-                open(
-                    visit,
-                    &reader,
-                    zone,
-                    detail,
-                    row,
-                    config,
-                    known_tags,
-                    &address(&[]),
-                )
-                .await,
-            )
+            let reader = Reader {
+                visit,
+                state,
+                zone,
+                sees_members: visit.member.access.can_manage_settings()
+                    || state.may_view("members"),
+            };
+            let around = Around {
+                config,
+                sla,
+                known_tags,
+                list: &list,
+            };
+            Some(open(&reader, detail, around).await)
         }
         None => None,
     };
     Inbox {
         view,
         sort,
-        query: query.clone(),
-        list: address(&[]),
+        query: query.to_string(),
         base: link_to(guild, PATH),
         groups,
         current,
-        rows,
-        count: counted_tickets(shown),
+        count: counted_tickets(rows.as_ref().map_or(0, Vec::len)),
         sort_label: sort_label(sort),
-        sort_link: address(&[
+        sort_link: shown.address(&[
             ("sort", if sort == "oldest" { "" } else { "oldest" }),
-            ("ticket", &wanted),
+            ("ticket", wanted),
         ]),
         empty_title: text(if WORK_VIEWS.contains(&view) {
             "th_empty_done"
         } else {
             "th_empty"
         }),
-        more,
-        first,
+        more: next.map(|next| shown.address(&[("offset", &next.to_string()), ("ticket", wanted)])),
+        first: rows
+            .as_ref()
+            .and_then(|rows| Some(rows.first()?.link.clone())),
+        rows,
         opened,
         is_lost,
+        list,
     }
 }
 
@@ -231,64 +261,15 @@ async fn read_ticket(visit: &Visit, id: &str) -> Option<DetailAnswer> {
 
 /// A ticket just closed or taken may leave the view: it stays on top, opened,
 /// until another is chosen.
-fn listed_tickets(
-    answer: Option<&ListAnswer>,
-    detail: Option<&DetailAnswer>,
-    offset: usize,
-) -> Vec<Row> {
-    let mut tickets = answer
-        .map(|answer| answer.tickets.clone())
-        .unwrap_or_default();
-    if let Some(detail) = detail
-        && !tickets.iter().any(|row| row.id == detail.ticket.row.id)
-        && answer.is_some()
-        && offset == 0
-    {
-        let mut row = detail.ticket.row.clone();
-        row.sla = None;
+fn keep_opened(tickets: &mut Vec<Row>, detail: &DetailAnswer) {
+    let opened = &detail.ticket.row;
+    if !tickets.iter().any(|row| row.id == opened.id) {
+        let row = Row {
+            sla: None,
+            ..opened.clone()
+        };
         tickets.insert(0, row);
     }
-    tickets
-}
-
-fn shown_row(row: &Row, opened: &str, link: String, zone: &Tz) -> ShownRow {
-    ShownRow {
-        id: row.id.clone(),
-        link,
-        is_on: row.id == opened,
-        avatar: row
-            .user_avatar
-            .clone()
-            .filter(|url| url.starts_with(DISCORD_IMAGES)),
-        initial: initial(&row.username),
-        tone: tone_of(&row.status),
-        name: format!("@{}", row.username),
-        age: age(row.last_member_message_at.or(row.created_at)),
-        created: row
-            .created_at
-            .map(|at| date_and_time(&at, zone))
-            .unwrap_or_default(),
-        is_breached: is_breached(row),
-        subject: [row.ticket_type_label.as_deref(), row.reason.as_deref()]
-            .into_iter()
-            .flatten()
-            .filter(|part| !part.is_empty())
-            .collect::<Vec<_>>()
-            .join(" · "),
-        status: status_label(&row.status),
-        priority: match row.priority.as_deref() {
-            Some("URGENT") => Some(text("th_priority_urgent")),
-            Some("HIGH") => Some(text("th_priority_high")),
-            _ => None,
-        },
-    }
-}
-
-fn known_tags(tickets: &[Row]) -> Vec<String> {
-    let mut all: Vec<String> = tickets.iter().flat_map(|row| row.tags.clone()).collect();
-    all.sort();
-    all.dedup();
-    all
 }
 
 fn sort_label(sort: &str) -> String {

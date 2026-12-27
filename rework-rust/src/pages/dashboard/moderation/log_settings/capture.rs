@@ -14,7 +14,7 @@ use guild_discord_logs::structural_changes;
 use tools::{
     answers::{refusal_texts, route_answers::read_answer_or_why},
     forms::{
-        form_choices::{Choice, with_missing_choices},
+        form_choices::{Choice, with_missing_ids},
         htmx_forms::sent_field,
     },
     writing::translated_texts::text,
@@ -94,8 +94,7 @@ impl Capture {
         ];
         let kinds = KINDS.into_iter().zip(are_on);
         let ignored_channels = config.ignored_channel_ids.unwrap_or_default();
-        let kept: Vec<_> = ignored_channels.iter().cloned().map(Some).collect();
-        let kept: Vec<_> = kept.iter().collect();
+        let kept = ignored_channels.iter().map(String::as_str);
         Self {
             address,
             error: None,
@@ -108,7 +107,7 @@ impl Capture {
                 })
                 .collect(),
             days: config.retention_days,
-            channels: with_missing_choices(channels.unwrap_or_default(), &kept, "#"),
+            channels: with_missing_ids(channels.unwrap_or_default(), kept, "#"),
             ignored_channels,
             ignored_members: config.ignored_user_ids.unwrap_or_default().join("\n"),
         }

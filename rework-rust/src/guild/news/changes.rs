@@ -39,15 +39,15 @@ async fn note(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
 pub async fn remove_article(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = enter(db, member).await?;
-    let Some(article) = article::Entity::find_by_id(id)
+    let removed = article::Entity::delete_many()
+        .filter(article::Column::Id.eq(id))
         .filter(article::Column::GuildId.eq(data_id))
-        .one(db)
-        .await?
-    else {
+        .exec_with_returning(db)
+        .await?;
+    let Some(article) = removed.first() else {
         return Err(not_found("api.news_article_not_found"));
     };
     let details = format!("Article \"{}\" supprimé.", article.title);
-    article.delete(db).await?;
     note(engine, member, "Suppression actualité", &details).await;
     Ok(())
 }
@@ -96,11 +96,12 @@ pub async fn link_category(
 pub async fn unlink_category(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = enter(db, member).await?;
-    let Some(link) = category_channel::Entity::find_by_id(id)
+    let removed = category_channel::Entity::delete_many()
+        .filter(category_channel::Column::Id.eq(id))
         .filter(category_channel::Column::GuildId.eq(data_id))
-        .one(db)
-        .await?
-    else {
+        .exec_with_returning(db)
+        .await?;
+    let Some(link) = removed.first() else {
         return Err(not_found("api.news_link_not_found"));
     };
     let details = format!(
@@ -108,7 +109,6 @@ pub async fn unlink_category(engine: &AEngine, member: &InGuild, id: &str) -> Re
         link.category,
         subcategory_key(&link.subcategory)
     );
-    link.delete(db).await?;
     let action = "Suppression config catégorie actualité";
     note(engine, member, action, &details).await;
     Ok(())

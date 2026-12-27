@@ -86,11 +86,11 @@ pub struct Asked {
     pub tab: Option<String>,
 }
 
-pub struct Address {
+pub struct Address<'a> {
     page: String,
     pub view: View,
     pub day: NaiveDate,
-    kept: Vec<(&'static str, String)>,
+    kept: Vec<(&'static str, &'a str)>,
 }
 
 /// In minutes.
@@ -161,8 +161,8 @@ impl Asked {
     }
 }
 
-impl Address {
-    pub fn of(page: String, asked: &Asked, today: NaiveDate) -> Self {
+impl<'a> Address<'a> {
+    pub fn of(page: String, asked: &'a Asked, today: NaiveDate) -> Self {
         let kept = [
             ("view", &asked.view),
             ("date", &asked.date),
@@ -181,7 +181,7 @@ impl Address {
             day: asked.date.as_deref().and_then(read_day).unwrap_or(today),
             kept: kept
                 .into_iter()
-                .filter_map(|(name, value)| Some((name, value.clone()?)))
+                .filter_map(|(name, value)| Some((name, value.as_deref()?)))
                 .filter(|(name, value)| !value.is_empty() || *name == "hide")
                 .collect(),
         }
@@ -201,21 +201,20 @@ impl Address {
     /// hiding nothing isn't what the page does by itself.
     pub fn with(&self, changes: &[(&str, &str)]) -> String {
         let is_changed = |name: &str| changes.iter().any(|(changed, _)| *changed == name);
-        let kept = self
-            .kept
-            .iter()
-            .filter(|(name, _)| !is_changed(name))
-            .map(|(name, value)| (*name, value.as_str()));
-        let query: Vec<_> = kept
-            .chain(changes.iter().copied())
-            .filter(|(name, value)| !value.is_empty() || *name == "hide")
-            .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
-            .collect();
-        if query.is_empty() {
-            self.page.clone()
-        } else {
-            format!("{}?{}", self.page, query.join("&"))
+        let kept = self.kept.iter().filter(|(name, _)| !is_changed(name));
+        let mut address = self.page.clone();
+        let mut mark = '?';
+        for (name, value) in kept.chain(changes) {
+            if value.is_empty() && *name != "hide" {
+                continue;
+            }
+            address.push(mark);
+            address.push_str(name);
+            address.push('=');
+            address.push_str(&urlencoding::encode(value));
+            mark = '&';
         }
+        address
     }
 
     pub fn at_day(&self, day: NaiveDate) -> String {
@@ -227,11 +226,11 @@ impl Address {
     }
 
     /// What a form has to send again, but for the fields it holds itself.
-    pub fn fields_without(&self, own: &[&str]) -> Vec<(&'static str, String)> {
+    pub fn fields_without(&self, own: &[&str]) -> Vec<(&'static str, &'a str)> {
         self.kept
             .iter()
             .filter(|(name, _)| !own.contains(name))
-            .cloned()
+            .copied()
             .collect()
     }
 }

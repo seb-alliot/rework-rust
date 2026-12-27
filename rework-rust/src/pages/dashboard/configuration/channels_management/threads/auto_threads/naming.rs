@@ -1,6 +1,6 @@
 //! How a thread is named.
 use runique::prelude::{
-    serde_json::{Value, from_value, json},
+    serde_json::{Value, json},
     *,
 };
 
@@ -105,7 +105,7 @@ pub async fn moved(visit: &Visit, id: &str, goes_up: bool) -> Option<Value> {
 
 impl RuleRow {
     pub(super) fn of(rule: &Value, state: RowState) -> Self {
-        let rule: NamingRule = from_value(rule.clone()).unwrap_or_default();
+        let rule: NamingRule = NamingRule::deserialize(rule).unwrap_or_default();
         Self {
             state,
             value: rule.value.clone().unwrap_or_default(),

@@ -209,15 +209,13 @@ impl OwnThresholds {
 
 /// Those the bot doesn't name keep their id.
 fn blocked(ids: &[String], members: Vec<Blocked>) -> Vec<PickedMember> {
-    let mut known: HashMap<String, Blocked> = members
+    let mut known: HashMap<String, _> = members
         .into_iter()
-        .map(|member| (member.user_id.clone(), member))
+        .map(|member| (member.user_id, (member.name, member.avatar_url)))
         .collect();
     ids.iter()
         .map(|id| {
-            let member = known.remove(id);
-            let (name, avatar_url) =
-                member.map_or((None, None), |member| (member.name, member.avatar_url));
+            let (name, avatar_url) = known.remove(id).unwrap_or_default();
             PickedMember {
                 id: id.clone(),
                 name: name.unwrap_or_else(|| id.clone()),

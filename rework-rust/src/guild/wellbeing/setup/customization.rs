@@ -5,7 +5,9 @@
 //! `GET /wellbeing/customization/sources`: the cells of the network they can
 //! be copied from: names, never a case. The writes are in
 //! `customization_changes`.
-use runique::prelude::serde_json::{Map, Value, json};
+use std::borrow::Cow;
+
+use runique::prelude::serde_json::{Map, Value};
 use runique::prelude::*;
 
 use crate::{Cell, cases::network_cases::sharing_cells};
@@ -38,119 +40,142 @@ const FIRST_CRISIS_STEPS: [(&str, i64); 5] = [
 
 /// Something the cell named, with what goes with it.
 #[derive(Serialize)]
-pub struct Labeled {
-    pub id: String,
-    pub label: String,
+pub struct Labeled<'a, More = Nothing> {
+    pub id: Cow<'a, str>,
+    pub label: &'a str,
     #[serde(flatten)]
-    more: Map<String, Value>,
+    more: More,
 }
 
 #[derive(Serialize)]
-pub struct Step {
-    label: String,
-    #[serde(rename = "dueHours")]
+pub struct Nothing {}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfCategory<'a> {
+    template: &'a str,
+    plan_id: Option<&'a str>,
+}
+
+#[derive(Serialize)]
+pub struct OfPlan<'a> {
+    tasks: Vec<PlanStep<'a>>,
+}
+
+/// A task of a plan, and in how many days it is due.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanStep<'a> {
+    pub label: &'a str,
+    pub due_days: Option<i64>,
+}
+
+#[derive(Serialize)]
+pub struct OfNoteTemplate<'a> {
+    text: &'a str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Step<'a> {
+    label: &'a str,
     due_hours: i64,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Customization {
-    categories: Vec<Labeled>,
-    crisis_tasks: Vec<Step>,
+pub struct Customization<'a> {
+    categories: Vec<Labeled<'a, OfCategory<'a>>>,
+    crisis_tasks: Vec<Step<'a>>,
     /// Whether the steps of a crisis are the first ones.
     crisis_default: bool,
-    task_plans: Vec<Labeled>,
-    pub tags: Vec<Labeled>,
-    note_templates: Vec<Labeled>,
+    task_plans: Vec<Labeled<'a, OfPlan<'a>>>,
+    tags: Vec<Labeled<'a>>,
+    note_templates: Vec<Labeled<'a, OfNoteTemplate<'a>>>,
 }
 
-impl Customization {
-    pub fn of(config: Option<&config::Model>) -> Self {
+impl<'a> Customization<'a> {
+    pub fn of(config: Option<&'a config::Model>) -> Self {
         let read = |list: fn(&config::Model) -> &Value| config.map_or(&Value::Null, list);
-        let steps = crisis_steps(read(|config| &config.crisis_tasks));
+        let mut steps = crisis_steps(read(|config| &config.crisis_tasks));
         let crisis_default = steps.is_empty();
+        if crisis_default {
+            let first = FIRST_CRISIS_STEPS.into_iter();
+            steps.extend(first.map(|(label, due_hours)| Step { label, due_hours }));
+        }
         Self {
             categories: categories(read(|config| &config.case_categories)),
-            crisis_tasks: if crisis_default {
-                FIRST_CRISIS_STEPS
-                    .iter()
-                    .map(|(label, due_hours)| Step {
-                        label: (*label).to_owned(),
-                        due_hours: *due_hours,
-                    })
-                    .collect()
-            } else {
-                steps
-            },
+            crisis_tasks: steps,
             crisis_default,
             task_plans: task_plans(read(|config| &config.task_plans)),
-            tags: tags(read(|config| &config.case_tags)),
+            tags: tags_of(config),
             note_templates: note_templates(read(|config| &config.note_templates)),
         }
     }
-
-    /// The tasks of the plan `id`, and in how many days each one is due.
-    pub fn plan(&self, id: &str) -> Option<Vec<(String, Option<i64>)>> {
-        let plan = self.task_plans.iter().find(|plan| plan.id == id)?;
-        let tasks = objects(plan.more.get("tasks")?);
-        let tasks = tasks.filter_map(|task| {
-            let label = task.get("label")?.as_str()?.to_owned();
-            Some((label, task.get("dueDays").and_then(Value::as_i64)))
-        });
-        Some(tasks.collect())
-    }
 }
 
-pub fn categories(list: &Value) -> Vec<Labeled> {
+/// The tags of the cell.
+pub fn tags_of(config: Option<&config::Model>) -> Vec<Labeled<'_>> {
+    tags(config.map_or(&Value::Null, |config| &config.case_tags))
+}
+
+/// The tasks of the plan `id`.
+pub fn steps_of_plan<'a>(config: Option<&'a config::Model>, id: &str) -> Option<Vec<PlanStep<'a>>> {
+    let plans = task_plans(&config?.task_plans);
+    Some(plans.into_iter().find(|plan| plan.id == id)?.more.tasks)
+}
+
+pub fn categories(list: &Value) -> Vec<Labeled<'_, OfCategory<'_>>> {
     labeled(list, 12, 40, is_id, |raw| {
         let template = raw.get("template").and_then(Value::as_str);
-        let template = cut_text(template.unwrap_or_default().trim(), LONGEST_TEMPLATE);
-        let plan = raw
-            .get("planId")
-            .and_then(Value::as_str)
-            .filter(|id| is_id(id));
-        Some(json!({ "template": template, "planId": plan }))
+        Some(OfCategory {
+            template: cut_text(template.unwrap_or_default().trim(), LONGEST_TEMPLATE),
+            plan_id: raw
+                .get("planId")
+                .and_then(Value::as_str)
+                .filter(|id| is_id(id)),
+        })
     })
 }
 
-pub fn task_plans(list: &Value) -> Vec<Labeled> {
+pub fn task_plans(list: &Value) -> Vec<Labeled<'_, OfPlan<'_>>> {
     labeled(list, 10, 40, is_id, |raw| {
-        let steps = plan_steps(raw.get("tasks").unwrap_or(&Value::Null));
-        (!steps.is_empty()).then(|| json!({ "tasks": steps }))
+        let tasks = plan_steps(raw.get("tasks")?);
+        (!tasks.is_empty()).then_some(OfPlan { tasks })
     })
 }
 
-pub fn tags(list: &Value) -> Vec<Labeled> {
-    labeled(list, 12, 30, is_id, |_| Some(json!({})))
+pub fn tags(list: &Value) -> Vec<Labeled<'_>> {
+    labeled(list, 12, 30, is_id, |_| Some(Nothing {}))
 }
 
-pub fn note_templates(list: &Value) -> Vec<Labeled> {
+pub fn note_templates(list: &Value) -> Vec<Labeled<'_, OfNoteTemplate<'_>>> {
     labeled(list, 10, 40, is_id, |raw| {
         let text = trimmed(raw.get("text"), LONGEST_TEMPLATE)?;
-        Some(json!({ "text": text }))
+        Some(OfNoteTemplate { text })
     })
 }
 
 /// The columns the cell added to its board.
-pub fn board_columns(config: Option<&config::Model>) -> Vec<Labeled> {
+pub fn board_columns(config: Option<&config::Model>) -> Vec<Labeled<'_>> {
     columns(config.map_or(&Value::Null, |config| &config.board_columns))
 }
 
-pub fn columns(columns: &Value) -> Vec<Labeled> {
+pub fn columns(columns: &Value) -> Vec<Labeled<'_>> {
     let is_column = |id: &str| is_id(id) && !id.bytes().any(|byte| byte.is_ascii_uppercase());
-    labeled(columns, 6, 40, is_column, |_| Some(json!({})))
+    labeled(columns, 6, 40, is_column, |_| Some(Nothing {}))
 }
 
 /// The names of a list: `most` at the most, each one once whatever its case.
 /// `more` reads what goes with a name, `None` to leave it out.
-fn labeled(
-    list: &Value,
+fn labeled<'a, More>(
+    list: &'a Value,
     most: usize,
     longest: usize,
     is_id: impl Fn(&str) -> bool,
-    more: impl Fn(&Map<String, Value>) -> Option<Value>,
-) -> Vec<Labeled> {
-    let mut items: Vec<Labeled> = Vec::new();
+    more: impl Fn(&'a Map<String, Value>) -> Option<More>,
+) -> Vec<Labeled<'a, More>> {
+    let mut items: Vec<Labeled<'a, More>> = Vec::new();
     let mut names: HashSet<String> = HashSet::new();
     for raw in objects(list) {
         if items.len() >= most {
@@ -159,31 +184,32 @@ fn labeled(
         let Some(label) = trimmed(raw.get("label"), longest) else {
             continue;
         };
-        if names.contains(&label.to_lowercase()) {
+        let name = label.to_lowercase();
+        if names.contains(&name) {
             continue;
         }
-        let Some(Value::Object(more)) = more(raw) else {
+        let Some(more) = more(raw) else {
             continue;
         };
         let id = raw
             .get("id")
             .and_then(Value::as_str)
             .filter(|id| is_id(id) && items.iter().all(|item| item.id != **id));
-        names.insert(label.to_lowercase());
+        names.insert(name);
         items.push(Labeled {
-            id: id.map_or_else(new_id, str::to_owned),
-            label: label.to_owned(),
+            id: id.map_or_else(|| new_id().into(), Cow::Borrowed),
+            label,
             more,
         });
     }
     items
 }
 
-pub fn crisis_steps(list: &Value) -> Vec<Step> {
+pub fn crisis_steps(list: &Value) -> Vec<Step<'_>> {
     objects(list)
         .filter_map(|raw| {
             Some(Step {
-                label: trimmed(raw.get("label"), LONGEST_STEP)?.to_owned(),
+                label: trimmed(raw.get("label"), LONGEST_STEP)?,
                 due_hours: whole_number_within(raw.get("dueHours"), (1, 168), 24),
             })
         })
@@ -191,13 +217,13 @@ pub fn crisis_steps(list: &Value) -> Vec<Step> {
         .collect()
 }
 
-fn plan_steps(list: &Value) -> Vec<Value> {
+fn plan_steps(list: &Value) -> Vec<PlanStep<'_>> {
     objects(list)
         .filter_map(|raw| {
             let label = trimmed(raw.get("label"), LONGEST_STEP)?;
             let due = raw.get("dueDays").filter(|days| !days.is_null());
-            let due = due.map(|days| whole_number_within(Some(days), (0, 90), 0));
-            Some(json!({ "label": label, "dueDays": due }))
+            let due_days = due.map(|days| whole_number_within(Some(days), (0, 90), 0));
+            Some(PlanStep { label, due_days })
         })
         .take(15)
         .collect()
@@ -252,17 +278,45 @@ pub async fn read_sources(
         // Its name only helps to choose.
         let server = server::server(&config.guild_id).await.ok();
         let name = server.as_deref().and_then(Option::as_ref);
-        sources.push(json!({
-            "guildName": name.map_or(config.guild_id.as_str(), |server| &server.name),
-            "guildId": config.guild_id,
-            "counts": {
-                "categories": theirs.categories.len(),
-                "crisisTasks": if theirs.crisis_default { 0 } else { theirs.crisis_tasks.len() },
-                "taskPlans": theirs.task_plans.len(),
-                "tags": theirs.tags.len(),
-                "noteTemplates": theirs.note_templates.len(),
+        let counts = Counts {
+            categories: theirs.categories.len(),
+            crisis_tasks: if theirs.crisis_default {
+                0
+            } else {
+                theirs.crisis_tasks.len()
             },
-        }));
+            task_plans: theirs.task_plans.len(),
+            tags: theirs.tags.len(),
+            note_templates: theirs.note_templates.len(),
+        };
+        sources.push(Source {
+            guild_name: name.map_or_else(|| config.guild_id.clone(), |server| server.name.clone()),
+            guild_id: config.guild_id,
+            counts,
+        });
     }
-    Ok(Json(json!({ "sources": sources })).into_response())
+    Ok(Json(SourcesAnswer { sources }).into_response())
+}
+
+#[derive(Serialize)]
+struct SourcesAnswer {
+    sources: Vec<Source>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Source {
+    guild_name: String,
+    guild_id: String,
+    counts: Counts,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Counts {
+    categories: usize,
+    crisis_tasks: usize,
+    task_plans: usize,
+    tags: usize,
+    note_templates: usize,
 }

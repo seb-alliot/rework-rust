@@ -11,13 +11,15 @@ pub fn plain_message(text: &str, zone: &Tz) -> String {
 }
 
 fn without_quotes(text: &str) -> String {
-    let lines = text.split('\n').map(|line| {
-        let Some(quoted) = line.strip_prefix('>') else {
-            return line;
-        };
-        quoted.strip_prefix(' ').unwrap_or(quoted)
-    });
-    lines.collect::<Vec<_>>().join("\n")
+    let mut plain = String::with_capacity(text.len());
+    for (at, line) in text.split('\n').enumerate() {
+        if at > 0 {
+            plain.push('\n');
+        }
+        let quoted = line.strip_prefix('>');
+        plain.push_str(quoted.map_or(line, |quoted| quoted.strip_prefix(' ').unwrap_or(quoted)));
+    }
+    plain
 }
 
 fn without_bold(text: &str) -> String {

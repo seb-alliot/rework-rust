@@ -48,7 +48,7 @@ pub async fn alert_settings(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let form = SettingsForm::of(&request, &visit).await;
+    let form = Box::pin(SettingsForm::of(&request, &visit)).await;
     if let Err(error) = &form {
         tracing::error!(%error, "réglages des alertes illisibles");
     }

@@ -1,20 +1,20 @@
 //! The form of a dungeon.
-use runique::prelude::{serde_json::json, *};
+use runique::prelude::*;
 
 use super::{
-    bot_answers::{Answer, Boss, Dungeon},
+    Read,
+    bot_answers::{Boss, Dungeon},
     cards::{level_label, missing},
 };
 use crate::{
     Known,
     figures::Figure,
+    kept::kept,
     prizes::{Names, Offered, Prizes},
-    titles,
 };
 use guild_economy::formulaires::MOST_FLOORS;
 use tools::{
     discord::emojis::Emojis,
-    forms::form_choices::Choice,
     writing::translated_texts::{number, text, text_with, without_custom_emoji},
 };
 
@@ -42,26 +42,25 @@ const FIRST_CLEAR: Names = Names {
 };
 
 #[derive(Serialize)]
-pub(super) struct Form {
+pub struct Form<'a> {
     title: String,
     saves: String,
     /// Gives one more floor.
     adds: String,
-    /// What the form leaves out: a part that is off is sent as nothing.
     kept: String,
-    pub(super) name: String,
-    pub(super) emoji: String,
-    pub(super) description: String,
+    name: &'a str,
+    emoji: &'a str,
+    description: &'a str,
     figures: [Figure; 3],
-    pub(super) floors: Vec<String>,
+    floors: &'a [String],
     most_floors: usize,
     /// `Floors ({count}/10)`: the page's script counts, and sums the next one.
     floors_title: String,
     totals: String,
-    pub(super) bosses: Vec<Offer>,
-    chest: Prizes,
+    bosses: Vec<Offer<'a>>,
+    chest: Prizes<'a>,
     has_first_clear: bool,
-    pub(super) first_clear: Prizes,
+    first_clear: Prizes<'a>,
     offered: Offered,
     is_on: bool,
     emojis: Emojis,
@@ -69,49 +68,34 @@ pub(super) struct Form {
 
 /// A boss, and what the script sums.
 #[derive(Default, Serialize)]
-pub(super) struct Offer {
-    pub(super) name: String,
+struct Offer<'a> {
+    name: &'a str,
     label: String,
-    pub(super) level: i64,
+    level: i64,
     health: i64,
     xp: i64,
     coins: i64,
 }
 
-impl Form {
-    pub(super) async fn of(
-        edited: Option<&Dungeon>,
-        answer: &Answer,
-        roles: Vec<Choice>,
-        known: &Known<'_>,
-    ) -> Self {
+/// What the form leaves out: a part that is off is sent as nothing.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct NoFirstClear {
+    first_clear_coins: i64,
+    first_clear_xp: i64,
+    first_clear_item_name: Option<String>,
+    first_clear_title_id: Option<String>,
+    first_clear_role_id: Option<String>,
+}
+
+impl<'a> Form<'a> {
+    pub(super) fn of(edited: Option<&'a Dungeon>, read: &'a Read, known: &Known) -> Self {
         let chest = edited.map(Dungeon::chest).unwrap_or_default();
         let first_clear = edited.map(Dungeon::first_clear).unwrap_or_default();
-        let titles = titles::saved_titles(known.visit).await;
-        let offered = Offered::of(&[&chest, &first_clear], &titles, roles, known).await;
-        let xp = || text("eco_dungeon_rpg_xp");
-        let mut kept = json!({
-            "firstClearCoins": 0,
-            "firstClearXp": 0,
-            "firstClearItemName": null,
-            "firstClearTitleId": null,
-            "firstClearRoleId": null,
-        });
-        if let Some(dungeon) = edited {
-            kept["id"] = json!(dungeon.id);
-        }
-        let floors = edited.map_or_else(Vec::new, |dungeon| dungeon.boss_names.clone());
-        let mut bosses: Vec<_> = answer.bosses.iter().map(Offer::of).collect();
-        for name in &floors {
-            if !bosses.iter().any(|boss| boss.name == *name) {
-                bosses.push(Offer {
-                    name: name.clone(),
-                    label: missing(name),
-                    ..Offer::default()
-                });
-            }
-        }
-        let most_floors = answer.limits.floors_max.min(MOST_FLOORS);
+        let xp = text("eco_dungeon_rpg_xp");
+        let id = edited.map(|dungeon| dungeon.id.as_str());
+        let floors = edited.map_or(&[][..], |dungeon| &dungeon.boss_names);
+        let most_floors = read.answer.limits.floors_max.min(MOST_FLOORS);
         Self {
             title: text(if edited.is_some() {
                 "eco_dungeon_modal_edit"
@@ -119,36 +103,12 @@ impl Form {
                 "eco_dungeon_modal_new"
             }),
             saves: format!("{}/dungeons/save", known.home),
-            adds: known.adds("dungeons", edited.map(|dungeon| dungeon.id.as_str())),
-            kept: kept.to_string(),
-            name: edited
-                .map(|dungeon| dungeon.name.clone())
-                .unwrap_or_default(),
-            emoji: edited.map_or_else(|| "🏰".to_owned(), |dungeon| dungeon.emoji.clone()),
-            description: edited
-                .map(|dungeon| dungeon.description.clone())
-                .unwrap_or_default(),
-            figures: [
-                Figure::of(
-                    "levelRequired",
-                    "eco_dungeon_field_level",
-                    edited.map_or(1, |dungeon| dungeon.level_required),
-                    LEVEL,
-                ),
-                Figure::of(
-                    "energyCost",
-                    "eco_dungeon_field_energy",
-                    edited.map_or(40, |dungeon| dungeon.energy_cost),
-                    ENERGY,
-                ),
-                Figure::of(
-                    "cooldownHours",
-                    "eco_dungeon_field_cooldown",
-                    edited.map_or(24, |dungeon| dungeon.cooldown_hours),
-                    WAIT,
-                )
-                .hinted("eco_dungeon_field_cooldown_hint"),
-            ],
+            adds: known.adds("dungeons", id),
+            kept: kept(id, NoFirstClear::default()),
+            name: edited.map_or("", |dungeon| &dungeon.name),
+            emoji: edited.map_or("🏰", |dungeon| &dungeon.emoji),
+            description: edited.map_or("", |dungeon| &dungeon.description),
+            figures: figures(edited),
             floors,
             most_floors,
             floors_title: text_with(
@@ -159,19 +119,63 @@ impl Form {
                 "eco_dungeon_totals",
                 &[("currency", &known.config.currency_name)],
             ),
-            bosses,
-            chest: Prizes::of(&chest, &CHEST, xp(), known),
+            bosses: offers(&read.answer.bosses, floors),
             has_first_clear: !first_clear.is_empty(),
-            first_clear: Prizes::of(&first_clear, &FIRST_CLEAR, xp(), known),
-            offered,
+            offered: Offered::of(
+                &[&chest, &first_clear],
+                &read.items,
+                &read.titles,
+                &read.roles,
+            ),
+            chest: Prizes::of(&chest, &CHEST, xp.clone(), known),
+            first_clear: Prizes::of(&first_clear, &FIRST_CLEAR, xp, known),
             is_on: edited.is_none_or(|dungeon| dungeon.enabled),
             emojis: Emojis::of(known.visit.guild_id()),
         }
     }
 }
 
-impl Offer {
-    pub(super) fn of(boss: &Boss) -> Self {
+fn figures(edited: Option<&Dungeon>) -> [Figure; 3] {
+    [
+        Figure::of(
+            "levelRequired",
+            "eco_dungeon_field_level",
+            edited.map_or(1, |dungeon| dungeon.level_required),
+            LEVEL,
+        ),
+        Figure::of(
+            "energyCost",
+            "eco_dungeon_field_energy",
+            edited.map_or(40, |dungeon| dungeon.energy_cost),
+            ENERGY,
+        ),
+        Figure::of(
+            "cooldownHours",
+            "eco_dungeon_field_cooldown",
+            edited.map_or(24, |dungeon| dungeon.cooldown_hours),
+            WAIT,
+        )
+        .hinted("eco_dungeon_field_cooldown_hint"),
+    ]
+}
+
+/// The bosses of the bestiary, then those of `floors` that are gone from it.
+fn offers<'a>(bosses: &'a [Boss], floors: &'a [String]) -> Vec<Offer<'a>> {
+    let mut offers: Vec<_> = bosses.iter().map(Offer::of).collect();
+    for name in floors {
+        if !offers.iter().any(|boss| boss.name == name) {
+            offers.push(Offer {
+                name,
+                label: missing(name),
+                ..Offer::default()
+            });
+        }
+    }
+    offers
+}
+
+impl<'a> Offer<'a> {
+    fn of(boss: &'a Boss) -> Self {
         let mut label = format!(
             "{} {} · {} · {}",
             without_custom_emoji(&boss.emoji),
@@ -184,7 +188,7 @@ impl Offer {
             label.push_str(&text("eco_dungeon_boss_exclusive"));
         }
         Self {
-            name: boss.name.clone(),
+            name: &boss.name,
             label: label.trim().to_owned(),
             level: boss.level,
             health: boss.health,

@@ -25,24 +25,8 @@ pub(super) fn metrics(answer: &Answer, legacy: Option<&Legacy>) -> Vec<Metric> {
     let net = sum(|day| day.joined) - sum(|day| day.left);
     let previous_net = sum(|day| day.prev_joined) - sum(|day| day.prev_left);
     let metric = |id, label: &str, color, value: String| Metric {
-        id,
-        label: text(label),
-        short: None,
-        hint: None,
-        color,
-        format: written_number,
         value,
-        delta: None,
-        previous: None,
-        invert: false,
-        aggregate: Aggregate::Sum,
-        daily: Vec::new(),
-        prev_daily: Vec::new(),
-        hourly: None,
-        breakdown: None,
-        anomaly_key: None,
-        forecast: false,
-        tag: None,
+        ..Metric::plain(id, label, color, written_number)
     };
     let mut list = vec![
         Metric {
@@ -59,7 +43,7 @@ pub(super) fn metrics(answer: &Answer, legacy: Option<&Legacy>) -> Vec<Metric> {
                 written_number(
                     answer
                         .member_count
-                        .or(last.map(|day| day.members))
+                        .or_else(|| last.map(|day| day.members))
                         .unwrap_or(0.0),
                 ),
             )
@@ -126,46 +110,44 @@ pub(super) fn metrics(answer: &Answer, legacy: Option<&Legacy>) -> Vec<Metric> {
             )
         },
     ];
-    if let Some(legacy) = legacy
-        && let Some(clan_tag) = &legacy.clan_tag
-    {
-        // The evening counts when they exist, else rebuilt from the arrival dates.
-        let measured = answer.tag.is_some();
-        let by_day: HashMap<String, f64> = legacy
-            .daily_trend
-            .iter()
+    list.extend(legacy.and_then(|legacy| tag_holders(answer, legacy)));
+    list
+}
+
+/// Who carries the tag of the server, day by day; none without a tag or a count.
+fn tag_holders(answer: &Answer, legacy: &Legacy) -> Option<Metric> {
+    let clan_tag = legacy.clan_tag.as_ref()?;
+    // The evening counts when they exist, else rebuilt from the arrival dates.
+    let tagged: Vec<f64> = if answer.tag.is_some() {
+        let days = answer.series.iter();
+        days.map(|day| day.tag_holders.unwrap_or(0.0)).collect()
+    } else {
+        let trend = legacy.daily_trend.iter();
+        let by_day: HashMap<String, f64> = trend
             .map(|day| {
-                (
-                    day.date_key.chars().take(10).collect(),
-                    day.tagged_members_count,
-                )
+                let date = day.date_key.chars().take(10).collect();
+                (date, day.tagged_members_count)
             })
             .collect();
-        if measured || !by_day.is_empty() {
-            let tagged: Vec<f64> = days
-                .iter()
-                .map(|day| {
-                    if measured {
-                        day.tag_holders.unwrap_or(0.0)
-                    } else {
-                        by_day.get(&day.date_key).copied().unwrap_or(0.0)
-                    }
-                })
-                .collect();
-            let value = legacy
-                .clan_tagged_members_count
-                .or(tagged.last().copied())
-                .unwrap_or(0.0);
-            list.push(Metric {
-                aggregate: Aggregate::Average,
-                daily: tagged,
-                tag: Some(ServerTag {
-                    text: clan_tag.clone(),
-                    badge_url: legacy.clan_tag_badge_url.clone().unwrap_or_default(),
-                }),
-                ..metric("tag", "mcm_server_tag", SERIES[4], written_number(value))
-            });
+        if by_day.is_empty() {
+            return None;
         }
-    }
-    list
+        let days = answer.series.iter();
+        days.map(|day| by_day.get(&day.date_key).copied().unwrap_or(0.0))
+            .collect()
+    };
+    let value = legacy
+        .clan_tagged_members_count
+        .or_else(|| tagged.last().copied())
+        .unwrap_or(0.0);
+    Some(Metric {
+        value: written_number(value),
+        aggregate: Aggregate::Average,
+        daily: tagged,
+        tag: Some(ServerTag {
+            text: clan_tag.clone(),
+            badge_url: legacy.clan_tag_badge_url.clone().unwrap_or_default(),
+        }),
+        ..Metric::plain("tag", "mcm_server_tag", SERIES[4], written_number)
+    })
 }

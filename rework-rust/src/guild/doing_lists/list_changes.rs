@@ -1,15 +1,12 @@
 //! Changing a list, and removing it.
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     translation::tf,
 };
 use sea_orm::ActiveValue::Unchanged;
 
 use super::{
-    LONGEST_DESCRIPTION, ListInPath, answer_ok,
+    LONGEST_DESCRIPTION, ListInPath, answer_of, answer_ok,
     new_list::{LONGEST_KEY, free_key},
     note, refused,
     rights::{Board, Doing},
@@ -75,7 +72,7 @@ pub async fn change(
     let details = format!("« {} » : {fields}.", list.name);
     note(db, &member, "Modification liste de suivi", &details).await;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(Json(json!({ "list": shown::list(&list) })).into_response())
+    Ok(answer_of("list", shown::list(&list)))
 }
 
 /// `DELETE /doing-lists/{list_id}`, with its steps and its cards.

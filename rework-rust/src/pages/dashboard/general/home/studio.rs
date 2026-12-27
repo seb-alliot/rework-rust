@@ -14,7 +14,10 @@ use entities_settings::dashboard_user_settings;
 use guild_preferences as preferences;
 use tools::{
     forms::menu_items::MenuItem,
-    writing::translated_texts::{Texts, counted, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, counted, text, text_with},
+    },
 };
 
 /// Who took the picture of each day of the week, Sunday first, and where it is
@@ -64,7 +67,7 @@ pub(super) struct Studio {
     pub(super) templates: Vec<Choice>,
     pub(super) menu: Vec<MenuItem>,
     /// The texts of the script.
-    pub(super) says: Texts,
+    pub(super) says: &'static Texts,
 }
 
 /// A block of the library, or a layout ready to use.
@@ -157,7 +160,7 @@ impl Studio {
                 item("home_edit_export", "download", "", "exports-layout"),
                 item("home_edit_reset", "rotate-ccw", "home-reset", ""),
             ],
-            says: texts(&SAID),
+            says: kept_texts(&SAID),
         }
     }
 }

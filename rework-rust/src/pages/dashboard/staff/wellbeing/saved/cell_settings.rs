@@ -34,15 +34,36 @@ pub struct Status {
     pub customization: Option<Customization>,
 }
 
+/// The words of a cell that wrote none.
+static NO_WORDS: Customization = Customization {
+    categories: Vec::new(),
+    tags: Vec::new(),
+    crisis_tasks: Vec::new(),
+    crisis_default: false,
+    task_plans: Vec::new(),
+    note_templates: Vec::new(),
+};
+
+impl Status {
+    /// What the cell set for itself, empty for who doesn't read the cases.
+    pub fn words(&self) -> &Customization {
+        words_or_none(self.customization.as_ref())
+    }
+}
+
+pub fn words_or_none(customization: Option<&Customization>) -> &Customization {
+    customization.unwrap_or(&NO_WORDS)
+}
+
 /// A step of the cell's own: a case put there keeps its status.
-#[derive(Deserialize, Serialize, Clone)]
+#[derive(Deserialize)]
 pub struct Stage {
     pub id: String,
     pub label: String,
 }
 
-/// What the cell set for itself, written as the bot sends it and takes it back.
-#[derive(Deserialize, Serialize, Default, Clone)]
+/// What the cell set for itself, as the bot sends it.
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Customization {
     /// The usual ones while the cell wrote none.
@@ -67,7 +88,7 @@ pub struct Customization {
 
 /// `template`: the outline of the summary of a case filed under it; `plan_id`:
 /// the plan of tasks such a case starts with.
-#[derive(Deserialize, Serialize, Clone)]
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Category {
     pub id: String,
@@ -78,14 +99,14 @@ pub struct Category {
     pub plan_id: Option<String>,
 }
 
-#[derive(Deserialize, Serialize, Clone)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CrisisTask {
     pub label: String,
     pub due_hours: i64,
 }
 
-#[derive(Deserialize, Serialize, Clone)]
+#[derive(Deserialize, Serialize)]
 pub struct NoteTemplate {
     #[serde(default)]
     pub id: String,
@@ -93,7 +114,7 @@ pub struct NoteTemplate {
     pub text: String,
 }
 
-#[derive(Deserialize, Serialize, Clone)]
+#[derive(Deserialize, Serialize)]
 pub struct TaskPlan {
     pub id: String,
     pub label: String,
@@ -101,7 +122,7 @@ pub struct TaskPlan {
 }
 
 /// `due_days`: how long after the plan is applied, if the task has a date.
-#[derive(Deserialize, Serialize, Clone)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlanTask {
     pub label: String,

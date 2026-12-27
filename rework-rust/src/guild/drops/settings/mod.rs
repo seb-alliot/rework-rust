@@ -3,118 +3,110 @@
 mod kinds;
 mod server_settings;
 
+use std::{borrow::Cow, collections::BTreeMap};
+
 use chrono::TimeDelta;
+use runique::prelude::Serialize;
 use runique::{
-    prelude::{
-        serde_json::{Map, Value, json},
-        *,
-    },
-    translation::t,
+    prelude::*,
+    translation::{Lang, t},
     utils::aliases::ADb,
 };
+use sea_orm::Condition;
+use sea_query::{Asterisk, Func};
 
-use super::history::{self, DROPS, KINDS};
+use super::history::{self, DROPS, KINDS, ShownHistory};
 use base_database::db::now;
 use base_web::response::Failure;
-use base_writing::{
-    format::{iso_date, merged},
-    sent_values::number,
-};
-use entities_games::{drop, drop_claim, drop_config::Model};
+use entities_games::{drop, drop_claim};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
     language,
     network::data_server,
 };
-use kinds::amounts_within_limits;
 
-pub(super) use kinds::{ITEM, items_of, of_each_kind, usual_row};
-pub(super) use server_settings::{of_server, within_limits};
+pub use kinds::{Activity, Amounts, Race, ShownKind, WeighedItem, Window};
+pub(super) use kinds::{highest_amount, items_of, of_each_kind, shown_kind, usual_row};
+pub(super) use server_settings::of_server;
+pub use server_settings::{ClaimRules, ShownServerSettings};
 
 /// The days the advice of the page looks back on.
 const DAYS_JUDGED: i64 = 7;
 
-/// The settings of a kind as the page reads them, brought back within their
-/// limits as `normalizeDropTypeSettings` does.
-pub(super) fn settings_as_json(row: &Model) -> Value {
-    let highest = if row.kind == ITEM { 10 } else { 1_000_000 };
-    let waits_for_messages = if row.activity_min_messages <= 0 {
-        0
-    } else {
-        row.activity_min_messages.clamp(1, 50)
-    };
-    let mut race = amounts_within_limits(
-        row.race_enabled,
-        row.race_min_amount,
-        row.race_max_amount,
-        highest,
-    );
-    let winners = row.race_winner_count.clamp(2, 50);
-    race.insert("winnerCount".to_string(), json!(winners));
-    let mut window = amounts_within_limits(
-        row.window_enabled,
-        row.window_min_amount,
-        row.window_max_amount,
-        highest,
-    );
-    let lasts = row.window_duration_minutes.clamp(5, 1440);
-    window.insert("durationMinutes".to_string(), json!(lasts));
-
-    json!({
-        "type": row.kind,
-        "nextDropAt": row.next_drop_at.as_ref().map(iso_date),
-        "enabled": row.enabled,
-        "items": items_of(&row.items),
-        "channelId": row.channel_id,
-        "intervalMinutes": row.interval_minutes.clamp(5, 10_080),
-        "activity": {
-            "minMessages": waits_for_messages,
-            "windowMinutes": row.activity_window_minutes.clamp(5, 120),
-        },
-        "first": amounts_within_limits(row.first_enabled, row.first_min_amount, row.first_max_amount, highest),
-        "race": race,
-        "window": window,
-    })
-}
-
-/// A limit of the rules to pick up a drop: 0, "no limit", under 1.
-fn limit(rules: &Value, name: &str, highest: f64) -> i64 {
-    number(rules.get(name))
-        .filter(|limit| *limit >= 1.0)
-        .map_or(0, |limit| limit.trunc().min(highest) as i64)
-}
-
-/// How many closed drops of each kind since `since`, those nobody picked up
-/// only when `unclaimed`.
+/// For each kind, how many drops closed since `since`, and how many of them nobody
+/// picked up.
 async fn closed_by_kind(
     db: &ADb,
     data_id: &str,
     since: NaiveDateTime,
-    unclaimed: bool,
-) -> Result<Vec<(String, i64)>, DbErr> {
-    let mut closed = drop::Entity::find()
+) -> Result<Vec<(String, i64, i64)>, DbErr> {
+    let unclaimed = Condition::all().add(drop::Column::ClaimCount.eq(0));
+    drop::Entity::find()
         .select_only()
         .column(drop::Column::Kind)
         .column_as(drop::Column::Id.count(), "closed")
+        .expr_as(
+            Func::count(Expr::col(Asterisk)).filter(unclaimed),
+            "unclaimed",
+        )
         .filter(drop::Column::GuildId.eq(data_id))
         .filter(drop::Column::CreatedAt.gte(since))
-        .filter(drop::Column::ClosedAt.is_not_null());
-    if unclaimed {
-        closed = closed.filter(drop::Column::ClaimCount.eq(0));
-    }
-    closed
+        .filter(drop::Column::ClosedAt.is_not_null())
         .group_by(drop::Column::Kind)
-        .into_tuple::<(String, i64)>()
+        .into_tuple()
         .all(db)
         .await
 }
 
-fn count_of(counts: &[(String, i64)], kind: &str) -> i64 {
-    counts
-        .iter()
-        .find(|(counted, _)| counted == kind)
-        .map_or(0, |(_, count)| *count)
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DropsAnswer<'a> {
+    #[serde(flatten)]
+    pub server: ShownServerSettings<'a>,
+    pub configs: Vec<ShownKind<'a>>,
+    pub weekly_outcomes: BTreeMap<&'static str, Outcome>,
+    pub abandoned_claims: u64,
+    pub announcement: Announcement,
+    pub recent_drops: Vec<ShownHistory>,
+    pub recent_drops_has_more: bool,
+}
+
+#[derive(Serialize)]
+pub struct Outcome {
+    pub closed: i64,
+    pub unclaimed: i64,
+}
+
+/// The texts of an announcement, with their placeholders left for the preview.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Announcement {
+    pub locale: &'static str,
+    pub title: Cow<'static, str>,
+    pub jackpot_title: Cow<'static, str>,
+    pub claim_button: Cow<'static, str>,
+    pub first: Cow<'static, str>,
+    pub race: Cow<'static, str>,
+    pub window: Cow<'static, str>,
+    pub resources: BTreeMap<&'static str, Cow<'static, str>>,
+}
+
+fn announcement(lang: Lang) -> Announcement {
+    let resources = KINDS.into_iter().map(|kind| {
+        let name = format!("bot.drop_resource_{}", kind.to_lowercase());
+        (kind, lang.get(&name))
+    });
+    Announcement {
+        locale: lang.code(),
+        title: lang.get("bot.drop_announce_title"),
+        jackpot_title: lang.get("bot.drop_jackpot_title"),
+        claim_button: lang.get("bot.drop_claim_button"),
+        first: lang.get("bot.drop_announce_desc_first"),
+        race: lang.get("bot.drop_announce_desc_race"),
+        window: lang.get("bot.drop_announce_desc_window"),
+        resources: resources.collect(),
+    }
 }
 
 /// `GET /drops`.
@@ -140,51 +132,30 @@ pub async fn read(
         .filter(drop_claim::Column::GuildId.eq(data_id.as_str()))
         .filter(drop_claim::Column::AbandonedAt.gte(since))
         .count(db);
-    let (kinds, closed, unclaimed, lang, abandoned) = tokio::join!(
+    let (kinds, closed, lang, abandoned, latest) = tokio::join!(
         of_each_kind(db, guild_id),
-        closed_by_kind(db, &data_id, since, false),
-        closed_by_kind(db, &data_id, since, true),
+        closed_by_kind(db, &data_id, since),
         language::chosen(db, guild_id),
         abandoned,
+        history::page(db, data_id.clone(), None, None),
     );
-    let (kinds, closed, unclaimed, abandoned) = (kinds?, closed?, unclaimed?, abandoned?);
-    let (has_more, latest) = history::page(db, data_id, None, None).await?;
+    let (kinds, closed, abandoned) = (kinds?, closed?, abandoned?);
+    let (has_more, latest) = latest?;
 
-    let kinds: Vec<_> = kinds.iter().map(settings_as_json).collect();
-    let outcomes: Map<String, Value> = KINDS
-        .into_iter()
-        .map(|kind| {
-            let counted = json!({
-                "closed": count_of(&closed, kind),
-                "unclaimed": count_of(&unclaimed, kind),
-            });
-            (kind.to_string(), counted)
-        })
-        .collect();
-    // The texts of an announcement, with their placeholders left for the preview.
-    let resources: Map<String, Value> = KINDS
-        .into_iter()
-        .map(|kind| {
-            let name = format!("bot.drop_resource_{}", kind.to_lowercase());
-            (kind.to_string(), json!(lang.get(&name)))
-        })
-        .collect();
-    let rest = json!({
-        "configs": kinds,
-        "weeklyOutcomes": outcomes,
-        "abandonedClaims": abandoned,
-        "announcement": {
-            "locale": lang.code(),
-            "title": lang.get("bot.drop_announce_title"),
-            "jackpotTitle": lang.get("bot.drop_jackpot_title"),
-            "claimButton": lang.get("bot.drop_claim_button"),
-            "first": lang.get("bot.drop_announce_desc_first"),
-            "race": lang.get("bot.drop_announce_desc_race"),
-            "window": lang.get("bot.drop_announce_desc_window"),
-            "resources": resources,
-        },
-        "recentDrops": latest,
-        "recentDropsHasMore": has_more,
+    let outcomes = KINDS.into_iter().map(|kind| {
+        let counted = closed.iter().find(|(counted, ..)| counted == kind);
+        let (closed, unclaimed) =
+            counted.map_or((0, 0), |(_, closed, unclaimed)| (*closed, *unclaimed));
+        (kind, Outcome { closed, unclaimed })
     });
-    Ok(Json(merged([within_limits(&settings), rest])).into_response())
+    Ok(Json(DropsAnswer {
+        server: settings.shown(),
+        configs: kinds.iter().map(shown_kind).collect(),
+        weekly_outcomes: outcomes.collect(),
+        abandoned_claims: abandoned,
+        announcement: announcement(lang),
+        recent_drops: latest,
+        recent_drops_has_more: has_more,
+    })
+    .into_response())
 }

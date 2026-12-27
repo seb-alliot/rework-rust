@@ -18,7 +18,6 @@ base_discord_people.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 entities_games.workspace = true
-entities_servers.workspace = true
 form_shared.workspace = true
 guild_core.workspace = true
 

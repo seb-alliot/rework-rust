@@ -4,7 +4,7 @@
    `pages/tools/figures/charts/mod.rs`, with bars; `top`: a list of `{member, value_label,
    percent}`, `member` being a `ShownMember`; `categories`: the items of a `bar_list`;
    `is_empty`. Nothing at all when they couldn't be read. #}
-{% component temp_voice_statistics(text, statistics = "") %}
+{% component temp_voice_statistics(text, statistics = none) %}
 <section class="temp-voice-statistics">
     {% if not statistics %}
         <p role="alert">{{ text.cm_tv_stats_error }}</p>

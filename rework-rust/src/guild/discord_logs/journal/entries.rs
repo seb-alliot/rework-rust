@@ -3,7 +3,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{DISCORD_EVENT, Reading, sensitive_actions::is_sensitive};
 use base_web::page_cursor;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_servers::member_profile;
 use entities_settings::dashboard_audit_log::{Column, Entity, Model};
 use entities_team::staff_role;
@@ -22,7 +22,7 @@ pub struct Entry {
     pub event_type: String,
     pub source: &'static str,
     pub details: String,
-    pub date_iso: String,
+    pub date_iso: IsoDate,
     pub channel_id: Option<String>,
     pub sensitive: bool,
     /// The Discord roles of the grade it names.
@@ -49,7 +49,7 @@ impl From<Model> for Entry {
             } else {
                 "dashboard"
             },
-            date_iso: iso_date(&row.date_iso),
+            date_iso: IsoDate(row.date_iso),
             at: row.date_iso.and_utc(),
             id: row.id,
             user: row.user,
@@ -133,15 +133,11 @@ pub async fn count_since(
 
 /// Adds what the journal doesn't write: the role of a grade, and who a name is.
 async fn complete(db: &ADb, guild_id: &str, entries: &mut [Entry]) -> Result<(), DbErr> {
-    let grades: Vec<String> = entries
-        .iter()
-        .filter_map(grade_in)
-        .map(str::to_string)
-        .collect();
-    let names: Vec<String> = entries
+    let grades: Vec<&str> = entries.iter().filter_map(grade_in).collect();
+    let names: Vec<&str> = entries
         .iter()
         .filter(|entry| !names_someone(&entry.user))
-        .map(|entry| entry.user.clone())
+        .map(|entry| entry.user.as_str())
         .collect();
     let roles = async {
         if grades.is_empty() {

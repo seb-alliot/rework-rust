@@ -143,113 +143,14 @@ impl FilterPanels {
 
 impl Scope {
     pub(super) fn of(settings: &Settings, tab: &str, options: &Options) -> Self {
-        let channels = options
-            .categories
-            .iter()
-            .flat_map(|category| {
-                let folder = category.id.as_ref().map(|id| Choice {
-                    id: id.clone(),
-                    name: text_with(
-                        "anx_filter_category_option",
-                        &[("name", category.name.as_deref().unwrap_or_default())],
-                    ),
-                    color: None,
-                });
-                folder
-                    .into_iter()
-                    .chain(category.channels.iter().map(|channel| Choice {
-                        id: channel.id.clone(),
-                        name: if channel.kind == "voice" {
-                            channel.name.clone()
-                        } else {
-                            format!("#{}", channel.name)
-                        },
-                        color: None,
-                    }))
-            })
-            .collect();
-        let roles = options
-            .roles
-            .iter()
-            .map(|role| Choice {
-                id: role.id.clone(),
-                name: text_with(
-                    "anx_filter_role_option",
-                    &[("name", &role.name), ("count", &role.members.to_string())],
-                ),
-                color: (role.color != "#000000").then(|| role.color.clone()),
-            })
-            .collect();
-        let pills =
-            |name: &'static str, current: &Option<String>, values: Vec<(String, String)>| {
-                values
-                    .into_iter()
-                    .map(|(value, label)| {
-                        let active = current.as_deref() == Some(value.as_str());
-                        FilterLink {
-                            label,
-                            href: settings.href(tab, &[(name, (!active).then_some(value))]),
-                            active,
-                        }
-                    })
-                    .collect::<Vec<_>>()
-            };
-        let named = |values: &[(&str, &str)]| {
-            values
-                .iter()
-                .map(|(value, label)| ((*value).to_string(), text(label)))
-                .collect::<Vec<_>>()
-        };
-        let mut tags: Vec<(String, String)> = options
-            .tags
-            .iter()
-            .map(|tag| (tag.tag.clone(), format!("{} ({})", tag.tag, tag.members)))
-            .collect();
-        if !tags.is_empty() {
-            tags.push(("none".to_string(), text("anx_filter_tag_none")));
-        }
-        let choices = [
-            ShortChoice {
-                label: text("anx_filter_channel_type"),
-                pills: pills(
-                    "type",
-                    &settings.kind,
-                    named(&[
-                        ("text", "anx_filter_type_text"),
-                        ("voice", "anx_filter_type_voice"),
-                        ("forum", "anx_filter_type_forum"),
-                    ]),
-                ),
-            },
-            ShortChoice {
-                label: text("anx_filter_tenure"),
-                pills: pills(
-                    "tenure",
-                    &settings.tenure,
-                    named(&[
-                        ("7d", "anx_filter_tenure_7d"),
-                        ("30d", "anx_filter_tenure_30d"),
-                        ("6m", "anx_filter_tenure_6m"),
-                        ("older", "anx_filter_tenure_older"),
-                    ]),
-                ),
-            },
-            ShortChoice {
-                label: text("anx_filter_tag"),
-                pills: pills("tag", &settings.tag, tags),
-            },
-        ]
-        .into_iter()
-        .filter(|choice| !choice.pills.is_empty())
-        .collect();
         Self {
             action: settings.address(tab),
             kept: settings.kept_fields(&["channel", "role", "nostaff", "bots"]),
-            channels,
+            channels: channels_offered(options),
             channel: settings.channel.clone().unwrap_or_default(),
-            roles,
+            roles: roles_offered(options),
             role: settings.role.clone().unwrap_or_default(),
-            choices,
+            choices: short_choices(settings, tab, options),
             exclude_staff: settings.exclude_staff,
             include_bots: settings.include_bots,
             clear: (settings.scope_count() > 0).then(|| {
@@ -267,4 +168,108 @@ impl Scope {
             }),
         }
     }
+}
+
+/// Each category, then its channels.
+fn channels_offered(options: &Options) -> Vec<Choice> {
+    let mut choices = Vec::new();
+    for category in &options.categories {
+        choices.extend(category.id.as_ref().map(|id| Choice {
+            id: id.clone(),
+            name: text_with(
+                "anx_filter_category_option",
+                &[("name", category.name.as_deref().unwrap_or_default())],
+            ),
+            color: None,
+        }));
+        choices.extend(category.channels.iter().map(|channel| Choice {
+            id: channel.id.clone(),
+            name: if channel.kind == "voice" {
+                channel.name.clone()
+            } else {
+                format!("#{}", channel.name)
+            },
+            color: None,
+        }));
+    }
+    choices
+}
+
+fn roles_offered(options: &Options) -> Vec<Choice> {
+    options
+        .roles
+        .iter()
+        .map(|role| Choice {
+            id: role.id.clone(),
+            name: text_with(
+                "anx_filter_role_option",
+                &[("name", &role.name), ("count", &role.members.to_string())],
+            ),
+            color: (role.color != "#000000").then(|| role.color.clone()),
+        })
+        .collect()
+}
+
+/// The kinds of channel, how long members have been there, and the server tags.
+fn short_choices(settings: &Settings, tab: &str, options: &Options) -> Vec<ShortChoice> {
+    let pill = |name: &'static str, current: Option<&str>, value: &str, label: String| {
+        let active = current == Some(value);
+        FilterLink {
+            label,
+            href: settings.href(tab, &[(name, (!active).then(|| value.to_string()))]),
+            active,
+        }
+    };
+    let named = |name: &'static str, current: Option<&str>, values: &[(&str, &str)]| {
+        values
+            .iter()
+            .map(|(value, label)| pill(name, current, value, text(label)))
+            .collect::<Vec<_>>()
+    };
+    let worn = settings.tag.as_deref();
+    let mut tags: Vec<FilterLink> = options
+        .tags
+        .iter()
+        .map(|tag| {
+            let label = format!("{} ({})", tag.tag, tag.members);
+            pill("tag", worn, &tag.tag, label)
+        })
+        .collect();
+    if !tags.is_empty() {
+        tags.push(pill("tag", worn, "none", text("anx_filter_tag_none")));
+    }
+    let mut choices = vec![
+        ShortChoice {
+            label: text("anx_filter_channel_type"),
+            pills: named(
+                "type",
+                settings.kind.as_deref(),
+                &[
+                    ("text", "anx_filter_type_text"),
+                    ("voice", "anx_filter_type_voice"),
+                    ("forum", "anx_filter_type_forum"),
+                ],
+            ),
+        },
+        ShortChoice {
+            label: text("anx_filter_tenure"),
+            pills: named(
+                "tenure",
+                settings.tenure.as_deref(),
+                &[
+                    ("7d", "anx_filter_tenure_7d"),
+                    ("30d", "anx_filter_tenure_30d"),
+                    ("6m", "anx_filter_tenure_6m"),
+                    ("older", "anx_filter_tenure_older"),
+                ],
+            ),
+        },
+    ];
+    if !tags.is_empty() {
+        choices.push(ShortChoice {
+            label: text("anx_filter_tag"),
+            pills: tags,
+        });
+    }
+    choices
 }

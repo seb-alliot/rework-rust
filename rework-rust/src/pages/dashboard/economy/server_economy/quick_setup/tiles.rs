@@ -38,7 +38,7 @@ struct Tiles {
     work: String,
 }
 
-pub(super) fn setup_of(config: &Config, economy: &str) -> Setup {
+pub(super) fn setup_of(config: &Config, economy: String) -> Setup {
     let saved = Pace::of(config);
     let active = PRESETS.iter().find(|(.., values)| *values == saved);
     let cards = PRESETS
@@ -57,7 +57,7 @@ pub(super) fn setup_of(config: &Config, economy: &str) -> Setup {
         is_on: config.enabled,
         cards,
         custom: active.is_none().then(|| tiles(&saved)),
-        detail: economy.to_string(),
+        detail: economy,
         currency_note: (!config.currency_name.is_empty()).then(|| {
             text_with(
                 "eco_presets_currency_note",

@@ -5,10 +5,7 @@ mod riddle_storage;
 use runique::prelude::Serialize;
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
     translation::t,
 };
 use sea_orm::TransactionTrait;
@@ -20,9 +17,10 @@ use base_web::{request::JsonBody, response::Failure};
 use entities_community_life::fun_emoji_riddle::{ActiveModel, Column, Entity};
 use form_shared::why_refused;
 use guild_core::{access::InGuild, network::data_server};
+pub use riddle_storage::Riddle;
 use riddle_storage::{
     Written, change_under_way, check_has_room, former, of_server, read_riddle, record_saved_riddle,
-    riddle_as_json, valid,
+    valid,
 };
 
 /// What the journal calls each deed.
@@ -60,7 +58,7 @@ fn refused(status: StatusCode, why: &str) -> Failure {
 
 #[derive(Serialize)]
 pub struct RiddlesAnswer<'a> {
-    pub riddles: Vec<Value>,
+    pub riddles: Vec<Riddle>,
     pub defaults: Vec<GivenRiddle<'a>>,
 }
 
@@ -79,11 +77,6 @@ pub async fn read(
     let data_id = data_server(db, &member.guild_id).await;
 
     let riddles = of_server(db, &data_id).await?;
-
-    let riddles: Vec<Value> = riddles
-        .iter()
-        .map(|riddle| riddle_as_json(&riddle.id, &riddle.emojis, &riddle.answers))
-        .collect();
     let given: Vec<_> = GIVEN
         .iter()
         .map(|(emojis, answers)| GivenRiddle { emojis, answers })
@@ -148,9 +141,27 @@ pub async fn change_sent(
     Ok(())
 }
 
+/// A riddle just saved.
 #[derive(Serialize)]
-pub struct AddedRiddle {
-    pub riddle: Value,
+pub struct RiddleAnswer<'a> {
+    pub riddle: ShownRiddle<'a>,
+}
+
+#[derive(Serialize)]
+pub struct ShownRiddle<'a> {
+    pub id: &'a str,
+    pub emojis: &'a str,
+    pub answers: &'a [String],
+}
+
+fn answer_of<'a>(id: &'a str, riddle: &'a Written) -> Json<RiddleAnswer<'a>> {
+    Json(RiddleAnswer {
+        riddle: ShownRiddle {
+            id,
+            emojis: &riddle.emojis,
+            answers: &riddle.answers,
+        },
+    })
 }
 
 pub async fn add(
@@ -174,15 +185,7 @@ pub async fn add(
     .await?;
 
     record_saved_riddle(&engine, &member, ADDED, &riddle).await;
-    let answer = AddedRiddle {
-        riddle: riddle_as_json(&row.id, &riddle.emojis, &riddle.answers),
-    };
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
-}
-
-#[derive(Serialize)]
-pub struct ChangedRiddle {
-    pub riddle: Value,
+    Ok((StatusCode::CREATED, answer_of(&row.id, &riddle)).into_response())
 }
 
 pub async fn change(
@@ -211,10 +214,7 @@ pub async fn change(
     transaction.commit().await?;
 
     record_saved_riddle(&engine, &member, CHANGED, &riddle).await;
-    let answer = ChangedRiddle {
-        riddle: riddle_as_json(&riddle_id, &riddle.emojis, &riddle.answers),
-    };
-    Ok(Json(answer).into_response())
+    Ok(answer_of(&riddle_id, &riddle).into_response())
 }
 
 pub async fn remove(

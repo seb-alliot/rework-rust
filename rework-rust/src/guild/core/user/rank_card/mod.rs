@@ -35,7 +35,7 @@ pub async fn read(
     SignedIn(session): SignedIn,
 ) -> Result<Response, Failure> {
     let user_id = session.user_id.as_str();
-    let achievements = achievements::achievements_of_member(&engine, user_id).await?;
+    let achievements = Box::pin(achievements::achievements_of_member(&engine, user_id)).await?;
     let customization = choices::read(&engine, user_id).await?;
     let answer = json!({ "customization": customization, "achievements": achievements });
     Ok(Json(answer).into_response())
@@ -48,7 +48,7 @@ pub async fn save_rank_card(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let user_id = session.user_id.as_str();
-    let achievements = achievements::achievements_of_member(&engine, user_id).await?;
+    let achievements = Box::pin(achievements::achievements_of_member(&engine, user_id)).await?;
     let earned = achievements::earned_in(&achievements);
     let customization = choices::save(&engine, user_id, &body, &earned).await?;
     Ok(Json(json!({ "customization": customization })).into_response())

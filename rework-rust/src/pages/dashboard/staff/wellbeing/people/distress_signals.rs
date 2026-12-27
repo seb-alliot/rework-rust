@@ -9,37 +9,37 @@ use tools::writing::translated_texts::{date_and_time, text_with};
 
 /// As `wb_signals` of `components/wellbeing/distress_signals.html` takes it.
 #[derive(Serialize)]
-pub struct Signals {
+pub struct Signals<'a> {
     title: String,
-    signals: Vec<Signal>,
+    signals: Vec<Signal<'a>>,
 }
 
 #[derive(Serialize)]
-struct Signal {
-    id: String,
-    user_id: String,
-    name: String,
+struct Signal<'a> {
+    id: &'a str,
+    user_id: &'a str,
+    name: &'a str,
     /// The message on Discord.
-    url: String,
+    url: &'a str,
     seen: String,
 }
 
-impl Signals {
+impl<'a> Signals<'a> {
     /// `None` when nothing waits: the page shows nothing of it.
-    pub fn of(signals: Vec<DistressSignal>, zone: &Tz) -> Option<Self> {
+    pub fn of(signals: &'a [DistressSignal], zone: &Tz) -> Option<Self> {
         if signals.is_empty() {
             return None;
         }
         Some(Self {
             title: text_with("wb_signals_title", &[("count", &signals.len().to_string())]),
             signals: signals
-                .into_iter()
+                .iter()
                 .map(|signal| Signal {
                     seen: date_and_time(&signal.created_at, zone),
-                    id: signal.id,
-                    user_id: signal.user_id,
-                    name: signal.user_name,
-                    url: signal.url,
+                    id: &signal.id,
+                    user_id: &signal.user_id,
+                    name: &signal.user_name,
+                    url: &signal.url,
                 })
                 .collect(),
         })

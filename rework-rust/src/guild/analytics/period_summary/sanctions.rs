@@ -1,8 +1,7 @@
 //! The sanctions of a period, who gave them and who received them, and the
 //! latest of the server.
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::ActiveEnum;
+use sea_orm::{ActiveEnum, DerivePartialModel};
 
 use super::{UNKNOWN, members::Faces, period::Period};
 use base_writing::format::iso_date;
@@ -136,40 +135,69 @@ pub(super) fn most_met<'a>(
 }
 
 /// One of the latest sanctions of the server.
-pub(super) struct Latest(sanction::Model);
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "sanction::Entity")]
+pub(super) struct Latest {
+    id: String,
+    kind: SanctionType,
+    target_user_id: String,
+    target_tag: Option<String>,
+    moderator_user_id: String,
+    moderator_tag: Option<String>,
+    reason: String,
+    created_at: NaiveDateTime,
+}
 
 impl Latest {
     pub fn people(&self) -> [&str; 2] {
-        [&self.0.target_user_id, &self.0.moderator_user_id]
+        [&self.target_user_id, &self.moderator_user_id]
     }
 }
 
 pub(super) async fn latest(db: &ADb, data_id: &str) -> Result<Vec<Latest>, DbErr> {
-    let latest = sanction::Entity::find()
+    sanction::Entity::find()
         .filter(sanction::Column::GuildId.eq(data_id))
         .order_by_desc(sanction::Column::CreatedAt)
         .limit(LATEST_SHOWN)
+        .into_partial_model()
         .all(db)
-        .await?;
-    Ok(latest.into_iter().map(Latest).collect())
+        .await
 }
 
-pub(super) fn sanctions_as_json(latest: &[Latest], faces: &Faces) -> Vec<Value> {
+/// The same with the pictures of both members.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSanction<'a> {
+    pub id: &'a str,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub target_user_id: &'a str,
+    pub target_tag: &'a str,
+    pub target_avatar_url: Option<&'a str>,
+    pub moderator_user_id: &'a str,
+    pub moderator_tag: &'a str,
+    pub moderator_avatar_url: Option<&'a str>,
+    pub reason: &'a str,
+    pub created_at: String,
+}
+
+pub(super) fn sanctions_as_json<'a>(
+    latest: &'a [Latest],
+    faces: &'a Faces,
+) -> Vec<ShownSanction<'a>> {
     latest
         .iter()
-        .map(|Latest(sanction)| {
-            json!({
-                "id": sanction.id,
-                "type": sanction.kind.to_value(),
-                "targetUserId": sanction.target_user_id,
-                "targetTag": sanction.target_tag.as_deref().unwrap_or(UNKNOWN),
-                "targetAvatarUrl": faces.picture(&sanction.target_user_id),
-                "moderatorUserId": sanction.moderator_user_id,
-                "moderatorTag": sanction.moderator_tag.as_deref().unwrap_or(UNKNOWN),
-                "moderatorAvatarUrl": faces.picture(&sanction.moderator_user_id),
-                "reason": sanction.reason,
-                "createdAt": iso_date(&sanction.created_at),
-            })
+        .map(|sanction| ShownSanction {
+            id: &sanction.id,
+            kind: sanction.kind.to_value(),
+            target_user_id: &sanction.target_user_id,
+            target_tag: sanction.target_tag.as_deref().unwrap_or(UNKNOWN),
+            target_avatar_url: faces.picture(&sanction.target_user_id),
+            moderator_user_id: &sanction.moderator_user_id,
+            moderator_tag: sanction.moderator_tag.as_deref().unwrap_or(UNKNOWN),
+            moderator_avatar_url: faces.picture(&sanction.moderator_user_id),
+            reason: &sanction.reason,
+            created_at: iso_date(&sanction.created_at),
         })
         .collect()
 }

@@ -2,8 +2,9 @@
 use chrono_tz::Tz;
 use runique::prelude::Serialize;
 
-use super::{Asked, moved};
-use crate::saved::{CatalogRole, ForumAnswer, ForumCategory, ForumPost};
+use super::forum_category_form::{CategoryForm, category_form};
+use super::{Asked, Moves, moves_in};
+use crate::saved::{CatalogRole, ForumAnswer, ForumCategory, ForumChannel, ForumPost};
 use base_writing::format::without_accents;
 use tools::writing::translated_texts::{date_and_time, number, text, text_with};
 
@@ -51,42 +52,9 @@ struct PostRow {
     excerpt: String,
 }
 
-/// The dialog that adds or edits a category of the forum.
-#[derive(Serialize)]
-struct CategoryForm {
-    title: String,
-    path: String,
-    is_new: bool,
-    name: String,
-    description: String,
-    is_mirror: bool,
-    channel_id: String,
-    channels: Vec<ChannelChoice>,
-    roles: Vec<RoleChoice>,
-    /// The roles picked that the server no longer lists: sent back as they are.
-    kept_role_ids: Vec<String>,
-    staff_topics_only: bool,
-}
-
-#[derive(Serialize)]
-struct ChannelChoice {
-    id: String,
-    label: String,
-    is_closed: bool,
-}
-
-#[derive(Serialize)]
-struct RoleChoice {
-    id: String,
-    name: String,
-    /// Empty for the colour of the text.
-    color: String,
-    is_picked: bool,
-}
-
 pub(super) fn forum(
     answer: Option<ForumAnswer>,
-    roles: &[CatalogRole],
+    roles: Vec<CatalogRole>,
     asked: &Asked,
     may_manage: bool,
     here: &str,
@@ -95,11 +63,8 @@ pub(super) fn forum(
 ) -> Forum {
     let is_missing = answer.is_none();
     let answer = answer.unwrap_or_default();
-    let ids: Vec<&str> = answer
-        .categories
-        .iter()
-        .map(|category| category.id.as_str())
-        .collect();
+    let categories = &answer.categories;
+    let moves = moves_in(categories.iter().map(|category| category.id.as_str()));
     let form = asked.category.filter(|_| may_manage).and_then(|id| {
         let edited = answer.categories.iter().find(|category| category.id == id);
         if edited.is_none() && id != "new" {
@@ -107,67 +72,24 @@ pub(super) fn forum(
         }
         Some(category_form(edited, &answer, roles))
     });
-    let channel_name = |id: Option<&String>| {
-        let id = id.map(String::as_str).unwrap_or_default();
-        answer
-            .forum_channels
-            .iter()
-            .find(|channel| channel.id == id)
-            .map_or(id, |channel| channel.name.as_str())
-            .to_string()
-    };
+    let channels = &answer.forum_channels;
     Forum {
         is_missing,
         may_manage,
         new_href: format!("{here}?forum=new"),
         categories: answer
             .categories
-            .iter()
-            .enumerate()
-            .map(|(index, category)| {
-                let is_mirror = category.mode == "MIRROR";
-                let mut chips = Vec::new();
-                if is_mirror {
-                    let channel = channel_name(category.channel_id.as_ref());
-                    chips.push(text_with("ste_forum_mirror_of", &[("channel", &channel)]));
-                }
-                if category.staff_topics_only {
-                    chips.push(text("ste_forum_staff_topics"));
-                }
-                let mut said = text_with(
-                    "ste_forum_topic_count",
-                    &[("count", &number(category.topic_count))],
-                );
-                if let Some(last) = &category.last_post_at {
-                    let last = text_with("ste_forum_last", &[("date", &date_and_time(last, zone))]);
-                    said = format!("{said} · {last}");
-                }
-                let lost = if is_mirror {
-                    "ste_forum_delete_mirror"
-                } else {
-                    "ste_forum_delete_confirm"
-                };
-                CategoryRow {
-                    id: category.id.clone(),
-                    name: category.name.clone(),
-                    href: format!("{site_url}/forum/{}", category.slug),
-                    chips,
-                    said,
-                    is_mirror,
-                    edit_href: format!("{here}?forum={}", urlencoding::encode(&category.id)),
-                    up: moved(&ids, index, false),
-                    down: moved(&ids, index, true),
-                    delete_question: format!(
-                        "{}\n\n{}",
-                        text("ste_forum_delete_title"),
-                        text_with(lost, &[("name", &category.name)])
-                    ),
-                }
+            .into_iter()
+            .zip(moves)
+            .map(|(category, moves)| CategoryRow {
+                href: format!("{site_url}/forum/{}", category.slug),
+                edit_href: format!("{here}?forum={}", urlencoding::encode(&category.id)),
+                ..category_row(category, moves, channels, zone)
             })
             .collect(),
         posts: answer
             .recent
-            .iter()
+            .into_iter()
             .map(|post| post_row(post, site_url, zone))
             .collect(),
         post_delete_question: format!(
@@ -179,8 +101,57 @@ pub(super) fn forum(
     }
 }
 
-fn post_row(post: &ForumPost, site_url: &str, zone: &Tz) -> PostRow {
-    let topic = &post.topic;
+/// A category, without its addresses.
+fn category_row(
+    category: ForumCategory,
+    [up, down]: Moves,
+    channels: &[ForumChannel],
+    zone: &Tz,
+) -> CategoryRow {
+    let is_mirror = category.mode == "MIRROR";
+    let mut chips = Vec::new();
+    if is_mirror {
+        let id = category.channel_id.as_deref().unwrap_or_default();
+        let known = channels.iter().find(|channel| channel.id == id);
+        let channel = known.map_or(id, |channel| &channel.name);
+        chips.push(text_with("ste_forum_mirror_of", &[("channel", channel)]));
+    }
+    if category.staff_topics_only {
+        chips.push(text("ste_forum_staff_topics"));
+    }
+    let mut said = text_with(
+        "ste_forum_topic_count",
+        &[("count", &number(category.topic_count))],
+    );
+    if let Some(last) = &category.last_post_at {
+        let last = text_with("ste_forum_last", &[("date", &date_and_time(last, zone))]);
+        said = format!("{said} · {last}");
+    }
+    let lost = if is_mirror {
+        "ste_forum_delete_mirror"
+    } else {
+        "ste_forum_delete_confirm"
+    };
+    CategoryRow {
+        href: String::new(),
+        chips,
+        said,
+        is_mirror,
+        edit_href: String::new(),
+        up,
+        down,
+        delete_question: format!(
+            "{}\n\n{}",
+            text("ste_forum_delete_title"),
+            text_with(lost, &[("name", &category.name)])
+        ),
+        id: category.id,
+        name: category.name,
+    }
+}
+
+fn post_row(post: ForumPost, site_url: &str, zone: &Tz) -> PostRow {
+    let topic = post.topic;
     let source = if post.source == "discord" {
         "Discord".to_string()
     } else {
@@ -191,9 +162,6 @@ fn post_row(post: &ForumPost, site_url: &str, zone: &Tz) -> PostRow {
         .map(|at| date_and_time(&at, zone))
         .unwrap_or_default();
     PostRow {
-        id: post.id.clone(),
-        topic_id: topic.id.clone(),
-        title: topic.title.clone(),
         href: format!(
             "{site_url}/forum/{}/{}#p-{}",
             topic.category.slug,
@@ -207,6 +175,9 @@ fn post_row(post: &ForumPost, site_url: &str, zone: &Tz) -> PostRow {
             post.author_name, topic.category.name
         ),
         excerpt: post.content.chars().take(EXCERPT).collect(),
+        id: post.id,
+        topic_id: topic.id,
+        title: topic.title,
     }
 }
 
@@ -228,76 +199,5 @@ fn topic_segment(id: &str, title: &str) -> String {
         id.to_string()
     } else {
         format!("{id}-{slug}")
-    }
-}
-
-fn category_form(
-    edited: Option<&ForumCategory>,
-    answer: &ForumAnswer,
-    roles: &[CatalogRole],
-) -> CategoryForm {
-    let no_permission = text("ste_forum_channel_no_perm");
-    CategoryForm {
-        title: text(if edited.is_some() {
-            "ste_forum_edit"
-        } else {
-            "ste_forum_add"
-        }),
-        path: match edited {
-            Some(category) => format!(
-                "/forum/categories/{}/change",
-                urlencoding::encode(&category.id)
-            ),
-            None => "/forum/categories/add".to_string(),
-        },
-        is_new: edited.is_none(),
-        name: edited
-            .map(|category| category.name.clone())
-            .unwrap_or_default(),
-        description: edited
-            .map(|category| category.description.clone())
-            .unwrap_or_default(),
-        is_mirror: edited.is_some_and(|category| category.mode == "MIRROR"),
-        channel_id: edited
-            .and_then(|category| category.channel_id.clone())
-            .unwrap_or_default(),
-        channels: answer
-            .forum_channels
-            .iter()
-            .map(|channel| ChannelChoice {
-                id: channel.id.clone(),
-                label: if channel.bot_can_manage {
-                    format!("#{}", channel.name)
-                } else {
-                    format!("#{} ({no_permission})", channel.name)
-                },
-                is_closed: !channel.bot_can_manage,
-            })
-            .collect(),
-        roles: roles
-            .iter()
-            .map(|role| RoleChoice {
-                id: role.id.clone(),
-                name: role.name.clone(),
-                color: if role.color == "#000000" {
-                    String::new()
-                } else {
-                    role.color.clone()
-                },
-                is_picked: edited
-                    .is_some_and(|category| category.write_role_ids.contains(&role.id)),
-            })
-            .collect(),
-        kept_role_ids: edited
-            .map(|category| {
-                category
-                    .write_role_ids
-                    .iter()
-                    .filter(|id| !roles.iter().any(|role| role.id == **id))
-                    .cloned()
-                    .collect()
-            })
-            .unwrap_or_default(),
-        staff_topics_only: edited.is_some_and(|category| category.staff_topics_only),
     }
 }

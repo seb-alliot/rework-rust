@@ -13,7 +13,7 @@ use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
 use models::{Model, SegmentedChoice, alignments, models, sizes};
 use tools::{
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/studio/banners.html";
@@ -70,7 +70,7 @@ struct BannersPage {
     models: Vec<Model>,
     sizes: Vec<SegmentedChoice>,
     alignments: Vec<SegmentedChoice>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn banners(
@@ -89,7 +89,7 @@ pub async fn banners(
         models: models(),
         sizes: sizes(),
         alignments: alignments(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     // `studio`: the modules of its scripts are declared with this name.
     Ok(visit.show(TEMPLATE, &shell, "studio", &page).await)

@@ -2,6 +2,7 @@
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use super::{Doing, enter, refused};
 use base_web::{request::non_empty, response::Failure};
@@ -49,6 +50,22 @@ pub struct ListedExecution<'a> {
     pub failed_step: Option<&'a String>,
 }
 
+/// An execution without what it was given nor what it remembers, which only its
+/// own page shows.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "execution::Entity")]
+struct Listed {
+    id: String,
+    workflow_id: String,
+    status: String,
+    error: Option<String>,
+    node_visits: i32,
+    iterations: i32,
+    resume_at: Option<NaiveDateTime>,
+    started_at: NaiveDateTime,
+    completed_at: Option<NaiveDateTime>,
+}
+
 /// `GET /workflows/executions`: the latest first.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -71,7 +88,7 @@ pub async fn read(
     if let Some(before) = asked.before.as_deref().and_then(date_in) {
         executions = executions.filter(execution::Column::StartedAt.lt(before));
     }
-    let executions = executions.all(db).await?;
+    let executions = executions.into_partial_model::<Listed>().all(db).await?;
     let failed = failed_steps(db, &executions).await?;
     let executions: Vec<_> = executions
         .iter()
@@ -103,10 +120,7 @@ fn page_of(asked: Option<&str>) -> u64 {
 }
 
 /// For each execution that has one, the kind of its last node that failed.
-async fn failed_steps(
-    db: &ADb,
-    executions: &[execution::Model],
-) -> Result<HashMap<String, String>, DbErr> {
+async fn failed_steps(db: &ADb, executions: &[Listed]) -> Result<HashMap<String, String>, DbErr> {
     if executions.is_empty() {
         return Ok(HashMap::new());
     }

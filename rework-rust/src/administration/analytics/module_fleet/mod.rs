@@ -91,6 +91,8 @@ fn key_of(name: &str) -> &str {
 /// The modules in the order of the registry, then the names it doesn't know.
 struct Rows {
     rows: Vec<Row>,
+    /// The place of the names already met: one comes back for each server.
+    met: HashMap<String, usize>,
     places: HashMap<String, usize>,
 }
 
@@ -98,6 +100,7 @@ impl Rows {
     fn new() -> Self {
         let mut rows = Self {
             rows: Vec::new(),
+            met: HashMap::new(),
             places: HashMap::new(),
         };
         for module in MODULES.iter().filter(|module| !module.core) {
@@ -107,6 +110,9 @@ impl Rows {
     }
 
     fn of(&mut self, name: &str) -> &mut Row {
+        if let Some(place) = self.met.get(name) {
+            return &mut self.rows[*place];
+        }
         let key = key_of(name);
         let place = match self.places.get(key) {
             Some(place) => *place,
@@ -119,6 +125,7 @@ impl Rows {
                 self.rows.len() - 1
             }
         };
+        self.met.insert(name.to_string(), place);
         &mut self.rows[place]
     }
 }

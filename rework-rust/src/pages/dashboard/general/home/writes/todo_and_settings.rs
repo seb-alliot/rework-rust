@@ -24,7 +24,7 @@ use guild_preferences as preferences;
 use member_notifications as notifications;
 use tools::{
     forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused},
-    writing::translated_texts::texts,
+    writing::kept_texts::kept_texts,
 };
 
 const TODO: &str = "pages/dashboard/general/_home_todo.html";
@@ -61,7 +61,7 @@ pub async fn put_task_aside(
         Ok::<_, Failure>(())
     };
     if let Err(failure) = written.await {
-        let failure = failure_with_text("home_todo_save_error", failure);
+        let failure = failure_with_text("home_todo_save_error", &failure);
         return Ok(refused(&request, failure, &opened_page.address()).await);
     }
     if !is_from_htmx(&request.headers) {
@@ -76,7 +76,7 @@ pub async fn put_task_aside(
         todo,
         summary,
         is_part: true,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(render_page(request, TODO, None, "home", &part))
 }

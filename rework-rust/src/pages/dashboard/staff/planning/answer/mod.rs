@@ -1,8 +1,12 @@
 //! What the bot answers about the staff's calendar.
 mod settings;
 
-use runique::prelude::serde_json;
-use runique::prelude::*;
+use std::borrow::Cow;
+
+use runique::{
+    prelude::{serde_json, *},
+    serde::de::IgnoredAny,
+};
 
 use tools::writing::translated_texts::{decimal, text, text_with};
 
@@ -20,7 +24,7 @@ pub struct Calendar {
 }
 
 /// Someone of the staff: `id` is their record's, `user_id` their Discord one.
-#[derive(Clone, Deserialize)]
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Person {
     pub id: String,
@@ -30,7 +34,7 @@ pub struct Person {
     pub avatar_url: Option<String>,
     pub grade: Option<String>,
     #[serde(default)]
-    blacklist_entries: Vec<serde_json::Value>,
+    blacklist_entries: Vec<IgnoredAny>,
 }
 
 #[derive(Deserialize)]
@@ -195,14 +199,28 @@ pub struct Tasks {
     pub tasks: Vec<Task>,
 }
 
+/// Someone to pick in a form.
+#[derive(Serialize)]
+pub struct Named<'a> {
+    pub id: &'a str,
+    pub name: Cow<'a, str>,
+}
+
 impl Person {
-    pub fn name(&self) -> String {
+    pub fn name(&self) -> Cow<'_, str> {
         [&self.display_name, &self.username]
             .into_iter()
             .flatten()
             .find(|name| !name.is_empty())
-            .cloned()
-            .unwrap_or_else(|| text("planning_member_fallback"))
+            .map_or_else(unknown, |name| Cow::Borrowed(name))
+    }
+
+    /// By their record.
+    pub fn named(&self) -> Named<'_> {
+        Named {
+            id: &self.id,
+            name: self.name(),
+        }
     }
 
     pub fn is_active(&self) -> bool {
@@ -210,9 +228,13 @@ impl Person {
     }
 }
 
+fn unknown<'a>() -> Cow<'a, str> {
+    text("planning_member_fallback").into()
+}
+
 /// The name of someone the bot may not have found.
-pub fn name_of(person: Option<&Person>) -> String {
-    person.map_or_else(|| text("planning_member_fallback"), Person::name)
+pub fn name_of(person: Option<&Person>) -> Cow<'_, str> {
+    person.map_or_else(unknown, Person::name)
 }
 
 impl Extra {

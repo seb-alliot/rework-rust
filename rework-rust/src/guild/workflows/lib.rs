@@ -22,6 +22,7 @@ use runique::{
     translation::t,
     utils::aliases::ADb,
 };
+use sea_orm::DerivePartialModel;
 
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
@@ -107,6 +108,24 @@ pub struct ListedWorkflow<'a> {
     pub updated_at: String,
 }
 
+/// A workflow without its graph, which stays in the database.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "workflow::Entity")]
+struct Listed {
+    id: String,
+    name: String,
+    description: Option<String>,
+    enabled: bool,
+    trigger_type: String,
+    trigger_event: String,
+    run_count: i32,
+    success_count: i32,
+    failure_count: i32,
+    last_run_at: Option<NaiveDateTime>,
+    last_error: Option<String>,
+    updated_at: NaiveDateTime,
+}
+
 /// `GET /workflows`: the last changed first, without their graphs.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -117,6 +136,7 @@ pub async fn read(
     let workflows = workflow::Entity::find()
         .filter(workflow::Column::GuildId.eq(data_id))
         .order_by_desc(workflow::Column::UpdatedAt)
+        .into_partial_model::<Listed>()
         .all(db)
         .await?;
     let workflows: Vec<_> = workflows

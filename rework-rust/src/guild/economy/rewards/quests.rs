@@ -1,21 +1,21 @@
 //! `/economy/quests`: the quests of the server as the page of the game lists
 //! and writes them, with what a quest may ask for.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
 use runique::prelude::*;
 
-use crate::{enter, record_write, refused};
+use crate::{answer_of, enter, record_write, refused};
 use base_database::db::read_column;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
-use entities_games::rpg_quest::{Column, Entity};
+use entities_games::rpg_quest::{Column, Entity, RpgQuestScope};
 use guild_core::{access::InGuild, network::data_server};
 use guild_quests::{
-    storage::{self, quest_as_json},
+    storage::{self, ShownQuest, quest_as_json},
     write_sent,
 };
 
 /// What a quest counts, in the order the form offers it.
-const OBJECTIVES: [&str; 34] = [
+static OBJECTIVES: [&str; 34] = [
     "MONSTER_KILLS",
     "BOSS_KILLS",
     "RAID_ASSAULTS",
@@ -67,6 +67,21 @@ fn window_end(window_hours: i32, now: DateTime<Utc>) -> NaiveDateTime {
     DateTime::from_timestamp(end, 0).map_or(now.naive_utc(), |end| end.naive_utc())
 }
 
+#[derive(Serialize)]
+pub struct GameQuestsAnswer {
+    pub quests: Vec<GameQuest>,
+    pub objectives: &'static [&'static str],
+    pub scopes: [&'static str; 2],
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameQuest {
+    #[serde(flatten)]
+    pub quest: ShownQuest,
+    pub window_ends_at: String,
+}
+
 /// `GET /economy/quests`, members' quests before teams', then by name.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -83,19 +98,18 @@ pub async fn read(
         .all(db)
         .await?;
     let now = Utc::now();
-    let quests: Vec<Value> = quests
-        .iter()
-        .map(|quest| {
-            let mut quest_shown = quest_as_json(quest);
-            quest_shown["windowEndsAt"] = iso_date(&window_end(quest.window_hours, now)).into();
-            quest_shown
+    let quests = quests
+        .into_iter()
+        .map(|quest| GameQuest {
+            window_ends_at: iso_date(&window_end(quest.window_hours, now)),
+            quest: quest_as_json(quest),
         })
         .collect();
-    Ok(Json(json!({
-        "quests": quests,
-        "objectives": &OBJECTIVES[..],
-        "scopes": SCOPES,
-    }))
+    Ok(Json(GameQuestsAnswer {
+        quests,
+        objectives: &OBJECTIVES,
+        scopes: SCOPES,
+    })
     .into_response())
 }
 
@@ -122,16 +136,16 @@ pub async fn save_quest(
     } else {
         "Modification quête RPG"
     };
-    let field = |name: &str| quest[name].as_str().unwrap_or_default();
-    let team = if field("scope") == "TEAM" {
+    let team = if quest.scope == RpgQuestScope::Team {
         " (équipe)"
     } else {
         ""
     };
-    let (name, objective, target) = (field("name"), field("objective"), &quest["target"]);
+    let (name, target) = (&quest.name, quest.target);
+    let objective = quest.objective.db_value();
     let details = format!("{name} - {objective} x{target}{team}");
     record_write(&engine, &member, "Manuel", action, &details).await;
-    Ok(Json(json!({ "quest": quest })).into_response())
+    Ok(answer_of("quest", quest))
 }
 
 /// `DELETE /economy/quests/{quest_id}`.
@@ -147,5 +161,5 @@ pub async fn remove(
 
     let name = name.unwrap_or_default();
     record_write(&engine, &member, "Manuel", "Suppression quête RPG", &name).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(answer_of("success", true))
 }

@@ -11,7 +11,7 @@ use dashboard_frame::visit::member_visit::{OwnVisit, render_page};
 use forms_linked_channels::{LinkSwitch, MemberSettings, NewMember};
 use tools::{
     forms::htmx_forms::{check_action, is_from_htmx, with_failure_message},
-    writing::translated_texts::{text, texts},
+    writing::{kept_texts::kept_texts, translated_texts::text},
 };
 
 /// The invitation of a link, where its button was.
@@ -50,7 +50,7 @@ pub async fn invite(OwnVisit(visit): OwnVisit, mut request: Page) -> Result<Resp
         info!(request.notices => made.url);
         return Ok(opened_again(&visit, &request, Some(&said)).await);
     }
-    request.context.insert("text", &texts(WINDOW_TEXTS));
+    request.context.insert("text", kept_texts(WINDOW_TEXTS));
     let made = render_page(request, INVITATION, None, "invite", &made);
     Ok(with_failure_message(made, &said))
 }

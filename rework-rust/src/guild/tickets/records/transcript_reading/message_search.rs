@@ -4,7 +4,8 @@ use std::collections::HashMap;
 use runique::{
     db::sql_dialect::like_pattern,
     prelude::{
-        serde_json::{Map, Value, json},
+        Serialize,
+        serde_json::{Map, Value},
         *,
     },
     utils::aliases::ADb,
@@ -41,32 +42,46 @@ fn text_of(message: &Value) -> String {
         .join("\n")
 }
 
-/// The messages of a conversation that hold `searched`, whatever the case:
-/// how many, the first ones and their authors. `None` without any.
-fn hits(conversation: &Value, searched: &str) -> Option<Value> {
-    let needle = searched.trim().to_lowercase();
-    if needle.is_empty() {
+/// What was found in the messages of a transcript.
+#[derive(Serialize)]
+pub struct Hits {
+    total: usize,
+    messages: Vec<Value>,
+    authors: Map<String, Value>,
+}
+
+/// The messages of a conversation that hold `needle`, in lower case: how many, the first
+/// ones and their authors. `None` without any.
+fn hits(mut conversation: Value, needle: &str) -> Option<Hits> {
+    let Value::Array(messages) = conversation.get_mut("messages")?.take() else {
+        return None;
+    };
+    let mut total = 0;
+    let mut shown = Vec::new();
+    for message in messages {
+        if str::contains(&text_of(&message).to_lowercase(), needle) {
+            total += 1;
+            if shown.len() < MOST_MESSAGES_SHOWN {
+                shown.push(message);
+            }
+        }
+    }
+    if shown.is_empty() {
         return None;
     }
-    let found: Vec<&Value> = conversation
-        .get("messages")?
-        .as_array()?
-        .iter()
-        .filter(|message| str::contains(&text_of(message).to_lowercase(), &needle))
-        .collect();
-    if found.is_empty() {
-        return None;
-    }
-    let shown = &found[..Ord::min(found.len(), MOST_MESSAGES_SHOWN)];
     let mut authors = Map::new();
-    for message in shown {
+    for message in &shown {
         let id = message.pointer("/author/id").and_then(Value::as_str);
         let author = id.and_then(|id| Some((id, conversation.get("authors")?.get(id)?)));
         if let Some((id, author)) = author.filter(|(_, author)| !author.is_null()) {
             authors.insert(id.to_string(), author.clone());
         }
     }
-    Some(json!({ "total": found.len(), "messages": shown, "authors": authors }))
+    Some(Hits {
+        total,
+        messages: shown,
+        authors,
+    })
 }
 
 /// For each transcript whose messages hold `searched`, what was found. The
@@ -77,7 +92,7 @@ pub(super) async fn found_in_messages(
     db: &ADb,
     data_id: &str,
     searched: &str,
-) -> Result<HashMap<String, Value>, DbErr> {
+) -> Result<HashMap<String, Hits>, DbErr> {
     let like = like_pattern("%", searched, "%");
     // routes/dashboard/modules/tickets.ts, GET /tickets/transcripts
     // (`$queryRaw`): among the 300 latest of the server, those whose JSON
@@ -112,13 +127,14 @@ pub(super) async fn found_in_messages(
         .all(db)
         .await?;
 
+    let needle = searched.to_lowercase();
     let now = iso_date(&Utc::now().naive_utc());
     Ok(candidates
         .into_iter()
         .filter_map(|(id, format, html, data)| {
             // The old ones are read as the others: the same excerpts.
-            let read = conversation(&format, html.as_deref(), data.as_ref(), &now);
-            Some((id, hits(&read, searched)?))
+            let read = conversation(&format, html.as_deref(), data, &now);
+            Some((id, hits(read, &needle)?))
         })
         .collect())
 }

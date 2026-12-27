@@ -209,7 +209,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
   position: fixed;
   
   z-index: calc(var(--layer-editor) + 10);
-  width: 320px;
+  width: min(320px, calc(100vw - 16px));
   max-height: 360px;
   overflow-y: auto;
   padding: 6px;

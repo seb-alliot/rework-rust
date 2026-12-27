@@ -20,14 +20,14 @@ pub async fn change(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     Path(AccountInPath { staff_user_id }): Path<AccountInPath>,
-    JsonBody(sent): JsonBody,
+    JsonBody(mut sent): JsonBody,
 ) -> Result<Response, Failure> {
     let user_id = account_in(&staff_user_id)?;
     enter(&engine.db, &member).await?;
     let general = sent.get("generalClearanceId");
     let asked = Asked {
         general: general.map(|general| general.as_str().map(str::to_string)),
-        by_pole: sent.get("poleClearances").cloned(),
+        by_pole: sent.get_mut("poleClearances").map(Value::take),
     };
     save_clearances(&engine, &member, user_id, asked).await
 }
@@ -71,9 +71,16 @@ async fn save_clearances(
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let Some(staff) = staff_member::Entity::find()
+    let Some((line, general_kept, by_pole_kept)) = staff_member::Entity::find()
+        .select_only()
+        .columns([
+            staff_member::Column::Id,
+            staff_member::Column::GeneralClearanceId,
+            staff_member::Column::PoleClearances,
+        ])
         .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
         .filter(staff_member::Column::UserId.eq(user_id))
+        .into_tuple::<(String, Option<String>, Value)>()
         .one(db)
         .await?
     else {
@@ -92,26 +99,28 @@ async fn save_clearances(
         .into_tuple::<String>()
         .all(db);
     let (levels, poles) = tokio::try_join!(levels, poles)?;
-    let level = |id: &str| levels.iter().find(|(known, _)| known == id);
+    let levels: HashMap<String, String> = levels.into_iter().collect();
+    let poles: HashSet<String> = poles.into_iter().collect();
+    let level = |id: &str| levels.get_key_value(id);
 
     let general = match &asked.general {
         Some(asked) => asked.as_deref(),
-        None => staff.general_clearance_id.as_deref(),
+        None => general_kept.as_deref(),
     }
     .and_then(level);
-    let by_pole = asked.by_pole.as_ref().unwrap_or(&staff.pole_clearances);
+    let by_pole = asked.by_pole.as_ref().unwrap_or(&by_pole_kept);
     let by_pole: Map<String, Value> = by_pole
         .as_object()
         .into_iter()
         .flatten()
         .filter(|(pole, given)| {
-            poles.contains(pole) && given.as_str().is_some_and(|id| level(id).is_some())
+            poles.contains(*pole) && given.as_str().is_some_and(|id| levels.contains_key(id))
         })
         .map(|(pole, given)| (pole.clone(), given.clone()))
         .collect();
 
     let changed = staff_member::ActiveModel {
-        id: Set(staff.id.clone()),
+        id: Set(line),
         general_clearance_id: Set(general.map(|(id, _)| id.clone())),
         pole_clearances: Set(Value::Object(by_pole)),
         ..Default::default()

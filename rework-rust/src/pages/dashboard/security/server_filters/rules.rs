@@ -78,8 +78,8 @@ pub(super) fn groups(rules: &SavedRules, form: &Forms, name: &str) -> Vec<Group>
 
 impl OtherServer {
     /// `entry`: `<id>|<name>`.
-    pub(super) fn of(entry: String) -> Self {
-        let (id, name) = entry.split_once('|').unwrap_or((&entry, ""));
+    pub(super) fn of(entry: &str) -> Self {
+        let (id, name) = entry.split_once('|').unwrap_or((entry, ""));
         let name = if name.is_empty() { id } else { name }.to_string();
         Self {
             remove: text_with("sff_remove_server", &[("name", &name)]),

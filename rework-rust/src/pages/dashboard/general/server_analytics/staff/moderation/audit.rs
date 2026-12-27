@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use super::{
     FIRST_LINES,
-    bot_answers::{Legacy, Totals},
+    bot_answers::{Day, Legacy, Sanction, Totals},
     trends::TREND_COLOR,
 };
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
@@ -64,64 +64,11 @@ struct Recent {
 }
 
 pub(super) fn audit(legacy: &Legacy, members: &MemberFiles<'_>, zone: &Tz) -> Audit {
-    let totals = legacy.totals.as_ref();
-    let count = |read: fn(&Totals) -> Option<f64>| totals.and_then(read).unwrap_or_default();
-    let counts = [
-        ("d4_mod_warnings", "warn", count(|totals| totals.warns)),
-        ("d4_mod_kicks", "kick", count(|totals| totals.kicks)),
-        ("d4_mod_bans", "ban", count(|totals| totals.bans)),
-        (
-            "d4_mod_timeouts",
-            "timeout",
-            count(|totals| totals.timeouts),
-        ),
-    ];
-    let total: f64 = counts.iter().map(|(_, _, count)| count).sum();
-    let mut starts = 0.0;
-    let kinds = counts
-        .iter()
-        .map(|(label, tone, count)| {
-            let arc = if total > 0.0 {
-                count / total * 100.0
-            } else {
-                0.0
-            };
-            let tile = KindTile {
-                label: text(label),
-                value: written_number(*count),
-                tone,
-                arc,
-                starts,
-            };
-            starts += arc;
-            tile
-        })
-        .collect();
-    let trend = &legacy.daily_trend;
+    let (kinds, total) = kinds(legacy.totals.as_ref());
     Audit {
         kinds,
         total: written_number(total),
-        trend: (!trend.is_empty()).then(|| {
-            Plot {
-                color: TREND_COLOR,
-                names: trend
-                    .iter()
-                    .map(|day| day_then_month(&day.date_key))
-                    .collect(),
-                series: vec![Series {
-                    label: text("d4_mod_sanctions"),
-                    kind: Kind::Main,
-                    values: trend
-                        .iter()
-                        .map(|day| Some(day.sanctions.unwrap_or_default()))
-                        .collect(),
-                }],
-                range: None,
-                has_bars: false,
-                written: &written_number,
-            }
-            .draw()
-        }),
+        trend: trend(&legacy.daily_trend),
         moderators: legacy
             .top_moderators
             .iter()
@@ -155,53 +102,121 @@ pub(super) fn audit(legacy: &Legacy, members: &MemberFiles<'_>, zone: &Tz) -> Au
         recent: legacy
             .recent_sanctions
             .iter()
-            .map(|sanction| {
-                let at = sanction.created_at.as_deref().and_then(instant);
-                let target = members.show(
-                    &sanction.target_user_id,
-                    sanction.target_tag.as_deref(),
-                    sanction.target_avatar_url.as_deref(),
-                );
-                let reason = sanction.reason.clone().filter(|reason| !reason.is_empty());
-                Recent {
-                    name: format!(
-                        "{} {}",
-                        target.name.to_lowercase(),
-                        reason.as_deref().unwrap_or_default().to_lowercase()
-                    ),
-                    target,
-                    tone: match sanction.kind.as_str() {
-                        "BAN" | "TEMP_BAN" => "ban",
-                        "KICK" => "kick",
-                        "TIMEOUT" => "timeout",
-                        "WARN" => "warn",
-                        _ => "other",
-                    },
-                    kind: sanction.kind.clone(),
-                    reason: reason.unwrap_or_else(|| text("d4_no_reason_specified")),
-                    date: at
-                        .as_ref()
-                        .map(|at| date_and_time(at, zone))
-                        .unwrap_or_default(),
-                    moderator: members.show(
-                        &sanction.moderator_user_id,
-                        sanction.moderator_tag.as_deref(),
-                        sanction.moderator_avatar_url.as_deref(),
-                    ),
-                    volume: at.map_or(0.0, |at| at.timestamp_millis() as f64),
-                }
-            })
+            .map(|sanction| recent(sanction, members, zone))
             .collect(),
         first_lines: FIRST_LINES,
     }
 }
 
+/// The kinds of sanction with their arcs, and how many there are in all.
+fn kinds(totals: Option<&Totals>) -> (Vec<KindTile>, f64) {
+    let count = |read: fn(&Totals) -> Option<f64>| totals.and_then(read).unwrap_or_default();
+    let counts = [
+        ("d4_mod_warnings", "warn", count(|totals| totals.warns)),
+        ("d4_mod_kicks", "kick", count(|totals| totals.kicks)),
+        ("d4_mod_bans", "ban", count(|totals| totals.bans)),
+        (
+            "d4_mod_timeouts",
+            "timeout",
+            count(|totals| totals.timeouts),
+        ),
+    ];
+    let total: f64 = counts.iter().map(|(_, _, count)| count).sum();
+    let mut starts = 0.0;
+    let kinds = counts
+        .into_iter()
+        .map(|(label, tone, count)| {
+            let arc = if total > 0.0 {
+                count / total * 100.0
+            } else {
+                0.0
+            };
+            let tile = KindTile {
+                label: text(label),
+                value: written_number(count),
+                tone,
+                arc,
+                starts,
+            };
+            starts += arc;
+            tile
+        })
+        .collect();
+    (kinds, total)
+}
+
+fn trend(days: &[Day]) -> Option<Chart> {
+    if days.is_empty() {
+        return None;
+    }
+    let plot = Plot {
+        color: TREND_COLOR,
+        names: days
+            .iter()
+            .map(|day| day_then_month(&day.date_key))
+            .collect(),
+        series: vec![Series {
+            label: text("d4_mod_sanctions"),
+            kind: Kind::Main,
+            values: days
+                .iter()
+                .map(|day| Some(day.sanctions.unwrap_or_default()))
+                .collect(),
+        }],
+        range: None,
+        has_bars: false,
+        written: &written_number,
+    };
+    Some(plot.draw())
+}
+
+fn recent(sanction: &Sanction, members: &MemberFiles<'_>, zone: &Tz) -> Recent {
+    let at = sanction.created_at.as_deref().and_then(instant);
+    let target = members.show(
+        &sanction.target_user_id,
+        sanction.target_tag.as_deref(),
+        sanction.target_avatar_url.as_deref(),
+    );
+    let reason = sanction
+        .reason
+        .as_deref()
+        .filter(|reason| !reason.is_empty());
+    Recent {
+        name: format!(
+            "{} {}",
+            target.name.to_lowercase(),
+            reason.unwrap_or_default().to_lowercase()
+        ),
+        target,
+        tone: match sanction.kind.as_str() {
+            "BAN" | "TEMP_BAN" => "ban",
+            "KICK" => "kick",
+            "TIMEOUT" => "timeout",
+            "WARN" => "warn",
+            _ => "other",
+        },
+        kind: sanction.kind.clone(),
+        reason: reason.map_or_else(|| text("d4_no_reason_specified"), str::to_string),
+        date: at
+            .as_ref()
+            .map(|at| date_and_time(at, zone))
+            .unwrap_or_default(),
+        moderator: members.show(
+            &sanction.moderator_user_id,
+            sanction.moderator_tag.as_deref(),
+            sanction.moderator_avatar_url.as_deref(),
+        ),
+        volume: at.map_or(0.0, |at| at.timestamp_millis() as f64),
+    }
+}
+
 fn counted(member: ShownMember, label: &str, count: f64) -> Counted {
+    let written = written_number(count);
     Counted {
         name: member.name.to_lowercase(),
         member,
-        label: text_with(label, &[("count", &written_number(count))]),
-        count: written_number(count),
+        label: text_with(label, &[("count", &written)]),
+        count: written,
         volume: count,
     }
 }

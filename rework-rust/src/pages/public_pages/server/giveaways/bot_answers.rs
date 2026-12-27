@@ -125,17 +125,16 @@ impl Rewards {
 }
 
 impl Giveaway {
-    pub(super) fn shown(&self, list: &str) -> Shown {
+    pub(super) fn shown(self, list: &str) -> Shown {
         let counted = |name: &str, count: i64| text_with(name, &[("count", &count.to_string())]);
         let channel = self
             .channel_name
-            .as_ref()
             .filter(|name| !name.is_empty())
-            .or(self.channel_id.as_ref());
+            .or(self.channel_id);
         Shown {
             href: format!("{list}/{}", self.id),
-            prize: self.prize.clone(),
-            description: self.description.clone().filter(|about| !about.is_empty()),
+            prize: self.prize,
+            description: self.description.filter(|about| !about.is_empty()),
             status: self.status.label(),
             tone: self.status.tone(),
             is_active: self.status == Status::Active,
@@ -145,8 +144,8 @@ impl Giveaway {
             participants: counted("giveaway_public_participants", self.participant_count),
             winner_count: self.winner_count,
             winner_slots: counted("giveaway_public_winner_slots", self.winner_count),
-            channel: channel.cloned().unwrap_or_default(),
-            message_url: self.message_url.clone(),
+            channel: channel.unwrap_or_default(),
+            message_url: self.message_url,
             rewards: self.rewards.shown(),
             needs_validation: self.need_validation,
             winners: self.winners.iter().map(Person::face).collect(),

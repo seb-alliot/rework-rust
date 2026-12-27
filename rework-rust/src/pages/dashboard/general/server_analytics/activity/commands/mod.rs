@@ -7,15 +7,11 @@ mod bot_answers;
 
 use runique::prelude::*;
 
-use bot_answers::{Answer, Command};
+use bot_answers::{Answer, Command, Ever, Totals};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use guild_analytics as analytics;
 use server_analytics_frame::{
-    answers::{Annotation, Anomaly},
-    drawing::{
-        chart_card::{Card, ChartCard, Metric, SERIES, relative_delta, written_number},
-        time_series::Aggregate,
-    },
+    drawing::chart_card::{ChartCard, Metric, SERIES, relative_delta, written_number},
     overview::{Ask, read_annotations},
 };
 use tools::{
@@ -101,17 +97,7 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Commands> 
     let answer = answer?;
     let totals = &answer.totals;
     let is_empty = totals.uses == 0.0 && totals.previous_uses == 0.0;
-    let all_time = answer.all_time.unwrap_or_default();
-    let most_ever = all_time.iter().map(|ever| ever.count).fold(1.0, f64::max);
-    let all_time = all_time
-        .iter()
-        .map(|ever| BarItem {
-            label: format!("/{}", ever.name),
-            value_label: written_number(ever.count),
-            percent: ever.count / most_ever * 100.0,
-            color: None,
-        })
-        .collect();
+    let all_time = bars(&answer.all_time.unwrap_or_default());
     if is_empty {
         return Some(Commands {
             is_empty,
@@ -125,62 +111,28 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Commands> 
         });
     }
     let uses = Metric {
-        id: "uses",
-        label: text("anx_cmd_uses"),
-        short: None,
-        hint: None,
-        color: SERIES[0],
-        format: written_number,
         value: written_number(totals.uses),
         delta: relative_delta(totals.uses, totals.previous_uses),
         previous: Some(written_number(totals.previous_uses)),
-        invert: false,
-        aggregate: Aggregate::Sum,
         daily: answer.daily.iter().map(|day| day.uses).collect(),
         prev_daily: answer.daily.iter().map(|day| day.previous).collect(),
-        hourly: None,
-        breakdown: None,
-        anomaly_key: None,
         forecast: true,
-        tag: None,
+        ..Metric::plain("uses", "anx_cmd_uses", SERIES[0], written_number)
     };
-    let no_anomalies: &[Anomaly] = &[];
-    let annotations: &[Annotation] = &annotations;
-    let card = Card {
+    let dates = answer
+        .daily
+        .iter()
+        .map(|day| day.date_key.clone())
+        .collect();
+    let may_forecast = !settings.is_custom();
+    let card = ask.daily_card(
         settings,
-        tab: "commands",
-        metrics: vec![uses],
-        dates: answer
-            .daily
-            .iter()
-            .map(|day| day.date_key.clone())
-            .collect(),
-        hourly_possible: false,
-        anomalies: no_anomalies,
-        annotations,
-        may_annotate: true,
-        member_id: &ask.visit.member.session.user_id,
-        may_delete_any: ask.may_delete_any,
-        forecast_allowed: !settings.is_custom(),
-        here: ask.here.clone(),
-    }
-    .draw(None, None);
-    let mut users_figure = Figure::new("anx_cmd_users", written_number(totals.users));
-    if settings.compare {
-        users_figure = users_figure.since(totals.users, Some(totals.previous_users));
-    }
-    let figures = vec![
-        users_figure,
-        Figure::new("anx_cmd_distinct", written_number(totals.commands)),
-        Figure::new(
-            "anx_cmd_error_rate",
-            totals
-                .error_rate
-                .map_or_else(|| "–".to_string(), |rate| percent(rate, 1)),
-        )
-        .hint(text("anx_cmd_error_rate_hint")),
-        Figure::new("anx_cmd_avg_duration", milliseconds(totals.avg_ms)),
-    ];
+        "commands",
+        vec![uses],
+        dates,
+        &annotations,
+        may_forecast,
+    );
     let most_used = answer
         .commands
         .iter()
@@ -190,31 +142,7 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Commands> 
     commands.sort_by(|a, b| b.uses.total_cmp(&a.uses));
     let rows = commands
         .into_iter()
-        .map(|command| Row {
-            name: format!("/{}", command.name),
-            uses: written_number(command.uses),
-            share: percent(command.share, 0),
-            change: settings.compare.then(|| {
-                match relative_delta(command.uses, command.previous) {
-                    Some(delta) => change_in(delta, "percent", "n"),
-                    None => text("anx_delta_new"),
-                }
-            }),
-            users: written_number(command.users),
-            errors: command
-                .error_rate
-                .map_or_else(|| "–".to_string(), |rate| percent(rate, 1)),
-            is_failing: command.error_rate.is_some_and(|rate| rate >= FAILING),
-            duration: milliseconds(command.avg_ms),
-            spark: spark(&command.spark),
-            fill: (command.uses / most_used * 100.0).max(2.0),
-            sort: Sorting {
-                uses: command.uses,
-                users: command.users,
-                errors: command.error_rate.unwrap_or(-1.0),
-                duration: command.avg_ms.unwrap_or(-1.0),
-            },
-        })
+        .map(|command| Row::of(command, most_used, settings.compare))
         .collect();
     let users = answer
         .top_users
@@ -238,7 +166,7 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Commands> 
         is_empty,
         all_time,
         card,
-        figures,
+        figures: figures(totals, settings.compare),
         compare: settings.compare,
         rows,
         users,
@@ -248,6 +176,65 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Commands> 
             .map(|name| format!("/{name}"))
             .collect(),
     })
+}
+
+fn bars(all_time: &[Ever]) -> Vec<BarItem> {
+    let most = all_time.iter().map(|ever| ever.count).fold(1.0, f64::max);
+    all_time
+        .iter()
+        .map(|ever| BarItem {
+            label: format!("/{}", ever.name),
+            value_label: written_number(ever.count),
+            percent: ever.count / most * 100.0,
+            color: None,
+        })
+        .collect()
+}
+
+fn figures(totals: &Totals, compare: bool) -> Vec<Figure> {
+    let mut users = Figure::new("anx_cmd_users", written_number(totals.users));
+    if compare {
+        users = users.since(totals.users, Some(totals.previous_users));
+    }
+    vec![
+        users,
+        Figure::new("anx_cmd_distinct", written_number(totals.commands)),
+        Figure::new("anx_cmd_error_rate", written_rate(totals.error_rate))
+            .hint(text("anx_cmd_error_rate_hint")),
+        Figure::new("anx_cmd_avg_duration", milliseconds(totals.avg_ms)),
+    ]
+}
+
+fn written_rate(rate: Option<f64>) -> String {
+    rate.map_or_else(|| "–".to_string(), |rate| percent(rate, 1))
+}
+
+impl Row {
+    fn of(command: &Command, most_used: f64, compare: bool) -> Self {
+        Self {
+            name: format!("/{}", command.name),
+            uses: written_number(command.uses),
+            share: percent(command.share, 0),
+            change: compare.then(|| {
+                relative_delta(command.uses, command.previous).map_or_else(
+                    || text("anx_delta_new"),
+                    |delta| change_in(delta, "percent", "n"),
+                )
+            }),
+            users: written_number(command.users),
+            errors: written_rate(command.error_rate),
+            is_failing: command.error_rate.is_some_and(|rate| rate >= FAILING),
+            duration: milliseconds(command.avg_ms),
+            spark: spark(&command.spark),
+            fill: (command.uses / most_used * 100.0).max(2.0),
+            sort: Sorting {
+                uses: command.uses,
+                users: command.users,
+                errors: command.error_rate.unwrap_or(-1.0),
+                duration: command.avg_ms.unwrap_or(-1.0),
+            },
+        }
+    }
 }
 
 /// `120 ms`, then `1,4 s`.

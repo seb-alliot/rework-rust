@@ -9,7 +9,10 @@ use base_writing::format::{is_discord_id, iso_date};
 use tools::{
     figures::measures::PageTab,
     page::page_links::query_of,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const VIEWS: [(&str, View); 7] = [
@@ -57,7 +60,7 @@ pub(super) struct Head {
     pub(super) periods: Vec<PageTab>,
     compare: Option<Toggle>,
     export: Option<Export>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -239,7 +242,7 @@ impl Picked {
                     file: format!("analytics-{name}-{}.csv", Utc::now().format("%Y-%m-%d")),
                 }
             }),
-            text: texts(HEAD_TEXTS),
+            text: kept_texts(HEAD_TEXTS),
         }
     }
 
@@ -248,7 +251,7 @@ impl Picked {
         &self,
         visit: Visit,
         template: &str,
-        names: &[&'static str],
+        names: &'static [&'static str],
         failure: Option<String>,
         shown: T,
     ) -> Response {
@@ -258,7 +261,7 @@ impl Picked {
             head: self.head(),
             failure,
             shown,
-            text: texts(names),
+            text: kept_texts(names),
         };
         visit.show(template, &console, "analytics", &page).await
     }

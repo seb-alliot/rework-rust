@@ -3,10 +3,7 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use runique::{
     forms::fields::BinaryField,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
 };
 
 use form_shared::settings_parts::field_text;
@@ -93,7 +90,11 @@ pub async fn read_captures(paths: &[String]) -> std::io::Result<Vec<Value>> {
             _ => "image/jpeg",
         };
         let bytes = tokio::fs::read(path).await?;
-        captures.push(json!({ "mediaType": kind, "data": STANDARD.encode(bytes) }));
+        // Moved, not copied: a capture weighs several megabytes.
+        captures.push(Value::from_iter([
+            ("mediaType", Value::from(kind)),
+            ("data", STANDARD.encode(bytes).into()),
+        ]));
     }
     Ok(captures)
 }

@@ -1,5 +1,4 @@
 //! The links of a card to the others.
-use runique::prelude::Serialize;
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -11,11 +10,11 @@ use runique::{
 use sea_orm::Condition;
 
 use crate::{
-    Board, Doing, answer_ok,
+    Board, Doing, answer_of, answer_ok,
     cards::CardInPath,
+    references::{Reference, references},
     refused,
     sent::{LINK_KINDS, known_value},
-    shown::{self, Reference},
     tell_thread,
 };
 use base_bot::told::live_updates;
@@ -28,83 +27,70 @@ const MOST_LINKS: u64 = 50;
 /// "Related to" has no direction: A to B and B to A are the same link.
 const RELATES: &str = "RELATES";
 
-/// The links that touch one of `cards`, the other end being anywhere on the
-/// server.
-pub async fn links_of(
-    db: &ADb,
-    data_id: &str,
-    cards: &[card::Model],
-) -> Result<Vec<ShownLink>, DbErr> {
-    if cards.is_empty() {
-        return Ok(Vec::new());
+/// Some links, and the cards at both ends of each, by identifier.
+pub struct Links {
+    links: Vec<link::Model>,
+    ends: HashMap<String, Reference>,
+}
+
+impl Links {
+    /// The links that touch one of `cards`, the other end being anywhere on the
+    /// server.
+    pub async fn of(db: &ADb, data_id: &str, cards: &[card::Model]) -> Result<Self, DbErr> {
+        if cards.is_empty() {
+            return Self::with_ends(db, Vec::new()).await;
+        }
+        let ids = || cards.iter().map(|card| card.id.as_str());
+        let links = link::Entity::find()
+            .filter(link::Column::GuildId.eq(data_id))
+            .filter(
+                Condition::any()
+                    .add(link::Column::FromId.is_in(ids()))
+                    .add(link::Column::ToId.is_in(ids())),
+            )
+            .all(db)
+            .await?;
+        Self::with_ends(db, links).await
     }
-    let ids = || cards.iter().map(|card| card.id.as_str());
-    let links = link::Entity::find()
-        .filter(link::Column::GuildId.eq(data_id))
-        .filter(
-            Condition::any()
-                .add(link::Column::FromId.is_in(ids()))
-                .add(link::Column::ToId.is_in(ids())),
-        )
-        .all(db)
-        .await?;
-    let ends = ends_of(db, &links).await?;
-    Ok(links
-        .iter()
-        .filter_map(|link| shown_link(link, &ends))
-        .collect())
-}
 
-/// The cards at both ends of `links`.
-async fn ends_of(db: &ADb, links: &[link::Model]) -> Result<Vec<Reference>, DbErr> {
-    if links.is_empty() {
-        return Ok(Vec::new());
+    async fn with_ends(db: &ADb, links: Vec<link::Model>) -> Result<Self, DbErr> {
+        let mut ends = HashMap::new();
+        if !links.is_empty() {
+            let ids: HashSet<&str> = links
+                .iter()
+                .flat_map(|link| [link.from_id.as_str(), link.to_id.as_str()])
+                .collect();
+            let cards = card::Entity::find()
+                .filter(card::Column::Id.is_in(ids))
+                .into_partial_model()
+                .all(db)
+                .await?;
+            let cards = references(db, cards).await?;
+            ends = cards.into_iter().map(|end| (end.id.clone(), end)).collect();
+        }
+        Ok(Self { links, ends })
     }
-    let ids: HashSet<&str> = links
-        .iter()
-        .flat_map(|link| [link.from_id.as_str(), link.to_id.as_str()])
-        .collect();
-    let cards = card::Entity::find()
-        .filter(card::Column::Id.is_in(ids))
-        .all(db)
-        .await?;
-    shown::references(db, cards).await
-}
 
-/// Both ends of a link, among `ends`.
-fn ends<'a>(link: &link::Model, among: &'a [Reference]) -> Option<(&'a Reference, &'a Reference)> {
-    Some((
-        linked_end(among, &link.from_id)?,
-        linked_end(among, &link.to_id)?,
-    ))
-}
-
-fn linked_end<'a>(among: &'a [Reference], id: &str) -> Option<&'a Reference> {
-    among.iter().find(|end| end.id == id)
+    /// Those whose two ends are known.
+    pub fn shown(&self) -> impl Iterator<Item = ShownLink<'_>> {
+        self.links.iter().filter_map(|link| {
+            Some(ShownLink {
+                id: &link.id,
+                kind: &link.kind,
+                from: self.ends.get(&link.from_id)?,
+                to: self.ends.get(&link.to_id)?,
+            })
+        })
+    }
 }
 
 #[derive(Serialize)]
-pub struct ShownLink {
-    pub id: String,
+pub struct ShownLink<'a> {
+    pub id: &'a str,
     #[serde(rename = "type")]
-    pub kind: String,
-    pub from: Value,
-    pub to: Value,
-}
-
-fn shown_link(link: &link::Model, among: &[Reference]) -> Option<ShownLink> {
-    let (from, to) = ends(link, among)?;
-    Some(ShownLink {
-        id: link.id.clone(),
-        kind: link.kind.clone(),
-        from: from.shown(),
-        to: to.shown(),
-    })
-}
-
-#[derive(Serialize)]
-pub struct AddedLink {
-    pub link: Option<ShownLink>,
+    pub kind: &'a str,
+    pub from: &'a Reference,
+    pub to: &'a Reference,
 }
 
 /// `POST /doing-lists/{list_id}/items/{item_id}/links`: links the card to
@@ -118,7 +104,7 @@ pub async fn add_link(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let board = Board::open(db, &member, &path.list_id, Doing::Writing).await?;
-    let card = board.card(db, &path.item_id).await?;
+    let card_id = board.card_id(db, &path.item_id).await?;
     let data_id = board.data_id.as_str();
     let kind = known_value(body.get("type"), &LINK_KINDS)
         .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_link_kind_unknown"))?;
@@ -136,14 +122,14 @@ pub async fn add_link(
     };
     let target =
         target.ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.list_link_target_not_found"))?;
-    if target == card.id {
+    if target == card_id {
         return Err(refused(StatusCode::BAD_REQUEST, "api.list_link_itself"));
     }
     let inward = body.get("inward").and_then(Value::as_bool) == Some(true);
     let (from_id, to_id) = if inward {
-        (target.as_str(), card.id.as_str())
+        (target.as_str(), card_id.as_str())
     } else {
-        (card.id.as_str(), target.as_str())
+        (card_id.as_str(), target.as_str())
     };
 
     let one_way = |from: &str, to: &str| {
@@ -158,16 +144,12 @@ pub async fn add_link(
     let exists = link::Entity::find()
         .filter(link::Column::Kind.eq(kind))
         .filter(same)
-        .count(db)
-        .await?
-        > 0;
-    if exists {
+        .count(db);
+    let links = link::Entity::find().filter(touching(&card_id)).count(db);
+    let (exists, links) = tokio::try_join!(exists, links)?;
+    if exists > 0 {
         return Err(refused(StatusCode::CONFLICT, "api.list_link_exists"));
     }
-    let links = link::Entity::find()
-        .filter(touching(&card.id))
-        .count(db)
-        .await?;
     if links >= MOST_LINKS {
         let why = tf("api.list_link_limit", &[MOST_LINKS]);
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
@@ -183,13 +165,11 @@ pub async fn add_link(
     }
     .insert(db)
     .await?;
-    let among = ends_of(db, std::slice::from_ref(&link)).await?;
-    tell_both(db, &member, &board, &link, &among, "linked").await;
+    let added = Links::with_ends(db, vec![link]).await?;
+    let link = added.shown().next();
+    tell_both(db, &member, &board, link.as_ref(), "linked").await;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    let answer = AddedLink {
-        link: shown_link(&link, &among),
-    };
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
+    Ok((StatusCode::CREATED, answer_of("link", link)).into_response())
 }
 
 #[derive(Deserialize)]
@@ -207,18 +187,18 @@ pub async fn remove_link(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let board = Board::open(db, &member, &path.list_id, Doing::Removing).await?;
-    let card = board.card(db, &path.item_id).await?;
+    let card_id = board.card_id(db, &path.item_id).await?;
     let link = link::Entity::find_by_id(path.link_id.as_str())
-        .filter(touching(&card.id))
+        .filter(touching(&card_id))
         .one(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.list_link_not_found"))?;
     // Read before the link goes: the threads of both cards tell it.
-    let among = ends_of(db, std::slice::from_ref(&link)).await?;
-    link::Entity::delete_by_id(link.id.as_str())
-        .exec(db)
-        .await?;
-    tell_both(db, &member, &board, &link, &among, "unlinked").await;
+    let link_id = link.id.clone();
+    let removed = Links::with_ends(db, vec![link]).await?;
+    link::Entity::delete_by_id(link_id).exec(db).await?;
+    let link = removed.shown().next();
+    tell_both(db, &member, &board, link.as_ref(), "unlinked").await;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
     Ok(answer_ok())
 }
@@ -235,14 +215,13 @@ async fn tell_both(
     db: &ADb,
     member: &InGuild,
     board: &Board,
-    link: &link::Model,
-    among: &[Reference],
+    link: Option<&ShownLink<'_>>,
     what: &str,
 ) {
-    let Some((from, to)) = ends(link, among) else {
+    let Some(ShownLink { kind, from, to, .. }) = link else {
         return;
     };
-    let told = json!({ "type": link.kind, "from": from.key, "to": to.key });
+    let told = json!({ "type": kind, "from": from.key, "to": to.key });
     tokio::join!(
         tell_thread(db, member, board, &from.id, what, Some(told.clone())),
         tell_thread(db, member, board, &to.id, what, Some(told)),

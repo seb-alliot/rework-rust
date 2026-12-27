@@ -8,7 +8,7 @@ use dashboard_frame::visit::member_visit::Visit;
 use page_bot_migration::{Plan, ShownPlan, shown_plan};
 use tools::{
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/migration.html";
@@ -47,8 +47,8 @@ struct MigrationScreen {
     findings_frame: Frame,
     /// `None` when the server couldn't be read: it doesn't stop the setup.
     plan: Option<ShownPlan>,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 pub async fn show_migration(visit: Visit) -> Result<Response, Failure> {
@@ -60,8 +60,8 @@ pub async fn show_migration(visit: Visit) -> Result<Response, Failure> {
             .ask_bot_to_work::<Plan>("/migration")
             .await
             .map(shown_plan),
-        said: texts(SAID),
-        text: texts(TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(TEXTS),
     };
     Ok(visit.show_part(TEMPLATE, "screen", &screen).await)
 }

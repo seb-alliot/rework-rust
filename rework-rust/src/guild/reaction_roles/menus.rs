@@ -1,8 +1,9 @@
 //! `GET /reaction-roles`: the menus, who holds their roles, and whether their
 //! messages are still on Discord. They are the server's own, even inside a
 //! network.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
+
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, tokio::task::JoinSet};
 
 use super::REACTION_ROLES;
@@ -18,7 +19,7 @@ use guild_core::{access::InGuild, features::sections::Sections};
 
 /// How many members hold each role of the menus; a role gone from the server
 /// is left out.
-async fn holders(server: &Server, menus: &[Model]) -> Map<String, Value> {
+async fn holders<'a>(server: &'a Server, menus: &[Model]) -> BTreeMap<&'a str, i64> {
     let role_ids: HashSet<&str> = menus
         .iter()
         .filter_map(|menu| menu.options.as_array())
@@ -26,13 +27,13 @@ async fn holders(server: &Server, menus: &[Model]) -> Map<String, Value> {
         .filter_map(|option| option["roleId"].as_str())
         .collect();
     if role_ids.is_empty() {
-        return Map::new();
+        return BTreeMap::new();
     }
     let sizes = match role_menus::role_sizes(server.id()).await {
         Ok(sizes) => sizes,
         Err(error) => {
             tracing::warn!(%error, guild_id = server.id(), "membres par rôle illisibles");
-            return Map::new();
+            return BTreeMap::new();
         }
     };
     server
@@ -41,15 +42,15 @@ async fn holders(server: &Server, menus: &[Model]) -> Map<String, Value> {
         .filter(|role| role_ids.contains(role.id.as_str()))
         .map(|role| {
             let members = sizes.get(&role.id).copied().unwrap_or(0);
-            (role.id.clone(), json!(members))
+            (role.id.as_str(), members)
         })
         .collect()
 }
 
 /// Whether the message of each menu is still on Discord: `ok`, `missing`, or
 /// `unknown` when Discord doesn't say. The menus are asked about together.
-async fn statuses(server: &Server, menus: &[Model]) -> Map<String, Value> {
-    let mut statuses = Map::new();
+async fn statuses(server: &Server, menus: &[Model]) -> BTreeMap<String, &'static str> {
+    let mut statuses = BTreeMap::new();
     let mut answers = JoinSet::new();
     for menu in menus {
         let holds_messages = server.channel(&menu.channel_id).is_none_or(|channel| {
@@ -57,7 +58,7 @@ async fn statuses(server: &Server, menus: &[Model]) -> Map<String, Value> {
         });
         let message_id = menu.message_id.clone().filter(|id| !id.is_empty());
         let Some(message_id) = message_id.filter(|_| holds_messages) else {
-            statuses.insert(menu.id.clone(), json!("missing"));
+            statuses.insert(menu.id.clone(), "missing");
             continue;
         };
         let (menu_id, channel_id) = (menu.id.clone(), menu.channel_id.clone());
@@ -72,7 +73,7 @@ async fn statuses(server: &Server, menus: &[Model]) -> Map<String, Value> {
     }
     while let Some(answer) = answers.join_next().await {
         if let Ok((menu_id, status)) = answer {
-            statuses.insert(menu_id, json!(status));
+            statuses.insert(menu_id, status);
         }
     }
     statuses
@@ -80,11 +81,11 @@ async fn statuses(server: &Server, menus: &[Model]) -> Map<String, Value> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct MenusAnswer {
-    pub menus: Vec<Value>,
-    pub bot_role_access: Option<Value>,
-    pub member_counts: Map<String, Value>,
-    pub message_statuses: Map<String, Value>,
+struct MenusAnswer<'a> {
+    menus: Vec<Value>,
+    bot_role_access: Option<Value>,
+    member_counts: BTreeMap<&'a str, i64>,
+    message_statuses: BTreeMap<String, &'static str>,
 }
 
 /// `GET /reaction-roles`, the latest first.
@@ -108,7 +109,7 @@ pub async fn read(
     let asked = asked.ok();
     let (holders, statuses) = match asked.as_deref().and_then(Option::as_ref) {
         Some(server) => tokio::join!(holders(server, &menus), statuses(server, &menus)),
-        None => (Map::new(), Map::new()),
+        None => (BTreeMap::new(), BTreeMap::new()),
     };
     let menus: Vec<Value> = menus.iter().map(whole_row).collect();
     Ok(Json(MenusAnswer {

@@ -1,7 +1,7 @@
 //! The tiers Kotbo offers, and those worked out from a curve.
-use runique::prelude::serde_json::Value;
+use std::sync::LazyLock;
 
-use super::{MOST_DIVISIONS, Tier, setting};
+use super::{Curve, MOST_DIVISIONS, Tier};
 
 pub(super) const ROMAN: [&str; 6] = ["", "I", "II", "III", "IV", "V"];
 
@@ -53,7 +53,7 @@ const USUAL_THRESHOLDS: [(usize, u8, i64); 19] = [
 ];
 
 /// The ladder of a server that never changed it, and of the global ranking.
-pub(crate) fn usual_ladder() -> Vec<Tier> {
+pub(crate) static USUAL_LADDER: LazyLock<Vec<Tier>> = LazyLock::new(|| {
     USUAL_THRESHOLDS
         .iter()
         .map(|&(family, division, min_rp)| {
@@ -77,7 +77,7 @@ pub(crate) fn usual_ladder() -> Vec<Tier> {
             }
         })
         .collect()
-}
+});
 
 /// The family at `index`: beyond the list, a numbered one.
 fn family_at(index: usize) -> (String, String, &'static str) {
@@ -107,13 +107,15 @@ fn rounded(threshold: f64) -> f64 {
     (threshold / step).round() * step
 }
 
-/// The ladder a curve draws: `{ tierCount, baseRp, exponent, divisions }`.
-pub(crate) fn generated(curve: Option<&Value>) -> Vec<Tier> {
-    let curve = curve.filter(|curve| curve.is_object());
-    let tier_count = setting(curve, "tierCount", 19.0, 2.0, 30.0).round() as usize;
-    let base_rp = setting(curve, "baseRp", 250.0, 10.0, 5000.0).round();
-    let exponent = setting(curve, "exponent", 1.35, 1.0, 2.5);
-    let divisions = setting(curve, "divisions", 3.0, 1.0, MOST_DIVISIONS).round() as usize;
+/// The ladder a curve draws, each of its settings within its limits.
+pub(crate) fn generated(curve: &Curve) -> Vec<Tier> {
+    let within = |setting: Option<f64>, usual: f64, lowest: f64, highest: f64| {
+        setting.map_or(usual, |setting| setting.clamp(lowest, highest))
+    };
+    let tier_count = within(curve.tier_count, 19.0, 2.0, 30.0).round() as usize;
+    let base_rp = within(curve.base_rp, 250.0, 10.0, 5000.0).round();
+    let exponent = within(curve.exponent, 1.35, 1.0, 2.5);
+    let divisions = within(curve.divisions, 3.0, 1.0, MOST_DIVISIONS).round() as usize;
 
     // With divisions, the last tier stands alone above the families.
     let has_apex = divisions > 1;

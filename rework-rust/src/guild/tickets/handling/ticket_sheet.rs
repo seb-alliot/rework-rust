@@ -1,21 +1,20 @@
 //! `GET /tickets/{ticket_id}`: one ticket, and what was said in it. While it
 //! goes on its channel is read; once closed, its transcript.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::{Serialize, serde_json::Value};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     live_conversation::{self, Conversation},
-    one_ticket::{TicketInPath, find_ticket, ticket_as_json},
+    one_ticket::{ShownTicket, TicketInPath, find_ticket},
 };
 use crate::{enter, records::transcript_reading::conversation};
-use base_database::whole_row::whole_row;
 use base_discord::server_content::server;
 use base_discord_people::{
     identities::account_avatar,
     present_members::{usual_picture, written_accounts},
 };
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::{IsoDate, iso_date};
 use entities_servers::guild;
 use entities_support::{ticket_web_message as written_elsewhere, transcript};
 use guild_core::access::InGuild;
@@ -24,24 +23,86 @@ const PICTURE: u16 = 128;
 /// The reopenings allowed when the server sets no number.
 const USUAL_REOPENINGS: f64 = 3.0;
 
+/// A message written outside Discord.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WebMessage<'a> {
+    id: &'a str,
+    ticket_id: &'a str,
+    author_id: Option<&'a str>,
+    author_name: &'a str,
+    author_email: Option<&'a str>,
+    is_staff: bool,
+    source: &'a str,
+    content: &'a str,
+    created_at: IsoDate,
+}
+
+impl<'a> From<&'a written_elsewhere::Model> for WebMessage<'a> {
+    fn from(message: &'a written_elsewhere::Model) -> Self {
+        Self {
+            id: &message.id,
+            ticket_id: &message.ticket_id,
+            author_id: message.author_id.as_deref(),
+            author_name: &message.author_name,
+            author_email: message.author_email.as_deref(),
+            is_staff: message.is_staff,
+            source: &message.source,
+            content: &message.content,
+            created_at: IsoDate(message.created_at),
+        }
+    }
+}
+
+/// The ticket, with what is only read for its own page.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TicketInFull<'a> {
+    #[serde(flatten)]
+    ticket: ShownTicket<'a>,
+    web_messages: Vec<WebMessage<'a>>,
+    channel_name: Option<String>,
+    user_avatar: Option<String>,
+    claimed_by_avatar: Option<String>,
+    reopen_max: Option<i64>,
+}
+
+#[derive(Serialize)]
+struct SheetAnswer<'a> {
+    ticket: TicketInFull<'a>,
+    #[serde(flatten)]
+    conversation: Conversation,
+}
+
 /// What a closed ticket kept of its conversation.
 async fn archived(
     db: &ADb,
     data_id: &str,
     transcript_id: &str,
 ) -> Result<Option<Conversation>, DbErr> {
-    let kept = transcript::Entity::find_by_id(transcript_id)
+    type Row = (
+        String,
+        Option<String>,
+        Option<Value>,
+        Option<NaiveDateTime>,
+        NaiveDateTime,
+    );
+    let kept: Option<Row> = transcript::Entity::find_by_id(transcript_id)
+        .select_only()
+        .columns([
+            transcript::Column::Format,
+            transcript::Column::Html,
+            transcript::Column::Data,
+            transcript::Column::EndTime,
+            transcript::Column::CreatedAt,
+        ])
         .filter(transcript::Column::GuildId.eq(data_id))
+        .into_tuple()
         .one(db)
         .await?;
-    Ok(kept.map(|kept| {
-        let closed = iso_date(kept.end_time.as_ref().unwrap_or(&kept.created_at));
-        Conversation::written(conversation(
-            &kept.format,
-            kept.html.as_deref(),
-            kept.data.as_ref(),
-            &closed,
-        ))
+    Ok(kept.map(|(format, html, data, end_time, created_at)| {
+        let closed = iso_date(end_time.as_ref().unwrap_or(&created_at));
+        Conversation::written(conversation(&format, html.as_deref(), data, &closed))
     }))
 }
 
@@ -144,17 +205,16 @@ pub async fn read(
     }
     conversation.add_written_elsewhere(&written);
 
-    let mut ticket = ticket_as_json(&ticket);
-    ticket["webMessages"] = written.iter().map(whole_row).collect();
-    ticket["channelName"] = json!(channel_name);
-    ticket["userAvatar"] = json!(asker_picture);
-    ticket["claimedByAvatar"] = json!(claimer_picture);
-    ticket["reopenMax"] = json!(reopenings.map(|number| number as i64));
-    Ok(Json(json!({
-        "ticket": ticket,
-        "messages": conversation.messages,
-        "entities": conversation.entities,
-        "authors": conversation.authors,
-    }))
+    Ok(Json(SheetAnswer {
+        ticket: TicketInFull {
+            ticket: (&ticket).into(),
+            web_messages: written.iter().map(WebMessage::from).collect(),
+            channel_name,
+            user_avatar: asker_picture,
+            claimed_by_avatar: claimer_picture,
+            reopen_max: reopenings.map(|number| number as i64),
+        },
+        conversation,
+    })
     .into_response())
 }

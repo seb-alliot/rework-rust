@@ -156,7 +156,8 @@ pub async fn save_profile(
             return Ok(refused(&request, why_refused(form.forms()), &back).await);
         }
     };
-    let body = form.body(request.prisme.checked_data().unwrap_or(&StrMap::new()));
+    let nothing = StrMap::new();
+    let body = form.body(request.prisme.checked_data().unwrap_or(&nothing));
     let changed: Changed = match send(&visit, Method::PATCH, PATH, &body).await {
         Ok(changed) => changed,
         Err(refusal) => return Ok(refused_by_bot(&visit, &request, refusal).await),

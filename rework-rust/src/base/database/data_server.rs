@@ -43,7 +43,8 @@ pub fn forget_data_server(guild_id: &str) {
 }
 
 /// What is still believed of `guild_id`, without a table for a single server.
-fn known_server(guild_id: &str) -> Option<String> {
+/// `None` when it must be read.
+pub fn known_server(guild_id: &str) -> Option<String> {
     let known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
     let (server, read_at) = known.get(guild_id)?;
     (read_at.elapsed() < KEPT).then(|| server.clone())

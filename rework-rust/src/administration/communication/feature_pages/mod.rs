@@ -6,13 +6,15 @@
 //! half an empty page would serve worse than none.
 mod answers;
 mod import;
+mod listed;
 mod sent_page;
 mod site_build;
 mod text;
 
 pub use answers::{
-    AddedPage, FeaturePagesAnswer, ListedPage, ListedPageSlug, PageAnswer, PagesAnswer,
+    AddedPage, FeaturePagesAnswer, ListedPage, ListedPageSlug, PageAnswer, PagesAnswer, ShownPage,
 };
+pub use listed::read_listed;
 use runique::{
     axum::http::header::CACHE_CONTROL,
     prelude::{
@@ -46,20 +48,23 @@ fn not_found() -> Failure {
     Failure::refused(StatusCode::NOT_FOUND, &t("api.feature_page_not_found"))
 }
 
-fn page_as_json(page: &Model, content: &Content) -> Value {
-    json!({
-        "id": page.id,
-        "key": page.key,
-        "slug": { "fr": page.slug_fr, "en": page.slug_en },
-        "modules": page.modules.as_deref().unwrap_or_default(),
-        "content": content,
-        "published": page.published,
-        "position": page.position,
-        "updatedBy": page.updated_by,
-        "createdAt": iso_date(&page.created_at),
-        "updatedAt": iso_date(&page.updated_at),
-        "missing": content.missing(),
-    })
+fn shown<'a>(page: &'a Model, content: &'a Content) -> ShownPage<'a> {
+    ShownPage {
+        id: &page.id,
+        key: &page.key,
+        slug: ListedPageSlug {
+            fr: &page.slug_fr,
+            en: &page.slug_en,
+        },
+        modules: page.modules.as_deref().unwrap_or_default(),
+        content,
+        published: page.published,
+        position: page.position,
+        updated_by: page.updated_by.as_deref(),
+        created_at: iso_date(&page.created_at),
+        updated_at: iso_date(&page.updated_at),
+        missing: content.missing(),
+    }
 }
 
 /// `GET /api/admin/feature-pages`: all of them, drafts included.
@@ -69,17 +74,16 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
         .order_by_asc(Column::Key)
         .all(&engine.db)
         .await?;
-    let pages: Vec<_> = pages
+    let contents: Vec<Content> = pages
         .iter()
-        .map(|page| page_as_json(page, &Content::read(&page.content)))
+        .map(|page| Content::read(&page.content))
         .collect();
+    let pages = pages.iter().zip(&contents);
+    let pages = pages.map(|(page, content)| shown(page, content)).collect();
     Ok(Json(FeaturePagesAnswer {
         pages,
         rebuild_configured: site_build::is_configured(),
-        modules_without_seed: import::modules_without_draft()
-            .into_iter()
-            .map(String::from)
-            .collect(),
+        modules_without_seed: import::modules_without_draft(),
     })
     .into_response())
 }
@@ -183,7 +187,7 @@ pub async fn add(
     let done = ("feature_page.create", "créée");
     log(db, &admin, done, &page, &content, metadata).await;
     let page = AddedPage {
-        page: page_as_json(&page, &content),
+        page: shown(&page, &content),
     };
     Ok((StatusCode::CREATED, Json(page)).into_response())
 }
@@ -236,7 +240,7 @@ pub async fn edit(
     let done = ("feature_page.update", "modifiée");
     log(db, &admin, done, &page, &content, metadata).await;
     Ok(Json(PageAnswer {
-        page: page_as_json(&page, &content),
+        page: shown(&page, &content),
     })
     .into_response())
 }

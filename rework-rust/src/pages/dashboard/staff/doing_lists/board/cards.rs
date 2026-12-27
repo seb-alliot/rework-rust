@@ -1,6 +1,4 @@
 //! A card as the board shows it.
-use std::collections::HashMap;
-
 use runique::prelude::*;
 
 use super::{Progress, Reader, known::Known};
@@ -31,29 +29,28 @@ struct Due {
 
 /// The card another one is a subtask of.
 #[derive(Serialize)]
-struct Parent {
-    title: String,
+struct Parent<'a> {
+    title: &'a str,
     kind: Kind,
 }
 
 #[derive(Serialize)]
-struct Person {
-    name: String,
+struct Person<'a> {
+    name: &'a str,
     /// `None` without an image of Discord: their initial is shown.
-    avatar_url: Option<String>,
+    avatar_url: Option<&'a str>,
     initial: String,
 }
 
-impl Person {
-    fn of(member: &Assignee) -> Self {
+impl<'a> Person<'a> {
+    fn of(member: &'a Assignee) -> Self {
         let name = member.name();
         Self {
-            name: name.to_string(),
+            name,
             avatar_url: member
                 .avatar_url
                 .as_deref()
-                .filter(|url| url.starts_with(DISCORD_IMAGES))
-                .map(str::to_string),
+                .filter(|url| url.starts_with(DISCORD_IMAGES)),
             initial: name
                 .chars()
                 .next()
@@ -64,17 +61,17 @@ impl Person {
 }
 
 #[derive(Serialize)]
-pub(super) struct ShownCard {
-    pub(super) id: String,
+pub(super) struct ShownCard<'a> {
+    pub(super) id: &'a str,
     pub(super) key: String,
     pub(super) kind: Kind,
-    title: String,
+    title: &'a str,
     /// `Ouvrir la carte {title}`.
     opens: String,
-    parent: Option<Parent>,
+    parent: Option<Parent<'a>>,
     /// The keys of the cards that block it; `None` when none does.
     blocked_by: Option<String>,
-    labels: Vec<Label>,
+    labels: Vec<Label<'a>>,
     priority: Option<Badge>,
     due: Option<Due>,
     checks: Option<Progress>,
@@ -84,7 +81,7 @@ pub(super) struct ShownCard {
     pub(super) estimate: Option<i64>,
     /// The module it comes from, by its name.
     source: Option<String>,
-    assignee: Option<Person>,
+    assignee: Option<Person<'a>>,
     is_mine: bool,
     /// What the filter of the page looks into, in small letters.
     searched: String,
@@ -93,13 +90,12 @@ pub(super) struct ShownCard {
     moves: Vec<MenuItem>,
 }
 
-pub(super) fn shown_card(
-    known: &Known,
-    card: &Card,
+pub(super) fn shown_card<'a>(
+    known: &Known<'a>,
+    card: &'a Card,
     step: &Step,
-    cards_by_id: &HashMap<&str, &Card>,
     reader: &Reader,
-) -> ShownCard {
+) -> ShownCard<'a> {
     let key = known.key_of(card);
     let assignee = card.assignee();
     let checklist = card.checklist();
@@ -109,9 +105,9 @@ pub(super) fn shown_card(
     let parent = card
         .parent_id
         .as_deref()
-        .and_then(|id| cards_by_id.get(id))
+        .and_then(|id| known.card(id))
         .map(|parent| Parent {
-            title: parent.title.clone(),
+            title: &parent.title,
             kind: Kind::of(&parent.kind),
         });
     let mut searched = vec![card.title.to_lowercase(), key.to_lowercase()];
@@ -138,9 +134,9 @@ pub(super) fn shown_card(
         Vec::new()
     };
     ShownCard {
-        id: card.id.clone(),
+        id: &card.id,
         kind: Kind::of(&card.kind),
-        title: card.title.clone(),
+        title: &card.title,
         opens: text_with("dl_card_open", &[("title", &card.title)]),
         parent,
         blocked_by: (!step.is_done && !blockers.is_empty()).then(|| blockers.join(", ")),

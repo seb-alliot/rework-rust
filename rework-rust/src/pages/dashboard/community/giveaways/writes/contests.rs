@@ -53,7 +53,7 @@ pub async fn change_contest(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = urlencoding::encode(request.get_path("contest_id").unwrap_or_default()).into_owned();
+    let id = urlencoding::encode(request.get_path("contest_id").unwrap_or_default());
     let (method, path, said) = match request.get_path("deed") {
         Some("end") => (
             Method::POST,

@@ -1,7 +1,7 @@
 //! The members, the roles and the invitations in rankings.
 use super::{
     Badge,
-    bot_answers::{Active, Age, Link, Moderator, Source, Staff, Tag},
+    bot_answers::{Active, Age, Link, Moderator, Sanctioned, Source, Staff, Tag, Toxic},
     how_long_they_stay::retention,
 };
 use administration_frame::figures::{Ranked, voice};
@@ -38,7 +38,8 @@ pub(super) fn worn_tag(tag: Tag) -> Ranked {
 pub(super) fn active(member: Active) -> Ranked {
     let mut about = text_with("cns_in_voice", &[("time", &voice(member.voice_minutes))]);
     if member.staff {
-        about = format!("{about} · {}", text("cns_staff"));
+        about.push_str(" · ");
+        about.push_str(&text("cns_staff"));
     }
     Ranked::new(member.name, member.messages)
         .said_beside(about)
@@ -71,6 +72,19 @@ pub(super) fn moderator(member: Moderator) -> Ranked {
         .image(member.avatar_url.as_deref())
 }
 
+pub(super) fn sanctioned(member: Sanctioned) -> Ranked {
+    Ranked::new(member.name, member.count)
+        .said_beside(text("cns_risk_sanctions"))
+        .image(member.avatar_url.as_deref())
+}
+
+pub(super) fn toxic(member: Toxic) -> Ranked {
+    let analyzed = number(member.analyzed);
+    Ranked::new(member.name, member.toxic)
+        .said_beside(text_with("cns_risk_analyzed", &[("n", &analyzed)]))
+        .image(member.avatar_url.as_deref())
+}
+
 pub(super) fn source(source: &Source) -> Ranked {
     let label = match source.kind.as_str() {
         "invite" => text("cns_source_invite"),
@@ -85,7 +99,8 @@ pub(super) fn source(source: &Source) -> Ranked {
 pub(super) fn link(link: Link) -> Ranked {
     let mut about = retention(link.retention);
     if link.is_vanity {
-        about = format!("{about} · {}", text("cns_link_vanity"));
+        about.push_str(" · ");
+        about.push_str(&text("cns_link_vanity"));
     }
     Ranked::new(link.label.unwrap_or(link.code), link.joined).said_beside(about)
 }

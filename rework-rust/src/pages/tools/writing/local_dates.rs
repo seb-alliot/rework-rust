@@ -1,11 +1,14 @@
 //! The dates a page writes where the browser is, as the Svelte dashboard did:
 //! the server writes them in its own timezone, `js/shared/local_dates.js`
 //! writes them again. Shown by `components/data/local_date.html`.
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use chrono_tz::Tz;
-use runique::{prelude::*, translation::current_lang};
+use runique::prelude::*;
 
-use super::translated_texts::{text, text_with};
+use super::{
+    clock::short_month,
+    translated_texts::{text, text_with},
+};
 
 /// How a date is written; the script knows the same names.
 #[derive(Clone, Copy)]
@@ -30,20 +33,10 @@ pub struct LocalDate {
     text: String,
 }
 
-const MONTHS_FR: [&str; 12] = [
-    "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.",
-    "déc.",
-];
-
 impl LocalDate {
     pub fn of(date: &DateTime<Utc>, written: Written, zone: &Tz) -> Self {
         let local = date.with_timezone(zone);
-        let month = if current_lang().code() == "fr" {
-            let at = local.format("%m").to_string().parse::<usize>();
-            MONTHS_FR[at.unwrap_or(1).clamp(1, 12) - 1].to_string()
-        } else {
-            local.format("%b").to_string()
-        };
+        let month = short_month(local.month0());
         let day = local.format("%-d");
         let (form, text) = match written {
             Written::ShortDay => ("short", format!("{day} {month}")),

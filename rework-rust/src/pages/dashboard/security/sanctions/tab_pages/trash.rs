@@ -88,8 +88,8 @@ impl Trash {
                         type_label(&item.snapshot.kind, None),
                         item.snapshot
                             .target_tag
-                            .clone()
-                            .unwrap_or_else(|| item.snapshot.target_user_id.clone())
+                            .as_ref()
+                            .unwrap_or(&item.snapshot.target_user_id)
                     ),
                     by: text_with(
                         "sc_trash_by",

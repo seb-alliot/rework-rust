@@ -1,8 +1,8 @@
 //! `GET /api/admin/analytics/segments`: the servers grouped by size, plan,
 //! origin… and how many of each group pay.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
+use std::collections::BTreeMap;
 
 use super::{Admin, Asked, average, percent, text_asked};
 use base_web::response::Failure;
@@ -171,7 +171,15 @@ pub(super) async fn count(db: &ADb, asked: &Asked) -> Result<Vec<Segment>, DbErr
 pub struct ShownSizesByPlan<'a> {
     pub rows: [&'a str; 5],
     pub columns: Vec<&'a str>,
-    pub data: Map<String, Value>,
+    pub data: BTreeMap<&'a str, BTreeMap<&'a str, Cell>>,
+}
+
+/// The servers of a size on a plan.
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Cell {
+    count: i64,
+    is_out_of_tier: bool,
 }
 
 /// How many servers of each size have each plan.
@@ -184,28 +192,23 @@ fn sizes_by_plan(servers: &[Server]) -> ShownSizesByPlan<'_> {
             !["PRO", "ULTIMATE"].contains(plan) || servers.iter().any(|one| one.plan == *plan)
         })
         .collect();
-    let mut cells: HashMap<(&str, &str), (i64, bool)> = HashMap::new();
+    let mut cells: HashMap<(&str, &str), Cell> = HashMap::new();
     for server in servers {
         let cell = cells
             .entry((size_of(server.members), server.plan))
             .or_default();
-        cell.0 += 1;
-        cell.1 |= is_out_of_tier(server.plan, server.members);
+        cell.count += 1;
+        cell.is_out_of_tier |= is_out_of_tier(server.plan, server.members);
     }
     let sizes = SIZES.map(|(size, ..)| size);
-    let data: Map<String, Value> = sizes
+    let data = sizes
         .into_iter()
         .map(|size| {
-            let row: Map<String, Value> = columns
-                .iter()
-                .map(|plan| {
-                    let cell = cells.get(&(size, *plan)).copied();
-                    let (count, is_out) = cell.unwrap_or_default();
-                    let cell = json!({ "count": count, "isOutOfTier": is_out });
-                    ((*plan).to_string(), cell)
-                })
-                .collect();
-            (size.to_string(), Value::Object(row))
+            let row = columns.iter().map(|plan| {
+                let cell = cells.get(&(size, *plan)).copied();
+                (*plan, cell.unwrap_or_default())
+            });
+            (size, row.collect())
         })
         .collect();
     ShownSizesByPlan {
@@ -220,9 +223,33 @@ fn sizes_by_plan(servers: &[Server]) -> ShownSizesByPlan<'_> {
 pub struct SegmentsAnswer<'a> {
     pub dimension: &'a str,
     pub segments: &'a [Segment],
-    pub distribution: &'a [Value],
-    pub out_of_tier_matrix: &'a [Value],
+    pub distribution: Vec<ShownGroup<'a>>,
+    pub out_of_tier_matrix: Vec<OutOfTier<'a>>,
     pub cross_matrix: ShownSizesByPlan<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownGroup<'a> {
+    bucket: &'a str,
+    total_guilds: i64,
+    paying_guilds: i64,
+    trial_guilds: i64,
+    conversion_rate: f64,
+    mrr_cents: i64,
+    avg_ltv_cents: i64,
+}
+
+/// A server still on a plan no longer sold.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OutOfTier<'a> {
+    guild_id: &'a str,
+    guild_name: &'a str,
+    member_count: i32,
+    current_plan: &'a str,
+    recommended_plan: &'a str,
+    mrr_cents: i64,
 }
 
 /// `?dimension=`.
@@ -235,39 +262,31 @@ pub async fn read(
     let column = column_of(dimension).map(|(column, _)| column);
     let servers = servers(&engine.db, column).await?;
     let segments = segments_of(&servers, dimension);
-    let distribution: Vec<_> = segments
-        .iter()
-        .map(|segment| {
-            json!({
-                "bucket": segment.bucket,
-                "totalGuilds": segment.guilds,
-                "payingGuilds": segment.paying,
-                "trialGuilds": 0,
-                "conversionRate": segment.conversion_rate,
-                "mrrCents": segment.mrr_cents,
-                "avgLtvCents": segment.arpa_cents,
-            })
-        })
-        .collect();
-    let out_of_tier: Vec<_> = servers
+    let distribution = segments.iter().map(|segment| ShownGroup {
+        bucket: &segment.bucket,
+        total_guilds: segment.guilds,
+        paying_guilds: segment.paying,
+        trial_guilds: 0,
+        conversion_rate: segment.conversion_rate,
+        mrr_cents: segment.mrr_cents,
+        avg_ltv_cents: segment.arpa_cents,
+    });
+    let out_of_tier = servers
         .iter()
         .filter(|server| is_out_of_tier(server.plan, server.members))
-        .map(|server| {
-            json!({
-                "guildId": server.id,
-                "guildName": server.id,
-                "memberCount": server.members,
-                "currentPlan": server.plan,
-                "recommendedPlan": PLAN_ON_SALE,
-                "mrrCents": server.cents,
-            })
-        })
-        .collect();
+        .map(|server| OutOfTier {
+            guild_id: &server.id,
+            guild_name: &server.id,
+            member_count: server.members,
+            current_plan: server.plan,
+            recommended_plan: PLAN_ON_SALE,
+            mrr_cents: server.cents,
+        });
     Ok(Json(SegmentsAnswer {
         dimension,
         segments: &segments,
-        distribution: &distribution,
-        out_of_tier_matrix: &out_of_tier,
+        distribution: distribution.collect(),
+        out_of_tier_matrix: out_of_tier.collect(),
         cross_matrix: sizes_by_plan(&servers),
     })
     .into_response())

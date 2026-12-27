@@ -21,6 +21,7 @@ model! {
         ],
         indexes: [
             (experiment_id, variant_key) as "welcome_experiment_assignments_experimentId_variantKey_idx",
+            (guild_id) as "welcome_experiment_assignments_guildId_idx",
         ],
     },
 }

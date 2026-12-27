@@ -175,7 +175,8 @@ impl Poll {
         let mut servers = named.join(", ");
         let others = results.by_guild.len().saturating_sub(NAMED_SERVERS);
         if others > 0 {
-            servers.push_str(&format!("… +{others}"));
+            servers.push_str("… +");
+            servers.push_str(&others.to_string());
         }
         Self {
             votes: text_with("cns_bc_rep_votes", &[("n", &number(total))]),

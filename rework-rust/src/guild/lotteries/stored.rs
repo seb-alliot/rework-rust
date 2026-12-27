@@ -1,12 +1,12 @@
-//! The offers, the prizes and the look a lottery stores, read again as
+//! The offers and the prizes a lottery stores, read again as
 //! `@kotbo/shared` (`lottery/policy.ts`) reads them: what no longer passes
 //! the checks sells or gives nothing, rather than the wrong thing.
 use std::ops::RangeInclusive;
 
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::{Serialize, serde_json::Value};
 
 use crate::formulaires::{MOST_OFFERS, MOST_PRIZES};
-use base_writing::format::is_hex_color;
+use crate::look::{Button, button};
 use base_writing::sent_values::length;
 
 const TICKETS: RangeInclusive<f64> = 1.0..=100.0;
@@ -15,16 +15,11 @@ const PRIZE_COINS: RangeInclusive<f64> = 1.0..=10_000_000.0;
 const QUANTITY: RangeInclusive<f64> = 1.0..=1000.0;
 const LONGEST_OFFER_LABEL: usize = 60;
 const LONGEST_PRIZE_LABEL: usize = 100;
-const LONGEST_BUTTON_LABEL: usize = 80;
-const LONGEST_BUTTON_EMOJI: usize = 64;
-const LONGEST_ADDRESS: usize = 500;
-const BUTTON_STYLES: [&str; 4] = ["secondary", "primary", "success", "danger"];
 
 /// A whole number within `limits`, sent as a number.
-fn whole_in(value: Option<&Value>, limits: &RangeInclusive<f64>) -> Option<Value> {
-    let value = value?;
-    let number = value.as_f64()?;
-    (number.fract() == 0.0 && limits.contains(&number)).then(|| value.clone())
+fn whole_in(value: Option<&Value>, limits: &RangeInclusive<f64>) -> Option<i64> {
+    let number = value?.as_f64()?;
+    (number.fract() == 0.0 && limits.contains(&number)).then_some(number as i64)
 }
 
 fn id_in(value: Option<&Value>) -> Option<&str> {
@@ -37,66 +32,45 @@ fn label_in(value: Option<&Value>, longest: usize) -> Option<&str> {
     (!label.is_empty() && length(label) <= longest).then_some(label)
 }
 
-/// Nothing, or an empty text.
-fn is_blank(value: Option<&Value>) -> bool {
-    match value {
-        None | Some(Value::Null) => true,
-        Some(Value::String(text)) => text.trim().is_empty(),
-        Some(_) => false,
-    }
-}
-
-/// A text of the look of a button: `Ok(None)` when there is none, `Err` when
-/// it can't be used.
-fn button_text(value: Option<&Value>, longest: usize) -> Result<Option<&str>, ()> {
-    match value {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(text)) => {
-            let text = text.trim();
-            if length(text) > longest {
-                return Err(());
-            }
-            Ok(Some(text).filter(|text| !text.is_empty()))
-        }
-        Some(_) => Err(()),
-    }
-}
-
-/// The look given to a button, empty when it follows the usual one; `None`
-/// when it can't be read.
-fn button(look: Option<&Value>) -> Option<Map<String, Value>> {
-    let mut button = Map::new();
-    let look = match look {
-        None | Some(Value::Null) => return Some(button),
-        Some(look) => look.as_object()?,
-    };
-    let label = button_text(look.get("label"), LONGEST_BUTTON_LABEL).ok()?;
-    let emoji = button_text(look.get("emoji"), LONGEST_BUTTON_EMOJI).ok()?;
-    let style = match look.get("style") {
-        None | Some(Value::Null) => None,
-        Some(Value::String(style)) if style.is_empty() => None,
-        Some(style) => Some(
-            style
-                .as_str()
-                .filter(|style| BUTTON_STYLES.contains(style))?,
-        ),
-    };
-    for (key, value) in [("label", label), ("emoji", emoji), ("style", style)] {
-        if let Some(value) = value {
-            button.insert(key.to_string(), json!(value));
-        }
-    }
-    Some(button)
-}
-
 /// Why something of a lottery can't be used: the code the page knows it by.
 pub(super) type Wrong = &'static str;
 
-/// What an offer sells, and the look of its button.
-type Offer = (Value, Map<String, Value>);
-
 /// What an offer sells, without the look of its button.
-fn terms(sent: &Value) -> Result<Value, Wrong> {
+#[derive(PartialEq, Serialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "SCREAMING_SNAKE_CASE",
+    rename_all_fields = "camelCase"
+)]
+pub enum Terms<'a> {
+    Coins {
+        coins: i64,
+        tickets: i64,
+    },
+    Item {
+        item_id: &'a str,
+        quantity: i64,
+        tickets: i64,
+    },
+    Free {
+        tickets: i64,
+    },
+    Custom {
+        label: &'a str,
+        tickets: i64,
+    },
+}
+
+/// An offer, with the look of its button when it has one of its own.
+#[derive(Serialize)]
+pub struct Offer<'a> {
+    #[serde(flatten)]
+    pub(super) terms: Terms<'a>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    button: Option<Button<'a>>,
+}
+
+fn terms(sent: &Value) -> Result<Terms<'_>, Wrong> {
     let kind = sent.get("kind").and_then(Value::as_str).unwrap_or_default();
     if !["COINS", "ITEM", "FREE", "CUSTOM"].contains(&kind) {
         return Err("lot_bad_offer_kind");
@@ -105,115 +79,107 @@ fn terms(sent: &Value) -> Result<Value, Wrong> {
     Ok(match kind {
         "COINS" => {
             let coins = whole_in(sent.get("coins"), &OFFER_COINS).ok_or("lot_bad_offer_coins")?;
-            json!({ "kind": "COINS", "coins": coins, "tickets": tickets })
+            Terms::Coins { coins, tickets }
         }
         "ITEM" => {
-            let item = id_in(sent.get("itemId")).ok_or("lot_bad_offer_item")?;
+            let item_id = id_in(sent.get("itemId")).ok_or("lot_bad_offer_item")?;
             let quantity = whole_in(sent.get("quantity"), &QUANTITY);
-            let quantity = quantity.ok_or("lot_bad_offer_quantity")?;
-            json!({ "kind": "ITEM", "itemId": item, "quantity": quantity, "tickets": tickets })
+            Terms::Item {
+                item_id,
+                quantity: quantity.ok_or("lot_bad_offer_quantity")?,
+                tickets,
+            }
         }
         "CUSTOM" => {
             let label = label_in(sent.get("label"), LONGEST_OFFER_LABEL);
             let label = label.ok_or("lot_bad_offer_label")?;
-            json!({ "kind": "CUSTOM", "label": label, "tickets": tickets })
+            Terms::Custom { label, tickets }
         }
-        _ => json!({ "kind": "FREE", "tickets": tickets }),
+        _ => Terms::Free { tickets },
     })
 }
 
-/// An offer, the look of its button empty when it follows the usual one.
-fn read_offer(sent: &Value) -> Result<Offer, Wrong> {
+fn read_offer(sent: &Value) -> Result<Offer<'_>, Wrong> {
     let terms = terms(sent)?;
-    let button = button(sent.get("button")).ok_or("lot_bad_offer_button")?;
-    Ok((terms, button))
+    let button = button(sent.get("button")).map_err(|()| "lot_bad_offer_button")?;
+    Ok(Offer { terms, button })
 }
 
-/// What a stored offer sells; `None` when it can't be read.
-pub(super) fn offer_terms(stored: &Value) -> Option<Value> {
-    read_offer(stored).ok().map(|(terms, _)| terms)
-}
-
-fn with_button((mut offer, button): Offer) -> Value {
-    if !button.is_empty() {
-        offer["button"] = Value::Object(button);
-    }
-    offer
-}
-
-/// An offer with the look of its button, when it has one of its own; `None`
-/// when it can't be read.
-pub(super) fn offer(stored: &Value) -> Option<Value> {
-    read_offer(stored).ok().map(with_button)
+/// An offer, `None` when it can't be read.
+pub(super) fn offer(stored: &Value) -> Option<Offer<'_>> {
+    read_offer(stored).ok()
 }
 
 /// The offers in the order of the buttons, none of them when one can't be
 /// read, when two sell the same thing or when more than one is free.
-fn read_offers(sent: &Value) -> Result<Vec<Offer>, Wrong> {
+pub(super) fn checked_offers(sent: &Value) -> Result<Vec<Offer<'_>>, Wrong> {
     let sent = sent.as_array().ok_or("lot_offers_not_array")?;
     if sent.len() > MOST_OFFERS {
         return Err("lot_too_many_offers");
     }
-    let offers: Vec<Offer> = sent.iter().map(read_offer).collect::<Result<_, _>>()?;
-    let is_twice = |at: usize| offers[..at].iter().any(|(terms, _)| *terms == offers[at].0);
-    if (0..offers.len()).any(is_twice) {
+    let offers: Vec<Offer<'_>> = sent.iter().map(read_offer).collect::<Result<_, _>>()?;
+    let mut before = offers.iter().enumerate();
+    if before.any(|(at, offer)| offers[..at].iter().any(|known| known.terms == offer.terms)) {
         return Err("lot_duplicate_offer");
     }
-    let free = offers.iter().filter(|(terms, _)| terms["kind"] == "FREE");
-    if free.count() > 1 {
+    let is_free = |offer: &&Offer<'_>| matches!(offer.terms, Terms::Free { .. });
+    if offers.iter().filter(is_free).count() > 1 {
         return Err("lot_too_many_free_offers");
     }
     Ok(offers)
 }
 
-/// The offers the page sends, each with the look of its button.
-pub(super) fn checked_offers(sent: &Value) -> Result<Vec<Value>, Wrong> {
-    Ok(read_offers(sent)?.into_iter().map(with_button).collect())
-}
-
-/// What each offer of a lottery sells; nothing when they can't be read.
-pub(super) fn offers(stored: &Value) -> Vec<Value> {
-    let offers = read_offers(stored).unwrap_or_default();
-    offers.into_iter().map(|(terms, _)| terms).collect()
-}
-
-/// The same offers, each with the look of its button.
-pub(super) fn whole_offers(stored: &Value) -> Vec<Value> {
+/// The offers of a lottery; nothing when they can't be read.
+pub(super) fn offers(stored: &Value) -> Vec<Offer<'_>> {
     checked_offers(stored).unwrap_or_default()
 }
 
-fn read_prize(sent: &Value) -> Result<Value, Wrong> {
+/// What a lottery gives to a winner.
+#[derive(Serialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "SCREAMING_SNAKE_CASE",
+    rename_all_fields = "camelCase"
+)]
+pub enum Prize<'a> {
+    Coins { coins: i64 },
+    Item { item_id: &'a str, quantity: i64 },
+    Role { role_id: &'a str },
+    Custom { label: &'a str },
+}
+
+fn read_prize(sent: &Value) -> Result<Prize<'_>, Wrong> {
     Ok(match sent.get("kind").and_then(Value::as_str) {
         Some("COINS") => {
             let coins = whole_in(sent.get("coins"), &PRIZE_COINS).ok_or("lot_bad_prize_coins")?;
-            json!({ "kind": "COINS", "coins": coins })
+            Prize::Coins { coins }
         }
         Some("ITEM") => {
-            let item = id_in(sent.get("itemId")).ok_or("lot_bad_prize_item")?;
+            let item_id = id_in(sent.get("itemId")).ok_or("lot_bad_prize_item")?;
             let quantity = whole_in(sent.get("quantity"), &QUANTITY);
             let quantity = quantity.ok_or("lot_bad_prize_quantity")?;
-            json!({ "kind": "ITEM", "itemId": item, "quantity": quantity })
+            Prize::Item { item_id, quantity }
         }
         Some("ROLE") => {
-            let role = id_in(sent.get("roleId")).ok_or("lot_bad_prize_role")?;
-            json!({ "kind": "ROLE", "roleId": role })
+            let role_id = id_in(sent.get("roleId")).ok_or("lot_bad_prize_role")?;
+            Prize::Role { role_id }
         }
         Some("CUSTOM") => {
             let label = label_in(sent.get("label"), LONGEST_PRIZE_LABEL);
             let label = label.ok_or("lot_bad_prize_label")?;
-            json!({ "kind": "CUSTOM", "label": label })
+            Prize::Custom { label }
         }
         _ => return Err("lot_bad_prize_kind"),
     })
 }
 
 /// A prize, `None` when it can't be read.
-pub(super) fn prize(stored: &Value) -> Option<Value> {
+pub(super) fn prize(stored: &Value) -> Option<Prize<'_>> {
     read_prize(stored).ok()
 }
 
 /// The prizes the page sends, the first for the first drawn.
-pub(super) fn checked_prizes(sent: &Value) -> Result<Vec<Value>, Wrong> {
+pub(super) fn checked_prizes(sent: &Value) -> Result<Vec<Prize<'_>>, Wrong> {
     let sent = sent.as_array().ok_or("lot_prizes_not_array")?;
     if sent.len() > MOST_PRIZES {
         return Err("lot_too_many_prizes");
@@ -222,42 +188,6 @@ pub(super) fn checked_prizes(sent: &Value) -> Result<Vec<Value>, Wrong> {
 }
 
 /// The prizes of a lottery; nothing when one of them can't be read.
-pub(super) fn prizes(stored: &Value) -> Vec<Value> {
+pub(super) fn prizes(stored: &Value) -> Vec<Prize<'_>> {
     checked_prizes(stored).unwrap_or_default()
-}
-
-/// The look the page gives an announcement: what is left empty follows the
-/// usual one.
-pub(super) fn checked_appearance(sent: &Value) -> Result<Value, Wrong> {
-    let mut look = Map::new();
-    if sent.is_null() {
-        return Ok(Value::Object(look));
-    }
-    let sent = sent.as_object().ok_or("lot_bad_appearance")?;
-    let written = |key: &str| sent.get(key).filter(|value| !is_blank(Some(value)));
-    if let Some(color) = written("embedColor") {
-        let color = color.as_str().map(str::trim);
-        let color = color.filter(|color| is_hex_color(color));
-        let color = color.ok_or("lot_bad_embed_color")?.to_uppercase();
-        look.insert("embedColor".to_string(), json!(color));
-    }
-    if let Some(address) = written("imageUrl") {
-        let address = address.as_str().map(str::trim).filter(|address| {
-            length(address) <= LONGEST_ADDRESS
-                && reqwest::Url::parse(address).is_ok_and(|address| address.scheme() == "https")
-        });
-        let address = address.ok_or("lot_bad_image_url")?;
-        look.insert("imageUrl".to_string(), json!(address));
-    }
-    let mine = button(sent.get("mineButton")).ok_or("lot_bad_mine_button")?;
-    if !mine.is_empty() {
-        look.insert("mineButton".to_string(), Value::Object(mine));
-    }
-    Ok(Value::Object(look))
-}
-
-/// The look of a lottery's announcement. It is read as a whole: one setting
-/// that can't be used and none of them is.
-pub(super) fn appearance(stored: &Value) -> Value {
-    checked_appearance(stored).unwrap_or_else(|_| json!({}))
 }

@@ -1,7 +1,6 @@
 //! `GET /analytics/audience/engagement`: for each day, the members active
 //! that day, over the week and over the month it ends.
 use chrono::NaiveDate;
-use runique::prelude::serde_json::{Value, json};
 use runique::{
     axum::{body::Body, http},
     prelude::*,
@@ -14,7 +13,7 @@ use super::counters::rows;
 use crate::{
     Asked, enter_paid_analysis, kept_if, kept_or_read,
     reading::{
-        periods::{Range, days_long, each_day, key, start_of_day},
+        periods::{Range, ShownRange, days_long, each_day, key, start_of_day},
         scope::Scope,
     },
 };
@@ -29,6 +28,27 @@ const KEPT_SECONDS: u64 = 600;
 
 /// The members active over a day, a week and a month.
 type Active = (i64, i64, i64);
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownEngagement {
+    pub range: ShownRange,
+    pub step: i64,
+    pub channel_ignored: bool,
+    pub points: Vec<EngagementOfDay>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngagementOfDay {
+    pub date_key: String,
+    pub dau: i64,
+    pub wau: i64,
+    pub mau: i64,
+    pub prev_dau: i64,
+    pub prev_wau: i64,
+    pub prev_mau: i64,
+}
 
 /// `GET /analytics/audience/engagement`. Filtered by role, tag or tenure, it
 /// is the bot's to answer.
@@ -58,32 +78,32 @@ pub async fn read(
             points(range.start, range.end),
             points(range.previous_start, range.previous_end),
         )?;
-        let points: Vec<Value> = now
-            .iter()
+        let points = now
+            .into_iter()
             .enumerate()
             .map(|(place, (day, (of_day, of_week, of_month)))| {
                 let (day_before, week_before, month_before) = before
                     .get(place)
                     .map(|(_, active)| *active)
                     .unwrap_or_default();
-                json!({
-                    "dateKey": day,
-                    "dau": of_day,
-                    "wau": of_week,
-                    "mau": of_month,
-                    "prevDau": day_before,
-                    "prevWau": week_before,
-                    "prevMau": month_before,
-                })
+                EngagementOfDay {
+                    date_key: day,
+                    dau: of_day,
+                    wau: of_week,
+                    mau: of_month,
+                    prev_dau: day_before,
+                    prev_wau: week_before,
+                    prev_mau: month_before,
+                }
             })
             .collect();
         kept_if(
-            &json!({
-                "range": range.shown(),
-                "step": step,
-                "channelIgnored": scope.is_by_channel(),
-                "points": points,
-            }),
+            &ShownEngagement {
+                range: range.shown(),
+                step,
+                channel_ignored: scope.is_by_channel(),
+                points,
+            },
             scope.is_certain,
         )
     })

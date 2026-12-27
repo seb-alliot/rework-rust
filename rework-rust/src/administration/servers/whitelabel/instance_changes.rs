@@ -5,10 +5,12 @@ use runique::{
         *,
     },
     translation::{t, tf},
+    utils::aliases::ADb,
 };
 use sea_orm::ActiveValue;
 
-use super::{InstanceInPath, TARGET, bad_request, find_instance, named};
+use super::{InstanceInPath, TARGET, bad_request, named, not_found};
+use base_database::db::read_column;
 use base_settings::origin_of;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{is_truthy, number};
@@ -48,6 +50,12 @@ fn whole_number(sent: &Value) -> Result<i32, Failure> {
         .filter(|number| number.fract() == 0.0 && limits.contains(number))
         .map(|number| number as i32)
         .ok_or_else(|| bad_request("api.payload_invalid"))
+}
+
+/// The slug of an instance that exists; its secrets stay in the database.
+async fn slug_of(db: &ADb, id: &str) -> Result<String, Failure> {
+    let slug = read_column::<Entity, String>(db, Column::Slug, (Column::Id, id)).await?;
+    slug.ok_or_else(not_found)
 }
 
 /// `POST /api/admin/whitelabel`
@@ -185,7 +193,7 @@ pub async fn edit(
     if body.is_null() {
         return Err(bad_request("api.json_body_required"));
     }
-    let before = find_instance(db, &instance_id).await?;
+    slug_of(db, &instance_id).await?;
     let changes = changes_in(&body)?;
     if let Some(slug) = body.get("slug").and_then(Value::as_str) {
         let taken = Entity::find()
@@ -200,7 +208,7 @@ pub async fn edit(
     }
 
     let after = ActiveModel {
-        id: ActiveValue::Unchanged(before.id),
+        id: ActiveValue::Unchanged(instance_id),
         ..changes
     }
     .update(db)
@@ -233,7 +241,7 @@ pub async fn remove(
     Path(InstanceInPath { instance_id }): Path<InstanceInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let removed = find_instance(db, &instance_id).await?;
+    let slug = slug_of(db, &instance_id).await?;
     let servers = guild::Entity::find()
         .filter(guild::Column::InstanceId.eq(instance_id.as_str()))
         .count(db)
@@ -248,7 +256,7 @@ pub async fn remove(
         action: "whitelabel.delete",
         target_type: Some(TARGET),
         target_id: Some(&instance_id),
-        summary: format!("Instance marque blanche supprimée : {}", removed.slug),
+        summary: format!("Instance marque blanche supprimée : {slug}"),
         metadata: None,
     };
     admin.log(db, decision).await;

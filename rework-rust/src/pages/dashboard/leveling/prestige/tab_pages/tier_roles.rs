@@ -1,4 +1,6 @@
 //! The Discord role of each tier: made, given and removed by the bot.
+use std::borrow::Cow;
+
 use runique::{http::request::Request as Page, prelude::*};
 
 use crate::{
@@ -12,13 +14,13 @@ use tools::{
 };
 
 #[derive(Serialize)]
-pub struct TierRoles {
+pub struct TierRoles<'a> {
     switches: RankingSettings,
     /// The form of each row: they all send a role.
     link: TierRoleLink,
     /// The tiers that have such a row, those that are gone included, and as an
     /// address writes them.
-    linkable: Vec<(String, String)>,
+    linkable: Vec<(&'a str, String)>,
     /// Nothing to make when every tier has its role.
     has_bare_tiers: bool,
     provision_said: String,
@@ -28,9 +30,9 @@ pub struct TierRoles {
     sync: Sync,
     /// Asked before the pass, when it has members to go through.
     sync_asks: String,
-    tiers: Vec<TierRow>,
-    roles: Vec<Choice>,
-    orphans: Vec<Orphan>,
+    tiers: Vec<TierRow<'a>>,
+    roles: &'a [Choice],
+    orphans: Vec<Orphan<'a>>,
     orphans_said: String,
 }
 
@@ -57,22 +59,22 @@ impl Sync {
 }
 
 #[derive(Serialize)]
-struct TierRow {
-    key: String,
-    name: String,
-    color: String,
+struct TierRow<'a> {
+    key: &'a str,
+    name: &'a str,
+    color: &'a str,
     min_rp: String,
     label: String,
     /// Empty without a role, or when Discord no longer has it.
-    role_id: String,
+    role_id: &'a str,
     is_gone: bool,
 }
 
 /// A role still linked to a tier the ladder no longer has.
 #[derive(Serialize)]
-struct Orphan {
-    key: String,
-    role: String,
+struct Orphan<'a> {
+    key: &'a str,
+    role: Cow<'a, str>,
 }
 
 /// Whether Discord still has the role; yes when it doesn't say.
@@ -97,7 +99,11 @@ pub fn bare_tiers(overview: &Overview, roles: Option<&[Choice]>) -> usize {
         .count()
 }
 
-pub fn load(overview: &Overview, roles: Option<&[Choice]>, request: &Page) -> TierRoles {
+pub fn load<'a>(
+    overview: &'a Overview,
+    roles: Option<&'a [Choice]>,
+    request: &Page,
+) -> TierRoles<'a> {
     let Overview {
         config,
         ladder,
@@ -112,10 +118,13 @@ pub fn load(overview: &Overview, roles: Option<&[Choice]>, request: &Page) -> Ti
         .iter()
         .filter(|link| !ladder.iter().any(|tier| tier.key == link.tier_key))
         .map(|link| Orphan {
-            key: link.tier_key.clone(),
+            key: &link.tier_key,
             role: roles
                 .and_then(|roles| roles.iter().find(|role| role.id == link.role_id))
-                .map_or_else(|| text("prg_role_missing"), |role| role.name.clone()),
+                .map_or_else(
+                    || text("prg_role_missing").into(),
+                    |role| role.name.as_str().into(),
+                ),
         })
         .collect();
     TierRoles {
@@ -123,9 +132,9 @@ pub fn load(overview: &Overview, roles: Option<&[Choice]>, request: &Page) -> Ti
         link: request.form(TierRoleLink::NAME),
         linkable: ladder
             .iter()
-            .map(|tier| &tier.key)
-            .chain(orphans.iter().map(|orphan| &orphan.key))
-            .map(|key| (key.clone(), urlencoding::encode(key).into_owned()))
+            .map(|tier| tier.key.as_str())
+            .chain(orphans.iter().map(|orphan| orphan.key))
+            .map(|key| (key, urlencoding::encode(key).into_owned()))
             .collect(),
         has_bare_tiers: bare > 0,
         provision_said: if bare == 0 {
@@ -162,17 +171,17 @@ pub fn load(overview: &Overview, roles: Option<&[Choice]>, request: &Page) -> Ti
                 let role = role_of(overview, tier);
                 let is_gone = role.is_some_and(|role| !is_known(role, roles));
                 TierRow {
-                    key: tier.key.clone(),
-                    name: tier.name.clone(),
-                    color: safe_color(&tier.color).to_string(),
+                    key: &tier.key,
+                    name: &tier.name,
+                    color: safe_color(&tier.color),
                     min_rp: format!("{} RP", number(tier.min_rp)),
                     label: text_with("prg_tier_role", &[("name", &tier.name)]),
-                    role_id: role.filter(|_| !is_gone).unwrap_or_default().to_string(),
+                    role_id: role.filter(|_| !is_gone).unwrap_or_default(),
                     is_gone,
                 }
             })
             .collect(),
-        roles: roles.unwrap_or_default().to_vec(),
+        roles: roles.unwrap_or_default(),
         orphans_said: text_with(
             "prg_roles_orphan_desc",
             &[("count", &orphans.len().to_string())],

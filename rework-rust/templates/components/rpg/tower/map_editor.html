@@ -8,7 +8,7 @@
      data-writes="{{ editor.writes }}"
      data-previews="{{ editor.previews }}"
      data-saved="{{ editor.saved }}">
-    <script {% csp %} type="application/json" data-editor-data>{{ editor.data | safe }}</script>
+    <script type="application/json" data-editor-data>{{ editor.data | safe }}</script>
     <div class="rpg-heading">
         <h2>{{ text.eco_tower_map_title }}</h2>
         <p>{{ text.eco_tower_map_desc }}</p>

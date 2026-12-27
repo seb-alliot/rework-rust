@@ -12,7 +12,10 @@ use guild_state::runtime;
 use tools::{
     forms::form_choices::{Choice, with_missing_choices},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const FORM_TEXTS: &[&str] = &[
@@ -46,7 +49,7 @@ pub(super) struct AlertsPage {
     /// Where the usual settings are written back.
     reset: String,
     reset_question: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What `_alert_settings_form.html` shows.
@@ -60,7 +63,7 @@ pub(super) struct SettingsForm {
     pub(super) debug_log: Switch,
     pub(super) emails: Switch,
     pub(super) kill_switch: Switch,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
     /// What the server has: the places that didn't change aren't written.
     #[serde(skip)]
     pub(super) places: Places,
@@ -98,7 +101,7 @@ impl AlertsPage {
                 text("nset_reset_confirm_title"),
                 text("nset_reset_confirm_desc")
             ),
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }
@@ -122,12 +125,13 @@ impl Places {
 impl SettingsForm {
     /// The form as it was sent, or else as it was last saved.
     pub(super) async fn of(request: &Page, visit: &Visit) -> Result<Self, DbErr> {
-        let row = runtime(request.db(), visit.guild_id()).await?;
-        let places = Places::of(&request.engine, visit.guild_id()).await?;
-        let (roles, channels) = tokio::join!(
+        let (row, places, roles, channels) = tokio::join!(
+            runtime(request.db(), visit.guild_id()),
+            Places::of(&request.engine, visit.guild_id()),
             server_choices::roles(visit),
             server_choices::writable_channels(visit),
         );
+        let (row, places) = (row?, places?);
         let roles = with_missing_choices(roles.unwrap_or_default(), &[&places.moderators], "@");
         let channels = with_missing_choices(
             channels.unwrap_or_default(),
@@ -160,7 +164,7 @@ impl SettingsForm {
             debug_log: Switch::of("nset_debug", "bug"),
             emails: Switch::of("nset_email", "mail"),
             kill_switch: Switch::of("nset_kill_switch", "power"),
-            text: texts(FORM_TEXTS),
+            text: kept_texts(FORM_TEXTS),
             places,
         }
     }

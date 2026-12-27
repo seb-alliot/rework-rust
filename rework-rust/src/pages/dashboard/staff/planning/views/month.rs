@@ -13,13 +13,13 @@ use tools::writing::translated_texts::text_with;
 const MOST_IN_MONTH: usize = 4;
 
 #[derive(Serialize)]
-pub struct Month {
+pub struct Month<'a> {
     weekdays: Vec<String>,
-    days: Vec<MonthDay>,
+    days: Vec<MonthDay<'a>>,
 }
 
 #[derive(Serialize)]
-struct MonthDay {
+struct MonthDay<'a> {
     key: String,
     number: u32,
     label: String,
@@ -27,12 +27,12 @@ struct MonthDay {
     is_today: bool,
     /// Of the month before or after.
     is_out: bool,
-    blocks: Vec<Block>,
+    blocks: Vec<Block<'a>>,
     more: Option<String>,
 }
 
 impl<'a> Scene<'a> {
-    pub fn month(&self) -> Month {
+    pub fn month(&self) -> Month<'a> {
         let month = self.address.day.month();
         let days = days_shown(View::Month, self.address.day);
         Month {

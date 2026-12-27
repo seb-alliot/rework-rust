@@ -35,6 +35,116 @@ pub async fn load_modules(visit: &Visit, config: &Config) -> Vec<Card> {
 }
 
 fn modules(config: &Config, channels: &[Choice]) -> Vec<Card> {
+    vec![
+        conflict(config),
+        harassment(config),
+        distress(config, channels),
+    ]
+}
+
+fn conflict(config: &Config) -> Card {
+    module(
+        config,
+        "conflictEnabled",
+        "aegis_conflict_title",
+        "flame",
+        vec![fields(
+            2,
+            vec![
+                number(
+                    config,
+                    "conflictMessageThreshold",
+                    "aegis_conflict_threshold",
+                    2,
+                    30,
+                    "",
+                ),
+                number(
+                    config,
+                    "conflictWindowSec",
+                    "aegis_conflict_window",
+                    30,
+                    900,
+                    "",
+                ),
+                number(
+                    config,
+                    "conflictSlowmodeSec",
+                    "aegis_conflict_slowmode",
+                    1,
+                    21600,
+                    "",
+                ),
+                number(
+                    config,
+                    "conflictDurationMin",
+                    "aegis_conflict_duration",
+                    1,
+                    240,
+                    "",
+                ),
+            ],
+        )],
+    )
+}
+
+fn harassment(config: &Config) -> Card {
+    module(
+        config,
+        "harassmentEnabled",
+        "aegis_harassment_title",
+        "target",
+        vec![fields(
+            2,
+            vec![
+                number(
+                    config,
+                    "harassmentThreshold",
+                    "aegis_harassment_threshold",
+                    2,
+                    20,
+                    "",
+                ),
+                number(
+                    config,
+                    "harassmentWindowMin",
+                    "aegis_harassment_window",
+                    5,
+                    1440,
+                    "",
+                ),
+                choice(
+                    config,
+                    "harassmentAction",
+                    "aegis_harassment_action",
+                    &[
+                        ("ALERT", "aegis_harassment_alert"),
+                        ("TIMEOUT", "aegis_harassment_timeout"),
+                    ],
+                    "",
+                ),
+                number(
+                    config,
+                    "harassmentLongThreshold",
+                    "aegis_harassment_long_threshold",
+                    3,
+                    100,
+                    "aegis_harassment_long_hint",
+                ),
+                number(
+                    config,
+                    "harassmentLongDays",
+                    "aegis_harassment_long_days",
+                    1,
+                    180,
+                    "",
+                ),
+            ],
+        )],
+    )
+}
+
+fn distress(config: &Config, channels: &[Choice]) -> Card {
     let mut distress_channel = single_choice_field(
         config,
         "distressChannelId",
@@ -47,137 +157,39 @@ fn modules(config: &Config, channels: &[Choice]) -> Vec<Card> {
     {
         first.label = text("aegis_review_channel");
     }
-    vec![
-        module(
-            config,
-            "conflictEnabled",
-            "aegis_conflict_title",
-            "flame",
-            vec![fields(
-                2,
+    module(
+        config,
+        "distressEnabled",
+        "aegis_distress_title",
+        "heart",
+        vec![
+            fields(
+                1,
                 vec![
                     number(
                         config,
-                        "conflictMessageThreshold",
-                        "aegis_conflict_threshold",
-                        2,
-                        30,
-                        "",
-                    ),
-                    number(
-                        config,
-                        "conflictWindowSec",
-                        "aegis_conflict_window",
-                        30,
-                        900,
-                        "",
-                    ),
-                    number(
-                        config,
-                        "conflictSlowmodeSec",
-                        "aegis_conflict_slowmode",
-                        1,
-                        21600,
-                        "",
-                    ),
-                    number(
-                        config,
-                        "conflictDurationMin",
-                        "aegis_conflict_duration",
-                        1,
-                        240,
-                        "",
-                    ),
-                ],
-            )],
-        ),
-        module(
-            config,
-            "harassmentEnabled",
-            "aegis_harassment_title",
-            "target",
-            vec![fields(
-                2,
-                vec![
-                    number(
-                        config,
-                        "harassmentThreshold",
-                        "aegis_harassment_threshold",
-                        2,
-                        20,
-                        "",
-                    ),
-                    number(
-                        config,
-                        "harassmentWindowMin",
-                        "aegis_harassment_window",
-                        5,
-                        1440,
-                        "",
-                    ),
-                    choice(
-                        config,
-                        "harassmentAction",
-                        "aegis_harassment_action",
-                        &[
-                            ("ALERT", "aegis_harassment_alert"),
-                            ("TIMEOUT", "aegis_harassment_timeout"),
-                        ],
-                        "",
-                    ),
-                    number(
-                        config,
-                        "harassmentLongThreshold",
-                        "aegis_harassment_long_threshold",
-                        3,
+                        "distressThreshold",
+                        "aegis_distress_threshold",
+                        50,
                         100,
-                        "aegis_harassment_long_hint",
+                        "",
                     ),
+                    distress_channel,
                     number(
                         config,
-                        "harassmentLongDays",
-                        "aegis_harassment_long_days",
+                        "distressCooldownHours",
+                        "aegis_distress_cooldown",
                         1,
-                        180,
+                        168,
                         "",
                     ),
                 ],
-            )],
-        ),
-        module(
-            config,
-            "distressEnabled",
-            "aegis_distress_title",
-            "heart",
-            vec![
-                fields(
-                    1,
-                    vec![
-                        number(
-                            config,
-                            "distressThreshold",
-                            "aegis_distress_threshold",
-                            50,
-                            100,
-                            "",
-                        ),
-                        distress_channel,
-                        number(
-                            config,
-                            "distressCooldownHours",
-                            "aegis_distress_cooldown",
-                            1,
-                            168,
-                            "",
-                        ),
-                    ],
-                ),
-                Row::Callout {
-                    text: text("aegis_distress_note"),
-                    level: "info",
-                    when: None,
-                },
-            ],
-        ),
-    ]
+            ),
+            Row::Callout {
+                text: text("aegis_distress_note"),
+                level: "info",
+                when: None,
+            },
+        ],
+    )
 }

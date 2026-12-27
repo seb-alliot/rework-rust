@@ -7,7 +7,7 @@ use runique::{
     utils::aliases::ADb,
 };
 
-use super::one_ticket::{Actor, TicketInPath, find_ticket, ticket_as_json};
+use super::one_ticket::{Actor, TicketInPath, changed_ticket, find_ticket};
 use crate::{
     enter,
     records::journal::{self, Event},
@@ -105,7 +105,7 @@ pub async fn unarchive(
         Event::Unarchived,
     )
     .await;
-    Ok(Json(json!({ "success": true, "ticket": ticket_as_json(&ticket) })).into_response())
+    Ok(changed_ticket(&ticket))
 }
 
 // Bot: ticketLifecycleService.ts, `prisma.guild.findUnique` of the ticket's server.

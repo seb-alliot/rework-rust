@@ -1,23 +1,23 @@
 //! `GET /analytics/members/overview`: how many members the server has day by
 //! day, where the newcomers come from, who invited them, and how they settle.
+mod answers;
 mod arrivals;
 mod rows;
 mod sources;
 
-use crate::headcount::members_overview::sources::ListedLink;
-use crate::headcount::members_overview::sources::ShownInviter;
-use runique::prelude::Serialize;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+pub use answers::{
+    ListedAccountAge, ListedArrivalSource, MembersOfDay, ShownArrivals, ShownArrivalsAccountAge,
+    ShownArrivalsLeft24h, ShownMembersOverview, ShownMembersOverviewSources, ShownOnboarding,
+    ShownServerTag,
 };
+use runique::prelude::*;
 
 use crate::{
     Asked, discord_server, enter_to_read, kept_if, kept_or_read,
     reading::periods::{Range, each_day, key, text_asked},
     share,
 };
-use arrivals::{Day, Newcomer, left_within_a_day};
+use arrivals::{Day, Newcomers};
 use base_discord::server_content::server::Server;
 use base_web::response::Failure;
 use guild_core::{access::InGuild, network::data_server};
@@ -37,53 +37,12 @@ const DAY_MILLISECONDS: i64 = 24 * 3600 * 1000;
 /// Discord's screen a newcomer goes through before they can write.
 const SCREENING: &str = "MEMBER_VERIFICATION_GATE_ENABLED";
 
-/// How old an account is when it comes, under so many days.
-const AGES: [(&str, f64); 5] = [
-    ("under1d", 1.0),
-    ("under7d", 7.0),
-    ("under30d", 30.0),
-    ("under365d", 365.0),
-    ("over365d", f64::INFINITY),
-];
+/// How old an account is when it comes: under so many days, then the others.
+const AGES: [&str; 5] = ["under1d", "under7d", "under30d", "under365d", "over365d"];
+const AGE_LIMITS: [i64; 4] = [1, 7, 30, 365];
 
 /// Where a newcomer comes from.
 const SOURCES: [&str; 4] = ["invite", "vanity", "label", "unknown"];
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ShownMembersOverview<'a> {
-    pub range: Value,
-    pub member_count: Option<i64>,
-    pub series: Vec<Value>,
-    pub tag: Option<ShownServerTag>,
-    pub sources: ShownMembersOverviewSources<'a>,
-    pub inviters: Vec<ShownInviter>,
-    pub newcomers: ShownArrivals<'a>,
-}
-
-#[derive(Serialize)]
-pub struct ShownMembersOverviewSources<'a> {
-    pub tracked: i64,
-    pub kinds: Vec<ListedArrivalSource<'a>>,
-    pub links: Vec<ListedLink<'a>>,
-}
-
-#[derive(Serialize)]
-pub struct ListedArrivalSource<'a> {
-    pub kind: &'a str,
-    pub joined: i64,
-    pub retention: Option<f64>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ShownServerTag {
-    pub holders: i32,
-    pub gained: i32,
-    pub unknown_joins: i64,
-    pub unknown_share: Option<f64>,
-    pub days_measured: usize,
-}
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -183,11 +142,11 @@ fn series(
     now: &HashMap<String, Day>,
     before: &HashMap<String, Day>,
     with_bots: bool,
-) -> (Vec<Value>, Vec<i32>) {
+) -> (Vec<MembersOfDay>, Vec<i32>) {
     let (mut members, mut members_before, mut tag_holders) = (0, 0, None);
     let mut holders: Vec<i32> = Vec::new();
     let days_before = each_day(range.previous_start, range.previous_end);
-    let series: Vec<Value> = each_day(range.start, range.end)
+    let series: Vec<_> = each_day(range.start, range.end)
         .into_iter()
         .zip(days_before)
         .map(|(day, day_before)| {
@@ -200,80 +159,45 @@ fn series(
             tag_holders = day.and_then(|day| day.tag_holders).or(tag_holders);
             holders.extend(tag_holders);
             let of = |day: Option<&Day>, value: fn(&Day) -> i32| day.map_or(0, value);
-            json!({
-                "dateKey": date_key,
-                "members": members,
-                "joined": of(day, |day| day.members_joined),
-                "left": of(day, |day| day.members_left),
-                "peakOnline": of(day, |day| day.peak_online),
-                "onlineMembers": of(day, |day| day.online_members),
-                "tagHolders": tag_holders,
-                "prevMembers": members_before,
-                "prevJoined": of(day_before, |day| day.members_joined),
-                "prevLeft": of(day_before, |day| day.members_left),
-                "prevPeakOnline": of(day_before, |day| day.peak_online),
-                "prevOnlineMembers": of(day_before, |day| day.online_members),
-            })
+            MembersOfDay {
+                date_key,
+                members,
+                joined: of(day, |day| day.members_joined),
+                left: of(day, |day| day.members_left),
+                peak_online: of(day, |day| day.peak_online),
+                online_members: of(day, |day| day.online_members),
+                tag_holders,
+                prev_members: members_before,
+                prev_joined: of(day_before, |day| day.members_joined),
+                prev_left: of(day_before, |day| day.members_left),
+                prev_peak_online: of(day_before, |day| day.peak_online),
+                prev_online_members: of(day_before, |day| day.online_members),
+            }
         })
         .collect();
     (series, holders)
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ShownArrivals<'a> {
-    pub joined: i64,
-    pub account_age: ShownArrivalsAccountAge<'a>,
-    pub onboarding: Option<ShownOnboarding>,
-    pub left24h: ShownArrivalsLeft24h,
-}
-
-#[derive(Serialize)]
-pub struct ShownArrivalsLeft24h {
-    pub count: i64,
-    pub rate: Option<f64>,
-}
-
-#[derive(Serialize)]
-pub struct ShownArrivalsAccountAge<'a> {
-    pub known: i64,
-    pub buckets: Vec<ListedAccountAge<'a>>,
-}
-
-#[derive(Serialize)]
-pub struct ShownOnboarding {
-    pub completed: i64,
-    pub rate: Option<f64>,
-}
-
-#[derive(Serialize)]
-pub struct ListedAccountAge<'a> {
-    pub key: &'a str,
-    pub count: i64,
-}
-
 /// How old the accounts were, and how the newcomers settled.
-fn newcomers_shown<'a>(newcomers: &'a [Newcomer], server: Option<&'a Server>) -> ShownArrivals<'a> {
-    let mut ages = [0_i64; AGES.len()];
-    let (mut welcomed, mut left_at_once) = (0_i64, 0_i64);
-    for (created_at, joined_at, left_at, welcomed_at) in newcomers {
-        if let (Some(created_at), Some(joined_at)) = (created_at, joined_at) {
-            let age = (*joined_at - *created_at).num_milliseconds();
-            let age = age as f64 / DAY_MILLISECONDS as f64;
-            let bracket = AGES.iter().position(|(_, under)| age < *under);
-            ages[bracket.unwrap_or(AGES.len() - 1)] += 1;
-        }
-        welcomed += i64::from(welcomed_at.is_some());
-        if let (Some(joined_at), Some(left_at)) = (joined_at, left_at) {
-            left_at_once += i64::from(left_within_a_day(*joined_at, *left_at));
-        }
-    }
-    let came = newcomers.len() as i64;
-    let ages_known: i64 = ages.iter().sum();
+fn newcomers_shown<'a>(newcomers: &Newcomers, server: Option<&'a Server>) -> ShownArrivals<'a> {
+    let Newcomers {
+        came,
+        younger: [a_day, a_week, a_month, a_year],
+        aged,
+        welcomed,
+        left_at_once,
+    } = *newcomers;
+    let ages = [
+        a_day,
+        a_week - a_day,
+        a_month - a_week,
+        a_year - a_month,
+        aged - a_year,
+    ];
     let ages: Vec<_> = AGES
         .iter()
         .zip(ages)
-        .map(|((name, _), count)| ListedAccountAge { key: name, count })
+        .map(|(name, count)| ListedAccountAge { key: name, count })
         .collect();
     // Without that screen nobody has a date: a 0 % would look like a
     // problem.
@@ -288,7 +212,7 @@ fn newcomers_shown<'a>(newcomers: &'a [Newcomer], server: Option<&'a Server>) ->
     ShownArrivals {
         joined: came,
         account_age: ShownArrivalsAccountAge {
-            known: ages_known,
+            known: aged,
             buckets: ages,
         },
         onboarding: welcome,

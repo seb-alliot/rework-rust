@@ -1,30 +1,21 @@
 //! The panel beside the conversation: the state of the ticket, who has it, its
 //! tags and its deadlines.
+use std::{borrow::Cow, collections::BTreeSet};
+
 use chrono_tz::Tz;
 use runique::prelude::{serde_json, *};
 
 use super::{
-    DEEDS, DISCORD_IMAGES, LONG, Reader, WELLBEING_MODULE,
-    bot_answers::{
-        Agent, Clock, Detail, MemberCase, Profile, Row, Sla, SummaryAnswer, WellbeingStatus,
-        agents_of, list_at,
-    },
-    member_card::{Member, member_of, month_and_year},
+    DEEDS, DISCORD_IMAGES, LONG, Reader,
+    bot_answers::{Agents, Clock, Detail, Profile, Row, Sla},
+    member_card::{Member, month_and_year, others_of},
     opened_ticket::written_at,
+    side_answers::SideAnswers,
     wording::{default_avatar, span},
 };
 use base_settings::SETTINGS;
-use dashboard_frame::visit::member_visit::Visit;
-use guild_members::member_file::member_profile;
-use guild_wellbeing as wellbeing;
-use list_pins::{PinLists, Pins};
-use tools::{
-    answers::route_answers::{path_with, query_in, read_answer},
-    writing::translated_texts::{date_and_time, text, text_with},
-};
-
-/// Who opened a ticket: their other tickets shown.
-pub(super) const OTHERS: usize = 6;
+use list_pins::Pins;
+use tools::writing::translated_texts::{date_and_time, text, text_with};
 
 const PRIORITIES: [(&str, &str); 4] = [
     ("LOW", "th_priority_low"),
@@ -43,7 +34,7 @@ pub(super) struct Side {
     priorities: Vec<Choice>,
     pub(super) tags: Vec<Tag>,
     tags_json: String,
-    known_tags: Vec<String>,
+    known_tags: BTreeSet<String>,
     opened: Option<(String, String)>,
     deadlines: Vec<Deadline>,
     pub(super) kind: Option<String>,
@@ -67,15 +58,15 @@ struct Transfer {
 
 #[derive(Serialize)]
 struct Choice {
-    value: String,
+    value: Cow<'static, str>,
     label: String,
     is_on: bool,
 }
 
 #[derive(Serialize)]
 pub(super) struct Tag {
-    pub(super) tag: String,
-    pub(super) label: String,
+    tag: String,
+    label: String,
 }
 
 #[derive(Serialize)]
@@ -85,160 +76,92 @@ struct Deadline {
     tone: &'static str,
 }
 
-pub(super) async fn side_of(
-    visit: &Visit,
-    reader: &Reader<'_>,
-    zone: &Tz,
-    detail: &Detail,
-    row: Option<&Row>,
-    known_tags: Vec<String>,
-    list: &str,
-) -> Side {
-    let ticket = &detail.row;
-    let user_id = ticket.user_id.as_str();
-    let timezone = zone.name();
-    let case_path = format!("/members/{user_id}");
-    let summary_path = format!(
-        "/members/{user_id}/summary?days=90&tz={}",
-        urlencoding::encode(timezone)
-    );
-    // The inbox's search takes the member's id: their tickets, whatever their status.
-    let others_path = format!(
-        "/tickets?view=all&q={}&limit=8",
-        urlencoding::encode(user_id)
-    );
-    let status = ticket.status.as_str();
-    // The bot refuses the cell's API while its module is off.
-    let may_transfer =
-        matches!(status, "OPEN" | "CLAIMED" | "CLOSED") && !reader.state.is_off(WELLBEING_MODULE);
-    let (agents, case, summary, others, wellbeing, pins) = tokio::join!(
-        agents_of(visit),
-        async {
-            if reader.sees_members {
-                visit.ask_bot::<MemberCase>(&case_path).await
-            } else {
-                None
+impl Side {
+    /// `list`: the address of the list.
+    pub(super) fn of(
+        reader: &Reader<'_>,
+        detail: Detail,
+        sla: Option<&Sla>,
+        mut known_tags: BTreeSet<String>,
+        list: &str,
+        answers: SideAnswers,
+    ) -> Self {
+        let mode = shown_mode(&detail);
+        let is_direct = detail.mode.as_deref() == Some("DM");
+        let ticket = detail.row;
+        let status = ticket.status.as_str();
+        let case = answers.case.unwrap_or_default();
+        let profile = case.profile.as_ref();
+        let since = profile.and_then(|profile| profile.guild_joined_at);
+        let handle = match since {
+            Some(since) => {
+                let since = month_and_year(&since, reader.zone);
+                let since = text_with("tkt2_member_since", &[("date", &since)]);
+                format!("@{} · {since}", ticket.username)
             }
-        },
-        read_answer::<SummaryAnswer>(async {
-            member_profile::read_summary(
-                visit.engine(),
-                visit.member.clone(),
-                path_with("user_id", user_id)?,
-                query_in(&summary_path)?,
-            )
-            .await
-        }),
-        list_at(visit, &others_path),
-        async {
-            if may_transfer {
-                wellbeing_status(visit).await
-            } else {
-                None
-            }
-        },
-        PinLists::load(visit, reader.state, "tickets"),
-    );
-    let is_active = matches!(status, "OPEN" | "CLAIMED");
-    let profile = case.as_ref().and_then(|case| case.profile.as_ref());
-    let shown_name = profile.and_then(shown_name);
-    let name = shown_name.unwrap_or_else(|| ticket.username.clone());
-    let since = profile
-        .and_then(|profile| profile.guild_joined_at)
-        .map(|at| month_and_year(&at, zone));
-    let handle = match since {
-        Some(since) => format!(
-            "@{} · {}",
-            ticket.username,
-            text_with("tkt2_member_since", &[("date", &since)])
-        ),
-        None => format!("@{}", ticket.username),
-    };
-    let avatar = ticket
-        .user_avatar
-        .clone()
-        .filter(|url| url.starts_with(DISCORD_IMAGES))
-        .unwrap_or_else(|| default_avatar(user_id));
-
-    let agents = agents.map(|agents| agents.agents).unwrap_or_default();
-    let tags = &ticket.tags;
-    let deadlines = deadlines_of(row.and_then(|row| row.sla.as_ref()));
-    let description = ticket_description(detail);
-    let transcript = ticket
-        .transcript_id
-        .as_ref()
-        .map(|id| format!("{}/transcripts/{id}", SETTINGS.dashboard_url));
-    let wellbeing = wellbeing
-        .filter(|status| status.enabled && status.is_team_member)
-        .map(|_| Transfer {
-            closes: status != "CLOSED",
-        });
-    let rename = detail
-        .channel_id
-        .as_deref()
-        .filter(|id| !id.is_empty())
-        .filter(|_| detail.mode.as_deref() != Some("DM"))
-        .map(|_| detail.channel_name.clone().unwrap_or_default());
-
-    Side {
-        name,
-        handle,
-        avatar,
-        assignee: assignees(ticket, &agents),
-        may_assign: is_active,
-        priorities: priorities(ticket),
-        tags: tags
-            .iter()
-            .map(|tag| Tag {
-                tag: tag.clone(),
-                label: text_with("th_remove_tag", &[("tag", tag)]),
-            })
-            .collect(),
-        tags_json: serde_json::to_string(tags).unwrap_or_else(|_| "[]".into()),
-        known_tags: known_tags
-            .into_iter()
-            .filter(|tag| !tags.contains(tag))
-            .collect(),
-        opened: ticket.created_at.map(|at| opened_on(at, zone)),
-        deadlines,
-        kind: ticket
-            .ticket_type_label
-            .clone()
-            .filter(|label| !label.is_empty()),
-        channel: detail.channel_name.clone().filter(|name| !name.is_empty()),
-        mode: shown_mode(detail),
-        is_long: description
-            .as_ref()
-            .is_some_and(|text| text.chars().count() > LONG),
-        description,
-        wellbeing,
-        pins: pins.map(|lists| {
-            let pins = format!("{}/pins", written_at(visit, &ticket.id));
-            lists.pins_sent(&ticket.id, &pins, DEEDS)
-        }),
-        transcript,
-        rename,
-        member: member_of(
-            visit,
-            reader,
-            zone,
-            user_id,
-            &ticket.username,
-            &ticket.id,
-            case,
-            summary,
-            others,
-            list,
-        ),
+            None => format!("@{}", ticket.username),
+        };
+        let description = detail.description;
+        let description = description.filter(|description| !description.trim().is_empty());
+        let wellbeing = answers.wellbeing;
+        let transcript = ticket.transcript_id.as_ref();
+        let rename = detail.channel_id.filter(|id| !id.is_empty() && !is_direct);
+        let rename = rename.map(|_| detail.channel_name.clone().unwrap_or_default());
+        for tag in &ticket.tags {
+            known_tags.remove(tag);
+        }
+        Self {
+            name: profile
+                .and_then(shown_name)
+                .unwrap_or(&ticket.username)
+                .to_string(),
+            handle,
+            assignee: assignees(&ticket, answers.agents),
+            may_assign: matches!(status, "OPEN" | "CLAIMED"),
+            priorities: priorities(&ticket),
+            tags_json: serde_json::to_string(&ticket.tags).unwrap_or_else(|_| "[]".into()),
+            known_tags,
+            opened: ticket.created_at.map(|at| opened_on(at, reader.zone)),
+            deadlines: deadlines_of(sla),
+            channel: detail.channel_name.filter(|name| !name.is_empty()),
+            mode,
+            is_long: description
+                .as_ref()
+                .is_some_and(|text| text.chars().count() > LONG),
+            description,
+            wellbeing: wellbeing
+                .filter(|status| status.enabled && status.is_team_member)
+                .map(|_| Transfer {
+                    closes: status != "CLOSED",
+                }),
+            pins: answers.pins.map(|lists| {
+                let pins = format!("{}/pins", written_at(reader.visit, &ticket.id));
+                lists.pins_sent(&ticket.id, &pins, DEEDS)
+            }),
+            transcript: transcript.map(|id| format!("{}/transcripts/{id}", SETTINGS.dashboard_url)),
+            rename,
+            member: Member::of(
+                reader,
+                &ticket,
+                case,
+                answers.summary.map(|answer| answer.summary),
+                others_of(answers.others, &ticket.id, reader.zone, list),
+            ),
+            avatar: ticket
+                .user_avatar
+                .filter(|url| url.starts_with(DISCORD_IMAGES))
+                .unwrap_or_else(|| default_avatar(&ticket.user_id)),
+            kind: ticket.ticket_type_label.filter(|label| !label.is_empty()),
+            tags: ticket
+                .tags
+                .into_iter()
+                .map(|tag| Tag {
+                    label: text_with("th_remove_tag", &[("tag", &tag)]),
+                    tag,
+                })
+                .collect(),
+        }
     }
-}
-
-/// The description typed when it was opened, which the bot keeps in the detail.
-fn ticket_description(detail: &Detail) -> Option<String> {
-    detail
-        .description
-        .clone()
-        .filter(|description| !description.trim().is_empty())
 }
 
 fn describe(clock: &Clock) -> (String, &'static str) {
@@ -261,15 +184,7 @@ fn describe(clock: &Clock) -> (String, &'static str) {
     (text_with("th_sla_left", &[("time", &span(left))]), tone)
 }
 
-async fn wellbeing_status(visit: &Visit) -> Option<WellbeingStatus> {
-    read_answer::<WellbeingStatus>(wellbeing::status::read(
-        visit.engine(),
-        visit.member.clone(),
-    ))
-    .await
-}
-
-fn shown_name(profile: &Profile) -> Option<String> {
+fn shown_name(profile: &Profile) -> Option<&str> {
     [
         profile.display_name.as_deref(),
         profile.global_name.as_deref(),
@@ -277,44 +192,39 @@ fn shown_name(profile: &Profile) -> Option<String> {
     .into_iter()
     .flatten()
     .find(|name| !name.is_empty())
-    .map(str::to_string)
 }
 
 /// Who may be in charge: nobody, whoever has it, the staff with their load.
-fn assignees(ticket: &Row, agents: &[Agent]) -> Vec<Choice> {
-    let mut assignee = vec![Choice {
-        value: String::new(),
+fn assignees(ticket: &Row, agents: Option<Agents>) -> Vec<Choice> {
+    let agents = agents.map(|answer| answer.agents).unwrap_or_default();
+    let in_charge = ticket.claimed_by_id.as_ref();
+    let nobody = Choice {
+        value: "".into(),
         label: text("th_nobody"),
-        is_on: ticket.claimed_by_id.is_none(),
-    }];
-    if let Some(id) = &ticket.claimed_by_id
-        && !agents.iter().any(|agent| &agent.id == id)
-    {
-        assignee.push(Choice {
-            value: id.clone(),
-            label: ticket.claimed_by_name.clone().unwrap_or_else(|| id.clone()),
-            is_on: true,
-        });
-    }
-    for agent in agents {
-        let load = if agent.open_tickets > 0 {
-            format!(
-                " · {}",
-                text_with(
-                    "th_agent_load",
-                    &[("count", &agent.open_tickets.to_string())]
-                )
-            )
+        is_on: in_charge.is_none(),
+    };
+    // Whoever has it and isn't of the staff any more.
+    let gone = in_charge.filter(|id| !agents.iter().any(|agent| agent.id == **id));
+    let gone = gone.map(|id| Choice {
+        label: ticket.claimed_by_name.as_ref().unwrap_or(id).clone(),
+        value: id.clone().into(),
+        is_on: true,
+    });
+    let agents = agents.into_iter().map(|agent| {
+        let load = agent.open_tickets;
+        let label = if load > 0 {
+            let load = text_with("th_agent_load", &[("count", &load.to_string())]);
+            format!("{} · {load}", agent.name)
         } else {
-            String::new()
+            agent.name
         };
-        assignee.push(Choice {
-            value: agent.id.clone(),
-            label: format!("{}{load}", agent.name),
-            is_on: ticket.claimed_by_id.as_deref() == Some(agent.id.as_str()),
-        });
-    }
-    assignee
+        Choice {
+            label,
+            is_on: in_charge == Some(&agent.id),
+            value: agent.id.into(),
+        }
+    });
+    std::iter::once(nobody).chain(gone).chain(agents).collect()
 }
 
 fn deadlines_of(sla: Option<&Sla>) -> Vec<Deadline> {
@@ -347,7 +257,7 @@ fn priorities(ticket: &Row) -> Vec<Choice> {
     PRIORITIES
         .into_iter()
         .map(|(value, label)| Choice {
-            value: value.to_string(),
+            value: value.into(),
             label: text(label),
             is_on: value == priority,
         })

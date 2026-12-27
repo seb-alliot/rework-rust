@@ -9,13 +9,19 @@ pub(super) const JSON_FORMAT: &str = "json";
 
 pub(super) const HTML_FORMAT: &str = "html";
 
-/// The data of a transcript; `None` for an old one, or one that can't be read.
-fn transcript_data<'a>(format: &str, data: Option<&'a Value>) -> Option<&'a Value> {
-    data.filter(|data| {
-        format == JSON_FORMAT
-            && data.get("version").and_then(Value::as_f64) == Some(1.0)
-            && data.get("messages").is_some_and(Value::is_array)
-    })
+/// What a conversation is made of; a transcript keeps more than that.
+const PARTS: [&str; 3] = ["messages", "entities", "authors"];
+
+/// The conversation in the data of a transcript; `None` for an old one, or one that can't
+/// be read.
+fn in_data(format: &str, data: Option<Value>) -> Option<Map<String, Value>> {
+    let Some(Value::Object(mut data)) = data.filter(|_| format == JSON_FORMAT) else {
+        return None;
+    };
+    let can_be_read = data.get("version").and_then(Value::as_f64) == Some(1.0)
+        && data.get("messages").is_some_and(Value::is_array);
+    data.retain(|part, _| PARTS.contains(&part.as_str()));
+    can_be_read.then_some(data)
 }
 
 /// An old transcript as a conversation. Its page keeps no identifier: each
@@ -70,7 +76,7 @@ fn old_conversation(messages: Vec<OldMessage>, fallback_date: &str) -> Value {
                     })
                 })
                 .collect();
-            json!({
+            let mut shown = json!({
                 "id": format!("transcript-{at}"),
                 "channel_id": "transcript",
                 "type": 0,
@@ -83,9 +89,10 @@ fn old_conversation(messages: Vec<OldMessage>, fallback_date: &str) -> Value {
                 "mentions": [],
                 "mention_roles": [],
                 "attachments": attachments,
-                "embeds": message.embeds,
                 "pinned": false,
-            })
+            });
+            shown["embeds"] = Value::Array(message.embeds);
+            shown
         })
         .collect();
     json!({ "messages": shown, "entities": {}, "authors": authors })
@@ -96,16 +103,10 @@ fn old_conversation(messages: Vec<OldMessage>, fallback_date: &str) -> Value {
 pub(crate) fn conversation(
     format: &str,
     html: Option<&str>,
-    data: Option<&Value>,
+    data: Option<Value>,
     fallback_date: &str,
 ) -> Value {
-    if let Some(data) = transcript_data(format, data) {
-        let mut kept = Map::new();
-        for part in ["messages", "entities", "authors"] {
-            if let Some(stored) = data.get(part) {
-                kept.insert(part.to_string(), stored.clone());
-            }
-        }
+    if let Some(kept) = in_data(format, data) {
         return Value::Object(kept);
     }
     let messages = html

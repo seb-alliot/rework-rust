@@ -14,7 +14,10 @@ use dashboard_frame::{
 };
 use tools::{
     forms::form_choices::{Choice, SelectOption, with_missing_choices},
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const WINDOW_TEXTS: &[&str] = &[
@@ -34,7 +37,7 @@ const WINDOW_TEXTS: &[&str] = &[
 #[derive(Serialize)]
 struct Window {
     form: Form,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -108,7 +111,7 @@ pub(super) async fn show_window(
     let address = format!("{}/save", follows_address(visit, network));
     let window = Window {
         form: known.form(address, follow.flatten()),
-        text: texts(WINDOW_TEXTS),
+        text: kept_texts(WINDOW_TEXTS),
     };
     Ok(render_page(request, WINDOW, None, "window", &window))
 }

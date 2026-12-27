@@ -5,11 +5,32 @@ use runique::{
     utils::aliases::ADb,
 };
 
+use sea_orm::DerivePartialModel;
+
 use super::SENT;
 use base_database::db::now;
 use base_discord::server_content::emojis::Emojis;
 use base_writing::format::iso_date;
 use entities_kotbo_admin::{broadcast_log, broadcast_poll_vote as vote};
+
+/// What the members read of an announcement, without the list of its servers.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "broadcast_log::Entity")]
+pub(super) struct Sent {
+    pub(super) id: String,
+    pub(super) title: String,
+    pub(super) message: String,
+    pub(super) color: String,
+    pub(super) thumbnail_url: Option<String>,
+    pub(super) image_url: Option<String>,
+    pub(super) footer_text: Option<String>,
+    pub(super) poll_options: Option<Vec<String>>,
+    pub(super) poll_closes_at: Option<NaiveDateTime>,
+    pub(super) feedback_label: Option<String>,
+    pub(super) translations: Option<Value>,
+    pub(super) created_at: NaiveDateTime,
+    pub(super) finished_at: Option<NaiveDateTime>,
+}
 
 /// An announcement, with what the member answered. Its texts still hold the
 /// names of the bot's emojis.
@@ -57,15 +78,13 @@ pub struct PollOption<'a> {
 impl Poll {
     /// `None` for an announcement without a poll. `votes` counts them by
     /// announcement and option.
-    pub(super) fn of(
-        update: &broadcast_log::Model,
-        votes: &HashMap<(String, i32), i64>,
-    ) -> Option<Self> {
+    pub(super) fn of(update: &Sent, votes: &Votes) -> Option<Self> {
         let labels = update.poll_options.as_ref().filter(|it| !it.is_empty())?;
+        let votes = votes.get(&update.id);
         let options = (0..)
             .zip(labels)
             .map(|(index, label)| {
-                let votes = votes.get(&(update.id.clone(), index));
+                let votes = votes.and_then(|votes| votes.get(&index));
                 (label.clone(), votes.copied().unwrap_or(0))
             })
             .collect();
@@ -168,11 +187,11 @@ impl English {
     }
 }
 
+/// The votes of each announcement, by option.
+pub(super) type Votes = HashMap<String, HashMap<i32, i64>>;
+
 /// The votes of the polls `ids`, by announcement and option.
-pub(super) async fn count_votes(
-    db: &ADb,
-    ids: &[&str],
-) -> Result<HashMap<(String, i32), i64>, DbErr> {
+pub(super) async fn count_votes(db: &ADb, ids: &[&str]) -> Result<Votes, DbErr> {
     let votes: Vec<(String, i32, i64)> = vote::Entity::find()
         .select_only()
         .columns([vote::Column::BroadcastId, vote::Column::OptionIndex])
@@ -183,22 +202,22 @@ pub(super) async fn count_votes(
         .into_tuple()
         .all(db)
         .await?;
-    Ok(votes
-        .into_iter()
-        .map(|(id, option, votes)| ((id, option), votes))
-        .collect())
+    let mut by_announcement = Votes::new();
+    for (id, option, votes) in votes {
+        by_announcement.entry(id).or_default().insert(option, votes);
+    }
+    Ok(by_announcement)
 }
 
 /// The announcement `id`, unless it didn't go out.
-pub(super) async fn sent_announcement(
-    db: &ADb,
-    id: &str,
-) -> Result<Option<broadcast_log::Model>, DbErr> {
+pub(super) async fn sent_announcement(db: &ADb, id: &str) -> Result<Option<Sent>, DbErr> {
     search!(broadcast_log::Entity => Id eq id, Status eq SENT)
-        .first(db)
+        .into_select()
+        .into_partial_model()
+        .one(db)
         .await
 }
 
-pub(super) fn is_closed(update: &broadcast_log::Model) -> bool {
+pub(super) fn is_closed(update: &Sent) -> bool {
     update.poll_closes_at.is_some_and(|at| at <= now())
 }

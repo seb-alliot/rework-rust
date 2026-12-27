@@ -5,6 +5,7 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    serde::de::IgnoredAny,
 };
 
 use super::{
@@ -40,8 +41,8 @@ pub async fn add(
     let at = instant_of(&engine, &visit, form.scheduled_at()).await?;
     let at = at.map(|at| at.naive_utc());
     let created = drafts::create_sent(&engine, &visit.member, form, at, &request);
-    let created = read_answer_or_why::<Value>(created).await;
-    let written = created.map_err(refused_by);
+    let created = read_answer_or_why::<IgnoredAny>(created).await;
+    let written = created.map(drop).map_err(refused_by);
     let said = "api_ok_tournament_create";
     answer(&engine, &visit, request, written, said, Asked::default()).await
 }
@@ -57,11 +58,15 @@ pub async fn save(
     form.with_numbers_in_limits();
     let at = instant_of(&engine, &visit, form.scheduled_at()).await?;
     let changes = checked(form, &request).await.map(|form| {
-        let sent = request.prisme.checked_data().cloned().unwrap_or_default();
-        form.body(&sent, at)
+        let nothing = StrMap::new();
+        form.body(request.prisme.checked_data().unwrap_or(&nothing), at)
     });
     let written = match changes {
-        Ok(changes) => ask_bot(&visit, Method::PATCH, &tournament_path(&id), &changes).await,
+        Ok(changes) => {
+            let path = tournament_path(&id);
+            let changed = ask_bot(&visit, Method::PATCH, &path, &changes).await;
+            changed.map(drop)
+        }
         Err(failure) => Err(failure),
     };
     let said = "api_ok_tournament_update";
@@ -82,6 +87,7 @@ pub async fn copy(
     };
     let copy = written.as_ref().ok().and_then(|copy| copy["id"].as_str());
     let opened = copy.map_or_else(Asked::default, |copy| Asked::sheet(copy.to_string()));
+    let written = written.map(drop);
     let said = "api_ok_tournament_duplicate";
     answer(&engine, &visit, request, written, said, opened).await
 }
@@ -207,12 +213,13 @@ async fn create(visit: &Visit, tournament: Value) -> Result<Value, Failure> {
         .map_err(refused_by)
 }
 
-async fn remove(visit: &Visit, id: &str) -> Result<Value, Failure> {
-    read_answer_or_why::<Value>(async {
+async fn remove(visit: &Visit, id: &str) -> Result<(), Failure> {
+    read_answer_or_why::<IgnoredAny>(async {
         let named = path_with("tournament_id", id)?;
         let sent = visit.request_with(Method::DELETE, &tournament_path(id), &json!({}));
         drafts::remove(visit.engine(), Own(visit.member.clone()), named, sent).await
     })
     .await
+    .map(drop)
     .map_err(refused_by)
 }

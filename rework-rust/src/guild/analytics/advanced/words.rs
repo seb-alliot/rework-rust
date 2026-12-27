@@ -1,7 +1,8 @@
 //! The words written the most over thirty days.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use super::{Reading, key_days_ago};
 use entities_measures::guild_word_stat::{Column, Entity};

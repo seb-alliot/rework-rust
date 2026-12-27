@@ -10,18 +10,18 @@ pub(super) const HOURS_PER_DAY: i64 = 24;
 pub(super) const HOURS_PER_WEEK: i64 = 7 * HOURS_PER_DAY;
 
 #[derive(Serialize)]
-pub(super) struct List {
+pub(super) struct List<'a> {
     configured: String,
     active: String,
     claimed: String,
-    quests: Vec<Row>,
+    quests: Vec<Row<'a>>,
 }
 
 #[derive(Serialize)]
-struct Row {
-    id: String,
+struct Row<'a> {
+    id: &'a str,
     name: String,
-    description: String,
+    description: &'a str,
     is_on: bool,
     window: String,
     objective: String,
@@ -68,7 +68,7 @@ fn window_name(hours: i64) -> String {
 }
 
 impl Answer {
-    pub(super) fn list(&self) -> List {
+    pub(super) fn list(&self) -> List<'_> {
         let count = |count: usize| number(count as i64);
         List {
             configured: count(self.definitions.len()),
@@ -87,14 +87,14 @@ impl Answer {
         }
     }
 
-    fn row(&self, quest: &Quest) -> Row {
+    fn row<'a>(&self, quest: &'a Quest) -> Row<'a> {
         let before = quest.prerequisite_quest_id.as_ref();
         let before =
             before.and_then(|before| self.definitions.iter().find(|quest| quest.id == *before));
         Row {
-            id: quest.id.clone(),
+            id: &quest.id,
             name: format!("{} {}", quest.emoji, quest.name).trim().to_string(),
-            description: quest.description.clone(),
+            description: &quest.description,
             is_on: quest.enabled,
             window: window_name(quest.window_hours),
             objective: name_of(&quest.objective),

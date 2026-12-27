@@ -2,6 +2,7 @@
 use chrono::TimeDelta;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
+use sea_query::{Asterisk, Func};
 
 use super::PENDING;
 use base_database::db::now;
@@ -35,20 +36,22 @@ pub(super) async fn moderation(
     data_id: &str,
     user_id: &str,
 ) -> Result<Moderation, DbErr> {
-    let in_force = || {
-        sanction::Entity::find()
-            .filter(sanction::Column::GuildId.eq(data_id))
-            .filter(sanction::Column::TargetUserId.eq(user_id))
-            .filter(sanction::Column::ArchivedAt.is_null())
-    };
-    let active_sanctions = in_force()
-        .filter(sanction::Column::Status.eq(SanctionStatus::Active))
-        .filter(sanction::Column::Kind.is_in(STILL_IN_FORCE))
-        .count(db);
-    let recent_warns = in_force()
-        .filter(sanction::Column::Kind.eq(SanctionType::Warn))
-        .filter(sanction::Column::CreatedAt.gte(now() - RECENT_WARNS))
-        .count(db);
+    let count = |of: Condition| Func::count(Expr::col(Asterisk)).filter(of);
+    let active = Condition::all()
+        .add(sanction::Column::Status.eq(SanctionStatus::Active))
+        .add(sanction::Column::Kind.is_in(STILL_IN_FORCE));
+    let warns = Condition::all()
+        .add(sanction::Column::Kind.eq(SanctionType::Warn))
+        .add(sanction::Column::CreatedAt.gte(now() - RECENT_WARNS));
+    let sanctions = sanction::Entity::find()
+        .select_only()
+        .expr_as(count(active), "active")
+        .expr_as(count(warns), "warns")
+        .filter(sanction::Column::GuildId.eq(data_id))
+        .filter(sanction::Column::TargetUserId.eq(user_id))
+        .filter(sanction::Column::ArchivedAt.is_null())
+        .into_tuple::<(i64, i64)>()
+        .one(db);
     let pending_reports = report::Entity::find()
         .filter(report::Column::GuildId.eq(data_id))
         .filter(report::Column::TargetId.eq(user_id))
@@ -63,15 +66,12 @@ pub(super) async fn moderation(
                 .add(linked_account::Column::User2Id.eq(user_id)),
         )
         .count(db);
-    let (active_sanctions, recent_warns, pending_reports, linked_accounts) = tokio::try_join!(
-        active_sanctions,
-        recent_warns,
-        pending_reports,
-        linked_accounts
-    )?;
+    let (sanctions, pending_reports, linked_accounts) =
+        tokio::try_join!(sanctions, pending_reports, linked_accounts)?;
+    let (active_sanctions, recent_warns) = sanctions.unwrap_or_default();
     Ok(Moderation {
-        active_sanctions,
-        recent_warns,
+        active_sanctions: active_sanctions.unsigned_abs(),
+        recent_warns: recent_warns.unsigned_abs(),
         pending_reports,
         linked_accounts,
     })

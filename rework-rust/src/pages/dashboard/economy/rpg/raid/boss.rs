@@ -1,9 +1,10 @@
 //! The bosses a raid is drawn from, and the form of one.
-use runique::prelude::serde_json::json;
+use std::collections::HashMap;
+
 use runique::prelude::*;
 
 use super::{Boss, Spell};
-use crate::{Known, figures::Figure};
+use crate::{Known, figures::Figure, kept::id_kept};
 use tools::{
     discord::{
         discord_text::{Piece, pieces},
@@ -16,49 +17,49 @@ use tools::{
 const STAT: (i64, i64) = (1, 1_000_000);
 
 #[derive(Serialize)]
-pub struct Card {
+pub struct Card<'a> {
     emoji: Vec<Piece>,
-    name: String,
+    name: &'a str,
     level: String,
-    description: String,
+    description: &'a str,
     is_on: bool,
     /// Its icon, and its value.
     stats: [(&'static str, String); 3],
-    spells: Vec<Line>,
+    spells: Vec<Line<'a>>,
     edit: String,
     delete: String,
     question: String,
 }
 
 #[derive(Serialize)]
-struct Line {
+struct Line<'a> {
     icon: &'static str,
-    name: String,
+    name: &'a str,
 }
 
 #[derive(Serialize)]
-pub struct Form {
+pub struct Form<'a> {
     title: String,
     saves: String,
     kept: String,
-    name: String,
-    emoji: String,
-    description: String,
+    name: &'a str,
+    emoji: &'a str,
+    description: &'a str,
     figures: [Figure; 4],
     /// Those it has first: of two that are ready, the first one is cast.
-    spells: Vec<Offer>,
+    spells: Vec<Offer<'a>>,
     is_on: bool,
     emojis: Emojis,
 }
 
 #[derive(Serialize)]
-struct Offer {
-    id: String,
+struct Offer<'a> {
+    id: &'a str,
     icon: &'static str,
-    name: String,
+    name: &'a str,
     /// When it only comes at the end of the fight.
     phase: Option<String>,
-    description: String,
+    description: &'a str,
     wait: String,
     is_picked: bool,
 }
@@ -77,13 +78,13 @@ fn icon(name: &str) -> &'static str {
     }
 }
 
-impl Card {
-    pub(super) fn of(boss: &Boss, known: &Known) -> Self {
+impl<'a> Card<'a> {
+    pub(super) fn of(boss: &'a Boss, known: &Known) -> Self {
         Self {
             emoji: pieces(&boss.emoji),
-            name: boss.name.clone(),
+            name: &boss.name,
             level: format!("{} {}", text("eco_rpg_level"), boss.level),
-            description: boss.description.clone(),
+            description: &boss.description,
             is_on: boss.enabled,
             stats: [
                 ("zap", number(boss.attack)),
@@ -95,7 +96,7 @@ impl Card {
                 .iter()
                 .map(|spell| Line {
                     icon: icon(&spell.icon),
-                    name: spell.name.clone(),
+                    name: &spell.name,
                 })
                 .collect(),
             edit: format!("{}?edit={}", known.address, boss.id),
@@ -105,9 +106,9 @@ impl Card {
     }
 }
 
-impl Form {
+impl<'a> Form<'a> {
     /// The one the address asks for.
-    pub(super) fn asked(bosses: &[Boss], spells: &[Spell], known: &Known) -> Option<Self> {
+    pub(super) fn asked(bosses: &'a [Boss], spells: &'a [Spell], known: &Known) -> Option<Self> {
         let asked = known.asked;
         let edited = asked
             .edit
@@ -125,14 +126,10 @@ impl Form {
                 |boss| text_with("eco_raid_modal_edit", &[("name", &boss.name)]),
             ),
             saves: format!("{}/bosses/save", known.home),
-            kept: edited
-                .map_or_else(|| json!({}), |boss| json!({ "id": boss.id }))
-                .to_string(),
-            name: edited.map(|boss| boss.name.clone()).unwrap_or_default(),
-            emoji: edited.map_or_else(|| "🐲".to_owned(), |boss| boss.emoji.clone()),
-            description: edited
-                .map(|boss| boss.description.clone())
-                .unwrap_or_default(),
+            kept: id_kept(edited.map(|boss| boss.id.as_str())),
+            name: edited.map_or("", |boss| &boss.name),
+            emoji: edited.map_or("🐲", |boss| &boss.emoji),
+            description: edited.map_or("", |boss| &boss.description),
             figures: [
                 figure("level", "eco_bestiary_level", |boss| boss.level, 20),
                 figure("attack", "eco_atk", |boss| boss.attack, 60),
@@ -150,21 +147,23 @@ impl Form {
 }
 
 /// A spell the bot doesn't offer anymore can't be saved again.
-fn offers(picked: &[Spell], spells: &[Spell]) -> Vec<Offer> {
-    let rank = |spell: &Spell| picked.iter().position(|one| one.id == spell.id);
+fn offers<'a>(picked: &[Spell], spells: &'a [Spell]) -> Vec<Offer<'a>> {
+    let ids = picked.iter().map(|spell| spell.id.as_str());
+    let ranks: HashMap<_, _> = ids.zip(0_usize..).collect();
+    let rank = |spell: &Spell| ranks.get(spell.id.as_str()).copied();
     let mut spells: Vec<&Spell> = spells.iter().collect();
     spells.sort_by_key(|spell| rank(spell).unwrap_or(usize::MAX));
     spells
         .into_iter()
         .map(|spell| Offer {
-            id: spell.id.clone(),
+            id: &spell.id,
             icon: icon(&spell.icon),
-            name: spell.name.clone(),
+            name: &spell.name,
             phase: spell.trigger_below_health.map(|health| {
                 let percent = (health * 100.0).round() as i64;
                 text_with("eco_raid_spell_phase", &[("percent", &percent.to_string())])
             }),
-            description: spell.description.clone(),
+            description: &spell.description,
             wait: text_with(
                 "eco_raid_spell_cooldown",
                 &[("turns", &spell.cooldown_turns.to_string())],

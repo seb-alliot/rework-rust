@@ -1,0 +1,14 @@
+/* The dashboard's pages under 768px, after the styles of the page. */
+
+/* Safari zooms in on a field written smaller, and stays there. */
+.dashboard__main :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="color"], .sr-only) { font-size: 1rem; }
+
+/* Without weight: a component that chose its size keeps it. */
+:where(.dashboard__main) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], .sr-only), select, textarea) { max-width: 100%; min-height: 2.75rem; }
+:where(.dashboard__main) :where([role="tab"]) { min-height: 2.75rem; }
+
+/* A grid or a line would grow to the width of what doesn't wrap in it, and leave its card. */
+:where(.dashboard__main) :where(div, section, article, header, footer, form, fieldset, details, ul, ol, li, dl, p) { min-width: 0; }
+
+/* No finger hovers: the shadow of a card touched would stay. */
+@media (hover: none) { .dashboard__main .section-card:hover { transform: none; } }

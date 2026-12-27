@@ -1,6 +1,7 @@
 //! The offers and the sales, as the page shows them.
 use chrono_tz::Tz;
 use runique::prelude::*;
+use std::borrow::Cow;
 
 use super::{Answer, HISTORY, Listing, PATH, Person};
 use tools::{
@@ -10,43 +11,43 @@ use tools::{
 };
 
 #[derive(Serialize)]
-pub(super) struct Content {
+pub(super) struct Content<'a> {
     listed: String,
     sold: String,
     volume: String,
-    tabs: Vec<PageTab>,
+    tabs: [PageTab; 2],
     /// `None` on the other tab.
-    listings: Option<Vec<ListingCard>>,
-    sales: Option<Vec<SaleRow>>,
+    listings: Option<Vec<ListingCard<'a>>>,
+    sales: Option<Vec<SaleRow<'a>>>,
 }
 
 #[derive(Serialize)]
-struct ListingCard {
+struct ListingCard<'a> {
     item: String,
     quantity: i64,
     price: String,
-    status: String,
+    status: Cow<'a, str>,
     status_tone: &'static str,
     kind: String,
     bid: Option<String>,
     left: String,
-    seller: Trader,
+    seller: Trader<'a>,
 }
 
 #[derive(Serialize)]
-struct SaleRow {
+struct SaleRow<'a> {
     item: String,
     quantity: i64,
     price: String,
     date: String,
-    seller: Trader,
-    buyer: Trader,
+    seller: Trader<'a>,
+    buyer: Trader<'a>,
 }
 
 #[derive(Serialize)]
-struct Trader {
-    name: String,
-    avatar_url: Option<String>,
+struct Trader<'a> {
+    name: &'a str,
+    avatar_url: Option<&'a str>,
     /// `None` for who can't see the members.
     file: Option<String>,
 }
@@ -58,8 +59,8 @@ pub(super) struct Market<'a> {
     pub(super) shows_files: bool,
 }
 
-impl Market<'_> {
-    pub(super) fn content(&self, answer: &Answer, is_history: bool, zone: &Tz) -> Content {
+impl<'a> Market<'a> {
+    pub(super) fn content(&self, answer: &'a Answer, is_history: bool, zone: &Tz) -> Content<'a> {
         let tab = |label: &str, icon, path: &str, count: usize, active| PageTab {
             label: format!("{} · {count}", text(label)),
             icon,
@@ -70,7 +71,7 @@ impl Market<'_> {
             listed: answer.active_listings.len().to_string(),
             sold: number(answer.total_transactions),
             volume: number(answer.total_volume),
-            tabs: vec![
+            tabs: [
                 tab(
                     "mar_tab_listings_label",
                     "grid",
@@ -110,13 +111,13 @@ impl Market<'_> {
         }
     }
 
-    fn card(&self, listing: &Listing) -> ListingCard {
+    fn card(&self, listing: &'a Listing) -> ListingCard<'a> {
         let (status, status_tone) = match listing.status.as_str() {
-            "ACTIVE" => (text("mar_status_active"), "success"),
-            "SOLD" => (text("mar_status_sold"), "primary"),
-            "CANCELLED" => (text("mar_status_cancelled"), "neutral"),
-            "EXPIRED" => (text("mar_status_expired"), "warning"),
-            other => (other.to_string(), "neutral"),
+            "ACTIVE" => (text("mar_status_active").into(), "success"),
+            "SOLD" => (text("mar_status_sold").into(), "primary"),
+            "CANCELLED" => (text("mar_status_cancelled").into(), "neutral"),
+            "EXPIRED" => (text("mar_status_expired").into(), "warning"),
+            other => (Cow::Borrowed(other), "neutral"),
         };
         let is_auction = listing.kind == "AUCTION";
         ListingCard {
@@ -139,13 +140,13 @@ impl Market<'_> {
         }
     }
 
-    fn trader(&self, id: &str) -> Trader {
+    fn trader(&self, id: &'a str) -> Trader<'a> {
         let person = self.members.get(id);
         Trader {
             name: person
-                .and_then(|person| person.display_name.clone())
-                .unwrap_or_else(|| id.to_string()),
-            avatar_url: person.and_then(|person| person.avatar_url.clone()),
+                .and_then(|person| person.display_name.as_deref())
+                .unwrap_or(id),
+            avatar_url: person.and_then(|person| person.avatar_url.as_deref()),
             file: self
                 .shows_files
                 .then(|| link_to(self.guild_id, &format!("/members/{id}"))),

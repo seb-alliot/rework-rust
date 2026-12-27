@@ -140,6 +140,10 @@ async fn kept_or_read<Read: Serialize>(
     Ok(json_text(found))
 }
 
+/// `{}`, for what the dashboard expects and nobody measures yet.
+#[derive(Serialize)]
+struct Unmeasured {}
+
 /// To the nearest whole number, a half going up as in JavaScript.
 fn rounded(number: f64) -> f64 {
     (number + 0.5).floor()

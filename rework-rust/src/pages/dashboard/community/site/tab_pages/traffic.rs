@@ -70,7 +70,7 @@ struct Bar {
 }
 
 /// The traffic over `days`, the curve being of `metric`: `views` or `visitors`.
-pub fn traffic(report: &Report, here: &str, days: &str, metric: &str) -> Traffic {
+pub fn traffic(report: Report, here: &str, days: &str, metric: &str) -> Traffic {
     let at = |days: &str, metric: &str| {
         let days = if days == DEFAULT_PERIOD { "" } else { days };
         let metric = if metric == "views" { "" } else { metric };
@@ -137,27 +137,27 @@ pub fn traffic(report: &Report, here: &str, days: &str, metric: &str) -> Traffic
                 active: *each == days,
             })
             .collect(),
-        funnel: funnel(&report.funnel),
+        funnel: funnel(report.funnel),
         metrics,
         chart,
-        pages: bars(report.pages.iter().map(|page| {
+        pages: bars(report.pages.into_iter().map(|page| {
             let visitors = text_with("ste_visitors_count", &[("count", &number(page.visitors))]);
-            (page.path.clone(), visitors, page.views)
+            (page.path, visitors, page.views)
         })),
-        referrers: bars(report.referrers.iter().map(|referrer| {
+        referrers: bars(report.referrers.into_iter().map(|referrer| {
             let label = if referrer.host == "direct" {
                 text("ste_referrer_direct")
             } else {
-                referrer.host.clone()
+                referrer.host
             };
             (label, String::new(), referrer.views)
         })),
-        devices: bars(report.devices.iter().map(|device| {
+        devices: bars(report.devices.into_iter().map(|device| {
             let label = match device.device.as_str() {
                 "mobile" => text("ste_device_mobile"),
                 "tablet" => text("ste_device_tablet"),
                 "desktop" => text("ste_device_desktop"),
-                other => other.to_string(),
+                _ => device.device,
             };
             (label, String::new(), device.views)
         })),
@@ -166,7 +166,7 @@ pub fn traffic(report: &Report, here: &str, days: &str, metric: &str) -> Traffic
 
 /// Each step against the one before; the last against the arrivals old enough
 /// to tell.
-fn funnel(funnel: &Funnel) -> FunnelCard {
+fn funnel(funnel: Funnel) -> FunnelCard {
     let rate =
         |count: i64, base: i64| (base > 0).then(|| (count as f64 / base as f64 * 100.0).min(100.0));
     let clicks = text_with("ste_funnel_clicks", &[("count", &number(funnel.clicks))]);
@@ -221,14 +221,14 @@ fn funnel(funnel: &Funnel) -> FunnelCard {
                 hint,
             })
             .collect(),
-        sources: bars(funnel.sources.iter().map(|source| {
+        sources: bars(funnel.sources.into_iter().map(|source| {
             let label = match source.source.as_str() {
                 "hero" => text("ste_join_source_hero"),
                 "forum" => text("ste_join_source_forum"),
                 "block" => text("ste_join_source_block"),
                 "footer" => text("ste_join_source_footer"),
                 "other" => text("ste_join_source_other"),
-                unknown => unknown.to_string(),
+                _ => source.source,
             };
             (label, String::new(), source.clicks)
         }))

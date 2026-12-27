@@ -13,7 +13,10 @@ use base_bot::relay::read_from_bot;
 use frontend::link_preview;
 use tools::{
     discord::discord_conversation::{Conversation, ShownMessage},
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/transcript.html";
@@ -47,8 +50,8 @@ struct TranscriptPage {
     /// The signed address of an old transcript, a page of its own.
     frame: Option<String>,
     record: Option<Record>,
-    said: Texts,
-    text: Texts,
+    said: Option<&'static Texts>,
+    text: Option<&'static Texts>,
 }
 
 #[derive(Serialize)]
@@ -111,8 +114,8 @@ pub async fn transcript(
             ..TranscriptPage::default()
         },
     };
-    shown.said = texts(SAID);
-    shown.text = texts(texts::TEXTS);
+    shown.said = Some(kept_texts(SAID));
+    shown.text = Some(kept_texts(texts::TEXTS));
     rendered(
         Request::from_parts(parts, body),
         TEMPLATE,

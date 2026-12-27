@@ -3,6 +3,7 @@
 //! step by step, down to the switch; and the dashboard on the server's domain.
 mod bot_answers;
 mod page_content;
+mod profile_and_steps;
 mod profile_writes;
 mod routes;
 mod texts;

@@ -14,7 +14,10 @@ use tools::{
     answers::route_answers::{query_in, read_long_answer_or_say},
     figures::measures::PageTab,
     page::page_links::query_of,
-    writing::translated_texts::{counted, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{counted, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/administration/community_sites.html";
@@ -140,7 +143,7 @@ pub async fn community_sites(Query(asked): Query<Asked>, visit: Visit) -> Respon
         sites: sites.into_iter().map(SiteRow::of).collect(),
         suspend_title: text("ste_admin_suspend_title"),
         reasons: reasons(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "sites", &page).await
 }

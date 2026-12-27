@@ -1,10 +1,12 @@
 //! `GET /lotteries/{lottery_id}/members/{user_id}`: the tickets a member
 //! holds in a lottery and what they bought them with.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use super::{LOTTERY, admins_only, refused_with as refused, stored};
+use super::{
+    LOTTERY, admins_only, refused_with as refused,
+    stored::{self, Offer},
+};
 use base_web::response::Failure;
 use base_writing::format::{is_discord_id, iso_date};
 use entities_games::{lottery, lottery_entry as entry, lottery_purchase as purchase};
@@ -27,7 +29,7 @@ pub struct TicketsAnswer<'a> {
 pub struct ListedPurchase<'a> {
     pub id: &'a str,
     pub tickets: i32,
-    pub offer: Option<Value>,
+    pub offer: Option<Offer<'a>>,
     pub status: &'a str,
     pub created_at: String,
     pub refunded: bool,
@@ -57,12 +59,7 @@ pub async fn read(
     let known = lottery::Entity::find()
         .filter(lottery::Column::Id.eq(lottery_id.as_str()))
         .filter(lottery::Column::GuildId.eq(data_id))
-        .count(db)
-        .await?;
-    if known == 0 {
-        let why = "Loterie introuvable.";
-        return Err(refused(StatusCode::NOT_FOUND, "lot_not_found", why));
-    }
+        .count(db);
 
     let held = entry::Entity::find()
         .select_only()
@@ -76,7 +73,11 @@ pub async fn read(
         .filter(purchase::Column::UserId.eq(user_id.as_str()))
         .order_by_desc(purchase::Column::CreatedAt)
         .all(db);
-    let (held, bought) = tokio::try_join!(held, bought)?;
+    let (known, held, bought) = tokio::try_join!(known, held, bought)?;
+    if known == 0 {
+        let why = "Loterie introuvable.";
+        return Err(refused(StatusCode::NOT_FOUND, "lot_not_found", why));
+    }
 
     let purchases: Vec<_> = bought
         .iter()

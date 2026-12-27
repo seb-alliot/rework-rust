@@ -1,11 +1,11 @@
 //! `GET /analytics/conversation/concentration`: whether a few members do
 //! everything, with the share of the most active, the Gini index and the
 //! Lorenz curve.
-use runique::prelude::serde_json::{Value, json};
 use runique::{
     axum::{body::Body, http},
-    prelude::*,
+    prelude::{serde_json::json, *},
 };
+use sea_query::{Asterisk, Func, Order, Query as Statement, SelectStatement};
 
 use crate::{
     Asked,
@@ -21,6 +21,38 @@ use guild_core::access::InGuild;
 const KEPT_SECONDS: u64 = 600;
 /// The points of the Lorenz curve, one every 5 % of the members.
 const POINTS: usize = 20;
+
+#[derive(Serialize)]
+pub struct ShownConcentration<'a> {
+    pub available: bool,
+    pub metric: &'a str,
+    pub current: Spread,
+    pub previous: Spread,
+}
+
+/// How what the members did is spread among them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Spread {
+    pub members: usize,
+    pub total: i64,
+    #[serde(rename = "top1Share")]
+    pub top1_share: f64,
+    #[serde(rename = "top10Share")]
+    pub top10_share: f64,
+    #[serde(rename = "top10MembersShare")]
+    pub top10_members_share: f64,
+    pub members_for_half: usize,
+    pub gini: f64,
+    pub lorenz: Vec<LorenzPoint>,
+}
+
+/// The share of the activity the least active `members` percent make.
+#[derive(Serialize)]
+pub struct LorenzPoint {
+    pub members: usize,
+    pub activity: f64,
+}
 
 /// `GET /analytics/conversation/concentration?metric=`. Filtered by role, tag
 /// or tenure, it is the bot's to answer.
@@ -52,34 +84,51 @@ pub async fn read(
             );
         };
         let (now, before) = (
-            counter.sums(guild_id, &scope, &range.keys(), &[By::Member]),
-            counter.sums(guild_id, &scope, &range.previous_keys(), &[By::Member]),
+            as_active(counter.sums(guild_id, &scope, &range.keys(), &[By::Member])),
+            as_active(counter.sums(guild_id, &scope, &range.previous_keys(), &[By::Member])),
         );
         let (now, before) = tokio::try_join!(
-            rows::<(String, i64)>(db, &now),
-            rows::<(String, i64)>(db, &before),
+            rows::<(i64, i64)>(db, &now),
+            rows::<(i64, i64)>(db, &before),
         )?;
         kept_if(
-            &json!({
-                "available": true,
-                "metric": metric.name(),
-                "current": spread(now),
-                "previous": spread(before),
-            }),
+            &ShownConcentration {
+                available: true,
+                metric: metric.name(),
+                current: spread(now),
+                previous: spread(before),
+            },
             scope.is_certain,
         )
     })
     .await
 }
 
-/// How what the members did is spread among them.
-fn spread(sums: Vec<(String, i64)>) -> Value {
-    let mut values: Vec<i64> = sums
+/// How many members add up to each value of `sums`, from the lowest, without
+/// those who did nothing: who they are isn't asked.
+fn as_active(sums: SelectStatement) -> SelectStatement {
+    // Here only: elsewhere its `max` would hide that of the numbers.
+    use sea_query::ExprTrait;
+
+    Statement::select()
+        .expr(Expr::col("total"))
+        .expr_as(Func::count(Expr::col(Asterisk)), "members")
+        .from_subquery(sums, "summed")
+        .and_where(Expr::col("total").gt(0))
+        .group_by_col("total")
+        .order_by("total", Order::Asc)
+        .to_owned()
+}
+
+/// How what the members did is spread among them: each value, from the
+/// lowest, and how many members reach it.
+fn spread(sums: Vec<(i64, i64)>) -> Spread {
+    let values: Vec<i64> = sums
         .into_iter()
-        .map(|(_, value)| value)
-        .filter(|value| *value > 0)
+        .flat_map(|(value, members)| {
+            std::iter::repeat_n(value, usize::try_from(members).unwrap_or(0))
+        })
         .collect();
-    values.sort_unstable();
     let count = values.len();
     let total: i64 = values.iter().sum();
     let of_first = |most: usize| -> f64 {
@@ -96,24 +145,27 @@ fn spread(sums: Vec<(String, i64)>) -> Value {
             2 * reached >= total
         })
         .map_or(0, |place| place + 1);
-    let lorenz: Vec<Value> = (0..=POINTS)
+    let lorenz = (0..=POINTS)
         .map(|point| {
             // Half up, as JavaScript rounds.
             let members = (2 * count * point + POINTS) / (2 * POINTS);
             let sum = values.iter().take(members).sum();
-            json!({ "members": point * 5, "activity": share(sum, total).unwrap_or(0.0) })
+            LorenzPoint {
+                members: point * 5,
+                activity: share(sum, total).unwrap_or(0.0),
+            }
         })
         .collect();
-    json!({
-        "members": count,
-        "total": total,
-        "top1Share": of_first(count.div_ceil(100).max(1)),
-        "top10Share": of_first(count.div_ceil(10).max(1)),
-        "top10MembersShare": of_first(10),
-        "membersForHalf": for_half,
-        "gini": gini(&values, total),
-        "lorenz": lorenz,
-    })
+    Spread {
+        members: count,
+        total,
+        top1_share: of_first(count.div_ceil(100).max(1)),
+        top10_share: of_first(count.div_ceil(10).max(1)),
+        top10_members_share: of_first(10),
+        members_for_half: for_half,
+        gini: gini(&values, total),
+        lorenz,
+    }
 }
 
 /// The Gini index of values from the lowest to the highest: 0 when everyone

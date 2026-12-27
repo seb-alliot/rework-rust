@@ -9,8 +9,9 @@ use administration_frame::{
     visit::Visit,
 };
 use tools::writing::{
+    kept_texts::kept_texts,
     local_dates::LocalDate,
-    translated_texts::{Texts, number, text, text_with, texts},
+    translated_texts::{Texts, number, text, text_with},
 };
 
 const TEMPLATE: &str = "pages/administration/shards.html";
@@ -90,7 +91,7 @@ struct ShardsPage {
     /// Empty when Discord decides.
     count: String,
     rows: Vec<Row>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -137,7 +138,7 @@ pub async fn shards(visit: Visit) -> Response {
             .into_iter()
             .map(|shard| Row::of(shard, fullest))
             .collect(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "shards", &page).await
 }

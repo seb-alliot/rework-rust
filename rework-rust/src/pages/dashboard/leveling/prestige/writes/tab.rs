@@ -36,7 +36,7 @@ pub(super) struct PartOfTab<T> {
     pub(super) shown: T,
     pub(super) address: String,
     pub(super) may_manage: bool,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
 }
 
 /// `POST /prestige` and `POST /prestige/{tab}`: the form of the tab.

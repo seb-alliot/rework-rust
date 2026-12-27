@@ -1,6 +1,6 @@
 //! Suggestions, answers to forms, giveaways won and reputation.
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
-use sea_orm::Condition;
+use sea_orm::{Condition, DerivePartialModel};
 
 use super::{Actor, COMMUNITY, Event, Page, shortened};
 use crate::member_file::member_profile::summary::won_by;
@@ -11,6 +11,18 @@ use entities_questionnaires::{custom_form as form, custom_form_submission as ans
 /// The statuses of a suggestion the staff said yes to.
 const ACCEPTED: [&str; 3] = ["APPROVED", "IN_PROGRESS", "IMPLEMENTED"];
 
+/// What the timeline reads of a suggestion.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "suggestion::Entity")]
+struct Suggested {
+    id: String,
+    content: String,
+    status: String,
+    upvoters: Option<Vec<String>>,
+    downvoters: Option<Vec<String>>,
+    created_at: NaiveDateTime,
+}
+
 pub async fn suggestions(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
     let suggestions = suggestion::Entity::find()
         .filter(suggestion::Column::GuildId.eq(page.servers.data))
@@ -18,6 +30,7 @@ pub async fn suggestions(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> 
         .filter(suggestion::Column::CreatedAt.lt(page.before))
         .order_by_desc(suggestion::Column::CreatedAt)
         .limit(page.size)
+        .into_partial_model::<Suggested>()
         .all(db)
         .await?;
     let events = suggestions.into_iter().map(|suggestion| {
@@ -32,7 +45,7 @@ pub async fn suggestions(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> 
             tf("api.member_event_suggested", &votes),
         )
         .described(shortened(Some(&suggestion.content)))
-        .linked("/suggestions".to_string())
+        .linked("/suggestions")
         .toned(if is_accepted { "success" } else { "neutral" })
     });
     Ok(events.collect())
@@ -104,7 +117,7 @@ pub async fn giveaway_wins(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr
             ended_at,
             tf("api.member_event_won", &[prize]),
         )
-        .linked("/giveaways".to_string())
+        .linked("/giveaways")
         .toned("success")
     });
     Ok(events.collect())

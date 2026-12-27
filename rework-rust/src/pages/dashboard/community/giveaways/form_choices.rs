@@ -11,7 +11,7 @@ pub struct Named {
 }
 
 /// A word a text takes, replaced when the announcement is written.
-#[derive(Clone, Serialize)]
+#[derive(Serialize)]
 pub struct Mark {
     token: &'static str,
     label: String,
@@ -113,8 +113,10 @@ const QUICK: [(&str, u32, &str); 6] = [
     ("e8_giveaways_preset_7d", 7, "days"),
 ];
 
-fn placeholder_marks(of: &[(&'static str, &str)]) -> Vec<Mark> {
-    of.iter()
+fn placeholder_marks<'a>(
+    of: impl IntoIterator<Item = &'a (&'static str, &'static str)>,
+) -> Vec<Mark> {
+    of.into_iter()
         .map(|&(token, label)| Mark {
             token,
             label: text(label),
@@ -133,13 +135,12 @@ fn named(of: &[(&'static str, &str)]) -> Vec<Named> {
 
 impl Choices {
     pub fn all() -> Self {
-        let common = placeholder_marks(&COMMON);
         Self {
             marks: Marks {
-                body: [placeholder_marks(&BLOCKS), common.clone()].concat(),
-                winners: [placeholder_marks(&WINNERS), common.clone()].concat(),
+                body: placeholder_marks(BLOCKS.iter().chain(&COMMON)),
+                winners: placeholder_marks(WINNERS.iter().chain(&COMMON)),
                 refusal: placeholder_marks(&REFUSAL),
-                common,
+                common: placeholder_marks(&COMMON),
             },
             condition_types: named(&CONDITION_TYPES),
             periods: named(&PERIODS),

@@ -17,24 +17,24 @@ use tools::{
 };
 
 #[derive(Serialize)]
-pub(super) struct Presences {
+pub(super) struct Presences<'a> {
     present: usize,
     excused: usize,
     absent: usize,
-    people: Vec<Coming>,
+    people: Vec<Coming<'a>>,
 }
 
 #[derive(Serialize)]
-struct Coming {
-    face: Face,
+struct Coming<'a> {
+    face: Face<'a>,
     /// To them in the list of members, for who may see it.
     href: Option<String>,
-    note: String,
+    note: &'a str,
     status: Badge,
 }
 
-impl Reader<'_> {
-    pub(super) fn meeting(&self, meeting: &Meeting, details: Details) -> Details {
+impl<'a> Reader<'a> {
+    pub(super) fn meeting(&self, meeting: &'a Meeting, details: Details<'a>) -> Details<'a> {
         let address = self.address;
         let to = |status: &str| address.to(&format!("/meetings/{}/status/{status}", meeting.id));
         let step = match meeting.status.as_str() {
@@ -90,7 +90,7 @@ impl Reader<'_> {
                             .map(|person| {
                                 link_to(self.guild_id, &format!("/members?q={}", person.user_id))
                             }),
-                        note: presence.note.clone().unwrap_or_default(),
+                        note: presence.note.as_deref().unwrap_or_default(),
                         status: presence_status(&presence.status),
                     })
                     .collect(),
@@ -115,14 +115,14 @@ impl Reader<'_> {
         }
     }
 
-    pub(super) fn call(&self, call: &Call, details: Details) -> Details {
+    pub(super) fn call(&self, call: &'a Call, details: Details<'a>) -> Details<'a> {
         let mode = if call.channel_mode == "CREATE_NEW" {
             text("planning_channel_temp")
         } else {
             text("planning_channel_existing")
         };
-        let channel = call.discord_channel_id.clone();
-        let place = match channel.as_deref() {
+        let channel = call.discord_channel_id.as_deref();
+        let place = match channel {
             Some(id) => format!("{mode} · {}", channel_name(id, self.channels)),
             None => mode,
         };

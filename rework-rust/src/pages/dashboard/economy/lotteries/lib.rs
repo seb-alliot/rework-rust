@@ -12,6 +12,7 @@ mod page_content;
 mod page_texts;
 mod routes;
 mod sales;
+mod tabs_and_facts;
 pub mod writes;
 
 use runique::{
@@ -64,7 +65,7 @@ pub async fn lotteries(
     request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
-    show(&engine, &visit, request, asked).await
+    show(&engine, &visit, request, &asked).await
 }
 
 impl Tab {

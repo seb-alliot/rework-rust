@@ -2,9 +2,10 @@
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
-use super::{Doing, FormInPath, enter, form_of};
+use super::{Doing, FormInPath, enter, form_of, not_found};
 use base_settings::SETTINGS;
 use base_web::response::Failure;
+use entities_questionnaires::recruitment_form as form;
 use entities_team::api_key;
 use guild_core::access::InGuild;
 
@@ -21,10 +22,16 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
-    let form = form_of(db, &data_id, &form_id).await?;
+    let (name, key_id) = form_of(&data_id, &form_id)
+        .select_only()
+        .columns([form::Column::Name, form::Column::ApiKeyId])
+        .into_tuple::<(String, Option<String>)>()
+        .one(db)
+        .await?
+        .ok_or_else(not_found)?;
     // The answers go to the server the key was made on: it is known nowhere
     // else in a network of servers.
-    let key_server = match form.api_key_id.as_deref() {
+    let key_server = match key_id {
         Some(key_id) => {
             api_key::Entity::find_by_id(key_id)
                 .select_only()
@@ -45,7 +52,7 @@ pub async fn read(
         .replace("__API_KEY__", KEY_TO_FILL)
         .replace("__GUILD_ID__", guild_id)
         .replace("__WEBHOOK_URL__", &address)
-        .replace("__FORM_NAME__", &on_one_line(&form.name));
+        .replace("__FORM_NAME__", &on_one_line(&name));
     Ok(Json(json!({ "script": script })).into_response())
 }
 

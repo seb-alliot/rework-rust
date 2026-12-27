@@ -76,7 +76,7 @@ struct Page<T> {
     /// Why some of it couldn't be read.
     failure: Option<String>,
     shown: T,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn analytics(Query(asked): Query<Asked>, visit: Visit) -> Response {

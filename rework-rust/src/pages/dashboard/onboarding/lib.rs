@@ -30,7 +30,7 @@ use guild_onboarding as saved_setup;
 use tools::{
     answers::route_answers::read_answer,
     page::page_links::{home_of, link_to},
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 pub use writes::{finish_later, save_language, save_timezone, take_over};
 
@@ -77,7 +77,7 @@ struct SetupPage {
     setup: Setup,
     styles: Vec<String>,
     scripts: Vec<String>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What the scripts start from (`wizard.js`).
@@ -93,8 +93,8 @@ struct Setup {
     phases: Vec<PhaseLine>,
     tracks: Vec<TrackChoice>,
     themes: &'static [ThemeSections],
-    quick_setup: QuickSetup,
-    said: Texts,
+    quick_setup: &'static QuickSetup,
+    said: &'static Texts,
 }
 
 #[derive(Deserialize)]
@@ -137,11 +137,11 @@ pub async fn onboarding(
             tracks: track_list::choices(),
             themes: theme_list::SECTIONS,
             quick_setup: QuickSetup::offered(),
-            said: texts(SAID),
+            said: kept_texts(SAID),
         },
         styles: steps::files(".css"),
         scripts: steps::files(".js"),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "onboarding", &page).await)
 }

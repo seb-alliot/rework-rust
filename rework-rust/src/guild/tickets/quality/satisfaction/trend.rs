@@ -1,9 +1,11 @@
 //! The curve of the reviews.
 use std::collections::BTreeMap;
 
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::prelude::{Serialize, *};
+
+use sea_orm::{
+    ExprTrait, QueryTrait,
+    sea_query::{Expr, Func, SelectStatement},
 };
 
 use super::{MOST_COUNTED, mean, number, reader::enter, reviews::Asked};
@@ -20,12 +22,50 @@ struct Received {
     comments: i64,
 }
 
+#[derive(Serialize)]
+struct Summary {
+    count: i64,
+    average: Option<f64>,
+    comments: i64,
+}
+
+impl From<Received> for Summary {
+    fn from(received: Received) -> Self {
+        Self {
+            count: received.count,
+            average: mean(received.sum, received.count),
+            comments: received.comments,
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct ShownDay {
+    date: NaiveDate,
+    #[serde(flatten)]
+    received: Summary,
+}
+
+#[derive(Serialize)]
+struct Summaries {
+    current: Summary,
+    previous: Summary,
+}
+
+#[derive(Serialize)]
+struct TrendAnswer {
+    days: u64,
+    current: Vec<ShownDay>,
+    previous: Vec<ShownDay>,
+    summary: Summaries,
+}
+
 /// The days from `start`, one after the other, then all together.
 fn curve(
     days: &BTreeMap<NaiveDate, Received>,
     start: NaiveDate,
     length: usize,
-) -> (Vec<Value>, Value) {
+) -> (Vec<ShownDay>, Summary) {
     let mut all = Received::default();
     let each = start
         .iter_days()
@@ -35,20 +75,13 @@ fn curve(
             all.count += received.count;
             all.sum += received.sum;
             all.comments += received.comments;
-            json!({
-                "date": day.format("%Y-%m-%d").to_string(),
-                "count": received.count,
-                "average": mean(received.sum, received.count),
-                "comments": received.comments,
-            })
+            ShownDay {
+                date: day,
+                received: received.into(),
+            }
         })
         .collect();
-    let summary = json!({
-        "count": all.count,
-        "average": mean(all.sum, all.count),
-        "comments": all.comments,
-    });
-    (each, summary)
+    (each, all.into())
 }
 
 /// `GET /satisfaction/trend?days=`: the ratings by UTC day, beside those of as
@@ -73,31 +106,45 @@ pub async fn read_trend(
     };
     let (start, start_before) = (back(days - 1), back(2 * days - 1));
 
-    let ratings: Vec<(i32, NaiveDateTime, bool)> = Entity::find()
+    // The day is worked out on the ratings kept, then the database counts by day.
+    let ratings = Entity::find()
         .select_only()
-        .columns([Column::Rating, Column::CreatedAt])
-        .column_as(Column::Comment.is_not_null(), "has_comment")
+        .column(Column::Rating)
+        .column(Column::Comment)
+        .column_as(Expr::col(Column::CreatedAt).cast_as("date"), "day")
         .filter(Column::GuildId.eq(reader.data_id.as_str()))
         .filter(Column::CreatedAt.gte(start_before.and_time(chrono::NaiveTime::MIN)))
         .limit(MOST_COUNTED)
-        .into_tuple()
-        .all(db)
-        .await?;
+        .into_query();
+    let each_day = SelectStatement::new()
+        .expr(Expr::col("day"))
+        .expr(Func::count(Expr::col("rating")))
+        .expr(Func::sum(Expr::col("rating")))
+        .expr(Func::count(Expr::col("comment")))
+        .from_subquery(ratings, "rated")
+        .group_by_col("day")
+        .to_owned();
     let mut by_day: BTreeMap<NaiveDate, Received> = BTreeMap::new();
-    for (rating, at, has_comment) in ratings {
-        let received = by_day.entry(at.date()).or_default();
-        received.count += 1;
-        received.sum += i64::from(rating);
-        received.comments += i64::from(has_comment);
+    for row in db.query_all(&each_day).await? {
+        let (day, count, sum, comments) = row.try_get_many_by_index()?;
+        let received = Received {
+            count,
+            sum,
+            comments,
+        };
+        by_day.insert(day, received);
     }
     let length = days as usize;
     let (current, summary) = curve(&by_day, start, length);
     let (previous, summary_before) = curve(&by_day, start_before, length);
-    Ok(Json(json!({
-        "days": days,
-        "current": current,
-        "previous": previous,
-        "summary": { "current": summary, "previous": summary_before },
-    }))
+    Ok(Json(TrendAnswer {
+        days,
+        current,
+        previous,
+        summary: Summaries {
+            current: summary,
+            previous: summary_before,
+        },
+    })
     .into_response())
 }

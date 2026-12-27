@@ -2,7 +2,7 @@
 //! sanction asks of its author, and the progressive scales, as the settings
 //! part of `Sanctions.svelte`. The scales are drawn and edited by the page's
 //! script, from the list the bot keeps.
-use runique::prelude::serde_json::{self, Map, Value, json};
+use runique::prelude::serde_json::{self, Map, Value};
 use runique::prelude::*;
 
 use crate::saved::Saved;
@@ -10,7 +10,7 @@ use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_moderation::ban_appeals;
 use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{Choice, with_missing_choices},
+    forms::form_choices::{Choice, with_missing_ids},
     writing::translated_texts::text,
 };
 
@@ -122,16 +122,16 @@ impl Settings {
                 visit.member.clone()
             )),
         );
-        let role = Some(saved.moderator_role_id.clone()).filter(|id| !id.is_empty());
-        let channel = Some(saved.sanction_alert_channel_id.clone()).filter(|id| !id.is_empty());
+        let role = Some(saved.moderator_role_id.as_str()).filter(|id| !id.is_empty());
+        let channel = Some(saved.sanction_alert_channel_id.as_str()).filter(|id| !id.is_empty());
         let words: Map<String, Value> = WORDS
             .iter()
             .chain(MORE_WORDS.iter())
             .map(|key| (String::from(*key), Value::String(text(key))))
             .collect();
         Self {
-            roles: with_missing_choices(roles.unwrap_or_default(), &[&role], "@"),
-            channels: with_missing_choices(channels.unwrap_or_default(), &[&channel], "#"),
+            roles: with_missing_ids(roles.unwrap_or_default(), role.into_iter(), "@"),
+            channels: with_missing_ids(channels.unwrap_or_default(), channel.into_iter(), "#"),
             moderator_role: saved.moderator_role_id.clone(),
             alert_channel: saved.sanction_alert_channel_id.clone(),
             propagates: saved.propagate_sanctions,
@@ -141,7 +141,7 @@ impl Settings {
                 .map(|appeals| appeals.config.is_some_and(|config| config.notify_on_ban_dm)),
             tables: serde_json::to_string(&saved.sanction_tables)
                 .unwrap_or_else(|_| "[]".to_string()),
-            words: json!(words).to_string(),
+            words: serde_json::to_string(&words).unwrap_or_default(),
         }
     }
 }

@@ -1,16 +1,15 @@
 //! `GET /tournaments`: the latest tournaments of the server, how far those
 //! under way are, and who won the others.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::{
     TOURNAMENTS,
-    board::phases,
     loading::{FINISHED, RUNNING, load},
+    shown_tournament,
 };
 use base_cache::scheduled_events;
-use base_database::whole_row::whole_row;
 use base_discord::rights::bot_rights;
 use base_web::response::Failure;
 use entities_community_life::{
@@ -31,7 +30,28 @@ fn announced(tournament: &Model) -> Option<&str> {
 #[serde(rename_all = "camelCase")]
 pub struct TournamentsAnswer {
     pub can_create_events: Option<bool>,
-    pub tournaments: Vec<Value>,
+    pub tournaments: Vec<ListedTournament>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedTournament {
+    #[serde(flatten)]
+    pub tournament: Value,
+    pub entrant_count: i64,
+    /// While it runs.
+    pub progress: Option<Progress>,
+    /// Once it is over.
+    pub champion: Option<String>,
+    /// Those interested in its event on Discord.
+    pub interested: Option<i64>,
+}
+
+/// How many matches are played.
+#[derive(Serialize)]
+pub struct Progress {
+    pub played: usize,
+    pub total: usize,
 }
 
 /// `GET /tournaments`.
@@ -82,9 +102,9 @@ pub async fn read(
     );
     let (entrant_counts, champions, boards) = read?;
     let entrant_counts: HashMap<String, i64> = entrant_counts.into_iter().collect();
-    let champions: HashMap<String, String> = champions.into_iter().collect();
+    let mut champions: HashMap<String, String> = champions.into_iter().collect();
 
-    let tournaments: Vec<Value> = tournaments
+    let tournaments = tournaments
         .iter()
         .map(|tournament| {
             let id = tournament.id.as_str();
@@ -92,20 +112,21 @@ pub async fn read(
             let progress = board
                 .filter(|_| tournament.status == RUNNING)
                 .map(|board| board.progress())
-                .map(|(played, total)| json!({ "played": played, "total": total }));
-            let worked_out = || board?.champion.as_ref().map(|champion| &champion.name);
-            let champion = champions
-                .get(id)
-                .or_else(worked_out)
-                .filter(|_| tournament.status == FINISHED);
+                .map(|(played, total)| Progress { played, total });
+            let champion = (tournament.status == FINISHED)
+                .then(|| {
+                    let worked_out = || Some(board?.champion.as_ref()?.name.to_string());
+                    champions.remove(id).or_else(worked_out)
+                })
+                .flatten();
             let event = tournament.discord_event_id.as_deref().unwrap_or_default();
-            let mut line = whole_row(tournament);
-            line["phases"] = json!(phases::read(&tournament.phases));
-            line["entrantCount"] = json!(entrant_counts.get(id).unwrap_or(&0));
-            line["progress"] = json!(progress);
-            line["champion"] = json!(champion);
-            line["interested"] = json!(interested.get(event));
-            line
+            ListedTournament {
+                tournament: shown_tournament(tournament),
+                entrant_count: entrant_counts.get(id).copied().unwrap_or(0),
+                progress,
+                champion,
+                interested: interested.get(event).copied(),
+            }
         })
         .collect();
     Ok(Json(TournamentsAnswer {

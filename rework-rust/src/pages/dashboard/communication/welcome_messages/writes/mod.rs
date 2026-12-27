@@ -87,7 +87,7 @@ pub async fn save_settings(
     } else {
         "announcements_config_saved_success"
     };
-    answer(&engine, &visit, request, tab, written, said).await
+    Box::pin(answer(&engine, &visit, request, tab, written, said)).await
 }
 
 /// `POST /announcement/autoroles/rescan`: the bot passes every member again.
@@ -101,7 +101,15 @@ pub async fn rescan_roles(
     let written = ask_bot(&visit, Method::POST, &path, &json!({})).await;
     let said = "announcements_autorole_rescan_done";
     if !is_from_htmx(&request.headers) {
-        return answer(&engine, &visit, request, Tab::AutoRoles, written, said).await;
+        return Box::pin(answer(
+            &engine,
+            &visit,
+            request,
+            Tab::AutoRoles,
+            written,
+            said,
+        ))
+        .await;
     }
     // Nothing of the page changes: what is being written in it stays.
     written?;

@@ -13,11 +13,25 @@ mod routes;
 pub mod sheet;
 
 pub use routes::routes;
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
+
+use base_database::whole_row::whole_row;
+use board::phases;
+use entities_community_life::tournament;
 
 const TOURNAMENTS: &str = "tournaments";
 
 #[derive(Deserialize)]
 pub struct TournamentInPath {
     tournament_id: String,
+}
+
+/// A tournament as it is shown, its phases with their usual values.
+fn shown_tournament(tournament: &tournament::Model) -> Value {
+    let mut shown = whole_row(tournament);
+    shown["phases"] = json!(phases::read(&tournament.phases));
+    shown
 }

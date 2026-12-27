@@ -2,6 +2,7 @@
 use chrono_tz::Tz;
 use runique::prelude::*;
 
+use crate::saved::TeamMember;
 use dashboard_frame::people::shown_members::ShownMember;
 use tools::writing::translated_texts::text_with;
 
@@ -9,18 +10,12 @@ use tools::writing::translated_texts::text_with;
 const REVIEW_IN_DAYS: [u64; 3] = [3, 7, 30];
 
 #[derive(Serialize)]
-pub(super) struct Member {
-    pub(super) id: String,
-    pub(super) name: String,
-}
-
-#[derive(Serialize)]
-pub(super) struct FollowUp {
+pub(super) struct FollowUp<'a> {
     pub(super) assignee: Option<ShownMember>,
     /// The cell without the member the case is about.
-    pub(super) candidates: Vec<Member>,
+    pub(super) candidates: Vec<&'a TeamMember>,
     /// The viewer, who takes the case in one click unless it is about them.
-    pub(super) takes: Option<String>,
+    pub(super) takes: Option<&'a str>,
     /// The day the cell looks at it again, as a date field takes it.
     pub(super) review: String,
     pub(super) shortcuts: Vec<Shortcut>,

@@ -1,4 +1,6 @@
 //! An item drawn at its hour, and the moves it takes.
+use std::borrow::Cow;
+
 use chrono::{NaiveDate, TimeDelta};
 use runique::prelude::*;
 
@@ -14,7 +16,7 @@ use tools::writing::translated_texts::{text, text_with};
 
 /// Something on the planning, whichever the view.
 #[derive(Serialize)]
-pub struct Block {
+pub struct Block<'a> {
     /// `meeting:id`
     pub(super) key: String,
     /// What dragging it writes, for who may.
@@ -25,7 +27,7 @@ pub struct Block {
     /// The class that colors it.
     pub(super) tone: String,
     pub(super) icon: &'static str,
-    pub(super) title: String,
+    pub(super) title: Cow<'a, str>,
     pub(super) detail: String,
     /// What it says when it is pointed at.
     pub(super) hint: String,
@@ -104,13 +106,13 @@ impl<'a> Scene<'a> {
         })
     }
 
-    pub(super) fn block(&self, item: &Item, is_request: bool, style: String) -> Block {
+    pub(super) fn block(&self, item: &Item<'a>, is_request: bool, style: String) -> Block<'a> {
         let clock = &self.clock;
         let about = item.layer.about();
         let title = match &item.who {
-            Some(who) if is_request => text_with("pln_b_absent_q", &[("name", who)]),
+            Some(who) if is_request => text_with("pln_b_absent_q", &[("name", who)]).into(),
             Some(who) if item.title.is_empty() => who.clone(),
-            Some(who) => format!("{who} · {}", item.title),
+            Some(who) => format!("{who} · {}", item.title).into(),
             None => item.title.clone(),
         };
         let detail = if item.is_whole_day {
@@ -125,11 +127,12 @@ impl<'a> Scene<'a> {
         } else {
             text(about.label)
         };
+        let key = item.key();
         Block {
-            key: item.key(),
             moves: self.moves(item),
             span: None,
-            href: self.address.opening(&item.key()),
+            href: self.address.opening(&key),
+            key,
             tone: self.color(item),
             icon: about.icon,
             hint: format!("{title}\n{kind} · {detail}"),

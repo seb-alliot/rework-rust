@@ -47,6 +47,15 @@ pub(super) fn paid_plan_only() -> Failure {
     )
 }
 
+/// The rights of the member and whether the server is on the free plan, read
+/// together. The rights are to be looked at first: a refusal goes before all.
+async fn entered_and_plan(
+    db: &ADb,
+    member: &InGuild,
+) -> (Result<Rights, Failure>, Result<bool, DbErr>) {
+    tokio::join!(enter(db, member), is_on_free_plan(db, &member.guild_id))
+}
+
 /// What the address of a reading asks, by name.
 pub(super) type Asked = HashMap<String, String>;
 
@@ -72,8 +81,9 @@ pub(super) async fn enter_to_read(
     member: &InGuild,
     asked: &mut Asked,
 ) -> Result<(), Failure> {
-    enter(db, member).await?;
-    if is_on_free_plan(db, &member.guild_id).await? {
+    let (entered, is_free) = entered_and_plan(db, member).await;
+    entered?;
+    if is_free? {
         // The routes read `period` or `days`: both are bounded.
         for name in ["period", "days"] {
             let days = asked
@@ -97,8 +107,9 @@ pub(super) async fn enter_paid_analysis(db: &ADb, member: &InGuild) -> Result<()
 
 /// Refuses a write on a server of the free plan.
 pub(super) async fn enter_to_write(db: &ADb, member: &InGuild) -> Result<Rights, Failure> {
-    let rights = enter(db, member).await?;
-    if is_on_free_plan(db, &member.guild_id).await? {
+    let (entered, is_free) = entered_and_plan(db, member).await;
+    let rights = entered?;
+    if is_free? {
         return Err(paid_plan_only());
     }
     Ok(rights)
@@ -107,12 +118,13 @@ pub(super) async fn enter_to_write(db: &ADb, member: &InGuild) -> Result<Rights,
 /// Entry for what only those who set the statistics up may write: alerts and
 /// reports. Rights come before the plan, as in the bot.
 pub(super) async fn enter_to_configure(db: &ADb, member: &InGuild) -> Result<(), Failure> {
-    let rights = enter(db, member).await?;
+    let (entered, is_free) = entered_and_plan(db, member).await;
+    let rights = entered?;
     if !member.access.can_manage_settings() && !rights.can_configure {
         let why = t("api.admins_only");
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     }
-    if is_on_free_plan(db, &member.guild_id).await? {
+    if is_free? {
         return Err(paid_plan_only());
     }
     Ok(())

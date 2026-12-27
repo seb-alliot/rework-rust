@@ -1,4 +1,6 @@
 //! The addresses that keep the settings, and what a saved view holds of them.
+use std::fmt::Write as _;
+
 use runique::prelude::*;
 
 use super::{
@@ -100,7 +102,7 @@ impl Settings {
             ("tenure", &self.tenure),
         ] {
             if let Some(value) = value {
-                query.push_str(&format!("&{name}={}", urlencoding::encode(value)));
+                let _ = write!(query, "&{name}={}", urlencoding::encode(value));
             }
         }
         if self.exclude_staff {

@@ -6,10 +6,10 @@ use crate::answer::{Request, Winner};
 use tools::writing::translated_texts::{text, text_with};
 
 #[derive(Serialize)]
-pub(super) struct RequestRow {
-    pub(super) id: String,
-    name: String,
-    avatar_url: Option<String>,
+pub(super) struct RequestRow<'a> {
+    id: &'a str,
+    name: &'a str,
+    avatar_url: Option<&'a str>,
     offer: String,
     date: String,
 }
@@ -21,11 +21,11 @@ pub(super) struct PrizeChip {
 }
 
 #[derive(Serialize)]
-pub(super) struct WinnerRow {
-    pub(super) id: String,
-    pub(super) rank: i64,
-    name: String,
-    avatar_url: Option<String>,
+pub(super) struct WinnerRow<'a> {
+    id: &'a str,
+    rank: i64,
+    name: &'a str,
+    avatar_url: Option<&'a str>,
     prize: String,
     state: String,
     is_given: bool,
@@ -34,11 +34,11 @@ pub(super) struct WinnerRow {
 }
 
 impl Reader<'_> {
-    pub(super) fn request(&self, request: &Request) -> RequestRow {
+    pub(super) fn request<'l>(&self, request: &'l Request) -> RequestRow<'l> {
         RequestRow {
-            id: request.id.clone(),
-            name: request.name().to_owned(),
-            avatar_url: request.avatar_url.clone(),
+            id: &request.id,
+            name: request.name(),
+            avatar_url: request.avatar_url.as_deref(),
             offer: request.offer.as_ref().map_or_else(
                 || text("lot_prize_unreadable"),
                 |offer| self.labels.offer(offer),
@@ -47,14 +47,14 @@ impl Reader<'_> {
         }
     }
 
-    pub(super) fn winner(&self, winner: &Winner) -> WinnerRow {
+    pub(super) fn winner<'l>(&self, winner: &'l Winner) -> WinnerRow<'l> {
         let is_given = winner.paid_at.is_some();
         let is_given_by_staff = winner.is_given_by_staff();
         WinnerRow {
-            id: winner.id.clone(),
+            id: &winner.id,
             rank: winner.rank,
-            name: winner.name().to_owned(),
-            avatar_url: winner.avatar_url.clone(),
+            name: winner.name(),
+            avatar_url: winner.avatar_url.as_deref(),
             prize: winner.prize.as_ref().map_or_else(
                 || text("lot_prize_unreadable"),
                 |prize| self.labels.prize(prize),

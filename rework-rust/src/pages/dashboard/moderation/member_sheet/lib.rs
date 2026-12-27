@@ -9,6 +9,7 @@ mod identity;
 mod key_dates;
 mod messages;
 mod routes;
+mod shown_sheet;
 mod texts;
 mod timeline;
 
@@ -18,28 +19,27 @@ use runique::{
 };
 
 use self::{
-    activity::{Chip, Curve, Relations, RiskCard, Statistics, Summary, tiles},
-    case_file::{CaseFile, LinkedAccount},
-    climate::ClimateCard,
-    identity::{Attributes, Identity},
-    key_dates::ShownDate,
+    case_file::CaseFile,
+    shown_sheet::{Read, Sheet, sections},
     timeline::Timeline,
 };
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use dashboard_frame::{
     layout::page_frame,
-    people::shown_members::{MemberFiles, ShownMember},
+    people::shown_members::MemberFiles,
     visit::member_visit::{Visit, render_page},
 };
 use guild_members::member_file::member_profile;
 use server_analytics_frame::drawing::member_curve;
 use tools::{
     answers::route_answers::{path_with, query_in, read_answer},
-    figures::{measures::PageTab, tiles::KpiTile},
     forms::htmx_forms::{is_from_htmx, leaving_for},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/member_sheet.html";
@@ -90,53 +90,13 @@ struct SheetPage {
     sheet: Option<Sheet>,
     /// Said in place of the sheet.
     why_not: String,
-    text: Texts,
-}
-
-#[derive(Serialize)]
-struct Sheet {
-    identity: Identity,
-    may_moderate: bool,
-    /// The detailed file; a tab goes after it.
-    case: String,
-    note: Option<String>,
-    risk: Option<RiskCard>,
-    signals: Vec<Chip>,
-    sections: Vec<PageTab>,
-    /// One of the five, by the section.
-    summary: Option<SummarySection>,
-    /// Where their messages are looked for.
-    messages: Option<String>,
-    timeline: Option<Timeline>,
-    relations: Option<RelationsSection>,
-    attributes: Option<Attributes>,
-}
-
-#[derive(Serialize)]
-struct SummarySection {
-    tiles: Vec<KpiTile>,
-    key_dates: Vec<ShownDate>,
-    curve: Option<Curve>,
-    climate: Option<ClimateCard>,
-}
-
-#[derive(Serialize)]
-struct RelationsSection {
-    /// `None` when the statistics can't be read.
-    talks: Option<Relations>,
-    linked: Vec<ShownAccount>,
-}
-
-#[derive(Serialize)]
-struct ShownAccount {
-    member: ShownMember,
-    status: String,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
 struct TimelinePart {
     timeline: Timeline,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn member_sheet(
@@ -155,17 +115,13 @@ pub async fn member_sheet(
         let zone = visit.timezone(&engine).await?;
         let part = TimelinePart {
             timeline: Timeline::ask(&visit, &user_id, &asked, &here, &zone).await,
-            text: texts(texts::TEXTS),
+            text: kept_texts(texts::TEXTS),
         };
         return Ok(visit.show_part(TIMELINE_PART, "sheet", &part).await);
     }
 
     let reads_messages = visit.member.access.can_moderate();
-    let sections = SECTIONS
-        .iter()
-        .filter(|(id, _)| *id != MESSAGES || reads_messages);
-    let section = sections
-        .clone()
+    let section = sections(reads_messages)
         .map(|(id, _)| *id)
         .find(|id| asked.section.as_deref() == Some(*id))
         .unwrap_or(SUMMARY);
@@ -205,58 +161,22 @@ pub async fn member_sheet(
             } else {
                 None
             };
-            let files = MemberFiles::of(&visit, &state);
-            let answer = answer.unwrap_or_default();
-            let (statistics, climate) = (answer.insights, answer.climate);
-            let profile = file.profile.as_ref();
-            let recorded = profile.map_or(0, |profile| profile.message_count);
-            let sheet = Sheet {
-                identity: Identity::of(&user_id, &file, visit.guild_id(), &zone),
-                may_moderate: state.may_settle("members", visit.member.access),
-                case: format!("{here}/case"),
-                note: profile
-                    .and_then(|profile| profile.moderator_note.clone())
-                    .filter(|note| !note.is_empty()),
-                risk: statistics.as_ref().map(Statistics::risk_card),
-                signals: answer
-                    .summary
-                    .as_ref()
-                    .map(Summary::chips)
-                    .unwrap_or_default(),
-                sections: sections
-                    .map(|(id, label)| PageTab {
-                        label: text(label),
-                        icon: "",
-                        href: format!("{here}?section={id}"),
-                        active: *id == section,
-                    })
-                    .collect(),
+            let sheet = Sheet::of(
+                file,
+                answer.unwrap_or_default(),
                 timeline,
-                messages: (section == MESSAGES).then(|| format!("{here}/messages")),
-                relations: (section == RELATIONS).then(|| RelationsSection {
-                    talks: statistics
-                        .as_ref()
-                        .map(|known| known.relations(visit.guild_id(), &files)),
-                    linked: file
-                        .linked_accounts
-                        .iter()
-                        .map(|account| shown_account(account, &files))
-                        .collect(),
-                }),
-                attributes: (section == PROFILE).then(|| Attributes::of(&file)),
-                summary: (section == SUMMARY).then(|| SummarySection {
-                    curve: statistics
-                        .as_ref()
-                        .map(|known| known.curve(asked.curve, &here)),
-                    key_dates: answer
-                        .summary
-                        .as_ref()
-                        .map(|summary| summary.key_dates(&zone))
-                        .unwrap_or_default(),
-                    tiles: tiles(answer.summary, statistics.as_ref(), recorded),
-                    climate: climate.map(|climate| climate.card(&zone)),
-                }),
-            };
+                asked.curve,
+                &Read {
+                    user_id: &user_id,
+                    guild_id: visit.guild_id(),
+                    here: &here,
+                    section,
+                    reads_messages,
+                    may_moderate: state.may_settle("members", visit.member.access),
+                    files: &MemberFiles::of(&visit, &state),
+                    zone: &zone,
+                },
+            );
             (Some(sheet), String::new())
         }
     };
@@ -265,7 +185,7 @@ pub async fn member_sheet(
         id: user_id,
         sheet,
         why_not,
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     let template = match (&page.sheet, is_from_htmx(&request.headers)) {
         (Some(_), true) => PART,
@@ -277,19 +197,4 @@ pub async fn member_sheet(
         _ => TEMPLATE,
     };
     Ok(render_page(request, template, Some(&shell), "page", &page))
-}
-
-fn shown_account(account: &LinkedAccount, files: &MemberFiles<'_>) -> ShownAccount {
-    ShownAccount {
-        member: files.show(
-            &account.user_id,
-            account.user_tag.as_deref(),
-            account.avatar_url.as_deref(),
-        ),
-        status: text(if account.status == "VALIDATED" {
-            "mp_linked_validated"
-        } else {
-            "mp_linked_pending"
-        }),
-    }
 }

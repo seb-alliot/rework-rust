@@ -108,18 +108,18 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
     let list = asked
         .list
         .as_deref()
-        .and_then(|asked| LISTS.iter().find(|list| **list == asked))
-        .copied()
+        .and_then(|asked| LISTS.into_iter().find(|list| *list == asked))
         .unwrap_or(LISTS[0]);
     let is_new_list = list == "new";
     let today = Utc::now().date_naive();
+    let shown_total = written_number(total);
     Some(Lifecycle {
         channel_ignored: answer.channel_ignored,
         description: text_with(
             "anx_seg_desc",
             &[
                 ("date", &day_and_month(&answer.as_of)),
-                ("total", &written_number(total)),
+                ("total", &shown_total),
             ],
         ),
         bar_label: ORDER
@@ -139,31 +139,8 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
         tiles: ORDER
             .iter()
             .map(|segment| {
-                let now = count(segment);
-                let change = now - answer.prev_counts.get(*segment).copied().unwrap_or(0.0);
-                Tile {
-                    label: label(segment),
-                    hint: hint(segment),
-                    color: color(segment),
-                    value: written_number(now),
-                    share: percent(
-                        if total > 0.0 {
-                            now / total * 100.0
-                        } else {
-                            0.0
-                        },
-                        1,
-                    ),
-                    change: (settings.compare && change != 0.0).then(|| Change {
-                        text: format!(
-                            "{}{}",
-                            if change > 0.0 { '+' } else { '−' },
-                            written_number(change.abs())
-                        ),
-                        is_good: (change > 0.0)
-                            == !matches!(*segment, "declining" | "dormant" | "silent"),
-                    }),
-                }
+                let before = answer.prev_counts.get(*segment).copied().unwrap_or(0.0);
+                tile(segment, count(segment), before, total, settings.compare)
             })
             .collect(),
         list_description: hint(list),
@@ -183,30 +160,7 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
             .map(Vec::as_slice)
             .unwrap_or_default()
             .iter()
-            .map(|member| Row {
-                member: members.show(
-                    &member.user_id,
-                    member.name.as_deref(),
-                    member.avatar_url.as_deref(),
-                ),
-                tag: member.server_tag.as_ref().map(|tag| ServerTag {
-                    text: tag.tag.clone(),
-                    badge_url: tag.badge_url.clone().unwrap_or_default(),
-                }),
-                meta: meta(member, is_new_list, today),
-                days: if is_new_list {
-                    String::new()
-                } else {
-                    format!(
-                        "{} → {}",
-                        written_number(member.previous_days),
-                        text_with(
-                            "an_adv_duration_days",
-                            &[("n", &written_number(member.recent_days))]
-                        )
-                    )
-                },
-            })
+            .map(|member| row(member, members, is_new_list, today))
             .collect(),
         transitions_description: text_with(
             "anx_seg_transitions_desc",
@@ -224,6 +178,56 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
             })
             .collect(),
     })
+}
+
+/// How many members `segment` holds, out of `total`, against `before`.
+fn tile(segment: &str, now: f64, before: f64, total: f64, compare: bool) -> Tile {
+    let change = now - before;
+    let share = if total > 0.0 {
+        now / total * 100.0
+    } else {
+        0.0
+    };
+    Tile {
+        label: label(segment),
+        hint: hint(segment),
+        color: color(segment),
+        value: written_number(now),
+        share: percent(share, 1),
+        change: (compare && change != 0.0).then(|| Change {
+            text: format!(
+                "{}{}",
+                if change > 0.0 { '+' } else { '−' },
+                written_number(change.abs())
+            ),
+            is_good: (change > 0.0) == !matches!(segment, "declining" | "dormant" | "silent"),
+        }),
+    }
+}
+
+fn row(member: &Member, members: &MemberFiles<'_>, is_new_list: bool, today: NaiveDate) -> Row {
+    let days = if is_new_list {
+        String::new()
+    } else {
+        let recent = text_with(
+            "an_adv_duration_days",
+            &[("n", &written_number(member.recent_days))],
+        );
+        format!("{} → {recent}", written_number(member.previous_days))
+    };
+    Row {
+        member: members.show(
+            &member.user_id,
+            member.name.as_deref(),
+            member.avatar_url.as_deref(),
+        ),
+        tag: member.server_tag.as_ref().map(|tag| ServerTag {
+            text: tag.tag.clone(),
+            badge_url: tag.badge_url.clone().unwrap_or_default(),
+        }),
+        meta: meta(member, is_new_list, today),
+        days,
+    }
 }
 
 /// When the member came, or was last seen.

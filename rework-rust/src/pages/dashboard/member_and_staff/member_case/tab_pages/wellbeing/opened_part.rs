@@ -24,7 +24,10 @@ use tools::{
         route_answers::{path_with, read_answer_or_why},
     },
     forms::htmx_forms::{check_token, is_from_htmx, refused, with_failure_message},
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const PART: &str = "pages/dashboard/moderation/_member_followed.html";
@@ -49,7 +52,7 @@ pub(super) struct Part {
     notes: Option<Vec<ShownNote>>,
     /// The note just written, under those.
     added: Option<ShownNote>,
-    text: Texts,
+    text: Option<&'static Texts>,
 }
 
 pub(super) fn asks_to_sign_in(refusal: &Refusal) -> bool {
@@ -59,7 +62,7 @@ pub(super) fn asks_to_sign_in(refusal: &Refusal) -> bool {
 fn draw(request: Page, here: String, part: Part) -> Response {
     let part = Part {
         here,
-        text: texts(TEXTS),
+        text: Some(kept_texts(TEXTS)),
         ..part
     };
     render_page(request, PART, None, "part", &part)
@@ -110,11 +113,13 @@ pub async fn open_case(
     if !is_from_htmx(&request.headers) {
         return Ok(Redirect::to(&here).into_response());
     }
-    let zone = visit.timezone(&engine).await?;
     let id = urlencoding::encode(request.get_path("case_id").unwrap_or_default()).into_owned();
-    let opened = visit
-        .ask_bot_or_why::<Opened>(&format!("/{WELLBEING}/cases/{id}"))
-        .await;
+    let path = format!("/{WELLBEING}/cases/{id}");
+    let (zone, opened) = tokio::join!(
+        visit.timezone(&engine),
+        visit.ask_bot_or_why::<Opened>(&path)
+    );
+    let zone = zone?;
     answer(request, here, opened, |Opened { item }| Part {
         case: Some(Followed {
             content: Some(Content {
@@ -140,10 +145,12 @@ pub async fn open_notes(
     if !is_from_htmx(&request.headers) {
         return Ok(Redirect::to(&here).into_response());
     }
-    let zone = visit.timezone(&engine).await?;
-    let opened = visit
-        .ask_bot_or_why::<OpenedFile>(&format!("/{WELLBEING}/profiles/{id}"))
-        .await;
+    let path = format!("/{WELLBEING}/profiles/{id}");
+    let (zone, opened) = tokio::join!(
+        visit.timezone(&engine),
+        visit.ask_bot_or_why::<OpenedFile>(&path)
+    );
+    let zone = zone?;
     answer(request, here, opened, |OpenedFile { profile }| Part {
         notes: Some(shown_notes(
             profile.map(|file| file.notes).unwrap_or_default(),

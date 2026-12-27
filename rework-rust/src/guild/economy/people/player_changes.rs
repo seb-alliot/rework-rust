@@ -6,17 +6,18 @@ use sea_orm::{ActiveValue::Unchanged, ExprTrait, TransactionTrait};
 use sea_query::{Func, OnConflict};
 
 use crate::{
-    enter,
+    answer_of, enter,
     formulaires::{GivenItem, PlayerStatistics},
+    many_rows::unequipped,
     record_write, refused, refused_by_bot, refused_by_form,
     rewards::reward_checks::items_of,
 };
-use base_database::{db::now, whole_row::whole_row};
+use base_database::{db::read_column, whole_row::whole_row};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::number;
 use entities_games::{
     rpg_inventory_item as owned, rpg_item as item, rpg_item_instance as copy,
-    rpg_profile::{Column, Entity, Model},
+    rpg_profile::{Column, Entity},
 };
 use guild_core::{access::InGuild, network::data_server};
 
@@ -46,10 +47,14 @@ pub struct Removed {
     quantity: Option<String>,
 }
 
-async fn find(db: &ADb, member: &InGuild, data_id: &str, user_id: &str) -> Result<Model, Failure> {
+/// The character `user_id` plays on the server.
+async fn find(db: &ADb, member: &InGuild, data_id: &str, user_id: &str) -> Result<String, Failure> {
     let player = Entity::find()
+        .select_only()
+        .column(Column::Id)
         .filter(Column::GuildId.eq(data_id))
         .filter(Column::UserId.eq(user_id))
+        .into_tuple()
         .one(db)
         .await?;
     match player {
@@ -83,7 +88,7 @@ pub async fn change(
     }
 
     let data_id = data_server(db, &member.guild_id).await;
-    row.id = Unchanged(find(db, &member, &data_id, &user_id).await?.id);
+    row.id = Unchanged(find(db, &member, &data_id, &user_id).await?);
     let player = row.update(db).await?;
 
     let details = format!(
@@ -92,7 +97,7 @@ pub async fn change(
     );
     let action = "Modification profil RPG joueur";
     record_write(&engine, &member, "Manuel", action, &details).await;
-    Ok(Json(json!({ "player": whole_row(&player) })).into_response())
+    Ok(answer_of("player", whole_row(&player)))
 }
 
 /// `POST /economy/players/{user_id}/inventory`: `{ itemId, quantity }`.
@@ -111,7 +116,6 @@ pub async fn give(
     };
 
     let data_id = data_server(db, &member.guild_id).await;
-    let player = find(db, &member, &data_id, &user_id).await?;
     // An item of another server can't be seen on this one.
     let name = item::Entity::find()
         .select_only()
@@ -119,8 +123,9 @@ pub async fn give(
         .filter(item::Column::Id.eq(item_id))
         .filter(items_of(&data_id))
         .into_tuple::<String>()
-        .one(db)
-        .await?;
+        .one(db);
+    let (profile_id, name) = tokio::join!(find(db, &member, &data_id, &user_id), name);
+    let (profile_id, name) = (profile_id?, name?);
     let Some(name) = name else {
         let why = "x5_rpgplayeradm_item_not_found";
         return Err(refused_by_bot(db, &member, StatusCode::NOT_FOUND, why, &[]).await);
@@ -132,7 +137,7 @@ pub async fn give(
     let held = Func::greatest([held, Expr::val(0)]);
     owned::Entity::insert(owned::ActiveModel {
         id: Set(Uuid::now_v7().to_string()),
-        rpg_profile_id: Set(player.id),
+        rpg_profile_id: Set(profile_id),
         item_id: Set(item_id.to_string()),
         quantity: Set(quantity),
     })
@@ -146,7 +151,7 @@ pub async fn give(
 
     let details = format!("{quantity} x {name} donné(s) à {user_id}");
     record_write(&engine, &member, "Manuel", "Don objet RPG joueur", &details).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(answer_of("success", true))
 }
 
 /// Removes the forged copies the pile no longer holds: the least forged
@@ -196,17 +201,19 @@ pub async fn take(
         return Err(refused_by_bot(db, &member, WRONG, why, &[]).await);
     };
     let data_id = data_server(db, &member.guild_id).await;
-    let player = find(db, &member, &data_id, &user_id).await?;
-
+    let profile_id = find(db, &member, &data_id, &user_id).await?;
     let transaction = db.begin().await?;
     // The game locks the player too before touching a bag: a purchase made at
     // the same moment waits.
-    Entity::find_by_id(player.id.as_str())
+    Entity::find_by_id(profile_id.as_str())
+        .select_only()
+        .column(Column::Id)
         .lock_exclusive()
+        .into_tuple::<String>()
         .one(&transaction)
         .await?;
     let line = owned::Entity::find()
-        .filter(owned::Column::RpgProfileId.eq(player.id.as_str()))
+        .filter(owned::Column::RpgProfileId.eq(profile_id.as_str()))
         .filter(owned::Column::ItemId.eq(item_id.as_str()))
         .lock_exclusive()
         .one(&transaction)
@@ -229,22 +236,18 @@ pub async fn take(
             .exec(&transaction)
             .await?;
     }
-    trim_copies(&transaction, &player.id, &item_id, left).await?;
+    trim_copies(&transaction, &profile_id, &item_id, left).await?;
     if left == 0 {
-        for slot in SLOTS {
-            Entity::update_many()
-                .col_expr(slot, Expr::value(None::<String>))
-                .col_expr(Column::UpdatedAt, Expr::value(now()))
-                .filter(Column::Id.eq(player.id.as_str()))
-                .filter(slot.eq(item_id.as_str()))
-                .exec(&transaction)
-                .await?;
-        }
+        unequipped(|slot| slot.eq(item_id.as_str()))
+            .filter(Column::Id.eq(profile_id.as_str()))
+            .exec(&transaction)
+            .await?;
     }
     transaction.commit().await?;
 
-    let name = item::Entity::find_by_id(item_id.as_str()).one(db).await?;
-    let name = name.map(|item| item.name).unwrap_or_default();
+    let item = (item::Column::Id, item_id.as_str());
+    let name = read_column::<item::Entity, String>(db, item::Column::Name, item).await?;
+    let name = name.unwrap_or_default();
     let details = format!("{taken} x {name} retiré(s) à {user_id}");
     let action = "Retrait objet RPG joueur";
     record_write(&engine, &member, "Manuel", action, &details).await;

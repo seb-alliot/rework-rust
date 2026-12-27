@@ -76,7 +76,7 @@ pub fn failed_step(step: Option<&str>, error: Option<&str>) -> Option<String> {
     Some(known.map_or_else(|| step.to_string(), |known| catalog_text(&known.label)))
 }
 
-pub(super) fn shown_run(run: Run, names: &HashMap<String, String>, zone: &Tz) -> ShownRun {
+pub(super) fn shown_run(run: Run, names: &HashMap<&str, &str>, zone: &Tz) -> ShownRun {
     let (label, tone) = RUN_STATUSES
         .iter()
         .find(|(status, ..)| *status == run.status)
@@ -87,9 +87,8 @@ pub(super) fn shown_run(run: Run, names: &HashMap<String, String>, zone: &Tz) ->
         failed_step: failed_step(run.failed_step.as_deref(), run.error.as_deref())
             .map(|step| text_with("wf_exec_failed_step", &[("step", &step)])),
         name: names
-            .get(&run.workflow_id)
-            .cloned()
-            .unwrap_or_else(|| run.workflow_id.clone()),
+            .get(run.workflow_id.as_str())
+            .map_or_else(|| run.workflow_id.clone(), |name| String::from(*name)),
         resume: run
             .resume_at
             .filter(|_| run.status == "WAITING")

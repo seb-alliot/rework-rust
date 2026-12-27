@@ -41,16 +41,23 @@ pub async fn duplicate(
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let entered = enter(db, member, Doing::Writing).await?;
-    let copied = workflow::Entity::find_by_id(workflow_id)
+    let copied: Option<(String, Option<String>, Value)> = workflow::Entity::find_by_id(workflow_id)
+        .select_only()
+        .columns([
+            workflow::Column::Name,
+            workflow::Column::Description,
+            workflow::Column::Graph,
+        ])
         .filter(workflow::Column::GuildId.eq(entered.data_id.as_str()))
+        .into_tuple()
         .one(db)
-        .await?
-        .ok_or_else(not_found)?;
+        .await?;
+    let (name, description, graph) = copied.ok_or_else(not_found)?;
     let sent = Sent::read(&json!({
-        "name": named(&copied.name),
-        "description": copied.description,
+        "name": named(&name),
+        "description": description,
         "enabled": false,
-        "graph": copied.graph,
+        "graph": graph,
     }))?;
     add(engine, member, entered, sent).await?;
     Ok(())
@@ -113,24 +120,17 @@ pub async fn change(
             ..Default::default()
         })
         .filter(workflow::Column::Id.eq(workflow_id.as_str()))
-        .filter(workflow::Column::GuildId.eq(entered.data_id.as_str()))
-        .exec(db)
+        .filter(workflow::Column::GuildId.eq(entered.data_id))
+        .exec_with_returning(db)
         .await?;
-    if changed.rows_affected == 0 {
-        return Err(not_found());
-    }
+    let workflow = changed.first().ok_or_else(not_found)?;
     if !enabled {
         forget_sweep(db, &workflow_id).await?;
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    // Removed meanwhile by someone else: there is nothing left to show.
-    let workflow = workflow::Entity::find_by_id(workflow_id)
-        .one(db)
-        .await?
-        .ok_or_else(not_found)?;
     let details = format!("« {} », actif : {}.", workflow.name, workflow.enabled);
     note(db, &member, "Mise à jour workflow", &details).await;
-    let answer = json!({ "workflow": complete_workflow(&workflow), "warnings": accepted.warnings });
+    let answer = json!({ "workflow": complete_workflow(workflow), "warnings": accepted.warnings });
     Ok(Json(answer).into_response())
 }
 

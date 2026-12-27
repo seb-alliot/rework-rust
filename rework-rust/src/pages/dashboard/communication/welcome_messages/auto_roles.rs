@@ -37,7 +37,7 @@ struct Rule {
     said: String,
 }
 
-pub fn load(saved: &Messages, shield: Option<Shield>, roles: Vec<Choice>) -> AutoRoles {
+pub fn load(saved: Messages, shield: Option<Shield>, roles: Vec<Choice>) -> AutoRoles {
     // A role is written without its `@` here.
     let roles: Vec<Choice> = roles
         .into_iter()
@@ -51,7 +51,10 @@ pub fn load(saved: &Messages, shield: Option<Shield>, roles: Vec<Choice>) -> Aut
         .and_then(|shield| shield.tag_role_id)
         .filter(|id| !id.is_empty());
     let gives_for_tag = saved.tag_auto_role_enabled || taken_over.is_some();
-    let tag_role_id = saved.tag_auto_role_id.clone().or(taken_over.clone());
+    let tag_role_id = saved
+        .tag_auto_role_id
+        .clone()
+        .or_else(|| taken_over.clone());
     let roles = with_missing_choices(
         roles,
         &[
@@ -81,7 +84,6 @@ pub fn load(saved: &Messages, shield: Option<Shield>, roles: Vec<Choice>) -> Aut
         },
     };
     let has = |id: &Option<String>| id.as_ref().is_some_and(|id| !id.is_empty());
-    let scope = saved.status_scan_scope.as_deref().unwrap_or("STATUS");
     AutoRoles {
         rules: [
             rule(
@@ -108,35 +110,41 @@ pub fn load(saved: &Messages, shield: Option<Shield>, roles: Vec<Choice>) -> Aut
                 },
             ),
         ],
-        join_role_id: saved.join_role_id.clone().unwrap_or_default(),
+        join_role_id: saved.join_role_id.unwrap_or_default(),
         gives_for_tag,
         is_taken_over: taken_over.is_some(),
         scans_statuses: saved.status_scan_enabled,
-        keyword: saved.status_scan_keyword.clone().unwrap_or_default(),
-        scope: Select {
-            name: "statusScanScope",
-            label: text("announcements_autorole_status_scope_label"),
-            options: vec![
-                SelectOption::of(
-                    "STATUS",
-                    "announcements_autorole_status_scope_status",
-                    scope == "STATUS",
-                ),
-                SelectOption::of(
-                    "ACTIVITY",
-                    "announcements_autorole_status_scope_activity",
-                    scope == "ACTIVITY",
-                ),
-                SelectOption::of(
-                    "BOTH",
-                    "announcements_autorole_status_scope_both",
-                    scope == "BOTH",
-                ),
-            ],
-        },
-        status_role_id: saved.status_scan_role_id.clone().unwrap_or_default(),
+        keyword: saved.status_scan_keyword.unwrap_or_default(),
+        scope: scope_choice(saved.status_scan_scope.as_deref()),
+        status_role_id: saved.status_scan_role_id.unwrap_or_default(),
         may_rescan: saved.tag_auto_role_enabled || saved.status_scan_enabled,
         tag_role_id: tag_role_id.unwrap_or_default(),
         roles,
+    }
+}
+
+/// Where the word is looked for.
+fn scope_choice(saved: Option<&str>) -> Select {
+    let scope = saved.unwrap_or("STATUS");
+    Select {
+        name: "statusScanScope",
+        label: text("announcements_autorole_status_scope_label"),
+        options: vec![
+            SelectOption::of(
+                "STATUS",
+                "announcements_autorole_status_scope_status",
+                scope == "STATUS",
+            ),
+            SelectOption::of(
+                "ACTIVITY",
+                "announcements_autorole_status_scope_activity",
+                scope == "ACTIVITY",
+            ),
+            SelectOption::of(
+                "BOTH",
+                "announcements_autorole_status_scope_both",
+                scope == "BOTH",
+            ),
+        ],
     }
 }

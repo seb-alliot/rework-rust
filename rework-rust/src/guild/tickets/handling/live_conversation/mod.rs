@@ -5,6 +5,7 @@ mod mentions;
 mod shown_message;
 
 use runique::prelude::{
+    Serialize,
     serde_json::{Map, Value, json},
     *,
 };
@@ -31,7 +32,7 @@ const MOST_MESSAGES: usize = 50;
 type Members = HashMap<String, Arc<Option<Member>>>;
 
 /// A conversation as the page reads it.
-#[derive(Default)]
+#[derive(Default, Serialize)]
 pub(crate) struct Conversation {
     pub messages: Vec<Value>,
     pub entities: Value,

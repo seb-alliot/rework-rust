@@ -26,7 +26,7 @@ use tools::{
     answers::route_answers::{path_with, read_long_answer_or_say},
     forms::htmx_forms::{check_action, is_from_htmx, refused, saved_form},
     page::page_links::link_to,
-    writing::translated_texts::{text, texts},
+    writing::{kept_texts::kept_texts, translated_texts::text},
 };
 
 pub use routes::routes;
@@ -102,7 +102,7 @@ pub async fn mcp_settings(
     };
     let key = DirectLink {
         link,
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     Ok(render_page(request, DIRECT_PART, None, "direct", &key))
 }

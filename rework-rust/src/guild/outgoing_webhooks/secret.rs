@@ -4,13 +4,13 @@ use runique::{
     translation::t,
     utils::aliases::ADb,
 };
-use sea_orm::ActiveValue::Unchanged;
 
-use super::{WebhookInPath, check_admin, find, note};
+use super::{WebhookInPath, check_admin, find, not_found, note};
 use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::now;
 use base_security::{crypto::random_text, secret_box};
 use base_web::response::Failure;
-use entities_channels::outgoing_webhook::ActiveModel;
+use entities_channels::outgoing_webhook::{ActiveModel, Column, Entity};
 use guild_core::access::InGuild;
 
 /// `GET /outgoing-webhooks/{webhook_id}/secret`
@@ -45,17 +45,29 @@ pub async fn rotate_secret(
     member: InGuild,
     Path(WebhookInPath { webhook_id }): Path<WebhookInPath>,
 ) -> Result<Response, Failure> {
-    let webhook = find(&engine.db, &member.guild_id, &webhook_id).await?;
-    let (secret, sealed) = new_secret()?;
-    let changed = ActiveModel {
-        id: Unchanged(webhook.id),
-        secret: Set(sealed),
-        ..Default::default()
+    let (secret, sealed) = match new_secret() {
+        Ok(new) => new,
+        Err(refusal) => {
+            // A webhook that isn't there is said first.
+            find(&engine.db, &member.guild_id, &webhook_id).await?;
+            return Err(refusal);
+        }
+    };
+    let changed = Entity::update_many()
+        .set(ActiveModel {
+            secret: Set(sealed),
+            updated_at: Set(now()),
+            ..Default::default()
+        })
+        .filter(Column::Id.eq(webhook_id))
+        .filter(Column::GuildId.eq(member.guild_id.as_str()))
+        .exec_with_returning(&engine.db)
+        .await;
+    if changed.as_ref().is_ok_and(Vec::is_empty) {
+        return Err(not_found());
     }
-    .update(&engine.db)
-    .await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    changed?;
+    let webhook = changed?.into_iter().next().ok_or_else(not_found)?;
     let details = format!("« {} ».", webhook.name);
     note(
         &engine.db,

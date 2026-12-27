@@ -1,4 +1,6 @@
 //! What the settings offer to pick, and what was picked and is gone.
+use std::borrow::Cow;
+
 use runique::prelude::{
     serde_json::{Map, Value},
     *,
@@ -25,9 +27,9 @@ pub(super) fn options(pairs: &[(&'static str, &str)]) -> Vec<Offered> {
 }
 
 #[derive(Serialize)]
-pub(super) struct StaffServer {
-    pub(super) name: String,
-    pub(super) categories: Vec<Choice>,
+pub(super) struct StaffServer<'a> {
+    pub(super) name: &'a str,
+    pub(super) categories: &'a [Choice],
 }
 
 /// `/staff-server/channels`.
@@ -41,42 +43,72 @@ pub(super) struct StaffAnswer {
 }
 
 /// The lists of the server, `None` when Discord didn't answer.
+#[derive(Clone, Copy)]
 pub(super) struct Lists<'a> {
     pub(super) channels: Option<&'a [Choice]>,
     pub(super) categories: Option<&'a [Choice]>,
     pub(super) roles: Option<&'a [Choice]>,
+    /// The categories of the server of the staff.
+    pub(super) staff_categories: Option<&'a [Choice]>,
 }
 
-pub(super) fn string(object: &Map<String, Value>, name: &str) -> String {
-    object
-        .get(name)
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_string()
+/// A field as the page holds it.
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum Field<'a> {
+    Text(Cow<'a, str>),
+    Switch(bool),
+    Ids(Vec<&'a str>),
 }
 
-pub(super) fn strings(object: &Map<String, Value>, name: &str) -> Vec<String> {
-    object
-        .get(name)
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(Value::as_str)
-        .map(str::to_string)
-        .collect()
+/// The fields of the settings, or of a kind of ticket, by name.
+pub(super) type Fields<'a> = HashMap<&'static str, Field<'a>>;
+
+/// The choices picked in each list, named.
+pub(super) type Picks<'a> = HashMap<&'static str, Vec<Picked<'a>>>;
+
+#[derive(Serialize)]
+pub struct Picked<'a> {
+    id: &'a str,
+    name: &'a str,
+}
+
+impl<'a> From<&'a str> for Field<'a> {
+    fn from(text: &'a str) -> Self {
+        Self::Text(text.into())
+    }
+}
+
+pub(super) fn string<'a>(object: &'a Map<String, Value>, name: &str) -> &'a str {
+    let value = object.get(name).and_then(Value::as_str);
+    value.unwrap_or_default()
+}
+
+pub(super) fn strings<'a>(object: &'a Map<String, Value>, name: &str) -> Vec<&'a str> {
+    let values = object.get(name).and_then(Value::as_array);
+    let values = values.into_iter().flatten();
+    values.filter_map(Value::as_str).collect()
+}
+
+/// The objects of the list `name`.
+pub(super) fn objects<'a>(
+    object: &'a Map<String, Value>,
+    name: &str,
+) -> impl Iterator<Item = &'a Map<String, Value>> + use<'a> {
+    let values = object.get(name).and_then(Value::as_array);
+    let values = values.into_iter().flatten();
+    values.filter_map(Value::as_object)
 }
 
 /// The ids picked, named as the server names them; one it no longer has keeps
 /// its id, so that saving doesn't drop it.
-pub(super) fn picked_choices(ids: &[String], list: Option<&[Choice]>) -> Vec<Choice> {
+pub(super) fn picked_choices<'a>(ids: &[&'a str], list: Option<&'a [Choice]>) -> Vec<Picked<'a>> {
+    let named = |id: &str| list?.iter().find(|choice| choice.id == id);
     ids.iter()
         .filter(|id| !id.is_empty())
-        .map(|id| Choice {
-            id: id.clone(),
-            name: list
-                .and_then(|list| list.iter().find(|choice| choice.id == *id))
-                .map_or_else(|| id.clone(), |choice| choice.name.clone()),
+        .map(|id| Picked {
+            id,
+            name: named(id).map_or(id, |choice| &choice.name),
         })
         .collect()
 }

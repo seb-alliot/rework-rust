@@ -9,8 +9,10 @@ use runique::prelude::*;
 use administration_frame::figures::{Bars, Ranked, discord_image};
 use bot_answers::Neighbour;
 use how_long_they_stay::{Month, filled, retention_text};
-use ranked_members::{active, age, badges, link, moderator, sheet_of, source, worn_tag};
-use tools::writing::translated_texts::{number, text, text_with};
+use ranked_members::{
+    active, age, badges, link, moderator, sanctioned, sheet_of, source, toxic, worn_tag,
+};
+use tools::writing::translated_texts::{number, text_with};
 
 pub use bot_answers::Answer;
 
@@ -117,27 +119,10 @@ impl Members {
             ),
             risk_about: text_with("cns_risk_about", &over),
             sanctioned: Bars::of(
-                at_risk
-                    .sanctions
-                    .into_iter()
-                    .map(|member| {
-                        Ranked::new(member.name, member.count)
-                            .said_beside(text("cns_risk_sanctions"))
-                            .image(member.avatar_url.as_deref())
-                    })
-                    .collect(),
+                at_risk.sanctions.into_iter().map(sanctioned).collect(),
                 "cns_risk_empty",
             ),
-            toxic: filled(
-                at_risk.toxic.into_iter(),
-                |member| {
-                    let analyzed = number(member.analyzed);
-                    Ranked::new(member.name, member.toxic)
-                        .said_beside(text_with("cns_risk_analyzed", &[("n", &analyzed)]))
-                        .image(member.avatar_url.as_deref())
-                },
-                USUAL_LINES,
-            ),
+            toxic: filled(at_risk.toxic.into_iter(), toxic, USUAL_LINES),
             sources_about: text_with(
                 "cns_sources_about",
                 &[("n", &number(sources.tracked)), ("days", days)],

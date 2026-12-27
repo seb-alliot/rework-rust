@@ -1,0 +1,92 @@
+//! A member and their account, as Discord describes them.
+use runique::prelude::Deserialize;
+
+#[derive(Deserialize)]
+pub struct Member {
+    pub nick: Option<String>,
+    /// The hash of the picture chosen for this server, when there is one.
+    #[serde(default)]
+    pub avatar: Option<String>,
+    roles: Vec<String>,
+    /// Since when the member boosts the server, when they do.
+    #[serde(default)]
+    pub premium_since: Option<String>,
+    /// Since when the member is on the server.
+    #[serde(default)]
+    pub joined_at: Option<String>,
+    pub user: User,
+}
+
+/// A Discord account.
+#[derive(Deserialize)]
+pub struct User {
+    pub id: String,
+    #[serde(default)]
+    pub username: String,
+    /// The four digits after the name, "0" for an account that has none left.
+    #[serde(default)]
+    discriminator: String,
+    #[serde(default)]
+    pub global_name: Option<String>,
+    /// The hash of its picture.
+    #[serde(default)]
+    pub avatar: Option<String>,
+    #[serde(default)]
+    pub bot: bool,
+    #[serde(default)]
+    primary_guild: Option<PrimaryGuild>,
+}
+
+/// The server whose tag an account shows next to its name.
+#[derive(Deserialize)]
+struct PrimaryGuild {
+    identity_guild_id: Option<String>,
+    identity_enabled: Option<bool>,
+    tag: Option<String>,
+    badge: Option<String>,
+}
+
+impl User {
+    /// The name that tells the account from all the others.
+    pub fn tag(&self) -> String {
+        match self.discriminator.as_str() {
+            "" | "0" => self.username.clone(),
+            digits => format!("{}#{digits}", self.username),
+        }
+    }
+
+    /// The tag shown next to the name, with its server and its badge; `None`
+    /// for an account that shows none.
+    pub fn server_tag(&self) -> Option<(&str, &str, Option<&str>)> {
+        let shown = self.primary_guild.as_ref()?;
+        let guild_id = shown.identity_guild_id.as_deref()?;
+        let tag = shown.tag.as_deref().filter(|tag| !tag.is_empty())?;
+        (shown.identity_enabled == Some(true)).then_some((guild_id, tag, shown.badge.as_deref()))
+    }
+}
+
+impl Member {
+    pub fn id(&self) -> &str {
+        &self.user.id
+    }
+
+    /// The name the member shows on the server: the one chosen there, else
+    /// the account's.
+    pub fn shown_name(&self) -> &str {
+        let chosen = [self.nick.as_deref(), self.user.global_name.as_deref()];
+        chosen
+            .into_iter()
+            .flatten()
+            .find(|name| !name.is_empty())
+            .unwrap_or(&self.user.username)
+    }
+
+    /// Without the one everybody has.
+    pub fn role_ids(&self) -> impl Iterator<Item = &str> {
+        self.roles.iter().map(String::as_str)
+    }
+
+    pub fn has_role(&self, role_id: &str) -> bool {
+        self.roles.iter().any(|role| role == role_id)
+    }
+}

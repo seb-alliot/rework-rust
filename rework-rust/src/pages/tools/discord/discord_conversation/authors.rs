@@ -2,9 +2,10 @@
 use runique::prelude::*;
 
 use super::{
-    Conversation,
+    Known,
     api_messages::{ApiMessage, ApiUser},
 };
+use crate::people::initial_avatars::initial_of;
 use base_discord_people::identities::image_format;
 
 pub(super) const CDN: &str = "https://cdn.discordapp.com";
@@ -29,9 +30,9 @@ pub struct ShownAuthor {
     is_verified: bool,
 }
 
-impl Conversation {
+impl Known<'_> {
     /// The author of a message, as they were then when the bot kept it.
-    pub fn author_of(&self, message: &ApiMessage) -> ShownAuthor {
+    pub(super) fn author_of(&self, message: &ApiMessage) -> ShownAuthor {
         let mut author = author_of(&message.author);
         if let Some(nick) = message
             .member
@@ -70,7 +71,7 @@ impl Conversation {
                 author.color.clone_from(&kept.color);
             }
         }
-        author.initial = initial(&author.name);
+        author.initial = initial_of(&author.name);
         author
     }
 }
@@ -83,12 +84,13 @@ pub fn user_name(user: &ApiUser) -> String {
         .unwrap_or_else(|| user.username.clone())
 }
 
+/// `Known::kept` then fills their initial, that of the name they end with.
 pub(super) fn author_of(user: &ApiUser) -> ShownAuthor {
     let flags = user.public_flags.or(user.flags).unwrap_or(0);
     let name = user_name(user);
     ShownAuthor {
         id: user.id.clone(),
-        initial: initial(&name),
+        initial: String::new(),
         name,
         avatar_url: avatar_of(user),
         background: BACKGROUNDS[avatar_hash(&user.id) % BACKGROUNDS.len()],
@@ -114,11 +116,4 @@ fn avatar_hash(id: &str) -> usize {
     id.chars().fold(0u32, |hash, character| {
         hash.wrapping_mul(31).wrapping_add(character as u32)
     }) as usize
-}
-
-fn initial(name: &str) -> String {
-    name.trim()
-        .chars()
-        .next()
-        .map_or_else(|| "?".to_string(), |first| first.to_uppercase().collect())
 }

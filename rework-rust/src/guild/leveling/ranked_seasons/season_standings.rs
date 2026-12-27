@@ -1,8 +1,6 @@
 //! Where the members stand in a season: by what they earned since it opened
 //! while it runs, as it was written down once it ended.
 use chrono::NaiveDateTime;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{Condition, JoinType, RelationDef};
 use sea_query::{Func, Order};
@@ -86,6 +84,18 @@ fn taking_part(data_id: &str, season_id: &str, kept_out: &[String]) -> Select<le
     }
 }
 
+/// A member in the leaderboard of a season.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SeasonLine {
+    pub user_id: String,
+    pub rank: i64,
+    pub xp: i32,
+    pub level: i32,
+    pub messages_count: i64,
+    pub voice_minutes: i64,
+}
+
 /// The first members of the season under way, with what they did in it.
 pub(crate) async fn under_way(
     db: &ADb,
@@ -93,7 +103,7 @@ pub(crate) async fn under_way(
     data_id: &str,
     (season_id, start): (&str, NaiveDateTime),
     kept_out: &[String],
-) -> Result<Vec<Value>, DbErr> {
+) -> Result<Vec<SeasonLine>, DbErr> {
     let first: Vec<(String, i32, i32)> = taking_part(data_id, season_id, kept_out)
         .column(level::Column::UserId)
         .column(level::Column::Level)
@@ -131,14 +141,14 @@ pub(crate) async fn under_way(
         .zip(1_i64..)
         .map(|((user_id, level, earned), rank)| {
             let (messages, voice) = done.get(&user_id).copied().unwrap_or_default();
-            json!({
-                "userId": user_id,
-                "rank": rank,
-                "xp": earned,
-                "level": level,
-                "messagesCount": messages,
-                "voiceMinutes": voice,
-            })
+            SeasonLine {
+                user_id,
+                rank,
+                xp: earned,
+                level,
+                messages_count: messages,
+                voice_minutes: voice,
+            }
         })
         .collect())
 }
@@ -176,7 +186,7 @@ pub(crate) async fn at_the_end(
     db: &ADb,
     guild_id: &str,
     season_id: &str,
-) -> Result<Vec<Value>, DbErr> {
+) -> Result<Vec<SeasonLine>, DbErr> {
     let rows: Vec<(String, i32, i32, i32, i32, i32)> = archived::Entity::find()
         .select_only()
         .columns([
@@ -196,15 +206,13 @@ pub(crate) async fn at_the_end(
         .await?;
     Ok(rows
         .into_iter()
-        .map(|(user_id, rank, xp, level, messages, voice)| {
-            json!({
-                "userId": user_id,
-                "rank": rank,
-                "xp": xp,
-                "level": level,
-                "messagesCount": messages,
-                "voiceMinutes": voice,
-            })
+        .map(|(user_id, rank, xp, level, messages, voice)| SeasonLine {
+            user_id,
+            rank: rank.into(),
+            xp,
+            level,
+            messages_count: messages.into(),
+            voice_minutes: voice.into(),
         })
         .collect())
 }

@@ -1,11 +1,10 @@
 //! `POST /api/shop-admin/{guild_id}/offers` and
 //! `PATCH /api/shop-admin/{guild_id}/offers/{offer_id}`.
-use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::ActiveValue::Unchanged;
 
 use super::{MOST_OFFERS, enter, offers::OfferInPath, refused};
-use crate::{formulaires::ShopOffer, rewards::reward_checks::items_of};
+use crate::{answer_of, formulaires::ShopOffer, rewards::reward_checks::items_of};
 use base_database::{db::short_id, whole_row::whole_row};
 use base_discord::{rights::bot_rights, server_content::server};
 use base_web::{request::JsonBody, response::Failure};
@@ -17,6 +16,7 @@ use entities_games::{
 use guild_core::access::Own;
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
+
 /// Refuses a role the bot can't give, and an item the server doesn't have.
 async fn check(
     db: &ADb,
@@ -24,32 +24,44 @@ async fn check(
     data_id: &str,
     offer: &ActiveModel,
 ) -> Result<(), Failure> {
-    if let Some(Some(role_id)) = offer.role_id.try_as_ref() {
+    let role = async {
+        let Some(Some(role_id)) = offer.role_id.try_as_ref() else {
+            return Ok(());
+        };
         // Discord out of reach refuses nothing.
-        let known = server::server(guild_id).await.ok();
-        let known = known.as_deref().and_then(Option::as_ref);
-        if let Some(known) = known {
-            let role = known.roles.iter().find(|role| role.id == *role_id);
-            let role = role.filter(|role| role.id != guild_id);
-            let rights = bot_rights::on_server(guild_id).await;
-            let can_give = role
-                .zip(rights)
-                .is_some_and(|(role, rights)| rights.is_over(role));
-            if !can_give {
-                return Err(refused(WRONG, "role_unmanageable"));
-            }
+        let (known, rights) =
+            tokio::join!(server::server(guild_id), bot_rights::on_server(guild_id));
+        let known = known.ok();
+        let Some(known) = known.as_deref().and_then(Option::as_ref) else {
+            return Ok(());
+        };
+        let role = known.roles.iter().find(|role| role.id == *role_id);
+        let can_give = role
+            .filter(|role| role.id != guild_id)
+            .zip(rights)
+            .is_some_and(|(role, rights)| rights.is_over(role));
+        if can_give {
+            Ok(())
+        } else {
+            Err(refused(WRONG, "role_unmanageable"))
         }
-    }
-    if let Some(Some(item_id)) = offer.item_id.try_as_ref() {
+    };
+    let item = async {
+        let Some(Some(item_id)) = offer.item_id.try_as_ref() else {
+            return Ok(());
+        };
         let found = item::Entity::find_by_id(item_id.as_str())
             .filter(items_of(data_id))
             .count(db)
             .await?;
         if found == 0 {
-            return Err(refused(WRONG, "item_missing"));
+            Err(refused(WRONG, "item_missing"))
+        } else {
+            Ok(())
         }
-    }
-    Ok(())
+    };
+    let (role, item) = tokio::join!(role, item);
+    role.and(item)
 }
 
 /// `POST /offers`: the new offer goes last.
@@ -61,11 +73,12 @@ pub async fn create(
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
     let offer = ShopOffer::read(&body).map_err(|code| refused(WRONG, code))?;
-    check(db, &member.guild_id, &data_id, &offer).await?;
     let offers = Entity::find()
         .filter(Column::GuildId.eq(data_id.as_str()))
-        .count(db)
-        .await?;
+        .count(db);
+    let (checked, offers) = tokio::join!(check(db, &member.guild_id, &data_id, &offer), offers);
+    checked?;
+    let offers = offers?;
     if offers >= MOST_OFFERS as u64 {
         return Err(refused(StatusCode::CONFLICT, "too_many_offers"));
     }
@@ -77,7 +90,7 @@ pub async fn create(
         ..offer
     };
     let saved = offer.insert(db).await?;
-    Ok((StatusCode::CREATED, Json(json!({ "id": saved.id }))).into_response())
+    Ok((StatusCode::CREATED, answer_of("id", saved.id)).into_response())
 }
 
 /// `PATCH /offers/{offer_id}`: what isn't sent stays as it was.
@@ -104,5 +117,5 @@ pub async fn change(
         ..offer
     };
     offer.update(db).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(answer_of("ok", true))
 }

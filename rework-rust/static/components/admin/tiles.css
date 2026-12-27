@@ -1,4 +1,4 @@
-.admin-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; }
+.admin-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.75rem; }
 /* The small curve has the color of the icon. */
 .admin-tiles .admin-stat:has(.admin-stat__icon--success) .analytics-sparkline { color: var(--success-color); }
 .admin-tiles .admin-stat:has(.admin-stat__icon--warning) .analytics-sparkline { color: var(--warning-color); }

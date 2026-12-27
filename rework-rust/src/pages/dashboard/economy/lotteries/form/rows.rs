@@ -1,19 +1,18 @@
 //! The offers and the prizes of the form.
 use runique::prelude::*;
+use std::borrow::Cow;
 
+use super::choices::Named;
 use crate::{
     answer::{ButtonLook, Item, Offer, Price, Prize},
     labels::Labels,
 };
 use form_shared::page_form::line_start;
 use guild_lotteries::formulaires::{OFFERS, PRIZES};
-use tools::{
-    forms::form_choices::Choice,
-    writing::translated_texts::{text, text_with},
-};
+use tools::writing::translated_texts::{text, text_with};
 
 /// A kind of offer or prize that can be added.
-#[derive(Clone, Serialize)]
+#[derive(Serialize)]
 pub struct Kind {
     pub(super) id: &'static str,
     pub(super) name: String,
@@ -25,82 +24,100 @@ pub struct Kind {
     usual_style: &'static str,
 }
 
+/// What is empty keeps the bot's own look.
+#[derive(Default, Serialize)]
+pub(super) struct Button<'a> {
+    label: &'a str,
+    emoji: &'a str,
+    style: &'a str,
+}
+
+impl<'a> Button<'a> {
+    pub(super) fn of(saved: Option<&'a ButtonLook>) -> Self {
+        saved.map_or_else(Self::default, |look| Self {
+            label: &look.label,
+            emoji: &look.emoji,
+            style: &look.style,
+        })
+    }
+}
+
 /// As `components/lotteries/form_rows.html` takes it. What doesn't go with the kind is
 /// empty, unless another kind was picked: its fields keep what they held.
 #[derive(Default, Serialize)]
-pub struct OfferRow {
+pub struct OfferRow<'a> {
     at: usize,
     /// What the names of its fields start with.
     start: String,
     kind: &'static str,
     /// The whole offer in words.
     label: String,
-    pub(super) tickets: i64,
-    button: ButtonLook,
+    tickets: i64,
+    button: Button<'a>,
     coins: Option<i64>,
-    item_id: String,
-    pub(super) quantity: Option<i64>,
-    pub(super) name: String,
+    item_id: &'a str,
+    quantity: Option<i64>,
+    name: &'a str,
 }
 
 /// The same for a prize.
 #[derive(Default, Serialize)]
-pub struct PrizeRow {
+pub struct PrizeRow<'a> {
     at: usize,
     start: String,
     kind: &'static str,
     label: String,
     coins: Option<i64>,
-    item_id: String,
-    pub(super) quantity: Option<i64>,
-    role_id: String,
-    pub(super) name: String,
+    item_id: &'a str,
+    quantity: Option<i64>,
+    role_id: &'a str,
+    name: &'a str,
 }
 
 fn number_in(written: &str) -> Option<i64> {
     written.parse().ok()
 }
 
-impl OfferRow {
+impl<'a> OfferRow<'a> {
     /// The line `at` as the form holds it, `field` being what is written in each.
-    pub fn sent<'a>(at: usize, kind: &Kind, field: impl Fn(&str) -> &'a str) -> Self {
+    pub fn sent(at: usize, kind: &Kind, field: impl Fn(&str) -> &'a str) -> Self {
         Self {
             at,
             start: line_start("", OFFERS, at),
             kind: kind.id,
             label: String::new(),
             tickets: number_in(field("tickets")).unwrap_or(1),
-            button: ButtonLook {
-                label: field("button.label").to_owned(),
-                emoji: field("button.emoji").to_owned(),
-                style: field("button.style").to_owned(),
+            button: Button {
+                label: field("button.label"),
+                emoji: field("button.emoji"),
+                style: field("button.style"),
             },
             coins: number_in(field("coins")),
-            item_id: field("itemId").to_owned(),
+            item_id: field("itemId"),
             quantity: number_in(field("quantity")),
-            name: field("label").to_owned(),
+            name: field("label"),
         }
     }
 
-    pub(super) fn of(at: usize, offer: &Offer, labels: &Labels) -> Self {
+    pub(super) fn of(at: usize, offer: &'a Offer, labels: &Labels) -> Self {
         let row = Self {
             at,
             start: line_start("", OFFERS, at),
             label: labels.offer(offer),
             tickets: offer.tickets,
-            button: offer.button.clone().unwrap_or_default(),
+            button: Button::of(offer.button.as_ref()),
             ..Self::default()
         };
-        match offer.price.clone() {
+        match &offer.price {
             Price::Coins { coins } => Self {
                 kind: "COINS",
-                coins: Some(coins),
+                coins: Some(*coins),
                 ..row
             },
             Price::Item { item_id, quantity } => Self {
                 kind: "ITEM",
                 item_id,
-                quantity: Some(quantity),
+                quantity: Some(*quantity),
                 ..row
             },
             Price::Free => Self {
@@ -116,39 +133,39 @@ impl OfferRow {
     }
 }
 
-impl PrizeRow {
+impl<'a> PrizeRow<'a> {
     /// As `OfferRow::sent`.
-    pub fn sent<'a>(at: usize, kind: &Kind, field: impl Fn(&str) -> &'a str) -> Self {
+    pub fn sent(at: usize, kind: &Kind, field: impl Fn(&str) -> &'a str) -> Self {
         Self {
             at,
             start: line_start("", PRIZES, at),
             kind: kind.id,
             label: String::new(),
             coins: number_in(field("coins")),
-            item_id: field("itemId").to_owned(),
+            item_id: field("itemId"),
             quantity: number_in(field("quantity")),
-            role_id: field("roleId").to_owned(),
-            name: field("label").to_owned(),
+            role_id: field("roleId"),
+            name: field("label"),
         }
     }
 
-    pub(super) fn of(at: usize, prize: &Prize, labels: &Labels) -> Self {
+    pub(super) fn of(at: usize, prize: &'a Prize, labels: &Labels) -> Self {
         let row = Self {
             at,
             start: line_start("", PRIZES, at),
             label: labels.prize(prize),
             ..Self::default()
         };
-        match prize.clone() {
+        match prize {
             Prize::Coins { coins } => Self {
                 kind: "COINS",
-                coins: Some(coins),
+                coins: Some(*coins),
                 ..row
             },
             Prize::Item { item_id, quantity } => Self {
                 kind: "ITEM",
                 item_id,
-                quantity: Some(quantity),
+                quantity: Some(*quantity),
                 ..row
             },
             Prize::Role { role_id } => Self {
@@ -165,14 +182,14 @@ impl PrizeRow {
     }
 }
 
-pub(super) fn offer_kinds(labels: &Labels) -> Vec<Kind> {
+pub(super) fn offer_kinds(labels: &Labels) -> [Kind; 4] {
     let sold_for = |cost: String| {
         text_with(
             "lot_offer_value",
             &[("tickets", "{tickets}"), ("cost", &cost)],
         )
     };
-    vec![
+    [
         Kind {
             id: "COINS",
             name: labels.currency.clone(),
@@ -208,7 +225,7 @@ pub(super) fn offer_kinds(labels: &Labels) -> Vec<Kind> {
     ]
 }
 
-pub(super) fn prize_kinds(labels: &Labels) -> Vec<Kind> {
+pub(super) fn prize_kinds(labels: &Labels) -> [Kind; 4] {
     let kind = |id, name, icon, hint, reads| Kind {
         id,
         name,
@@ -217,7 +234,7 @@ pub(super) fn prize_kinds(labels: &Labels) -> Vec<Kind> {
         reads,
         usual_style: "",
     };
-    vec![
+    [
         kind(
             "COINS",
             labels.currency.clone(),
@@ -256,28 +273,20 @@ fn item_reads() -> String {
     )
 }
 
-/// The items of the server, with those of the lottery that are gone.
-pub(super) fn items(items: &[Item], offers: &[Offer], prizes: &[Prize]) -> Vec<Choice> {
+/// The items of the server, with those `held` by the lottery that are gone.
+pub(super) fn items<'a>(items: &'a [Item], held: impl Iterator<Item = &'a str>) -> Vec<Named<'a>> {
     let mut choices: Vec<_> = items
         .iter()
-        .map(|item| Choice {
-            id: item.id.clone(),
-            name: item.label(),
+        .map(|item| Named {
+            id: &item.id,
+            name: item.label().into(),
         })
         .collect();
-    let sold = offers.iter().filter_map(|offer| match &offer.price {
-        Price::Item { item_id, .. } => Some(item_id),
-        _ => None,
-    });
-    let won = prizes.iter().filter_map(|prize| match prize {
-        Prize::Item { item_id, .. } => Some(item_id),
-        _ => None,
-    });
-    for id in sold.chain(won) {
-        if !choices.iter().any(|choice| choice.id == *id) {
-            choices.push(Choice {
-                id: id.clone(),
-                name: text("lot_item_deleted"),
+    for id in held {
+        if !choices.iter().any(|choice| choice.id == id) {
+            choices.push(Named {
+                id,
+                name: Cow::Owned(text("lot_item_deleted")),
             });
         }
     }

@@ -82,11 +82,22 @@ pub async fn save_channel(
 /// Receives the announcements in `channel_id` from now on. Tells whether the
 /// channel used until now still receives them, Discord refusing to stop it.
 async fn move_to(db: &ADb, guild_id: &str, channel_id: &str) -> Result<bool, Failure> {
-    let Some(guild) = search!(guild::Entity => Id eq guild_id).first(db).await? else {
+    type Row = (Option<String>, Option<String>, Option<String>);
+    let known: Option<Row> = guild::Entity::find_by_id(guild_id)
+        .select_only()
+        .columns([
+            guild::Column::Language,
+            guild::Column::BroadcastChannelId,
+            guild::Column::BroadcastFollowedSourceId,
+        ])
+        .into_tuple()
+        .one(db)
+        .await?;
+    let Some((language, old_channel, old_source)) = known else {
         let why = t("api.guild_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    let source = source_for(db, &guild).await?;
+    let source = source_for(db, guild_id, language.as_deref()).await?;
     if source
         .as_ref()
         .is_some_and(|source| source.guild_id == guild_id)
@@ -132,16 +143,11 @@ async fn move_to(db: &ADb, guild_id: &str, channel_id: &str) -> Result<bool, Fai
 
     // The source followed until now: another one when the server changed its
     // language. Kept, the announcements would come in both.
-    let old_source = guild
-        .broadcast_followed_source_id
-        .filter(|old| *old != source_id);
+    let old_source = old_source.filter(|old| *old != source_id);
     if let Some(old_source) = &old_source {
         has_left_sources(channel_id, &[old_source.as_str()]).await;
     }
-    let Some(old_channel) = guild
-        .broadcast_channel_id
-        .filter(|old| !old.is_empty() && old != channel_id)
-    else {
+    let Some(old_channel) = old_channel.filter(|old| !old.is_empty() && old != channel_id) else {
         return Ok(false);
     };
     let mut sources = vec![source_id.as_str()];
@@ -165,7 +171,11 @@ async fn has_left_sources(channel_id: &str, sources: &[&str]) -> bool {
 
 /// The channel the server follows: the English one when there is one and the
 /// server doesn't speak French.
-async fn source_for(db: &ADb, guild: &guild::Model) -> Result<Option<Source>, DbErr> {
+async fn source_for(
+    db: &ADb,
+    guild_id: &str,
+    language: Option<&str>,
+) -> Result<Option<Source>, DbErr> {
     let keys = [FRENCH_SOURCE, ENGLISH_SOURCE];
     let rows = bot_global_config::Entity::find()
         .filter(bot_global_config::Column::Key.is_in(keys))
@@ -178,7 +188,7 @@ async fn source_for(db: &ADb, guild: &guild::Model) -> Result<Option<Source>, Db
             .filter(|source| !source.guild_id.is_empty() && !source.channel_id.is_empty())
     };
     if let Some(english) = source(ENGLISH_SOURCE) {
-        let language = language::spoken(&guild.id, guild.language.as_deref()).await;
+        let language = language::spoken(guild_id, language).await;
         if language.code() == "en" {
             return Ok(Some(english));
         }

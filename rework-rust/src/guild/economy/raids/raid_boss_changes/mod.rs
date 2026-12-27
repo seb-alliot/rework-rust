@@ -5,17 +5,14 @@ mod next_raid;
 mod shipped_bosses;
 
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
     translation::tf,
     utils::aliases::ADb,
 };
 use sea_orm::ActiveValue::Unchanged;
 
 use crate::{
-    enter,
+    answer_of, enter,
     formulaires::{RaidBoss, adventure::raid_boss::spells_named},
     game_settings::settings,
     record_write, refused,
@@ -23,7 +20,7 @@ use crate::{
 use base_database::{db::now, whole_row::whole_row};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
-use entities_games::rpg_raid_boss::{ActiveModel, Column, Entity, Model};
+use entities_games::rpg_raid_boss::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 use next_raid::follow_in_settings;
 
@@ -37,15 +34,19 @@ pub struct BossInPath {
     boss_id: String,
 }
 
-async fn find(db: &ADb, data_id: &str, boss_id: &str) -> Result<Model, Failure> {
-    let boss = Entity::find_by_id(boss_id)
+/// The name of the boss.
+async fn find(db: &ADb, data_id: &str, boss_id: &str) -> Result<String, Failure> {
+    let (owner, name) = Entity::find_by_id(boss_id)
+        .select_only()
+        .columns([Column::GuildId, Column::Name])
+        .into_tuple::<(String, String)>()
         .one(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.raid_boss_not_found"))?;
-    if boss.guild_id != data_id {
+    if owner != data_id {
         return Err(refused(StatusCode::FORBIDDEN, "api.raid_boss_elsewhere"));
     }
-    Ok(boss)
+    Ok(name)
 }
 
 /// `POST /economy/raid/bosses`: adds a boss, or writes the one whose `id` is
@@ -70,20 +71,26 @@ pub async fn save_boss(
     if let Some(id) = id {
         twin = twin.filter(Column::Id.ne(id));
     }
-    if twin.count(db).await? > 0 {
+    let before = async {
+        match id {
+            Some(id) => find(db, &data_id, id).await.map(Some),
+            None => Ok(None),
+        }
+    };
+    let (twins, before) = tokio::join!(twin.count(db), before);
+    if twins? > 0 {
         let why = tf("api.raid_boss_name_taken", &[name]);
         return Err(Failure::refused(StatusCode::CONFLICT, &why));
     }
 
-    let (boss, action) = if let Some(id) = id {
-        let before = find(db, &data_id, id).await?;
+    let (boss, action) = if let Some((id, before)) = id.zip(before?) {
         let row = ActiveModel {
-            id: Unchanged(before.id),
+            id: Unchanged(id.to_string()),
             ..columns
         };
         let boss = row.update(db).await?;
-        if boss.name != before.name {
-            follow_in_settings(db, &data_id, &before.name, Some(&boss.name)).await?;
+        if boss.name != before {
+            follow_in_settings(db, &data_id, &before, Some(&boss.name)).await?;
         }
         (boss, "Modification boss de raid")
     } else {
@@ -97,7 +104,7 @@ pub async fn save_boss(
 
     let details = format!("{} (niv. {})", boss.name, boss.level);
     record_write(&engine, &member, "Manuel", action, &details).await;
-    Ok(Json(json!({ "boss": whole_row(&boss) })).into_response())
+    Ok(answer_of("boss", whole_row(&boss)))
 }
 
 /// `DELETE /economy/raid/bosses/{boss_id}`. The past raids keep what they
@@ -112,12 +119,12 @@ pub async fn remove(
     let data_id = data_server(db, &member.guild_id).await;
     let boss = find(db, &data_id, &boss_id).await?;
     Entity::delete_by_id(boss_id).exec(db).await?;
-    follow_in_settings(db, &data_id, &boss.name, None).await?;
+    follow_in_settings(db, &data_id, &boss, None).await?;
     follow_in_next_raid(db, &settings::of_server(db, &data_id).await?).await;
 
     let action = "Suppression boss de raid";
-    record_write(&engine, &member, "Manuel", action, &boss.name).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    record_write(&engine, &member, "Manuel", action, &boss).await;
+    Ok(answer_of("success", true))
 }
 
 /// `POST /economy/raid/seed`: brings back the shipped bosses the server no
@@ -149,7 +156,7 @@ pub async fn restore(
             attack: Set(shipped.attack),
             defense: Set(shipped.defense),
             speed: Set(shipped.speed),
-            spells: Set(Value::Array(spells_named(shipped.spells))),
+            spells: Set(json!(spells_named(shipped.spells))),
             artwork: Set(None),
             enabled: Set(true),
             created_at: Set(now()),

@@ -4,12 +4,10 @@ mod climb_settings;
 
 use runique::prelude::Serialize;
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     utils::aliases::ADb,
 };
+use sea_orm::DerivePartialModel;
 
 use super::PICTURE;
 use crate::enter;
@@ -26,7 +24,7 @@ use entities_servers::guild;
 use guild_core::{access::InGuild, network::data_server};
 use guild_members::member_file::member_profile::reading_zone;
 
-pub(super) use climb_settings::Settings;
+pub use climb_settings::Settings;
 
 const CLIMBERS_SHOWN: usize = 3;
 
@@ -39,8 +37,18 @@ struct Standing {
     climbers: Vec<(String, i64)>,
 }
 
+/// A floor taken for a clan.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "conquest::Entity")]
+struct Taken {
+    clan_id: String,
+    user_id: String,
+    floor: i32,
+    conquered_at: NaiveDateTime,
+}
+
 /// The highest first, then the first to have got there.
-fn ranked(conquests: Vec<conquest::Model>) -> Vec<Standing> {
+fn ranked(conquests: Vec<Taken>) -> Vec<Standing> {
     let mut standings: Vec<Standing> = Vec::new();
     for taken in conquests {
         let place = standings
@@ -79,6 +87,77 @@ fn ranked(conquests: Vec<conquest::Model>) -> Vec<Standing> {
     standings
 }
 
+/// The climb under way: where each clan stands, the floors it climbed in all,
+/// and who its climbers are.
+struct Contest {
+    open: climb::Model,
+    standings: Vec<Standing>,
+    climbed: HashMap<String, i64>,
+    known: HashMap<String, Known>,
+}
+
+impl Contest {
+    async fn of(db: &ADb, guild_id: &str, open: climb::Model) -> Result<Self, DbErr> {
+        let conquests = conquest::Entity::find()
+            .filter(conquest::Column::EventId.eq(open.id.as_str()))
+            .into_partial_model()
+            .all(db);
+        let (conquests, climbed) = tokio::try_join!(conquests, floors_climbed(db, &open.id))?;
+        let mut standings = ranked(conquests);
+        for standing in &mut standings {
+            standing.climbers.truncate(CLIMBERS_SHOWN);
+        }
+        let user_ids: HashSet<&str> = standings
+            .iter()
+            .flat_map(|standing| &standing.climbers)
+            .map(|(user_id, _)| user_id.as_str())
+            .collect();
+        let user_ids: Vec<&str> = user_ids.into_iter().collect();
+        let known = known_members(db, guild_id, &user_ids, PICTURE).await?;
+        Ok(Self {
+            open,
+            standings,
+            climbed,
+            known,
+        })
+    }
+
+    /// The climb as the page reads it, with the `names` of the clans.
+    fn shown<'a>(
+        &'a self,
+        names: &'a HashMap<String, String>,
+        milestones: [i32; 3],
+    ) -> CurrentClimb<'a> {
+        let standings = (1..).zip(&self.standings).map(|(rank, standing)| {
+            let climbers = standing.climbers.iter().map(|(user_id, floors)| {
+                let name = self.known.get(user_id).and_then(Known::name);
+                ClanClimber {
+                    user_id,
+                    floors: *floors,
+                    display_name: name.unwrap_or(user_id),
+                }
+            });
+            let total = self.climbed.get(&standing.clan_id).copied().unwrap_or(0);
+            let is_reached = |milestone: &i32| total >= i64::from(*milestone);
+            let name = names.get(&standing.clan_id).map(String::as_str);
+            ShownClan {
+                clan_id: &standing.clan_id,
+                name: name.unwrap_or_default(),
+                floors: standing.floors,
+                rank,
+                climbers: climbers.collect(),
+                total_floors: total,
+                milestones: milestones.into_iter().filter(is_reached).count(),
+            }
+        });
+        CurrentClimb {
+            starts_at: iso_date(&self.open.starts_at),
+            ends_at: iso_date(&self.open.ends_at),
+            standings: standings.collect(),
+        }
+    }
+}
+
 /// The floors each clan climbed in all, those of the climbs under way
 /// included: someone on the third floor climbed two.
 async fn floors_climbed(db: &ADb, climb_id: &str) -> Result<HashMap<String, i64>, DbErr> {
@@ -101,10 +180,10 @@ async fn floors_climbed(db: &ADb, climb_id: &str) -> Result<HashMap<String, i64>
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ClanAnswer {
-    pub settings: Value,
+pub struct ClanAnswer<'a> {
+    pub settings: &'a Settings<'a>,
     pub clans_enabled: bool,
-    pub current: Value,
+    pub current: Option<CurrentClimb<'a>>,
     pub last: Option<ClanSeason>,
     pub next_opens_at: Option<String>,
 }
@@ -115,6 +194,14 @@ pub struct ClanSeason {
     pub starts_at: String,
     pub ends_at: String,
     pub results: Option<Value>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CurrentClimb<'a> {
+    pub starts_at: String,
+    pub ends_at: String,
+    pub standings: Vec<ShownClan<'a>>,
 }
 
 #[derive(Serialize)]
@@ -176,69 +263,21 @@ pub async fn read(
     )?;
     let settings = Settings::of(settings.as_ref());
 
-    let current = match &open {
-        None => Value::Null,
-        Some(open) => {
-            let conquests = conquest::Entity::find()
-                .filter(conquest::Column::EventId.eq(open.id.as_str()))
-                .all(db);
-            let (conquests, climbed) = tokio::try_join!(conquests, floors_climbed(db, &open.id))?;
-            let mut standings = ranked(conquests);
-            for standing in &mut standings {
-                standing.climbers.truncate(CLIMBERS_SHOWN);
-            }
-            let user_ids: HashSet<&str> = standings
-                .iter()
-                .flat_map(|standing| &standing.climbers)
-                .map(|(user_id, _)| user_id.as_str())
-                .collect();
-            let user_ids: Vec<&str> = user_ids.into_iter().collect();
-            let known = known_members(db, guild_id, &user_ids, PICTURE).await?;
-            let names: HashMap<String, String> = clans.into_iter().collect();
-            let standings: Vec<_> = (1..)
-                .zip(&standings)
-                .map(|(rank, standing): (i32, &Standing)| {
-                    let climbers: Vec<_> = standing
-                        .climbers
-                        .iter()
-                        .map(|(user_id, floors)| {
-                            let name = known.get(user_id).and_then(Known::name);
-                            ClanClimber {
-                                user_id,
-                                floors: *floors,
-                                display_name: name.unwrap_or(user_id),
-                            }
-                        })
-                        .collect();
-                    let total = climbed.get(&standing.clan_id).copied().unwrap_or(0);
-                    let is_reached = |milestone: &&i32| total >= i64::from(**milestone);
-                    let name = names.get(&standing.clan_id).map(String::as_str);
-                    ShownClan {
-                        clan_id: &standing.clan_id,
-                        name: name.unwrap_or_default(),
-                        floors: standing.floors,
-                        rank,
-                        climbers,
-                        total_floors: total,
-                        milestones: settings.milestones.iter().filter(is_reached).count(),
-                    }
-                })
-                .collect();
-            json!({
-                "startsAt": iso_date(&open.starts_at),
-                "endsAt": iso_date(&open.ends_at),
-                "standings": standings,
-            })
-        }
+    let next = open.is_none().then(|| settings.next_opening(zone));
+    let contest = match open {
+        Some(open) => Some(Contest::of(db, guild_id, open).await?),
+        None => None,
     };
+    let names: HashMap<String, String> = clans.into_iter().collect();
+    let current = contest.as_ref();
+    let current = current.map(|contest| contest.shown(&names, settings.milestones));
     let last = last.map(|last| ClanSeason {
         starts_at: iso_date(&last.starts_at),
         ends_at: iso_date(&last.ends_at),
         results: last.results,
     });
-    let next = open.is_none().then(|| settings.next_opening(zone));
     Ok(Json(ClanAnswer {
-        settings: settings.shown,
+        settings: &settings,
         clans_enabled: has_clans.unwrap_or(false),
         current,
         last,

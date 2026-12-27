@@ -34,7 +34,6 @@ model! {
             (event_id, user_id) as "custom_event_registrations_eventId_userId_key",
         ],
         indexes: [
-            (event_id) as "custom_event_registrations_eventId_idx",
             (guild_id, user_id) as "custom_event_registrations_guildId_userId_idx",
         ],
     },

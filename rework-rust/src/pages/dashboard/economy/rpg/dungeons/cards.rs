@@ -1,32 +1,33 @@
 //! A dungeon in the list.
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
 use super::bot_answers::{Dungeon, Floor, Named};
 use crate::{
     Known,
-    prizes::{Fact, Prize},
+    prizes::{Fact, Prize, RoleNames},
 };
 use tools::{
     discord::discord_text::{Piece, pieces},
-    forms::form_choices::Choice,
     writing::translated_texts::{number, text, text_with},
 };
 
 #[derive(Serialize)]
-pub(super) struct Card {
+pub(super) struct Card<'a> {
     pub(super) emoji: Vec<Piece>,
-    pub(super) name: String,
-    pub(super) description: String,
+    pub(super) name: &'a str,
+    pub(super) description: &'a str,
     is_on: bool,
     /// Turns it on or off, once `/on` or `/off` follows.
     switches: String,
     is_broken: bool,
-    floors: Vec<Row>,
+    floors: Vec<Row<'a>>,
     /// What it takes to enter.
-    needs: [Fact; 3],
-    chest: Vec<Fact>,
-    first_clear: Vec<Fact>,
-    winner: Option<Holder>,
+    needs: [Fact<'a>; 3],
+    chest: Vec<Fact<'a>>,
+    first_clear: Vec<Fact<'a>>,
+    winner: Option<Holder<'a>>,
     stats: String,
     pub(super) edit: String,
     delete: String,
@@ -34,17 +35,17 @@ pub(super) struct Card {
 }
 
 #[derive(Serialize)]
-struct Row {
+struct Row<'a> {
     emoji: Vec<Piece>,
-    name: String,
+    name: Cow<'a, str>,
     level: String,
     is_exclusive: bool,
     is_missing: bool,
 }
 
 #[derive(Serialize)]
-struct Holder {
-    name: String,
+struct Holder<'a> {
+    name: &'a str,
     /// Lets someone else be the first.
     resets: String,
     question: String,
@@ -58,8 +59,8 @@ pub(super) fn missing(boss: &str) -> String {
     text_with("eco_dungeon_floor_missing", &[("name", boss)])
 }
 
-impl Card {
-    pub(super) fn of(dungeon: &Dungeon, roles: &[Choice], known: &Known) -> Self {
+impl<'a> Card<'a> {
+    pub(super) fn of(dungeon: &'a Dungeon, roles: &RoleNames<'a>, known: &Known) -> Self {
         let address = format!("{}/dungeons/{}", known.home, dungeon.id);
         let wait = if dungeon.cooldown_hours > 0 {
             text_with(
@@ -69,16 +70,16 @@ impl Card {
         } else {
             text("eco_dungeon_cooldown_none")
         };
-        let facts = |prize: Prize, title: &Option<Named>| {
+        let xp = text("eco_dungeon_rpg_xp");
+        let facts = |prize: Prize<'a>, title: &'a Option<Named>| {
             let title = title.as_ref().map(|title| title.name.as_str());
-            prize.facts(&text("eco_dungeon_rpg_xp"), title, roles, known)
+            prize.facts(&xp, title, roles, known)
         };
         Self {
             emoji: pieces(&dungeon.emoji),
-            name: dungeon.name.clone(),
-            description: dungeon.description.clone(),
+            name: &dungeon.name,
+            description: &dungeon.description,
             is_on: dungeon.enabled,
-            switches: address.clone(),
             is_broken: dungeon.floors.iter().any(|floor| !floor.found),
             floors: dungeon.floors.iter().map(Row::of).collect(),
             needs: [
@@ -89,11 +90,7 @@ impl Card {
             chest: facts(dungeon.chest(), &dungeon.completion_title),
             first_clear: facts(dungeon.first_clear(), &dungeon.first_clear_title),
             winner: dungeon.first_clear.as_ref().map(|winner| Holder {
-                name: winner
-                    .display_name
-                    .as_ref()
-                    .unwrap_or(&winner.user_id)
-                    .clone(),
+                name: winner.display_name.as_ref().unwrap_or(&winner.user_id),
                 resets: format!("{address}/forget-first"),
                 question: format!(
                     "{}\n\n{}",
@@ -116,18 +113,19 @@ impl Card {
                 text_with("eco_dungeon_delete_confirm", &[("name", &dungeon.name)]),
                 text("eco_dungeon_delete_confirm_desc")
             ),
+            switches: address,
         }
     }
 }
 
-impl Row {
-    pub(super) fn of(floor: &Floor) -> Self {
+impl<'a> Row<'a> {
+    fn of(floor: &'a Floor) -> Self {
         Self {
             emoji: pieces(floor.emoji.as_deref().unwrap_or_default()),
             name: if floor.found {
-                floor.boss_name.clone()
+                floor.boss_name.as_str().into()
             } else {
-                missing(&floor.boss_name)
+                missing(&floor.boss_name).into()
             },
             level: level_label(floor.level.unwrap_or_default()),
             is_exclusive: floor.boss_enabled == Some(false),

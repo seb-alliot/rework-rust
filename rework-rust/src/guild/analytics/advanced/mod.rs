@@ -80,7 +80,7 @@ pub async fn read(
             "activity" => to_keep(&activity::read(&reading).await?),
             "churn" => to_keep(&churn::read(&reading).await?),
             "channels" => to_keep(&channels::read(&reading).await?),
-            "social" => to_keep(&social::read(&reading).await?),
+            "social" => social::read(&reading).await,
             "words" => to_keep(&words::read(&reading).await?),
             _ => to_keep(&moderation::read(&reading, zone).await?),
         }

@@ -1,11 +1,9 @@
 //! The trees of the chart: by team, by pole or by grade.
-use std::collections::HashMap;
-
-use runique::prelude::serde_json::{self, json};
+use std::collections::{BTreeMap, HashMap};
 
 use super::{
     Card, Member, Node, Section,
-    schema::{Schema, SchemaMember, SchemaPole, in_order, parent_in},
+    schema::{Rank, Schema, SchemaMember, SchemaPole, in_order, parent_in, ranks_of},
 };
 use crate::staff_management::{Staff, Tab, address, grades_and_poles::organisation::PoleLook};
 use tools::{
@@ -61,68 +59,44 @@ impl Maker<'_> {
     }
 
     /// The grades of `pole`, from the highest, then who holds none of them.
-    fn sections(&self, pole: &SchemaPole, kind: &str) -> Vec<Section> {
-        let mut grades: Vec<_> = pole.roles.iter().collect();
-        grades.sort_by(|left, right| {
-            right
-                .level
-                .cmp(&left.level)
-                .then_with(|| left.name.to_lowercase().cmp(&right.name.to_lowercase()))
-        });
+    pub(super) fn sections(&self, pole: &SchemaPole, kind: &str) -> Vec<Section> {
         let moves = self.staff.rights.writes_grades && kind != "grades";
-        let mut sections: Vec<_> = grades
-            .iter()
-            .map(|grade| Section {
-                id: grade.id.clone(),
-                grade: Some(grade.id.clone()),
-                pole: pole.id.clone(),
-                title: grade.name.clone(),
-                color: grade
-                    .color
-                    .clone()
-                    .or_else(|| pole.color.clone())
-                    .unwrap_or_default(),
-                is_lead: grade.is_responsable,
-                members: pole
-                    .members
-                    .iter()
-                    .filter(|member| member.grade.to_lowercase() == grade.name.to_lowercase())
-                    .map(|member| self.member(member))
-                    .collect(),
-                menu: if moves {
-                    vec![step("sm_org_move_to_pole", "corner-down-right", "grade")]
-                } else {
-                    Vec::new()
-                },
-                menu_label: text_with("sm_org_menu", &[("name", &grade.name)]),
-            })
-            .collect();
-        let orphans: Vec<_> = pole
-            .members
-            .iter()
-            .filter(|member| {
-                !grades
-                    .iter()
-                    .any(|grade| grade.name.to_lowercase() == member.grade.to_lowercase())
-            })
-            .collect();
-        if !orphans.is_empty() {
-            sections.push(Section {
+        let ranks = ranks_of(pole).into_iter();
+        ranks.map(|rank| self.section(pole, &rank, moves)).collect()
+    }
+
+    fn section(&self, pole: &SchemaPole, rank: &Rank, moves: bool) -> Section {
+        let members = rank.members.iter().map(|member| self.member(member));
+        let members = members.collect();
+        let Some(grade) = rank.grade else {
+            return Section {
                 id: format!("{}:orphans", pole.id),
                 grade: None,
                 pole: pole.id.clone(),
                 title: text("sm_org_no_grade"),
                 color: String::new(),
                 is_lead: false,
-                members: orphans
-                    .into_iter()
-                    .map(|member| self.member(member))
-                    .collect(),
+                members,
                 menu: Vec::new(),
                 menu_label: String::new(),
-            });
+            };
+        };
+        let color = grade.color.as_ref().or(pole.color.as_ref());
+        Section {
+            id: grade.id.clone(),
+            grade: Some(grade.id.clone()),
+            pole: pole.id.clone(),
+            title: grade.name.clone(),
+            color: color.cloned().unwrap_or_default(),
+            is_lead: grade.is_responsable,
+            members,
+            menu: if moves {
+                vec![step("sm_org_move_to_pole", "corner-down-right", "grade")]
+            } else {
+                Vec::new()
+            },
+            menu_label: text_with("sm_org_menu", &[("name", &grade.name)]),
         }
-        sections
     }
 
     fn pole_card(&self, pole: &SchemaPole, kind: &str) -> Card {
@@ -226,78 +200,6 @@ impl Maker<'_> {
         roots
     }
 
-    /// A card a grade, from the highest; one name gathers its poles.
-    pub(super) fn by_grade(&self) -> Vec<Card> {
-        let mut groups: Vec<(String, Card)> = Vec::new();
-        for pole in in_order(self.schema) {
-            for mut section in self.sections(pole, "grades") {
-                let level = section
-                    .grade
-                    .as_deref()
-                    .and_then(|id| pole.roles.iter().find(|grade| grade.id == id))
-                    .map_or(-1, |grade| grade.level);
-                let key = section.title.to_lowercase();
-                let at = match groups.iter().position(|(each, _)| *each == key) {
-                    Some(at) => at,
-                    None => {
-                        groups.push((
-                            key.clone(),
-                            Card {
-                                node: Node {
-                                    id: format!("grade:{key}"),
-                                    kind: "grade",
-                                    pole: None,
-                                    title: section.title.clone(),
-                                    description: String::new(),
-                                    look: None,
-                                    color: section.color.clone(),
-                                    responsable: String::new(),
-                                    count: Some(0),
-                                    count_label: String::new(),
-                                    sections: Vec::new(),
-                                    menu: Vec::new(),
-                                    menu_label: String::new(),
-                                    opens: false,
-                                    ends: 0,
-                                },
-                                level,
-                                children: Vec::new(),
-                            },
-                        ));
-                        groups.len() - 1
-                    }
-                };
-                let card = &mut groups[at].1;
-                card.level = card.level.max(level);
-                section.title.clone_from(&pole.name);
-                section.color = pole.color.clone().unwrap_or_default();
-                let count = card.node.count.unwrap_or_default() + section.members.len();
-                card.node.count = Some(count);
-                card.node.sections.push(section);
-            }
-        }
-        let mut ladder: Vec<_> = groups.into_iter().map(|(_, card)| card).collect();
-        ladder.sort_by(|left, right| {
-            right.level.cmp(&left.level).then_with(|| {
-                left.node
-                    .title
-                    .to_lowercase()
-                    .cmp(&right.node.title.to_lowercase())
-            })
-        });
-        for card in &mut ladder {
-            let count = card.node.count.unwrap_or_default().to_string();
-            card.node.count_label = text_with("sm_org_members", &[("count", &count)]);
-        }
-        // Each grade over the next one.
-        let mut chain: Option<Card> = None;
-        while let Some(mut card) = ladder.pop() {
-            card.children.extend(chain.take());
-            chain = Some(card);
-        }
-        chain.into_iter().collect()
-    }
-
     /// The global head of the staff over everything, when there is one.
     pub(super) fn with_chief(&self, cards: Vec<Card>, kind: &str) -> Vec<Card> {
         let Some(chief) = self.schema.chief_staff.as_ref() else {
@@ -338,56 +240,14 @@ impl Maker<'_> {
     }
 
     /// In how many poles each member is.
-    pub(super) fn member_poles(&self) -> HashMap<&str, usize> {
-        let mut counts = HashMap::new();
+    pub(super) fn member_poles(&self) -> BTreeMap<&str, usize> {
+        let mut counts = BTreeMap::new();
         for pole in &self.schema.hierarchies {
             for member in &pole.members {
                 *counts.entry(member.user_id.as_str()).or_default() += 1;
             }
         }
         counts
-    }
-
-    /// A row a person and a pole; empty grades stay in the file.
-    pub(super) fn rows(&self) -> serde_json::Value {
-        let columns = [
-            "sm_org_col_pole",
-            "sm_org_col_parent",
-            "sm_org_col_grade",
-            "sm_org_col_member",
-            "sm_org_col_id",
-        ]
-        .map(text);
-        let poles = in_order(self.schema);
-        let mut rows = Vec::new();
-        for pole in &poles {
-            let parent = poles
-                .iter()
-                .find(|each| Some(&each.id) == pole.parent_hierarchy_id.as_ref())
-                .map(|each| each.name.clone())
-                .unwrap_or_default();
-            for section in self.sections(pole, "rows") {
-                let row = |member: &str, id: &str| {
-                    let cells = [pole.name.as_str(), &parent, &section.title, member, id];
-                    columns
-                        .iter()
-                        .cloned()
-                        .zip(cells.map(serde_json::Value::from))
-                        .collect::<serde_json::Map<_, _>>()
-                };
-                if section.members.is_empty() {
-                    rows.push(row("", ""));
-                }
-                for member in &section.members {
-                    rows.push(row(&member.name, &member.id));
-                }
-            }
-        }
-        json!({
-            "rows": rows,
-            "file": text("sm_org_export_file"),
-            "sheet": text("sm_tab_org"),
-        })
     }
 }
 

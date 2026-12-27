@@ -16,7 +16,7 @@ use base_database::db::now;
 use base_discord::server_content::channels;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
-    format::iso_date,
+    format::IsoDate,
     sent_values::{date, is_truthy},
 };
 use entities_team::{
@@ -25,8 +25,8 @@ use entities_team::{
 use guild_core::{access::InGuild, network::data_server};
 
 #[derive(Serialize)]
-pub struct RemindersAnswer {
-    pub reminders: Vec<Value>,
+pub struct RemindersAnswer<'a> {
+    pub reminders: Vec<ShownReminder<'a>>,
 }
 
 /// `GET /reminders`: the member's own, not yet sent, the soonest first.
@@ -43,13 +43,13 @@ pub async fn read(
         .order_by_asc(reminder::Column::TargetTime)
         .all(db)
         .await?;
-    let reminders: Vec<_> = reminders.iter().map(reminder_as_json).collect();
+    let reminders = reminders.iter().map(ShownReminder::from).collect();
     Ok(Json(RemindersAnswer { reminders }).into_response())
 }
 
 #[derive(Serialize)]
-pub struct CreatedReminder {
-    pub reminder: Value,
+pub struct CreatedReminder<'a> {
+    pub reminder: ShownReminder<'a>,
 }
 
 /// How often a reminder comes back.
@@ -113,7 +113,7 @@ pub async fn create(
     .await?;
     told(&engine, &member.guild_id).await;
     let answer = CreatedReminder {
-        reminder: reminder_as_json(&created),
+        reminder: (&created).into(),
     };
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
@@ -164,31 +164,35 @@ impl<'a> About<'a> {
 
     /// Whether all of them are of the server whose data is `data_id`.
     async fn is_of(&self, db: &ADb, data_id: &str) -> Result<bool, DbErr> {
-        if let Some(task_id) = self.task_id {
-            let found = task::Entity::find_by_id(task_id)
+        let task = async {
+            let Some(id) = self.task_id else {
+                return Ok(1);
+            };
+            task::Entity::find_by_id(id)
                 .filter(task::Column::GuildId.eq(data_id))
-                .count(db);
-            if found.await? == 0 {
-                return Ok(false);
-            }
-        }
-        if let Some(call_id) = self.call_id {
-            let found = call::Entity::find_by_id(call_id)
+                .count(db)
+                .await
+        };
+        let call = async {
+            let Some(id) = self.call_id else {
+                return Ok(1);
+            };
+            call::Entity::find_by_id(id)
                 .filter(call::Column::GuildId.eq(data_id))
-                .count(db);
-            if found.await? == 0 {
-                return Ok(false);
-            }
-        }
-        if let Some(meeting_id) = self.meeting_id {
-            let found = meeting::Entity::find_by_id(meeting_id)
+                .count(db)
+                .await
+        };
+        let meeting = async {
+            let Some(id) = self.meeting_id else {
+                return Ok(1);
+            };
+            meeting::Entity::find_by_id(id)
                 .filter(meeting::Column::GuildId.eq(data_id))
-                .count(db);
-            if found.await? == 0 {
-                return Ok(false);
-            }
-        }
-        Ok(true)
+                .count(db)
+                .await
+        };
+        let (task, call, meeting) = tokio::try_join!(task, call, meeting)?;
+        Ok(task > 0 && call > 0 && meeting > 0)
     }
 }
 
@@ -208,23 +212,45 @@ async fn told(engine: &AEngine, guild_id: &str) {
     live_updates::tell_pages(guild_id, live_updates::PLANNING);
 }
 
-pub fn reminder_as_json(reminder: &reminder::Model) -> Value {
-    json!({
-        "id": reminder.id,
-        "guildId": reminder.guild_id,
-        "userId": reminder.user_id,
-        "channelId": reminder.channel_id,
-        "message": reminder.message,
-        "targetTime": iso_date(&reminder.target_time),
-        "fired": reminder.fired,
-        "repeat": reminder.repeat,
-        "repeatFrom": reminder.repeat_from.as_ref().map(iso_date),
-        "createdAt": iso_date(&reminder.created_at),
-        "updatedAt": iso_date(&reminder.updated_at),
-        "taskId": reminder.task_id,
-        "callId": reminder.call_id,
-        "meetingId": reminder.meeting_id,
-    })
+/// A reminder as the pages read it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownReminder<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    user_id: &'a str,
+    channel_id: Option<&'a str>,
+    message: &'a str,
+    target_time: IsoDate,
+    fired: bool,
+    repeat: Option<&'a str>,
+    repeat_from: Option<IsoDate>,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+    task_id: Option<&'a str>,
+    call_id: Option<&'a str>,
+    meeting_id: Option<&'a str>,
+}
+
+impl<'a> From<&'a reminder::Model> for ShownReminder<'a> {
+    fn from(reminder: &'a reminder::Model) -> Self {
+        Self {
+            id: &reminder.id,
+            guild_id: &reminder.guild_id,
+            user_id: &reminder.user_id,
+            channel_id: reminder.channel_id.as_deref(),
+            message: &reminder.message,
+            target_time: IsoDate(reminder.target_time),
+            fired: reminder.fired,
+            repeat: reminder.repeat.as_deref(),
+            repeat_from: reminder.repeat_from.map(IsoDate),
+            created_at: IsoDate(reminder.created_at),
+            updated_at: IsoDate(reminder.updated_at),
+            task_id: reminder.task_id.as_deref(),
+            call_id: reminder.call_id.as_deref(),
+            meeting_id: reminder.meeting_id.as_deref(),
+        }
+    }
 }
 
 fn unknown_channel() -> Failure {

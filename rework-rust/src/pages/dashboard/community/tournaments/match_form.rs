@@ -1,5 +1,7 @@
 //! The dialog of a match: its result, or the place of each in a lobby, then its
 //! time and its place, which are set even before its players are known.
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
 use super::{
@@ -96,8 +98,8 @@ impl MatchForm {
 
 fn lobby(played: &Match, painter: &Painter) -> Vec<LobbyPlace> {
     let places = match &played.scores {
-        Some(places) => places.clone(),
-        None => usual_places(played),
+        Some(places) => Cow::Borrowed(places),
+        None => Cow::Owned(usual_places(played)),
     };
     let tbd = text("trn_tbd");
     played

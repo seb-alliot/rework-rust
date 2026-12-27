@@ -2,7 +2,6 @@
 
 use crate::ShownSuggestion;
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -40,7 +39,7 @@ pub struct ShownMessageLabelStatus {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OverviewAnswer<'a> {
-    pub config: Value,
+    pub config: OwnSettings<'a>,
     pub stats: OverviewStats,
     pub queue_truncated: bool,
     pub queue: Vec<ShownSuggestion>,
@@ -66,4 +65,25 @@ pub struct ListedCategory<'a> {
     pub total: i64,
     pub pending: i64,
     pub accepted: i64,
+}
+
+/// The settings of the server; the usual ones when it never saved any.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnSettings<'a> {
+    pub channel_id: Option<String>,
+    pub require_comment: bool,
+    pub vote_while_approved: bool,
+    pub allowed_role_ids: &'a [String],
+    pub cooldown_minutes: i32,
+    pub min_account_age_days: i32,
+    pub min_member_days: i32,
+    pub notify_author: bool,
+    pub create_thread: bool,
+    pub vote_threshold: Option<i32>,
+    pub pin_at_threshold: bool,
+    pub reward_xp: i32,
+    pub reward_coins: i32,
+    pub categories: &'a [String],
+    pub show_voters: bool,
 }

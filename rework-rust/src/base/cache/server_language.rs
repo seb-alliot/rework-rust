@@ -6,6 +6,13 @@ use super::shared_with_bot;
 use base_database::db::read_column;
 use entities_servers::guild;
 
+/// The only part read of the line the bot keeps.
+#[derive(Deserialize)]
+struct KeptServer {
+    #[serde(default)]
+    language: Value,
+}
+
 /// The language chosen on the server (`fr`, `en`…); `None` without a choice.
 ///
 /// The bot keeps the whole line of the server a minute in Redis, under
@@ -14,11 +21,11 @@ use entities_servers::guild;
 /// whole line as Prisma gives it.
 pub async fn chosen(engine: &AEngine, guild_id: &str) -> Option<String> {
     let key = format!("guild:{guild_id}:config");
-    if let Some(Value::Object(server)) = shared_with_bot::kept(engine, &key).await {
-        return server
-            .get("language")
-            .and_then(Value::as_str)
-            .map(str::to_string);
+    if let Some(server) = shared_with_bot::kept_as::<KeptServer>(engine, &key).await {
+        return match server.language {
+            Value::String(language) => Some(language),
+            _ => None,
+        };
     }
     let chosen: Result<Option<Option<String>>, DbErr> = read_column::<guild::Entity, _>(
         &engine.db,

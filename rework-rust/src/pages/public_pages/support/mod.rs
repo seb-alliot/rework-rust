@@ -9,7 +9,7 @@ use runique::{axum::extract::Request, prelude::*};
 use super::rendered;
 use base_writing::format::is_discord_id;
 use frontend::link_preview;
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/support.html";
 /// A token is a part of an address: never this long.
@@ -48,8 +48,8 @@ struct SupportPage {
     /// `new` with a server's id as `key`, `track` with a ticket's token.
     mode: &'static str,
     key: String,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 /// `/support/{guild_id}`.
@@ -82,8 +82,8 @@ async fn show_support(mode: &'static str, key: String, request: Request) -> Resp
     let page = SupportPage {
         mode,
         key,
-        said: texts(SAID),
-        text: texts(texts::TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(texts::TEXTS),
     };
     rendered(request, TEMPLATE, "support", &page).await
 }

@@ -1,7 +1,7 @@
 //! The staff the page reads, and what the member may see of it.
 use runique::prelude::*;
 
-use super::{Asked, DIRECTORY, DISCIPLINE, GRADES, Tab, here, page_content::BlacklistForm};
+use super::{Asked, DIRECTORY, DISCIPLINE, GRADES, Tab, here, tab_content::BlacklistForm};
 use crate::staff_management::{
     answer::{Config, ConfigAnswer, Leadership, Member, Members, Metric, Poll, Polls},
     discipline::warnings::WarningForm,
@@ -183,17 +183,7 @@ impl StaffFile {
         let member = staff.member(user_id)?;
         let asked = Asked::default();
         let view = View::of(id, &asked);
-        let people = People {
-            scope: (!staff.rights.is_admin)
-                .then(|| organisation.scope_of(&staff.me))
-                .flatten(),
-            staff: &staff,
-            organisation: &organisation,
-            files,
-            zone,
-            view: &view,
-            here: here(id),
-        };
+        let people = People::of(&staff, &organisation, files, zone, &view);
         let writes = staff.rights.writes_discipline;
         Some(Self {
             here: here(id),

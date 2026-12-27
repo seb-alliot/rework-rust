@@ -1,14 +1,21 @@
 //! The secrets the servers entrust to the bot, encrypted in the database
 //! (`secretBox.ts`).
+use std::sync::LazyLock;
+
 use super::cipher::{self, Encrypted};
 use base_settings::SETTINGS;
 
 const PREFIX: &str = "enc:v1:";
 
-fn key() -> Option<String> {
+static KEY: LazyLock<Option<String>> = LazyLock::new(|| {
     let secret = SETTINGS.secrets_key.as_deref()?;
     Some(format!("kotbo-secret-box:{secret}"))
-}
+});
+
+static WELLBEING_KEY: LazyLock<Option<String>> = LazyLock::new(|| {
+    let secret = SETTINGS.wellbeing_key.as_deref()?;
+    Some(format!("kotbo-wellbeing:{secret}"))
+});
 
 /// Whether secrets can be kept: without a key, none is written.
 pub fn is_available() -> bool {
@@ -17,7 +24,7 @@ pub fn is_available() -> bool {
 
 /// `None` when it can't be encrypted.
 pub fn seal(secret: &str) -> Option<String> {
-    Some(written(&cipher::encrypt(&key()?, secret)?))
+    Some(written(&cipher::encrypt(KEY.as_deref()?, secret)?))
 }
 
 fn written(Encrypted { iv, tag, value }: &Encrypted) -> String {
@@ -30,7 +37,7 @@ pub fn open(stored: &str) -> Option<String> {
     let Some((iv, tag, value)) = sealed_parts(stored)? else {
         return Some(stored.to_string());
     };
-    cipher::decrypt_parts(&key()?, iv, tag, value)
+    cipher::decrypt_parts(KEY.as_deref()?, iv, tag, value)
 }
 
 /// The same for a text of a support team, bound to its `context`: a server or
@@ -39,21 +46,16 @@ pub fn open_wellbeing(stored: &str, context: &str) -> Option<String> {
     let Some((iv, tag, value)) = sealed_parts(stored)? else {
         return Some(stored.to_string());
     };
-    cipher::decrypt_bound(&wellbeing_key()?, context, iv, tag, value)
+    cipher::decrypt_bound(WELLBEING_KEY.as_deref()?, context, iv, tag, value)
 }
 
 /// Seals a text of a support team for [`open_wellbeing`]; `None` without a key.
 pub fn seal_wellbeing(text: &str, context: &str) -> Option<String> {
     Some(written(&cipher::encrypt_bound(
-        &wellbeing_key()?,
+        WELLBEING_KEY.as_deref()?,
         context,
         text,
     )?))
-}
-
-fn wellbeing_key() -> Option<String> {
-    let secret = SETTINGS.wellbeing_key.as_deref()?;
-    Some(format!("kotbo-wellbeing:{secret}"))
 }
 
 /// What a sealed text is made of: `Some(None)` for one that isn't sealed,

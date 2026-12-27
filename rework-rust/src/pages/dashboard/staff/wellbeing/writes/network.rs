@@ -5,7 +5,7 @@ use runique::{
 };
 
 use super::here;
-use crate::{PART, SIGNALS, cases::network_cases::ShownNote, saved::NetworkNote, signals_of};
+use crate::{cases::network_cases::ShownNote, saved::NetworkNote, show_signals};
 use base_web::response::Failure;
 use dashboard_frame::{
     staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
@@ -68,8 +68,7 @@ pub async fn dismiss_signal(
     if let Err(failure) = sent.await {
         return Ok(refused(&request, failure, &here(&visit)).await);
     }
-    let part = signals_of(&engine, &visit).await?;
-    let part = render_page(request, SIGNALS, None, PART, &part);
+    let part = show_signals(&engine, &visit, request).await?;
     Ok(with_failure_message(
         part,
         &text("toast_wb_signal_dismissed"),

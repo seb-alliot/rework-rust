@@ -1,4 +1,6 @@
 //! The menu of the site.
+use std::borrow::Cow;
+
 use runique::prelude::Serialize;
 
 use super::look::{Choice, SECTIONS};
@@ -29,9 +31,9 @@ const ENTRY_TEXTS: &[&str] = &[
 ];
 
 #[derive(Serialize)]
-pub(super) struct Menu {
-    entries: Vec<Entry>,
-    pages: Vec<PageChoice>,
+pub(super) struct Menu<'a> {
+    entries: Vec<Entry<'a>>,
+    pages: Vec<PageChoice<'a>>,
     sections: Vec<Choice>,
     most_entries: usize,
     most_under_one: usize,
@@ -41,47 +43,47 @@ pub(super) struct Menu {
 }
 
 #[derive(Serialize)]
-struct Entry {
+struct Entry<'a> {
     /// What its fields are named after.
     key: String,
     /// The key of the one it is under; empty at the top.
     parent: String,
-    id: String,
-    label: String,
+    id: Cow<'a, str>,
+    label: &'a str,
     /// `page`, `section`, `url` or `none`.
     kind: &'static str,
-    page_id: String,
+    page_id: &'a str,
     /// The page it leads to is gone: kept as it is until the member picks another.
     page_is_gone: bool,
-    section: String,
-    href: String,
-    under: Vec<Entry>,
+    section: &'a str,
+    href: &'a str,
+    under: Vec<Entry<'a>>,
 }
 
 /// What `pages/dashboard/community/_site_menu_entry.html` shows.
 #[derive(Serialize)]
-pub struct NewEntry {
+pub struct NewEntry<'a> {
     /// Where the forms go.
     address: String,
-    entry: Entry,
-    menu: Menu,
+    entry: Entry<'a>,
+    menu: Menu<'a>,
     pub(super) text: Texts,
 }
 
 #[derive(Serialize)]
-struct PageChoice {
-    id: String,
-    title: String,
+struct PageChoice<'a> {
+    id: &'a str,
+    title: &'a str,
 }
 
-pub(super) fn menu(state: &SiteState, site: &Site) -> Menu {
+pub(super) fn menu<'a>(state: &'a SiteState, site: &'a Site) -> Menu<'a> {
     let pages: Vec<PageChoice> = state
         .pages
         .iter()
         .filter(|page| page.kind == "PAGE")
         .map(|page| PageChoice {
-            id: page.id.clone(),
-            title: page.title.clone(),
+            id: &page.id,
+            title: &page.title,
         })
         .collect();
     let entries = site
@@ -111,21 +113,26 @@ pub(super) fn menu(state: &SiteState, site: &Site) -> Menu {
 }
 
 /// An entry the member adds under the entry `parent`, at the top when it is empty.
-pub fn new_entry(state: &SiteState, site: &Site, parent: &str, address: String) -> NewEntry {
+pub fn new_entry<'a>(
+    state: &'a SiteState,
+    site: &'a Site,
+    parent: &str,
+    address: String,
+) -> NewEntry<'a> {
     let key = random_text::<6>().map(|letters| format!("nav-{letters}"));
     let key = key.unwrap_or_default();
     NewEntry {
         address,
         entry: Entry {
-            id: key.clone(),
+            id: key.clone().into(),
             key,
             parent: parent.to_string(),
-            label: String::new(),
+            label: "",
             kind: "section",
-            page_id: String::new(),
+            page_id: "",
             page_is_gone: false,
-            section: SECTIONS[0].0.to_string(),
-            href: String::new(),
+            section: SECTIONS[0].0,
+            href: "",
             under: Vec::new(),
         },
         menu: menu(state, site),
@@ -133,7 +140,12 @@ pub fn new_entry(state: &SiteState, site: &Site, parent: &str, address: String) 
     }
 }
 
-fn entry(item: &NavItem, pages: &[PageChoice], key: String, parent: String) -> Entry {
+fn entry<'a>(
+    item: &'a NavItem,
+    pages: &[PageChoice<'_>],
+    key: String,
+    parent: String,
+) -> Entry<'a> {
     let target = item.target.as_ref();
     let kind = match target.map(|target| target.kind.as_str()) {
         Some("page") => "page",
@@ -144,15 +156,15 @@ fn entry(item: &NavItem, pages: &[PageChoice], key: String, parent: String) -> E
     let (page_id, section, href) = target
         .map(|target| {
             (
-                target.page_id.clone(),
-                target.section.clone(),
-                target.href.clone(),
+                target.page_id.as_str(),
+                target.section.as_str(),
+                target.href.as_str(),
             )
         })
         .unwrap_or_default();
     Entry {
-        id: item.id.clone(),
-        label: item.label.clone(),
+        id: Cow::Borrowed(&item.id),
+        label: &item.label,
         kind,
         page_is_gone: kind == "page" && !pages.iter().any(|page| page.id == page_id),
         page_id,

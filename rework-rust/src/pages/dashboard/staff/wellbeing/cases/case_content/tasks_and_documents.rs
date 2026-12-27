@@ -2,7 +2,6 @@
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use super::follow_up::Member;
 use crate::saved::{Attachment, Task};
 use tools::writing::translated_texts::{day, text_with};
 
@@ -12,51 +11,58 @@ pub(super) const MOST_TASKS: usize = 30;
 pub(super) const MOST_DOCUMENTS: usize = 20;
 
 #[derive(Serialize)]
-pub(super) struct Tasks {
+pub(super) struct Tasks<'a> {
     pub(super) total: usize,
     pub(super) done: usize,
     pub(super) percent: usize,
     pub(super) progress: String,
-    pub(super) tasks: Vec<Planned>,
+    pub(super) tasks: Vec<Planned<'a>>,
     pub(super) may_add: bool,
-    pub(super) plans: Vec<Member>,
+    pub(super) plans: Vec<Plan<'a>>,
+}
+
+/// A plan of tasks the cell adds in one go, with how many it holds.
+#[derive(Serialize)]
+pub(super) struct Plan<'a> {
+    pub(super) id: &'a str,
+    pub(super) name: String,
 }
 
 #[derive(Serialize)]
-pub(super) struct Planned {
-    pub(super) id: String,
-    pub(super) label: String,
+pub(super) struct Planned<'a> {
+    id: &'a str,
+    label: &'a str,
     is_done: bool,
-    by: String,
+    by: &'a str,
     due: Option<String>,
     is_late: bool,
 }
 
 #[derive(Serialize)]
-pub(super) struct Documents {
-    pub(super) documents: Vec<Document>,
+pub(super) struct Documents<'a> {
+    pub(super) documents: Vec<Document<'a>>,
     /// What stands for them while the page is kept discreet.
     pub(super) hidden: String,
     pub(super) may_add: bool,
 }
 
 #[derive(Serialize)]
-pub(super) struct Document {
-    pub(super) id: String,
-    pub(super) label: String,
+pub(super) struct Document<'a> {
+    id: &'a str,
+    label: &'a str,
     /// `None` for a link that isn't one to Google Drive, as one the bot could
     /// no longer read.
-    href: Option<String>,
-    by: String,
+    href: Option<&'a str>,
+    by: &'a str,
     removes: String,
 }
 
-pub(super) fn planned(task: &Task, zone: &Tz) -> Planned {
+pub(super) fn planned<'a>(task: &'a Task, zone: &Tz) -> Planned<'a> {
     Planned {
-        id: task.id.clone(),
-        label: task.label.clone(),
+        id: &task.id,
+        label: &task.label,
         is_done: task.done_at.is_some(),
-        by: task.created_by_name.clone(),
+        by: &task.created_by_name,
         due: task
             .due_at
             .map(|date| text_with("wb_tasks_due", &[("date", &day(&date, zone))])),
@@ -67,15 +73,15 @@ pub(super) fn planned(task: &Task, zone: &Tz) -> Planned {
     }
 }
 
-pub(super) fn document(attachment: &Attachment) -> Document {
+pub(super) fn document(attachment: &Attachment) -> Document<'_> {
     let is_on_drive = ["https://drive.google.com/", "https://docs.google.com/"]
         .iter()
         .any(|start| attachment.url.starts_with(start));
     Document {
-        id: attachment.id.clone(),
-        label: attachment.label.clone(),
-        href: is_on_drive.then(|| attachment.url.clone()),
-        by: attachment.added_by_name.clone(),
+        id: &attachment.id,
+        label: &attachment.label,
+        href: is_on_drive.then_some(attachment.url.as_str()),
+        by: &attachment.added_by_name,
         removes: text_with("wb_attachment_remove", &[("name", &attachment.label)]),
     }
 }

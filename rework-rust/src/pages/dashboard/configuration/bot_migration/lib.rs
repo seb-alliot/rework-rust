@@ -26,7 +26,10 @@ use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{is_from_htmx, refused, saying_partly, why_refused, with_failure_message},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text_with},
+    },
 };
 
 pub use plan::Plan;
@@ -55,7 +58,7 @@ struct MigrationPage {
     plan: Option<ShownPlan>,
     proposals: TickedProposals,
     export: BotExport,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn migration(
@@ -123,18 +126,25 @@ async fn show_page_again(
 /// The page, or its part for htmx.
 async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
     let id = visit.guild_id();
+    let is_part = is_from_htmx(&request.headers);
+    let (plan, shell) = tokio::join!(visit.ask_bot::<Plan>(PATH), async {
+        if is_part {
+            return Ok(None);
+        }
+        page_frame::load(engine, &visit.member, PATH).await
+    });
     let page = MigrationPage {
         address: link_to(id, PATH),
         setup: link_to(id, "/setup"),
-        plan: visit.ask_bot::<Plan>(PATH).await.map(shown_plan),
+        plan: plan.map(shown_plan),
         proposals: request.form::<TickedProposals>(TickedProposals::NAME),
         export: request.form::<BotExport>(BotExport::NAME),
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
-    if is_from_htmx(&request.headers) {
+    if is_part {
         return Ok(render_page(request, PART, None, "migration", &page));
     }
-    let Some((shell, _)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let Some((shell, _)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     Ok(render_page(

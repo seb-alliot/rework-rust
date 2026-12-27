@@ -17,8 +17,7 @@ use base_web::{
     request::{GuildInPath, VisitorIp},
     response::{Failure, json_error},
 };
-use base_writing::format::iso_date;
-use entities_servers::guild;
+use base_writing::format::{IsoDate, iso_date};
 use entities_wrapped_recaps::{
     wrapped_guild_setting as setting,
     wrapped_snapshot::{Column, Entity},
@@ -82,8 +81,7 @@ pub async fn revoke(
         .one(db)
         .await?;
     let Some(shared_at) = shared_at else {
-        let none = json!({ "shared": false, "token": null, "sharedAt": null });
-        return Ok(Json(json!({ "share": none })).into_response());
+        return Ok(no_link(None));
     };
 
     Entity::update_many()
@@ -92,12 +90,32 @@ pub async fn revoke(
         .filter(own())
         .exec(db)
         .await?;
-    let share = json!({
-        "shared": false,
-        "token": null,
-        "sharedAt": shared_at.as_ref().map(iso_date),
-    });
-    Ok(Json(json!({ "share": share })).into_response())
+    Ok(no_link(shared_at))
+}
+
+#[derive(Serialize)]
+struct Answer {
+    share: Share,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Share {
+    shared: bool,
+    token: Option<()>,
+    shared_at: Option<IsoDate>,
+}
+
+/// The answer of a Wrapped nobody can read by a link anymore.
+fn no_link(shared_at: Option<NaiveDateTime>) -> Response {
+    Json(Answer {
+        share: Share {
+            shared: false,
+            token: None,
+            shared_at: shared_at.map(IsoDate),
+        },
+    })
+    .into_response()
 }
 
 /// A token as the bot draws them: 20 to 64 letters, digits, `_` or `-`.
@@ -148,16 +166,9 @@ pub async fn read_shared(
         return Ok(gone());
     }
     // The Wrapped may have been computed before the module was turned off.
-    let server = guild::Entity::find_by_id(shared.guild_id.as_str())
-        .one(db)
-        .await?;
-    let has_economy = match &server {
-        Some(server) => {
-            let (_, running) = features::of_server(db, server).await?;
-            running.get(ECONOMY) != Some(&false)
-        }
-        None => true,
-    };
+    let has_economy = features::of_server_named(db, &shared.guild_id)
+        .await?
+        .is_none_or(|(_, _, running)| running.get(ECONOMY) != Some(&false));
 
     let mut snapshot = shared.data;
     let is_shown = |slide: &Value| {

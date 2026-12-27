@@ -1,4 +1,6 @@
 //! The pages, in the order of the menu.
+use std::collections::HashMap;
+
 use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
 use runique::prelude::Serialize;
@@ -14,24 +16,24 @@ use tools::{
 const DEEPEST: usize = 8;
 
 #[derive(Serialize)]
-pub(super) struct PageList {
+pub(super) struct PageList<'a> {
     /// `PAGE`, `WIKI` or `BLOG`.
     kind: &'static str,
     pub(super) title: String,
     description: String,
     new_label: String,
-    search: String,
+    search: &'a str,
     /// The same view without its search.
     unfiltered: String,
-    rows: Vec<Row>,
+    rows: Vec<Row<'a>>,
     /// The wiki pages a new one can go under.
-    parents: Vec<Parent>,
+    parents: Vec<Parent<'a>>,
 }
 
 #[derive(Serialize)]
-struct Row {
-    id: String,
-    title: String,
+struct Row<'a> {
+    id: &'a str,
+    title: &'a str,
     is_home: bool,
     /// `/slug · tags · 21/12/2026`.
     said: String,
@@ -63,59 +65,69 @@ struct Status {
 }
 
 #[derive(Serialize)]
-struct Parent {
-    id: String,
-    title: String,
+struct Parent<'a> {
+    id: &'a str,
+    title: &'a str,
 }
 
-pub(super) fn page_list(
-    state: &SiteState,
+/// Those `kind` shows for the `search`, each with its depth.
+fn shown_pages<'a>(
+    pages: &[&'a PageSummary],
+    kind: &str,
+    search: &str,
+) -> Vec<(&'a PageSummary, usize)> {
+    if !search.is_empty() {
+        let found = pages.iter().filter(|page| {
+            page.title.to_lowercase().contains(search) || page.slug.contains(search)
+        });
+        found.map(|page| (*page, 0)).collect()
+    } else if kind == "WIKI" {
+        let mut tree = Vec::new();
+        collect_pages_under(pages, None, 0, &mut tree);
+        tree
+    } else {
+        let mut ordered = pages.to_vec();
+        if kind == "BLOG" {
+            ordered.sort_by(|one, other| publication_date(other).cmp(publication_date(one)));
+        } else {
+            ordered.sort_by_key(|page| page.sort_order);
+        }
+        ordered.into_iter().map(|page| (page, 0)).collect()
+    }
+}
+
+pub(super) fn page_list<'a>(
+    state: &'a SiteState,
     kind: &'static str,
-    here: &str,
-    asked: &Asked,
-) -> PageList {
+    here: String,
+    asked: &Asked<'a>,
+) -> PageList<'a> {
     let pages: Vec<&PageSummary> = state
         .pages
         .iter()
         .filter(|page| page.kind == kind)
         .collect();
     let search = asked.search.trim().to_lowercase();
-    let shown: Vec<(&PageSummary, usize)> = if !search.is_empty() {
-        let found = pages.iter().filter(|page| {
-            page.title.to_lowercase().contains(&search) || page.slug.contains(&search)
-        });
-        found.map(|page| (*page, 0)).collect()
-    } else if kind == "BLOG" {
-        let mut dated = pages.clone();
-        dated.sort_by(|one, other| publication_date(other).cmp(publication_date(one)));
-        dated.into_iter().map(|page| (page, 0)).collect()
-    } else if kind == "WIKI" {
-        let mut tree = Vec::new();
-        collect_pages_under(&pages, None, 0, &mut tree);
-        tree
-    } else {
-        let mut ordered = pages.clone();
-        ordered.sort_by_key(|page| page.sort_order);
-        ordered.into_iter().map(|page| (page, 0)).collect()
-    };
+    let shown = shown_pages(&pages, kind, &search);
     let site = state.site.as_ref();
     let home = site.and_then(|site| site.home_page_id.as_deref());
     let base = site.map_or_else(String::new, |site| {
         format!("{}{}", state.base_url, site.slug)
     });
-    let can_move = kind != "BLOG" && search.is_empty();
+    let siblings = if kind != "BLOG" && search.is_empty() {
+        siblings_in(&pages, kind)
+    } else {
+        HashMap::new()
+    };
     let rows = shown
         .into_iter()
         .map(|(page, depth)| {
             let is_home = home == Some(page.id.as_str());
-            let moved = |by: isize| {
-                can_move
-                    .then(|| moved_among(&pages, page, kind, by))
-                    .flatten()
-            };
+            let beside = siblings.get(&level_of(page, kind));
+            let moved = |by: isize| moved_among(beside?, page, by);
             Row {
-                id: page.id.clone(),
-                title: page.title.clone(),
+                id: &page.id,
+                title: &page.title,
                 is_home,
                 said: page_status_text(page, asked.zone),
                 depth,
@@ -154,15 +166,15 @@ pub(super) fn page_list(
         title: text(title),
         description: text(description),
         new_label: text(new_label),
-        search: asked.search.to_string(),
-        unfiltered: here.to_string(),
+        search: asked.search,
+        unfiltered: here,
         rows,
         parents: if kind == "WIKI" {
             pages
                 .iter()
                 .map(|page| Parent {
-                    id: page.id.clone(),
-                    title: page.title.clone(),
+                    id: &page.id,
+                    title: &page.title,
                 })
                 .collect()
         } else {
@@ -201,27 +213,36 @@ fn collect_pages_under<'a>(
     }
 }
 
-/// What `POST …/pages/reorder` takes to swap `page` with its neighbour
-/// among its siblings: all the pages, or those of the same parent in the wiki.
-fn moved_among(
-    pages: &[&PageSummary],
-    page: &PageSummary,
+/// The parent whose pages `page` is ordered among: only the wiki has some.
+fn level_of<'a>(page: &'a PageSummary, kind: &str) -> Option<&'a str> {
+    page.parent_id.as_deref().filter(|_| kind == "WIKI")
+}
+
+/// The ids of the pages of each level, in their order.
+fn siblings_in<'a>(
+    pages: &[&'a PageSummary],
     kind: &str,
-    by: isize,
-) -> Option<String> {
-    let mut siblings: Vec<&PageSummary> = pages
-        .iter()
-        .filter(|each| kind != "WIKI" || each.parent_id == page.parent_id)
-        .copied()
-        .collect();
-    siblings.sort_by_key(|each| each.sort_order);
-    let at = siblings.iter().position(|each| each.id == page.id)?;
+) -> HashMap<Option<&'a str>, Vec<&'a str>> {
+    let mut ordered = pages.to_vec();
+    ordered.sort_by_key(|page| page.sort_order);
+    let mut levels: HashMap<_, Vec<&str>> = HashMap::new();
+    for page in ordered {
+        let level = levels.entry(level_of(page, kind)).or_default();
+        level.push(&page.id);
+    }
+    levels
+}
+
+/// What `POST …/pages/reorder` takes to swap `page` with its neighbour among its
+/// `siblings`: all the pages, or those of the same parent in the wiki.
+fn moved_among(siblings: &[&str], page: &PageSummary, by: isize) -> Option<String> {
+    let at = siblings.iter().position(|id| *id == page.id)?;
     let target = at
         .checked_add_signed(by)
         .filter(|target| *target < siblings.len())?;
-    siblings.swap(at, target);
-    let ids: Vec<&str> = siblings.iter().map(|each| each.id.as_str()).collect();
-    Some(ids.join(","))
+    let mut moved = siblings.to_vec();
+    moved.swap(at, target);
+    Some(moved.join(","))
 }
 
 fn page_status_text(page: &PageSummary, zone: &Tz) -> String {

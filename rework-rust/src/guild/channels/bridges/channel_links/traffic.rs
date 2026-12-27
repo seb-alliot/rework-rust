@@ -1,12 +1,7 @@
 //! What the bridges relayed over the last month.
 use chrono::TimeDelta;
-use runique::{
-    prelude::{
-        serde_json::{Map, Value, json},
-        *,
-    },
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use super::missing_permissions::{Seen, lacks};
 use base_discord_people::identities::icon_of;
@@ -19,8 +14,21 @@ const DAYS: i64 = 30;
 
 const MOST_LINES: u64 = 200_000;
 
+/// What a channel of a bridge relayed in a day.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "traffic::Entity")]
+struct Line {
+    group_id: String,
+    guild_id: String,
+    channel_id: String,
+    date_key: String,
+    sent: i32,
+    received: i32,
+    failed: i32,
+}
+
 /// Messages sent from a channel, copies that arrived there, and those lost.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, Serialize)]
 struct Counts {
     sent: i64,
     received: i64,
@@ -28,38 +36,21 @@ struct Counts {
 }
 
 impl Counts {
-    fn add(&mut self, line: &traffic::Model) {
+    fn add(&mut self, line: &Line) {
         self.sent += i64::from(line.sent);
         self.received += i64::from(line.received);
         self.failed += i64::from(line.failed);
     }
-
-    pub(super) fn shown(self) -> Value {
-        json!({ "sent": self.sent, "received": self.received, "failed": self.failed })
-    }
 }
 
 /// The traffic of a bridge.
-#[derive(Default)]
+#[derive(Default, Serialize)]
 pub(super) struct Traffic {
+    #[serde(flatten)]
     whole: Counts,
     daily: Vec<i64>,
     /// Under `server:channel`.
     channels: HashMap<String, Counts>,
-}
-
-impl Traffic {
-    pub(super) fn shown(&self) -> Value {
-        let channels: Map<String, Value> = self
-            .channels
-            .iter()
-            .map(|(key, counts)| (key.clone(), counts.shown()))
-            .collect();
-        let mut shown = self.whole.shown();
-        shown["daily"] = json!(self.daily);
-        shown["channels"] = Value::Object(channels);
-        shown
-    }
 }
 
 /// The traffic of the last days, by bridge; none for one that relayed
@@ -77,6 +68,7 @@ pub(super) async fn traffic_of(
         .filter(traffic::Column::GroupId.is_in(group_ids.iter().copied()))
         .filter(traffic::Column::DateKey.is_in(days.iter().map(String::as_str)))
         .limit(MOST_LINES)
+        .into_partial_model::<Line>()
         .all(db)
         .await?;
 
@@ -85,7 +77,7 @@ pub(super) async fn traffic_of(
         let of_group = by_group.entry(line.group_id.clone()).or_default();
         of_group.daily.resize(days.len(), 0);
         of_group.whole.add(line);
-        if let Some(place) = days.iter().position(|day| *day == line.date_key) {
+        if let Ok(place) = days.binary_search(&line.date_key) {
             of_group.daily[place] += i64::from(line.sent);
         }
         let channel = format!("{}:{}", line.guild_id, line.channel_id);
@@ -94,12 +86,31 @@ pub(super) async fn traffic_of(
     Ok(by_group)
 }
 
-pub(super) fn shown_member(
+/// A channel of a bridge.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct ShownMember<'a> {
+    id: &'a str,
+    pub(super) guild_id: &'a str,
+    guild_name: &'a str,
+    guild_icon: Option<String>,
+    channel_id: &'a str,
+    channel_name: &'a str,
+    mode: &'static str,
+    relay_mode: &'static str,
+    enabled: bool,
+    pub(super) is_local: bool,
+    missing_bot_permissions: Vec<&'static str>,
+    missing_everyone_permissions: Vec<&'static str>,
+    channel_missing: bool,
+}
+
+pub(super) fn shown_member<'a>(
     group: &group::Model,
-    member: &linked::Model,
+    member: &'a linked::Model,
     guild_id: &str,
-    servers: &HashMap<String, Seen>,
-) -> Value {
+    servers: &'a HashMap<String, Seen>,
+) -> ShownMember<'a> {
     let seen = servers.get(&member.guild_id);
     let server = seen.and_then(|(server, _)| (**server).as_ref());
     let channel = server.and_then(|server| server.channel(&member.channel_id));
@@ -108,19 +119,19 @@ pub(super) fn shown_member(
         .and_then(|server| icon_of(server, 64))
         .and_then(|address| Some(address.split_once('?')?.0.to_string()));
     let lacks = lacks(group, member, seen);
-    json!({
-        "id": member.id,
-        "guildId": member.guild_id,
-        "guildName": server.map_or(member.guild_id.as_str(), |server| server.name.as_str()),
-        "guildIcon": icon,
-        "channelId": member.channel_id,
-        "channelName": channel.map_or(member.channel_id.as_str(), |channel| channel.name.as_str()),
-        "mode": member.mode.db_value(),
-        "relayMode": member.relay_mode.db_value(),
-        "enabled": member.enabled,
-        "isLocal": member.guild_id == guild_id,
-        "missingBotPermissions": lacks.bot,
-        "missingEveryonePermissions": lacks.everyone,
-        "channelMissing": lacks.channel,
-    })
+    ShownMember {
+        id: &member.id,
+        guild_id: &member.guild_id,
+        guild_name: server.map_or(&member.guild_id, |server| &server.name),
+        guild_icon: icon,
+        channel_id: &member.channel_id,
+        channel_name: channel.map_or(&member.channel_id, |channel| &channel.name),
+        mode: member.mode.db_value(),
+        relay_mode: member.relay_mode.db_value(),
+        enabled: member.enabled,
+        is_local: member.guild_id == guild_id,
+        missing_bot_permissions: lacks.bot,
+        missing_everyone_permissions: lacks.everyone,
+        channel_missing: lacks.channel,
+    }
 }

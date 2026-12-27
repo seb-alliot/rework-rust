@@ -3,7 +3,7 @@ use runique::prelude::{serde_json::json, *};
 use sea_orm::{Condition, DatabaseTransaction, TransactionTrait};
 
 use super::{bad_request, not_found};
-use crate::{enter, organisation::roles::role_as_json, record_write};
+use crate::{enter, organisation::roles::RoleAnswer, record_write};
 use base_database::{db::now, places::numbered};
 use base_web::{
     request::JsonBody,
@@ -12,7 +12,7 @@ use base_web::{
 use base_writing::format::strings_in;
 use entities_team::{
     staff_member_hierarchy_grade as pole_grade,
-    staff_role::{ActiveModel, Column, Entity, Model},
+    staff_role::{ActiveModel, Column, Entity},
 };
 use guild_core::{access::InGuild, network::data_server};
 use sea_query::Func;
@@ -81,8 +81,11 @@ pub(super) async fn update(
     mut changes: ActiveModel,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let before = Entity::find_by_id(role_id.as_str())
+    let (name_before, pole_before) = Entity::find_by_id(role_id.as_str())
+        .select_only()
+        .columns([Column::Name, Column::HierarchyId])
         .filter(Column::GuildId.eq(data_id))
+        .into_tuple::<(String, Option<String>)>()
         .one(db)
         .await?
         .ok_or_else(not_found)?;
@@ -93,10 +96,10 @@ pub(super) async fn update(
         .update(&transaction)
         .await
         .map_err(refused_by_rule)?;
-    if let (Some(from), Some(to)) = (&before.hierarchy_id, &grade.hierarchy_id)
+    if let (Some(from), Some(to)) = (&pole_before, &grade.hierarchy_id)
         && from != to
     {
-        move_members(&transaction, &before, from, to).await?;
+        move_members(&transaction, &name_before, from, to).await?;
     }
     transaction.commit().await?;
 
@@ -106,14 +109,14 @@ pub(super) async fn update(
         grade.hierarchy_id.as_deref().unwrap_or("aucune")
     );
     record_write(engine, member, "Modification rôle staff", &details).await;
-    Ok(Json(json!({ "role": role_as_json(&grade) })).into_response())
+    Ok(Json(RoleAnswer::of(&grade)).into_response())
 }
 
-/// Moves who holds `grade` in the pole `from` to the pole `to`. Someone already
+/// Moves who holds the grade named `grade` in the pole `from` to the pole `to`. Someone already
 /// in it keeps the grade they have there.
 async fn move_members(
     transaction: &DatabaseTransaction,
-    grade: &Model,
+    grade: &str,
     from: &str,
     to: &str,
 ) -> Result<(), DbErr> {
@@ -121,7 +124,7 @@ async fn move_members(
 
     let same_name = {
         use sea_query::ExprTrait;
-        Expr::from(Func::lower(Expr::col(Column::Grade))).eq(grade.name.to_lowercase())
+        Expr::from(Func::lower(Expr::col(Column::Grade))).eq(grade.to_lowercase())
     };
     let holders = Condition::all()
         .add(Column::HierarchyId.eq(from))

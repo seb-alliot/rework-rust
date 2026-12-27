@@ -10,14 +10,13 @@ use runique::{
     translation::t,
 };
 
+use crate::sent::LONGEST_NAME;
 use base_writing::sent_values::cut_text;
 use entities_team::doing_list_column;
 use form_shared::{
     leave_labels_to_page, sent_in_camel_case,
     settings_parts::{ON, field_text, toggle},
 };
-
-const LONGEST_NAME: usize = 80;
 
 #[form(schema = doing_list_column, fields = [name, wip_limit, is_done])]
 pub struct ListStep;

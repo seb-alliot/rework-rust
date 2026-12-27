@@ -14,7 +14,7 @@ use tools::{
     answers::route_answers::{path_with, query_in, read_long_answer_or_say},
     figures::measures::PageTab,
     page::page_links::query_of,
-    writing::translated_texts::{text, texts},
+    writing::{kept_texts::kept_texts, translated_texts::text},
 };
 
 const TEMPLATE: &str = "pages/administration/feedback.html";
@@ -112,7 +112,7 @@ pub async fn feedback(Query(asked): Query<Asked>, visit: Visit) -> Response {
             .map(|report| Line::of(report, picked))
             .collect(),
         panel,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "feedback", &page).await
 }

@@ -36,7 +36,7 @@ pub(super) struct Opened<'a> {
     pub(super) here: &'a str,
 }
 
-pub(super) async fn overview_tab(opened: &Opened<'_>) -> Option<Overview> {
+pub(super) async fn overview_tab<'a>(opened: &Opened<'a>) -> Option<Overview<'a>> {
     let days = opened
         .asked
         .days
@@ -65,12 +65,12 @@ pub(super) async fn overview_tab(opened: &Opened<'_>) -> Option<Overview> {
     let profile = profile.map(|answer| answer.profile);
     let mut shown = overview::overview(opened.state, opened.visit.guild_id(), profile, opened.zone);
     if let (Some(overview), Some(answer)) = (&mut shown, report) {
-        overview.traffic = Some(traffic::traffic(&answer.report, opened.here, days, metric));
+        overview.traffic = Some(traffic::traffic(answer.report, opened.here, days, metric));
     }
     shown
 }
 
-pub(super) async fn content_tab(opened: &Opened<'_>, segment: &str) -> Option<Content> {
+pub(super) async fn content_tab<'a>(opened: &Opened<'a>, segment: &str) -> Option<Content<'a>> {
     let view = content::view_of(segment, opened.state)?;
     let asked_of = content::Asked {
         search: opened.asked.q.as_deref().unwrap_or_default(),
@@ -96,7 +96,7 @@ pub(super) async fn content_tab(opened: &Opened<'_>, segment: &str) -> Option<Co
     Some(shown)
 }
 
-pub(super) async fn appearance_tab(opened: &Opened<'_>) -> Appearance {
+pub(super) async fn appearance_tab<'a>(opened: &Opened<'a>) -> Appearance<'a> {
     let listed =
         read_answer::<AssetsAnswer>(images::read(opened.visit.engine(), opened.member.clone()))
             .await;
@@ -153,7 +153,7 @@ pub(super) async fn growth_tab(opened: &Opened<'_>) -> Growth {
     )
 }
 
-pub(super) async fn settings_tab(opened: &Opened<'_>) -> Settings {
+pub(super) async fn settings_tab<'a>(opened: &Opened<'a>) -> Settings<'a> {
     let api = opened.api;
     let path = format!("{api}/catalog");
     let catalog = opened.visit.ask_bot_at::<CatalogAnswer>(&path).await;
@@ -161,7 +161,7 @@ pub(super) async fn settings_tab(opened: &Opened<'_>) -> Settings {
 }
 
 /// The templates offered, in the category `asked`.
-pub(super) async fn gallery_of(opened: &Opened<'_>, asked: &str) -> Gallery {
+pub(super) async fn gallery_of<'a>(opened: &Opened<'a>, asked: &'a str) -> Gallery<'a> {
     let api = opened.api;
     let asked_of = gallery::Asked {
         gallery: asked,

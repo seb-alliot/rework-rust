@@ -5,7 +5,7 @@ mod pages;
 
 pub use audience::{AnalyticsAnswer, Funnel, Report, VoteSite, VotesAnswer};
 pub use forum::{
-    CatalogAnswer, CatalogChannel, CatalogRole, ForumAnswer, ForumCategory, ForumPost,
+    CatalogAnswer, CatalogChannel, CatalogRole, ForumAnswer, ForumCategory, ForumChannel, ForumPost,
 };
 pub use pages::{
     Asset, AssetsAnswer, Comment, CommentsAnswer, NavItem, PageSummary, Rights, Site, SiteState,

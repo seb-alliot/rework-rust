@@ -6,14 +6,15 @@ mod reader;
 mod reviews;
 mod trend;
 
-use runique::prelude::Serialize;
-use runique::prelude::{serde_json::Value, *};
+use runique::prelude::{Serialize, *};
 
 use base_discord_people::identities::once_each;
 use base_web::response::Failure;
 use entities_support::ticket_satisfaction::{Column, Entity};
 use guild_core::access::InGuild;
-use reader::{Review, enter, people, shown_person};
+use reader::{
+    People, Reader, Review, ReviewWithStaff, ShownPerson, ShownReview, enter, people, shown_person,
+};
 use reviews::COMMENTS_EACH;
 
 pub use one_staff_member::read_of_staff;
@@ -36,34 +37,76 @@ fn mean(sum: i64, count: i64) -> Option<f64> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlobalAnswer<'a> {
-    pub global: GlobalSatisfaction,
+    pub global: GlobalSatisfaction<'a>,
     pub by_staff: Vec<ShownSatisfaction<'a>>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GlobalSatisfaction {
+pub struct GlobalSatisfaction<'a> {
     pub average_rating: f64,
     pub total_responses: i64,
     pub distribution: Vec<ListedDistribution>,
-    pub recent: Vec<Value>,
+    pub recent: Vec<ReviewWithStaff<'a>>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownSatisfaction<'a> {
     pub staff_id: &'a str,
-    pub staff: Value,
+    pub staff: Option<ShownPerson<'a>>,
     pub average_rating: f64,
     pub total_responses: i64,
     pub comment_count: i64,
-    pub recent_comments: Vec<Value>,
+    pub recent_comments: Vec<ShownReview<'a>>,
 }
 
 #[derive(Serialize)]
 pub struct ListedDistribution {
     pub rating: i32,
     pub count: i64,
+}
+
+/// A staff member with the sum of their ratings, how many there are, and how many have a
+/// comment.
+type Rated = (String, i64, i64, i64);
+
+fn average((_, sum, count, _): &Rated) -> f64 {
+    mean(*sum, *count).unwrap_or(0.0)
+}
+
+/// The latest comments about each staff member.
+fn latest_comments(commented: &[Review]) -> HashMap<&str, Vec<&Review>> {
+    let mut comments: HashMap<&str, Vec<&Review>> = HashMap::new();
+    for review in commented {
+        if let Some(staff_id) = review.staff_id.as_deref() {
+            let shown = comments.entry(staff_id).or_default();
+            if shown.len() < COMMENTS_EACH {
+                shown.push(review);
+            }
+        }
+    }
+    comments
+}
+
+fn shown_staff<'a>(
+    rated: &'a Rated,
+    comments: &HashMap<&str, Vec<&'a Review>>,
+    reader: &Reader,
+    people: &'a People,
+) -> ShownSatisfaction<'a> {
+    let (staff_id, _, count, commented) = rated;
+    let of_member = comments.get(staff_id.as_str()).into_iter().flatten();
+    ShownSatisfaction {
+        staff_id,
+        staff: shown_person(people, staff_id),
+        average_rating: average(rated),
+        total_responses: *count,
+        comment_count: *commented,
+        recent_comments: of_member
+            .map(|review| reader.shown(review, people))
+            .collect(),
+    }
 }
 
 /// `GET /satisfaction`: every rating, the latest reviews, and how each staff
@@ -97,7 +140,7 @@ pub async fn read(
         .column_as(Column::Comment.count(), "comments")
         .filter(Column::StaffId.is_not_null())
         .group_by(Column::StaffId)
-        .into_tuple::<(String, i64, i64, i64)>()
+        .into_tuple::<Rated>()
         .all(db);
     let commented = of_server()
         .filter(Column::StaffId.is_not_null())
@@ -114,21 +157,11 @@ pub async fn read(
         .iter()
         .map(|(rating, count)| i64::from(*rating) * count)
         .sum();
-    let average = |(_, sum, count, _): &(String, i64, i64, i64)| mean(*sum, *count).unwrap_or(0.0);
     by_staff.sort_by(|one, other| {
         let by_rating = average(other).total_cmp(&average(one));
         by_rating.then_with(|| one.0.cmp(&other.0))
     });
-    let mut comments: HashMap<&str, Vec<&Review>> = HashMap::new();
-    for review in &commented {
-        if let Some(staff_id) = review.staff_id.as_deref() {
-            let shown = comments.entry(staff_id).or_default();
-            if shown.len() < COMMENTS_EACH {
-                shown.push(review);
-            }
-        }
-    }
-
+    let comments = latest_comments(&commented);
     let shown_comments = comments.values().flatten().copied();
     let mut concerned: Vec<&str> = by_staff.iter().map(|(id, ..)| id.as_str()).collect();
     for review in recent.iter().chain(shown_comments) {
@@ -144,27 +177,13 @@ pub async fn read(
             count: *count,
         })
         .collect();
-    let recent: Vec<Value> = recent
+    let recent = recent
         .iter()
         .map(|review| reader.shown_with_staff(review, &people))
         .collect();
-    let by_staff: Vec<_> = by_staff
+    let by_staff = by_staff
         .iter()
-        .map(|rated| {
-            let (staff_id, _, count, commented) = rated;
-            let of_member = comments.get(staff_id.as_str()).into_iter().flatten();
-            let latest: Vec<_> = of_member
-                .map(|review| reader.shown(review, &people))
-                .collect();
-            ShownSatisfaction {
-                staff_id,
-                staff: shown_person(&people, staff_id),
-                average_rating: average(rated),
-                total_responses: *count,
-                comment_count: *commented,
-                recent_comments: latest,
-            }
-        })
+        .map(|rated| shown_staff(rated, &comments, &reader, &people))
         .collect();
     Ok(Json(GlobalAnswer {
         global: GlobalSatisfaction {

@@ -45,7 +45,6 @@ pub struct Review {
 }
 
 impl Review {
-    #[allow(clippy::too_many_arguments)]
     pub async fn load(
         visit: &Visit,
         members: &MemberFiles<'_>,

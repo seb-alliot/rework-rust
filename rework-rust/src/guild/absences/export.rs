@@ -1,20 +1,65 @@
 //! `GET /absences/export`: every absence of the staff, to take away, with the notes
 //! of the managers for those who may read them.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
-use super::{ABSENCES, Doing, Own, Sections, data_server, enter, rows, staff_by_id};
+use super::{
+    Doing, Own, data_server, enter,
+    named_staff::{Named, named_staff},
+};
 use base_web::response::Failure;
-use entities_team::{staff_absence as absence, staff_manager_note as note, staff_member};
-use guild_staff::team::manager_notes;
+use entities_team::{staff_absence as absence, staff_manager_note as note};
+use guild_core::staff_rows::Absence;
+use guild_staff::team::manager_notes::ManagerNote;
 
 const DIRECTORY: &str = "staff_directory";
 
 #[derive(Serialize)]
-pub struct AbsencesAnswer {
-    pub absences: Vec<Value>,
-    pub notes: Vec<Value>,
+pub struct AbsencesAnswer<'a> {
+    pub absences: Vec<ExportedAbsence<'a>>,
+    pub notes: Vec<ExportedNote<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportedAbsence<'a> {
+    #[serde(flatten)]
+    absence: Absence<'a>,
+    staff_member: Option<Graded<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportedNote<'a> {
+    #[serde(flatten)]
+    note: ManagerNote<'a>,
+    staff_member: Option<Names<'a>>,
+    author: Option<Names<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Names<'a> {
+    user_id: &'a str,
+    username: Option<&'a str>,
+    display_name: Option<&'a str>,
+}
+
+impl<'a> From<&'a Named> for Names<'a> {
+    fn from(member: &'a Named) -> Self {
+        Self {
+            user_id: &member.user_id,
+            username: member.username.as_deref(),
+            display_name: member.display_name.as_deref(),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct Graded<'a> {
+    #[serde(flatten)]
+    names: Names<'a>,
+    grade: &'a str,
 }
 
 pub async fn read(
@@ -22,8 +67,8 @@ pub async fn read(
     Own(member): Own,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter(db, &member, Doing::Reading).await?;
-    let directory = Sections::of(db, &member, ABSENCES).await?.rights(DIRECTORY);
+    let sections = enter(db, &member, Doing::Reading).await?;
+    let directory = sections.rights(DIRECTORY);
     let reads_notes =
         member.access.can_manage_settings() || directory.can_moderate || directory.can_configure;
 
@@ -51,40 +96,27 @@ pub async fn read(
             notes
                 .iter()
                 .flat_map(|note| [note.staff_user_id.as_str(), note.author_user_id.as_str()]),
-        );
-    let staff = staff_by_id(db, named).await?;
+        )
+        .collect();
+    let staff = named_staff(db, named).await?;
 
-    let absences: Vec<Value> = absences
+    let absences = absences
         .iter()
-        .map(|absence| {
-            let away = staff.get(&absence.staff_user_id);
-            let mut shown = rows::absence(absence);
-            shown["staffMember"] = away
-                .map(|member| {
-                    let mut shown = names(member);
-                    shown["grade"] = json!(member.grade);
-                    shown
-                })
-                .into();
-            shown
+        .map(|absence| ExportedAbsence {
+            absence: absence.into(),
+            staff_member: staff.get(&absence.staff_user_id).map(|member| Graded {
+                names: member.into(),
+                grade: &member.grade,
+            }),
         })
         .collect();
-    let notes: Vec<Value> = notes
+    let notes = notes
         .iter()
-        .map(|note| {
-            let mut shown = manager_notes::note_as_json(note);
-            shown["staffMember"] = staff.get(&note.staff_user_id).map(names).into();
-            shown["author"] = staff.get(&note.author_user_id).map(names).into();
-            shown
+        .map(|note| ExportedNote {
+            note: note.into(),
+            staff_member: staff.get(&note.staff_user_id).map(Names::from),
+            author: staff.get(&note.author_user_id).map(Names::from),
         })
         .collect();
     Ok(Json(AbsencesAnswer { absences, notes }).into_response())
-}
-
-fn names(member: &staff_member::Model) -> Value {
-    json!({
-        "userId": member.user_id,
-        "username": member.username,
-        "displayName": member.display_name,
-    })
 }

@@ -7,10 +7,10 @@ use runique::{
     },
     utils::aliases::ADb,
 };
-use sea_orm::ActiveValue::Unchanged;
 
 use super::DOUBLE_ACCOUNTS;
 use base_cache::shared_with_bot::forget_server_at_once;
+use base_database::db::now;
 use entities_settings::dashboard_feature_config::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, journal};
 
@@ -42,19 +42,16 @@ async fn save_settings(
     guild_id: &str,
     settings: Map<String, Value>,
 ) -> Result<bool, DbErr> {
-    let line = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::FeatureKey.eq(DOUBLE_ACCOUNTS))
-        .one(db)
-        .await?;
-    let Some(line) = line else {
-        return Ok(false);
-    };
     let row = ActiveModel {
-        id: Unchanged(line.id),
         metadata: Set(Some(Value::Object(settings))),
+        updated_at: Set(now()),
         ..Default::default()
     };
-    row.update(db).await?;
-    Ok(true)
+    let written = Entity::update_many()
+        .set(row)
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::FeatureKey.eq(DOUBLE_ACCOUNTS))
+        .exec(db)
+        .await?;
+    Ok(written.rows_affected > 0)
 }

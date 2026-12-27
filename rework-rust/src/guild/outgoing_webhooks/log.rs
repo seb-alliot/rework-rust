@@ -1,5 +1,4 @@
 //! What became of the events sent to a webhook.
-use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
@@ -36,8 +35,20 @@ pub struct ListedDelivery {
     pub created_at: String,
 }
 
-/// A page of the deliveries of a webhook, the latest first.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeliveriesAnswer {
+    pub deliveries: Vec<ListedDelivery>,
+    pub next_cursor: Option<String>,
+}
+
+/// `listed`, for a page that reads it as JSON.
 pub async fn page(db: &ADb, webhook_id: &str, asked: &Asked) -> Result<Value, DbErr> {
+    Ok(json!(listed(db, webhook_id, asked).await?))
+}
+
+/// A page of the deliveries of a webhook, the latest first.
+pub async fn listed(db: &ADb, webhook_id: &str, asked: &Asked) -> Result<DeliveriesAnswer, DbErr> {
     let mut deliveries = Entity::find()
         .select_only()
         .columns([
@@ -69,7 +80,7 @@ pub async fn page(db: &ADb, webhook_id: &str, asked: &Asked) -> Result<Value, Db
             .await?;
         // Deleted since, or another webhook's.
         let Some(last) = last else {
-            return Ok(json!({ "deliveries": [], "nextCursor": null }));
+            return Ok(DeliveriesAnswer::default());
         };
         deliveries = deliveries.filter(
             Condition::any().add(Column::CreatedAt.lt(last)).add(
@@ -101,7 +112,7 @@ pub async fn page(db: &ADb, webhook_id: &str, asked: &Asked) -> Result<Value, Db
     let has_more = rows.len() > PAGE;
     rows.truncate(PAGE);
     let next = rows.last().filter(|_| has_more).map(|row| row.0.clone());
-    let deliveries: Vec<_> = rows
+    let deliveries = rows
         .into_iter()
         .map(
             |(id, event, status, attempts, code, duration, next, delivered, created)| {
@@ -119,7 +130,10 @@ pub async fn page(db: &ADb, webhook_id: &str, asked: &Asked) -> Result<Value, Db
             },
         )
         .collect();
-    Ok(json!({ "deliveries": deliveries, "nextCursor": next }))
+    Ok(DeliveriesAnswer {
+        deliveries,
+        next_cursor: next,
+    })
 }
 
 /// The delivery `id` of a webhook, with what was sent and answered.
@@ -129,20 +143,46 @@ pub async fn find(db: &ADb, webhook_id: &str, id: &str) -> Result<Option<Model>,
         .await
 }
 
+/// `ShownDelivery`, for a page that reads it as JSON.
 pub fn delivery_as_json(delivery: &Model) -> Value {
-    json!({
-        "id": delivery.id,
-        "webhookId": delivery.webhook_id,
-        "guildId": delivery.guild_id,
-        "event": delivery.event,
-        "payload": delivery.payload,
-        "status": delivery.status,
-        "attempts": delivery.attempts,
-        "nextAttemptAt": delivery.next_attempt_at.as_ref().map(iso_date),
-        "responseStatus": delivery.response_status,
-        "responseBody": delivery.response_body,
-        "durationMs": delivery.duration_ms,
-        "deliveredAt": delivery.delivered_at.as_ref().map(iso_date),
-        "createdAt": iso_date(&delivery.created_at),
-    })
+    json!(ShownDelivery::of(delivery))
+}
+
+/// A delivery with what was sent and answered.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownDelivery<'a> {
+    id: &'a str,
+    webhook_id: &'a str,
+    guild_id: &'a str,
+    event: &'a str,
+    payload: &'a Value,
+    status: &'a str,
+    attempts: i32,
+    next_attempt_at: Option<String>,
+    response_status: Option<i32>,
+    response_body: Option<&'a str>,
+    duration_ms: Option<i32>,
+    delivered_at: Option<String>,
+    created_at: String,
+}
+
+impl<'a> ShownDelivery<'a> {
+    pub fn of(delivery: &'a Model) -> Self {
+        Self {
+            id: &delivery.id,
+            webhook_id: &delivery.webhook_id,
+            guild_id: &delivery.guild_id,
+            event: &delivery.event,
+            payload: &delivery.payload,
+            status: &delivery.status,
+            attempts: delivery.attempts,
+            next_attempt_at: delivery.next_attempt_at.as_ref().map(iso_date),
+            response_status: delivery.response_status,
+            response_body: delivery.response_body.as_deref(),
+            duration_ms: delivery.duration_ms,
+            delivered_at: delivery.delivered_at.as_ref().map(iso_date),
+            created_at: iso_date(&delivery.created_at),
+        }
+    }
 }

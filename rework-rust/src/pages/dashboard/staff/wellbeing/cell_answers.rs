@@ -1,12 +1,11 @@
 //! What the home of the cell reads, each part only for who the bot answers.
 use runique::prelude::*;
 
-use crate::{
-    saved::{
-        AlertPreviews, Cases, CustomSources, DistressSignals, EmergencyAccesses, EntrustedCases,
-        PanelTexts, Profiles, Resources, SavedConfig, Status, Team,
-    },
-    written_from,
+use super::SIGN_IN_AGAIN;
+use crate::saved::{
+    AlertPreviews, CaseHeader, Cases, CustomSources, DistressSignals, EmergencyAccess,
+    EmergencyAccesses, EntrustedCases, PanelTexts, Profiles, Resource, Resources, SavedConfig,
+    Status, Team,
 };
 use base_bot::relay::Refusal;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
@@ -27,6 +26,31 @@ pub(super) struct CellAnswers {
     pub(super) team: Option<Team>,
     pub(super) signals: Option<DistressSignals>,
     pub(super) entrusted: Option<EntrustedCases>,
+}
+
+impl CellAnswers {
+    pub(super) fn must_sign_in_again(&self) -> bool {
+        matches!(
+            &self.cases,
+            Some(Err(refusal)) if refusal.code.as_deref() == Some(SIGN_IN_AGAIN)
+        )
+    }
+
+    pub(super) fn shown_cases(&self) -> &[CaseHeader] {
+        match &self.cases {
+            Some(Ok(answer)) => &answer.cases,
+            _ => &[],
+        }
+    }
+
+    pub(super) fn shown_accesses(&self) -> &[EmergencyAccess] {
+        self.accesses.as_ref().map_or(&[], |answer| &answer.logs)
+    }
+
+    pub(super) fn shown_resources(&self) -> &[Resource] {
+        let answer = self.resources.as_ref();
+        answer.map_or(&[], |answer| &answer.resources)
+    }
 }
 
 /// `read`, only when it is `asked`.
@@ -105,4 +129,45 @@ pub(super) async fn read_answers(visit: &Visit, status: &Status) -> CellAnswers 
         signals,
         entrusted,
     }
+}
+
+/// What the page offers to who writes in the cases: the members of the cell a
+/// new case may be given to, and what waits above the cases. The bot answers
+/// the last two only once the cases are open to the member.
+async fn written_from(
+    visit: &Visit,
+    status: &Status,
+) -> (
+    Option<Team>,
+    Option<DistressSignals>,
+    Option<EntrustedCases>,
+) {
+    if !(status.enabled && status.can_write_cases) {
+        return (None, None, None);
+    }
+    let waiting = async {
+        if status.has_case_access {
+            tokio::join!(
+                read_answer::<DistressSignals>(wellbeing::setup::help::read_signals(
+                    visit.engine(),
+                    visit.member.clone()
+                )),
+                read_answer::<EntrustedCases>(wellbeing::cases::network_cases::read(
+                    visit.engine(),
+                    visit.member.clone()
+                )),
+            )
+        } else {
+            (None, None)
+        }
+    };
+    let (team, (signals, entrusted)) = tokio::join!(
+        read_answer::<Team>(wellbeing::people::team::read(
+            visit.engine(),
+            visit.member.clone(),
+            visit.request_to("/wellbeing/team")
+        )),
+        waiting
+    );
+    (team, signals, entrusted)
 }

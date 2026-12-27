@@ -422,7 +422,8 @@ body[data-tickets-immersive] .tk-grid {
 .tmp__roles { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .tmp-role { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.4rem; border-radius: 0.35rem; background: var(--surface-container); color: var(--on-surface); font-size: 0.6875rem; }
 .tmp-role__dot { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--outline-variant); }
-.tmp__counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; text-align: center; }
+.tmp__counts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.25rem; text-align: center; }
+@media (min-width: 480px) { .tmp__counts { grid-template-columns: repeat(4, 1fr); } }
 .tmp__counts strong { display: block; color: var(--on-surface); font-size: 1rem; font-variant-numeric: tabular-nums; }
 .tmp__counts span { color: var(--on-surface-variant); font-size: 0.6875rem; }
 .tmp__recent { display: grid; gap: 0.375rem; margin: 0.5rem 0 0; padding: 0; list-style: none; color: var(--on-surface-variant); font-size: 0.6875rem; }

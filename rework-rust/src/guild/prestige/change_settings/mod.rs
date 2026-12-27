@@ -4,6 +4,7 @@
 //! their next points: moving thousands of them isn't what a slider is for.
 mod answers;
 
+use answers::settings_as_json;
 pub use answers::{ListedRole, SavedSettings, ShownSettings};
 use runique::prelude::serde_json::{Value, json};
 use runique::{
@@ -14,17 +15,17 @@ use runique::{
     prelude::*,
 };
 use sea_orm::{ActiveValue, ConnectionTrait, TransactionTrait};
+use sea_query::{CaseStatement, ExprTrait};
 
 use super::{
     Doing, enter,
-    ladder::{self, Tier},
+    ladder::{self, Curve, Tier},
 };
 use crate::formulaires::RankingSettings;
 use base_bot::relay::forward_to_bot;
 use base_cache::{self as cache, shared_with_bot::forget_server_at_once};
 use base_database::db::{create_or_change, now};
 use base_web::response::Failure;
-use base_writing::format::iso_date;
 use entities_progression::{
     ranked_config::{ActiveModel, Column, Model},
     ranked_member as ranked, ranked_tier_role as tier_role,
@@ -82,20 +83,15 @@ async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<SavedS
     let before = ladder::in_force(current.as_ref());
     let mut changes = changes_in(sent);
     if let Some(curve) = curve_in(&changes, current.as_ref()) {
-        let tiers: Vec<Value> = ladder::generated(Some(&curve))
-            .iter()
-            .map(Tier::shown)
-            .collect();
-        changes.ladder = Set(Some(tiers.into()));
+        changes.ladder = Set(Some(json!(ladder::generated(&curve))));
     }
     changes.guild_id = Set(data_id.clone());
 
     let transaction = db.begin().await?;
     let saved = create_or_change(&transaction, changes, &[Column::GuildId]).await?;
     let after = ladder::in_force(Some(&saved));
-    let shown_ladder = |tiers: &[Tier]| -> Vec<Value> { tiers.iter().map(Tier::shown).collect() };
     let mut retiered = 0;
-    if shown_ladder(&before) != shown_ladder(&after) {
+    if before != after {
         retiered = spread(&transaction, &data_id, &after).await?;
         move_roles(&transaction, guild_id, &before, &after).await?;
     }
@@ -105,17 +101,14 @@ async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<SavedS
     if data_id != guild_id {
         forget_server_at_once(engine, &data_id).await;
     }
-    let roles: Vec<_> = tied_roles(db, guild_id)
+    let roles = tied_roles(db, guild_id)
         .await?
-        .iter()
-        .map(|(tier_key, role_id)| ListedRole {
-            tier_key: tier_key.to_string(),
-            role_id: role_id.to_string(),
-        })
+        .into_iter()
+        .map(|(tier_key, role_id)| ListedRole { tier_key, role_id })
         .collect();
     Ok(SavedSettings {
-        config: settings_as_json(&saved),
-        ladder: shown_ladder(&after),
+        config: settings_as_json(saved),
+        ladder: after,
         retiered,
         tier_roles: roles,
     })
@@ -125,17 +118,14 @@ async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<SavedS
 fn changes_in(sent: &Value) -> ActiveModel {
     let mut changes = RankingSettings::read(sent);
     if let Some(ladder) = sent.get("ladder") {
-        changes.ladder = Set((!ladder.is_null()).then(|| {
-            let tiers = ladder::normalised(Some(ladder));
-            tiers.iter().map(Tier::shown).collect()
-        }));
+        changes.ladder = Set((!ladder.is_null()).then(|| json!(ladder::normalised(Some(ladder)))));
     }
     changes
 }
 
 /// The curve to draw the ladder from again, `None` when the change doesn't
 /// touch it. A ladder sent with it wins: it was retouched tier by tier.
-fn curve_in(changes: &ActiveModel, current: Option<&Model>) -> Option<Value> {
+fn curve_in(changes: &ActiveModel, current: Option<&Model>) -> Option<Curve> {
     let is_touched = changes.ladder_tier_count.is_set()
         || changes.ladder_base_rp.is_set()
         || changes.ladder_exponent.is_set()
@@ -143,48 +133,58 @@ fn curve_in(changes: &ActiveModel, current: Option<&Model>) -> Option<Value> {
     if !is_touched || changes.ladder.is_set() {
         return None;
     }
-    let mut curve = json!({});
-    if let Some(current) = current {
-        curve = json!({
-            "tierCount": current.ladder_tier_count,
-            "baseRp": current.ladder_base_rp,
-            "exponent": current.ladder_exponent,
-            "divisions": current.ladder_divisions,
-        });
-    }
     // What is left out takes its usual value in the generator.
+    let mut curve = current.map_or_else(Curve::default, |current| Curve {
+        tier_count: Some(current.ladder_tier_count.into()),
+        base_rp: Some(current.ladder_base_rp.into()),
+        exponent: Some(current.ladder_exponent),
+        divisions: Some(current.ladder_divisions.into()),
+    });
     if let ActiveValue::Set(count) = changes.ladder_tier_count {
-        curve["tierCount"] = count.into();
+        curve.tier_count = Some(count.into());
     }
     if let ActiveValue::Set(base) = changes.ladder_base_rp {
-        curve["baseRp"] = base.into();
+        curve.base_rp = Some(base.into());
     }
     if let ActiveValue::Set(exponent) = changes.ladder_exponent {
-        curve["exponent"] = exponent.into();
+        curve.exponent = Some(exponent);
     }
     if let ActiveValue::Set(divisions) = changes.ladder_divisions {
-        curve["divisions"] = divisions.into();
+        curve.divisions = Some(divisions.into());
     }
     Some(curve)
 }
 
-/// Writes on each member the tier their points give them, one statement for a
-/// tier. Gives how many changed.
+/// The tiers one statement writes: a statement only takes so many values.
+const TIERS_AT_ONCE: usize = 1000;
+
+/// Writes on each member the tier their points give them, in one statement for a
+/// usual ladder. Gives how many changed.
 async fn spread<C: ConnectionTrait>(db: &C, data_id: &str, tiers: &[Tier]) -> Result<u64, DbErr> {
     let mut changed = 0;
-    for (index, tier) in tiers.iter().enumerate() {
+    for (index, batch) in tiers.chunks(TIERS_AT_ONCE).enumerate() {
+        let Some(last) = batch.last() else {
+            continue;
+        };
+        // Each tier stops where the next one starts.
+        let key = batch
+            .windows(2)
+            .fold(CaseStatement::new(), |keys, pair| {
+                keys.case(ranked::Column::Rp.lt(pair[1].min_rp), pair[0].key.as_str())
+            })
+            .finally(last.key.as_str());
         let mut within = ranked::Entity::update_many()
             .set(ranked::ActiveModel {
-                tier_key: Set(tier.key.clone()),
                 updated_at: Set(now()),
                 ..Default::default()
             })
+            .col_expr(ranked::Column::TierKey, key.clone().into())
             .filter(ranked::Column::GuildId.eq(data_id))
-            .filter(ranked::Column::TierKey.ne(tier.key.as_str()));
+            .filter(ExprTrait::ne(Expr::col(ranked::Column::TierKey), key));
         if index > 0 {
-            within = within.filter(ranked::Column::Rp.gte(tier.min_rp));
+            within = within.filter(ranked::Column::Rp.gte(batch[0].min_rp));
         }
-        if let Some(next) = tiers.get(index + 1) {
+        if let Some(next) = tiers.get((index + 1) * TIERS_AT_ONCE) {
             within = within.filter(ranked::Column::Rp.lt(next.min_rp));
         }
         changed += within.exec(db).await?.rows_affected;
@@ -222,6 +222,7 @@ async fn move_roles<C: ConnectionTrait>(
         .map(|(key, _)| key.as_str())
         .filter(|key| is_kept(key))
         .collect();
+    let mut moves: Vec<(&str, &str)> = Vec::new();
     // `before` goes from the lowest tier up.
     for gone in before.iter().filter(|tier| !is_kept(&tier.key)) {
         if !roles.iter().any(|(key, _)| *key == gone.key) {
@@ -234,52 +235,23 @@ async fn move_roles<C: ConnectionTrait>(
             continue;
         };
         taken.push(&free.key);
-        tier_role::Entity::update_many()
-            .set(tier_role::ActiveModel {
-                tier_key: Set(free.key.clone()),
-                ..Default::default()
-            })
-            .filter(tier_role::Column::GuildId.eq(guild_id))
-            .filter(tier_role::Column::TierKey.eq(gone.key.as_str()))
-            .exec(db)
-            .await?;
+        moves.push((&gone.key, &free.key));
     }
+    if moves.is_empty() {
+        return Ok(());
+    }
+    // No role moves to a key another one leaves: the order doesn't matter.
+    let new_key = moves
+        .iter()
+        .fold(CaseStatement::new(), |keys, (gone, free)| {
+            keys.case(tier_role::Column::TierKey.eq(*gone), *free)
+        })
+        .finally(Expr::col(tier_role::Column::TierKey));
+    tier_role::Entity::update_many()
+        .col_expr(tier_role::Column::TierKey, new_key.into())
+        .filter(tier_role::Column::GuildId.eq(guild_id))
+        .filter(tier_role::Column::TierKey.is_in(moves.iter().map(|(gone, _)| *gone)))
+        .exec(db)
+        .await?;
     Ok(())
-}
-
-fn settings_as_json(settings: &Model) -> ShownSettings {
-    ShownSettings {
-        guild_id: settings.guild_id.clone(),
-        enabled: settings.enabled,
-        rp_per_xp: settings.rp_per_xp,
-        reaction_rp: settings.reaction_rp,
-        reaction_daily_cap: settings.reaction_daily_cap,
-        daily_rp_cap: settings.daily_rp_cap,
-        streak_enabled: settings.streak_enabled,
-        streak_bonus_per_day: settings.streak_bonus_per_day,
-        streak_max_bonus: settings.streak_max_bonus,
-        streak_grace_days: settings.streak_grace_days,
-        streak_weekly_freezes: settings.streak_weekly_freezes,
-        streak_max_freezes: settings.streak_max_freezes,
-        decay_enabled: settings.decay_enabled,
-        decay_grace_days: settings.decay_grace_days,
-        decay_rp_per_day: settings.decay_rp_per_day,
-        decay_percent_per_day: settings.decay_percent_per_day,
-        decay_floor_tier_key: settings.decay_floor_tier_key.clone(),
-        ladder: settings.ladder.clone(),
-        ladder_tier_count: settings.ladder_tier_count,
-        ladder_base_rp: settings.ladder_base_rp,
-        ladder_exponent: settings.ladder_exponent,
-        ladder_divisions: settings.ladder_divisions,
-        tier_roles_enabled: settings.tier_roles_enabled,
-        tier_roles_exclusive: settings.tier_roles_exclusive,
-        announce_channel_id: settings.announce_channel_id.clone(),
-        announce_promotions: settings.announce_promotions,
-        announce_demotions: settings.announce_demotions,
-        announce_promotion_message: settings.announce_promotion_message.clone(),
-        announce_demotion_message: settings.announce_demotion_message.clone(),
-        global_leaderboard: settings.global_leaderboard,
-        created_at: iso_date(&settings.created_at),
-        updated_at: iso_date(&settings.updated_at),
-    }
 }

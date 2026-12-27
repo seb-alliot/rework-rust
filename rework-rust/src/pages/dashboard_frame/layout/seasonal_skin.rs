@@ -8,7 +8,7 @@ use runique::{
 
 use crate::rendered;
 use base_auth::signed_in::SignedIn;
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/seasonal_skin.html";
 
@@ -28,7 +28,7 @@ const FALLING: usize = 14;
 struct SeasonalSkin {
     is_winter: bool,
     falling: Vec<&'static str>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn seasonal_skin(Path(season): Path<String>, _: SignedIn, request: Request) -> Response {
@@ -41,7 +41,7 @@ pub async fn seasonal_skin(Path(season): Path<String>, _: SignedIn, request: Req
     let skin = SeasonalSkin {
         is_winter: season == "winter",
         falling: ornaments.into_iter().cycle().take(FALLING).collect(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     rendered(request, TEMPLATE, "skin", &skin).await
 }

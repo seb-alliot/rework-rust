@@ -171,6 +171,9 @@
     if (preferences.dateFormat) root.dataset.dateFormat = preferences.dateFormat;
   }
 
+  // The gesture bar of Android is thin: `dashboard.css` leaves less room under the tabs.
+  if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('android');
+
   window.kotboLooks = { PRESETS, ACCENTS, apply, kept, themeId, modeOf, customColors };
   apply();
 })();

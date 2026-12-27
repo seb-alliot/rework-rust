@@ -1,6 +1,5 @@
 //! `/api/dashboard/guilds/{guild_id}/timezone`: the time zone of the server's
 //! dates and hours.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 use runique::translation::t;
 
@@ -46,16 +45,23 @@ pub async fn save_timezone(
         timezone: Set(timezone.clone()),
         ..Default::default()
     };
-    create_or_change(&engine.db, row, &[guild::Column::Id]).await?;
+    Box::pin(create_or_change(&engine.db, row, &[guild::Column::Id])).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(timezone_answer(&timezone))
 }
 
+#[derive(Serialize)]
+struct Answer<'a> {
+    timezone: &'a str,
+    default: &'static str,
+    available: Vec<&'a str>,
+}
+
 fn timezone_answer(timezone: &str) -> Response {
-    Json(json!({
-        "timezone": timezone,
-        "default": DEFAULT,
-        "available": time_zone_choices(timezone),
-    }))
+    Json(Answer {
+        timezone,
+        default: DEFAULT,
+        available: time_zone_choices(timezone),
+    })
     .into_response()
 }

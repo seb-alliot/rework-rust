@@ -21,7 +21,7 @@ pub(super) struct InstancesPage {
     pub(super) panel: Option<Panel>,
     /// Said once one is made, its name read in the answer.
     pub(super) created: String,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -81,9 +81,11 @@ impl Row {
         let mut remove_question = format!("{}\n{about}", text_with("cns_wl_delete_title", &name));
         if let Some(bot) = custom {
             let lost = text_with("cns_wl_delete_custom", &[("server", bot.server())]);
-            remove_question += &format!("\n• {lost}");
+            remove_question.push_str("\n• ");
+            remove_question.push_str(&lost);
             if bot.switched {
-                remove_question += &format!("\n• {}", text("cns_wl_delete_switched"));
+                remove_question.push_str("\n• ");
+                remove_question.push_str(&text("cns_wl_delete_switched"));
             }
         }
         let stopped = custom.filter(|bot| instance.enabled && bot.switched);
@@ -144,18 +146,23 @@ impl Panel {
         ));
         facts.push(Fact::code("cns_wl_owner", instance.owner_id));
 
-        let known = servers.as_deref().unwrap_or_default();
+        let known = servers.iter().flatten();
+        let known: HashMap<&str, &str> = known
+            .map(|server| (server.id.as_str(), server.name.as_str()))
+            .collect();
         let served: Vec<Choice> = instance
             .guilds
             .into_iter()
-            .map(|served| {
-                let known = known.iter().find(|server| server.id == served.id);
-                Choice {
-                    name: known.map(|server| server.name.clone()).unwrap_or_default(),
-                    id: served.id,
-                }
+            .map(|served| Choice {
+                name: known
+                    .get(served.id.as_str())
+                    .copied()
+                    .unwrap_or_default()
+                    .to_string(),
+                id: served.id,
             })
             .collect();
+        let ids: HashSet<&str> = served.iter().map(|one| one.id.as_str()).collect();
         Self {
             facts,
             is_custom,
@@ -164,7 +171,7 @@ impl Panel {
             others: servers.map(|servers| {
                 servers
                     .into_iter()
-                    .filter(|server| !served.iter().any(|one| one.id == server.id))
+                    .filter(|server| !ids.contains(server.id.as_str()))
                     .collect()
             }),
             served,

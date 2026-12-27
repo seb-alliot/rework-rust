@@ -19,17 +19,22 @@ use base_auth::{session::Session, signed_in::SignedIn};
 use base_discord::server_content::server;
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
-use dashboard_frame::{entrance::turned_away, layout::page_frame::image_url, rendered};
+use dashboard_frame::{
+    entrance::turned_away,
+    layout::page_frame::{ServerGroup, image_url},
+    rendered,
+};
 use frontend::link_preview;
 use guild_core::user::{views::Reachable, wrapped::guild_status};
 use page_server_public_pages::wrapped::{SAID, TEXTS};
 use tools::{
     answers::route_answers::{path_with, read_answer},
     page::page_links::home_of,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_lists, translated_texts::Texts},
 };
 
 const TEMPLATE: &str = "pages/my_wrapped.html";
+const PATH: &str = "/wrapped";
 
 /// `?guild=`: the server whose Wrapped is shown.
 #[derive(Deserialize)]
@@ -77,6 +82,8 @@ struct MyWrapped {
     server: Option<Server>,
     /// The servers whose dashboard the member opens.
     servers: Vec<Server>,
+    /// The same as they are picked, a staff's one under its own.
+    groups: Vec<ServerGroup>,
     covers: Vec<Cover>,
     /// The dashboard, or the member's own space.
     back: String,
@@ -85,8 +92,8 @@ struct MyWrapped {
     user_id: String,
     username: String,
     avatar_url: Option<String>,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 pub async fn my_wrapped(
@@ -105,12 +112,13 @@ pub async fn my_wrapped(
         Err(refusal) => return turned_away(refusal, &uri),
     };
     // Without their servers, what is asked still shows.
-    let servers = open_to(&engine, &session).await.unwrap_or_else(|failure| {
+    let wanted = asked.guild.filter(|id| is_discord_id(id));
+    let opened = open_to(&engine, &session, wanted.as_deref()).await;
+    let (servers, groups) = opened.unwrap_or_else(|failure| {
         let status = failure.into_response().status();
         tracing::warn!(%status, "serveurs du membre illisibles pour son Wrapped");
-        Vec::new()
+        Default::default()
     });
-    let wanted = asked.guild.filter(|id| is_discord_id(id));
     let guild_id = wanted.or_else(|| servers.first().map(|server| server.id.clone()));
     let status = match &guild_id {
         Some(id) => status_of(&engine, &session, id).await,
@@ -131,10 +139,6 @@ pub async fn my_wrapped(
         .map(|status| (status.route, status.public_from))
         .unwrap_or_default();
     let is_small = route == "small";
-    let mut said = texts(SAID);
-    said.extend(texts(OWN_SAID));
-    let mut text = texts(TEXTS);
-    text.extend(texts(OWN_TEXTS));
     let page = MyWrapped {
         state,
         is_small,
@@ -147,27 +151,38 @@ pub async fn my_wrapped(
         server,
         has_dashboard: !servers.is_empty(),
         servers,
+        groups,
         sees_staff,
         avatar_url: image_url("avatars", &session.user_id, session.avatar.as_deref()),
         user_id: session.user_id.clone(),
         username: session.username.clone(),
-        said,
-        text,
+        said: kept_lists(&[SAID, OWN_SAID]),
+        text: kept_lists(&[TEXTS, OWN_TEXTS]),
     };
     rendered(request, TEMPLATE, "wrapped", &page).await
 }
 
-async fn open_to(engine: &AEngine, session: &Session) -> Result<Vec<Server>, Failure> {
+async fn open_to(
+    engine: &AEngine,
+    session: &Session,
+    wanted: Option<&str>,
+) -> Result<(Vec<Server>, Vec<ServerGroup>), Failure> {
     let reachable = Reachable::ask(&engine.db, session, false).await?;
     let guilds = reachable.open_guilds(&engine.db, session).await?;
-    Ok(guilds
+    let servers: Vec<Server> = guilds
         .iter()
         .map(|guild| Server {
             id: guild.id.to_string(),
             name: guild.name.to_string(),
             icon_url: image_url("icons", guild.id, guild.icon),
         })
-        .collect())
+        .collect();
+    let shown = wanted.or_else(|| servers.first().map(|server| server.id.as_str()));
+    let mut groups = ServerGroup::among(&guilds, shown);
+    for group in &mut groups {
+        group.stay_on(PATH);
+    }
+    Ok((servers, groups))
 }
 
 async fn status_of(engine: &AEngine, session: &Arc<Session>, guild_id: &str) -> Option<Status> {

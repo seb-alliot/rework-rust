@@ -14,8 +14,9 @@ use tools::{
     answers::route_answers::{query_in, read_long_answer_or_say},
     page::page_links::query_of,
     writing::{
+        kept_texts::kept_texts,
         local_dates::{LocalDate, Written},
-        translated_texts::{Texts, counted, number, text, text_with, texts},
+        translated_texts::{Texts, counted, number, text, text_with},
     },
 };
 
@@ -99,7 +100,7 @@ struct Configuration {
     /// How many groups and errors.
     counted: String,
     groups: Vec<GroupLine>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -179,7 +180,7 @@ pub async fn configuration(Query(asked): Query<Asked>, visit: Visit) -> Response
         },
         log_failure,
         groups: lines(groups, opened),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let console = Console::of(&visit.session, PATH).described(text("cns_cfg_desc"));
     visit.show(TEMPLATE, &console, "configuration", &page).await

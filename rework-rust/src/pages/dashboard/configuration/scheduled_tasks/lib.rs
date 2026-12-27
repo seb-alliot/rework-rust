@@ -26,7 +26,10 @@ use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 pub use routes::routes;
@@ -99,7 +102,7 @@ struct SchedulesPage {
     /// `None` when the bot doesn't answer.
     tasks: Option<Vec<Row>>,
     editor: Option<Editor>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn schedules(
@@ -255,7 +258,7 @@ async fn show(
                 .map(|task| task.row(&channels, &templates, &zone))
                 .collect()
         }),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PART, None)

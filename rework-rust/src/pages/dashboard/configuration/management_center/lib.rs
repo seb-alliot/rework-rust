@@ -23,7 +23,7 @@ use runique::{
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use page_content::{show, show_page_again};
-use tools::page::page_links::link_to;
+use tools::page::page_links::{link_to, query_of};
 
 pub use self::{
     member_file_writes::change_member_file,
@@ -83,16 +83,7 @@ impl Section {
 }
 
 fn with_query(address: String, asked: &[(&str, &str)]) -> String {
-    let asked: Vec<_> = asked
-        .iter()
-        .filter(|(_, value)| !value.is_empty())
-        .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
-        .collect();
-    if asked.is_empty() {
-        address
-    } else {
-        format!("{address}?{}", asked.join("&"))
-    }
+    address + &query_of(asked)
 }
 
 /// The end of the address, absent from the page's own.
@@ -121,15 +112,15 @@ pub struct Asked {
 impl Asked {
     /// What keeps the page as it is, in an address.
     fn query(&self) -> [(&str, &str); 5] {
-        fn of(value: &Option<String>) -> &str {
-            value.as_deref().unwrap_or_default()
+        fn of(value: Option<&String>) -> &str {
+            value.map_or("", String::as_str)
         }
         [
             ("view", &self.view),
             ("q", &self.q),
-            ("feature", of(&self.feature)),
-            ("holder", of(&self.holder)),
-            ("rule", of(&self.rule)),
+            ("feature", of(self.feature.as_ref())),
+            ("holder", of(self.holder.as_ref())),
+            ("rule", of(self.rule.as_ref())),
         ]
     }
 
@@ -156,7 +147,7 @@ pub async fn management_center(
 ) -> Result<Response, Failure> {
     let section = place.map_or(Section::default(), |Path(place)| place.section);
     let Query(asked) = asked.unwrap_or_default();
-    show(&engine, &visit, request, section, &asked).await
+    Box::pin(show(&engine, &visit, request, section, &asked)).await
 }
 
 /// Why one of our routes refused, for a button.

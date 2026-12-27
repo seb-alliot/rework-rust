@@ -1,7 +1,7 @@
 //! `/staff/polls`: what the staff votes on. Reading, voting and closing;
 //! opening a poll announces it on Discord and stays with the bot.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::OnConflict;
 
@@ -9,7 +9,7 @@ use crate::{enter, record_write, refused};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::{format::iso_date, sent_values::text};
+use base_writing::{format::IsoDate, sent_values::text};
 use entities_team::{
     staff_member, staff_poll as poll, staff_poll::PollStatus, staff_poll_option as option,
     staff_poll_vote as vote,
@@ -18,11 +18,15 @@ use guild_core::{
     access::{InGuild, Own},
     network::data_server,
 };
+use guild_tutoring::by_owner;
 
 #[derive(Deserialize)]
 pub struct PollInPath {
     poll_id: String,
 }
+
+/// A line of the staff, its account and its names.
+type StaffLine = (String, String, Option<String>, Option<String>);
 
 /// The line of `user_id` in the staff of the server, the oldest one where an
 /// old database kept two.
@@ -52,12 +56,12 @@ pub struct ShownPoll<'a> {
     pub title: &'a str,
     pub description: Option<&'a str>,
     pub is_anonymous: bool,
-    pub closes_at: Option<String>,
+    pub closes_at: Option<IsoDate>,
     pub status: &'a str,
-    pub created_at: String,
-    pub updated_at: String,
+    pub created_at: IsoDate,
+    pub updated_at: IsoDate,
     pub options: Vec<ListedPollOption<'a>>,
-    pub author: Option<Value>,
+    pub author: Option<PollAuthor<'a>>,
     pub votes: Vec<ListedPollVote<'a>>,
 }
 
@@ -66,7 +70,20 @@ pub struct ShownPoll<'a> {
 pub struct ListedPollVote<'a> {
     pub staff_user_id: &'a str,
     pub option_id: &'a str,
-    pub staff_member: Option<Value>,
+    pub staff_member: Option<Voter<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PollAuthor<'a> {
+    pub username: Option<&'a str>,
+    pub display_name: Option<&'a str>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Voter<'a> {
+    pub user_id: &'a str,
 }
 
 #[derive(Serialize)]
@@ -119,7 +136,6 @@ pub async fn read(
         .map(|poll| poll.author_user_id.as_str())
         .chain(votes.iter().map(|vote| vote.staff_user_id.as_str()))
         .collect();
-    type StaffLine = (String, String, Option<String>, Option<String>);
     let staff: Vec<StaffLine> = staff_member::Entity::find()
         .select_only()
         .columns([
@@ -135,35 +151,70 @@ pub async fn read(
     let staff: HashMap<&str, &StaffLine> =
         staff.iter().map(|line| (line.0.as_str(), line)).collect();
 
-    let polls: Vec<_> = polls
+    let mut options = by_owner(&options, |option| &option.poll_id);
+    let mut votes = by_owner(&votes, |vote| &vote.poll_id);
+    let polls = polls
         .iter()
         .map(|poll| {
-            let votes: Vec<&vote::Model> = votes
-                .iter()
-                .filter(|vote| vote.poll_id == poll.id)
-                .collect();
-            let options: Vec<_> = options
-                .iter()
-                .filter(|option| option.poll_id == poll.id)
-                .map(|option| {
-                    let chosen = votes.iter().filter(|vote| vote.option_id == option.id);
-                    ListedPollOption { id: &option.id, poll_id: &option.poll_id, text: &option.text, sort_order: option.sort_order, _count: ListedPollCount { votes: chosen.count() } }
-                })
-                .collect();
-            let votes: Vec<_> = votes
-                .iter()
-                .map(|vote| {
-                    let voter = staff.get(vote.staff_user_id.as_str());
-                    ListedPollVote { staff_user_id: &vote.staff_user_id, option_id: &vote.option_id, staff_member: voter.map(|(_, user_id, ..)| json!({ "userId": user_id })) }
-                })
-                .collect();
-            let author = staff.get(poll.author_user_id.as_str());
-            ShownPoll { id: &poll.id, guild_id: &poll.guild_id, author_user_id: &poll.author_user_id, title: &poll.title, description: poll.description.as_deref(), is_anonymous: poll.is_anonymous, closes_at: poll.closes_at.as_ref().map(iso_date), status: poll.status.db_value(), created_at: iso_date(&poll.created_at), updated_at: iso_date(&poll.updated_at), options, author: author.map(|(_, _, username, display_name)| {
-                    json!({ "username": username, "displayName": display_name })
-                }), votes }
+            let votes = votes.remove(poll.id.as_str()).unwrap_or_default();
+            let options = options.remove(poll.id.as_str()).unwrap_or_default();
+            shown(poll, &options, &votes, &staff)
         })
         .collect();
     Ok(Json(PollsAnswer { polls }).into_response())
+}
+
+fn shown<'a>(
+    poll: &'a poll::Model,
+    options: &[&'a option::Model],
+    votes: &[&'a vote::Model],
+    staff: &HashMap<&str, &'a StaffLine>,
+) -> ShownPoll<'a> {
+    let options = options
+        .iter()
+        .map(|option| {
+            let chosen = votes.iter().filter(|vote| vote.option_id == option.id);
+            ListedPollOption {
+                id: &option.id,
+                poll_id: &option.poll_id,
+                text: &option.text,
+                sort_order: option.sort_order,
+                _count: ListedPollCount {
+                    votes: chosen.count(),
+                },
+            }
+        })
+        .collect();
+    let votes = votes
+        .iter()
+        .map(|vote| {
+            let voter = staff.get(vote.staff_user_id.as_str());
+            ListedPollVote {
+                staff_user_id: &vote.staff_user_id,
+                option_id: &vote.option_id,
+                staff_member: voter.map(|(_, user_id, ..)| Voter { user_id }),
+            }
+        })
+        .collect();
+    let author = staff.get(poll.author_user_id.as_str());
+    ShownPoll {
+        id: &poll.id,
+        guild_id: &poll.guild_id,
+        author_user_id: &poll.author_user_id,
+        title: &poll.title,
+        description: poll.description.as_deref(),
+        is_anonymous: poll.is_anonymous,
+        closes_at: poll.closes_at.map(IsoDate),
+        status: poll.status.db_value(),
+        created_at: IsoDate(poll.created_at),
+        updated_at: IsoDate(poll.updated_at),
+        options,
+        author: author.map(|(_, _, username, display_name)| PollAuthor {
+            username: username.as_deref(),
+            display_name: display_name.as_deref(),
+        }),
+        votes,
+    }
 }
 
 #[derive(Serialize)]
@@ -178,7 +229,7 @@ pub struct ShownVote<'a> {
     pub poll_id: &'a str,
     pub option_id: &'a str,
     pub staff_user_id: &'a str,
-    pub created_at: String,
+    pub created_at: IsoDate,
 }
 
 /// `POST /staff/polls/vote`: `{ pollId, optionId }`. Any member of the staff
@@ -197,37 +248,42 @@ pub async fn cast_vote(
     }
     let data_id = data_server(db, &member.guild_id).await;
 
-    let Some(voter) = staff_line(db, &data_id, &member.session.user_id).await? else {
-        return Err(refused(StatusCode::FORBIDDEN, "api.poll_voter_not_staff"));
-    };
-    let Some(poll) = poll::Entity::find()
+    // Read together, then looked at one after the other: the first one missing
+    // is the one refused.
+    let asked = poll::Entity::find()
+        .select_only()
+        .columns([poll::Column::Status, poll::Column::ClosesAt])
         .filter(poll::Column::Id.eq(poll_id))
-        .filter(poll::Column::GuildId.eq(data_id))
-        .one(db)
-        .await?
-    else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.poll_not_found"));
-    };
-    if poll.status != PollStatus::Open {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.poll_closed"));
-    }
-    if poll.closes_at.is_some_and(|end| end <= now()) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.poll_expired"));
-    }
+        .filter(poll::Column::GuildId.eq(data_id.as_str()))
+        .into_tuple::<(PollStatus, Option<NaiveDateTime>)>()
+        .one(db);
     let offered = option::Entity::find()
         .filter(option::Column::Id.eq(option_id))
-        .filter(option::Column::PollId.eq(poll.id.as_str()))
-        .count(db)
-        .await?;
+        .filter(option::Column::PollId.eq(poll_id))
+        .count(db);
+    let voter = staff_line(db, &data_id, &member.session.user_id);
+    let (voter, asked, offered) = tokio::try_join!(voter, asked, offered)?;
+    let Some(voter) = voter else {
+        return Err(refused(StatusCode::FORBIDDEN, "api.poll_voter_not_staff"));
+    };
+    let Some((status, closes_at)) = asked else {
+        return Err(refused(StatusCode::NOT_FOUND, "api.poll_not_found"));
+    };
+    if status != PollStatus::Open {
+        return Err(refused(StatusCode::BAD_REQUEST, "api.poll_closed"));
+    }
+    if closes_at.is_some_and(|end| end <= now()) {
+        return Err(refused(StatusCode::BAD_REQUEST, "api.poll_expired"));
+    }
     if offered == 0 {
         return Err(refused(StatusCode::BAD_REQUEST, "api.poll_option_unknown"));
     }
 
-    vote::Entity::insert(vote::ActiveModel {
+    let cast = vote::Entity::insert(vote::ActiveModel {
         id: Set(Uuid::now_v7().to_string()),
-        poll_id: Set(poll.id.clone()),
+        poll_id: Set(poll_id.to_string()),
         option_id: Set(option_id.to_string()),
-        staff_user_id: Set(voter.clone()),
+        staff_user_id: Set(voter),
         created_at: Set(now()),
     })
     .on_conflict(
@@ -235,14 +291,8 @@ pub async fn cast_vote(
             .update_column(vote::Column::OptionId)
             .to_owned(),
     )
-    .exec_without_returning(db)
+    .exec_with_returning(db)
     .await?;
-    let cast = vote::Entity::find()
-        .filter(vote::Column::PollId.eq(poll.id.as_str()))
-        .filter(vote::Column::StaffUserId.eq(voter))
-        .one(db)
-        .await?
-        .ok_or_else(|| DbErr::RecordNotFound(format!("staff_poll_votes of {}", poll.id)))?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(VoteAnswer {
         vote: ShownVote {
@@ -250,7 +300,7 @@ pub async fn cast_vote(
             poll_id: &cast.poll_id,
             option_id: &cast.option_id,
             staff_user_id: &cast.staff_user_id,
-            created_at: iso_date(&cast.created_at),
+            created_at: IsoDate(cast.created_at),
         },
     })
     .into_response())

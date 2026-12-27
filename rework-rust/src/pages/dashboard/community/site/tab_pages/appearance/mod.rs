@@ -18,10 +18,10 @@ pub use menu::new_entry;
 
 /// What `components/site/appearance.html` shows.
 #[derive(Serialize)]
-pub struct Appearance {
+pub struct Appearance<'a> {
     templates: Templates,
-    look: Look,
-    menu: Menu,
+    look: Look<'a>,
+    menu: Menu<'a>,
     assets: Vec<Image>,
 }
 
@@ -36,13 +36,13 @@ struct Templates {
 }
 
 /// The appearance tab of `site`, at the address `here`; `assets`: its library.
-pub fn appearance(
-    state: &SiteState,
-    site: &Site,
+pub fn appearance<'a>(
+    state: &'a SiteState,
+    site: &'a Site,
     assets: Vec<Asset>,
     here: &str,
     zone: &Tz,
-) -> Appearance {
+) -> Appearance<'a> {
     Appearance {
         templates: templates(site, here, zone),
         look: current_look(state, site),

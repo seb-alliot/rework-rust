@@ -1,10 +1,11 @@
 //! `/dashboard/{guild_id}/channel-links`: the channels of several servers whose
 //! messages go from one to the others. Htmx asks the same address for a window:
-//! `?new=1` links some, `?link=` sets a link. The bot writes them all: it keeps the links in memory, and what they need on
-//! Discord is its own.
+//! `?new=1` links some, `?link=` sets a link. The bot writes them
+//! all: it keeps the links in memory, and what they need on Discord is its own.
 mod bot_answers;
 mod links;
 mod routes;
+mod texts;
 mod writes;
 
 use runique::{http::request::Request as Page, prelude::*};
@@ -21,6 +22,7 @@ use dashboard_frame::{
 use forms_linked_channels::CREATED;
 use guild_channels::bridges::channel_links;
 use links::{AS_AUTHOR, BOTH, Card, Config, modes, sender_name_options};
+use texts::{TEXTS, WINDOW_TEXTS};
 use tools::{
     answers::route_answers::read_answer,
     forms::{
@@ -28,7 +30,10 @@ use tools::{
         htmx_forms::is_from_htmx,
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 pub use routes::routes;
@@ -54,72 +59,6 @@ const PATH: &str = "/channel-links";
 
 const MODULE: &str = "channel_links";
 
-const TEXTS: &[&str] = &[
-    "channel_links_config_tooltip",
-    "channel_links_create_btn",
-    "channel_links_empty_desc",
-    "channel_links_empty_title",
-    "channel_links_load_error",
-    "channel_links_member_paused",
-    "channel_links_page_desc",
-    "channel_links_page_title",
-    "channel_links_perm_badge",
-    "channel_links_stats_empty",
-    "common_delete",
-    "common_reason_no_permission",
-    "common_refresh",
-    "mp_module_off_title",
-    "nav_modules",
-];
-
-/// Those of the windows.
-const WINDOW_TEXTS: &[&str] = &[
-    "channel_links_add_channel",
-    "channel_links_add_member_btn",
-    "channel_links_add_member_heading",
-    "channel_links_add_server",
-    "channel_links_create_channel_option",
-    "channel_links_create_submit",
-    "channel_links_field_member_mode",
-    "channel_links_field_relay_mode",
-    "channel_links_generate_invite_btn",
-    "channel_links_group_name_label",
-    "channel_links_group_name_ph",
-    "channel_links_invite_added_topic",
-    "channel_links_invite_created_badge",
-    "channel_links_invite_created_hint",
-    "channel_links_invite_generated",
-    "channel_links_invite_manual_hint",
-    "channel_links_invite_section_desc",
-    "channel_links_invite_section_title",
-    "channel_links_last_members_notice",
-    "channel_links_link_copied",
-    "channel_links_load_guilds_error",
-    "channel_links_members_heading",
-    "channel_links_modal_config_title",
-    "channel_links_modal_create_title",
-    "channel_links_new_channel_tag",
-    "channel_links_no_guilds_desc",
-    "channel_links_no_guilds_title",
-    "channel_links_option_invite_desc",
-    "channel_links_option_invite_title",
-    "channel_links_relayed_content_heading",
-    "channel_links_remove_member_tooltip",
-    "channel_links_select_channel_ph",
-    "channel_links_select_guild_ph",
-    "channel_links_source_channel_label",
-    "channel_links_storage_notice_off",
-    "channel_links_storage_notice_on",
-    "channel_links_targets_hint",
-    "channel_links_targets_label",
-    "common_close",
-    "common_copy",
-    "common_reason_fill_field",
-    "common_reason_pick_channel",
-    "common_reason_select_one",
-    "common_save",
-];
-
 /// What `pages/dashboard/integrations/_linked_channels_content.html` shows.
 #[derive(Serialize)]
 struct LinkedChannelsPage {
@@ -132,7 +71,7 @@ struct LinkedChannelsPage {
     links: Option<Vec<Card>>,
     /// Drawn beside what the form asked for, in place of the one of the page.
     is_beside: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What `pages/dashboard/integrations/_link_window.html` shows: one of both.
@@ -140,7 +79,7 @@ struct LinkedChannelsPage {
 struct Window {
     form: Option<Form>,
     config: Option<Config>,
-    text: Texts,
+    text: Option<&'static Texts>,
 }
 
 #[derive(Serialize)]
@@ -183,14 +122,15 @@ pub async fn linked_channels(
 
 /// The window that links channels.
 async fn new_link(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
-    let Some((_, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    check_may_manage(state.may_configure(MODULE))?;
-    let (channels, servers) = tokio::join!(
+    let (shell, channels, servers) = tokio::join!(
+        page_frame::load(engine, &visit.member, PATH),
         server_choices::writable_channels(visit),
         servers_managed(visit)
     );
+    let Some((_, state)) = shell? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    check_may_manage(state.may_configure(MODULE))?;
     let mut written = sender_name_options(AS_AUTHOR);
     for option in &mut written {
         if option.value == AS_AUTHOR {
@@ -208,7 +148,7 @@ async fn new_link(engine: &AEngine, visit: &Visit, request: Page) -> Result<Resp
     };
     let window = Window {
         form: Some(form),
-        text: texts(WINDOW_TEXTS),
+        text: Some(kept_texts(WINDOW_TEXTS)),
         ..Window::default()
     };
     Ok(render_page(request, WINDOW, None, WINDOW_NAME, &window))
@@ -232,7 +172,7 @@ async fn configured(
     };
     let window = Window {
         config: Some(link.config(visit).await),
-        text: texts(WINDOW_TEXTS),
+        text: Some(kept_texts(WINDOW_TEXTS)),
         ..Window::default()
     };
     Ok(render_page(request, WINDOW, None, WINDOW_NAME, &window))
@@ -272,7 +212,7 @@ async fn load(
             .as_ref()
             .map(|links| links.iter().map(Link::card).collect()),
         is_beside: false,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(Some((shell, page, links.unwrap_or_default())))
 }

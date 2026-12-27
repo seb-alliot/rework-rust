@@ -1,21 +1,70 @@
 //! `/api/dashboard/guilds/{guild_id}/calls/config`: who may plan a call of the
 //! staff, everyone or some roles and members only.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::t};
 
+use crate::record_write;
 use base_bot::told::live_updates;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
 use base_discord::server_content::server;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_team::{
     call_permission_config as config,
     call_permission_config::{CallPermissionMode, Column, Entity},
 };
-use guild_core::{access::InGuild, journal};
+use guild_core::access::InGuild;
 
 const EVERYONE: &str = "EVERYONE";
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CallRightsAnswer<'a> {
+    config: ShownCallRights<'a>,
+    /// Said to who reads the rule, not to who writes it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    can_create: Option<bool>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownCallRights<'a> {
+    guild_id: &'a str,
+    mode: &'a str,
+    allowed_role_ids: &'a [String],
+    allowed_user_ids: &'a [String],
+    /// Left out where no rule was ever written.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    created_at: Option<IsoDate>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    updated_at: Option<IsoDate>,
+}
+
+impl<'a> ShownCallRights<'a> {
+    fn usual(guild_id: &'a str) -> Self {
+        Self {
+            guild_id,
+            mode: EVERYONE,
+            allowed_role_ids: &[],
+            allowed_user_ids: &[],
+            created_at: None,
+            updated_at: None,
+        }
+    }
+}
+
+impl<'a> From<&'a config::Model> for ShownCallRights<'a> {
+    fn from(config: &'a config::Model) -> Self {
+        Self {
+            guild_id: &config.guild_id,
+            mode: config.mode.db_value(),
+            allowed_role_ids: config.allowed_role_ids.as_deref().unwrap_or_default(),
+            allowed_user_ids: config.allowed_user_ids.as_deref().unwrap_or_default(),
+            created_at: Some(IsoDate(config.created_at)),
+            updated_at: Some(IsoDate(config.updated_at)),
+        }
+    }
+}
 
 /// `GET /calls/config`: the rule, and whether who asks may plan a call. Each
 /// server has its own, even inside a network: it names Discord roles.
@@ -41,18 +90,14 @@ pub async fn read(
             }
         }
     };
-    let config = config.as_ref().map_or_else(
-        || {
-            json!({
-                "guildId": guild_id,
-                "mode": EVERYONE,
-                "allowedRoleIds": [],
-                "allowedUserIds": [],
-            })
-        },
-        call_rights_as_json,
-    );
-    Ok(Json(json!({ "config": config, "canCreate": can_create })).into_response())
+    let config = config
+        .as_ref()
+        .map_or_else(|| ShownCallRights::usual(guild_id), ShownCallRights::from);
+    let answer = CallRightsAnswer {
+        config,
+        can_create: Some(can_create),
+    };
+    Ok(Json(answer).into_response())
 }
 
 /// `POST /calls/config`: `{ mode, allowedRoleIds, allowedUserIds }`; a list
@@ -93,29 +138,14 @@ pub async fn save_call_rights(
         count(&saved.allowed_role_ids),
         count(&saved.allowed_user_ids),
     );
-    let entry = journal::Entry {
-        module: "Staff Management",
-        action: "Mise à jour permissions appels",
-        details: &details,
-        kind: "Manuel",
-        channel_id: None,
-    };
-    journal::note(db, &member, entry).await;
-    forget_server_at_once(&engine, &member.guild_id).await;
+    record_write(&engine, &member, "Mise à jour permissions appels", &details).await;
     // The calls belong to the planning of the staff.
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(Json(json!({ "config": call_rights_as_json(&saved) })).into_response())
-}
-
-fn call_rights_as_json(config: &config::Model) -> Value {
-    json!({
-        "guildId": config.guild_id,
-        "mode": config.mode.db_value(),
-        "allowedRoleIds": config.allowed_role_ids.as_deref().unwrap_or_default(),
-        "allowedUserIds": config.allowed_user_ids.as_deref().unwrap_or_default(),
-        "createdAt": iso_date(&config.created_at),
-        "updatedAt": iso_date(&config.updated_at),
-    })
+    let answer = CallRightsAnswer {
+        config: (&saved).into(),
+        can_create: None,
+    };
+    Ok(Json(answer).into_response())
 }
 
 fn lists(list: &Option<Vec<String>>, id: &str) -> bool {

@@ -67,7 +67,7 @@ fn preset(label: &str, icon: &'static str, written: &str) -> Preset {
     }
 }
 
-pub fn arrival_message(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
+pub fn arrival_message(saved: Messages, channels: Vec<Choice>) -> MessageForm {
     MessageForm {
         name: ArrivalMessage::NAME,
         saved_at: "arrival",
@@ -77,9 +77,9 @@ pub fn arrival_message(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
         channel: "welcomeChannelId",
         message: "welcomeMessage",
         is_on: saved.welcome_enabled,
-        channel_id: saved.welcome_channel_id.clone().unwrap_or_default(),
         channels: with_missing_choices(channels, &[&saved.welcome_channel_id], "#"),
-        written: saved.welcome_message.clone().unwrap_or_default(),
+        channel_id: saved.welcome_channel_id.unwrap_or_default(),
+        written: saved.welcome_message.unwrap_or_default(),
         message_label: text("announcements_message_content"),
         placeholder: text("announcements_welcome_placeholder"),
         presets: vec![
@@ -113,7 +113,7 @@ pub fn arrival_message(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
             switch: "welcomeImageEnabled",
             address: "welcomeImageUrl",
             is_on: saved.welcome_image_enabled,
-            url: saved.welcome_image_url.clone().unwrap_or_default(),
+            url: saved.welcome_image_url.unwrap_or_default(),
             label: text("announcements_welcome_image_enable"),
             description: text("announcements_welcome_image_desc"),
             url_label: text("announcements_welcome_image_url_label"),
@@ -132,7 +132,7 @@ pub fn arrival_message(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
     }
 }
 
-pub fn departure(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
+pub fn departure(saved: Messages, channels: Vec<Choice>) -> MessageForm {
     MessageForm {
         name: DepartureMessage::NAME,
         saved_at: "leave",
@@ -142,9 +142,9 @@ pub fn departure(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
         channel: "leaveChannelId",
         message: "leaveMessage",
         is_on: saved.leave_enabled,
-        channel_id: saved.leave_channel_id.clone().unwrap_or_default(),
         channels: with_missing_choices(channels, &[&saved.leave_channel_id], "#"),
-        written: saved.leave_message.clone().unwrap_or_default(),
+        channel_id: saved.leave_channel_id.unwrap_or_default(),
+        written: saved.leave_message.unwrap_or_default(),
         message_label: text("announcements_message_content"),
         placeholder: text("announcements_leave_placeholder"),
         presets: vec![
@@ -176,7 +176,7 @@ pub fn departure(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
     }
 }
 
-pub fn boost(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
+pub fn boost(saved: Messages, channels: Vec<Choice>) -> MessageForm {
     MessageForm {
         name: BoostMessage::NAME,
         saved_at: "boost",
@@ -186,9 +186,9 @@ pub fn boost(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
         channel: "boostChannelId",
         message: "boostMessage",
         is_on: saved.boost_enabled,
-        channel_id: saved.boost_channel_id.clone().unwrap_or_default(),
         channels: with_missing_choices(channels, &[&saved.boost_channel_id], "#"),
-        written: saved.boost_message.clone().unwrap_or_default(),
+        channel_id: saved.boost_channel_id.unwrap_or_default(),
+        written: saved.boost_message.unwrap_or_default(),
         message_label: text("announcements_boost_content_label"),
         placeholder: text("announcements_boost_placeholder"),
         presets: vec![
@@ -218,7 +218,7 @@ pub fn boost(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
             switch: "boostImageEnabled",
             address: "boostImageUrl",
             is_on: saved.boost_image_enabled,
-            url: saved.boost_image_url.clone().unwrap_or_default(),
+            url: saved.boost_image_url.unwrap_or_default(),
             label: text("announcements_boost_image_enable"),
             description: text("announcements_boost_image_desc"),
             url_label: text("announcements_boost_image_url_label"),

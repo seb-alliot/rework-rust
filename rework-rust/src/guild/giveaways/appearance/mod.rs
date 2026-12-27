@@ -3,11 +3,15 @@
 //! texts of each language, and what is kept of a free object.
 mod chances_and_channel;
 
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::{
+    LazyLock, Serialize,
+    serde_json::{Map, Value, json},
+};
 
 use base_writing::sent_values::length;
 
 use base_writing::format::is_hex_color;
+pub use chances_and_channel::ListedExtraChance;
 pub(super) use chances_and_channel::{channel_id, extra_chances, kept_settings};
 
 const COLORS: [&str; 4] = [
@@ -54,7 +58,13 @@ pub(super) fn language(french: bool) -> &'static str {
 }
 
 /// The colours and texts of a server that set nothing.
-pub(super) fn usual_appearance(french: bool) -> Map<String, Value> {
+pub(super) fn usual_appearance(french: bool) -> &'static Map<String, Value> {
+    static FRENCH: LazyLock<Map<String, Value>> = LazyLock::new(|| usual_texts(true));
+    static ENGLISH: LazyLock<Map<String, Value>> = LazyLock::new(|| usual_texts(false));
+    if french { &FRENCH } else { &ENGLISH }
+}
+
+fn usual_texts(french: bool) -> Map<String, Value> {
     let usual = if french {
         json!({
             "embedColorActive": "#5865F2",
@@ -114,25 +124,36 @@ pub(super) fn usual_appearance(french: bool) -> Map<String, Value> {
 
 /// What the bot writes by itself in an announcement, which the preview of the
 /// dashboard shows in the server's language.
-pub(super) fn written_by_bot(french: bool) -> Value {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WrittenByBot {
+    rewards_title: &'static str,
+    coins: &'static str,
+    xp: &'static str,
+    item: &'static str,
+    validation: &'static str,
+    bonus_roles_title: &'static str,
+}
+
+pub(super) fn written_by_bot(french: bool) -> &'static WrittenByBot {
     if french {
-        json!({
-            "rewardsTitle": "En plus du lot :",
-            "coins": "Pièces :",
-            "xp": "XP RPG :",
-            "item": "Objet :",
-            "validation": "Validation du staff requise",
-            "bonusRolesTitle": "Chances supplémentaires :",
-        })
+        &WrittenByBot {
+            rewards_title: "En plus du lot :",
+            coins: "Pièces :",
+            xp: "XP RPG :",
+            item: "Objet :",
+            validation: "Validation du staff requise",
+            bonus_roles_title: "Chances supplémentaires :",
+        }
     } else {
-        json!({
-            "rewardsTitle": "On top of the prize:",
-            "coins": "Coins:",
-            "xp": "RPG XP:",
-            "item": "Item:",
-            "validation": "Staff validation required",
-            "bonusRolesTitle": "Extra chances:",
-        })
+        &WrittenByBot {
+            rewards_title: "On top of the prize:",
+            coins: "Coins:",
+            xp: "RPG XP:",
+            item: "Item:",
+            validation: "Staff validation required",
+            bonus_roles_title: "Extra chances:",
+        }
     }
 }
 
@@ -193,13 +214,12 @@ pub(super) fn usable_appearance(source: &Value) -> Map<String, Value> {
 /// The usual appearance with `layer` over it.
 pub(super) fn usual_appearance_with(
     french: bool,
-    layer: &Map<String, Value>,
+    mut layer: Map<String, Value>,
 ) -> Map<String, Value> {
-    let mut appearance = usual_appearance(french);
-    for (key, value) in &mut appearance {
-        if let Some(chosen) = layer.get(key) {
-            *value = chosen.clone();
+    for (key, usual) in usual_appearance(french) {
+        if !layer.contains_key(key) {
+            layer.insert(key.clone(), usual.clone());
         }
     }
-    appearance
+    layer
 }

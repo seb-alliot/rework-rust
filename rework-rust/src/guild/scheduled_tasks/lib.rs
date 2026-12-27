@@ -27,15 +27,16 @@ pub async fn read(
     if !member.access.can_manage_settings() {
         return Err(sections::admins_only());
     }
-    if server::server(&member.guild_id).await?.is_none() {
-        let why = t("api.server_not_found");
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
-    }
     let tasks = task::Entity::find()
         .filter(task::Column::GuildId.eq(member.guild_id.as_str()))
         .order_by_desc(task::Column::CreatedAt)
-        .all(db)
-        .await?;
+        .all(db);
+    let (server, tasks) = tokio::join!(server::server(&member.guild_id), tasks);
+    if server?.is_none() {
+        let why = t("api.server_not_found");
+        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
+    }
+    let tasks = tasks?;
     let tasks: Vec<_> = tasks.iter().map(task_as_json).collect();
     Ok(Json(tasks).into_response())
 }

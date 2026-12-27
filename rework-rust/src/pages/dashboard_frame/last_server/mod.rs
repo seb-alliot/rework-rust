@@ -20,7 +20,7 @@ use frontend::{is_file, link_preview, serve_file};
 use guild_core::user::views::Reachable;
 use tools::{
     page::page_links::is_without_server,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const TEMPLATE: &str = "pages/last_server.html";
@@ -31,7 +31,7 @@ struct LastServer {
     is_signed_in: bool,
     /// The ids of the servers whose dashboard the member opens, by name.
     guilds: Vec<String>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn last_server(
@@ -60,7 +60,7 @@ pub async fn last_server(
     let page = LastServer {
         is_signed_in: session.is_some(),
         guilds,
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     rendered(request, TEMPLATE, "last", &page).await
 }

@@ -2,7 +2,7 @@
 //! again as `normalizeConditions` of the bot's `giveawayConditions.ts` does.
 //! A condition that can't be used is left out rather than failing at the
 //! click.
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::{Serialize, serde_json::Value};
 
 use base_writing::sent_values::length;
 
@@ -39,61 +39,71 @@ fn whole_in(sent: Option<&Value>, highest: f64) -> Option<i64> {
     (number.fract() == 0.0 && (1.0..=highest).contains(&number)).then_some(number as i64)
 }
 
-fn usable_condition(sent: &Value) -> Option<Value> {
+/// A condition, with only the settings its kind has.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryCondition<'a> {
+    #[serde(rename = "type")]
+    kind: &'a str,
+    /// The same group: one of its conditions is enough.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    group: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    role_ids: Option<Vec<&'a str>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    days: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mode: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    text: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    min: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    period: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    guild_id: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    guild_name: Option<&'a str>,
+}
+
+fn usable_condition(sent: &Value) -> Option<EntryCondition<'_>> {
     let kind = sent.as_object()?.get("type")?.as_str()?;
     let of = |name: &str| sent.get(name);
-    let mut kept = Map::new();
+    let one_of =
+        |name: &str, known: &[&str]| of(name)?.as_str().filter(|text| known.contains(text));
+    let mut kept = EntryCondition {
+        kind,
+        group: text_in(of("group")),
+        ..Default::default()
+    };
     match kind {
         "roles_all" | "roles_any" | "roles_none" => {
-            kept.insert("roleIds".to_string(), json!(roles_in(of("roleIds"))?));
+            kept.role_ids = Some(roles_in(of("roleIds"))?);
         }
-        "account_age" | "member_age" => {
-            kept.insert("days".to_string(), json!(whole_in(of("days"), 3650.0)?));
-        }
-        "booster" => {
-            let mode = of("mode")?
-                .as_str()
-                .filter(|mode| ["required", "excluded"].contains(mode))?;
-            kept.insert("mode".to_string(), json!(mode));
-        }
+        "account_age" | "member_age" => kept.days = Some(whole_in(of("days"), 3650.0)?),
+        "booster" => kept.mode = Some(one_of("mode", &["required", "excluded"])?),
         "avatar" | "banner" | "server_tag" | "topgg_vote" => {}
-        "nickname_contains" | "status_contains" => {
-            kept.insert("text".to_string(), json!(text_in(of("text"))?));
-        }
+        "nickname_contains" | "status_contains" => kept.text = Some(text_in(of("text"))?),
         "messages" | "voice_minutes" => {
-            let least = whole_in(of("min"), 10_000_000.0)?;
-            let period = of("period")?
-                .as_str()
-                .filter(|period| PERIODS.contains(period))?;
-            kept.insert("min".to_string(), json!(least));
-            kept.insert("period".to_string(), json!(period));
+            kept.min = Some(whole_in(of("min"), 10_000_000.0)?);
+            kept.period = Some(one_of("period", &PERIODS)?);
         }
         "invites" | "level" | "xp" | "coins" | "reputation" => {
-            kept.insert(
-                "min".to_string(),
-                json!(whole_in(of("min"), 2_000_000_000.0)?),
-            );
+            kept.min = Some(whole_in(of("min"), 2_000_000_000.0)?);
         }
         "in_guild" => {
             let guild_id = of("guildId")?.as_str().filter(|id| is_identifier(id))?;
-            kept.insert("guildId".to_string(), json!(guild_id));
-            if let Some(name) = text_in(of("guildName")) {
-                kept.insert("guildName".to_string(), json!(name));
-            }
+            kept.guild_id = Some(guild_id);
+            kept.guild_name = text_in(of("guildName"));
         }
         _ => return None,
     }
-    kept.insert("type".to_string(), json!(kind));
-    // The same group: one of its conditions is enough.
-    if let Some(group) = text_in(of("group")) {
-        kept.insert("group".to_string(), json!(group));
-    }
-    Some(Value::Object(kept))
+    Some(kept)
 }
 
 /// The conditions sent, and how many of them can't be used: too many, or badly
 /// filled in. What isn't a list counts for one.
-pub(super) fn usable_conditions(sent: &Value) -> (Vec<Value>, usize) {
+pub(super) fn usable_conditions(sent: &Value) -> (Vec<EntryCondition<'_>>, usize) {
     let conditions = usable(sent);
     let count = match sent {
         Value::Null => 0,
@@ -105,7 +115,7 @@ pub(super) fn usable_conditions(sent: &Value) -> (Vec<Value>, usize) {
 
 /// The conditions stored that can be used, 15 at most; none for what isn't a
 /// list.
-pub(super) fn usable(stored: &Value) -> Vec<Value> {
+pub(super) fn usable(stored: &Value) -> Vec<EntryCondition<'_>> {
     stored
         .as_array()
         .map(|list| {

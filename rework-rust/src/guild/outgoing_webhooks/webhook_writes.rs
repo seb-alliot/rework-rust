@@ -10,8 +10,8 @@ use runique::{
 use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
 use super::{
-    LONGEST_NAME, WebhookInPath, address, events, find, invalid, note, secret::new_secret,
-    webhook_as_json, with_last_day,
+    LONGEST_NAME, LastDay, ListedWebhook, ShownWebhook, WebhookInPath, address, events, find,
+    invalid, not_found, note, secret::new_secret,
 };
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
@@ -22,6 +22,12 @@ use guild_core::access::InGuild;
 use reqwest::Url;
 
 pub(super) const MOST_WEBHOOKS: u64 = 10;
+
+#[derive(Serialize)]
+struct CreatedWebhook {
+    webhook: ListedWebhook,
+    secret: String,
+}
 
 /// `POST /outgoing-webhooks`. The answer holds the secret.
 pub async fn create(
@@ -39,7 +45,13 @@ pub async fn create(
         host_of(&webhook.url)
     );
     note(&engine.db, &member, "Création webhook sortant", &details).await;
-    let answer = json!({ "webhook": with_last_day(&webhook, 0, 0, 0), "secret": secret });
+    let answer = CreatedWebhook {
+        webhook: ListedWebhook {
+            webhook: webhook.into(),
+            last24h: LastDay::default(),
+        },
+        secret,
+    };
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
 
@@ -109,7 +121,7 @@ pub async fn change(
         &details,
     )
     .await;
-    Ok(Json(json!({ "webhook": webhook_as_json(&webhook) })).into_response())
+    Ok(Json(json!({ "webhook": ShownWebhook::from(webhook) })).into_response())
 }
 
 /// Gives the webhook as it is now, with the names of the fields changed.
@@ -158,13 +170,16 @@ pub async fn remove(
     member: InGuild,
     Path(WebhookInPath { webhook_id }): Path<WebhookInPath>,
 ) -> Result<Response, Failure> {
-    let webhook = find(&engine.db, &member.guild_id, &webhook_id).await?;
     let removed = Entity::delete_many()
-        .filter(Column::Id.eq(webhook.id.as_str()))
-        .exec(&engine.db)
+        .filter(Column::Id.eq(webhook_id))
+        .filter(Column::GuildId.eq(member.guild_id.as_str()))
+        .exec_with_returning(&engine.db)
         .await;
+    if removed.as_ref().is_ok_and(Vec::is_empty) {
+        return Err(not_found());
+    }
     forget_server_at_once(&engine, &member.guild_id).await;
-    removed?;
+    let webhook = removed?.into_iter().next().ok_or_else(not_found)?;
     let details = format!("« {} » vers {}.", webhook.name, host_of(&webhook.url));
     note(&engine.db, &member, "Suppression webhook sortant", &details).await;
     Ok(Json(json!({ "ok": true })).into_response())

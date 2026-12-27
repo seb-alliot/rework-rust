@@ -38,7 +38,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 pub use self::{
@@ -133,7 +136,7 @@ struct WelcomePage {
     auto_roles: Option<AutoRoles>,
     thread: Option<ThreadTab>,
     experiments: Option<ExperimentsTab>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn announcement(
@@ -141,7 +144,7 @@ pub async fn announcement(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    open(PATH, &engine, &visit, request).await
+    Box::pin(open(PATH, &engine, &visit, request)).await
 }
 
 /// The same page, at its other address.
@@ -150,7 +153,7 @@ pub async fn welcome(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    open(OTHER_PATH, &engine, &visit, request).await
+    Box::pin(open(OTHER_PATH, &engine, &visit, request)).await
 }
 
 async fn open(
@@ -162,6 +165,78 @@ async fn open(
     let tab = Tab::named(request.get_path("tab"));
     let results = request.get_query("results").map(str::to_string);
     show(base, engine, visit, request, tab, results.as_deref()).await
+}
+
+/// Each leaves its tab empty when the bot doesn't answer.
+impl WelcomePage {
+    async fn fill_message(&mut self, visit: &Visit, tab: Tab) {
+        let (saved, channels) = tokio::join!(
+            read_answer::<MessagesAnswer>(welcome::messages::read(
+                visit.engine(),
+                visit.member.clone(),
+            )),
+            server_choices::writable_channels(visit),
+        );
+        let form = match tab {
+            Tab::Departure => messages::departure,
+            Tab::Boost => messages::boost,
+            _ => messages::arrival_message,
+        };
+        self.message = saved.map(|saved| form(saved.config, channels.unwrap_or_default()));
+    }
+
+    async fn fill_auto_roles(&mut self, visit: &Visit) {
+        let (saved, shield, roles) = tokio::join!(
+            read_answer::<MessagesAnswer>(welcome::messages::read(
+                visit.engine(),
+                visit.member.clone()
+            )),
+            read_answer::<ShieldAnswer>(raid_protection::settings::read(
+                visit.engine(),
+                Own(visit.member.clone())
+            )),
+            server_choices::roles(visit),
+        );
+        let shield = shield.and_then(|shield| shield.config);
+        self.auto_roles =
+            saved.map(|saved| auto_roles::load(saved.config, shield, roles.unwrap_or_default()));
+    }
+
+    async fn fill_thread(&mut self, visit: &Visit) {
+        let (saved, channels, roles) = tokio::join!(
+            read_answer::<ThreadAnswer>(welcome::thread::read(
+                visit.engine(),
+                visit.member.clone(),
+            )),
+            server_choices::writable_channels(visit),
+            server_choices::roles(visit),
+        );
+        self.thread = saved.map(|saved| {
+            let (channels, roles) = (channels.unwrap_or_default(), roles.unwrap_or_default());
+            thread::load(visit, saved.config, channels, roles)
+        });
+    }
+
+    async fn fill_experiments(
+        &mut self,
+        engine: &AEngine,
+        visit: &Visit,
+        base: &str,
+        opened_results: Option<&str>,
+    ) -> Result<(), Failure> {
+        let listed = read_answer::<Experiments>(welcome_experiments::read(
+            visit.engine(),
+            visit.member.clone(),
+        ));
+        if let Some(listed) = listed.await {
+            let zone = visit.timezone(engine).await?;
+            let end = Tab::Experiments.end();
+            let here = link_to(visit.guild_id(), &format!("{base}{end}"));
+            let shown = experiments::load(visit, listed, &zone, &here, opened_results);
+            self.experiments = Some(shown.await);
+        }
+        Ok(())
+    }
 }
 
 /// The page, or its part for htmx. `base`: the address it was opened at, which its
@@ -201,70 +276,16 @@ async fn show(
         auto_roles: None,
         thread: None,
         experiments: None,
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
-    match tab {
-        _ if is_off => {}
-        Tab::Arrival | Tab::Departure | Tab::Boost => {
-            if let Some(saved) = read_answer::<MessagesAnswer>(welcome::messages::read(
-                visit.engine(),
-                visit.member.clone(),
-            ))
-            .await
-            {
-                let channels = server_choices::writable_channels(visit)
-                    .await
-                    .unwrap_or_default();
-                let form = match tab {
-                    Tab::Departure => messages::departure,
-                    Tab::Boost => messages::boost,
-                    _ => messages::arrival_message,
-                };
-                page.message = Some(form(&saved.config, channels));
-            }
-        }
-        Tab::AutoRoles => {
-            let (saved, shield) = tokio::join!(
-                read_answer::<MessagesAnswer>(welcome::messages::read(
-                    visit.engine(),
-                    visit.member.clone()
-                )),
-                read_answer::<ShieldAnswer>(raid_protection::settings::read(
-                    visit.engine(),
-                    Own(visit.member.clone())
-                )),
-            );
-            if let Some(saved) = saved {
-                let roles = server_choices::roles(visit).await.unwrap_or_default();
-                let shield = shield.and_then(|shield| shield.config);
-                page.auto_roles = Some(auto_roles::load(&saved.config, shield, roles));
-            }
-        }
-        Tab::Thread => {
-            if let Some(saved) = read_answer::<ThreadAnswer>(welcome::thread::read(
-                visit.engine(),
-                visit.member.clone(),
-            ))
-            .await
-            {
-                let channels = server_choices::writable_channels(visit)
-                    .await
-                    .unwrap_or_default();
-                let roles = server_choices::roles(visit).await.unwrap_or_default();
-                page.thread = Some(thread::load(visit, saved.config, channels, roles));
-            }
-        }
-        Tab::Experiments => {
-            if let Some(listed) = read_answer::<Experiments>(welcome_experiments::read(
-                visit.engine(),
-                visit.member.clone(),
-            ))
-            .await
-            {
-                let zone = visit.timezone(engine).await?;
-                let here = link_to(id, &format!("{base}{}", tab.end()));
-                let shown = experiments::load(visit, listed, &zone, &here, opened_results);
-                page.experiments = Some(shown.await);
+    if !is_off {
+        match tab {
+            Tab::Arrival | Tab::Departure | Tab::Boost => page.fill_message(visit, tab).await,
+            Tab::AutoRoles => page.fill_auto_roles(visit).await,
+            Tab::Thread => page.fill_thread(visit).await,
+            Tab::Experiments => {
+                page.fill_experiments(engine, visit, base, opened_results)
+                    .await?;
             }
         }
     }

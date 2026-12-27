@@ -1,15 +1,15 @@
 //! `/api/admin/analytics/alerts`: when the bot warns Kotbo's administrators,
 //! and what it last warned them of.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_query::OnConflict;
+use std::collections::BTreeMap;
 
 use super::Admin;
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
-use entities_measures::acquisition_alert_state::{ActiveModel, Column, Entity, Model};
+use entities_measures::acquisition_alert_state::{ActiveModel, Column, Entity};
 
 /// The thresholds share a table with the alerts sent, under their own keys.
 const PREFIX: &str = "threshold:";
@@ -83,32 +83,45 @@ const THRESHOLDS: [Threshold; 8] = [
     ),
 ];
 
+/// The value of each threshold, by its name for the dashboard.
+type Thresholds = BTreeMap<&'static str, f64>;
+
+/// A line of the table: its key, its date and its value.
+type Kept = (String, NaiveDateTime, Option<f64>);
+
 /// The thresholds in force, those nobody set at their usual value.
-fn in_force(kept: &[Model]) -> Map<String, Value> {
+fn in_force(kept: &[Kept]) -> Thresholds {
     THRESHOLDS
         .iter()
         .map(|threshold| {
-            let set = kept.iter().find(|one| one.key == threshold.key);
-            let value = set.and_then(|one| one.last_value);
+            let set = kept.iter().find(|(key, ..)| key == threshold.key);
+            let value = set.and_then(|(.., value)| *value);
             let value = value.unwrap_or(threshold.usual);
             let value = if threshold.is_whole {
                 super::rounded(value)
             } else {
                 value
             };
-            (threshold.name.to_string(), json!(value))
+            (threshold.name, value)
         })
         .collect()
 }
 
-async fn saved_thresholds(db: &ADb) -> Result<Vec<Model>, DbErr> {
-    Entity::find().all(db).await
+async fn thresholds_in_force(db: &ADb) -> Result<Thresholds, DbErr> {
+    let kept: Vec<Kept> = Entity::find()
+        .filter(Column::Key.is_in(THRESHOLDS.iter().map(|threshold| threshold.key)))
+        .select_only()
+        .columns([Column::Key, Column::LastFiredAt, Column::LastValue])
+        .into_tuple()
+        .all(db)
+        .await?;
+    Ok(in_force(&kept))
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThresholdsAnswer<'a> {
-    pub thresholds: Map<String, Value>,
+    pub thresholds: Thresholds,
     pub recent_alerts: Vec<ListedAlert<'a>>,
 }
 
@@ -121,14 +134,19 @@ pub struct ListedAlert<'a> {
 }
 
 pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Response, Failure> {
-    let kept = saved_thresholds(&engine.db).await?;
+    let kept: Vec<Kept> = Entity::find()
+        .select_only()
+        .columns([Column::Key, Column::LastFiredAt, Column::LastValue])
+        .into_tuple()
+        .all(&engine.db)
+        .await?;
     let alerts: Vec<_> = kept
         .iter()
-        .filter(|one| !one.key.starts_with(PREFIX))
-        .map(|alert| ListedAlert {
-            key: &alert.key,
-            last_fired_at: iso_date(&alert.last_fired_at),
-            last_value: alert.last_value,
+        .filter(|(key, ..)| !key.starts_with(PREFIX))
+        .map(|(key, fired_at, value)| ListedAlert {
+            key,
+            last_fired_at: iso_date(fired_at),
+            last_value: *value,
         })
         .collect();
     let thresholds = in_force(&kept);
@@ -141,7 +159,7 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
 
 #[derive(Serialize)]
 pub struct SaveThresholdsAnswer {
-    pub thresholds: Map<String, Value>,
+    pub thresholds: Thresholds,
 }
 
 /// The thresholds to change, by their names: those left out stay as they are.
@@ -180,6 +198,6 @@ pub async fn save(
             .exec_without_returning(db)
             .await?;
     }
-    let thresholds = in_force(&saved_thresholds(db).await?);
+    let thresholds = thresholds_in_force(db).await?;
     Ok(Json(SaveThresholdsAnswer { thresholds }).into_response())
 }

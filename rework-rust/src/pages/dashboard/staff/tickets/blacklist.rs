@@ -1,4 +1,6 @@
 //! Who may no longer open a ticket, until when and why.
+use std::borrow::Cow;
+
 use chrono_tz::Tz;
 use runique::prelude::*;
 
@@ -20,7 +22,7 @@ const SOON_IN_DAYS: i64 = 7;
 
 /// `/tickets/blacklist`, without the bans that ended.
 #[derive(Deserialize)]
-struct Answer {
+pub struct Bans {
     entries: Vec<Entry>,
 }
 
@@ -40,11 +42,11 @@ struct Entry {
 
 /// As `components/tickets/blacklist.html` takes it.
 #[derive(Serialize)]
-pub struct Blacklist {
+pub struct Blacklist<'a> {
     count: String,
     permanent: String,
     soon: String,
-    rows: Vec<Row>,
+    rows: Vec<Row<'a>>,
     /// Whether the member lifts a ban.
     lifts: bool,
     durations: Vec<Duration>,
@@ -52,7 +54,7 @@ pub struct Blacklist {
 }
 
 #[derive(Serialize)]
-struct Row {
+struct Row<'a> {
     member: ShownMember,
     /// Without a picture.
     initial: String,
@@ -60,7 +62,7 @@ struct Row {
     words: String,
     /// What the filter picks it with: `permanent` or `temporary`, and `reopen`.
     kinds: String,
-    reason: String,
+    reason: Cow<'a, str>,
     added_by: Option<ShownMember>,
     added_on: String,
     allows_reopen: bool,
@@ -85,57 +87,55 @@ struct Duration {
 }
 
 /// `None` when it can't be read.
-pub async fn load(
-    visit: &Visit,
-    rights: &Rights,
-    files: &MemberFiles<'_>,
-    zone: &Tz,
-) -> Option<Blacklist> {
-    let answer =
-        read_answer::<Answer>(blacklist::read(visit.engine(), visit.member.clone())).await?;
-    let now = Utc::now();
-    let entries = answer.entries;
-    let permanent = entries.iter().filter(|entry| entry.expires_at.is_none());
-    let soon = entries.iter().filter(|entry| {
-        let left = entry.expires_at.map(|end| (end - now).num_seconds());
-        left.is_some_and(|left| left > 0 && left <= SOON_IN_DAYS * DAY_IN_SECONDS)
-    });
-    Some(Blacklist {
-        count: number(entries.len() as i64),
-        permanent: number(permanent.count() as i64),
-        soon: number(soon.count() as i64),
-        lifts: rights.deletes,
-        durations: [
+pub async fn read(visit: &Visit) -> Option<Bans> {
+    read_answer(blacklist::read(visit.engine(), visit.member.clone())).await
+}
+
+impl Bans {
+    pub fn shown(&self, rights: &Rights, files: &MemberFiles<'_>, zone: &Tz) -> Blacklist<'_> {
+        let now = Utc::now();
+        let entries = &self.entries;
+        let permanent = entries.iter().filter(|entry| entry.expires_at.is_none());
+        let soon = entries.iter().filter(|entry| {
+            let left = entry.expires_at.map(|end| (end - now).num_seconds());
+            left.is_some_and(|left| left > 0 && left <= SOON_IN_DAYS * DAY_IN_SECONDS)
+        });
+        let durations = [
             ("day", "tkb2_d_day"),
             ("week", "tkb2_d_week"),
             ("month", "tkb2_d_month"),
             ("forever", "tkb2_d_forever"),
             ("custom", "tkb2_d_custom"),
-        ]
-        .into_iter()
-        .map(|(value, label)| Duration {
-            value,
-            label: text(label),
-        })
-        .collect(),
-        reasons: [
+        ];
+        let reasons = [
             "tkb2_r_spam",
             "tkb2_r_abuse",
             "tkb2_r_insults",
             "tkb2_r_ads",
-        ]
-        .into_iter()
-        .map(text)
-        .collect(),
-        rows: entries
-            .iter()
-            .map(|entry| Row::of(entry, files, zone, now))
-            .collect(),
-    })
+        ];
+        Blacklist {
+            count: number(entries.len() as i64),
+            permanent: number(permanent.count() as i64),
+            soon: number(soon.count() as i64),
+            lifts: rights.deletes,
+            durations: durations
+                .into_iter()
+                .map(|(value, label)| Duration {
+                    value,
+                    label: text(label),
+                })
+                .collect(),
+            reasons: reasons.into_iter().map(text).collect(),
+            rows: entries
+                .iter()
+                .map(|entry| Row::of(entry, files, zone, now))
+                .collect(),
+        }
+    }
 }
 
-impl Row {
-    fn of(entry: &Entry, files: &MemberFiles, zone: &Tz, now: DateTime<Utc>) -> Self {
+impl<'a> Row<'a> {
+    fn of(entry: &'a Entry, files: &MemberFiles, zone: &Tz, now: DateTime<Utc>) -> Self {
         let username = entry.username.as_deref().filter(|name| !name.is_empty());
         let name = username.unwrap_or(&entry.user_id);
         let mut member = files.show(&entry.user_id, None, entry.avatar_url.as_deref());
@@ -166,9 +166,9 @@ impl Row {
             kinds: kinds.join(" ").trim().to_string(),
             reason: entry
                 .reason
-                .clone()
+                .as_deref()
                 .filter(|reason| !reason.is_empty())
-                .unwrap_or_else(|| text("e1_tickets_bl_no_reason")),
+                .map_or_else(|| text("e1_tickets_bl_no_reason").into(), Cow::Borrowed),
             added_by: entry.added_by_tag.as_deref().map(|tag| {
                 let id = entry.added_by_user_id.as_deref().unwrap_or_default();
                 let mut author = files.show(id, Some(tag), None);

@@ -5,17 +5,25 @@
 //! asks for all its blocks at once. So is one that can't be read. What the
 //! server shares is kept under the bot's own keys.
 mod community;
+mod gatherings;
+mod measures;
 mod own_tasks;
 mod server_state;
 
 use std::{fmt::Display, time::Duration};
 
 use chrono::TimeDelta;
-use runique::prelude::serde_json::{Map, Value};
-use runique::{axum::http::request::Parts, prelude::*};
+use runique::{
+    axum::http::request::Parts,
+    prelude::{
+        serde_json::{self, Map, Value},
+        *,
+    },
+};
+use sea_query::{Asterisk, Func, FunctionCall};
 
 use base_bot::relay::read_from_bot;
-use base_cache::shared_with_bot::{keep, kept};
+use base_cache::shared_with_bot::{keep, kept_as};
 use base_database::db::now;
 use base_web::response::Failure;
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
@@ -114,24 +122,27 @@ struct Reading<'a> {
     since: NaiveDateTime,
 }
 
-type Section = Result<Value, DbErr>;
+type Section<T> = Result<T, DbErr>;
+
+fn count() -> FunctionCall {
+    Func::count(Expr::col(Asterisk))
+}
 
 /// The section `name` when it is among those `open`, and can be read.
-async fn widget_if_open<E: Display>(
+async fn widget_if_open<T: Serialize, E: Display>(
     open: &[&'static str],
     name: &'static str,
-    read: impl Future<Output = Result<Value, E>>,
+    read: impl Future<Output = Result<T, E>>,
 ) -> Option<(String, Value)> {
     if !open.contains(&name) {
         return None;
     }
-    match read.await {
-        Ok(section) => Some((name.to_string(), section)),
-        Err(error) => {
-            tracing::error!(%error, section = name, "bloc de l'accueil illisible");
-            None
-        }
-    }
+    let unreadable = |error: &dyn Display| {
+        tracing::error!(%error, section = name, "bloc de l'accueil illisible");
+    };
+    let section = read.await.inspect_err(|error| unreadable(error)).ok()?;
+    let section = serde_json::to_value(section).inspect_err(|error| unreadable(error));
+    Some((name.to_string(), section.ok()?))
 }
 
 /// The sections everybody shares, together under a single key.
@@ -140,7 +151,7 @@ async fn of_server(reading: &Reading<'_>, open: &[&'static str]) -> Map<String, 
         return Map::new();
     }
     let key = format!("guild:{}:home-widgets:{}", reading.guild_id, open.join(","));
-    if let Some(Value::Object(kept)) = kept(reading.engine, &key).await {
+    if let Some(kept) = kept_as(reading.engine, &key).await {
         return kept;
     }
     let of_community: [Option<(String, Value)>; 6] = tokio::join!(
@@ -148,17 +159,17 @@ async fn of_server(reading: &Reading<'_>, open: &[&'static str]) -> Map<String, 
         widget_if_open(open, "invites", community::invites(reading)),
         widget_if_open(open, "economy", community::economy(reading)),
         widget_if_open(open, "tickets", community::tickets(reading)),
-        widget_if_open(open, "events", community::events(reading)),
-        widget_if_open(open, "polls", community::polls(reading)),
+        widget_if_open(open, "events", gatherings::events(reading)),
+        widget_if_open(open, "polls", gatherings::polls(reading)),
     )
     .into();
     let of_server: [Option<(String, Value)>; 6] = tokio::join!(
         widget_if_open(open, "serverInfo", server_state::server_info(reading)),
         widget_if_open(open, "quickGuide", server_state::quick_guide(reading)),
-        widget_if_open(open, "pulse", server_state::pulse(reading)),
+        widget_if_open(open, "pulse", measures::pulse(reading)),
         widget_if_open(open, "shield", server_state::shield(reading)),
-        widget_if_open(open, "boosts", server_state::boosts(reading)),
-        widget_if_open(open, "climate", server_state::climate(reading)),
+        widget_if_open(open, "boosts", measures::boosts(reading)),
+        widget_if_open(open, "climate", measures::climate(reading)),
     )
     .into();
     let widgets: Map<String, Value> = of_community
@@ -168,8 +179,7 @@ async fn of_server(reading: &Reading<'_>, open: &[&'static str]) -> Map<String, 
         .collect();
     // A section missing is asked for again at the next reading.
     if widgets.len() == open.len() {
-        let kept = Value::Object(widgets.clone());
-        keep(reading.engine, &key, &kept, KEPT_SECONDS).await;
+        keep(reading.engine, &key, &widgets, KEPT_SECONDS).await;
     }
     widgets
 }

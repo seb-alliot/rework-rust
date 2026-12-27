@@ -3,15 +3,14 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use super::{enter_to_configure, enter_to_remove, own_link};
+use super::{enter_to_configure, enter_to_remove, own_link, shown_link::ShownMapping};
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::whole_row::whole_row;
 use base_discord::server_content::server::server;
 use base_web::{
     request::JsonBody,
     response::{Failure, refused_by_rule},
 };
-use entities_team::{staff_server_link as link, staff_server_role_mapping as mapping};
+use entities_team::staff_server_role_mapping as mapping;
 use guild_core::access::Own;
 
 #[derive(Deserialize)]
@@ -40,17 +39,7 @@ pub async fn add(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_configure(db, &member).await?;
-    own_link(db, &member.guild_id, &link_id).await?;
-    let ends = link::Entity::find_by_id(link_id.as_str())
-        .select_only()
-        .columns([link::Column::MainGuildId, link::Column::StaffGuildId])
-        .into_tuple::<(String, String)>()
-        .one(db)
-        .await?;
-    let Some((main_id, staff_id)) = ends else {
-        let why = t("api.staff_link_not_found");
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
-    };
+    let (main_id, staff_id) = own_link(db, &member.guild_id, &link_id).await?;
 
     let named = |field: &str| sent.get(field).and_then(Value::as_str);
     let (main_role, staff_role) = (named("mainDiscordRoleId"), named("staffDiscordRoleId"));
@@ -74,7 +63,7 @@ pub async fn add(
     .map_err(refused_by_rule)?;
 
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok((StatusCode::CREATED, Json(whole_row(&mapping))).into_response())
+    Ok((StatusCode::CREATED, Json(ShownMapping::from(&mapping))).into_response())
 }
 
 #[derive(Deserialize)]

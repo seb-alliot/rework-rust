@@ -16,7 +16,7 @@ use runique::{
     },
 };
 
-use super::{CONTENT, NAME, PATH, load, read_browser_address};
+use super::{CONTENT, NAME, PATH, Shown, read_browser_address, show};
 use base_bot::relay::Refusal;
 use base_web::response::Failure;
 use dashboard_frame::visit::server_clock::clock_of;
@@ -118,16 +118,24 @@ async fn show_page_again(
     let asked = read_browser_address(&request.headers);
     let closes = then == Then::Closes && asked.opens();
     let asked = if closes { asked.closed() } else { asked };
-    let Some((_, page)) = load(engine, visit, &asked).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    // Sent without htmx, or the planning can't be drawn any more.
-    if !is_from_htmx(&request.headers) || page.content.is_none() {
-        return Ok(leaving_for(&request, &page.here));
-    }
-    let here = page.here.clone();
-    let part = render_page(request, CONTENT, None, NAME, &page);
-    Ok(if closes { moved_to(part, &here) } else { part })
+    let shown = show(engine, visit, &asked, |_, shown| {
+        let page = match shown {
+            Shown::Page(page) => page,
+            Shown::Bubble(_) => return leaving_for(&request, &planning_of(visit)),
+        };
+        // Sent without htmx, or the planning can't be drawn any more.
+        if !is_from_htmx(&request.headers) || page.content.is_none() {
+            return leaving_for(&request, &page.here);
+        }
+        let part = render_page(request, CONTENT, None, NAME, page);
+        if closes {
+            moved_to(part, &page.here)
+        } else {
+            part
+        }
+    });
+    let shown = shown.await?;
+    Ok(shown.unwrap_or_else(|| StatusCode::NOT_FOUND.into_response()))
 }
 
 /// Has the bot plan each of `bodies` in `kind`. One refused after others went through

@@ -77,8 +77,8 @@ pub async fn save_profile(
     if hidden.is_some() {
         changed.push(Column::Hidden);
     }
-    Entity::insert(ActiveModel {
-        guild_id: Set(data_id.clone()),
+    let card = Entity::insert(ActiveModel {
+        guild_id: Set(data_id),
         user_id: Set(member.user_id.clone()),
         bio: Set(bio.flatten()),
         hidden: Set(hidden.unwrap_or(false)),
@@ -89,13 +89,11 @@ pub async fn save_profile(
             .update_columns(changed)
             .to_owned(),
     )
-    .exec_without_returning(db)
+    .exec_with_returning(db)
     .await?;
-    let card = saved_profile(db, &data_id, &member.user_id).await?;
     // The bot keeps the team page of each server.
     shared_with_bot::forget_server_at_once(&engine, &member.guild_id).await;
 
-    let (bio, hidden) = card.map_or((None, false), |card| (card.bio, card.hidden));
-    let profile = json!({ "bio": bio.unwrap_or_default(), "hidden": hidden });
+    let profile = json!({ "bio": card.bio.unwrap_or_default(), "hidden": card.hidden });
     Ok(Json(json!({ "profile": profile })).into_response())
 }

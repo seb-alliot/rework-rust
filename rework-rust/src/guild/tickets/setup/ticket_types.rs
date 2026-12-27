@@ -2,6 +2,8 @@
 //! questions, and the profiles the staff answers under. The page sends free
 //! text: everything Discord would refuse is brought back within bounds here,
 //! or a single wrong field would keep a ticket from opening.
+use std::borrow::Cow;
+
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
@@ -203,35 +205,36 @@ fn condition(sent: Option<&Value>, answerable: &[String]) -> Option<Value> {
     let asked = sent.get("fieldId").and_then(Value::as_str)?;
     let is_known = answerable.iter().any(|id| id == asked);
     let answers = sent.get("equals").filter(|_| is_known)?.as_array()?;
-    let answers = answers.iter().map(written);
-    let answers = answers.map(|answer| cut_text(answer.trim(), 100).to_string());
-    let answers: Vec<String> = answers
-        .filter(|answer| !answer.is_empty())
-        .take(MOST_CHOICES)
-        .collect();
+    let answers = kept_choices(answers.iter().map(written), MOST_CHOICES);
     (!answers.is_empty()).then(|| json!({ "fieldId": asked, "equals": answers }))
 }
 
 /// What a list holds, as JavaScript writes it.
-fn written(item: &Value) -> String {
+fn written(item: &Value) -> Cow<'_, str> {
     match item {
-        Value::String(item) => item.clone(),
-        Value::Null => String::new(),
-        other => other.to_string(),
+        Value::String(item) => Cow::Borrowed(item),
+        Value::Null => Cow::Borrowed(""),
+        other => Cow::Owned(other.to_string()),
     }
+}
+
+/// The first `most` choices something is written in, each cut to what Discord holds.
+fn kept_choices<'a>(choices: impl Iterator<Item = Cow<'a, str>>, most: usize) -> Vec<String> {
+    choices
+        .map(|choice| cut_text(choice.trim(), 100).to_string())
+        .filter(|choice| !choice.is_empty())
+        .take(most)
+        .collect()
 }
 
 /// The choices of a question: a list, or a text the page hadn't cut at its
 /// commas yet.
 fn choices(item: &Value, most: usize) -> Vec<String> {
-    let all: Vec<String> = match (item.get("choices"), item.get("choicesString")) {
-        (Some(Value::Array(choices)), _) => choices.iter().map(written).collect(),
-        (_, Some(Value::String(choices))) => choices.split(',').map(str::to_string).collect(),
+    match (item.get("choices"), item.get("choicesString")) {
+        (Some(Value::Array(choices)), _) => kept_choices(choices.iter().map(written), most),
+        (_, Some(Value::String(choices))) => {
+            kept_choices(choices.split(',').map(Cow::Borrowed), most)
+        }
         _ => Vec::new(),
-    };
-    all.iter()
-        .map(|choice| cut_text(choice.trim(), 100).to_string())
-        .filter(|choice| !choice.is_empty())
-        .take(most)
-        .collect()
+    }
 }

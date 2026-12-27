@@ -7,13 +7,7 @@ mod counters;
 use runique::prelude::Serialize;
 use std::collections::BTreeMap;
 
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Admin, Asked, UtcDays, compares, kept_or_read, percent, text_asked};
 use base_web::response::Failure;
@@ -46,16 +40,16 @@ fn is_of_visit(event: &str) -> bool {
 
 /// The pages, their features, and what the events of the period detail.
 #[derive(Default)]
-struct Report {
+struct Report<'a> {
     totals: Totals,
-    pages: BTreeMap<String, Page>,
-    features: BTreeMap<String, Feature>,
-    dimensions: BTreeMap<(String, String), (i64, i64)>,
-    health: BTreeMap<String, Health>,
+    pages: BTreeMap<&'a str, Page>,
+    features: BTreeMap<&'a str, Feature>,
+    dimensions: BTreeMap<(&'a str, &'a str), (i64, i64)>,
+    health: BTreeMap<&'a str, Health>,
 }
 
-impl Report {
-    fn of(rows: &[Counted]) -> Self {
+impl<'a> Report<'a> {
+    fn of(rows: &'a [Counted]) -> Self {
         let mut report = Self::default();
         let mut opened: HashMap<&str, HashSet<&str>> = HashMap::new();
         for row in rows {
@@ -67,7 +61,7 @@ impl Report {
                 }
             }
             if !row.dimension.is_empty() {
-                let key = (row.event.clone(), row.dimension.clone());
+                let key = (row.event.as_str(), row.dimension.as_str());
                 let detail = report.dimensions.entry(key).or_default();
                 detail.0 += row.count;
                 detail.1 += row.value;
@@ -76,18 +70,18 @@ impl Report {
                 row.event.as_str(),
                 "api_latency" | "api_error" | "js_error" | "route_load"
             ) {
-                let health = report.health.entry(row.page.clone());
+                let health = report.health.entry(&row.page);
                 health.or_default().add(row);
             }
         }
         for (name, feature) in &mut report.features {
-            feature.pages = opened.get(name.as_str()).map_or(0, HashSet::len);
+            feature.pages = opened.get(name).map_or(0, HashSet::len);
         }
         report
     }
 
-    fn add_to_page(&mut self, row: &Counted) {
-        let page = self.pages.entry(row.page.clone()).or_insert_with(|| Page {
+    fn add_to_page(&mut self, row: &'a Counted) {
+        let page = self.pages.entry(&row.page).or_insert_with(|| Page {
             usage: Usage::default(),
             page: row.page.clone(),
             feature: String::new(),
@@ -99,7 +93,7 @@ impl Report {
         if row.feature.is_empty() {
             return;
         }
-        let feature = self.features.entry(row.feature.clone());
+        let feature = self.features.entry(&row.feature);
         let feature = feature.or_insert_with(|| Feature {
             usage: Usage::default(),
             feature: row.feature.clone(),
@@ -107,24 +101,24 @@ impl Report {
         });
         feature.usage.add(&row.event, row.count, row.value);
     }
+}
 
-    fn health(self) -> Vec<Health> {
-        let mut health: Vec<Health> = self
-            .health
-            .into_iter()
-            .map(|(page, health)| Health {
-                page,
-                slow_share: percent(health.slow, health.latency_samples),
-                ..health
-            })
-            .collect();
-        health.sort_by(|a, b| {
-            let by_errors = b.errors().cmp(&a.errors());
-            by_errors.then_with(|| b.mean_latency().total_cmp(&a.mean_latency()))
-        });
-        health.truncate(MOST_HEALTH_ROWS);
-        health
-    }
+/// The pages with their errors and times, the most in trouble first.
+fn worst_first(health: BTreeMap<&str, Health>) -> Vec<Health> {
+    let mut health: Vec<Health> = health
+        .into_iter()
+        .map(|(page, health)| Health {
+            page: page.to_string(),
+            slow_share: percent(health.slow, health.latency_samples),
+            ..health
+        })
+        .collect();
+    health.sort_by(|a, b| {
+        let by_errors = b.errors().cmp(&a.errors());
+        by_errors.then_with(|| b.mean_latency().total_cmp(&a.mean_latency()))
+    });
+    health.truncate(MOST_HEALTH_ROWS);
+    health
 }
 
 #[derive(Serialize)]
@@ -136,14 +130,29 @@ pub struct ListedTab {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ListedEventDetail<'a> {
-    pub event: &'a str,
-    pub dimension: &'a str,
+pub struct ListedEventDetail {
+    pub event: String,
+    pub dimension: String,
     pub count: i64,
     pub value_sum: i64,
 }
 
-async fn usage(db: &ADb, scope: Scope<'_>, is_compared: bool) -> Result<Value, DbErr> {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UsageAnswer {
+    from: String,
+    to: String,
+    totals: Totals,
+    previous_totals: Option<Totals>,
+    daily: Vec<Day>,
+    pages: Vec<Page>,
+    features: Vec<Feature>,
+    tabs: Vec<ListedTab>,
+    dimensions: Vec<ListedEventDetail>,
+    health: Vec<Health>,
+}
+
+async fn usage(db: &ADb, scope: Scope<'_>, is_compared: bool) -> Result<UsageAnswer, DbErr> {
     let (rows, daily, tabs, by_page, by_feature, servers, visitors, previous) = tokio::try_join!(
         counted(db, scope),
         by_day(db, scope),
@@ -199,44 +208,40 @@ async fn usage(db: &ADb, scope: Scope<'_>, is_compared: bool) -> Result<Value, D
         feature.usage.guilds = by_feature.get(&feature.feature).copied().unwrap_or(0);
     }
 
-    let mut pages: Vec<&Page> = report
+    let mut pages: Vec<Page> = report
         .pages
-        .values()
+        .into_values()
         .filter(|Page { usage, .. }| usage.views > 0 || usage.saves > 0 || usage.api_errors > 0)
         .collect();
     pages.sort_by_key(|page| std::cmp::Reverse(page.usage.views));
-    let mut features: Vec<&Feature> = report.features.values().collect();
+    let mut features: Vec<Feature> = report.features.into_values().collect();
     features.sort_by_key(|feature| std::cmp::Reverse(feature.usage.views));
-    let mut details: Vec<_> = report.dimensions.iter().collect();
+    let mut details: Vec<_> = report.dimensions.into_iter().collect();
     details.sort_by_key(|(_, (count, _))| std::cmp::Reverse(*count));
-    let details: Vec<_> = details
+    let details = details
         .into_iter()
         .map(|((event, dimension), (count, value))| ListedEventDetail {
-            event,
-            dimension,
-            count: *count,
-            value_sum: *value,
-        })
-        .collect();
-    let tabs: Vec<_> = tabs
+            event: event.to_string(),
+            dimension: dimension.to_string(),
+            count,
+            value_sum: value,
+        });
+    let tabs = tabs
         .into_iter()
-        .map(|(page, tab, views)| ListedTab { page, tab, views })
-        .collect();
-    let daily: Vec<&Day> = days.values().collect();
+        .map(|(page, tab, views)| ListedTab { page, tab, views });
     let (first, last) = scope.days.keys();
-    let mut answer = json!({
-        "from": first,
-        "to": last,
-        "totals": report.totals,
-        "previousTotals": previous,
-        "daily": daily,
-        "pages": pages,
-        "features": features,
-        "tabs": tabs,
-        "dimensions": details,
-    });
-    answer["health"] = json!(report.health());
-    Ok(answer)
+    Ok(UsageAnswer {
+        from: first,
+        to: last,
+        totals: report.totals,
+        previous_totals: previous,
+        daily: days.into_values().collect(),
+        pages,
+        features,
+        tabs: tabs.collect(),
+        dimensions: details.collect(),
+        health: worst_first(report.health),
+    })
 }
 
 pub async fn read(

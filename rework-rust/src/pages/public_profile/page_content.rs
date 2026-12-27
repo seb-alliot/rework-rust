@@ -15,7 +15,7 @@ pub(super) struct ProfilePage {
     pub(super) profile: Option<Shown>,
     /// Where a visitor signs in, to come back here.
     pub(super) sign_in: Option<String>,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
 }
 
 #[derive(Serialize)]

@@ -9,9 +9,9 @@ use runique::{
 };
 
 use crate::visit::member_visit::Visit;
-use base_bot::relay::Refusal;
 use base_web::response::Failure;
-use tools::{answers::refusal_texts, writing::translated_texts::text};
+pub use tools::answers::refusal_texts::refused_by_bot as from_bot;
+use tools::writing::translated_texts::text;
 
 /// The largest answer read from a route that writes.
 const LARGEST_ANSWER: usize = 4 * 1024 * 1024;
@@ -27,10 +27,6 @@ pub async fn ask_bot(
         .send_to_bot(method, path, body)
         .await
         .map_err(from_bot)
-}
-
-pub fn from_bot(refusal: Refusal) -> Failure {
-    Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
 }
 
 /// What one of our routes answers once it has written, or its refusal. It takes the

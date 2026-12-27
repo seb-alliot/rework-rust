@@ -1,6 +1,6 @@
 //! Keeping the coming raid in step with its boss.
 use runique::{
-    prelude::{serde_json::Value, *},
+    prelude::{serde_json::json, *},
     utils::aliases::ADb,
 };
 
@@ -9,7 +9,7 @@ use entities_games::{
     economy_config as config, rpg_raid as raid,
     rpg_raid_boss::{Column, Entity, Model},
 };
-use sea_query::{Func, Order};
+use sea_query::{CaseStatement, Func, Order};
 
 const SCHEDULED: &str = "SCHEDULED";
 
@@ -20,25 +20,19 @@ async fn boss_to_come(
     chosen: &config::Model,
     drawn: Option<&str>,
 ) -> Result<Option<Model>, DbErr> {
-    let playable = || {
-        Entity::find()
-            .filter(Column::GuildId.eq(chosen.guild_id.as_str()))
-            .filter(Column::Enabled.eq(true))
-    };
+    let mut place = CaseStatement::new();
     let name = chosen.raid_boss_name.as_deref();
     if let Some(name) = name.filter(|name| !name.is_empty()) {
-        let fixed = playable().filter(Column::Name.eq(name)).one(db).await?;
-        if fixed.is_some() {
-            return Ok(fixed);
-        }
+        place = place.case(Column::Name.eq(name), Expr::value(0));
     }
-    if let Some(drawn) = drawn {
-        let drawn = playable().filter(Column::Id.eq(drawn)).one(db).await?;
-        if drawn.is_some() {
-            return Ok(drawn);
-        }
-    }
-    playable()
+    // Without a boss drawn yet, no identifier is empty.
+    place = place
+        .case(Column::Id.eq(drawn.unwrap_or_default()), Expr::value(1))
+        .finally(Expr::value(2));
+    Entity::find()
+        .filter(Column::GuildId.eq(chosen.guild_id.as_str()))
+        .filter(Column::Enabled.eq(true))
+        .order_by(Expr::expr(place), Order::Asc)
         .order_by(Expr::expr(Func::random()), Order::Asc)
         .one(db)
         .await
@@ -58,12 +52,15 @@ async fn try_follow(db: &ADb, chosen: &config::Model) -> Result<(), DbErr> {
         .filter(raid::Column::GuildId.eq(chosen.guild_id.as_str()))
         .filter(raid::Column::Status.eq(SCHEDULED))
         .order_by_asc(raid::Column::OpensAt)
+        .select_only()
+        .columns([raid::Column::Id, raid::Column::BossId])
+        .into_tuple::<(String, Option<String>)>()
         .one(db)
         .await?;
-    let Some(next) = next else {
+    let Some((next_id, drawn)) = next else {
         return Ok(());
     };
-    let Some(boss) = boss_to_come(db, chosen, next.boss_id.as_deref()).await? else {
+    let Some(boss) = boss_to_come(db, chosen, drawn.as_deref()).await? else {
         return Ok(());
     };
     // Unless it opened in the meantime.
@@ -76,10 +73,10 @@ async fn try_follow(db: &ADb, chosen: &config::Model) -> Result<(), DbErr> {
             boss_attack: Set(boss.attack),
             boss_defense: Set(boss.defense),
             boss_speed: Set(boss.speed),
-            boss_spells: Set(Value::Array(raid_spells::of_boss(&boss.spells))),
+            boss_spells: Set(json!(raid_spells::of_boss(&boss.spells))),
             ..Default::default()
         })
-        .filter(raid::Column::Id.eq(next.id))
+        .filter(raid::Column::Id.eq(next_id))
         .filter(raid::Column::Status.eq(SCHEDULED))
         .exec(db)
         .await?;

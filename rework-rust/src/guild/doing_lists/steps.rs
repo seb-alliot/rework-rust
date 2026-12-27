@@ -1,10 +1,10 @@
 //! `/doing-lists/{list_id}/columns`: the steps a card goes through.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
 use super::{
-    Board, Doing, ListInPath, MOST_STEPS, answer_ok, note,
+    Board, Doing, ListInPath, MOST_STEPS, answer_of, answer_ok, note,
     planning_tasks::{follow_steps, steps_of},
     refused,
     sent::{self, LONGEST_NAME, non_empty_text},
@@ -118,12 +118,9 @@ pub async fn reorder(
     transaction.commit().await?;
     follow_steps(db, list_id).await?;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    let steps: Vec<Value> = steps_of(db, list_id)
-        .await?
-        .iter()
-        .map(shown::step)
-        .collect();
-    Ok(Json(json!({ "columns": steps })).into_response())
+    let steps = steps_of(db, list_id).await?;
+    let steps: Vec<_> = steps.iter().map(shown::step).collect();
+    Ok(answer_of("columns", steps))
 }
 
 /// `POST /doing-lists/{list_id}/columns`: a step more, after the others.
@@ -139,8 +136,8 @@ pub async fn add(
     let details = format!("« {} » dans « {} ».", step.name, board.list.name);
     note(db, &member, "Nouvelle étape", &details).await;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    let answer = json!({ "column": shown::written_step(&step) });
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
+    let answer = answer_of("column", shown::written_step(&step));
+    Ok((StatusCode::CREATED, answer).into_response())
 }
 
 async fn add_sent(db: &ADb, board: &Board, body: &Value) -> Result<step::Model, Failure> {
@@ -202,7 +199,7 @@ pub async fn change(
         follow_steps(db, &board.list.id).await?;
     }
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(Json(json!({ "column": shown::written_step(&changed) })).into_response())
+    Ok(answer_of("column", shown::written_step(&changed)))
 }
 
 #[derive(Deserialize)]

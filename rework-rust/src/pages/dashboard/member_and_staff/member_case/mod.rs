@@ -31,7 +31,10 @@ use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::{is_from_htmx, leaving_for},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 pub use self::writes::{
@@ -91,7 +94,7 @@ struct CasePage {
     is_unknown: bool,
     /// Its tabs then open in the window, and its reports out of it.
     is_in_window: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn member_case(
@@ -157,7 +160,7 @@ async fn show(
                 here: &here,
                 may_moderate: state.may_settle("members", visit.member.access),
             };
-            Some(case.content(engine, tab.as_deref(), asked, layout).await?)
+            Some(Box::pin(case.content(engine, tab.as_deref(), asked, layout)).await?)
         }
     };
     // The scripts and the styles of the staff's tab only come with its page, which
@@ -176,7 +179,7 @@ async fn show(
         content,
         is_unknown,
         is_in_window,
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
         id,
     };
     let template = if is_part { PART } else { TEMPLATE };

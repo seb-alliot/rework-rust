@@ -5,7 +5,7 @@ use tools::{forms::form_choices::Choice, writing::translated_texts::without_cust
 
 /// `/api/shop-admin/{guild_id}`, as the bot answers it.
 #[derive(Deserialize)]
-pub(super) struct Answer {
+pub struct Answer {
     pub(super) settings: Settings,
     pub(super) currency: Currency,
     pub(super) channels: Vec<Choice>,

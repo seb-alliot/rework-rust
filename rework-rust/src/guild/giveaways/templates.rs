@@ -8,9 +8,13 @@ use runique::{
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::{ActiveValue, Condition};
+use sea_orm::{ActiveValue, Condition, DerivePartialModel};
 
-use super::{Doing, appearance, enter, entry_conditions, note};
+use super::{
+    Doing, appearance, enter,
+    entry_conditions::{self, EntryCondition},
+    note,
+};
 use crate::formulaires::GiveawayTemplate;
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
@@ -42,7 +46,7 @@ pub struct ShownTemplate<'a> {
     pub rpg_item_id: Option<&'a str>,
     pub need_validation: bool,
     pub ignore_bonuses: bool,
-    pub conditions: Option<Vec<Value>>,
+    pub conditions: Option<Vec<EntryCondition<'a>>>,
     pub create_discord_event: bool,
     pub style_overrides: Map<String, Value>,
     pub preset_id: Option<&'a str>,
@@ -94,7 +98,7 @@ fn sent_template(sent: &Value) -> Result<ActiveModel, Failure> {
     let conditions = match sent.get("conditions").filter(|sent| !sent.is_null()) {
         None => None,
         Some(sent) => match entry_conditions::usable_conditions(sent) {
-            (conditions, 0) => Some(Value::Array(conditions)),
+            (conditions, 0) => Some(json!(conditions)),
             (_, refused) => {
                 let refused = refused.to_string();
                 let why = tf("api.giveaway_conditions_invalid", &[&refused]);
@@ -110,6 +114,15 @@ fn sent_template(sent: &Value) -> Result<ActiveModel, Failure> {
     })
 }
 
+/// What a template being changed already had.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+struct Before {
+    id: String,
+    rpg_item_id: Option<String>,
+    preset_id: Option<String>,
+}
+
 /// Refuses an item the server can't give, a saved configuration of another
 /// server and a name already taken. `before` is the template being changed: what
 /// it already had isn't checked again.
@@ -117,35 +130,32 @@ async fn check(
     db: &ADb,
     data_id: &str,
     template: &ActiveModel,
-    before: Option<&Model>,
+    before: Option<&Before>,
 ) -> Result<(), Failure> {
     let item_id = chosen(&template.rpg_item_id);
     let had = before.and_then(|before| before.rpg_item_id.as_deref());
-    if let Some(item_id) = item_id.filter(|id| had != Some(*id)) {
+    let new_item = item_id.filter(|id| had != Some(*id));
+    let has_item = async {
+        let Some(item_id) = new_item else {
+            return Ok(true);
+        };
         let given_here = Condition::any()
             .add(item::Column::GuildId.is_null())
             .add(item::Column::GuildId.eq(data_id));
-        let known = item::Entity::find_by_id(item_id)
-            .filter(given_here)
-            .count(db)
-            .await
-            .map_err(not_written)?;
-        if known == 0 {
-            return Err(refused("api.giveaway_template_item_unknown"));
-        }
-    }
+        let known = item::Entity::find_by_id(item_id).filter(given_here);
+        Ok(known.count(db).await? > 0)
+    };
     let preset_id = chosen(&template.preset_id);
     let had = before.and_then(|before| before.preset_id.as_deref());
-    if let Some(preset_id) = preset_id.filter(|id| had != Some(*id)) {
-        let known = preset::Entity::find_by_id(preset_id)
-            .filter(preset::Column::GuildId.eq(data_id))
-            .count(db)
-            .await
-            .map_err(not_written)?;
-        if known == 0 {
-            return Err(refused("api.giveaway_template_preset_unknown"));
-        }
-    }
+    let new_preset = preset_id.filter(|id| had != Some(*id));
+    let has_preset = async {
+        let Some(preset_id) = new_preset else {
+            return Ok(true);
+        };
+        let known =
+            preset::Entity::find_by_id(preset_id).filter(preset::Column::GuildId.eq(data_id));
+        Ok(known.count(db).await? > 0)
+    };
     let name: &String = template.name.as_ref();
     let mut same_name = Entity::find()
         .filter(Column::GuildId.eq(data_id))
@@ -153,7 +163,15 @@ async fn check(
     if let Some(before) = before {
         same_name = same_name.filter(Column::Id.ne(before.id.as_str()));
     }
-    if same_name.count(db).await.map_err(not_written)? > 0 {
+    let checked: Result<_, DbErr> = tokio::try_join!(has_item, has_preset, same_name.count(db));
+    let (has_item, has_preset, same_name) = checked.map_err(not_written)?;
+    if !has_item {
+        return Err(refused("api.giveaway_template_item_unknown"));
+    }
+    if !has_preset {
+        return Err(refused("api.giveaway_template_preset_unknown"));
+    }
+    if same_name > 0 {
         return Err(refused("api.giveaway_template_name_taken"));
     }
     Ok(())
@@ -211,6 +229,7 @@ pub async fn change(
     let mut template = sent_template(&sent)?;
     let before = Entity::find_by_id(template_id)
         .filter(Column::GuildId.eq(data_id.as_str()))
+        .into_partial_model::<Before>()
         .one(db)
         .await
         .map_err(not_written)?

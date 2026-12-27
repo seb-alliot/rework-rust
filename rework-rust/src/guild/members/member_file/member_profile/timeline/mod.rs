@@ -14,17 +14,11 @@ mod support;
 use std::future::Future;
 
 use chrono::TimeDelta;
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::tf,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 
 use super::{Servers, rounded};
 use base_database::db::now;
+use base_writing::format::IsoDate;
 use event::{Actor, Event, shortened, shortened_to};
 
 const MEMBERSHIP: &str = "membership";
@@ -91,13 +85,22 @@ struct Page<'a> {
     size: u64,
 }
 
+/// A page of events.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Timeline {
+    items: Vec<Event>,
+    /// The date the next page starts at; none after the last one.
+    next_before: Option<IsoDate>,
+}
+
 pub async fn timeline_of_member(
     db: &ADb,
     servers: Servers<'_>,
     user_id: &str,
     before: Option<NaiveDateTime>,
     asked: &Asked,
-) -> Value {
+) -> Timeline {
     let size = asked.page();
     let page = Page {
         servers,
@@ -174,19 +177,17 @@ pub async fn timeline_of_member(
         .into_iter()
         .flatten()
         .collect();
-    events.sort_by(|one, other| {
-        other
-            .date
-            .cmp(&one.date)
-            .then_with(|| other.id.cmp(&one.id))
-    });
+    events.sort_by(|one, other| other.at.cmp(&one.at).then_with(|| other.id.cmp(&one.id)));
     events.truncate(size as usize);
 
     let next = events
         .last()
         .filter(|_| events.len() as u64 == size)
-        .map(|last| last.at.as_str());
-    json!({ "items": events, "nextBefore": next })
+        .map(|last| last.at);
+    Timeline {
+        items: events,
+        next_before: next,
+    }
 }
 
 /// The events of a source, none when the reader doesn't want its category. A

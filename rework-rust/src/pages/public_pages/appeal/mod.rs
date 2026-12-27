@@ -10,7 +10,7 @@ use super::{Visitor, rendered};
 use base_auth::signed_in::SignedIn;
 use base_writing::format::is_discord_id;
 use frontend::link_preview;
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/public_appeal.html";
 
@@ -55,8 +55,8 @@ struct AppealPage {
     guild_id: String,
     visitor: Option<Visitor>,
     sign_in: String,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 pub async fn public_appeal(
@@ -75,8 +75,8 @@ pub async fn public_appeal(
         sign_in: format!("/api/auth/discord/login?returnTo=/appeal/{guild_id}"),
         guild_id,
         visitor: member.ok().map(|SignedIn(session)| Visitor::of(&session)),
-        said: texts(SAID),
-        text: texts(texts::TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(texts::TEXTS),
     };
     rendered(request, TEMPLATE, "appeal", &shown).await
 }

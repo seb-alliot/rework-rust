@@ -25,7 +25,7 @@ use guild_welcome_experiments::{self as welcome_experiments, formulaires::Experi
 use tools::{
     answers::route_answers::path_with,
     forms::htmx_forms::check_action,
-    writing::translated_texts::{Texts, texts as texts_of},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const VERSION: &str = "pages/dashboard/communication/_welcome_test_version.html";
@@ -34,7 +34,7 @@ const VERSION: &str = "pages/dashboard/communication/_welcome_test_version.html"
 #[derive(Serialize)]
 struct NewVersion {
     variant: VariantFields,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// `POST /announcement/experiments/tests/new`
@@ -52,7 +52,7 @@ pub async fn create_experiment(
         Err(failure) => Err(failure),
     };
     let tab = Tab::Experiments;
-    answer(&engine, &visit, request, tab, written, "wx_saved").await
+    Box::pin(answer(&engine, &visit, request, tab, written, "wx_saved")).await
 }
 
 /// `POST /announcement/experiments/tests/{test_id}/{deed}`: `save`, `start`, `stop` or
@@ -71,7 +71,7 @@ pub async fn change_experiment(
     };
     let written = change_test(&visit, &request, deed).await;
     let tab = Tab::Experiments;
-    answer(&engine, &visit, request, tab, written, said).await
+    Box::pin(answer(&engine, &visit, request, tab, written, said)).await
 }
 
 /// `POST /announcement/experiments/tests/{test_id}/versions/{version}/ship`: the version
@@ -83,7 +83,7 @@ pub async fn ship_version(
 ) -> Result<Response, Failure> {
     let written = ship(&visit, &request).await;
     let tab = Tab::Experiments;
-    answer(&engine, &visit, request, tab, written, "wx_shipped").await
+    Box::pin(answer(&engine, &visit, request, tab, written, "wx_shipped")).await
 }
 
 /// `GET /announcement/experiments/versions/new`: one more version, after those of the
@@ -100,7 +100,7 @@ pub async fn new_version(
         .count();
     let added = NewVersion {
         variant: new_variant(free_row(&query, "variant"), place),
-        text: texts_of(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     render_page(request, VERSION, None, "added", &added)
 }

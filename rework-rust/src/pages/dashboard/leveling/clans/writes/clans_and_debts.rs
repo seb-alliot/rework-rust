@@ -20,7 +20,10 @@ use guild_core::access::Own;
 use tools::{
     answers::route_answers::{path_with, query_in, read_answer_or_why},
     forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
-    writing::translated_texts::{Texts, number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, number, text, text_with},
+    },
 };
 
 pub(super) const DEBTS: &str = "pages/dashboard/leveling/_clan_debts.html";
@@ -33,7 +36,7 @@ struct GivingPart {
     shown: points::Giving,
     address: String,
     may_manage: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// `POST /clans/deeds/{deed}`: what the bot does to all the clans.
@@ -186,7 +189,7 @@ pub async fn give_points(visit: Visit, request: Page) -> Result<Response, Failur
         address: crate::link_to(visit.guild_id(), PATH),
         // Only who may give points has it drawn again.
         may_manage: true,
-        text: texts(crate::texts::TEXTS),
+        text: kept_texts(crate::texts::TEXTS),
     };
     let part = render_page(request, GIVING, None, "clans", &part);
     Ok(with_failure_message(part, &said))

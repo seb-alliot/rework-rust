@@ -9,7 +9,7 @@ use crate::member_case::{
     said::{counting, day, lasting, look_of},
 };
 use page_sanctions::{
-    dossier::{Dossier, Reader},
+    dossier::{Dossier, Opening, Reader},
     labels::type_label,
     rules,
     saved::{Sanction, Saved},
@@ -120,19 +120,17 @@ impl SanctionsTab {
                     may_transcribe: case.state.may_transcribe(case.visit.member.access),
                 };
                 let (offered, api) = (rules::enabled_rules(&saved.regulation_rules), case.api());
-                let dossier = Dossier::ask(
-                    case.visit,
-                    case.files,
+                let opening = Opening {
                     sanction,
-                    Some(report),
-                    &offered,
-                    &reader,
-                    asked.edit.is_some(),
-                    here.clone(),
-                    format!("{here}?sanction={}", urlencoding::encode(&sanction.id)),
-                    &api,
-                    case.zone,
-                );
+                    report: Some(report),
+                    offered: &offered,
+                    reader: &reader,
+                    wants_edit: asked.edit.is_some(),
+                    closes_to: here.clone(),
+                    opened: format!("{here}?sanction={}", urlencoding::encode(&sanction.id)),
+                    api: &api,
+                };
+                let dossier = Dossier::ask(case.visit, case.files, opening, case.zone);
                 // Its form is sent from this tab.
                 Some(dossier.await.sent_to(&here).without_delete())
             }

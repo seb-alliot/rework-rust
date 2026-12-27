@@ -8,13 +8,3 @@
 .log-found { max-width: 20rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-filters label { display: flex; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
 
-.comparison-count ins, .comparison-count del { text-decoration: none; }
-.comparison-count ins { color: var(--success-color); }
-.comparison-count del { margin-left: 0.5rem; color: var(--error-color); }
-.comparison { width: 100%; border: 1px solid var(--outline-variant); border-collapse: collapse; font-family: ui-monospace, monospace; font-size: 0.75rem; table-layout: fixed; }
-.comparison th { padding: 0.5rem 0.75rem; background: var(--surface-container); color: var(--on-surface-variant); font-weight: 500; text-align: left; }
-.comparison td { padding: 0.25rem 0.75rem; overflow-wrap: anywhere; vertical-align: top; white-space: pre-wrap; }
-.comparison td + td, .comparison th + th { border-left: 1px solid var(--outline-variant); }
-.comparison i { margin-right: 0.5rem; color: var(--on-surface-variant); font-style: normal; opacity: 0.6; user-select: none; }
-.comparison__removed { background: color-mix(in srgb, var(--error-color) 10%, transparent); }
-.comparison__added { background: color-mix(in srgb, var(--success-color) 10%, transparent); }

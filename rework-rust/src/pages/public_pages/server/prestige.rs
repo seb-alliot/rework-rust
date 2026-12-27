@@ -3,13 +3,16 @@
 use runique::{axum::extract::Request, prelude::*};
 
 use super::{
-    Face, GuildInPath, Notice, Server, open_public_page, rendered, safe_color, short_number,
-    texts_with_frame,
+    FRAME_TEXTS, Face, GuildInPath, Notice, Server, open_public_page, rendered, safe_color,
+    short_number,
 };
 use base_bot::relay::{Refusal, read_from_bot_or_why};
 use tools::{
     answers::refusal_texts,
-    writing::translated_texts::{Texts, number, text, text_with},
+    writing::{
+        kept_texts::kept_lists,
+        translated_texts::{Texts, number, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/public_server/prestige.html";
@@ -70,7 +73,7 @@ struct PrestigePage {
     figures: Option<Figures>,
     podium: Vec<Place>,
     rows: Vec<Row>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -195,7 +198,7 @@ impl PrestigePage {
             figures,
             podium,
             rows,
-            text: texts_with_frame(TEXTS),
+            text: kept_lists(&[TEXTS, FRAME_TEXTS]),
         }
     }
 }

@@ -1,5 +1,5 @@
 //! What is measured of a day, of the usual days and of the week.
-use super::factors::FEWEST_ANALYZED;
+use super::parts::FEWEST_ANALYZED;
 
 /// What a day held.
 #[derive(Clone, Copy, Default)]

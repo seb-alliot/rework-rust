@@ -7,13 +7,13 @@ use runique::prelude::serde_json::Value;
 #[serde(rename_all = "camelCase")]
 pub struct ShownPageOfState {
     pub id: String,
-    pub kind: String,
+    pub kind: &'static str,
     pub slug: String,
     pub title: String,
     pub parent_id: Option<String>,
     pub sort_order: i32,
     pub tags: Vec<String>,
-    pub visibility: String,
+    pub visibility: &'static str,
     pub published_at: Option<String>,
     pub first_published_at: Option<String>,
     pub scheduled_at: Option<String>,

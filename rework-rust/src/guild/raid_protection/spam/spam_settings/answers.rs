@@ -1,7 +1,5 @@
 //! What this page answers, as sent in JSON.
-
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
 
 use base_writing::format::iso_date;
 use entities_protection::spam_detection_config as settings;
@@ -9,7 +7,31 @@ use entities_protection::spam_detection_config as settings;
 #[derive(Serialize)]
 pub struct ShownSpamPage<'a> {
     pub config: Option<ShownSpamSettings<'a>>,
-    pub stats: Value,
+    /// `null` when they can't be read.
+    pub stats: Option<Calibration>,
+}
+
+/// What the scores of the last days say.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Calibration {
+    pub total: usize,
+    pub shadow: u32,
+    pub pending_decision: u32,
+    pub labeled_true: usize,
+    pub labeled_false: usize,
+    pub histogram: Vec<ListedHistogram>,
+    pub signals: Vec<FiredSignal>,
+    /// How many more the staff has to judge.
+    pub labels_needed: usize,
+}
+
+#[derive(Serialize)]
+pub struct FiredSignal {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub count: u32,
+    pub weight: f64,
 }
 
 #[derive(Serialize)]

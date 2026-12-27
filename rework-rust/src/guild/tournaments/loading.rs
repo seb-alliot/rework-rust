@@ -1,6 +1,7 @@
 //! The entrants and the board of tournaments, read together whatever their
 //! number.
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use super::board::{
     self, Board, Entrant, Stored,
@@ -15,30 +16,52 @@ use entities_community_life::{
 pub const RUNNING: &str = "RUNNING";
 pub const FINISHED: &str = "FINISHED";
 
+/// An entrant of a tournament.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "entrant::Entity")]
+pub struct Entered {
+    pub id: String,
+    tournament_id: String,
+    pub user_id: Option<String>,
+    pub name: String,
+    seed: i32,
+    pub withdrawn_at: Option<NaiveDateTime>,
+    created_at: NaiveDateTime,
+}
+
+/// The result of a match.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "result::Entity")]
+struct Played {
+    tournament_id: String,
+    phase: i32,
+    stage: String,
+    round: i32,
+    position: i32,
+    entrant_ids: Option<Vec<String>>,
+    scores: Option<Vec<i32>>,
+}
+
 pub struct Loaded {
     /// By seed.
-    pub entrants: Vec<entrant::Model>,
+    pub entrants: Vec<Entered>,
     pub board: Board,
     /// While the names are drawn live: the board only shows those already out.
     pub draw: Option<Draw>,
 }
 
 impl Loaded {
-    fn of(
-        tournament: &tournament::Model,
-        mut entrants: Vec<entrant::Model>,
-        results: &[Stored],
-    ) -> Self {
+    fn of(tournament: &tournament::Model, mut entrants: Vec<Entered>, results: &[Stored]) -> Self {
         entrants.sort_by(|one, two| {
-            let rank = |entrant: &entrant::Model| (entrant.seed, entrant.created_at);
+            let rank = |entrant: &Entered| (entrant.seed, entrant.created_at);
             Ord::cmp(&rank(one), &rank(two)).then_with(|| Ord::cmp(&one.id, &two.id))
         });
         let seeded: Vec<Entrant> = entrants
             .iter()
             .zip(1..)
             .map(|(entrant, seed)| Entrant {
-                id: entrant.id.clone(),
-                name: entrant.name.clone(),
+                id: entrant.id.as_str().into(),
+                name: entrant.name.as_str().into(),
                 seed,
                 placeholder: false,
                 withdrawn: entrant.withdrawn_at.is_some(),
@@ -66,7 +89,7 @@ impl Loaded {
     }
 }
 
-fn stored(result: result::Model) -> (String, Stored) {
+fn stored(result: Played) -> (String, Stored) {
     let scores = result.scores.unwrap_or_default();
     let stored = Stored {
         phase: result.phase,
@@ -91,12 +114,14 @@ pub async fn load(
     let (entrants, results) = tokio::try_join!(
         entrant::Entity::find()
             .filter(entrant::Column::TournamentId.is_in(ids.iter().copied()))
+            .into_partial_model::<Entered>()
             .all(db),
         result::Entity::find()
             .filter(result::Column::TournamentId.is_in(ids.iter().copied()))
+            .into_partial_model::<Played>()
             .all(db),
     )?;
-    let mut entrants_of: HashMap<String, Vec<entrant::Model>> = HashMap::new();
+    let mut entrants_of: HashMap<String, Vec<Entered>> = HashMap::new();
     for entrant in entrants {
         let tournament_id = entrant.tournament_id.clone();
         entrants_of.entry(tournament_id).or_default().push(entrant);

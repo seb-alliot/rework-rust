@@ -40,9 +40,9 @@ const KINDS: [(&str, &str, &str, &str, &str); 6] = [
 ];
 
 #[derive(Serialize)]
-pub(super) struct Wizard {
-    pub(super) slug: String,
-    pub(super) base_url: String,
+pub(super) struct Wizard<'a> {
+    pub(super) slug: &'a str,
+    pub(super) base_url: &'a str,
     kinds: Vec<Kind>,
 }
 
@@ -55,10 +55,10 @@ pub(super) struct Kind {
     pub(super) accent: &'static str,
 }
 
-pub(super) fn wizard(state: &SiteState) -> Wizard {
+pub(super) fn wizard(state: &SiteState) -> Wizard<'_> {
     Wizard {
-        slug: state.suggested_slug.clone().unwrap_or_default(),
-        base_url: state.base_url.clone(),
+        slug: state.suggested_slug.as_deref().unwrap_or_default(),
+        base_url: &state.base_url,
         kinds: KINDS
             .iter()
             .map(|(key, label, description, icon, accent)| Kind {

@@ -8,7 +8,7 @@ use runique::{axum::extract::Request, prelude::*};
 use super::{Visitor, is_plain, rendered};
 use base_auth::signed_in::SignedIn;
 use frontend::link_preview;
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/public_form.html";
 
@@ -42,8 +42,8 @@ struct FormPage {
     form_id: String,
     visitor: Option<Visitor>,
     sign_in: String,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 pub async fn public_form(
@@ -62,8 +62,8 @@ pub async fn public_form(
         sign_in: format!("/api/auth/discord/login?returnTo=/form/{form_id}"),
         form_id,
         visitor: member.ok().map(|SignedIn(session)| Visitor::of(&session)),
-        said: texts(SAID),
-        text: texts(texts::TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(texts::TEXTS),
     };
     rendered(request, TEMPLATE, "form", &shown).await
 }

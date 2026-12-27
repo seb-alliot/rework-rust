@@ -1,10 +1,7 @@
 //! The averages and the shares.
 use chrono::{NaiveDate, NaiveTime, Offset, TimeDelta, TimeZone};
 use chrono_tz::Tz;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
-};
+use runique::prelude::{Serialize, *};
 
 /// The day of an instant in the reader's time zone.
 pub(super) fn day_of(zone: Tz, at: NaiveDateTime) -> NaiveDate {
@@ -31,26 +28,43 @@ fn rounded(value: f64) -> f64 {
     (value * 10.0).round() / 10.0
 }
 
-/// A quantile by linear interpolation, `None` without any value.
-pub(super) fn quantile(values: &[f64], share: f64) -> Option<f64> {
-    if values.is_empty() {
-        return None;
-    }
+fn sorted(values: &[f64]) -> Vec<f64> {
     let mut sorted = values.to_vec();
     sorted.sort_by(f64::total_cmp);
+    sorted
+}
+
+/// A quantile of values already sorted, by linear interpolation; `None` without any.
+fn quantile_of_sorted(sorted: &[f64], share: f64) -> Option<f64> {
+    if sorted.is_empty() {
+        return None;
+    }
     let place = (sorted.len() - 1) as f64 * share;
     let (lower, upper) = (place.floor() as usize, place.ceil() as usize);
     let value = sorted[lower] + (sorted[upper] - sorted[lower]) * (place - lower as f64);
     Some(rounded(value))
 }
 
+/// The value half of `values` are under, `None` without any.
+pub(super) fn median(values: &[f64]) -> Option<f64> {
+    quantile_of_sorted(&sorted(values), 0.5)
+}
+
 /// Durations in minutes summed up: how many, the median, the 90th percentile.
-pub(super) fn durations(minutes: &[f64]) -> Value {
-    json!({
-        "count": minutes.len(),
-        "median": quantile(minutes, 0.5),
-        "p90": quantile(minutes, 0.9),
-    })
+#[derive(Serialize)]
+pub struct Durations {
+    count: usize,
+    median: Option<f64>,
+    p90: Option<f64>,
+}
+
+pub(super) fn durations(minutes: &[f64]) -> Durations {
+    let sorted = sorted(minutes);
+    Durations {
+        count: sorted.len(),
+        median: quantile_of_sorted(&sorted, 0.5),
+        p90: quantile_of_sorted(&sorted, 0.9),
+    }
 }
 
 pub(super) fn average(ratings: &[f64]) -> Option<f64> {
@@ -64,12 +78,12 @@ pub(super) fn share_kept(kept: usize, measured: usize) -> Option<f64> {
 
 /// Entries under a name, in the order they first came: ties keep it once
 /// sorted, as the page expects.
-pub(super) struct InOrder<T> {
-    places: HashMap<String, usize>,
-    pub(super) entries: Vec<(String, T)>,
+pub(super) struct InOrder<'a, T> {
+    places: HashMap<&'a str, usize>,
+    pub(super) entries: Vec<(&'a str, T)>,
 }
 
-impl<T: Default> InOrder<T> {
+impl<'a, T: Default> InOrder<'a, T> {
     pub(super) fn new() -> Self {
         Self {
             places: HashMap::new(),
@@ -77,15 +91,11 @@ impl<T: Default> InOrder<T> {
         }
     }
 
-    pub(super) fn entry(&mut self, name: &str) -> &mut T {
-        let place = match self.places.get(name) {
-            Some(place) => *place,
-            None => {
-                self.places.insert(name.to_string(), self.entries.len());
-                self.entries.push((name.to_string(), T::default()));
-                self.entries.len() - 1
-            }
-        };
+    pub(super) fn entry(&mut self, name: &'a str) -> &mut T {
+        let place = *self.places.entry(name).or_insert_with(|| {
+            self.entries.push((name, T::default()));
+            self.entries.len() - 1
+        });
         &mut self.entries[place].1
     }
 }

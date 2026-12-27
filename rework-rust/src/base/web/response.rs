@@ -7,8 +7,13 @@ use sea_orm::SqlErr;
 use base_bot::presence;
 use base_discord::DiscordError;
 
+#[derive(Serialize)]
+struct Refusal<'a> {
+    error: &'a str,
+}
+
 pub fn json_error(status: StatusCode, message: &str) -> Response {
-    (status, Json(serde_json::json!({ "error": message }))).into_response()
+    (status, Json(Refusal { error: message })).into_response()
 }
 
 /// `value` as JSON text, to be sent by `json_text` and kept.
@@ -22,15 +27,18 @@ pub fn json_text(text: String) -> Response {
     ([kind], text).into_response()
 }
 
+#[derive(Serialize)]
+struct MissingSettings<'a> {
+    error: &'a str,
+    missing: &'a [&'a str],
+}
+
 pub fn missing_settings_response(missing: &[&str]) -> Response {
-    (
-        StatusCode::INTERNAL_SERVER_ERROR,
-        Json(serde_json::json!({
-            "error": t("api.discord_misconfigured"),
-            "missing": missing,
-        })),
-    )
-        .into_response()
+    let why = MissingSettings {
+        error: &t("api.discord_misconfigured"),
+        missing,
+    };
+    (StatusCode::INTERNAL_SERVER_ERROR, Json(why)).into_response()
 }
 
 pub fn redirect_with_cookies(url: &str, cookies: &[String]) -> Response {

@@ -19,7 +19,10 @@ use tools::{
         htmx_forms::{is_from_htmx, save_in_row_of_server, saved_form},
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const FRAGMENT: &str = "pages/dashboard/configuration/_channel_health_form.html";
@@ -46,23 +49,25 @@ pub(super) struct SettingsForm {
     /// Never saved: the fields are those of the advised preset.
     is_new: bool,
     action: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 impl SettingsForm {
     /// The form as it was sent, or else as it was last saved.
     pub(super) async fn of(request: &Page, visit: &Visit) -> Result<Self, DbErr> {
         let guild_id = visit.guild_id();
-        let row = config::Entity::find_by_id(guild_id)
-            .one(request.db())
-            .await?;
+        let (row, channels) = tokio::join!(
+            config::Entity::find_by_id(guild_id).one(request.db()),
+            writable_channels(visit),
+        );
+        let row = row?;
         let excluded: Vec<_> = row
             .iter()
             .flat_map(|row| row.excluded_channel_ids.iter().flatten())
             .cloned()
             .map(Some)
             .collect();
-        let channels = writable_channels(visit).await.unwrap_or_default();
+        let channels = channels.unwrap_or_default();
         let channels = with_missing_choices(channels, &excluded.iter().collect::<Vec<_>>(), "");
 
         let mut form = match &row {
@@ -86,7 +91,7 @@ impl SettingsForm {
             form,
             is_new: row.is_none(),
             action: link_to(guild_id, &Tab::Config.path()),
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         })
     }
 

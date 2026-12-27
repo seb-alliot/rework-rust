@@ -3,7 +3,7 @@
 use runique::prelude::Serialize;
 use std::cmp::Reverse;
 
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, utils::aliases::ADb};
 
 pub use super::check_read;
@@ -82,14 +82,22 @@ pub async fn find(db: &ADb, guild_id: &str, id: &str) -> Result<Option<Model>, D
         .await
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownMember<'a> {
+    pub user_id: &'a str,
+    pub name: &'a str,
+    pub avatar: Option<&'a str>,
+}
+
 /// Someone nobody knows keeps their identifier for a name.
-fn shown_member(user_id: &str, known: &HashMap<String, Identity>) -> Value {
+fn shown_member<'a>(user_id: &'a str, known: &'a HashMap<String, Identity>) -> ShownMember<'a> {
     let identity = known.get(user_id);
-    json!({
-        "userId": user_id,
-        "name": identity.map_or(user_id, |identity| identity.name.as_str()),
-        "avatar": identity.and_then(|identity| identity.avatar_url.as_deref()),
-    })
+    ShownMember {
+        user_id,
+        name: identity.map_or(user_id, |identity| identity.name.as_str()),
+        avatar: identity.and_then(|identity| identity.avatar_url.as_deref()),
+    }
 }
 
 #[derive(Serialize)]
@@ -97,9 +105,24 @@ fn shown_member(user_id: &str, known: &HashMap<String, Identity>) -> Value {
 pub struct DiscordTriggersAnswer<'a> {
     pub days: i64,
     pub total: i64,
-    pub events: Vec<Value>,
+    pub events: Vec<ShownTrigger<'a>>,
     pub by_rule: Vec<ListedByRule<'a>>,
-    pub top_users: Vec<Value>,
+    pub top_users: Vec<StoppedMember<'a>>,
+}
+
+/// An event, with all its row, and who set it off.
+#[derive(Serialize)]
+pub struct ShownTrigger<'a> {
+    #[serde(flatten)]
+    pub row: Value,
+    pub user: ShownMember<'a>,
+}
+
+#[derive(Serialize)]
+pub struct StoppedMember<'a> {
+    #[serde(flatten)]
+    pub member: ShownMember<'a>,
+    pub count: i64,
 }
 
 #[derive(Serialize)]
@@ -165,12 +188,11 @@ pub async fn read(
     user_ids.dedup();
     let known = identities::of_members(db, guild_id, &user_ids, AVATAR_SIZE).await?;
 
-    let shown: Vec<Value> = events
+    let shown = events
         .iter()
-        .map(|event| {
-            let mut shown = whole_row(event);
-            shown["user"] = shown_member(&event.user_id, &known);
-            shown
+        .map(|event| ShownTrigger {
+            row: whole_row(event),
+            user: shown_member(&event.user_id, &known),
         })
         .collect();
     let by_rule: Vec<_> = by_rule
@@ -182,12 +204,11 @@ pub async fn read(
             count: *count,
         })
         .collect();
-    let top_members: Vec<_> = by_member
+    let top_members = by_member
         .iter()
-        .map(|(user_id, count)| {
-            let mut shown = shown_member(user_id, &known);
-            shown["count"] = json!(count);
-            shown
+        .map(|(user_id, count)| StoppedMember {
+            member: shown_member(user_id, &known),
+            count: *count,
         })
         .collect();
     Ok(Json(DiscordTriggersAnswer {

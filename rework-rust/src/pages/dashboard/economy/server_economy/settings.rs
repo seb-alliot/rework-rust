@@ -1,13 +1,15 @@
 //! The currency, what it is earned with, its limits, and what starts it over.
+use std::mem::take;
+
 use runique::prelude::*;
 
 use super::{Known, answer::Config};
-use dashboard_frame::visit::server_choices;
+use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_economy::game_settings::{gambling, rpg_channels};
 use tools::{
     answers::route_answers::read_answer,
     discord::emojis::Emojis,
-    forms::form_choices::{Choice, SelectOption, with_missing_choices},
+    forms::form_choices::{Choice, SelectOption, with_missing_choices, with_missing_ids},
     writing::translated_texts::{text, text_with},
 };
 
@@ -80,21 +82,21 @@ const RESETS: [(&str, &str, &str, &str); 7] = [
 /// `/economy/rpg-channels`, as the bot answers it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct GameChannels {
-    channel_ids: Vec<String>,
+pub struct GameChannels {
+    pub channel_ids: Vec<String>,
     diverged: bool,
 }
 
 /// `/economy/gambling`, as the bot answers it.
 #[derive(Deserialize)]
-struct Gambling {
-    games: HashMap<String, bool>,
+pub struct Gambling {
+    pub games: HashMap<String, bool>,
 }
 
 #[derive(Serialize)]
-pub struct Settings {
+pub struct Settings<'a> {
     /// `None` when the bot doesn't answer: they are then left as they are.
-    game_channels: Option<PickedChannels>,
+    game_channels: Option<PickedChannels<'a>>,
     games: Vec<Game>,
     are_all_games_open: bool,
     first_kills: Vec<SelectOption>,
@@ -110,8 +112,8 @@ pub struct Settings {
 }
 
 #[derive(Serialize)]
-struct PickedChannels {
-    picked: Vec<String>,
+struct PickedChannels<'a> {
+    picked: &'a [String],
     choices: Vec<Choice>,
     /// The commands don't share the same list.
     diverged: bool,
@@ -138,24 +140,51 @@ pub struct Reset {
     pattern: String,
 }
 
-impl Reset {
-    fn of((id, icon, label, description): (&'static str, &'static str, &str, &str)) -> Self {
-        let label = text(label);
+/// What is written to confirm, the same for every reset.
+#[derive(Clone)]
+struct Word {
+    word: String,
+    label: String,
+    pattern: String,
+}
+
+impl Word {
+    fn read() -> Self {
         let word = text("eco_reset_confirm_word");
+        Self {
+            label: text_with("eco_reset_confirm_label", &[("word", &word)]),
+            pattern: in_any_case(&word),
+            word,
+        }
+    }
+}
+
+impl Reset {
+    fn of(
+        (id, icon, label, description): (&'static str, &'static str, &str, &str),
+        word: Word,
+    ) -> Self {
+        let label = text(label);
         Self {
             id,
             icon,
             question: text_with("eco_reset_modal_desc", &[("component", &label)]),
             label,
             description: text(description),
-            word_label: text_with("eco_reset_confirm_label", &[("word", &word)]),
-            pattern: in_any_case(&word),
-            word,
+            word_label: word.label,
+            pattern: word.pattern,
+            word: word.word,
         }
     }
 
+    fn all() -> Vec<Self> {
+        let word = Word::read();
+        let resets = RESETS.into_iter();
+        resets.map(|reset| Self::of(reset, word.clone())).collect()
+    }
+
     pub fn of_players() -> Self {
-        Self::of(RESETS[0])
+        Self::of(RESETS[0], Word::read())
     }
 }
 
@@ -174,38 +203,45 @@ fn in_any_case(word: &str) -> String {
     format!(r"\s*{letters}\s*")
 }
 
-impl Settings {
-    pub async fn of(known: &Known<'_>) -> Self {
-        let visit = known.visit;
-        let config = known.config;
+/// What this tab reads.
+pub struct Read {
+    game_channels: Option<GameChannels>,
+    gambling: Option<Gambling>,
+    channels: Vec<Choice>,
+}
+
+impl Read {
+    pub async fn of(visit: &Visit) -> Self {
         let (game_channels, gambling, channels) = tokio::join!(
-            read_answer::<GameChannels>(rpg_channels::read(visit.engine(), visit.member.clone())),
-            read_answer::<Gambling>(gambling::read(visit.engine(), visit.member.clone())),
+            read_answer(rpg_channels::read(visit.engine(), visit.member.clone())),
+            read_answer(gambling::read(visit.engine(), visit.member.clone())),
             server_choices::writable_channels(visit),
         );
-        let channels = channels.unwrap_or_default();
-        let games = gambling.map_or_else(Vec::new, |gambling| {
-            GAMES
-                .into_iter()
-                .map(|(id, name)| Game {
-                    id,
-                    name: text(name),
-                    is_open: gambling.games.get(id).copied().unwrap_or(true),
-                })
-                .collect()
-        });
         Self {
-            game_channels: game_channels.map(|answer| {
-                let saved: Vec<_> = answer.channel_ids.iter().cloned().map(Some).collect();
-                PickedChannels {
-                    choices: with_missing_choices(
-                        channels.clone(),
-                        &saved.iter().collect::<Vec<_>>(),
-                        "#",
-                    ),
-                    picked: answer.channel_ids,
-                    diverged: answer.diverged,
-                }
+            game_channels,
+            gambling,
+            channels: channels.unwrap_or_default(),
+        }
+    }
+}
+
+impl<'a> Settings<'a> {
+    pub fn of(known: &Known<'a>, read: &'a mut Read) -> Self {
+        let config = known.config;
+        let channels = take(&mut read.channels);
+        let games = read
+            .gambling
+            .as_ref()
+            .map_or_else(Vec::new, Gambling::shown);
+        Self {
+            game_channels: read.game_channels.as_ref().map(|answer| PickedChannels {
+                choices: with_missing_ids(
+                    channels.clone(),
+                    answer.channel_ids.iter().map(String::as_str),
+                    "#",
+                ),
+                picked: &answer.channel_ids,
+                diverged: answer.diverged,
             }),
             are_all_games_open: games.iter().all(|game| game.is_open),
             games,
@@ -225,9 +261,22 @@ impl Settings {
                 text("eco_pause_confirm_title"),
                 text("eco_pause_confirm_desc")
             ),
-            resets: RESETS.into_iter().map(Reset::of).collect(),
+            resets: Reset::all(),
             emojis: super::emojis(known),
         }
+    }
+}
+
+impl Gambling {
+    fn shown(&self) -> Vec<Game> {
+        GAMES
+            .into_iter()
+            .map(|(id, name)| Game {
+                id,
+                name: text(name),
+                is_open: self.games.get(id).copied().unwrap_or(true),
+            })
+            .collect()
     }
 }
 

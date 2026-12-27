@@ -487,9 +487,3 @@ telemetry.workspace = true
 # Keeps the work between two builds: remove for a real deployment.
 [profile.release]
 incremental = true
-
-# The local Runique, to try its changes before they are pushed. TO REMOVE before
-# committing: the CI and the server don't have this folder. Then `cargo update -p runique`.
-[patch."https://github.com/seb-alliot/runique.git"]
-runique = { path = "../../runique/runique" }
-runique-cli = { path = "../../runique/runique/runique_cli" }

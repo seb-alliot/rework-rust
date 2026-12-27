@@ -1,25 +1,25 @@
 //! `POST /economy/monsters/import`: the monsters of a file, written by
 //! `bestiary_export`. A monster already there under the same name is
 //! replaced, the others stay.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
-use sea_orm::TransactionTrait;
+use sea_orm::{DerivePartialModel, Iterable};
+use sea_query::OnConflict;
 
-use super::bestiary::Bestiary;
+use super::known_monsters::{Bestiary, Listed};
 use crate::{
     enter,
     formulaires::{Monster, SentMonster},
     record_write, refused,
     rewards::reward_checks::items_of,
 };
-use base_database::db::create_or_change;
 use base_web::{request::JsonBody, response::Failure};
 use entities_games::{
     rpg_item as item,
-    rpg_monster::{Column, Model},
+    rpg_monster::{ActiveModel, Column, Entity},
 };
 use guild_core::{access::InGuild, network::data_server};
 
@@ -28,6 +28,27 @@ const MOST_MONSTERS: usize = 500;
 
 fn invalid(why: &str) -> Failure {
     Failure::refused(WRONG, why)
+}
+
+/// What a monster already there keeps through an import: its role and its titles.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+struct Replaced {
+    guild_id: Option<String>,
+    name: String,
+    first_kill_role_id: Option<String>,
+    first_kill_title_id: Option<String>,
+    win_title_id: Option<String>,
+}
+
+impl Listed for Replaced {
+    fn server(&self) -> Option<&str> {
+        self.guild_id.as_deref()
+    }
+
+    fn name(&self) -> &str {
+        &self.name
+    }
 }
 
 /// The monsters of the file, all read before any is written: half a bestiary
@@ -62,6 +83,15 @@ fn read(body: &Value) -> Result<Vec<SentMonster>, Failure> {
     Ok(monsters)
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportedBestiary {
+    pub success: bool,
+    pub created: i32,
+    pub updated: i32,
+    pub dropped_loot: usize,
+}
+
 /// `POST /economy/monsters/import`. Rewards naming an item the server doesn't
 /// have are left out and counted. The file carries neither role nor title:
 /// those already set stay.
@@ -83,21 +113,18 @@ pub async fn import_bestiary(
         .filter(items_of(&data_id))
         .into_tuple::<String>()
         .all(db);
-    let (items, bestiary) = tokio::try_join!(items, Bestiary::of_server(db, &data_id))?;
+    let (items, bestiary) = tokio::try_join!(items, Bestiary::<Replaced>::of_server(db, &data_id))?;
     let items: HashSet<String> = items.into_iter().collect();
-    let known: HashMap<&str, &Model> = bestiary
+    let known: HashMap<&str, &Replaced> = bestiary
         .shown()
         .map(|monster| (monster.name.as_str(), monster))
         .collect();
 
     let (mut created, mut updated, mut left_out) = (0, 0, 0);
-    let transaction = db.begin().await?;
+    let mut rows: Vec<ActiveModel> = Vec::with_capacity(monsters.len());
     for mut monster in monsters {
         let sent = monster.drops.len();
-        monster.drops.retain(|drop| {
-            let name = drop["itemName"].as_str();
-            name.is_some_and(|name| items.contains(name))
-        });
+        monster.drops.retain(|drop| items.contains(&drop.item_name));
         left_out += sent - monster.drops.len();
         if monster
             .first_item
@@ -116,22 +143,33 @@ pub async fn import_bestiary(
         } else {
             created += 1;
         }
-        let row = monster.into_columns(&data_id);
-        create_or_change(&transaction, row, &[Column::GuildId, Column::Name]).await?;
+        rows.push(monster.into_columns(&data_id));
     }
-    transaction.commit().await?;
-
+    // Every line of the file sets the same columns. A monster already there keeps the
+    // others, its identifier among them.
+    let key = [Column::GuildId, Column::Name];
+    let written: Vec<Column> = Column::iter()
+        .filter(|column| !matches!(column, Column::GuildId | Column::Name))
+        .filter(|column| rows.first().is_some_and(|row| row.get(*column).is_set()))
+        .collect();
+    for row in &mut rows {
+        row.id = Set(Uuid::now_v7().to_string());
+    }
+    Entity::insert_many(rows)
+        .on_conflict(OnConflict::columns(key).update_columns(written).to_owned())
+        .exec_without_returning(db)
+        .await?;
     let mut details = format!("{created} créature(s) ajoutée(s), {updated} remplacée(s)");
     if left_out > 0 {
         details += &format!(" - {left_out} butin(s) retiré(s), objet inconnu ici");
     }
     let action = "Import du bestiaire RPG";
     record_write(&engine, &member, "Manuel", action, &details).await;
-    Ok(Json(json!({
-        "success": true,
-        "created": created,
-        "updated": updated,
-        "droppedLoot": left_out,
-    }))
+    Ok(Json(ImportedBestiary {
+        success: true,
+        created,
+        updated,
+        dropped_loot: left_out,
+    })
     .into_response())
 }

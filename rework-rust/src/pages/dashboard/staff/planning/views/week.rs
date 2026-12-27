@@ -6,7 +6,7 @@ use super::{Scene, blocks::Block, days_shown, percent};
 use crate::{
     address::View,
     clock::{MINUTES_PER_DAY, is_weekend, long_day, short_weekday},
-    items::Item,
+    items::{DayBounds, Item},
 };
 use tools::writing::translated_texts::text_with;
 
@@ -29,15 +29,15 @@ pub struct StripDay {
 }
 
 #[derive(Serialize)]
-pub struct Week {
+pub struct Week<'a> {
     columns: String,
-    days: Vec<Day>,
-    band: Vec<Block>,
+    days: Vec<Day<'a>>,
+    band: Vec<Block<'a>>,
     hours: Vec<Hour>,
 }
 
 #[derive(Serialize)]
-pub(super) struct Day {
+pub(super) struct Day<'a> {
     /// `2026-12-21`, for the script.
     pub(super) key: String,
     weekday: String,
@@ -46,7 +46,7 @@ pub(super) struct Day {
     is_today: bool,
     add: String,
     team: String,
-    blocks: Vec<Block>,
+    blocks: Vec<Block<'a>>,
     /// Where the present time is.
     pub(super) now: Option<String>,
 }
@@ -93,12 +93,12 @@ fn share(group: &mut [(usize, usize)], count: usize) {
 }
 
 impl<'a> Scene<'a> {
-    pub fn week(&self) -> Week {
+    pub fn week(&self) -> Week<'a> {
         let mut days = days_shown(View::Week, self.address.day);
         if self.address.view == View::Day {
             days = vec![self.address.day];
         }
-        let is_free = |day: &NaiveDate| self.on(*day).is_empty() && *day != self.clock.today();
+        let is_free = |day: &NaiveDate| self.is_free(*day) && *day != self.clock.today();
         if !self.keeps_weekend
             && days.len() > 1
             && days.iter().filter(|day| is_weekend(**day)).all(is_free)
@@ -118,7 +118,7 @@ impl<'a> Scene<'a> {
         }
     }
 
-    pub(super) fn day(&self, day: NaiveDate) -> Day {
+    pub(super) fn day(&self, day: NaiveDate) -> Day<'a> {
         let clock = &self.clock;
         let timed: Vec<_> = self
             .on(day)
@@ -158,7 +158,7 @@ impl<'a> Scene<'a> {
         &self,
         timed: &[(&Item<'a>, bool, (i64, i64))],
         place: impl Fn((i64, i64), usize, usize) -> String,
-    ) -> Vec<Block> {
+    ) -> Vec<Block<'a>> {
         let spans: Vec<_> = timed.iter().map(|(.., span)| *span).collect();
         timed
             .iter()
@@ -175,7 +175,7 @@ impl<'a> Scene<'a> {
                     .filter(|(other, (.., (start, end)))| {
                         *other != index && *start < span.1 && *end > span.0
                     })
-                    .map(|(_, (item, ..))| item.title.as_str())
+                    .map(|(_, (item, ..))| &*item.title)
                     .collect();
                 if !clashing.is_empty() {
                     let clash = text_with("pln_b_clash", &[("titles", &clashing.join(", "))]);
@@ -187,17 +187,16 @@ impl<'a> Scene<'a> {
     }
 
     /// What lasts a day or more, in bars above the hours.
-    fn band(&self, days: &[NaiveDate]) -> Vec<Block> {
+    fn band(&self, days: &[NaiveDate]) -> Vec<Block<'a>> {
+        let bounds = days.iter().map(|day| DayBounds::of(*day, &self.clock));
+        let bounds: Vec<_> = bounds.collect();
         let mut long: Vec<_> = self
-            .items
-            .iter()
-            .map(|item| (item, false))
-            .chain(self.requests_shown().map(|item| (item, true)))
+            .drawn()
             .filter(|(item, _)| item.is_long())
             .filter_map(|(item, is_request)| {
-                let covered = |day: &NaiveDate| item.covers(*day, &self.clock);
-                let first = days.iter().position(covered)?;
-                let last = days.iter().rposition(covered)?;
+                let covered = |day: &DayBounds| item.covers(day);
+                let first = bounds.iter().position(covered)?;
+                let last = bounds.iter().rposition(covered)?;
                 Some((first, last, item, is_request))
             })
             .collect();
@@ -238,7 +237,7 @@ impl<'a> Scene<'a> {
                 href: self.address.at_day(day),
                 is_today: day == self.clock.today(),
                 is_shown: day == self.address.day,
-                has_items: !self.on(day).is_empty(),
+                has_items: !self.is_free(day),
             })
             .collect()
     }

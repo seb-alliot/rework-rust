@@ -15,7 +15,7 @@ use tools::{
     answers::route_answers::{query_in, read_long_answer, read_long_answer_or_say},
     figures::measures::PageTab,
     page::page_links::query_of,
-    writing::translated_texts::{text, texts},
+    writing::{kept_texts::kept_texts, translated_texts::text},
 };
 
 const TEMPLATE: &str = "pages/administration/audit.html";
@@ -123,7 +123,7 @@ pub async fn audit(Query(asked): Query<Asked>, visit: Visit) -> Response {
         groups: groups(actions, picked.action),
         more: journal.next_cursor.map(|cursor| picked.address(&cursor)),
         days: days(journal.entries),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "audit", &page).await
 }

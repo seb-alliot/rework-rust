@@ -1,7 +1,6 @@
 //! A suggestion, with what the staff can do of it.
 use chrono::TimeDelta;
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -65,20 +64,30 @@ struct Response {
     text: String,
 }
 
+/// What `decision.js` reads.
+#[derive(Serialize)]
+struct ToDecide<'a> {
+    id: &'a str,
+    content: &'a str,
+    status: Status,
+    response: Option<&'a str>,
+    about: String,
+}
+
 impl Reader<'_> {
     pub fn card(&self, suggestion: Suggestion) -> Card {
         let author = suggestion.author().to_string();
         let is_pending = suggestion.status == Status::Pending;
         let score = suggestion.score();
         let age = Utc::now() - suggestion.created_at;
-        let present = |text: &Option<String>| text.clone().filter(|text| !text.is_empty());
+        let present = |text: Option<String>| text.filter(|text| !text.is_empty());
         let decision = self.settles.then(|| {
-            json!({
-                "id": suggestion.id,
-                "content": suggestion.content,
-                "status": suggestion.status,
-                "response": suggestion.response_text,
-                "about": text_with(
+            let decided = ToDecide {
+                id: &suggestion.id,
+                content: &suggestion.content,
+                status: suggestion.status,
+                response: suggestion.response_text.as_deref(),
+                about: text_with(
                     "suggestions_decision_subtitle",
                     &[
                         ("name", &author),
@@ -86,9 +95,10 @@ impl Reader<'_> {
                         ("down", &suggestion.downvotes.to_string()),
                     ],
                 ),
-            })
-            .to_string()
+            };
+            serde_json::to_string(&decided).unwrap_or_default()
         });
+        let title = present(suggestion.title);
         Card {
             date: date_and_time(&suggestion.created_at, &self.zone),
             has_enough_votes: is_pending && suggestion.threshold_reached_at.is_some(),
@@ -96,7 +106,7 @@ impl Reader<'_> {
             is_pending,
             status: text(suggestion.status.label()),
             tone: suggestion.status.tone(),
-            response: present(&suggestion.response_text).map(|words| Response {
+            response: present(suggestion.response_text).map(|words| Response {
                 by: match &suggestion.responded_by_name {
                     Some(name) => text_with("suggestions_response_by", &[("name", name)]),
                     None => text("suggestions_staff_response"),
@@ -128,7 +138,7 @@ impl Reader<'_> {
             history_label: text_with("suggestions_member_history", &[("name", &author)]),
             voters_of: self
                 .sees_voters
-                .then(|| present(&suggestion.title).unwrap_or_else(|| author.clone())),
+                .then(|| title.as_ref().unwrap_or(&author).clone()),
             pins: self
                 .lists
                 .as_ref()
@@ -143,8 +153,8 @@ impl Reader<'_> {
                 )
             }),
             decision,
-            category: present(&suggestion.category),
-            title: present(&suggestion.title),
+            category: present(suggestion.category),
+            title,
             message: suggestion.message_url,
             thread: suggestion.thread_url,
             content: suggestion.content,

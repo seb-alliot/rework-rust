@@ -16,7 +16,10 @@ use page_event_control::{
 use tools::{
     answers::route_answers::{path_of, read_answer_or_why},
     figures::measures::PageTab,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/public_server/event_tournament.html";
@@ -71,7 +74,7 @@ struct TournamentPage {
     description: String,
     notice: Option<Notice>,
     shown: Option<Shown>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -112,7 +115,7 @@ pub async fn tournament(
 
 impl TournamentPage {
     fn of(server_id: String, answer: Result<Answer, Refusal>, wants_standings: bool) -> Self {
-        let text_of_page = texts(TEXTS);
+        let text_of_page = kept_texts(TEXTS);
         let answer = match answer {
             Ok(answer) => answer,
             Err(refusal) => {

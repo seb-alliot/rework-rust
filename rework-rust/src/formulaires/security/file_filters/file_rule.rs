@@ -1,11 +1,11 @@
 //! `POST /dashboard/{guild_id}/security/filters/servers/file-rules`: the files a
 //! channel or a category accepts or refuses
 //! (`pages::dashboard::security::server_filters`).
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use super::file_lists::{extensions_in, families};
 use entities_protection::file_filter_rule;
-use form_shared::{leave_labels_to_page, refuse_saying};
+use form_shared::{dashboard_text as text, leave_labels_to_page, refuse_saying};
 
 #[form(schema = file_filter_rule, fields = [target_id, mode, groups, extensions])]
 pub struct FileRule;
@@ -16,10 +16,6 @@ pub struct NewFileRule {
     pub is_whitelist: bool,
     pub groups: Vec<String>,
     pub extensions: Vec<String>,
-}
-
-fn text(name: &str) -> String {
-    t(&format!("dashboard.{name}")).into_owned()
 }
 
 impl FileRule {

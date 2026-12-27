@@ -2,7 +2,7 @@
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
-use super::{DECIDED, PENDING, SUGGESTIONS, suggestions_as_json};
+use super::{DECIDED, Listed, PENDING, SUGGESTIONS, suggestions_as_json};
 use base_web::{page_cursor, request::non_empty, response::Failure};
 use base_writing::{format::is_discord_id, sent_values::length};
 use entities_community_life::suggestion::{Column, Entity};
@@ -74,7 +74,7 @@ pub async fn read(
     if let Some(after) = after {
         suggestions = suggestions.filter(after.under(Column::CreatedAt, Column::Id));
     }
-    let mut suggestions = suggestions.all(db).await?;
+    let mut suggestions = suggestions.into_partial_model::<Listed>().all(db).await?;
     // One more line than shown says whether the list goes on.
     let goes_on = suggestions.len() > PAGE;
     suggestions.truncate(PAGE);
@@ -83,6 +83,6 @@ pub async fn read(
         .filter(|_| goes_on)
         .map(|last| page_cursor::of_date(&last.created_at, &last.id));
 
-    let shown = suggestions_as_json(db, guild_id, &suggestions).await?;
+    let shown = suggestions_as_json(db, guild_id, suggestions).await?;
     Ok(Json(json!({ "suggestions": shown, "nextCursor": next })).into_response())
 }

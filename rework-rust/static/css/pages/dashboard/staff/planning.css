@@ -280,13 +280,13 @@
 @media (max-width: 1100px) {
   .plan__body { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .plan-week { --hours: 2.75rem; }
   .plan-week--day { --hour: 3.25rem; }
   .plan-week--day .plan-week__head { display: none; }
   .plan-week--day .plan-week__scroll { touch-action: pan-y; }
   .plan-bar { gap: 0.5rem; }
-  .plan-bar__views, .plan-bar__jump, .plan-bar__tools .btn > span, .plan-team, .plan__view > .tabs { display: none; }
+  .plan-bar__views, .plan-bar__tools .btn > span, .plan-team, .plan__view > .tabs { display: none; }
   .plan-bar__views--phone { display: block; }
   .plan-bar__views--phone, .plan-bar__views--phone .tabs { width: 100%; }
   .plan-bar__views--phone .tabs__tab { flex: 1; justify-content: center; }

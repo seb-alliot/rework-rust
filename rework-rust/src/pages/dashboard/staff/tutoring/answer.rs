@@ -1,7 +1,7 @@
 //! What the bot answers about the tutoring, as `api/tutoring.ts` reads it.
 use runique::prelude::*;
 
-#[derive(Clone, Deserialize)]
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Person {
     pub id: String,
@@ -15,13 +15,12 @@ pub struct Person {
 
 impl Person {
     /// As `memberName`: the shown name, the username, or the id.
-    pub fn name(&self) -> String {
+    pub fn name(&self) -> &str {
         [&self.display_name, &self.username]
             .into_iter()
             .flatten()
             .find(|name| !name.is_empty())
-            .cloned()
-            .unwrap_or_else(|| self.user_id.clone())
+            .unwrap_or(&self.user_id)
     }
 }
 

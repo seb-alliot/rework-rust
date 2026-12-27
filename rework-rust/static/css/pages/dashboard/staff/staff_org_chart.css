@@ -33,7 +33,7 @@
 .org-member { display: flex; flex: 1; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.125rem 0.25rem; border-radius: 0.25rem; color: var(--on-surface); font-size: 0.75rem; text-decoration: none; }
 .org-member > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a.org-member:hover { background: var(--surface-container-high); }
-.org-section__head .btn, .org-members .btn { width: 1.5rem; height: 1.5rem; }
+.org-section__head .btn, .org-members .btn { width: 1.5rem; height: 1.5rem; min-height: auto; }
 
 /* Reorganising */
 .org-tree .is-movable { cursor: grab; }

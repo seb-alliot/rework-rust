@@ -4,38 +4,32 @@ use runique::prelude::{
     *,
 };
 
-use super::choices::string;
+use super::choices::{objects, string};
 use guild_tickets::formulaires::HOURS;
 use tools::writing::{clock::weekday_name, translated_texts::text_with};
 
 #[derive(Serialize)]
-pub(super) struct Day {
+pub(super) struct Day<'a> {
     /// What the names of its fields start with.
     field: String,
     name: &'static str,
     is_open: bool,
-    from: String,
-    to: String,
+    from: &'a str,
+    to: &'a str,
     opens: String,
     closes: String,
     switch: String,
 }
 
 /// From Monday, where the settings count from Sunday.
-pub(super) fn days_of(config: &Map<String, Value>) -> Vec<Day> {
-    let slots = config.get("ticketSupportHours").and_then(Value::as_array);
-    let slots = slots.map(Vec::as_slice).unwrap_or_default();
+pub(super) fn days_of(config: &Map<String, Value>) -> Vec<Day<'_>> {
     (0..7)
         .map(|from_monday| {
             let day = (from_monday + 1) % 7;
-            let slot = slots
-                .iter()
-                .filter_map(Value::as_object)
+            let slot = objects(config, "ticketSupportHours")
                 .find(|slot| slot.get("day").and_then(Value::as_u64) == Some(day));
             let name = weekday_name(from_monday as usize);
-            let time = |at: &str, usual: &str| {
-                slot.map_or_else(|| usual.to_string(), |slot| string(slot, at))
-            };
+            let time = |at: &str, usual| slot.map_or(usual, |slot| string(slot, at));
             Day {
                 field: format!("{HOURS}_{day}"),
                 name,

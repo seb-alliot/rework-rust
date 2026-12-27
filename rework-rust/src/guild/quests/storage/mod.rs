@@ -11,6 +11,7 @@ use runique::{
     utils::aliases::ADb,
 };
 use sea_orm::{ActiveValue::Unchanged, Condition, Iterable, SqlErr, TransactionTrait};
+use sea_query::Func;
 
 use super::{definition::Definition, refused};
 use base_database::db::now;
@@ -20,7 +21,7 @@ use checks::{MOST_GIVEAWAYS, check_owner, check_prerequisite, check_team};
 use entities_community_life::giveaway;
 use entities_games::{
     rpg_item,
-    rpg_quest::{ActiveModel, Column, Entity, Model, RpgQuestObjective},
+    rpg_quest::{ActiveModel, Column, Entity, Model, RpgQuestObjective, RpgQuestScope},
     rpg_quest_progress as progress,
 };
 use guild_core::network::data_server;
@@ -39,7 +40,24 @@ pub struct ListedGiveaway {
 }
 
 /// The server's quests, and what the form of a quest offers.
-pub async fn all_quests(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuestsAnswer {
+    pub definitions: Vec<ListedQuest>,
+    pub total_claimed: i64,
+    pub objectives: Vec<RpgQuestObjective>,
+    pub giveaways: Vec<ListedGiveaway>,
+    pub items: Vec<ListedItem>,
+}
+
+#[derive(Serialize)]
+pub struct ListedQuest {
+    #[serde(flatten)]
+    pub quest: ShownQuest,
+    pub participants: i64,
+}
+
+pub async fn all_quests(db: &ADb, guild_id: &str) -> Result<QuestsAnswer, DbErr> {
     let guild_id = data_server(db, guild_id).await;
     let guild_id = guild_id.as_str();
     let quests = Entity::find()
@@ -47,22 +65,18 @@ pub async fn all_quests(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
         .order_by_asc(Column::Scope)
         .order_by_asc(Column::Name)
         .all(db);
-    let participants = progress::Entity::find()
+    // A team's quest is paid once for the team: only the others count as claimed.
+    let alone = Condition::all().add(progress::Column::TeamKey.eq(""));
+    let claimed = Func::sum(Expr::col(progress::Column::Completions)).filter(alone);
+    let followed = progress::Entity::find()
         .select_only()
         .column(progress::Column::QuestId)
         .column_as(progress::Column::Id.count(), "participants")
+        .expr_as(claimed, "claimed")
         .filter(progress::Column::GuildId.eq(guild_id))
         .group_by(progress::Column::QuestId)
-        .into_tuple::<(String, i64)>()
+        .into_tuple::<(String, i64, Option<i64>)>()
         .all(db);
-    // A team's quest is paid once for the team: only the others count here.
-    let claimed = progress::Entity::find()
-        .select_only()
-        .column_as(progress::Column::Completions.sum(), "claimed")
-        .filter(progress::Column::GuildId.eq(guild_id))
-        .filter(progress::Column::TeamKey.eq(""))
-        .into_tuple::<Option<i64>>()
-        .one(db);
     let giveaways = giveaway::Entity::find()
         .select_only()
         .columns([giveaway::Column::Id, giveaway::Column::Prize])
@@ -89,61 +103,91 @@ pub async fn all_quests(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
         .order_by_asc(rpg_item::Column::Name)
         .into_tuple::<(String, String, String)>()
         .all(db);
-    let (quests, participants, claimed, giveaways, items) =
-        tokio::try_join!(quests, participants, claimed, giveaways, items)?;
+    let (quests, followed, giveaways, items) =
+        tokio::try_join!(quests, followed, giveaways, items)?;
 
-    let participants: HashMap<String, i64> = participants.into_iter().collect();
-    let definitions: Vec<_> = quests
-        .iter()
-        .map(|quest| {
-            let mut shown = quest_as_json(quest);
-            shown["participants"] = participants.get(&quest.id).copied().unwrap_or(0).into();
-            shown
+    let claimed: i64 = followed.iter().filter_map(|(.., claimed)| *claimed).sum();
+    let participants: HashMap<String, i64> = followed
+        .into_iter()
+        .map(|(quest_id, participants, _)| (quest_id, participants))
+        .collect();
+    let definitions = quests
+        .into_iter()
+        .map(|quest| ListedQuest {
+            participants: participants.get(&quest.id).copied().unwrap_or(0),
+            quest: quest_as_json(quest),
         })
         .collect();
-    let giveaways: Vec<_> = giveaways
+    let giveaways = giveaways
         .into_iter()
         .map(|(id, prize)| ListedGiveaway { id, prize })
         .collect();
-    let items: Vec<_> = items
+    let items = items
         .into_iter()
         .map(|(id, name, emoji)| ListedItem { id, name, emoji })
         .collect();
-    Ok(json!({
-        "definitions": definitions,
-        "totalClaimed": claimed.flatten().unwrap_or(0),
-        "objectives": RpgQuestObjective::iter().collect::<Vec<_>>(),
-        "giveaways": giveaways,
-        "items": items,
-    }))
+    Ok(QuestsAnswer {
+        definitions,
+        total_claimed: claimed,
+        objectives: RpgQuestObjective::iter().collect(),
+        giveaways,
+        items,
+    })
 }
 
 /// A quest as the dashboard reads it.
-pub fn quest_as_json(quest: &Model) -> Value {
-    json!({
-        "id": quest.id,
-        "guildId": quest.guild_id,
-        "name": quest.name,
-        "description": quest.description,
-        "emoji": quest.emoji,
-        "objective": quest.objective,
-        "target": quest.target,
-        "scope": quest.scope,
-        "teamMode": quest.team_mode,
-        "repeatable": quest.repeatable,
-        "windowHours": quest.window_hours,
-        "rewardCoins": quest.reward_coins,
-        "rewardXp": quest.reward_xp,
-        "rewardClanPoints": quest.reward_clan_points,
-        "enabled": quest.enabled,
-        "conditions": quest.conditions,
-        "rewards": quest.rewards,
-        "prerequisiteQuestId": quest.prerequisite_quest_id,
-        "activeFrom": quest.active_from.as_ref().map(iso_date),
-        "activeUntil": quest.active_until.as_ref().map(iso_date),
-        "createdAt": iso_date(&quest.created_at),
-        "updatedAt": iso_date(&quest.updated_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownQuest {
+    pub id: String,
+    pub guild_id: String,
+    pub name: String,
+    pub description: String,
+    pub emoji: String,
+    pub objective: RpgQuestObjective,
+    pub target: i32,
+    pub scope: RpgQuestScope,
+    pub team_mode: String,
+    pub repeatable: bool,
+    pub window_hours: i32,
+    pub reward_coins: i32,
+    pub reward_xp: i32,
+    pub reward_clan_points: i32,
+    pub enabled: bool,
+    pub conditions: Option<Value>,
+    pub rewards: Option<Value>,
+    pub prerequisite_quest_id: Option<String>,
+    pub active_from: Option<String>,
+    pub active_until: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+pub fn quest_as_json(quest: Model) -> ShownQuest {
+    ShownQuest {
+        id: quest.id,
+        guild_id: quest.guild_id,
+        name: quest.name,
+        description: quest.description,
+        emoji: quest.emoji,
+        objective: quest.objective,
+        target: quest.target,
+        scope: quest.scope,
+        team_mode: quest.team_mode,
+        repeatable: quest.repeatable,
+        window_hours: quest.window_hours,
+        reward_coins: quest.reward_coins,
+        reward_xp: quest.reward_xp,
+        reward_clan_points: quest.reward_clan_points,
+        enabled: quest.enabled,
+        conditions: quest.conditions,
+        rewards: quest.rewards,
+        prerequisite_quest_id: quest.prerequisite_quest_id,
+        active_from: quest.active_from.as_ref().map(iso_date),
+        active_until: quest.active_until.as_ref().map(iso_date),
+        created_at: iso_date(&quest.created_at),
+        updated_at: iso_date(&quest.updated_at),
+    }
 }
 
 pub async fn find(db: &ADb, guild_id: &str, id: &str) -> Result<Model, Failure> {
@@ -172,20 +216,30 @@ pub async fn save(
     if let Some(id) = id {
         twin = twin.filter(Column::Id.ne(id));
     }
-    if twin.into_tuple::<String>().one(db).await?.is_some() {
+    let owner = async {
+        match id {
+            Some(id) => check_owner(db, &data_id, id).await,
+            None => Ok(()),
+        }
+    };
+    let (twin, prerequisite, team, owner) = tokio::join!(
+        twin.into_tuple::<String>().one(db),
+        check_prerequisite(db, &data_id, &quest, id),
+        check_team(db, guild_id, &data_id, &quest),
+        owner,
+    );
+    if twin?.is_some() {
         return Err(name_taken(&name));
     }
-    check_prerequisite(db, &data_id, &quest, id).await?;
+    prerequisite?;
     if let (Some(Some(from)), Some(Some(until))) = (quest.active_from, quest.active_until)
         && until <= from
     {
         return Err(refused(StatusCode::BAD_REQUEST, "api.quest_dates_reversed"));
     }
-    check_team(db, guild_id, &data_id, &quest).await?;
-
+    team.and(owner)?;
     let columns = quest.into_columns();
     let saved = if let Some(id) = id {
-        check_owner(db, &data_id, id).await?;
         let row = ActiveModel {
             id: Unchanged(id.to_string()),
             ..columns

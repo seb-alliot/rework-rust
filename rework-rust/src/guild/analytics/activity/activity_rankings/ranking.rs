@@ -1,11 +1,5 @@
 //! The members or the channels ranked, with their curves.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use super::READ_AHEAD;
 use crate::{
@@ -17,7 +11,7 @@ use crate::{
     },
     share, small_curve,
 };
-use base_discord::server_content::server;
+use base_discord::server_content::server::{self, Server};
 use base_discord_people::identities::{avatar_of, most_asked, resized};
 use entities_servers::member_profile as profile;
 use guild_core::network::data_server;
@@ -36,8 +30,29 @@ pub(super) struct Ranking<'a> {
 /// The name, the picture and whether it is a bot.
 type Who = (Option<String>, Option<String>, bool);
 
+/// A member or a channel of the ranking.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RankedItem {
+    pub id: String,
+    pub name: Option<String>,
+    pub avatar_url: Option<String>,
+    pub value: i64,
+    pub previous: i64,
+    pub share: f64,
+    pub spark: Vec<i64>,
+    /// A channel that isn't on the server any more; said of no other.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub deleted: bool,
+}
+
 /// The total, the one before, the list, and whether Discord answered.
-pub(super) type Ranked = (i64, i64, Vec<Value>, bool);
+pub(super) type Ranked = (i64, i64, Vec<RankedItem>, bool);
+
+/// The channel `id` counts for: a thread counts for its channel.
+fn around<'a>(server: Option<&'a Server>, id: &'a str) -> &'a str {
+    server.map_or(id, |server| server.channel_around(id))
+}
 
 /// Who the members ranked are.
 #[derive(Default)]
@@ -105,7 +120,7 @@ impl Ranking<'_> {
             .limit(self.listed as u64 + READ_AHEAD);
         let first: Vec<(String, i64)> = rows(self.db, &first).await?;
         let ids: Vec<&str> = first.iter().map(|(id, _)| id.as_str()).collect();
-        let known = self.known(&ids).await?;
+        let mut known = self.known(&ids).await?;
         // Someone Discord doesn't know either is left out, someone it wasn't
         // asked about is listed without a name.
         let kept: Vec<&(String, i64)> = first
@@ -137,19 +152,17 @@ impl Ranking<'_> {
         let items = kept
             .into_iter()
             .map(|(id, value)| {
-                let (name, avatar_url) = match known.members.get(id) {
-                    Some((name, avatar_url, _)) => (name.as_ref(), avatar_url.as_ref()),
-                    None => (None, None),
-                };
-                json!({
-                    "id": id,
-                    "name": name,
-                    "avatarUrl": avatar_url,
-                    "value": value,
-                    "previous": previous.get(id).unwrap_or(&0),
-                    "share": share(*value, total).unwrap_or(0.0),
-                    "spark": self.curve(&curves, id),
-                })
+                let (name, avatar_url, _) = known.members.remove(id).unwrap_or_default();
+                RankedItem {
+                    id: id.clone(),
+                    name,
+                    avatar_url,
+                    value: *value,
+                    previous: previous.get(id).copied().unwrap_or(0),
+                    share: share(*value, total).unwrap_or(0.0),
+                    spark: self.curve(&curves, id),
+                    deleted: false,
+                }
             })
             .collect();
         Ok((total, total_before, items, !known.is_cut_short))
@@ -230,51 +243,46 @@ impl Ranking<'_> {
         )?;
         let (server, answered) = discord_server(self.guild_id).await;
         let server = (*server).as_ref();
-        // A thread counts for its channel.
-        let around = |id: &str| -> String {
-            server
-                .map_or(id, |server| server.channel_around(id))
-                .to_string()
-        };
-        let folded = |sums: &[(String, i64)]| {
-            let mut folded: HashMap<String, i64> = HashMap::new();
-            for (id, value) in sums {
-                *folded.entry(around(id)).or_default() += value;
-            }
-            folded
-        };
-        let (sums, previous) = (folded(&now), folded(&before));
+        let (sums, previous) = (folded(server, &now), folded(server, &before));
         let total: i64 = sums.values().sum();
-        let mut first: Vec<(String, i64)> =
+        let mut first: Vec<(&str, i64)> =
             sums.into_iter().filter(|(_, value)| *value > 0).collect();
-        first.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        first.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
         first.truncate(self.listed);
 
+        let kept: HashSet<&str> = first.iter().map(|(id, _)| *id).collect();
         let counted_ids: Vec<&str> = now
             .iter()
             .map(|(id, _)| id.as_str())
-            .filter(|id| first.iter().any(|(kept, _)| *kept == around(id)))
+            .filter(|id| kept.contains(around(server, id)))
             .collect();
-        let curves = self.curves(By::Channel, &counted_ids, &around).await?;
+        let of_channel = |id: &str| around(server, id).to_string();
+        let curves = self.curves(By::Channel, &counted_ids, of_channel).await?;
         let items = first
             .iter()
             .map(|(id, value)| {
                 let channel = server.and_then(|server| server.channel(id));
-                let mut item = json!({
-                    "id": id,
-                    "name": channel.map(|channel| &channel.name),
-                    "avatarUrl": null,
-                    "value": value,
-                    "previous": previous.get(id).unwrap_or(&0),
-                    "share": share(*value, total).unwrap_or(0.0),
-                    "spark": self.curve(&curves, id),
-                });
-                if channel.is_none() {
-                    item["deleted"] = true.into();
+                RankedItem {
+                    id: String::from(*id),
+                    name: channel.map(|channel| channel.name.clone()),
+                    avatar_url: None,
+                    value: *value,
+                    previous: previous.get(id).copied().unwrap_or(0),
+                    share: share(*value, total).unwrap_or(0.0),
+                    spark: self.curve(&curves, id),
+                    deleted: channel.is_none(),
                 }
-                item
             })
             .collect();
         Ok((total, previous.values().sum(), items, answered))
     }
+}
+
+/// The sums of the channels, those of their threads with them.
+fn folded<'a>(server: Option<&'a Server>, sums: &'a [(String, i64)]) -> HashMap<&'a str, i64> {
+    let mut folded: HashMap<&str, i64> = HashMap::new();
+    for (id, value) in sums {
+        *folded.entry(around(server, id)).or_default() += value;
+    }
+    folded
 }

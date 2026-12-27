@@ -85,7 +85,7 @@ async fn answer_here(
         layout: None,
         ..OpenedPage::of(visit, &request, PATH).asked()
     };
-    answer(engine, visit, request, written, said, opened).await
+    answer(engine, visit, request, written.map(drop), said, opened).await
 }
 
 /// The page as `opened` asks it, which says `said`; or why it was refused.
@@ -93,7 +93,7 @@ async fn answer(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    written: Result<Value, Failure>,
+    written: Result<(), Failure>,
     said: &str,
     opened: Asked,
 ) -> Result<Response, Failure> {

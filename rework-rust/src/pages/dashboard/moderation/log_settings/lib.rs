@@ -26,7 +26,7 @@ use dashboard_frame::{
 };
 use tools::{
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 pub use routes::routes;
@@ -73,7 +73,7 @@ struct LogSettingsPage {
     types: Option<Types>,
     /// For who manages the server.
     capture: Option<Capture>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 impl LogSettingsPage {
@@ -88,7 +88,7 @@ impl LogSettingsPage {
             channels: None,
             types: None,
             capture: None,
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }
@@ -139,29 +139,31 @@ pub async fn log_settings(
 }
 
 /// A part of the page alone, as it is saved now.
-async fn drawn(
+fn drawn(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
     part: Part,
-) -> Result<Response, Failure> {
-    let guild_id = visit.guild_id();
-    let mut page = LogSettingsPage::empty(guild_id);
-    let saved = Saved::of(engine, visit);
-    match part {
-        Part::Display => {
-            let zone = visit.timezone(engine).await?;
-            page.display = Some(Display::of(&saved.await?, guild_id, &zone));
+) -> impl Future<Output = Result<Response, Failure>> {
+    Box::pin(async move {
+        let guild_id = visit.guild_id();
+        let mut page = LogSettingsPage::empty(guild_id);
+        let saved = Saved::of(engine, visit);
+        match part {
+            Part::Display => {
+                let zone = visit.timezone(engine).await?;
+                page.display = Some(Display::of(&saved.await?, guild_id, &zone));
+            }
+            Part::Channels => page.channels = Some(Channels::of(&saved.await?, guild_id)),
+            Part::Types => page.types = Types::ask(visit, &saved.await?).await,
+            Part::Capture => page.capture = Some(Capture::ask(visit).await),
         }
-        Part::Channels => page.channels = Some(Channels::of(&saved.await?, guild_id)),
-        Part::Types => page.types = Types::ask(visit, &saved.await?).await,
-        Part::Capture => page.capture = Some(Capture::ask(visit).await),
-    }
-    Ok(render_page(
-        request,
-        part.template(),
-        None,
-        "log_settings",
-        &page,
-    ))
+        Ok(render_page(
+            request,
+            part.template(),
+            None,
+            "log_settings",
+            &page,
+        ))
+    })
 }

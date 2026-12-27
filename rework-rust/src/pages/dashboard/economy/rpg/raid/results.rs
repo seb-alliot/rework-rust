@@ -9,43 +9,43 @@ use tools::{
 };
 
 #[derive(Serialize)]
-pub struct Live {
+pub struct Live<'a> {
     emoji: Vec<Piece>,
     title: String,
-    teams: Vec<Standing>,
+    teams: Vec<Standing<'a>>,
 }
 
 #[derive(Serialize)]
-struct Standing {
-    name: String,
+struct Standing<'a> {
+    name: &'a str,
     has_won: bool,
     health: String,
 }
 
 #[derive(Serialize)]
-pub struct Recap {
+pub struct Recap<'a> {
     emoji: Vec<Piece>,
     title: String,
     closed: String,
-    teams: Vec<Standing>,
-    strikers: Vec<Line>,
+    teams: Vec<Standing<'a>>,
+    strikers: Vec<Line<'a>>,
 }
 
 #[derive(Serialize)]
-struct Line {
-    name: String,
+struct Line<'a> {
+    name: &'a str,
     damage: String,
 }
 
 #[derive(Serialize)]
-pub struct Past {
+pub struct Past<'a> {
     emoji: Vec<Piece>,
-    boss: String,
+    boss: &'a str,
     outcome: String,
 }
 
-impl Live {
-    pub(super) fn of(open: &Open, teams: &[Team]) -> Self {
+impl<'a> Live<'a> {
+    pub(super) fn of(open: &Open, teams: &'a [Team]) -> Self {
         Self {
             emoji: pieces(&open.boss_emoji),
             title: text_with("eco_raid_live_title", &[("boss", &open.boss_name)]),
@@ -54,11 +54,11 @@ impl Live {
     }
 }
 
-impl Standing {
-    fn of(team: &Team) -> Self {
+impl<'a> Standing<'a> {
+    fn of(team: &'a Team) -> Self {
         let has_won = team.remaining_health <= 0;
         Self {
-            name: team.team_name.clone(),
+            name: &team.team_name,
             has_won,
             health: if has_won {
                 text("eco_raid_live_defeated")
@@ -73,8 +73,8 @@ impl Standing {
     }
 }
 
-impl Recap {
-    pub(super) fn of(recap: &Ended, known: &Known) -> Self {
+impl<'a> Recap<'a> {
+    pub(super) fn of(recap: &'a Ended, known: &Known) -> Self {
         let raid = &recap.raid;
         Self {
             emoji: pieces(&raid.boss_emoji),
@@ -88,7 +88,7 @@ impl Recap {
                 .strikers
                 .iter()
                 .map(|striker| Line {
-                    name: striker.display_name.clone(),
+                    name: &striker.display_name,
                     damage: text_with(
                         "eco_raid_recap_damage",
                         &[
@@ -102,8 +102,8 @@ impl Recap {
     }
 }
 
-impl Past {
-    pub(super) fn of(raid: &Closed, known: &Known) -> Self {
+impl<'a> Past<'a> {
+    pub(super) fn of(raid: &'a Closed, known: &Known) -> Self {
         let date = raid.resolved_at.as_ref().unwrap_or(&raid.opens_at);
         let downed = raid.teams.iter().filter(|team| team.defeated).count();
         let line = text_with(
@@ -120,7 +120,7 @@ impl Past {
         };
         Self {
             emoji: pieces(&raid.boss_emoji),
-            boss: raid.boss_name.clone(),
+            boss: &raid.boss_name,
             outcome: format!("{line} · {fate}"),
         }
     }

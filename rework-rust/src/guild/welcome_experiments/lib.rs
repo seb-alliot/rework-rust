@@ -13,9 +13,11 @@ mod routes;
 mod statistics;
 mod versions;
 
+use std::collections::BTreeMap;
+
 use runique::{
     prelude::{
-        serde_json::{Map, Value, json},
+        serde_json::{Value, json},
         *,
     },
     translation::t,
@@ -116,60 +118,107 @@ pub async fn read(
         .group_by(assignment::Column::VariantKey)
         .into_tuple::<(String, String, i64)>()
         .all(db);
-    let welcome = welcome_config::Entity::find_by_id(guild_id).one(db);
+    let welcome = welcome_config::Entity::find_by_id(guild_id)
+        .select_only()
+        .columns([
+            welcome_config::Column::WelcomeEnabled,
+            welcome_config::Column::WelcomeChannelId,
+            welcome_config::Column::WelcomeMessage,
+            welcome_config::Column::WelcomeImageEnabled,
+        ])
+        .into_tuple::<(bool, Option<String>, String, bool)>()
+        .one(db);
     let (experiments, given, welcome) = tokio::try_join!(experiments, given, welcome)?;
 
-    let experiments: Vec<Value> = experiments
+    let mut assigned: HashMap<&str, BTreeMap<&str, i64>> = HashMap::new();
+    for (experiment_id, version, given) in &given {
+        assigned
+            .entry(experiment_id)
+            .or_default()
+            .insert(version, *given);
+    }
+    let experiments = experiments
         .iter()
-        .map(|experiment| {
-            let assigned: Map<String, _> = given
-                .iter()
-                .filter(|(of, ..)| *of == experiment.id)
-                .map(|(_, version, given)| (version.clone(), json!(given)))
-                .collect();
-            let mut shown = experiment_as_json(experiment);
-            shown["assigned"] = Value::Object(assigned);
-            shown
+        .map(|experiment| ListedExperiment {
+            experiment: shown_experiment(experiment),
+            assigned: assigned.remove(experiment.id.as_str()).unwrap_or_default(),
         })
         .collect();
-    let welcome = welcome.map_or_else(
-        || {
-            json!({
-                "welcomeEnabled": false,
-                "welcomeChannelId": null,
-                "welcomeMessage": "",
-                "welcomeImageEnabled": false,
-            })
+    let (welcome_enabled, welcome_channel_id, welcome_message, welcome_image_enabled) =
+        welcome.unwrap_or_default();
+    Ok(Json(ExperimentsAnswer {
+        experiments,
+        welcome: CurrentWelcome {
+            welcome_enabled,
+            welcome_channel_id,
+            welcome_message,
+            welcome_image_enabled,
         },
-        |welcome| {
-            json!({
-                "welcomeEnabled": welcome.welcome_enabled,
-                "welcomeChannelId": welcome.welcome_channel_id,
-                "welcomeMessage": welcome.welcome_message,
-                "welcomeImageEnabled": welcome.welcome_image_enabled,
-            })
-        },
-    );
-    let answer = json!({ "experiments": experiments, "welcome": welcome, "canEdit": can_edit });
-    Ok(Json(answer).into_response())
+        can_edit,
+    })
+    .into_response())
 }
 
-fn experiment_as_json(experiment: &experiment::Model) -> Value {
-    json!({
-        "id": experiment.id,
-        "guildId": experiment.guild_id,
-        "name": experiment.name,
-        "hypothesis": experiment.hypothesis,
-        "status": experiment.status,
-        "primaryMetric": experiment.primary_metric,
-        "variants": experiment.variants,
-        "winnerKey": experiment.winner_key,
-        "startedAt": experiment.started_at.as_ref().map(iso_date),
-        "stoppedAt": experiment.stopped_at.as_ref().map(iso_date),
-        "createdById": experiment.created_by_id,
-        "createdAt": iso_date(&experiment.created_at),
-        "updatedAt": iso_date(&experiment.updated_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ExperimentsAnswer<'a> {
+    experiments: Vec<ListedExperiment<'a>>,
+    welcome: CurrentWelcome,
+    can_edit: bool,
+}
+
+/// The welcome as it is set today.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CurrentWelcome {
+    welcome_enabled: bool,
+    welcome_channel_id: Option<String>,
+    welcome_message: String,
+    welcome_image_enabled: bool,
+}
+
+#[derive(Serialize)]
+struct ListedExperiment<'a> {
+    #[serde(flatten)]
+    experiment: ShownExperiment<'a>,
+    /// How many newcomers got each version.
+    assigned: BTreeMap<&'a str, i64>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownExperiment<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    name: &'a str,
+    hypothesis: Option<&'a str>,
+    status: &'a str,
+    primary_metric: &'a str,
+    variants: &'a Value,
+    winner_key: Option<&'a str>,
+    started_at: Option<String>,
+    stopped_at: Option<String>,
+    created_by_id: &'a str,
+    created_at: String,
+    updated_at: String,
+}
+
+fn shown_experiment(experiment: &experiment::Model) -> ShownExperiment<'_> {
+    ShownExperiment {
+        id: &experiment.id,
+        guild_id: &experiment.guild_id,
+        name: &experiment.name,
+        hypothesis: experiment.hypothesis.as_deref(),
+        status: &experiment.status,
+        primary_metric: &experiment.primary_metric,
+        variants: &experiment.variants,
+        winner_key: experiment.winner_key.as_deref(),
+        started_at: experiment.started_at.as_ref().map(iso_date),
+        stopped_at: experiment.stopped_at.as_ref().map(iso_date),
+        created_by_id: &experiment.created_by_id,
+        created_at: iso_date(&experiment.created_at),
+        updated_at: iso_date(&experiment.updated_at),
+    }
 }
 
 fn answer_ok() -> Response {

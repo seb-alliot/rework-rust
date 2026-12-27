@@ -1,13 +1,14 @@
 //! What this page answers, as sent in JSON.
 
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
+
+use crate::reading::periods::ShownRange;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModerationReport<'a> {
-    pub range: Value,
+    pub range: ShownRange,
     pub total: i64,
     pub previous_total: i64,
     pub by_type: ModerationReportByType<'a>,
@@ -42,7 +43,7 @@ pub struct ModerationReportByType<'a> {
 #[derive(Serialize)]
 pub struct SanctionTypeTrend<'a> {
     #[serde(rename = "type")]
-    pub kind: String,
+    pub kind: &'static str,
     pub total: i64,
     pub values: &'a [i64],
 }
@@ -63,6 +64,6 @@ pub struct ListedModeratorTrend<'a> {
     pub name: Option<&'a str>,
     pub count: i64,
     pub previous: i64,
-    pub types: &'a HashMap<String, i64>,
+    pub types: BTreeMap<&'static str, i64>,
     pub share: f64,
 }

@@ -42,8 +42,10 @@ pub async fn members_of(config: &config::Model) -> Option<Members> {
     let named = listed(&config.team_user_ids);
     let roles = listed(&config.team_role_ids);
     let mut members = Members::new();
+    let mut places: HashMap<&str, usize> = HashMap::new();
     for id in named {
-        if members.iter().all(|(known, _)| known != id) {
+        if !places.contains_key(id.as_str()) {
+            places.insert(id, members.len());
             members.push((id.clone(), None));
         }
     }
@@ -59,9 +61,12 @@ pub async fn members_of(config: &config::Model) -> Option<Members> {
         .await
         .ok()?;
     for (id, name) in holders.iter() {
-        match members.iter_mut().find(|(known, _)| known == id) {
-            Some((_, unnamed)) => *unnamed = Some(name.clone()),
-            None => members.push((id.clone(), Some(name.clone()))),
+        match places.get(id.as_str()) {
+            Some(place) => members[*place].1 = Some(name.clone()),
+            None => {
+                places.insert(id, members.len());
+                members.push((id.clone(), Some(name.clone())));
+            }
         }
     }
     Some(members)
@@ -109,10 +114,10 @@ pub async fn read(
 }
 
 /// The open cases someone follows.
-#[derive(Clone, Serialize)]
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Load {
-    user_id: String,
+pub struct Load<'a> {
+    user_id: &'a str,
     active: i64,
     critical: i64,
     overloaded: bool,
@@ -122,19 +127,22 @@ pub struct Load {
 /// without a case included, and those who left it with some. `cases` gives who
 /// follows each open case, and whether it is critical.
 pub fn load<'a>(
-    members: &[(String, Option<String>)],
+    members: &'a [(String, Option<String>)],
     cases: impl IntoIterator<Item = (&'a str, bool)>,
-) -> Vec<Load> {
-    let free = |id: &str| Load {
-        user_id: id.to_owned(),
+) -> Vec<Load<'a>> {
+    let free = |id: &'a str| Load {
+        user_id: id,
         active: 0,
         critical: 0,
         overloaded: false,
     };
     let mut loads: Vec<Load> = members.iter().map(|(id, _)| free(id)).collect();
+    let places = members.iter().enumerate();
+    let mut places: HashMap<&str, usize> = places
+        .map(|(place, (id, _))| (id.as_str(), place))
+        .collect();
     for (id, is_critical) in cases {
-        let place = loads.iter().position(|load| load.user_id == id);
-        let place = place.unwrap_or_else(|| {
+        let place = *places.entry(id).or_insert_with(|| {
             loads.push(free(id));
             loads.len() - 1
         });
@@ -156,7 +164,7 @@ pub struct About {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UserIdAnswer<'a> {
-    pub user_id: Option<&'a String>,
+    pub user_id: Option<&'a str>,
 }
 
 /// `GET /wellbeing/assignee-suggestion`: who could follow a new case, the one
@@ -185,9 +193,9 @@ pub async fn suggest(
     let subject = about.subject_user_id.filter(|id| is_discord_id(id));
     let chosen = loads
         .iter()
-        .find(|load| !load.overloaded && Some(&load.user_id) != subject.as_ref());
+        .find(|load| !load.overloaded && Some(load.user_id) != subject.as_deref());
     Ok(Json(UserIdAnswer {
-        user_id: chosen.map(|load| &load.user_id),
+        user_id: chosen.map(|load| load.user_id),
     })
     .into_response())
 }

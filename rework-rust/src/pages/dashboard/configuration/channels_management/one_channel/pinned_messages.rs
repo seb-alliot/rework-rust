@@ -1,5 +1,5 @@
 //! The messages the bot posts again to keep them the last of a channel.
-use runique::prelude::serde_json::{self, json};
+use runique::prelude::serde_json;
 use runique::prelude::*;
 
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
@@ -74,6 +74,20 @@ pub struct PinnedMessages {
     json_hint: String,
 }
 
+/// A message as Discord takes it, written in the field to start from.
+#[derive(Serialize)]
+struct Example {
+    content: &'static str,
+    embeds: [ExampleEmbed; 1],
+}
+
+#[derive(Serialize)]
+struct ExampleEmbed {
+    color: u32,
+    description: String,
+    title: String,
+}
+
 pub async fn load(visit: &Visit) -> Option<PinnedMessages> {
     let (answer, channels) = tokio::join!(
         read_answer::<Answer>(sticky_messages::read(
@@ -96,14 +110,14 @@ pub async fn load(visit: &Visit) -> Option<PinnedMessages> {
             ("boosts", "{boosts}"),
         ],
     );
-    let example = json!({
-        "content": "",
-        "embeds": [{
-            "title": text("cmx_sticky_example_title"),
-            "description": text("cmx_sticky_example_desc"),
-            "color": 5_793_266,
+    let example = Example {
+        content: "",
+        embeds: [ExampleEmbed {
+            color: 5_793_266,
+            description: text("cmx_sticky_example_desc"),
+            title: text("cmx_sticky_example_title"),
         }],
-    });
+    };
     Some(PinnedMessages {
         channels: with_missing_choices(channels.unwrap_or_default(), &saved, ""),
         new: Pinned::default(),

@@ -142,8 +142,8 @@ pub fn play_heats(play: &mut Play<'_>, input: &Input<'_>, lobby_size: i64, keep:
                 None => left.extend((0..keep).map(|at| {
                     let index = input.index;
                     let kept = Entrant {
-                        id: format!("?h{index}-{round}-{position}-{at}"),
-                        name: String::new(),
+                        id: format!("?h{index}-{round}-{position}-{at}").into(),
+                        name: "".into(),
                         seed: LAST_SEED,
                         placeholder: true,
                         withdrawn: false,

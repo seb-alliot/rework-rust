@@ -14,15 +14,16 @@ impl CsvFile {
     /// A spreadsheet runs a cell that starts like a formula, and a member picks
     /// their name: such a text is prefixed.
     pub fn add<'a>(&mut self, cells: impl Iterator<Item = &'a str>) {
-        let cells: Vec<String> = cells
-            .map(|cell| {
-                let is_formula = cell.starts_with(['=', '+', '-', '@', '\t', '\r'])
-                    && cell.parse::<f64>().is_err();
-                let prefix = if is_formula { "'" } else { "" };
-                format!("\"{prefix}{}\"", cell.replace('"', "\"\""))
-            })
-            .collect();
-        self.0.push_str(&cells.join(","));
+        for (at, cell) in cells.enumerate() {
+            if at > 0 {
+                self.0.push(',');
+            }
+            let is_formula =
+                cell.starts_with(['=', '+', '-', '@', '\t', '\r']) && cell.parse::<f64>().is_err();
+            self.0.push_str(if is_formula { "\"'" } else { "\"" });
+            self.0.push_str(&cell.replace('"', "\"\""));
+            self.0.push('"');
+        }
         self.0.push_str("\r\n");
     }
 

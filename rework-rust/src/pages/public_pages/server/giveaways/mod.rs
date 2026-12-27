@@ -10,7 +10,7 @@ use crate::is_plain;
 use base_bot::relay::read_from_bot_or_why;
 use bot_answers::Answer;
 use page_content::GiveawaysPage;
-use tools::writing::translated_texts::{Texts, text};
+use tools::writing::translated_texts::text;
 
 const TEMPLATE: &str = "pages/public_server/giveaways.html";
 
@@ -107,14 +107,9 @@ fn notice_of(answer: &Answer, is_one: bool) -> Option<Notice> {
 }
 
 /// The units of the clocks, under the names `js/shared/server_page.js` reads.
-pub(super) fn clock_texts() -> Texts {
-    [
-        ("days", "giveaway_public_cd_days"),
-        ("hours", "giveaway_public_cd_hours"),
-        ("minutes", "giveaway_public_cd_minutes"),
-        ("seconds", "giveaway_public_cd_seconds"),
-    ]
-    .into_iter()
-    .map(|(unit, name)| (unit, text(name)))
-    .collect()
-}
+const CLOCK_TEXTS: &[(&str, &str)] = &[
+    ("days", "giveaway_public_cd_days"),
+    ("hours", "giveaway_public_cd_hours"),
+    ("minutes", "giveaway_public_cd_minutes"),
+    ("seconds", "giveaway_public_cd_seconds"),
+];

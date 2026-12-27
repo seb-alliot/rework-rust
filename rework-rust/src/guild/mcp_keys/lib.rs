@@ -11,6 +11,7 @@ pub use routes::routes;
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{axum::http::HeaderMap, prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
@@ -75,6 +76,20 @@ pub struct ListedKey<'a> {
     pub owner_id: Option<&'a str>,
 }
 
+/// A key as the list shows it: what it is checked with stays in the database.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "key::Entity")]
+struct KeyInService {
+    id: String,
+    name: String,
+    display_key: String,
+    permissions: Option<Vec<McpKeyPermission>>,
+    is_active: bool,
+    last_used_at: Option<NaiveDateTime>,
+    created_at: NaiveDateTime,
+    owner_id: Option<String>,
+}
+
 /// `GET /mcp-keys`: the keys in service, the latest first.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -86,6 +101,7 @@ pub async fn read(
         .filter(key::Column::GuildId.eq(member.guild_id.as_str()))
         .filter(key::Column::IsActive.eq(true))
         .order_by_desc(key::Column::CreatedAt)
+        .into_partial_model::<KeyInService>()
         .all(db)
         .await?;
     let keys: Vec<_> = keys
@@ -94,7 +110,7 @@ pub async fn read(
             id: &key.id,
             name: &key.name,
             display_key: &key.display_key,
-            permissions: permissions_of(key),
+            permissions: permissions_of(key.permissions.as_deref()),
             is_active: key.is_active,
             last_used_at: key.last_used_at.as_ref().map(iso_date),
             created_at: iso_date(&key.created_at),
@@ -156,7 +172,7 @@ pub async fn create(
         id: &created.id,
         name: &created.name,
         display_key: &created.display_key,
-        permissions: permissions_of(&created),
+        permissions: permissions_of(created.permissions.as_deref()),
         is_active: created.is_active,
         created_at: iso_date(&created.created_at),
         full_key: secret,
@@ -262,10 +278,10 @@ fn permissions_in(sent: Option<&Value>) -> Option<Vec<McpKeyPermission>> {
     }
 }
 
-fn permissions_of(key: &key::Model) -> Vec<&'static str> {
-    key.permissions
+fn permissions_of(permissions: Option<&[McpKeyPermission]>) -> Vec<&'static str> {
+    permissions
+        .unwrap_or_default()
         .iter()
-        .flatten()
         .map(McpKeyPermission::db_value)
         .collect()
 }

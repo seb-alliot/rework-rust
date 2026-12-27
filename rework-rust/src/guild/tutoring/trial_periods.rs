@@ -2,20 +2,25 @@
 //! the newcomers, with the reports their tutors wrote.
 //!
 //! Opening and closing a period stay with the bot: it grants Discord roles.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
-use super::{TUTORING, staff_line};
+use super::{TUTORING, by_owner, staff_line};
 use base_web::response::Failure;
-use base_writing::format::iso_date;
-use entities_team::{mentor_report as report, testing_period as period};
+use base_writing::format::IsoDate;
+use entities_team::{mentor_report as report, staff_member, testing_period as period};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
     network::data_server,
-    staff_rows as rows,
-    staff_rows::staff_by_id,
+    staff_rows::{StaffMember, staff_by_id},
 };
+
+#[derive(Serialize)]
+struct PeriodsAnswer<'a> {
+    periods: Vec<PeriodInFull<'a>>,
+}
 
 /// `GET /testing-periods`: every period of the server, the latest first, for
 /// administrators and tutors.
@@ -53,9 +58,14 @@ pub async fn read(
         .order_by_desc(report::Column::CreatedAt)
         .all(db)
         .await?;
-    // Gathered before the query: a closure kept across an `.await` is not
-    // general enough for the handler.
-    let people: Vec<&str> = periods
+    let staff = staff_by_id(db, people_of(&periods, &reports).into_iter()).await?;
+    let periods = periods_in_full(&periods, &reports, &staff);
+    Ok(Json(PeriodsAnswer { periods }).into_response())
+}
+
+/// The lines of the staff these periods and their reports name.
+pub fn people_of<'a>(periods: &'a [period::Model], reports: &'a [report::Model]) -> Vec<&'a str> {
+    periods
         .iter()
         .flat_map(|period| {
             [
@@ -65,63 +75,122 @@ pub async fn read(
         })
         .flatten()
         .chain(reports.iter().map(|report| report.author_id.as_str()))
-        .collect();
-    let staff = staff_by_id(db, people.into_iter()).await?;
+        .collect()
+}
 
-    let periods: Vec<Value> = periods
+/// A period with the newcomer, their tutor and the reports.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PeriodInFull<'a> {
+    #[serde(flatten)]
+    period: ShownPeriod<'a>,
+    staff_member: Option<StaffMember<'a>>,
+    mentor: Option<StaffMember<'a>>,
+    reports: Vec<SignedReport<'a>>,
+}
+
+#[derive(Serialize)]
+struct SignedReport<'a> {
+    #[serde(flatten)]
+    report: ShownReport<'a>,
+    author: Option<StaffMember<'a>>,
+}
+
+/// Each of the `periods` with its `reports`, and the `staff` they name.
+pub fn periods_in_full<'a>(
+    periods: &'a [period::Model],
+    reports: &'a [report::Model],
+    staff: &'a HashMap<String, staff_member::Model>,
+) -> Vec<PeriodInFull<'a>> {
+    let member = |id: &str| staff.get(id).map(StaffMember::from);
+    let mut reports = by_owner(reports, |report| &report.period_id);
+    periods
         .iter()
         .map(|period| {
-            let reports: Vec<_> = reports
-                .iter()
-                .filter(|report| report.period_id == period.id)
-                .map(|report| {
-                    let mut shown = shown_report(report);
-                    shown["author"] = staff.get(&report.author_id).map(rows::staff_member).into();
-                    shown
-                })
-                .collect();
-            let mentor = period.mentor_id.as_ref().and_then(|id| staff.get(id));
-            let mut shown = shown_period(period);
-            shown["staffMember"] = staff
-                .get(&period.staff_user_id)
-                .map(rows::staff_member)
-                .into();
-            shown["mentor"] = mentor.map(rows::staff_member).into();
-            shown["reports"] = reports.into();
-            shown
+            let reports = reports.remove(period.id.as_str()).unwrap_or_default();
+            PeriodInFull {
+                staff_member: member(&period.staff_user_id),
+                mentor: period.mentor_id.as_deref().and_then(member),
+                reports: reports
+                    .into_iter()
+                    .map(|report| SignedReport {
+                        report: report.into(),
+                        author: member(&report.author_id),
+                    })
+                    .collect(),
+                period: period.into(),
+            }
         })
-        .collect();
-    Ok(Json(json!({ "periods": periods })).into_response())
+        .collect()
 }
 
-pub fn shown_period(period: &period::Model) -> Value {
-    json!({
-        "id": period.id,
-        "guildId": period.guild_id,
-        "staffUserId": period.staff_user_id,
-        "mentorId": period.mentor_id,
-        "startDate": iso_date(&period.start_date),
-        "endDate": period.end_date.as_ref().map(iso_date),
-        "status": period.status.db_value(),
-        "plannedDurationDays": period.planned_duration_days,
-        "targetGrade": period.target_grade,
-        "hierarchyId": period.hierarchy_id,
-        "doingListId": period.doing_list_id,
-        "unlockFeatureKeys": period.unlock_feature_keys.as_deref().unwrap_or_default(),
-        "notes": period.notes,
-        "lastReportAt": period.last_report_at.as_ref().map(iso_date),
-        "createdAt": iso_date(&period.created_at),
-        "updatedAt": iso_date(&period.updated_at),
-    })
+/// A period, without the people it names.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownPeriod<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    staff_user_id: &'a str,
+    mentor_id: Option<&'a str>,
+    start_date: IsoDate,
+    end_date: Option<IsoDate>,
+    status: &'static str,
+    planned_duration_days: i32,
+    target_grade: Option<&'a str>,
+    hierarchy_id: Option<&'a str>,
+    doing_list_id: Option<&'a str>,
+    unlock_feature_keys: &'a [String],
+    notes: Option<&'a str>,
+    last_report_at: Option<IsoDate>,
+    created_at: IsoDate,
+    updated_at: IsoDate,
 }
 
-pub fn shown_report(report: &report::Model) -> Value {
-    json!({
-        "id": report.id,
-        "testingPeriodId": report.period_id,
-        "authorId": report.author_id,
-        "type": report.kind.db_value(),
-        "content": report.content,
-        "createdAt": iso_date(&report.created_at),
-    })
+impl<'a> From<&'a period::Model> for ShownPeriod<'a> {
+    fn from(period: &'a period::Model) -> Self {
+        Self {
+            id: &period.id,
+            guild_id: &period.guild_id,
+            staff_user_id: &period.staff_user_id,
+            mentor_id: period.mentor_id.as_deref(),
+            start_date: IsoDate(period.start_date),
+            end_date: period.end_date.map(IsoDate),
+            status: period.status.db_value(),
+            planned_duration_days: period.planned_duration_days,
+            target_grade: period.target_grade.as_deref(),
+            hierarchy_id: period.hierarchy_id.as_deref(),
+            doing_list_id: period.doing_list_id.as_deref(),
+            unlock_feature_keys: period.unlock_feature_keys.as_deref().unwrap_or_default(),
+            notes: period.notes.as_deref(),
+            last_report_at: period.last_report_at.map(IsoDate),
+            created_at: IsoDate(period.created_at),
+            updated_at: IsoDate(period.updated_at),
+        }
+    }
+}
+
+/// A report, without who wrote it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownReport<'a> {
+    id: &'a str,
+    testing_period_id: &'a str,
+    author_id: &'a str,
+    #[serde(rename = "type")]
+    kind: &'static str,
+    content: &'a str,
+    created_at: IsoDate,
+}
+
+impl<'a> From<&'a report::Model> for ShownReport<'a> {
+    fn from(report: &'a report::Model) -> Self {
+        Self {
+            id: &report.id,
+            testing_period_id: &report.period_id,
+            author_id: &report.author_id,
+            kind: report.kind.db_value(),
+            content: &report.content,
+            created_at: IsoDate(report.created_at),
+        }
+    }
 }

@@ -3,33 +3,37 @@
 mod channel_kinds;
 mod tree;
 
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use crate::{
-    Asked, discord_server, enter_paid_analysis, kept_if, kept_or_read, reading::periods::Range,
+    Asked, discord_server, enter_paid_analysis, kept_if, kept_or_read,
+    reading::periods::{Range, ShownRange},
 };
-use base_discord::server_content::server::Server;
 use base_web::response::Failure;
 use entities_measures::{channel_daily_stat as stat, message_content_daily_stat as written};
 use guild_core::access::InGuild;
 use sea_query::Func;
-use tree::Branch;
+use tree::{Branch, CategoryOfTree};
 
-pub(crate) use channel_kinds::{categories, channels_inside, is_text, kind_name};
-pub(crate) use tree::Tree;
+pub(crate) use channel_kinds::{ChannelsById, categories, channels_inside, is_text, kind_name};
+pub(crate) use tree::{ChannelOfTree, Tree};
 
 const KEPT_SECONDS: u64 = 300;
 
+#[derive(Serialize)]
+pub struct ShownChannelTree<'a> {
+    pub range: ShownRange,
+    pub totals: Activity,
+    /// The channels that aren't on the server any more.
+    pub orphan: Option<Activity>,
+    pub categories: Vec<CategoryOfTree<'a>>,
+}
+
 /// What was sent and said in a channel, or in several.
-#[derive(Clone, Copy, Default)]
-pub(crate) struct Activity {
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Activity {
     pub messages: i64,
     pub voice_minutes: i64,
 }
@@ -127,13 +131,13 @@ async fn last_days(
 /// What happened in each channel, its threads with it, and in those that
 /// aren't on the server any more.
 fn by_channel<'a>(
-    server: &'a Server,
+    known: &ChannelsById<'a>,
     found: &'a [(String, Activity)],
 ) -> (HashMap<&'a str, Activity>, Activity) {
     let mut channels: HashMap<&str, Activity> = HashMap::new();
     let mut gone = Activity::default();
     for (channel_id, activity) in found {
-        let around = match server.channel(channel_id) {
+        let around = match known.get(channel_id) {
             Some(channel) if channel.is_thread() => channel.parent_id(),
             Some(channel) => Some(channel.id.as_str()),
             None => None,
@@ -160,29 +164,22 @@ pub async fn read(
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
         let (server, answered) = discord_server(guild_id).await;
         let Some(server) = (*server).as_ref() else {
-            let nothing = json!({
-                "range": range.shown(),
-                "categories": [],
-                "totals": { "messages": 0, "voiceMinutes": 0 },
-                "orphan": null,
-            });
+            let nothing = ShownChannelTree {
+                range: range.shown(),
+                totals: Activity::default(),
+                orphan: None,
+                categories: Vec::new(),
+            };
             return kept_if(&nothing, answered);
         };
         let tree = Tree::read(db, guild_id, server, &range).await?;
-        let shown = |activity: Activity| {
-            json!({
-                "messages": activity.messages,
-                "voiceMinutes": activity.voice_minutes,
-            })
-        };
         let has_gone = tree.gone.messages + tree.gone.voice_minutes > 0;
-        let categories: Vec<Value> = tree.branches.into_iter().map(Branch::shown).collect();
-        let read = json!({
-            "range": range.shown(),
-            "totals": shown(tree.total),
-            "orphan": has_gone.then(|| shown(tree.gone)),
-            "categories": categories,
-        });
+        let read = ShownChannelTree {
+            range: range.shown(),
+            totals: tree.total,
+            orphan: has_gone.then_some(tree.gone),
+            categories: tree.branches.into_iter().map(Branch::shown).collect(),
+        };
         kept_if(&read, answered)
     })
     .await

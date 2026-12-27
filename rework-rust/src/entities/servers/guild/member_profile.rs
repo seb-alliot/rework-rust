@@ -109,6 +109,7 @@ model! {
             (guild_id, primary_guild_id) as "member_profiles_guildId_primaryGuildId_idx",
             (guild_id, boosting_since) as "member_profiles_guildId_boostingSince_idx",
             (user_id) as "member_profiles_userId_idx",
+            (guild_id, guild_left_at) as "member_profiles_guildId_guildLeftAt_idx",
         ],
     },
 }

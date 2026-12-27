@@ -23,7 +23,7 @@ use runique::{
 };
 
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_questionnaires::{recruitment_candidature as candidature, recruitment_form as form};
 use entities_team::api_key;
 use form_writes::change;
@@ -73,17 +73,38 @@ pub struct FormInPath {
 }
 
 /// The form `form_id` of the server whose data is `data_id`.
-async fn form_of(db: &ADb, data_id: &str, form_id: &str) -> Result<form::Model, Failure> {
-    form::Entity::find_by_id(form_id)
-        .filter(form::Column::GuildId.eq(data_id))
-        .one(db)
-        .await?
-        .ok_or_else(not_found)
+fn form_of(data_id: &str, form_id: &str) -> Select<form::Entity> {
+    form::Entity::find_by_id(form_id).filter(form::Column::GuildId.eq(data_id))
 }
 
 #[derive(Serialize)]
-pub struct FormsAnswer {
-    pub forms: Vec<Value>,
+pub struct FormsAnswer<'a> {
+    pub forms: Vec<ListedForm<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedForm<'a> {
+    #[serde(flatten)]
+    form: ShownForm<'a>,
+    #[serde(rename = "_count")]
+    count: AnswerCount,
+    api_key: Option<ListedKey<'a>>,
+}
+
+#[derive(Serialize)]
+struct AnswerCount {
+    candidatures: i64,
+}
+
+/// What is shown of the key of a form.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ListedKey<'a> {
+    id: &'a str,
+    display_key: &'a str,
+    is_active: bool,
+    last_used_at: Option<IsoDate>,
 }
 
 /// `GET /recruitment/forms`: the latest first, each with how many candidates
@@ -108,34 +129,42 @@ pub async fn read(
         .into_tuple::<(Option<String>, i64)>()
         .all(db);
     let keys = api_key::Entity::find()
+        .select_only()
+        .columns([
+            api_key::Column::Id,
+            api_key::Column::DisplayKey,
+            api_key::Column::IsActive,
+            api_key::Column::LastUsedAt,
+        ])
         .filter(
             api_key::Column::Id.is_in(forms.iter().filter_map(|form| form.api_key_id.as_deref())),
         )
+        .into_tuple::<(String, String, bool, Option<NaiveDateTime>)>()
         .all(db);
     let (answered, keys) = tokio::try_join!(answered, keys)?;
 
-    let forms: Vec<_> = forms
+    let answered: HashMap<Option<&str>, i64> = answered
+        .iter()
+        .map(|(form_id, answers)| (form_id.as_deref(), *answers))
+        .collect();
+    let keys: HashMap<&str, _> = keys.iter().map(|key| (key.0.as_str(), key)).collect();
+    let forms = forms
         .iter()
         .map(|form| {
-            let answers = answered
-                .iter()
-                .find(|(of, _)| of.as_deref() == Some(form.id.as_str()))
-                .map_or(0, |(_, answers)| *answers);
-            let key = keys
-                .iter()
-                .find(|key| Some(key.id.as_str()) == form.api_key_id.as_deref())
-                .map(|key| {
-                    json!({
-                        "id": key.id,
-                        "displayKey": key.display_key,
-                        "isActive": key.is_active,
-                        "lastUsedAt": key.last_used_at.as_ref().map(iso_date),
-                    })
-                });
-            let mut shown = form_as_json(form);
-            shown["_count"] = json!({ "candidatures": answers });
-            shown["apiKey"] = json!(key);
-            shown
+            let candidatures = answered.get(&Some(form.id.as_str()));
+            let key = form.api_key_id.as_deref().and_then(|id| keys.get(id));
+            ListedForm {
+                form: form.into(),
+                count: AnswerCount {
+                    candidatures: candidatures.copied().unwrap_or(0),
+                },
+                api_key: key.map(|(id, display_key, is_active, last_used_at)| ListedKey {
+                    id,
+                    display_key,
+                    is_active: *is_active,
+                    last_used_at: last_used_at.map(IsoDate),
+                }),
+            }
         })
         .collect();
     Ok(Json(FormsAnswer { forms }).into_response())
@@ -148,8 +177,8 @@ pub struct TemplatesAnswer {
 
 #[derive(Serialize)]
 pub struct ShownTemplates {
-    pub default: Value,
-    pub simple: Value,
+    pub default: &'static Value,
+    pub simple: &'static Value,
 }
 
 /// `GET /recruitment/forms/templates`: the forms offered to start from.
@@ -166,8 +195,16 @@ pub async fn read_templates(
 }
 
 #[derive(Serialize)]
-pub struct FormAnswer {
-    pub form: Value,
+pub struct FormAnswer<'a> {
+    pub form: EditedForm<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EditedForm<'a> {
+    #[serde(flatten)]
+    form: ShownForm<'a>,
+    api_key: Option<ShownFormKey>,
 }
 
 #[derive(Serialize)]
@@ -180,9 +217,9 @@ pub struct ShownFormKey {
     pub name: String,
     pub permissions: Vec<String>,
     pub is_active: bool,
-    pub last_used_at: Option<String>,
-    pub created_at: String,
-    pub updated_at: String,
+    pub last_used_at: Option<IsoDate>,
+    pub created_at: IsoDate,
+    pub updated_at: IsoDate,
 }
 
 /// `GET /recruitment/forms/{form_id}`: a form, for its editor. Of its key, what
@@ -194,7 +231,10 @@ pub async fn read_one(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
-    let form = form_of(db, &data_id, &form_id).await?;
+    let form = form_of(&data_id, &form_id)
+        .one(db)
+        .await?
+        .ok_or_else(not_found)?;
     let key = match form.api_key_id.as_deref() {
         Some(key_id) => api_key::Entity::find_by_id(key_id).one(db).await?,
         None => None,
@@ -207,28 +247,48 @@ pub async fn read_one(
         name: key.name,
         permissions: key.permissions.unwrap_or_default(),
         is_active: key.is_active,
-        last_used_at: key.last_used_at.as_ref().map(iso_date),
-        created_at: iso_date(&key.created_at),
-        updated_at: iso_date(&key.updated_at),
+        last_used_at: key.last_used_at.map(IsoDate),
+        created_at: IsoDate(key.created_at),
+        updated_at: IsoDate(key.updated_at),
     });
-    let mut shown = form_as_json(&form);
-    shown["apiKey"] = json!(key);
-    Ok(Json(FormAnswer { form: shown }).into_response())
+    let form = EditedForm {
+        form: (&form).into(),
+        api_key: key,
+    };
+    Ok(Json(FormAnswer { form }).into_response())
 }
 
-fn form_as_json(form: &form::Model) -> Value {
-    json!({
-        "id": form.id,
-        "guildId": form.guild_id,
-        "name": form.name,
-        "description": form.description,
-        "isActive": form.is_active,
-        "structure": form.structure,
-        "apiKeyId": form.api_key_id,
-        "submissionsCount": form.submissions_count,
-        "createdAt": iso_date(&form.created_at),
-        "updatedAt": iso_date(&form.updated_at),
-    })
+/// A form with every column.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownForm<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    name: &'a str,
+    description: Option<&'a str>,
+    is_active: bool,
+    structure: &'a Value,
+    api_key_id: Option<&'a str>,
+    submissions_count: i32,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+}
+
+impl<'a> From<&'a form::Model> for ShownForm<'a> {
+    fn from(form: &'a form::Model) -> Self {
+        Self {
+            id: &form.id,
+            guild_id: &form.guild_id,
+            name: &form.name,
+            description: form.description.as_deref(),
+            is_active: form.is_active,
+            structure: &form.structure,
+            api_key_id: form.api_key_id.as_deref(),
+            submissions_count: form.submissions_count,
+            created_at: IsoDate(form.created_at),
+            updated_at: IsoDate(form.updated_at),
+        }
+    }
 }
 
 fn answer_ok() -> Response {

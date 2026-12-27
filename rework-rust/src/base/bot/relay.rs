@@ -201,17 +201,17 @@ pub async fn read_from_bot_or_why<T: DeserializeOwned>(
 /// What the bot answers to `body`, sent to `path` for the visitor who sent
 /// `request`: a page hands it what only the bot does. It must have come with the
 /// header `X-CSRF-Token`, without which nothing written is forwarded.
-pub async fn send_to_bot(
+pub async fn send_to_bot<B: Serialize + ?Sized>(
     request: &Parts,
     method: http::Method,
     path: &str,
-    body: &Value,
+    body: &B,
 ) -> Result<Value, Refusal> {
+    let body = serde_json::to_vec(body).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let mut parts = request.clone();
     parts.method = method;
     parts.headers.remove(header::ACCEPT_ENCODING);
     parts.headers.remove(header::TRANSFER_ENCODING);
-    let body = body.to_string();
     parts.headers.insert(
         header::CONTENT_TYPE,
         header::HeaderValue::from_static("application/json"),

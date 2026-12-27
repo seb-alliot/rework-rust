@@ -18,12 +18,15 @@ use runique::{
     utils::aliases::ADb,
 };
 
+use sea_orm::QueryTrait;
+
 use super::thread_rows;
 use base_database::{db::now, places::numbered};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use configurations::{
-    MOST_IN_CHANNEL, all_configurations, changed, config_as_json, find_configuration, of_channel,
+    MOST_IN_CHANNEL, ShownConfig, all_configurations, changed, find_configuration, not_found,
+    of_channel,
 };
 use entities_channels::auto_thread_config::{ActiveModel, Column, Entity, Model};
 use entities_servers::guild;
@@ -169,14 +172,21 @@ pub async fn duplicate(
     let db = &engine.db;
     enter(db, &member, Doing::Writing).await?;
     let guild_id = member.guild_id.as_str();
-    let original = find_configuration(db, guild_id, &id).await?;
-
-    let places: Vec<i32> = of_channel(guild_id, &original.channel_id)
+    let channel = Entity::find()
+        .select_only()
+        .column(Column::ChannelId)
+        .filter(Column::Id.eq(id.as_str()))
+        .filter(Column::GuildId.eq(guild_id))
+        .into_query();
+    let places = Entity::find()
         .select_only()
         .column(Column::Position)
-        .into_tuple()
-        .all(db)
-        .await?;
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::ChannelId.in_subquery(channel))
+        .into_tuple::<i32>()
+        .all(db);
+    let (original, places) = tokio::join!(find_configuration(db, guild_id, &id), places);
+    let (original, places) = (original?, places?);
     if places.len() >= MOST_IN_CHANNEL {
         let why = t("api.auto_thread_channel_full");
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
@@ -185,22 +195,22 @@ pub async fn duplicate(
     let name = format!("{} (copie)", original.name);
 
     let copy = ActiveModel {
-        guild_id: Set(original.guild_id.clone()),
+        guild_id: Set(original.guild_id),
         channel_id: Set(original.channel_id.clone()),
         name: Set(cut_text(&name, LONGEST_NAME).to_string()),
         enabled: Set(false),
         position: Set(last.map_or(0, |last| last + 1)),
-        trigger: Set(original.trigger.clone()),
-        conditions: Set(original.conditions.clone()),
-        naming_mode: Set(original.naming_mode.clone()),
-        naming_rules: Set(original.naming_rules.clone()),
+        trigger: Set(original.trigger),
+        conditions: Set(original.conditions),
+        naming_mode: Set(original.naming_mode),
+        naming_rules: Set(original.naming_rules),
         archive_minutes: Set(original.archive_minutes),
-        rename_permission: Set(original.rename_permission.clone()),
+        rename_permission: Set(original.rename_permission),
         allow_bots: Set(original.allow_bots),
         thread_count: Set(0),
-        reject_action: Set(original.reject_action.clone()),
+        reject_action: Set(original.reject_action),
         reject_delay_seconds: Set(original.reject_delay_seconds),
-        reject_message: Set(original.reject_message.clone()),
+        reject_message: Set(original.reject_message),
         ..Default::default()
     }
     .insert(db)
@@ -215,7 +225,7 @@ pub async fn duplicate(
         channel_id: Some(&original.channel_id),
     };
     journal::note(db, &member, entry).await;
-    Ok(Json(json!({ "ok": true, "config": config_as_json(&copy) })).into_response())
+    Ok(Json(json!({ "ok": true, "config": ShownConfig::from(copy) })).into_response())
 }
 
 /// `DELETE /auto-thread/configs/{id}`
@@ -227,12 +237,12 @@ pub async fn remove(
     let db = &engine.db;
     enter(db, &member, Doing::Removing).await?;
     let guild_id = member.guild_id.as_str();
-    let removed = find_configuration(db, guild_id, &id).await?;
-
-    Entity::delete_many()
+    let removed = Entity::delete_many()
         .filter(Column::Id.eq(id))
-        .exec(db)
+        .filter(Column::GuildId.eq(guild_id))
+        .exec_with_returning(db)
         .await?;
+    let removed = removed.into_iter().next().ok_or_else(not_found)?;
     thread_rows::settle_parent(&engine, guild_id, &removed.id).await;
 
     changed(&engine, guild_id).await;
@@ -256,7 +266,14 @@ pub async fn turn_in_channel(
     is_on: bool,
 ) -> Result<(), DbErr> {
     let db = &engine.db;
-    if is_on && of_channel(guild_id, channel_id).count(db).await? == 0 {
+    let turned = Entity::update_many()
+        .col_expr(Column::Enabled, Expr::value(is_on))
+        .col_expr(Column::UpdatedAt, Expr::value(now()))
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::ChannelId.eq(channel_id))
+        .exec(db)
+        .await?;
+    if is_on && turned.rows_affected == 0 {
         ActiveModel {
             guild_id: Set(guild_id.to_string()),
             channel_id: Set(channel_id.to_string()),
@@ -265,14 +282,6 @@ pub async fn turn_in_channel(
         }
         .insert(db)
         .await?;
-    } else {
-        Entity::update_many()
-            .col_expr(Column::Enabled, Expr::value(is_on))
-            .col_expr(Column::UpdatedAt, Expr::value(now()))
-            .filter(Column::GuildId.eq(guild_id))
-            .filter(Column::ChannelId.eq(channel_id))
-            .exec(db)
-            .await?;
     }
     changed(engine, guild_id).await;
     Ok(())

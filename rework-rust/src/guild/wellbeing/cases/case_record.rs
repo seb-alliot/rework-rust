@@ -1,11 +1,12 @@
 //! A case of the cell, as the writes about it find it, mark it and give it
 //! back.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::DatabaseTransaction;
+use sea_orm::{DatabaseTransaction, DerivePartialModel};
 
-use crate::{Cell, readable_text, refused};
-use base_database::{db::now, whole_row::whole_row};
+use super::shown_case::{ShownCase, ShownDocument, ShownEvent, ShownMessage, ShownNote, ShownTask};
+use crate::{Cell, refused};
+use base_database::db::now;
 use base_security::crypto::sha256_hex;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
@@ -24,16 +25,26 @@ pub fn not_found() -> Failure {
     refused(StatusCode::NOT_FOUND, "api.wellbeing_case_not_found")
 }
 
+/// What the writes check of a case before they change it: never what it holds.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "case::Entity")]
+pub struct LockedCase {
+    pub subject_user_id: Option<String>,
+    pub status: String,
+    pub tracking_code_hash: Option<String>,
+}
+
 /// The case `id`, when the member may know of it. Locked until the end of
 /// `transaction`: two writes at once don't start from the same history.
 pub async fn locked(
     transaction: &DatabaseTransaction,
     cell: &Cell,
     id: &str,
-) -> Result<case::Model, Failure> {
+) -> Result<LockedCase, Failure> {
     case::Entity::find_by_id(id)
         .filter(cell.visible_cases())
         .lock_exclusive()
+        .into_partial_model::<LockedCase>()
         .one(transaction)
         .await?
         .ok_or_else(not_found)
@@ -113,8 +124,14 @@ pub async fn add_events(
     Ok(())
 }
 
-/// The case with everything it holds, readable.
-pub async fn complete_case(db: &ADb, id: &str) -> Result<Value, Failure> {
+/// Answers with the case and everything it holds, readable. `added`: how many tasks a
+/// plan just put in it.
+pub async fn case_answer(
+    db: &ADb,
+    id: &str,
+    status: StatusCode,
+    added: Option<usize>,
+) -> Result<Response, Failure> {
     let notes = note::Entity::find()
         .filter(note::Column::CaseId.eq(id))
         .order_by_asc(note::Column::CreatedAt)
@@ -143,38 +160,44 @@ pub async fn complete_case(db: &ADb, id: &str) -> Result<Value, Failure> {
     // The case and the exchange with who reported it are bound to the server,
     // the rest to the case.
     let (of_server, of_case) = (case.guild_id.as_str(), context(id));
-    let mut shown = whole_row(&case);
-    open_fields(&mut shown, &["title", "subjectName", "summary"], of_server);
-    if let Some(fields) = shown.as_object_mut() {
-        // The digest of the code stays here: only whether there is one is said.
-        fields.remove("trackingCodeHash");
-    }
-    let has_code = case.tracking_code_hash.is_some_and(|hash| !hash.is_empty());
-    shown["hasTrackingCode"] = json!(has_code);
-    shown["events"] = events.iter().map(whole_row).collect();
-    shown["notes"] = rows(&notes, &["content", "originalContent"], &of_case);
-    shown["attachments"] = rows(&attachments, &["label", "url"], &of_case);
-    shown["tasks"] = rows(&tasks, &["label"], &of_case);
-    shown["reporterMessages"] = rows(&messages, &["content"], of_server);
-    Ok(shown)
+    let item = CaseInFull {
+        case: ShownCase::of(&case, of_server),
+        events: events.iter().map(ShownEvent::from).collect(),
+        notes: notes
+            .iter()
+            .map(|note| ShownNote::of(note, &of_case))
+            .collect(),
+        attachments: attachments
+            .iter()
+            .map(|document| ShownDocument::of(document, &of_case))
+            .collect(),
+        tasks: tasks
+            .iter()
+            .map(|task| ShownTask::of(task, &of_case))
+            .collect(),
+        reporter_messages: messages
+            .iter()
+            .map(|message| ShownMessage::of(message, of_server))
+            .collect(),
+    };
+    Ok((status, Json(CaseAnswer { item, added })).into_response())
 }
 
-fn rows<M: ModelTrait>(rows: &[M], sealed: &[&str], context: &str) -> Value {
-    rows.iter()
-        .map(|row| {
-            let mut row = whole_row(row);
-            open_fields(&mut row, sealed, context);
-            row
-        })
-        .collect()
+#[derive(Serialize)]
+struct CaseAnswer<'a> {
+    item: CaseInFull<'a>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    added: Option<usize>,
 }
 
-/// Opens the texts `names` of a row; an empty one stays as it is.
-pub fn open_fields(row: &mut Value, names: &[&str], context: &str) {
-    for name in names {
-        let Some(sealed) = row[*name].as_str().filter(|text| !text.is_empty()) else {
-            continue;
-        };
-        row[*name] = json!(readable_text(sealed, context));
-    }
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CaseInFull<'a> {
+    #[serde(flatten)]
+    case: ShownCase<'a>,
+    events: Vec<ShownEvent<'a>>,
+    notes: Vec<ShownNote<'a>>,
+    attachments: Vec<ShownDocument<'a>>,
+    tasks: Vec<ShownTask<'a>>,
+    reporter_messages: Vec<ShownMessage<'a>>,
 }

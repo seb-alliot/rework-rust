@@ -2,8 +2,9 @@
 //! whether their messages fell by half against their usual month. The page of
 //! the leadership reads the same at `GET /leadership`.
 use chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_query::Func;
 
 use crate::{DIRECTORY, section_closed};
 use base_database::db::now;
@@ -26,6 +27,23 @@ const USUAL_DAYS: i64 = 30;
 const RECENT_DAYS: i64 = 7;
 /// Below this many messages a day, a quiet week says nothing.
 const QUIET_BELOW: f64 = 2.0;
+
+#[derive(Serialize)]
+struct AlertsAnswer<'a> {
+    metrics: Vec<Progression<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Progression<'a> {
+    staff_user_id: &'a str,
+    progression_score: i64,
+    has_inactivity_alert: bool,
+    #[serde(rename = "avg30d")]
+    usual_mean: f64,
+    #[serde(rename = "avg7d")]
+    recent_mean: f64,
+}
 
 /// `GET /staff/alerts`, for who reads the directory.
 pub async fn read(
@@ -66,68 +84,76 @@ async fn answer(db: &ADb, member: &InGuild, open: &Sections) -> Result<Response,
     }
     let lines: Vec<&str> = staff.iter().map(|(line, _)| line.as_str()).collect();
     let today = now();
-    let days = activity::Entity::find()
+    let recent_from = today - TimeDelta::days(RECENT_DAYS);
+    let recent_messages = Expr::case(
+        activity::Column::ActivityDate.gte(recent_from),
+        Expr::col(activity::Column::MessageCount),
+    )
+    .finally(0);
+    // The messages of each member over the whole period, then over its end.
+    let sent = activity::Entity::find()
         .select_only()
-        .columns([
-            activity::Column::StaffUserId,
-            activity::Column::ActivityDate,
-            activity::Column::MessageCount,
-        ])
+        .column(activity::Column::StaffUserId)
+        .column_as(activity::Column::MessageCount.sum(), "usual")
+        .expr_as(Func::sum(recent_messages), "recent")
         .filter(activity::Column::StaffUserId.is_in(lines.iter().copied()))
         .filter(activity::Column::ActivityDate.gte(today - TimeDelta::days(USUAL_DAYS)))
-        .into_tuple::<(String, NaiveDateTime, i32)>()
+        .group_by(activity::Column::StaffUserId)
+        .into_tuple::<(String, i64, i64)>()
         .all(db);
     let warned = warning::Entity::find()
         .select_only()
         .column(warning::Column::StaffUserId)
+        .column_as(warning::Column::Id.count(), "count")
         .filter(warning::Column::StaffUserId.is_in(lines.iter().copied()))
         .filter(warning::Column::IsActive.eq(true))
-        .into_tuple::<String>()
+        .group_by(warning::Column::StaffUserId)
+        .into_tuple::<(String, i64)>()
         .all(db);
     // The reports a member wrote, as the bot reads them.
     let reports = report::Entity::find()
         .select_only()
         .columns([report::Column::AuthorId, report::Column::Kind])
+        .column_as(report::Column::Id.count(), "count")
         .filter(report::Column::AuthorId.is_in(lines.iter().copied()))
-        .into_tuple::<(String, MentorReportType)>()
+        .group_by(report::Column::AuthorId)
+        .group_by(report::Column::Kind)
+        .into_tuple::<(String, MentorReportType, i64)>()
         .all(db);
-    let (days, warned, reports) = tokio::try_join!(days, warned, reports)?;
+    let (sent, warned, reports) = tokio::try_join!(sent, warned, reports)?;
 
-    let recent_from = today - TimeDelta::days(RECENT_DAYS);
-    let metrics: Vec<Value> = staff
+    let sent: HashMap<String, (i64, i64)> = sent
+        .into_iter()
+        .map(|(line, usual, recent)| (line, (usual, recent)))
+        .collect();
+    let warned: HashMap<String, i64> = warned.into_iter().collect();
+    let mut points: HashMap<String, i64> = HashMap::new();
+    for (author, kind, count) in reports {
+        *points.entry(author).or_default() += match kind.db_value() {
+            GOOD_REPORT => count * PER_GOOD_REPORT,
+            BAD_REPORT => -count * PER_BAD_REPORT,
+            _ => 0,
+        };
+    }
+
+    let one_decimal = |mean: f64| (mean * 10.0).round() / 10.0;
+    let metrics = staff
         .iter()
         .map(|(line, user_id)| {
-            let count = |found: usize| i64::try_from(found).unwrap_or(i64::MAX);
-            let warnings = count(warned.iter().filter(|of| *of == line).count());
-            let written = |wanted: &str| {
-                let of_kind = reports
-                    .iter()
-                    .filter(|(author, kind)| author == line && kind.db_value() == wanted);
-                count(of_kind.count())
-            };
-            let score = STARTING_SCORE - warnings * PER_WARNING
-                + written(GOOD_REPORT) * PER_GOOD_REPORT
-                - written(BAD_REPORT) * PER_BAD_REPORT;
-
-            let own_days = || days.iter().filter(|(of, _, _)| of == line);
-            let usual: i64 = own_days()
-                .map(|(_, _, messages)| i64::from(*messages))
-                .sum();
-            let recent: i64 = own_days()
-                .filter(|(_, day, _)| *day >= recent_from)
-                .map(|(_, _, messages)| i64::from(*messages))
-                .sum();
+            let warnings = warned.get(line).copied().unwrap_or(0);
+            let written = points.get(line).copied().unwrap_or(0);
+            let score = STARTING_SCORE - warnings * PER_WARNING + written;
+            let (usual, recent) = sent.get(line).copied().unwrap_or_default();
             let usual_a_day = usual as f64 / USUAL_DAYS as f64;
             let recent_a_day = recent as f64 / RECENT_DAYS as f64;
-            let one_decimal = |mean: f64| (mean * 10.0).round() / 10.0;
-            json!({
-                "staffUserId": user_id,
-                "progressionScore": score.max(0),
-                "hasInactivityAlert": usual_a_day > QUIET_BELOW && recent_a_day < usual_a_day * 0.5,
-                "avg30d": one_decimal(usual_a_day),
-                "avg7d": one_decimal(recent_a_day),
-            })
+            Progression {
+                staff_user_id: user_id,
+                progression_score: score.max(0),
+                has_inactivity_alert: usual_a_day > QUIET_BELOW && recent_a_day < usual_a_day * 0.5,
+                usual_mean: one_decimal(usual_a_day),
+                recent_mean: one_decimal(recent_a_day),
+            }
         })
         .collect();
-    Ok(Json(json!({ "metrics": metrics })).into_response())
+    Ok(Json(AlertsAnswer { metrics }).into_response())
 }

@@ -1,4 +1,6 @@
 //! `/simulation/scenarios`: the exercises an administrator composes.
+use std::borrow::Cow;
+
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
@@ -6,7 +8,7 @@ use super::{note, refused, scenario_rules::issues_of};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::{format::iso_date, sent_values::cut_text};
+use base_writing::{format::IsoDate, sent_values::cut_text};
 use entities_team::simulation_scenario as scenario;
 use guild_core::{access::InGuild, network::data_server};
 
@@ -31,7 +33,7 @@ struct Sent {
 }
 
 impl Sent {
-    fn read(body: &Value) -> Result<Self, Failure> {
+    fn read(mut body: Value) -> Result<Self, Failure> {
         let title = body.get("title").and_then(Value::as_str);
         let steps = body.get("steps").filter(|steps| steps.is_array());
         let (Some(title), Some(steps)) = (title, steps) else {
@@ -48,7 +50,7 @@ impl Sent {
         }
         let description = body.get("description").and_then(Value::as_str);
         let difficulty = body.get("difficulty").and_then(Value::as_str);
-        Ok(Self {
+        let sent = Self {
             title: cut_text(title.trim(), LONGEST_TITLE).to_string(),
             description: cut_text(description.unwrap_or_default(), LONGEST_DESCRIPTION).to_string(),
             difficulty: DIFFICULTIES
@@ -57,8 +59,12 @@ impl Sent {
                 .unwrap_or(USUAL_DIFFICULTY),
             // On unless it is turned off.
             enabled: body.get("enabled") != Some(&Value::Bool(false)),
-            steps: steps.clone(),
+            steps: Value::Null,
             step_count: listed.len(),
+        };
+        Ok(Self {
+            steps: body["steps"].take(),
+            ..sent
         })
     }
 
@@ -74,7 +80,7 @@ pub async fn create(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let sent = Sent::read(&body)?;
+    let sent = Sent::read(body)?;
     let details = sent.told();
     let created = scenario::ActiveModel {
         guild_id: Set(data_server(db, &member.guild_id).await),
@@ -90,8 +96,8 @@ pub async fn create(
     .await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     note(db, &member, "Création scénario", &details).await;
-    let answer = json!({ "scenario": scenario_as_json(&created) });
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
+    let scenario = (&created).into();
+    Ok((StatusCode::CREATED, Json(ScenarioAnswer { scenario })).into_response())
 }
 
 /// `PUT /simulation/scenarios/{scenario_id}`
@@ -102,7 +108,7 @@ pub async fn change(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let sent = Sent::read(&body)?;
+    let sent = Sent::read(body)?;
     let details = sent.told();
     let data_id = data_server(db, &member.guild_id).await;
     let changed = scenario::Entity::update_many()
@@ -117,19 +123,13 @@ pub async fn change(
         })
         .filter(scenario::Column::Id.eq(scenario_id.as_str()))
         .filter(scenario::Column::GuildId.eq(data_id))
-        .exec(db)
+        .exec_with_returning(db)
         .await?;
-    if changed.rows_affected == 0 {
-        return Err(not_found());
-    }
+    let changed = changed.first().ok_or_else(not_found)?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    // Removed meanwhile by someone else: there is nothing left to show.
-    let changed = scenario::Entity::find_by_id(scenario_id)
-        .one(db)
-        .await?
-        .ok_or_else(not_found)?;
     note(db, &member, "Mise à jour scénario", &details).await;
-    Ok(Json(json!({ "scenario": scenario_as_json(&changed) })).into_response())
+    let scenario = changed.into();
+    Ok(Json(ScenarioAnswer { scenario }).into_response())
 }
 
 /// `DELETE /simulation/scenarios/{scenario_id}`: its sessions go with it.
@@ -158,28 +158,51 @@ pub async fn remove(
 /// composed. Nothing is saved.
 pub async fn validate(_member: InGuild, JsonBody(body): JsonBody) -> Response {
     let title = match body.get("title") {
-        None | Some(Value::Null) => String::new(),
-        Some(Value::String(title)) => title.clone(),
-        Some(other) => other.to_string(),
+        None | Some(Value::Null) => Cow::default(),
+        Some(Value::String(title)) => Cow::Borrowed(title.as_str()),
+        Some(other) => Cow::Owned(other.to_string()),
     };
     let steps = body.get("steps").and_then(Value::as_array);
     let issues = issues_of(&title, steps.map_or(&[][..], Vec::as_slice));
     Json(json!({ "issues": issues })).into_response()
 }
 
-pub fn scenario_as_json(scenario: &scenario::Model) -> Value {
-    json!({
-        "id": scenario.id,
-        "guildId": scenario.guild_id,
-        "title": scenario.title,
-        "description": scenario.description,
-        "difficulty": scenario.difficulty,
-        "enabled": scenario.enabled,
-        "steps": scenario.steps,
-        "createdById": scenario.created_by_id,
-        "createdAt": iso_date(&scenario.created_at),
-        "updatedAt": iso_date(&scenario.updated_at),
-    })
+/// A scenario with every column.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownScenario<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    title: &'a str,
+    description: &'a str,
+    difficulty: &'a str,
+    enabled: bool,
+    steps: &'a Value,
+    created_by_id: Option<&'a str>,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+}
+
+impl<'a> From<&'a scenario::Model> for ShownScenario<'a> {
+    fn from(scenario: &'a scenario::Model) -> Self {
+        Self {
+            id: &scenario.id,
+            guild_id: &scenario.guild_id,
+            title: &scenario.title,
+            description: &scenario.description,
+            difficulty: &scenario.difficulty,
+            enabled: scenario.enabled,
+            steps: &scenario.steps,
+            created_by_id: scenario.created_by_id.as_deref(),
+            created_at: IsoDate(scenario.created_at),
+            updated_at: IsoDate(scenario.updated_at),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct ScenarioAnswer<'a> {
+    scenario: ShownScenario<'a>,
 }
 
 fn not_found() -> Failure {

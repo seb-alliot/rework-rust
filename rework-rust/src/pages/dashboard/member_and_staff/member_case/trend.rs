@@ -16,7 +16,7 @@ struct Answer {
     daily_trend: Vec<Day>,
 }
 
-#[derive(Clone, Default, Deserialize)]
+#[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct Day {
     date_key: String,
@@ -36,10 +36,10 @@ pub async fn curve(case: &Case<'_>, asked: Asked, here: &str) -> Option<ChartCar
         .await
     })
     .await?;
-    let known: HashMap<&str, &Day> = answer
+    let known: HashMap<String, (f64, f64)> = answer
         .daily_trend
-        .iter()
-        .map(|day| (day.date_key.as_str(), day))
+        .into_iter()
+        .map(|day| (day.date_key, (day.messages, day.voice_minutes)))
         .collect();
     let today = Utc::now().with_timezone(case.zone).date_naive();
     // The thirty days that end `after` days ago, the empty ones too.
@@ -49,12 +49,11 @@ pub async fn curve(case: &Case<'_>, asked: Asked, here: &str) -> Option<ChartCar
             .map(|back| {
                 let day = today.checked_sub_days(DaysOf::new(after + back));
                 let key = day.unwrap_or(today).format("%Y-%m-%d").to_string();
-                match known.get(key.as_str()) {
-                    Some(day) => (*day).clone(),
-                    None => Day {
-                        date_key: key,
-                        ..Default::default()
-                    },
+                let (messages, voice_minutes) = known.get(&key).copied().unwrap_or_default();
+                Day {
+                    date_key: key,
+                    messages,
+                    voice_minutes,
                 }
             })
             .collect()

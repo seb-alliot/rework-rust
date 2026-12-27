@@ -8,7 +8,7 @@ use std::collections::HashSet;
 
 use runique::prelude::{serde_json::Value as Json, *};
 
-use super::saved::{Earned, RankCardAnswer};
+use super::saved::{Earned, RankCardAnswer, Unlocked};
 use choices::{
     BackgroundChoice, Choice, EmojiChoice, FontChoice, Picked, TitleChoice, gradient, lock_reason,
     progress,
@@ -93,26 +93,8 @@ impl RankCard {
             achievements: ACHIEVEMENTS
                 .iter()
                 .map(|achievement| {
-                    let is_earned = earned.contains(achievement.id);
-                    let by_staff = state
-                        .unlocked
-                        .iter()
-                        .any(|one| one.id == achievement.id && one.granted_by_staff);
-                    let reached = if !is_earned || by_staff {
-                        progress(achievement, &state)
-                    } else {
-                        None
-                    };
-                    let is_given = !is_earned && achievement.metric == MANUAL;
-                    Badge {
-                        id: achievement.id,
-                        label: label_text(&achievement.label),
-                        description: label_text(&achievement.description),
-                        drawing: drawing(achievement),
-                        is_earned,
-                        is_picked: picked.badges.iter().any(|badge| badge == achievement.id),
-                        note: reached.or_else(|| is_given.then(|| text("rc_manual_hint"))),
-                    }
+                    let is_picked = picked.badges.iter().any(|badge| badge == achievement.id);
+                    badge(achievement, &state, is_picked)
                 })
                 .collect(),
             earned_count: text_with(
@@ -172,6 +154,30 @@ impl RankCard {
                 })
                 .collect(),
         }
+    }
+}
+
+fn badge(achievement: &Achievement, state: &Earned, is_picked: bool) -> Badge {
+    let unlocked = || {
+        let of_it = |one: &&Unlocked| one.id == achievement.id;
+        state.unlocked.iter().filter(of_it)
+    };
+    let is_earned = unlocked().next().is_some();
+    let by_staff = unlocked().any(|one| one.granted_by_staff);
+    let reached = if !is_earned || by_staff {
+        progress(achievement, state)
+    } else {
+        None
+    };
+    let is_given = !is_earned && achievement.metric == MANUAL;
+    Badge {
+        id: achievement.id,
+        label: label_text(&achievement.label),
+        description: label_text(&achievement.description),
+        drawing: drawing(achievement),
+        is_earned,
+        is_picked,
+        note: reached.or_else(|| is_given.then(|| text("rc_manual_hint"))),
     }
 }
 

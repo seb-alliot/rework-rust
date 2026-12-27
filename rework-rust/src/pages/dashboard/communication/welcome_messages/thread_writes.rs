@@ -25,7 +25,7 @@ use forms_welcome_messages::{MenuPages, ThreadSteps, free_row};
 use tools::{
     discord::emojis::Emojis,
     forms::form_choices::Choice,
-    writing::translated_texts::{Texts, texts as texts_of},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const STEP: &str = "pages/dashboard/communication/_welcome_thread_step.html";
@@ -36,7 +36,7 @@ const PAGE: &str = "pages/dashboard/communication/_welcome_thread_page.html";
 struct NewStep {
     step: StepRow,
     example: Example,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// A choice added to the menu.
@@ -45,7 +45,7 @@ struct NewPage {
     page: PageRow,
     thread: PageChoices,
     emojis: Emojis,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -67,7 +67,7 @@ pub async fn save_steps(
     };
     let written = replace(&visit, "/welcome-thread/steps", steps).await;
     let said = "announcements_thread_sequence_saved_success";
-    answer(&engine, &visit, request, Tab::Thread, written, said).await
+    Box::pin(answer(&engine, &visit, request, Tab::Thread, written, said)).await
 }
 
 /// `POST /announcement/thread/pages/save`
@@ -84,7 +84,7 @@ pub async fn save_pages(
     };
     let written = replace(&visit, "/welcome-thread/pages", pages).await;
     let said = "announcements_thread_pages_saved_success";
-    answer(&engine, &visit, request, Tab::Thread, written, said).await
+    Box::pin(answer(&engine, &visit, request, Tab::Thread, written, said)).await
 }
 
 /// `GET /announcement/thread/steps/new`
@@ -92,7 +92,7 @@ pub async fn new_step(RawQuery(query): RawQuery, OwnVisit(_): OwnVisit, request:
     let added = NewStep {
         step: thread::new_step(free_row(&query.unwrap_or_default(), "step")),
         example: EXAMPLE,
-        text: texts_of(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     render_page(request, STEP, None, "added", &added)
 }
@@ -115,7 +115,7 @@ pub async fn new_page(
             usual_color: USUAL_COLOR,
         },
         emojis: Emojis::of(visit.guild_id()),
-        text: texts_of(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     render_page(request, PAGE, None, "added", &added)
 }

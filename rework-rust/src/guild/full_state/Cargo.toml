@@ -11,7 +11,6 @@ doctest = false
 
 [dependencies]
 base_web.workspace = true
-entities_servers.workspace = true
 guild_core.workspace = true
 guild_moderation.workspace = true
 guild_staff.workspace = true

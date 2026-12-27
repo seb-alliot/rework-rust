@@ -1,24 +1,19 @@
 //! The settings of the count.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{Doing, JOURNAL, enter};
 use crate::formulaires::GhostMembersSettings;
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_measures::ghost_analyzer_config as settings;
 use guild_core::{access::Own, journal, network::data_server};
 
 /// How the members are told apart, and what protects them from being kicked.
-/// A server that never saved any uses [`Settings::USUAL`].
+/// A server that never saved any uses [`Settings::usual`].
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(super) struct Settings {
     enabled: bool,
     pub(super) inactive_days: i32,
@@ -29,9 +24,31 @@ pub(super) struct Settings {
     protected_role_ids: Vec<String>,
     max_prune_batch: i32,
     prune_reason: String,
-    pub(super) last_computed_at: Option<NaiveDateTime>,
+    pub(super) last_computed_at: Option<IsoDate>,
     /// When they were first and last saved.
-    saved_at: Option<(NaiveDateTime, NaiveDateTime)>,
+    #[serde(flatten)]
+    saved_at: Option<SavedAt>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SavedAt {
+    created_at: IsoDate,
+    updated_at: IsoDate,
+}
+
+/// The settings with the server they are read from.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct ShownSettings<'a> {
+    guild_id: &'a str,
+    #[serde(flatten)]
+    settings: &'a Settings,
+}
+
+#[derive(Serialize)]
+struct Configured<'a> {
+    config: ShownSettings<'a>,
 }
 
 impl Settings {
@@ -56,25 +73,11 @@ impl Settings {
         Ok(saved.map_or_else(Self::usual, Self::from))
     }
 
-    pub(super) fn shown(&self, guild_id: &str) -> Value {
-        let mut shown = json!({
-            "guildId": guild_id,
-            "enabled": self.enabled,
-            "inactiveDays": self.inactive_days,
-            "spectatorWindowDays": self.spectator_window_days,
-            "gracePeriodDays": self.grace_period_days,
-            "protectStaff": self.protect_staff,
-            "protectBoosters": self.protect_boosters,
-            "protectedRoleIds": self.protected_role_ids,
-            "maxPruneBatch": self.max_prune_batch,
-            "pruneReason": self.prune_reason,
-            "lastComputedAt": self.last_computed_at.as_ref().map(iso_date),
-        });
-        if let Some((created_at, updated_at)) = &self.saved_at {
-            shown["createdAt"] = json!(iso_date(created_at));
-            shown["updatedAt"] = json!(iso_date(updated_at));
+    pub(super) fn shown<'a>(&'a self, guild_id: &'a str) -> ShownSettings<'a> {
+        ShownSettings {
+            guild_id,
+            settings: self,
         }
-        shown
     }
 }
 
@@ -90,8 +93,11 @@ impl From<settings::Model> for Settings {
             protected_role_ids: saved.protected_role_ids.unwrap_or_default(),
             max_prune_batch: saved.max_prune_batch,
             prune_reason: saved.prune_reason,
-            last_computed_at: saved.last_computed_at,
-            saved_at: Some((saved.created_at, saved.updated_at)),
+            last_computed_at: saved.last_computed_at.map(IsoDate),
+            saved_at: Some(SavedAt {
+                created_at: IsoDate(saved.created_at),
+                updated_at: IsoDate(saved.updated_at),
+            }),
         }
     }
 }
@@ -137,5 +143,8 @@ pub async fn configure(
     };
     journal::note(db, &member, entry).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "config": settings.shown(&member.guild_id) })).into_response())
+    Ok(Json(Configured {
+        config: settings.shown(&member.guild_id),
+    })
+    .into_response())
 }

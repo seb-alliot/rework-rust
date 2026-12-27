@@ -6,31 +6,31 @@ use crate::{answer::Reminder, clock::long_day};
 use tools::writing::translated_texts::{text, text_with};
 
 #[derive(Serialize)]
-pub(super) struct Reminders {
+pub(super) struct Reminders<'a> {
     pub(super) title: String,
-    lines: Vec<ReminderLine>,
+    lines: Vec<ReminderLine<'a>>,
     sends: String,
     /// What the reminder is about: the name of its field and its id.
-    about: (&'static str, String),
+    about: (&'static str, &'a str),
     /// The channel of a call, to be reminded there.
-    channel: Option<String>,
+    channel: Option<&'a str>,
 }
 
 #[derive(Serialize)]
-struct ReminderLine {
-    message: String,
+struct ReminderLine<'a> {
+    message: &'a str,
     when: String,
     sends: String,
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a> {
     pub(super) fn reminders(
         &self,
-        reminders: &[Reminder],
+        reminders: &'a [Reminder],
         about: &'static str,
-        id: &str,
-        channel: Option<String>,
-    ) -> Reminders {
+        id: &'a str,
+        channel: Option<&'a str>,
+    ) -> Reminders<'a> {
         let mut sorted: Vec<_> = reminders.iter().collect();
         sorted.sort_by_key(|reminder| reminder.target_time);
         Reminders {
@@ -54,7 +54,7 @@ impl Reader<'_> {
                     });
                     let at = text_with("planning_reminder_at", &[("date", &date)]);
                     ReminderLine {
-                        message: reminder.message.clone(),
+                        message: &reminder.message,
                         when: format!("{at} {sent}"),
                         sends: self
                             .address
@@ -63,7 +63,7 @@ impl Reader<'_> {
                 })
                 .collect(),
             sends: self.address.to("/reminders"),
-            about: (about, id.to_owned()),
+            about: (about, id),
             channel,
         }
     }

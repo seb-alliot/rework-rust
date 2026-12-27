@@ -10,7 +10,7 @@ pub use self::{said::SAID, texts::TEXTS};
 use super::rendered;
 use base_writing::format::is_discord_id;
 use frontend::link_preview;
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/wrapped.html";
 const TOKEN_LENGTHS: std::ops::RangeInclusive<usize> = 20..=64;
@@ -32,8 +32,8 @@ struct WrappedPage {
     /// a link that can't exist.
     mode: &'static str,
     key: String,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 /// `/w/{token}`.
@@ -68,8 +68,8 @@ async fn show_wrapped(mode: &'static str, key: String, request: Request) -> Resp
     let page = WrappedPage {
         mode,
         key,
-        said: texts(SAID),
-        text: texts(TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(TEXTS),
     };
     rendered(request, TEMPLATE, "wrapped", &page).await
 }

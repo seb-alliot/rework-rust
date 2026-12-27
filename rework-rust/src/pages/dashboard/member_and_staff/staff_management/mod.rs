@@ -10,6 +10,7 @@ mod grades_and_poles;
 mod page_content;
 mod polls;
 mod staff;
+mod tab_content;
 mod team;
 mod texts;
 mod writes;
@@ -52,6 +53,11 @@ const GRADES: &str = "staff_roles";
 
 /// What the bot asks of who warns and blacklists.
 const DISCIPLINE: &str = "discipline";
+
+/// What the scripts of the page read in an attribute.
+fn as_json(value: &impl Serialize) -> String {
+    serde_json::to_string(value).unwrap_or_default()
+}
 
 #[derive(Clone, Copy, PartialEq)]
 enum Tab {

@@ -1,4 +1,6 @@
 //! What a board looks up in a list: its steps, its cards and what blocks them.
+use std::collections::HashMap;
+
 use crate::{
     kinds::is_block,
     saved::{BoardAnswer, Card, Link, Step},
@@ -10,13 +12,26 @@ pub struct Known<'a> {
     pub steps: Vec<&'a Step>,
     pub cards: &'a [Card],
     pub links: &'a [Link],
+    by_id: HashMap<&'a str, &'a Card>,
+    /// The cards under each parent, in the order of the answer.
+    children: HashMap<&'a str, Vec<&'a Card>>,
 }
 
 impl<'a> Known<'a> {
     pub fn of(answer: &'a BoardAnswer, key: &'a str) -> Self {
         let mut steps: Vec<&Step> = answer.columns.iter().collect();
         steps.sort_by_key(|step| step.position);
+        let mut by_id = HashMap::with_capacity(answer.items.len());
+        let mut children = HashMap::<_, Vec<_>>::new();
+        for card in &answer.items {
+            by_id.insert(card.id.as_str(), card);
+            if let Some(parent) = &card.parent_id {
+                children.entry(parent.as_str()).or_default().push(card);
+            }
+        }
         Self {
+            by_id,
+            children,
             key,
             steps,
             cards: &answer.items,
@@ -38,12 +53,11 @@ impl<'a> Known<'a> {
     }
 
     pub fn card(&self, id: &str) -> Option<&'a Card> {
-        self.cards.iter().find(|card| card.id == id)
+        self.by_id.get(id).copied()
     }
 
-    pub fn children_of(&self, id: &str) -> Vec<&'a Card> {
-        let under = |card: &&Card| card.parent_id.as_deref() == Some(id);
-        self.cards.iter().filter(under).collect()
+    pub fn children_of(&self, id: &str) -> &[&'a Card] {
+        self.children.get(id).map_or(&[], Vec::as_slice)
     }
 
     pub fn cards_in(&self, step: &Step) -> Vec<&'a Card> {

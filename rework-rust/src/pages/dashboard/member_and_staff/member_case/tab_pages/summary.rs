@@ -5,7 +5,7 @@ use std::cmp::Reverse;
 use runique::prelude::*;
 
 use crate::member_case::{
-    Case,
+    Case, Profile,
     said::{Fact, day, lasting, time_since},
 };
 use named_members::logged_messages::mentioned;
@@ -108,9 +108,8 @@ impl SummaryTab {
         let profile = case.profile();
         let joined = profile.and_then(|profile| profile.guild_joined_at.as_ref());
         let created = profile.and_then(|profile| profile.account_created_at.as_ref());
-        let active = file
-            .sanctions
-            .iter()
+        let sanctions = file.sanctions.iter();
+        let active = sanctions
             .filter(|sanction| sanction.status == "ACTIVE")
             .count();
         let channels = file.messages_by_channel.iter();
@@ -129,9 +128,7 @@ impl SummaryTab {
             mentioned(case.visit, &written).await
         };
         let permissions = &file.effective_permissions;
-        let read = |of: fn(&crate::member_case::Profile) -> Option<&String>| {
-            profile.and_then(of).map(String::as_str)
-        };
+        let permissions = &permissions[..permissions.len().min(MOST_PERMISSIONS)];
         Self {
             joined_for: time_since(joined, zone),
             joined: DatedText::of("mcm_joined_on", day(joined, zone)),
@@ -149,12 +146,7 @@ impl SummaryTab {
             ),
             roles: Roles::of(&file.roles, MOST_ROLES),
             more_roles: file.roles.len().saturating_sub(MOST_ROLES),
-            permissions: permissions
-                .iter()
-                .take(MOST_PERMISSIONS)
-                .cloned()
-                .collect::<Vec<_>>()
-                .join(" · "),
+            permissions: permissions.join(" · "),
             last_messages: recent
                 .into_iter()
                 .map(|message| LastMessage {
@@ -173,40 +165,50 @@ impl SummaryTab {
                     date: relative(Some(&log.date), zone),
                 })
                 .collect(),
-            profile: vec![
-                Fact::new("mcm_username", username(case)),
-                Fact::or(
-                    "mcm_global_name",
-                    read(|profile| profile.global_name.as_ref()),
-                    "mcm_unknown",
-                ),
-                Fact::or(
-                    "mcm_server_display",
-                    read(|profile| profile.display_name.as_ref()),
-                    "mcm_unknown",
-                ),
-                Fact::language("mcm_language", read(|profile| profile.locale.as_ref())),
-                Fact::or(
-                    "mcm_pronouns",
-                    read(|profile| profile.pronouns.as_ref()),
-                    "mcm_not_specified_plural",
-                ),
-            ],
+            profile: profile_of(case),
             banner_url: profile
                 .and_then(|profile| profile.banner_url.clone())
                 .filter(|url| url.starts_with(DISCORD_IMAGES)),
             accent: profile
                 .and_then(|profile| profile.accent_color)
                 .filter(|color| *color != 0)
-                .map(|color| {
-                    let hex = format!("{color:06x}");
-                    Accent {
-                        label: text_with("mcm_accent_color", &[("hex", &hex)]),
-                        color: format!("#{hex}"),
-                    }
-                }),
+                .map(Accent::of),
         }
     }
+}
+
+impl Accent {
+    fn of(color: u32) -> Self {
+        let hex = format!("{color:06x}");
+        Self {
+            label: text_with("mcm_accent_color", &[("hex", &hex)]),
+            color: format!("#{hex}"),
+        }
+    }
+}
+
+fn profile_of(case: &Case<'_>) -> Vec<Fact> {
+    let profile = case.profile();
+    let read = |of: fn(&Profile) -> Option<&String>| profile.and_then(of).map(String::as_str);
+    vec![
+        Fact::new("mcm_username", username(case)),
+        Fact::or(
+            "mcm_global_name",
+            read(|profile| profile.global_name.as_ref()),
+            "mcm_unknown",
+        ),
+        Fact::or(
+            "mcm_server_display",
+            read(|profile| profile.display_name.as_ref()),
+            "mcm_unknown",
+        ),
+        Fact::language("mcm_language", read(|profile| profile.locale.as_ref())),
+        Fact::or(
+            "mcm_pronouns",
+            read(|profile| profile.pronouns.as_ref()),
+            "mcm_not_specified_plural",
+        ),
+    ]
 }
 
 pub fn username(case: &Case<'_>) -> String {

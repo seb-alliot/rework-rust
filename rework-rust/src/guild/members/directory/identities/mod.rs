@@ -5,13 +5,7 @@
 //! written in the database: the search needs it.
 mod asked_of_discord;
 
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::member_file::member_profile::MEMBERS;
 use asked_of_discord::ask_discord;
@@ -34,7 +28,14 @@ pub struct Wanted {
     ids: String,
 }
 
+#[derive(Serialize)]
+struct Answer {
+    identities: HashMap<String, Identity>,
+}
+
 /// Who a member is, as every page shows them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Identity {
     pub username: String,
     pub display_name: String,
@@ -105,12 +106,7 @@ pub async fn read(
     found.extend(ask_discord(&engine, guild_id, &nameless).await);
     keep_names(&engine, data_id, &found);
     identities.extend(found);
-
-    let identities: HashMap<String, Value> = identities
-        .into_iter()
-        .map(|(user_id, identity)| (user_id, identity_as_json(identity)))
-        .collect();
-    Ok(Json(json!({ "identities": identities })).into_response())
+    Ok(Json(Answer { identities }).into_response())
 }
 
 async fn named_in_database(
@@ -188,14 +184,4 @@ fn shown_tag(guild_id: &str, tag: &str, badge: Option<&str>) -> ServerTag {
         tag: tag.to_string(),
         badge_url: badge.map(|badge| tag_badge(guild_id, badge)),
     }
-}
-
-fn identity_as_json(identity: Identity) -> Value {
-    json!({
-        "username": identity.username,
-        "displayName": identity.display_name,
-        "avatarUrl": identity.avatar_url,
-        "serverTag": identity.server_tag,
-        "boostingSince": identity.boosting_since,
-    })
 }

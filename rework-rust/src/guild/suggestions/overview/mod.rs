@@ -2,21 +2,21 @@
 mod answers;
 
 pub use answers::{
-    ListedCategory, OverviewAnswer, OverviewStats, ShownMessageLabelStatus, ShownMessageLabels,
+    ListedCategory, OverviewAnswer, OverviewStats, OwnSettings, ShownMessageLabelStatus,
+    ShownMessageLabels,
 };
 use chrono::{NaiveDateTime, TimeDelta};
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
 use sea_orm::{Condition, ExprTrait};
 use sea_query::{Asterisk, Func};
 
-use super::{ACCEPTED, DECIDED, PENDING, SUGGESTIONS, suggestions_as_json};
+use super::{ACCEPTED, DECIDED, Listed, PENDING, SUGGESTIONS, suggestions_as_json};
 use base_cache::server_language;
 use base_database::db::now;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_community_life::{
-    suggestion::{Column, Entity, Model},
+    suggestion::{Column, Entity},
     suggestion_config as config,
 };
 use entities_settings::dashboard_feature_config as feature;
@@ -28,43 +28,32 @@ const STATS_DAYS: i64 = 30;
 const STALE_DAYS: i64 = 7;
 const SECONDS_IN_HOUR: f64 = 3600.0;
 
-fn settings(saved: Option<&config::Model>, channel_id: Option<String>) -> Value {
+fn settings(saved: Option<&config::Model>, channel_id: Option<String>) -> OwnSettings<'_> {
     let Some(saved) = saved else {
-        return json!({
-            "channelId": channel_id,
-            "requireComment": true,
-            "voteWhileApproved": false,
-            "allowedRoleIds": [],
-            "cooldownMinutes": 0,
-            "minAccountAgeDays": 0,
-            "minMemberDays": 0,
-            "notifyAuthor": true,
-            "createThread": false,
-            "voteThreshold": null,
-            "pinAtThreshold": false,
-            "rewardXp": 0,
-            "rewardCoins": 0,
-            "categories": [],
-            "showVoters": false,
-        });
+        return OwnSettings {
+            channel_id,
+            require_comment: true,
+            notify_author: true,
+            ..Default::default()
+        };
     };
-    json!({
-        "channelId": channel_id,
-        "requireComment": saved.require_comment,
-        "voteWhileApproved": saved.vote_while_approved,
-        "allowedRoleIds": saved.allowed_role_ids.as_deref().unwrap_or_default(),
-        "cooldownMinutes": saved.cooldown_minutes,
-        "minAccountAgeDays": saved.min_account_age_days,
-        "minMemberDays": saved.min_member_days,
-        "notifyAuthor": saved.notify_author,
-        "createThread": saved.create_thread,
-        "voteThreshold": saved.vote_threshold,
-        "pinAtThreshold": saved.pin_at_threshold,
-        "rewardXp": saved.reward_xp,
-        "rewardCoins": saved.reward_coins,
-        "categories": saved.categories.as_deref().unwrap_or_default(),
-        "showVoters": saved.show_voters,
-    })
+    OwnSettings {
+        channel_id,
+        require_comment: saved.require_comment,
+        vote_while_approved: saved.vote_while_approved,
+        allowed_role_ids: saved.allowed_role_ids.as_deref().unwrap_or_default(),
+        cooldown_minutes: saved.cooldown_minutes,
+        min_account_age_days: saved.min_account_age_days,
+        min_member_days: saved.min_member_days,
+        notify_author: saved.notify_author,
+        create_thread: saved.create_thread,
+        vote_threshold: saved.vote_threshold,
+        pin_at_threshold: saved.pin_at_threshold,
+        reward_xp: saved.reward_xp,
+        reward_coins: saved.reward_coins,
+        categories: saved.categories.as_deref().unwrap_or_default(),
+        show_voters: saved.show_voters,
+    }
 }
 
 /// The channel of the suggestions, which `/suggestion-config` writes too.
@@ -81,13 +70,14 @@ async fn channel(db: &ADb, guild_id: &str) -> Result<Option<String>, DbErr> {
 }
 
 /// Those waiting, the oldest first: it waits the most.
-async fn queue(db: &ADb, data_id: &str) -> Result<Vec<Model>, DbErr> {
+async fn queue(db: &ADb, data_id: &str) -> Result<Vec<Listed>, DbErr> {
     Entity::find()
         .filter(Column::GuildId.eq(data_id))
         .filter(Column::Status.eq(PENDING))
         .order_by_asc(Column::CreatedAt)
         .order_by_asc(Column::Id)
         .limit(LONGEST_QUEUE)
+        .into_partial_model()
         .all(db)
         .await
 }
@@ -247,7 +237,7 @@ pub async fn read(
     )?;
     let chosen = server_language::chosen(&engine, guild_id).await;
     let (waiting, lang) = tokio::join!(
-        suggestions_as_json(db, guild_id, &queue),
+        suggestions_as_json(db, guild_id, queue),
         language::spoken(guild_id, chosen.as_deref()),
     );
     let waiting = waiting?;

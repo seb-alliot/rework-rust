@@ -19,8 +19,8 @@ pub(super) struct ShownHits {
 }
 
 #[derive(Serialize)]
-pub(super) struct Reader {
-    pub(super) id: String,
+pub(super) struct Reader<'a> {
+    pub(super) id: &'a str,
     pub(super) title: String,
     pub(super) subtitle: String,
     /// `None` when it can't be read.
@@ -29,9 +29,9 @@ pub(super) struct Reader {
     pub(super) count: String,
     pub(super) participants: Vec<ShownMember>,
     /// What the search of the conversation starts with: that of the list.
-    pub(super) search: String,
+    pub(super) search: &'a str,
     pub(super) public_page: String,
-    pub(super) closes_to: String,
+    pub(super) closes_to: &'a str,
     pub(super) confirm: String,
 }
 
@@ -46,7 +46,7 @@ pub(super) fn confirm_of(summary: &Summary) -> String {
     )
 }
 
-pub(super) fn hits_of(hits: Hits, channel: &str, zone: &Tz) -> ShownHits {
+pub(super) fn hits_of(hits: &Hits, channel: &str, zone: &Tz) -> ShownHits {
     let left = hits.total - hits.conversation.messages.len() as i64;
     ShownHits {
         messages: hits.conversation.shown(zone),

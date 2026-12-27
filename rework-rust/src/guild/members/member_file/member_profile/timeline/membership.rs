@@ -39,7 +39,7 @@ pub async fn arrivals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
             "member.joined",
             format!("join:{}", arrival.id),
             arrival.joined_at,
-            t("api.member_event_joined").into_owned(),
+            t("api.member_event_joined"),
         )
         .described(invitation)
         .by(Actor::if_any(
@@ -66,7 +66,7 @@ pub async fn arrivals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
                     "member.left",
                     format!("leave:{}", arrival.id),
                     left,
-                    t("api.member_event_left").into_owned(),
+                    t("api.member_event_left"),
                 )
                 .described(Some(after)),
             );
@@ -108,8 +108,8 @@ pub async fn invited(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
     let events = invited.into_iter().map(|one| {
         let name = names.get(&one.user_id);
         let title = match name {
-            Some(name) => tf("api.member_event_invited", &[name]),
-            None => t("api.member_event_invited_unknown").into_owned(),
+            Some(name) => tf("api.member_event_invited", &[name]).into(),
+            None => t("api.member_event_invited_unknown"),
         };
         let state = if one.left_at.is_some() {
             "api.member_event_invited_gone"

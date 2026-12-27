@@ -10,12 +10,12 @@ mod export;
 mod extras;
 pub mod formulaires;
 mod ical_link;
+mod named_staff;
 mod routes;
 mod settings;
 mod superiors;
 
 pub use routes::routes;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 pub use self::{
@@ -36,8 +36,7 @@ use guild_core::{
     features::sections::{self, Sections},
     journal,
     network::data_server,
-    staff_rows as rows,
-    staff_rows::staff_by_id,
+    staff_rows::{Absence, StaffMember, staff_by_id},
 };
 
 /// The module the absences belong to, and its section.
@@ -50,29 +49,23 @@ enum Doing {
 }
 
 /// Refuses a server where the module is off, and what the member may not do
-/// in its section.
-async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> {
-    let rights = Sections::of(db, member, ABSENCES).await?.rights(ABSENCES);
+/// in its section. Gives the sections as the member sees them.
+async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<Sections, Failure> {
+    let sections = Sections::of(db, member, ABSENCES).await?;
+    let rights = sections.rights(ABSENCES);
     if member.access.can_manage_settings() {
-        return Ok(());
+        return Ok(sections);
     }
     match doing {
         Doing::Reading if !rights.can_view => Err(sections::closed(ABSENCES)),
         Doing::Writing if !rights.can_configure => Err(sections::admins_only()),
-        _ => Ok(()),
+        _ => Ok(sections),
     }
 }
 
 /// Writes in the journal what was just done to the absences.
 async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {
-    let entry = journal::Entry {
-        module: "Staff Management",
-        action,
-        details,
-        kind: "Manuel",
-        channel_id: None,
-    };
-    journal::note(db, member, entry).await;
+    journal::note_by_hand(db, member, "Staff Management", action, details).await;
 }
 
 /// The bot reads the server again, and the plannings open on it too.
@@ -117,36 +110,55 @@ pub async fn read(
             .all(db)
             .await
     };
-    let (away, superiors) = tokio::try_join!(away, superiors)?;
+    let (mut away, mut superiors) = tokio::try_join!(away, superiors)?;
 
-    let absences: Vec<Value> = absences
+    away.values_mut().for_each(under_shown_name);
+    superiors.iter_mut().for_each(under_shown_name);
+    let superiors: HashMap<&str, &staff_member::Model> = superiors
+        .iter()
+        .rev()
+        .map(|member| (member.user_id.as_str(), member))
+        .collect();
+    let absences = absences
         .iter()
         .map(|absence| {
-            let superior = absence.superior_user_id.as_deref().and_then(|superior| {
-                let member = superiors.iter().find(|member| member.user_id == superior)?;
-                Some(named(member, superior))
-            });
-            let mut shown = rows::absence(absence);
-            shown["staffMember"] = away
-                .get(absence.staff_user_id.as_str())
-                .map(|member| named(member, &absence.staff_user_id))
-                .into();
-            shown["superior"] = superior.into();
-            shown
+            let superior = absence.superior_user_id.as_deref();
+            let superior = superior.and_then(|superior| superiors.get(superior).copied());
+            AbsenceInFull {
+                absence: absence.into(),
+                staff_member: away.get(&absence.staff_user_id).map(StaffMember::from),
+                superior: superior.map(StaffMember::from),
+            }
         })
         .collect();
-    Ok(Json(json!({ "absences": absences })).into_response())
+    Ok(Json(AbsencesAnswer { absences }).into_response())
 }
 
-/// A member of the staff under the name to show: the one they chose, their
+#[derive(Serialize)]
+struct AbsencesAnswer<'a> {
+    absences: Vec<AbsenceInFull<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AbsenceInFull<'a> {
+    #[serde(flatten)]
+    absence: Absence<'a>,
+    staff_member: Option<StaffMember<'a>>,
+    superior: Option<StaffMember<'a>>,
+}
+
+/// Gives a member of the staff the name to show: the one they chose, their
 /// tag, their username, then their identifier.
-fn named(member: &staff_member::Model, fallback: &str) -> Value {
-    let name = [&member.display_name, &member.user_tag, &member.username]
-        .into_iter()
-        .filter_map(|name| name.as_deref())
-        .chain([member.user_id.as_str(), fallback])
-        .find(|name| !name.is_empty());
-    let mut shown = rows::staff_member(member);
-    shown["displayName"] = name.into();
-    shown
+fn under_shown_name(member: &mut staff_member::Model) {
+    let name = [
+        member.display_name.take(),
+        member.user_tag.clone(),
+        member.username.clone(),
+    ]
+    .into_iter()
+    .flatten()
+    .chain([member.user_id.clone(), member.id.clone()])
+    .find(|name| !name.is_empty());
+    member.display_name = name;
 }

@@ -187,13 +187,15 @@ async fn show(
             "reaction_roles_deployed_panels",
             &[("n", &number(menus.map_or(0, <[_]>::len) as i64))],
         ),
-        cards: answer.as_ref().map(|answer| {
-            let is_missing =
-                |id: &str| answer.message_statuses.get(id).map(String::as_str) == Some("missing");
-            answer
-                .menus
-                .iter()
-                .map(|menu| cards::card(menu, is_missing(&menu.id), &known, &here))
+        cards: answer.map(|answer| {
+            let statuses = answer.message_statuses;
+            let is_missing = |id: &str| statuses.get(id).is_some_and(|status| status == "missing");
+            let menus = answer.menus.into_iter();
+            menus
+                .map(|menu| {
+                    let is_missing = is_missing(&menu.id);
+                    cards::card(menu, is_missing, &known, &here)
+                })
                 .collect()
         }),
         presets: PRESETS

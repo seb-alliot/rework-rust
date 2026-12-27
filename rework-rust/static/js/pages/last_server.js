@@ -16,8 +16,8 @@ const asked = new URLSearchParams(location.search);
 const added = asked.get('guild_id');
 const wanted = asked.get('guild') ?? added;
 for (const name of ['guild', 'guild_id', 'token']) asked.delete(name);
-/** What else the address says goes on to the server's page. */
-const rest = `${location.pathname.replace(/\/$/, '')}${asked.size ? `?${asked}` : ''}${location.hash}`;
+/** What else the address says goes on to the server's page, without the server it may already name. */
+const rest = `${location.pathname.replace(/^\/dashboard\/\d{17,20}(?=\/|$)/, '').replace(/\/$/, '')}${asked.size ? `?${asked}` : ''}${location.hash}`;
 
 if (isGuild(wanted)) {
   localStorage.setItem(GUILD_KEY, wanted);
@@ -53,7 +53,9 @@ function open(id) {
   localStorage.setItem(GUILD_KEY, id);
   // A server picked ends the visit of the main one from the staff's.
   sessionStorage.removeItem('kotbo_team_return');
-  location.replace(`/dashboard/${id}${rest}`);
+  const next = `/dashboard/${id}${rest}`;
+  // Already there: this page came from a cache, and would only open itself again.
+  if (next !== `${location.pathname}${location.search}${location.hash}`) location.replace(next);
 }
 
 async function go() {

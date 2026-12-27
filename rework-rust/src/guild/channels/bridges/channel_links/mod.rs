@@ -31,7 +31,7 @@ use base_writing::name_order::place_of;
 use entities_channels::{channel_link_group as group, channel_link_group_member as linked};
 use guild_core::{access::InGuild, user::guilds};
 use missing_permissions::Seen;
-use traffic::{Traffic, shown_member, traffic_of};
+use traffic::{ShownMember, Traffic, shown_member, traffic_of};
 
 /// The servers whose channels are asked for at once.
 const AT_ONCE: usize = 10;
@@ -56,6 +56,21 @@ async fn servers_of(members: &[linked::Model]) -> HashMap<String, Seen> {
         servers.extend(answer.ok().flatten());
     }
     servers
+}
+
+/// A bridge, with its columns.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ListedBridge<'a> {
+    #[serde(flatten)]
+    bridge: Value,
+    local_members: Vec<&'a ShownMember<'a>>,
+    members: &'a [ShownMember<'a>],
+    remote_guild_count: usize,
+    /// Whether the bridge writes down which copy is whose: editing,
+    /// deleting, reacting and pinning need it.
+    stores_message_map: bool,
+    stats: Option<&'a Traffic>,
 }
 
 /// `GET /channel-links`, the latest bridge first.
@@ -89,40 +104,38 @@ pub async fn read(
     let (members, traffic) = tokio::try_join!(members, traffic_of(db, &group_ids))?;
     let servers = servers_of(&members).await;
 
-    let groups: Vec<Value> = groups
+    let mut by_group: HashMap<&str, Vec<&linked::Model>> = HashMap::new();
+    for member in &members {
+        by_group.entry(&member.group_id).or_default().push(member);
+    }
+    let shown_members: Vec<Vec<ShownMember>> = groups
         .iter()
         .map(|group| {
-            let own: Vec<&linked::Model> = members
+            let own = by_group.get(group.id.as_str()).into_iter().flatten();
+            own.map(|member| shown_member(group, member, guild_id, &servers))
+                .collect()
+        })
+        .collect();
+    let groups: Vec<_> = groups
+        .iter()
+        .zip(&shown_members)
+        .map(|(group, members)| {
+            let remote: HashSet<&str> = members
                 .iter()
-                .filter(|member| member.group_id == group.id)
+                .filter(|member| !member.is_local)
+                .map(|member| member.guild_id)
                 .collect();
-            let remote: HashSet<&str> = own
-                .iter()
-                .map(|member| member.guild_id.as_str())
-                .filter(|id| *id != guild_id)
-                .collect();
-            let channels: Vec<_> = own
-                .iter()
-                .map(|member| shown_member(group, member, guild_id, &servers))
-                .collect();
-            let local: Vec<&Value> = channels
-                .iter()
-                .filter(|channel| channel["isLocal"] == json!(true))
-                .collect();
-            let mut shown = whole_row(group);
-            shown["localMembers"] = json!(local);
-            shown["members"] = json!(channels);
-            shown["remoteGuildCount"] = json!(remote.len());
-            // Whether the bridge writes down which copy is whose: editing,
-            // deleting, reacting and pinning need it.
-            shown["storesMessageMap"] = json!(
-                group.relay_edits
+            ListedBridge {
+                bridge: whole_row(group),
+                local_members: members.iter().filter(|member| member.is_local).collect(),
+                members,
+                remote_guild_count: remote.len(),
+                stores_message_map: group.relay_edits
                     || group.relay_deletes
                     || group.relay_reactions
-                    || group.relay_pins
-            );
-            shown["stats"] = json!(traffic.get(&group.id).map(Traffic::shown));
-            shown
+                    || group.relay_pins,
+                stats: traffic.get(&group.id),
+            }
         })
         .collect();
     Ok(Json(groups).into_response())
@@ -147,10 +160,10 @@ async fn channels_of(guild_id: &str) -> Vec<ListedChannelOfServer> {
     channels.retain(|channel| matches!(channel.kind, kind::TEXT | kind::ANNOUNCEMENT));
     channels.sort_by_cached_key(|channel| place_of(&channel.name));
     channels
-        .iter()
+        .into_iter()
         .map(|channel| ListedChannelOfServer {
-            id: channel.id.clone(),
-            name: channel.name.clone(),
+            id: channel.id,
+            name: channel.name,
         })
         .collect()
 }

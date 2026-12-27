@@ -12,7 +12,7 @@ use base_discord::{
 };
 use base_settings::SETTINGS;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::{is_discord_id, merged};
+use base_writing::format::is_discord_id;
 use bot_administrators::{Admin, Decision};
 use entities_kotbo_admin::{global_admin, global_blacklist};
 
@@ -43,8 +43,17 @@ fn picture_of(user: &User) -> String {
     }
 }
 
-/// Each row with the name and the picture of its account.
-async fn with_accounts(rows: Vec<(String, Value)>) -> Vec<Value> {
+/// A row with the name and the picture of its account.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WithAccount {
+    #[serde(flatten)]
+    row: Value,
+    username: String,
+    avatar_url: Option<String>,
+}
+
+async fn with_accounts(rows: Vec<(String, Value)>) -> Vec<WithAccount> {
     let mut to_ask: Vec<String> = rows.iter().map(|(user_id, _)| user_id.clone()).collect();
     let mut known: HashMap<String, (String, String)> = HashMap::new();
     let mut answers = JoinSet::new();
@@ -71,19 +80,23 @@ async fn with_accounts(rows: Vec<(String, Value)>) -> Vec<Value> {
     }
     rows.into_iter()
         .map(|(user_id, row)| {
-            let account = known.get(&user_id);
-            let shown = json!({
-                "username": account.map_or(UNKNOWN, |(name, _)| name.as_str()),
-                "avatarUrl": account.map(|(_, picture)| picture),
-            });
-            merged([row, shown])
+            // Listed by their account: each comes once.
+            let (username, avatar_url) = match known.remove(&user_id) {
+                Some((name, picture)) => (name, Some(picture)),
+                None => (UNKNOWN.to_string(), None),
+            };
+            WithAccount {
+                row,
+                username,
+                avatar_url,
+            }
         })
         .collect()
 }
 
 #[derive(Serialize)]
 pub struct AdminsAnswer {
-    pub admins: Vec<Value>,
+    pub admins: Vec<WithAccount>,
 }
 
 /// `GET /api/admin/admins`: the latest first.
@@ -104,7 +117,7 @@ pub async fn read_admins(
 
 #[derive(Serialize)]
 pub struct BlacklistAnswer {
-    pub blacklist: Vec<Value>,
+    pub blacklist: Vec<WithAccount>,
 }
 
 /// `GET /api/admin/blacklist`: the latest first.

@@ -8,7 +8,7 @@ use super::{
     phases, shows_registered,
 };
 use crate::{
-    answer::{Detail, Entrant, Phase},
+    answer::{Detail, Entrant, Phase, PhaseView},
     labels::{kind_name, phase_name, text_of},
     phase_board::{BoardPicture, Painter},
     studio::{
@@ -104,19 +104,14 @@ impl FormatPicture {
             let phases = &saved?.tournament.phases;
             phases.get(kept?)?.layout.clone()
         };
-        let written: Vec<Phase> = state
-            .phases
-            .iter()
-            .map(|row| Phase {
-                layout: layouts(row.kept),
-                ..row.phase.clone()
-            })
-            .collect();
-        let phases = within_limits(written.iter());
+        let phases = within_limits(state.phases.iter().map(|row| Phase {
+            layout: layouts(row.kept),
+            ..row.phase.clone()
+        }));
         let players = preview_players(state, saved);
         let count = players.len() as i64;
         let flow = Flow::of(&phases, count);
-        let board = SampleBoard::of(&phases, &players, &flow);
+        let board = SampleBoard::of(&phases, players, &flow);
         let is_started = saved.is_some_and(|detail| detail.tournament.status.has_started());
         let drawing = Drawing {
             state,
@@ -125,9 +120,6 @@ impl FormatPicture {
             is_started,
         };
         let shown = state.shown.min(phases.len() - 1);
-        let view = &board.phases[shown];
-        let entrants = saved.map_or(&[][..], |detail| detail.entrants.as_slice());
-        let has_registered = shows_registered(saved);
         let overlaps = flow.overlaps();
         let names = |indexes: &[usize]| {
             let names: Vec<_> = indexes
@@ -175,39 +167,7 @@ impl FormatPicture {
             ranking_title: text_of("trn_studio_final_heading", &[("count", count)]),
             ranking: drawing.ranking(),
             editor: state.is_advanced.then(|| drawing.editor(shown)),
-            preview: Preview {
-                title: text_with(
-                    "trn_studio_preview_heading",
-                    &[("name", &phase_name(&phases[shown].name, shown))],
-                ),
-                hint: if has_registered {
-                    text_of("trn_studio_preview_entrants", &[("count", count)])
-                } else {
-                    text("trn_studio_preview_sample")
-                },
-                phases: if state.is_advanced || phases.len() == 1 {
-                    Vec::new()
-                } else {
-                    phases
-                        .iter()
-                        .enumerate()
-                        .map(|(index, phase)| PreviewTab {
-                            label: phase_name(&phase.name, index),
-                            is_shown: index == shown,
-                        })
-                        .collect()
-                },
-                samples: (!has_registered).then(|| {
-                    Setting::number(
-                        "sample",
-                        "trn_studio_sample_count",
-                        state.sample,
-                        (2, MOST_SAMPLES),
-                    )
-                }),
-                waits: !view.known,
-                board: Painter::new(entrants, zone, None).draw(view),
-            },
+            preview: drawing.preview(&board.phases[shown], shown, saved, zone),
         }
     }
 }
@@ -217,6 +177,44 @@ fn written_as_json(value: &impl Serialize) -> String {
 }
 
 impl Drawing<'_> {
+    /// `view`: the phase `shown`.
+    fn preview(&self, view: &PhaseView, shown: usize, saved: Option<&Detail>, zone: Tz) -> Preview {
+        let entrants = saved.map_or(&[][..], |detail| detail.entrants.as_slice());
+        let has_registered = shows_registered(saved);
+        Preview {
+            title: text_with("trn_studio_preview_heading", &[("name", &self.name(shown))]),
+            hint: if has_registered {
+                // With enough registered, they are the players.
+                text_of(
+                    "trn_studio_preview_entrants",
+                    &[("count", entrants.len() as i64)],
+                )
+            } else {
+                text("trn_studio_preview_sample")
+            },
+            phases: if self.state.is_advanced || self.phases.len() == 1 {
+                Vec::new()
+            } else {
+                (0..self.phases.len())
+                    .map(|index| PreviewTab {
+                        label: self.name(index),
+                        is_shown: index == shown,
+                    })
+                    .collect()
+            },
+            samples: (!has_registered).then(|| {
+                Setting::number(
+                    "sample",
+                    "trn_studio_sample_count",
+                    self.state.sample,
+                    (2, MOST_SAMPLES),
+                )
+            }),
+            waits: !view.known,
+            board: Painter::new(entrants, zone, None).draw(view),
+        }
+    }
+
     pub(super) fn name(&self, index: usize) -> String {
         phase_name(&self.phases[index].name, index)
     }

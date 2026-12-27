@@ -1,11 +1,8 @@
 //! A rule in the list, and the form that adds one.
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
-};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::bot_answers::Rule;
-use guild_automod::formulaires::{EmojiBan, Picked};
+use guild_automod::formulaires::EmojiBan;
 use tools::writing::translated_texts::text;
 
 /// The sanctions, with their label.
@@ -50,6 +47,15 @@ pub(super) struct ShownRule {
     picked: String,
 }
 
+/// What the bot's form reads as its own `Picked`.
+#[derive(Serialize)]
+struct Picked<'a> {
+    icon_url: Option<&'a str>,
+    key: &'a str,
+    kind: &'a str,
+    name: Option<&'a str>,
+}
+
 pub(super) fn picked_emoji(
     kind: &str,
     key: &str,
@@ -57,12 +63,12 @@ pub(super) fn picked_emoji(
     icon_url: Option<&str>,
 ) -> String {
     let picked = Picked {
-        kind: kind.to_string(),
-        key: key.to_string(),
-        name: name.map(str::to_string),
-        icon_url: icon_url.map(str::to_string),
+        icon_url,
+        key,
+        kind,
+        name,
     };
-    json!(picked).to_string()
+    serde_json::to_string(&picked).unwrap_or_default()
 }
 
 /// The form that adds a rule, as it opens.

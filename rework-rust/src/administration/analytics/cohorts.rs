@@ -48,13 +48,12 @@ fn cohort(month: NaiveDate, payers: &[Payer], today: NaiveDate) -> Cohort {
         // Counted at the end of the month.
         let end = month.checked_add_months(Months::new(period + 1))?;
         let end = end.and_hms_opt(0, 0, 0)?;
-        let left: Vec<&Payer> = payers
+        let left = payers
             .iter()
-            .filter(|(lost_at, _)| lost_at.is_none_or(|lost_at| lost_at >= end))
-            .collect();
+            .filter(|(lost_at, _)| lost_at.is_none_or(|lost_at| lost_at >= end));
         Some(Left {
-            servers: left.len() as i64,
-            cents: cents_of(left.into_iter()),
+            servers: left.clone().count() as i64,
+            cents: cents_of(left),
         })
     });
     Cohort {

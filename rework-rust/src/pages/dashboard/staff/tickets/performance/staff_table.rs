@@ -24,7 +24,7 @@ pub(super) struct AgentRow {
 
 impl Links<'_> {
     pub(super) fn agents(&self, agents: &[Agent], files: &MemberFiles) -> Vec<AgentRow> {
-        let sort = Sort::called(&self.asked.sort);
+        let sort = Sort::called(self.asked.sort);
         let mut agents: Vec<&Agent> = agents.iter().collect();
         agents.sort_by(|a, b| (sort.value)(b).total_cmp(&(sort.value)(a)));
         let most = agents.iter().map(|agent| agent.handled).max();

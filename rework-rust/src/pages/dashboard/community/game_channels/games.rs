@@ -1,94 +1,16 @@
 //! The games of the page, and the channel each is played in.
 use runique::prelude::*;
 
-use super::bot_answers::{Progress, Settings};
+use super::{
+    bot_answers::{Progress, Settings},
+    game_list::{GAMES, Game},
+};
 use named_members::Identity;
 use tools::{
     discord::discord_text::{Piece, pieces},
     forms::form_choices::Choice,
     writing::translated_texts::{number, text},
 };
-
-/// A game, which runs once it has a channel.
-pub(super) struct Game {
-    /// Its texts start with `fun_{key}`.
-    pub(super) key: &'static str,
-    pub(super) icon: &'static str,
-    /// The field that holds its channel.
-    pub(super) field: &'static str,
-    pub(super) channel: fn(&Settings) -> &Option<String>,
-    /// The path that starts it again.
-    reset: Option<&'static str>,
-    /// How serious it is to start it again.
-    tone: &'static str,
-}
-
-pub(super) const GAMES: [Game; 8] = [
-    Game {
-        key: "counting",
-        icon: "binary",
-        field: "funCountingChannelId",
-        channel: |saved| &saved.fun_counting_channel_id,
-        reset: Some("counting"),
-        tone: "warning",
-    },
-    Game {
-        key: "guess",
-        icon: "gamepad-2",
-        field: "funGuessNumberChannelId",
-        channel: |saved| &saved.fun_guess_number_channel_id,
-        reset: Some("guess-number"),
-        tone: "usual",
-    },
-    Game {
-        key: "wordchain",
-        icon: "link",
-        field: "funWordChainChannelId",
-        channel: |saved| &saved.fun_word_chain_channel_id,
-        reset: Some("word-chain"),
-        tone: "warning",
-    },
-    Game {
-        key: "emojiriddle",
-        icon: "puzzle",
-        field: "funEmojiRiddleChannelId",
-        channel: |saved| &saved.fun_emoji_riddle_channel_id,
-        reset: Some("emoji-riddle"),
-        tone: "usual",
-    },
-    Game {
-        key: "oneword",
-        icon: "book-open",
-        field: "funOneWordStoryChannelId",
-        channel: |saved| &saved.fun_one_word_story_channel_id,
-        reset: None,
-        tone: "usual",
-    },
-    Game {
-        key: "neversay",
-        icon: "message-square-off",
-        field: "funNeverSayChannelId",
-        channel: |saved| &saved.fun_never_say_channel_id,
-        reset: None,
-        tone: "usual",
-    },
-    Game {
-        key: "emojionly",
-        icon: "sticker",
-        field: "funEmojiOnlyChannelId",
-        channel: |saved| &saved.fun_emoji_only_channel_id,
-        reset: None,
-        tone: "usual",
-    },
-    Game {
-        key: "imageofday",
-        icon: "image",
-        field: "funImageOfDayChannelId",
-        channel: |saved| &saved.fun_image_of_day_channel_id,
-        reset: None,
-        tone: "usual",
-    },
-];
 
 /// What runs on Discord: what is saved, whatever is being changed.
 #[derive(Serialize)]
@@ -232,9 +154,9 @@ impl Game {
         channels: &[Choice],
         names: &HashMap<String, Identity>,
     ) -> Running {
-        let said = |label: &str, value: &str| Fact {
+        let said = |label: &str, value: String| Fact {
             label: format!("{} :", text(label)),
-            value: value.to_string(),
+            value,
         };
         let player = |label: &str, id: &Option<String>| {
             let name = id.as_ref().map_or_else(
@@ -242,15 +164,16 @@ impl Game {
                 |id| {
                     names
                         .get(id)
-                        .map_or_else(|| id.clone(), |known| known.display_name.clone())
+                        .map_or(id, |known| &known.display_name)
+                        .clone()
                 },
             );
-            said(label, &name)
+            said(label, name)
         };
         let (mut secret, mut clue) = (None, Vec::new());
         let facts = match self.key {
             "counting" => vec![
-                said("fun_stat_counting", &number(progress.counting_current)),
+                said("fun_stat_counting", number(progress.counting_current)),
                 player("fun_last_player", &progress.counting_last_user_id),
             ],
             "guess" => {
@@ -260,21 +183,21 @@ impl Game {
                 } else {
                     String::new()
                 });
-                vec![said("fun_guess_target", "")]
+                vec![said("fun_guess_target", String::new())]
             }
             "wordchain" => {
                 let last = progress.word_chain_last_word.clone();
                 vec![
                     said(
                         "fun_wordchain_last_word",
-                        &last.unwrap_or_else(|| text("fun_none")),
+                        last.unwrap_or_else(|| text("fun_none")),
                     ),
                     player("fun_last_player", &progress.word_chain_last_user_id),
                 ]
             }
             "emojiriddle" => {
                 clue = pieces(progress.emoji_riddle_emojis.as_deref().unwrap_or("❓"));
-                vec![said("fun_emojiriddle_current_clue", "")]
+                vec![said("fun_emojiriddle_current_clue", String::new())]
             }
             "oneword" => vec![player(
                 "fun_last_author",

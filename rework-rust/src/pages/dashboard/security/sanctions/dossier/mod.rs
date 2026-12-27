@@ -84,21 +84,37 @@ struct Fact {
     image_url: Option<String>,
 }
 
+/// The sanction to open, and where from.
+pub struct Opening<'a> {
+    pub sanction: &'a Sanction,
+    pub report: Option<&'a Report>,
+    /// The rules a report can name.
+    pub offered: &'a [ShownRule],
+    pub reader: &'a Reader<'a>,
+    pub wants_edit: bool,
+    pub closes_to: String,
+    /// The address of the dossier itself.
+    pub opened: String,
+    pub api: &'a str,
+}
+
 impl Dossier {
-    #[allow(clippy::too_many_arguments)]
     pub async fn ask(
         visit: &Visit,
         members: &MemberFiles<'_>,
-        sanction: &Sanction,
-        report: Option<&Report>,
-        offered: &[ShownRule],
-        reader: &Reader<'_>,
-        wants_edit: bool,
-        closes_to: String,
-        opened: String,
-        api: &str,
+        opening: Opening<'_>,
         zone: &Tz,
     ) -> Self {
+        let Opening {
+            sanction,
+            report,
+            offered,
+            reader,
+            wants_edit,
+            closes_to,
+            opened,
+            api,
+        } = opening;
         let author = report.map(|report| report.created_by_user_id.as_str());
         let ids: Vec<&str> = [
             Some(sanction.target_user_id.as_str()),

@@ -1,6 +1,6 @@
 //! The contests kept ready under a name, and the settings saved under one.
 use chrono_tz::Tz;
-use runique::prelude::serde_json::{self, Value as Json};
+use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
 
 use super::{
@@ -76,8 +76,8 @@ fn look_of(kept: &Json, of_the_bot: &Json) -> &'static str {
 pub fn rows(templates: &[Json], channels: &[Choice], of_the_bot: &Json) -> Vec<Row> {
     templates
         .iter()
-        .filter_map(|template| serde_json::from_value::<Template>(template.clone()).ok())
-        .map(|template| Row {
+        .filter_map(|saved| Some((saved, Template::deserialize(saved).ok()?)))
+        .map(|(saved, template)| Row {
             awaits_prize: PRIZES_TO_SET.contains(&template.prize.as_str()),
             lasts: lasting(template.duration_minutes),
             winners: text_with(
@@ -90,7 +90,7 @@ pub fn rows(templates: &[Json], channels: &[Choice], of_the_bot: &Json) -> Vec<R
                 .filter(|id| !id.is_empty())
                 .map(|id| channel_name(id, channels)),
             ignores_bonuses: template.ignore_bonuses.unwrap_or(false),
-            look: look_of(&template.style_overrides, of_the_bot),
+            look: look_of(&saved["styleOverrides"], of_the_bot),
             is_from_settings: template.preset_id.is_some(),
             id: template.id,
             name: template.name,
@@ -112,7 +112,7 @@ pub struct Saved {
 pub fn saved_templates(presets: &[Json], templates: &[Json], zone: &Tz) -> Vec<Saved> {
     presets
         .iter()
-        .filter_map(|preset| serde_json::from_value::<Preset>(preset.clone()).ok())
+        .filter_map(|preset| Preset::deserialize(preset).ok())
         .map(|preset| Saved {
             saved: text_with(
                 "giv_cfg_preset_saved_at",

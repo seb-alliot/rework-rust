@@ -75,63 +75,43 @@ pub(super) fn table(slots: &[Slot], is_diverging: bool, against: Option<String>)
             "var(--series-1)"
         }
     };
-    let highest = slots
-        .iter()
-        .map(|slot| slot.value.abs())
-        .fold(0.0001, f64::max);
-    let day_totals: Vec<f64> = ORDER
-        .iter()
-        .map(|&day| {
-            slots
-                .iter()
-                .filter(|slot| slot.day == day)
-                .map(|slot| slot.value)
-                .sum()
-        })
+    let highest = largest(slots.iter().map(|slot| slot.value));
+    // The slots come day by day, in `ORDER`.
+    let days = || ORDER.iter().zip(slots.chunks(HOURS));
+    let day_totals: Vec<f64> = days()
+        .map(|(_, slots)| slots.iter().map(|slot| slot.value).sum())
         .collect();
-    let hour_totals: Vec<f64> = (0..HOURS)
-        .map(|hour| {
-            slots
-                .iter()
-                .filter(|slot| slot.hour == hour)
-                .map(|slot| slot.value)
-                .sum()
-        })
-        .collect();
-    let highest_day = day_totals
-        .iter()
-        .map(|total| total.abs())
-        .fold(0.0001, f64::max);
-    let highest_hour = hour_totals
-        .iter()
-        .map(|total| total.abs())
-        .fold(0.0001, f64::max);
-    let rows = ORDER
-        .iter()
+    let hour_totals = hour_totals(slots);
+    let highest_day = largest(day_totals.iter().copied());
+    let highest_hour = largest(hour_totals.iter().copied());
+    let rows = days()
         .zip(&day_totals)
-        .map(|(&day, &total)| Row {
-            day: text(SHORT_DAYS[day]),
-            cells: slots
-                .iter()
-                .filter(|slot| slot.day == day)
-                .map(|slot| Cell {
-                    style: cell_style(slot.value, highest, is_diverging),
-                    title: format!(
-                        "{} {} h – {} h : {}",
-                        text(DAYS[day]),
-                        slot.hour,
-                        slot.hour + 1,
-                        shown(slot.value)
-                    ),
-                    value: (slot.value.abs() >= 0.5).then(|| shown(slot.value)),
-                })
-                .collect(),
-            total: shown(total),
-            bar: Bar {
-                title: None,
-                size: (total.abs() / highest_day * 100.0).round(),
-                color: color(total),
-            },
+        .map(|((&day, slots), &total)| {
+            let name = text(DAYS[day]);
+            Row {
+                day: text(SHORT_DAYS[day]),
+                cells: slots
+                    .iter()
+                    .map(|slot| {
+                        let value = shown(slot.value);
+                        Cell {
+                            style: cell_style(slot.value, highest, is_diverging),
+                            title: format!(
+                                "{name} {} h – {} h : {value}",
+                                slot.hour,
+                                slot.hour + 1,
+                            ),
+                            value: (slot.value.abs() >= 0.5).then_some(value),
+                        }
+                    })
+                    .collect(),
+                total: shown(total),
+                bar: Bar {
+                    title: None,
+                    size: (total.abs() / highest_day * 100.0).round(),
+                    color: color(total),
+                },
+            }
         })
         .collect();
     let legend = match (is_diverging, against.is_some()) {
@@ -162,6 +142,21 @@ pub(super) fn table(slots: &[Slot], is_diverging: bool, against: Option<String>)
         legend,
         against,
     }
+}
+
+/// What each hour counts over the week.
+pub(super) fn hour_totals(slots: &[Slot]) -> Vec<f64> {
+    (0..HOURS)
+        .map(|hour| {
+            let of_hour = slots.iter().skip(hour).step_by(HOURS);
+            of_hour.map(|slot| slot.value).sum()
+        })
+        .collect()
+}
+
+/// The largest of `values`, their sign apart; never zero, it divides.
+fn largest(values: impl Iterator<Item = f64>) -> f64 {
+    values.map(f64::abs).fold(0.0001, f64::max)
 }
 
 /// The colour of a slot, stronger as it nears the largest.

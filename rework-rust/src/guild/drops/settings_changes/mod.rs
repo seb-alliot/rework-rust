@@ -14,12 +14,12 @@ use sea_orm::ActiveValue::{self, Unchanged};
 
 use super::{
     history::{DROPS, KINDS},
-    settings::{ITEM, items_of, of_each_kind, settings_as_json, usual_row},
+    settings::{Amounts, ShownKind, highest_amount, items_of, of_each_kind, shown_kind, usual_row},
 };
 use base_bot::told::live_updates::{self, tell_pages};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::sent_values::{clamped, number};
+use base_writing::sent_values::clamped;
 use entities_games::drop_config::ActiveModel;
 use guild_core::{
     access::{InGuild, Own},
@@ -31,6 +31,9 @@ use server_settings::{ACTIVITY_MINUTES, INTERVAL, MOST_MESSAGES, OPEN_MINUTES, W
 pub use server_settings::save_settings;
 
 const JOURNAL: &str = "Drops";
+
+/// The usual value of a number.
+type Usual = ActiveValue<i32>;
 
 #[derive(Deserialize)]
 pub struct KindInPath {
@@ -60,68 +63,103 @@ async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details:
     tell_pages(&member.guild_id, live_updates::DROPS);
 }
 
-/// A setting of a kind of drop: as the page sends it, else as it was. It is
-/// in `section`, unless that is empty.
-fn setting<'a>(body: &'a Value, before: &'a Value, section: &str, name: &str) -> Option<&'a Value> {
-    let within = |settings: &'a Value| {
-        let settings = if section.is_empty() {
-            settings
-        } else {
-            settings.get(section)?
-        };
-        settings.get(name)
-    };
-    within(body).or_else(|| within(before))
+/// A setting of a kind of drop, when the page sends it. It is in `section`,
+/// unless that is empty.
+fn sent_setting<'a>(body: &'a Value, section: &str, name: &str) -> Option<&'a Value> {
+    if section.is_empty() {
+        body.get(name)
+    } else {
+        body.get(section)?.get(name)
+    }
 }
 
-/// The columns of a kind of drop, within what it allows; a setting that can't
-/// be read goes back to the usual one.
-fn columns(kind: &str, before: &Value, body: &Value) -> ActiveModel {
-    let whole = |section: &str, name: &str, limits, usual| {
-        Set(clamped(setting(body, before, section, name), limits, usual))
+/// The columns of a kind of drop, within what it allows. What isn't sent stays
+/// as `before`; what can't be read goes back to the usual one.
+fn columns(before: &ShownKind<'_>, body: &Value) -> ActiveModel {
+    let whole = |section: &str, name: &str, limits, usual, before| {
+        let sent = sent_setting(body, section, name);
+        Set(sent.map_or(before, |sent| clamped(Some(sent), limits, usual)))
     };
-    let is_on = |section: &str, usual: bool| {
-        let sent = setting(body, before, section, "enabled");
-        Set(sent.and_then(Value::as_bool).unwrap_or(usual))
+    let is_on = |section: &str, usual: bool, before: bool| {
+        let sent = sent_setting(body, section, "enabled");
+        Set(sent.map_or(before, |sent| sent.as_bool().unwrap_or(usual)))
     };
-    let usual = usual_row("", kind);
-    let highest = if kind == ITEM { 10 } else { 1_000_000 };
+    let usual = usual_row("", before.kind);
+    let highest = highest_amount(before.kind);
     // Written the wrong way round, the least and the most are put in order.
-    let amounts = |section: &str, least: &ActiveValue<i32>, most: &ActiveValue<i32>| {
-        let amount = |name: &str, usual: &ActiveValue<i32>| {
+    let amounts = |section: &str, before: &Amounts, least: &Usual, most: &Usual| {
+        let amount = |name: &str, usual: &Usual, before: i32| {
             let usual = usual.try_as_ref().copied().unwrap_or(1);
-            clamped(setting(body, before, section, name), 1..=highest, usual)
+            let sent = sent_setting(body, section, name);
+            sent.map_or(before, |sent| clamped(Some(sent), 1..=highest, usual))
         };
-        let (least, most) = (amount("minAmount", least), amount("maxAmount", most));
+        let least = amount("minAmount", least, before.min_amount);
+        let most = amount("maxAmount", most, before.max_amount);
         (Set(Ord::min(least, most)), Set(Ord::max(least, most)))
     };
-    let (first_least, first_most) =
-        amounts("first", &usual.first_min_amount, &usual.first_max_amount);
-    let (race_least, race_most) = amounts("race", &usual.race_min_amount, &usual.race_max_amount);
-    let (window_least, window_most) =
-        amounts("window", &usual.window_min_amount, &usual.window_max_amount);
+    let (race, window) = (&before.race, &before.window);
+    let (first_least, first_most) = amounts(
+        "first",
+        &before.first,
+        &usual.first_min_amount,
+        &usual.first_max_amount,
+    );
+    let (race_least, race_most) = amounts(
+        "race",
+        &race.amounts,
+        &usual.race_min_amount,
+        &usual.race_max_amount,
+    );
+    let (window_least, window_most) = amounts(
+        "window",
+        &window.amounts,
+        &usual.window_min_amount,
+        &usual.window_max_amount,
+    );
 
-    let messages = number(setting(body, before, "activity", "minMessages"))
-        .filter(|messages| *messages >= 1.0)
-        .map_or(0, |messages| messages.trunc().min(MOST_MESSAGES) as i32);
-    let channel_id = setting(body, before, "", "channelId").and_then(Value::as_str);
-    let items = setting(body, before, "", "items").unwrap_or(&Value::Null);
+    let activity = &before.activity;
+    let messages = sent_setting(body, "activity", "minMessages");
+    let messages = messages.map_or(activity.min_messages, |sent| {
+        clamped(Some(sent), 0..=MOST_MESSAGES, 0)
+    });
+    let channel_id = body.get("channelId");
+    let channel_id = channel_id.map_or(before.channel_id, Value::as_str);
+    let items = body.get("items").map(items_of);
+    let items = items.as_ref().unwrap_or(&before.items);
     ActiveModel {
-        enabled: is_on("", false),
-        items: Set(json!(items_of(items))),
+        enabled: is_on("", false, before.enabled),
+        items: Set(json!(items)),
         channel_id: Set(channel_id.filter(|id| !id.is_empty()).map(str::to_string)),
-        interval_minutes: whole("", "intervalMinutes", INTERVAL, 360),
+        interval_minutes: whole(
+            "",
+            "intervalMinutes",
+            INTERVAL,
+            360,
+            before.interval_minutes,
+        ),
         activity_min_messages: Set(messages),
-        activity_window_minutes: whole("activity", "windowMinutes", ACTIVITY_MINUTES, 15),
-        first_enabled: is_on("first", true),
+        activity_window_minutes: whole(
+            "activity",
+            "windowMinutes",
+            ACTIVITY_MINUTES,
+            15,
+            activity.window_minutes,
+        ),
+        first_enabled: is_on("first", true, before.first.enabled),
         first_min_amount: first_least,
         first_max_amount: first_most,
-        race_enabled: is_on("race", false),
-        race_winner_count: whole("race", "winnerCount", WINNERS, 3),
+        race_enabled: is_on("race", false, race.amounts.enabled),
+        race_winner_count: whole("race", "winnerCount", WINNERS, 3, race.winner_count),
         race_min_amount: race_least,
         race_max_amount: race_most,
-        window_enabled: is_on("window", false),
-        window_duration_minutes: whole("window", "durationMinutes", OPEN_MINUTES, 10),
+        window_enabled: is_on("window", false, window.amounts.enabled),
+        window_duration_minutes: whole(
+            "window",
+            "durationMinutes",
+            OPEN_MINUTES,
+            10,
+            window.duration_minutes,
+        ),
         window_min_amount: window_least,
         window_max_amount: window_most,
         ..Default::default()
@@ -146,20 +184,19 @@ pub async fn write_kind(
         let why = t("api.drop_kind_unknown");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    let before = settings_as_json(&row);
-    let mut changes = columns(&kind, &before, &body);
-    changes.id = Unchanged(row.id);
+    let before = shown_kind(&row);
+    let mut changes = columns(&before, &body);
+    changes.id = Unchanged(row.id.clone());
     let interval = changes.interval_minutes.try_as_ref().copied();
     let is_open = changes.enabled.try_as_ref() == Some(&true);
     // The next drop is planned again: turned back on after weeks, its date
     // long past would drop it within the minute.
-    let is_other_pace = interval.map(i64::from) != before["intervalMinutes"].as_i64();
-    if is_other_pace || (is_open && before["enabled"] == false) {
+    let is_other_pace = interval != Some(before.interval_minutes);
+    if is_other_pace || (is_open && !before.enabled) {
         changes.next_drop_at = Set(None);
     }
     let saved = changes.update(db).await?;
 
-    let after = settings_as_json(&saved);
     let awaited = if saved.activity_min_messages > 0 {
         format!(
             "{} msg / {} min",
@@ -174,5 +211,5 @@ pub async fn write_kind(
     );
     let action = format!("Mise à jour drop {kind}");
     record_write(&engine, &member, &action, &details).await;
-    Ok(Json(after).into_response())
+    Ok(Json(shown_kind(&saved)).into_response())
 }

@@ -4,10 +4,9 @@
 //!
 //! Putting a whole branch in quarantine stays with the bot: it acts on
 //! Discord.
-use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::{Doing, enter};
+use crate::{Doing, answer_of, enter};
 use base_web::response::Failure;
 use entities_measures::member_invite as invite;
 use entities_sanctions::sanction::{self, SanctionType};
@@ -28,30 +27,27 @@ pub struct MemberInPath {
 }
 
 /// Who invited whom on a server.
-struct Tree {
-    inviter_of: HashMap<String, String>,
+struct Tree<'a> {
+    inviter_of: HashMap<&'a str, &'a str>,
     /// In the order they arrived, the latest first; someone who came back
     /// through the same member is there twice.
-    invited_by: HashMap<String, Vec<String>>,
+    invited_by: HashMap<&'a str, Vec<&'a str>>,
 }
 
-impl Tree {
+impl<'a> Tree<'a> {
     /// `arrivals` are (member, who invited them), the latest first: of two
     /// arrivals of a member, the oldest tells who invited them.
-    fn of(arrivals: Vec<(String, Option<String>)>) -> Self {
+    fn of(arrivals: &'a [(String, Option<String>)]) -> Self {
         let mut tree = Self {
             inviter_of: HashMap::new(),
             invited_by: HashMap::new(),
         };
         for (member, inviter) in arrivals {
-            let Some(inviter) = inviter.filter(|inviter| !inviter.is_empty() && *inviter != member)
-            else {
+            let inviter = inviter.as_deref();
+            let Some(inviter) = inviter.filter(|id| !id.is_empty() && id != member) else {
                 continue;
             };
-            tree.invited_by
-                .entry(inviter.clone())
-                .or_default()
-                .push(member.clone());
+            tree.invited_by.entry(inviter).or_default().push(member);
             tree.inviter_of.insert(member, inviter);
         }
         tree
@@ -59,11 +55,11 @@ impl Tree {
 
     /// From who invited `member` up to the root. Members who invited each
     /// other after leaving and coming back make a loop: the walk stops there.
-    fn ancestors(&self, member: &str) -> Vec<&str> {
+    fn ancestors(&self, member: &str) -> Vec<&'a str> {
         let mut chain: Vec<&str> = Vec::new();
         let mut current = self.inviter_of.get(member);
-        while let Some(inviter) = current {
-            if chain.len() >= DEEPEST || inviter == member || chain.contains(&inviter.as_str()) {
+        while let Some(&inviter) = current {
+            if chain.len() >= DEEPEST || inviter == member || chain.contains(&inviter) {
                 break;
             }
             chain.push(inviter);
@@ -74,12 +70,12 @@ impl Tree {
 
     /// Everyone `root` brought in, directly or through those they invited,
     /// the closest first.
-    fn descendants(&self, root: &str) -> Vec<&str> {
-        let mut found: Vec<&str> = Vec::new();
+    fn descendants(&self, root: &str) -> Vec<&'a str> {
+        let mut found: Vec<&'a str> = Vec::new();
         let mut seen: HashSet<&str> = HashSet::from([root]);
         let mut generation: Vec<&str> = vec![root];
         for _ in 0..DEEPEST {
-            let mut next: Vec<&str> = Vec::new();
+            let mut next: Vec<&'a str> = Vec::new();
             for parent in &generation {
                 for child in self.invited_by.get(*parent).into_iter().flatten() {
                     if seen.insert(child) {
@@ -95,6 +91,28 @@ impl Tree {
         }
         found
     }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Lineage<'a> {
+    user_id: &'a str,
+    /// Who invited them, then who invited that one, up to the root.
+    chain: &'a [&'a str],
+    trust: Trust<'a>,
+    direct_invites: usize,
+    total_descendants: usize,
+    tainted_descendants: usize,
+}
+
+/// What the closest sanctioned ancestor costs.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Trust<'a> {
+    penalty: u8,
+    tainted_by: Option<&'a str>,
+    depth: usize,
+    chain_length: usize,
 }
 
 pub async fn read(
@@ -118,39 +136,32 @@ pub async fn read(
             .all(db),
         sanctioned(db, &data_id),
     );
-    let tree = Tree::of(arrivals?);
+    let arrivals = arrivals?;
+    let tree = Tree::of(&arrivals);
 
     let chain = tree.ancestors(&user_id);
     let descendants = tree.descendants(&user_id);
     let nearest = chain
         .iter()
         .position(|ancestor| sanctioned.contains(*ancestor));
-    let trust = match nearest {
-        Some(steps) => json!({
-            "penalty": PENALTIES.get(steps).copied().unwrap_or(0),
-            "taintedBy": chain[steps],
-            "depth": steps + 1,
-            "chainLength": chain.len(),
-        }),
-        None => json!({
-            "penalty": 0,
-            "taintedBy": null,
-            "depth": 0,
-            "chainLength": chain.len(),
-        }),
-    };
-    let report = json!({
-        "userId": user_id,
-        "chain": chain,
-        "trust": trust,
-        "directInvites": tree.invited_by.get(&user_id).map_or(0, Vec::len),
-        "totalDescendants": descendants.len(),
-        "taintedDescendants": descendants
+    let penalty = nearest.and_then(|steps| PENALTIES.get(steps));
+    let report = Lineage {
+        user_id: &user_id,
+        chain: &chain,
+        trust: Trust {
+            penalty: penalty.copied().unwrap_or(0),
+            tainted_by: nearest.map(|steps| chain[steps]),
+            depth: nearest.map_or(0, |steps| steps + 1),
+            chain_length: chain.len(),
+        },
+        direct_invites: tree.invited_by.get(user_id.as_str()).map_or(0, Vec::len),
+        total_descendants: descendants.len(),
+        tainted_descendants: descendants
             .iter()
             .filter(|descendant| sanctioned.contains(**descendant))
             .count(),
-    });
-    Ok(Json(json!({ "report": report })).into_response())
+    };
+    Ok(answer_of("report", report))
 }
 
 /// The members banned or kicked from the server: who they invited inherits

@@ -11,7 +11,9 @@ mod writes;
 pub use routes::routes;
 pub use writes::send_message;
 
-use runique::prelude::serde_json::{Map, Value as Json, json};
+use std::collections::BTreeMap;
+
+use runique::prelude::serde_json::{self, Value as Json};
 use runique::prelude::*;
 
 use base_discord::server_content::channel_lists as channels;
@@ -21,7 +23,7 @@ use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
 use tools::{
     forms::form_choices::{self, Choice},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/communication/embed_builder.html";
@@ -49,7 +51,7 @@ struct EmbedBuilderPage {
     mentioned: String,
     most_fields: u32,
     most_models: u32,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn embed_builder(
@@ -74,11 +76,11 @@ pub async fn embed_builder(
         address: link_to(id, PATH),
         message_id: "",
         guild_id: id.to_string(),
-        mentioned: mentioned(server, &channels).to_string(),
+        mentioned: serde_json::to_string(&Mentioned::of(server, &channels))?,
         channels: channels.iter().map(form_choices::with_sign).collect(),
         most_fields: MOST_FIELDS,
         most_models: MOST_MODELS,
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "builder", &page).await)
 }
@@ -87,28 +89,37 @@ fn text_of<'a>(channel: &'a Json, key: &str) -> &'a str {
     channel.get(key).and_then(Json::as_str).unwrap_or_default()
 }
 
-/// `{"roles": {id: {name, color}}, "channels": {id: name}}`; a role without a
-/// color has none.
-fn mentioned(server: Option<&Server>, channels: &[Json]) -> Json {
-    let roles: Map<String, Json> = server
-        .into_iter()
-        .flat_map(|server| &server.roles)
-        .map(|role| {
-            let color = (role.color != 0).then(|| format!("#{:06x}", role.color));
-            (
-                role.id.clone(),
-                json!({ "name": role.name, "color": color }),
-            )
-        })
-        .collect();
-    let channels: Map<String, Json> = channels
-        .iter()
-        .map(|channel| {
-            (
-                text_of(channel, "id").to_string(),
-                text_of(channel, "name").into(),
-            )
-        })
-        .collect();
-    json!({ "roles": roles, "channels": channels })
+/// What the preview writes in place of a mention.
+#[derive(Serialize)]
+struct Mentioned<'a> {
+    roles: BTreeMap<&'a str, MentionedRole<'a>>,
+    /// The names, by id.
+    channels: BTreeMap<&'a str, &'a str>,
+}
+
+#[derive(Serialize)]
+struct MentionedRole<'a> {
+    name: &'a str,
+    /// None for a role without one.
+    color: Option<String>,
+}
+
+impl<'a> Mentioned<'a> {
+    fn of(server: Option<&'a Server>, channels: &'a [Json]) -> Self {
+        let roles = server.into_iter().flat_map(|server| &server.roles);
+        let roles = roles.map(|role| {
+            let shown = MentionedRole {
+                name: &role.name,
+                color: (role.color != 0).then(|| format!("#{:06x}", role.color)),
+            };
+            (role.id.as_str(), shown)
+        });
+        let channels = channels
+            .iter()
+            .map(|channel| (text_of(channel, "id"), text_of(channel, "name")));
+        Self {
+            roles: roles.collect(),
+            channels: channels.collect(),
+        }
+    }
 }

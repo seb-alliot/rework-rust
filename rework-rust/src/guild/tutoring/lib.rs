@@ -89,3 +89,15 @@ async fn staff_line(
 async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {
     journal::note_by_hand(db, member, JOURNAL, action, details).await;
 }
+
+/// The `rows` of each owner, in the order they come.
+pub fn by_owner<'a, T>(
+    rows: &'a [T],
+    owner: impl Fn(&'a T) -> &'a str,
+) -> HashMap<&'a str, Vec<&'a T>> {
+    let mut owned: HashMap<&str, Vec<&T>> = HashMap::new();
+    for row in rows {
+        owned.entry(owner(row)).or_default().push(row);
+    }
+    owned
+}

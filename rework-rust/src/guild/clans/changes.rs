@@ -1,5 +1,6 @@
 //! Adding a clan, changing it and removing it. Nobody's roles move at that
 //! moment: the bot reads the clans again each time it needs them.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
@@ -75,12 +76,26 @@ async fn is_role_taken(db: &ADb, role_id: &str, own: Option<&str>) -> Result<boo
     Ok(others.count(db).await? > 0)
 }
 
-async fn clan_of(db: &ADb, data_id: &str, clan_id: &str) -> Result<clan::Model, Failure> {
+/// The name of the clan.
+async fn clan_of(db: &ADb, data_id: &str, clan_id: &str) -> Result<String, Failure> {
     clan::Entity::find_by_id(clan_id)
+        .select_only()
+        .column(clan::Column::Name)
         .filter(clan::Column::GuildId.eq(data_id))
+        .into_tuple()
         .one(db)
         .await?
         .ok_or_else(clan_not_found)
+}
+
+#[derive(Serialize)]
+pub struct ClanAnswer {
+    pub clan: Value,
+}
+
+fn answer_of(clan: &clan::Model) -> Json<ClanAnswer> {
+    let clan = whole_row(clan);
+    Json(ClanAnswer { clan })
 }
 
 /// `POST /clans`.
@@ -106,8 +121,7 @@ pub async fn create(
 
     let details = format!("Clan \"{}\" créé avec le rôle {}.", clan.name, clan.role_id);
     record_write(&engine, &member, "Création de clan", &details).await;
-    let answer = json!({ "clan": whole_row(&clan) });
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
+    Ok((StatusCode::CREATED, answer_of(&clan)).into_response())
 }
 
 /// `PUT /clans/{clan_id}`. When Discord doesn't answer, the role is taken as it
@@ -124,10 +138,15 @@ pub async fn change(
     if has_role(&member.guild_id, &role_id).await == Some(false) {
         return Err(bad_request("api.clan_role_not_on_discord"));
     }
-    if is_role_taken(db, &role_id, Some(&clan_id)).await? {
+    let (is_taken, known) = tokio::join!(
+        is_role_taken(db, &role_id, Some(&clan_id)),
+        clan_of(db, &data_id, &clan_id),
+    );
+    if is_taken? {
         return Err(bad_request("api.clan_role_already_given"));
     }
-    row.id = Set(clan_of(db, &data_id, &clan_id).await?.id);
+    known?;
+    row.id = Set(clan_id);
     let clan = row.update(db).await.map_err(|error| match error {
         // Removed since it was read.
         DbErr::RecordNotUpdated => clan_not_found(),
@@ -139,7 +158,7 @@ pub async fn change(
         clan.name, clan.role_id
     );
     record_write(&engine, &member, "Modification de clan", &details).await;
-    Ok(Json(json!({ "clan": whole_row(&clan) })).into_response())
+    Ok(answer_of(&clan).into_response())
 }
 
 /// `DELETE /clans/{clan_id}`: the points earned for it go with it.
@@ -150,7 +169,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, |rights| rights.can_delete).await?;
-    let clan = clan_of(db, &data_id, &clan_id).await?;
+    let name = clan_of(db, &data_id, &clan_id).await?;
     let removed = clan::Entity::delete_by_id(clan_id.as_str())
         .exec(db)
         .await
@@ -158,7 +177,7 @@ pub async fn remove(
     if removed.rows_affected == 0 {
         return Err(clan_not_found());
     }
-    let details = format!("Clan \"{}\" supprimé.", clan.name);
+    let details = format!("Clan \"{name}\" supprimé.");
     record_write(&engine, &member, "Suppression de clan", &details).await;
     Ok(Json(json!({ "success": true })).into_response())
 }

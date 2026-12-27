@@ -12,7 +12,7 @@ use runique::{
 use crate::rendered;
 use base_auth::signed_in::SignedIn;
 use frontend::link_preview;
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/login.html";
 
@@ -30,8 +30,8 @@ const SAID: &[&str] = &[
 #[derive(Serialize)]
 struct LoginPage {
     year: i32,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 pub async fn login(member: Result<SignedIn, Response>, request: Request) -> Response {
@@ -44,8 +44,8 @@ pub async fn login(member: Result<SignedIn, Response>, request: Request) -> Resp
     }
     let page = LoginPage {
         year: Utc::now().year(),
-        said: texts(SAID),
-        text: texts(texts::TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(texts::TEXTS),
     };
     rendered(request, TEMPLATE, "login", &page).await
 }

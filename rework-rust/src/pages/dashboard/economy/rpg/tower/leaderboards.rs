@@ -39,14 +39,14 @@ struct DailyClimber {
 }
 
 #[derive(Serialize)]
-pub struct Board {
+pub struct Board<'a> {
     /// Empty without a climb of the day.
     tabs: Vec<PageTab>,
     title: String,
     icon: &'static str,
     description: String,
     empty: String,
-    lines: Vec<Line>,
+    lines: Vec<Line<'a>>,
     /// `None` on the board of the day, and for who can't start one.
     season: Option<Season>,
 }
@@ -61,9 +61,9 @@ struct Season {
 
 /// One rank, as `rpg_tower_ranks` of `components/rpg/tower/shared.html` takes it.
 #[derive(Serialize)]
-pub struct Line {
-    pub name: String,
-    pub avatar: Option<String>,
+pub struct Line<'a> {
+    pub name: &'a str,
+    pub avatar: Option<&'a str>,
     /// `None` for who may not see it.
     pub file: Option<String>,
     /// Out of 100, compared to the first.
@@ -100,7 +100,7 @@ fn file(user_id: &str, known: &Known) -> Option<String> {
 }
 
 /// The first `most` of the season; `in_full`: with their climbs and their rooms.
-pub fn season(tower: &Tower, most: usize, in_full: bool, known: &Known) -> Vec<Line> {
+pub fn season<'a>(tower: &'a Tower, most: usize, in_full: bool, known: &Known) -> Vec<Line<'a>> {
     let top = tower
         .leaderboard
         .first()
@@ -125,8 +125,8 @@ pub fn season(tower: &Tower, most: usize, in_full: bool, known: &Known) -> Vec<L
                 });
             }
             Line {
-                name: climber.display_name.clone(),
-                avatar: climber.avatar_url.clone(),
+                name: &climber.display_name,
+                avatar: climber.avatar_url.as_deref(),
                 file: file(&climber.user_id, known),
                 share: share(climber.best_floor, top),
                 details,
@@ -137,10 +137,10 @@ pub fn season(tower: &Tower, most: usize, in_full: bool, known: &Known) -> Vec<L
 }
 
 impl DailyClimber {
-    fn line(&self, known: &Known) -> Line {
+    fn line(&self, known: &Known) -> Line<'_> {
         Line {
-            name: self.display_name.clone(),
-            avatar: self.avatar_url.clone(),
+            name: &self.display_name,
+            avatar: self.avatar_url.as_deref(),
             file: file(&self.user_id, known),
             share: 0,
             details: vec![Detail {
@@ -152,8 +152,8 @@ impl DailyClimber {
     }
 }
 
-impl Board {
-    pub fn of(tower: &Tower, known: &Known) -> Self {
+impl<'a> Board<'a> {
+    pub fn of(tower: &'a Tower, known: &Known) -> Self {
         let settings = &tower.settings;
         let is_daily = settings.daily_enabled && known.asked.part.as_deref() == Some(DAILY);
         let address = Section::Board.at(known.address, false);

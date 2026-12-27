@@ -10,10 +10,10 @@ use runique::{
     translation::t,
 };
 
+use crate::sent::LINK_KINDS;
 use entities_team::doing_list_item_link;
 use form_shared::{leave_labels_to_page, name_field_as, refuse, settings_parts::field_text};
 
-const KINDS: [&str; 3] = ["BLOCKS", "RELATES", "DUPLICATES"];
 const UNKNOWN: &str = "api.list_link_kind_unknown";
 
 #[form(schema = doing_list_item_link, fields = [kind, to_id])]
@@ -51,7 +51,7 @@ impl RuniqueForm for CardLink {
 
     async fn clean_field(&mut self, name: &str) -> bool {
         name != "kind"
-            || KINDS.contains(&kind_in(self.form.fields()[name].value()).0)
+            || LINK_KINDS.contains(&kind_in(self.form.fields()[name].value()).0)
             || refuse(self.forms_mut(), name, UNKNOWN)
     }
 }

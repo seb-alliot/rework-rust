@@ -1,5 +1,4 @@
 //! The channels that rise and fall, and those the same members share.
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::{Condition, ExprTrait, QueryTrait};
 use sea_query::{
@@ -16,7 +15,38 @@ const FEWEST_MESSAGES: i64 = 20;
 const SHOWN: usize = 5;
 const MOST_SHARED: u64 = 12;
 
-pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownChannels {
+    pub trends: ChannelTrends,
+    pub co_activation: SharedMembers,
+}
+
+#[derive(Serialize)]
+pub struct ChannelTrends {
+    pub rising: Vec<ChannelTrend>,
+    pub falling: Vec<ChannelTrend>,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelTrend {
+    pub channel_id: String,
+    pub recent: i64,
+    pub previous: i64,
+    pub change_pct: i64,
+}
+
+/// How many members each pair of channels has in common, in the order of
+/// `channels` on both sides.
+#[derive(Default, Serialize)]
+pub struct SharedMembers {
+    pub available: bool,
+    pub channels: Vec<String>,
+    pub matrix: Vec<Vec<i64>>,
+}
+
+pub async fn read(reading: &Reading<'_>) -> Result<ShownChannels, DbErr> {
     let recording = read_column::<guild::Entity, bool>(
         reading.db,
         guild::Column::MessageLoggingEnabled,
@@ -26,19 +56,21 @@ pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
     let shared = if recording.unwrap_or(false) {
         shared_members(reading).await?
     } else {
-        json!({ "available": false, "channels": [], "matrix": [] })
+        SharedMembers::default()
     };
-    let rising: Vec<&Value> = trends.iter().take(SHOWN).collect();
-    let falling: Vec<&Value> = trends.iter().rev().take(SHOWN).collect();
-    Ok(json!({
-        "trends": { "rising": rising, "falling": falling },
-        "coActivation": shared,
-    }))
+    // Among few channels, one may be in both lists.
+    let falling = trends.iter().rev().take(SHOWN).cloned().collect();
+    let mut rising = trends;
+    rising.truncate(SHOWN);
+    Ok(ShownChannels {
+        trends: ChannelTrends { rising, falling },
+        co_activation: shared,
+    })
 }
 
 /// The messages of each channel over fifteen days against the fifteen
 /// before, the fastest growing first.
-async fn trends(reading: &Reading<'_>) -> Result<Vec<Value>, DbErr> {
+async fn trends(reading: &Reading<'_>) -> Result<Vec<ChannelTrend>, DbErr> {
     let middle = key_days_ago(15);
     let messages = || Func::sum(Expr::col(stat::Column::MessagesCount));
     let when = |days: Expr| messages().filter(Condition::all().add(days));
@@ -55,27 +87,25 @@ async fn trends(reading: &Reading<'_>) -> Result<Vec<Value>, DbErr> {
         .into_tuple()
         .all(reading.db)
         .await?;
-    let mut trends: Vec<(i64, Value)> = rows
+    let mut trends: Vec<_> = rows
         .into_iter()
         .map(|(channel_id, recent, previous)| {
             let (recent, previous) = (recent.unwrap_or(0), previous.unwrap_or(0));
-            let moved = change(recent as f64, previous as f64);
-            let shown = json!({
-                "channelId": channel_id,
-                "recent": recent,
-                "previous": previous,
-                "changePct": moved,
-            });
-            (moved, shown)
+            ChannelTrend {
+                channel_id,
+                recent,
+                previous,
+                change_pct: change(recent as f64, previous as f64),
+            }
         })
         .collect();
-    trends.sort_by_key(|(moved, _)| std::cmp::Reverse(*moved));
-    Ok(trends.into_iter().map(|(_, shown)| shown).collect())
+    trends.sort_by_key(|trend| std::cmp::Reverse(trend.change_pct));
+    Ok(trends)
 }
 
 /// Among the twelve busiest channels, how many members wrote in both of each
 /// pair over thirty days.
-async fn shared_members(reading: &Reading<'_>) -> Result<Value, DbErr> {
+async fn shared_members(reading: &Reading<'_>) -> Result<SharedMembers, DbErr> {
     let recorded = || {
         message::Entity::find()
             .select_only()
@@ -143,5 +173,9 @@ async fn shared_members(reading: &Reading<'_>) -> Result<Value, DbErr> {
         matrix[one][other] = shared;
         matrix[other][one] = shared;
     }
-    Ok(json!({ "available": true, "channels": channels, "matrix": matrix }))
+    Ok(SharedMembers {
+        available: true,
+        channels,
+        matrix,
+    })
 }

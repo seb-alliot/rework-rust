@@ -19,7 +19,7 @@ use base_writing::format::without_accents;
 use tools::{
     figures::measures::PageTab,
     page::page_links::query_of,
-    writing::translated_texts::{Texts, decimal, text, text_with},
+    writing::translated_texts::{decimal, text, text_with},
 };
 
 /// The color of a clan whose role has none.
@@ -85,16 +85,11 @@ const LIST_TEXTS: &[&str] = &[
 
 /// The units of the clocks, under the names `js/shared/server_page.js` reads:
 /// two of them in one text.
-fn clock_texts() -> Texts {
-    [
-        ("daysHours", "rpg_public_countdown_days"),
-        ("hoursMinutes", "rpg_public_countdown_hours"),
-        ("minutesSeconds", "rpg_public_countdown_minutes"),
-    ]
-    .into_iter()
-    .map(|(unit, name)| (unit, text(name)))
-    .collect()
-}
+const CLOCK_TEXTS: &[(&str, &str)] = &[
+    ("daysHours", "rpg_public_countdown_days"),
+    ("hoursMinutes", "rpg_public_countdown_hours"),
+    ("minutesSeconds", "rpg_public_countdown_minutes"),
+];
 
 fn amount(value: f64) -> String {
     decimal(value, DECIMALS)

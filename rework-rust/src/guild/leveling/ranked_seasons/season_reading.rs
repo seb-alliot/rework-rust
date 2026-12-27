@@ -1,13 +1,13 @@
 //! `GET /seasons` and `GET /seasons/{season_id}/leaderboard`: the seasons of a
 //! server, and where its members stand in them.
-use crate::ranked_seasons::season_standings::ShownTotal;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
+use std::{borrow::Cow, collections::BTreeMap};
+
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
 
 use super::{
     season_rewards,
-    season_standings::{self, SHOWN},
+    season_standings::{self, SHOWN, SeasonLine, ShownTotal},
     seasons::{SEASONS, SeasonInPath},
 };
 use crate::enter_to_read;
@@ -19,13 +19,8 @@ use base_web::response::Failure;
 use entities_progression::{
     leveling_season as season, leveling_season::SeasonStatus, season_snapshot as archived,
 };
-use guild_core::{
-    access::Own,
-    language,
-    leaderboards::{all_with_identity, members_of},
-    network::data_server,
-};
-use guild_prestige::leaderboard as prestige;
+use guild_core::{access::Own, language, network::data_server};
+use guild_prestige::leaderboard::{self as prestige, ClosedLine, Named, RankedLine, named};
 
 /// The module of the prestige points, which have their own ranking.
 const PRESTIGE: &str = "prestige";
@@ -34,43 +29,40 @@ const PICTURE: u16 = 256;
 
 /// The pieces of the announcements of a season, under the bot's texts.
 const ANNOUNCEMENT: [(&str, &str); 14] = [
-    ("startTitle", "start_title"),
-    ("startBody", "start_body"),
-    ("rewardsHeading", "rewards_heading"),
-    ("topRoleLine", "top_role_line"),
-    ("rewardCoins", "reward_coins"),
-    ("endTitle", "end_title"),
-    ("endLine", "end_line"),
-    ("endEmpty", "end_empty"),
-    ("rewardsGivenHeading", "rewards_given_heading"),
-    ("reminderTitle", "reminder_title"),
-    ("reminderBody", "reminder_body"),
-    ("tiersHeading", "tiers_heading"),
-    ("tierLine", "tier_line"),
-    ("tierReachedLine", "tier_reached_line"),
+    ("startTitle", "bot.b2_season_start_title"),
+    ("startBody", "bot.b2_season_start_body"),
+    ("rewardsHeading", "bot.b2_season_rewards_heading"),
+    ("topRoleLine", "bot.b2_season_top_role_line"),
+    ("rewardCoins", "bot.b2_season_reward_coins"),
+    ("endTitle", "bot.b2_season_end_title"),
+    ("endLine", "bot.b2_season_end_line"),
+    ("endEmpty", "bot.b2_season_end_empty"),
+    ("rewardsGivenHeading", "bot.b2_season_rewards_given_heading"),
+    ("reminderTitle", "bot.b2_season_reminder_title"),
+    ("reminderBody", "bot.b2_season_reminder_body"),
+    ("tiersHeading", "bot.b2_season_tiers_heading"),
+    ("tierLine", "bot.b2_season_tier_line"),
+    ("tierReachedLine", "bot.b2_season_tier_reached_line"),
 ];
+
+type Announcement = BTreeMap<&'static str, Cow<'static, str>>;
 
 /// The announcements in the language of the server, their `{holes}` left for
 /// the page to fill.
-fn announcement(lang: Lang) -> Value {
-    let mut texts: Map<String, Value> = ANNOUNCEMENT
+fn announcement(lang: Lang) -> Announcement {
+    let texts = ANNOUNCEMENT
         .iter()
-        .map(|(piece, key)| {
-            let text = lang.get(&format!("bot.b2_season_{key}"));
-            (ToString::to_string(piece), json!(text))
-        })
-        .collect();
-    texts.insert("locale".to_string(), json!(lang.code()));
-    Value::Object(texts)
+        .map(|(piece, key)| (*piece, lang.get(key)));
+    texts.chain([("locale", lang.code().into())]).collect()
 }
 
 /// A season with only what can be read of its rewards and its figures.
 fn season_as_json(season: &season::Model) -> Value {
     let mut shown = whole_row(season);
-    shown["rewards"] = json!(season_rewards::of_ranks(season.rewards.as_ref()));
-    shown["tiers"] = json!(season_rewards::of_tiers(season.tiers.as_ref()));
-    shown["grantedRewards"] = json!(season_rewards::given(season.granted_rewards.as_ref()));
-    shown["stats"] = json!(season_rewards::figures(season.stats.as_ref()));
+    shown["rewards"] = season_rewards::of_ranks(season.rewards.as_ref()).into();
+    shown["tiers"] = season_rewards::of_tiers(season.tiers.as_ref()).into();
+    shown["grantedRewards"] = season_rewards::given(season.granted_rewards.as_ref()).into();
+    shown["stats"] = season_rewards::figures(season.stats.as_ref()).into();
     shown
 }
 
@@ -93,31 +85,52 @@ async fn archived_members(
 
 /// Who the members of two leaderboards are, read once for both; nobody when
 /// they can't be read.
-async fn known_members(
+async fn known_members<'a>(
     db: &ADb,
     guild_id: &str,
-    lines: [&[Value]; 2],
+    first: &'a [SeasonLine],
+    prestige: impl Iterator<Item = &'a str>,
 ) -> HashMap<String, Identity> {
-    let mut user_ids = members_of(lines[0]);
-    for user_id in members_of(lines[1]) {
-        if !user_ids.contains(&user_id) {
-            user_ids.push(user_id);
-        }
-    }
+    let first = first.iter().map(|line| line.user_id.as_str());
+    let user_ids = identities::once_each(first.chain(prestige));
     let known = identities::of_members(db, guild_id, &user_ids, PICTURE).await;
     known.unwrap_or_default()
 }
 
+fn named_lines<'a>(
+    lines: &'a [SeasonLine],
+    known: &'a HashMap<String, Identity>,
+) -> Vec<Named<'a, &'a SeasonLine>> {
+    lines
+        .iter()
+        .map(|line| named(line, &line.user_id, known))
+        .collect()
+}
+
+/// A season of the list, with how many members were written down at its end.
+#[derive(Serialize)]
+pub struct ListedSeason<'a> {
+    #[serde(flatten)]
+    pub season: &'a Value,
+    #[serde(rename = "_count")]
+    pub count: SeasonCount,
+}
+
+#[derive(Serialize)]
+pub struct SeasonCount {
+    pub snapshots: i64,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SeasonReadingAnswer {
-    pub seasons: Vec<Value>,
-    pub active_season: Option<Value>,
-    pub active_leaderboard: Vec<Value>,
+pub struct SeasonReadingAnswer<'a> {
+    pub seasons: Vec<ListedSeason<'a>>,
+    pub active_season: Option<&'a Value>,
+    pub active_leaderboard: Vec<Named<'a, &'a SeasonLine>>,
     pub active_totals: Option<ShownTotal>,
-    pub announcement: Value,
+    pub announcement: Announcement,
     pub bot_role_access: Option<Value>,
-    pub active_ranked_leaderboard: Vec<Value>,
+    pub active_ranked_leaderboard: Vec<Named<'a, RankedLine<'a>>>,
 }
 
 pub async fn read(
@@ -134,11 +147,11 @@ pub async fn read(
         .order_by_desc(season::Column::Number)
         .all(db)
         .await?;
-    let active = seasons
+    let active_at = seasons
         .iter()
-        .find(|season| season.status == SeasonStatus::Active);
+        .position(|season| season.status == SeasonStatus::Active);
     let of_active = async {
-        let Some(active) = active else {
+        let Some(active) = active_at.map(|at| &seasons[at]) else {
             return Ok((Vec::new(), None));
         };
         let kept_out = season_standings::kept_out(db, guild_id).await?;
@@ -156,7 +169,7 @@ pub async fn read(
             let best = prestige::best(db, &data_id, 0, SHOWN).await;
             best.unwrap_or_default()
         } else {
-            Vec::new()
+            prestige::Best::default()
         }
     };
     let spoken = async {
@@ -172,34 +185,36 @@ pub async fn read(
     );
     let archived = archived?;
     let (first, totals) = of_active?;
-    let known = known_members(db, guild_id, [&first, &prestige]).await;
+    let known = known_members(db, guild_id, &first, prestige.user_ids()).await;
 
-    let listed: Vec<Value> = seasons
+    let shown: Vec<Value> = seasons.iter().map(season_as_json).collect();
+    let listed = seasons
         .iter()
-        .map(|season| {
-            let members = archived.get(&season.id).copied().unwrap_or(0);
-            let mut shown = season_as_json(season);
-            shown["_count"] = json!({ "snapshots": members });
-            shown
+        .zip(&shown)
+        .map(|(row, season)| ListedSeason {
+            season,
+            count: SeasonCount {
+                snapshots: archived.get(&row.id).copied().unwrap_or(0),
+            },
         })
         .collect();
     Ok(Json(SeasonReadingAnswer {
         seasons: listed,
-        active_season: active.map(season_as_json),
-        active_leaderboard: all_with_identity(first, &known),
+        active_season: active_at.map(|at| &shown[at]),
+        active_leaderboard: named_lines(&first, &known),
         active_totals: totals,
         announcement: announcement(lang),
         bot_role_access: bot_rights.map(|bot| bot.over_roles()),
-        active_ranked_leaderboard: all_with_identity(prestige, &known),
+        active_ranked_leaderboard: prestige.lines(&known),
     })
     .into_response())
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct LeaderboardAnswer {
-    pub leaderboard: Vec<Value>,
-    pub ranked_standings: Vec<Value>,
+pub struct LeaderboardAnswer<'a> {
+    pub leaderboard: Vec<Named<'a, &'a SeasonLine>>,
+    pub ranked_standings: Vec<Named<'a, ClosedLine<'a>>>,
 }
 
 pub async fn read_leaderboard(
@@ -220,21 +235,25 @@ pub async fn read_leaderboard(
         .into_tuple()
         .one(db)
         .await?;
-    let first = match asked {
-        None => Vec::new(),
-        Some((SeasonStatus::Active, start)) => {
-            let kept_out = season_standings::kept_out(db, guild_id).await?;
-            let season = (season_id.as_str(), start);
-            season_standings::under_way(db, guild_id, &data_id, season, &kept_out).await?
+    let first = async {
+        match asked {
+            None => Ok(Vec::new()),
+            Some((SeasonStatus::Active, start)) => {
+                let kept_out = season_standings::kept_out(db, guild_id).await?;
+                let season = (season_id.as_str(), start);
+                season_standings::under_way(db, guild_id, &data_id, season, &kept_out).await
+            }
+            Some(_) => season_standings::at_the_end(db, guild_id, &season_id).await,
         }
-        Some(_) => season_standings::at_the_end(db, guild_id, &season_id).await?,
     };
-    let prestige = prestige::of_closed_season(db, &data_id, &season_id).await;
+    let (first, prestige) =
+        tokio::join!(first, prestige::of_closed_season(db, &data_id, &season_id));
+    let first = first?;
     let prestige = prestige.unwrap_or_default();
-    let known = known_members(db, guild_id, [&first, &prestige]).await;
+    let known = known_members(db, guild_id, &first, prestige.user_ids()).await;
     Ok(Json(LeaderboardAnswer {
-        leaderboard: all_with_identity(first, &known),
-        ranked_standings: all_with_identity(prestige, &known),
+        leaderboard: named_lines(&first, &known),
+        ranked_standings: prestige.lines(&known),
     })
     .into_response())
 }

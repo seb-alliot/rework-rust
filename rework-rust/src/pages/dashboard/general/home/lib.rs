@@ -29,7 +29,10 @@ use opened_home::Opened;
 use studio::{Picture, Saved, Studio};
 use tools::{
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text_with},
+    },
 };
 
 pub use routes::routes;
@@ -108,7 +111,7 @@ struct HomePage {
     agenda: Option<Agenda>,
     blocks: Vec<Block>,
     studio: Studio,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What `home_blocks.html` shows.
@@ -119,7 +122,7 @@ struct BlocksPart {
     /// Once what it counts has changed: it takes the place of the one shown, and the
     /// bell of the top bar with it.
     summary: Option<String>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What `_home_todo.html` shows.
@@ -128,7 +131,7 @@ struct TodoPart {
     todo: Option<Todo>,
     summary: String,
     is_part: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// `/dashboard/{guild_id}/home`: what the page sends goes under it.
@@ -151,7 +154,7 @@ pub async fn home(
             blocks: opened.blocks(&engine, &visit, &asked, items).await?,
             here: here(visit.guild_id()),
             summary: None,
-            text: texts(texts::TEXTS),
+            text: kept_texts(texts::TEXTS),
         };
         return Ok(visit.show_part(BLOCKS, "home", &part).await);
     }
@@ -193,7 +196,7 @@ pub async fn home(
                 opened.is_open(&visit, id)
             })
         },
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
 
     Ok(visit.show(TEMPLATE, &opened.shell, "home", &page).await)

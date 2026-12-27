@@ -2,16 +2,28 @@
 //! the staff, the poles, the grades and the sections a newcomer can be given.
 use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t};
+use sea_orm::DerivePartialModel;
 
 use super::{Doing, enter, is_in_charge, staff_line};
 use base_web::response::Failure;
-use entities_servers::guild;
 use entities_settings::dashboard_feature_config as section;
 use entities_team::{
     staff_hierarchy as pole, staff_member, staff_role as grade, testing_period as period,
     testing_period::TestingPeriodStatus,
 };
-use guild_core::{access::InGuild, features, notifications::feature_settings::is_listed};
+use guild_core::{access::InGuild, notifications::feature_settings::is_listed};
+
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "staff_member::Entity")]
+struct StaffLine {
+    id: String,
+    user_id: String,
+    username: Option<String>,
+    display_name: Option<String>,
+    avatar_url: Option<String>,
+    grade: String,
+    is_tutor: bool,
+}
 
 #[derive(Serialize)]
 pub struct ShownCandidates<'a> {
@@ -61,21 +73,24 @@ pub async fn read(
     let data_id = enter(db, &member, Doing::Reading).await?;
     let data_id = data_id.as_str();
     let guild_id = member.guild_id.as_str();
-    let line = staff_line(db, data_id, &member.session.user_id).await?;
-    if !is_in_charge(&member, line.is_some_and(|(_, is_tutor)| is_tutor)) {
+    let is_tutor = if member.access.can_manage_settings() {
+        false
+    } else {
+        let line = staff_line(db, data_id, &member.session.user_id).await?;
+        line.is_some_and(|(_, is_tutor)| is_tutor)
+    };
+    if !is_in_charge(&member, is_tutor) {
         let why = t("api.tutoring_managers_only");
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     }
 
     // The sections are the server's own, and so are its tutorings; the staff
-    // is shared inside a network.
-    if let Some(server) = guild::Entity::find_by_id(guild_id).one(db).await? {
-        features::of_server(db, &server).await?;
-    }
+    // is shared inside a network. `enter` added the sections the server missed.
     let (staff, in_tutoring, poles, grades, sections) = tokio::try_join!(
         staff_member::Entity::find()
             .filter(staff_member::Column::GuildId.eq(data_id))
             .order_by_asc(staff_member::Column::Username)
+            .into_partial_model::<StaffLine>()
             .all(db),
         period::Entity::find()
             .select_only()
@@ -109,6 +124,7 @@ pub async fn read(
             .all(db),
     )?;
 
+    let in_tutoring: HashSet<String> = in_tutoring.into_iter().collect();
     let staff: Vec<_> = staff
         .iter()
         .map(|member| ListedStaff {

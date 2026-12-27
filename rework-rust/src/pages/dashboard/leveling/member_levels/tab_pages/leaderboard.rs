@@ -250,13 +250,13 @@ impl Ranked {
         let (shown, account) = (named(self.display_name), named(self.username));
         Row {
             rank: self.rank,
-            name: shown
-                .clone()
-                .or_else(|| account.clone())
-                .unwrap_or_else(|| text("lv_unknown_member")),
             account: account
-                .filter(|account| shown.as_ref().is_some_and(|name| name != account))
+                .as_ref()
+                .filter(|account| shown.as_ref().is_some_and(|name| name != *account))
                 .map(|account| format!("@{account}")),
+            name: shown
+                .or(account)
+                .unwrap_or_else(|| text("lv_unknown_member")),
             // Anything but Discord's images is refused by the page's policy.
             avatar_url: self
                 .avatar_url

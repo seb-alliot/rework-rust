@@ -3,8 +3,9 @@
 //!
 //! These are settings of the server itself, even inside a network. Saving
 //! them stays with the bot: it mirrors the banned words in Discord's AutoMod.
-use runique::prelude::serde_json::json;
+use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use base_web::response::Failure;
 use entities_servers::guild;
@@ -15,6 +16,35 @@ use guild_core::{
 
 /// The module, and its section.
 const NICKNAME_MODERATION: &str = "nickname_moderation";
+
+/// The columns of the server the page shows.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "guild::Entity")]
+struct Settings {
+    auto_nickname_moderation_enabled: bool,
+    nickname_moderation_whitelist: Option<Vec<String>>,
+    nickname_moderation_bypass: Option<Vec<String>>,
+    nick_mod_on_join: bool,
+    nick_mod_on_update: bool,
+    nick_mod_check_invisible: bool,
+    nick_mod_check_global: bool,
+    nick_mod_check_custom: bool,
+    nick_mod_discord_auto_mod_sync: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownSettings {
+    enabled: bool,
+    whitelist: Vec<String>,
+    bypass: Vec<String>,
+    on_join: bool,
+    on_update: bool,
+    check_invisible: bool,
+    check_global: bool,
+    check_custom: bool,
+    discord_auto_mod_sync: bool,
+}
 
 /// Refuses a member who may not change these settings. The bot checks it again.
 pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
@@ -53,23 +83,24 @@ pub async fn read(
     if !member.access.can_manage_settings() && !rights.can_view {
         return Err(sections::closed(NICKNAME_MODERATION));
     }
-    let Some(server) = guild::Entity::find_by_id(member.guild_id.as_str())
+    let server = guild::Entity::find_by_id(member.guild_id.as_str())
+        .into_partial_model::<Settings>()
         .one(db)
-        .await?
-    else {
+        .await?;
+    let Some(server) = server else {
         let why = t("api.server_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    let settings = json!({
-        "enabled": server.auto_nickname_moderation_enabled,
-        "whitelist": server.nickname_moderation_whitelist.as_deref().unwrap_or_default(),
-        "bypass": server.nickname_moderation_bypass.as_deref().unwrap_or_default(),
-        "onJoin": server.nick_mod_on_join,
-        "onUpdate": server.nick_mod_on_update,
-        "checkInvisible": server.nick_mod_check_invisible,
-        "checkGlobal": server.nick_mod_check_global,
-        "checkCustom": server.nick_mod_check_custom,
-        "discordAutoModSync": server.nick_mod_discord_auto_mod_sync,
-    });
+    let settings = ShownSettings {
+        enabled: server.auto_nickname_moderation_enabled,
+        whitelist: server.nickname_moderation_whitelist.unwrap_or_default(),
+        bypass: server.nickname_moderation_bypass.unwrap_or_default(),
+        on_join: server.nick_mod_on_join,
+        on_update: server.nick_mod_on_update,
+        check_invisible: server.nick_mod_check_invisible,
+        check_global: server.nick_mod_check_global,
+        check_custom: server.nick_mod_check_custom,
+        discord_auto_mod_sync: server.nick_mod_discord_auto_mod_sync,
+    };
     Ok(Json(settings).into_response())
 }

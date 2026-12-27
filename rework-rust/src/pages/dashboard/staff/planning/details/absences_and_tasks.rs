@@ -8,12 +8,12 @@ use super::{
     badges::{Badge, priority},
 };
 use crate::{
-    answer::{Absence, Person, Task},
+    answer::{Absence, Named, Person, Task},
     clock::{MINUTES_PER_DAY, length},
     views::Face,
 };
 use tools::{
-    forms::form_choices::{Choice, SelectOption},
+    forms::form_choices::SelectOption,
     writing::translated_texts::{text, text_with},
 };
 
@@ -59,13 +59,13 @@ pub(super) struct Length {
 
 /// What its sheet changes one by one, each sent under its name to `sends`.
 #[derive(Serialize)]
-pub(super) struct TaskFields {
+pub(super) struct TaskFields<'a> {
     sends: String,
-    description: String,
+    description: &'a str,
     due: String,
     priorities: Vec<SelectOption>,
-    assignee: String,
-    people: Vec<Choice>,
+    assignee: &'a str,
+    people: Vec<Named<'a>>,
 }
 
 /// How long a task may take, in minutes.
@@ -73,8 +73,8 @@ const LENGTHS: RangeInclusive<i64> = 15..=MINUTES_PER_DAY;
 
 const USUAL_LENGTH: i64 = 60;
 
-impl Reader<'_> {
-    pub(super) fn absence(&self, absence: &Absence, details: Details) -> Details {
+impl<'a> Reader<'a> {
+    pub(super) fn absence(&self, absence: &'a Absence, details: Details<'a>) -> Details<'a> {
         let status = match absence.status.as_str() {
             "PENDING" => Badge::of("planning_absence_pending", "warning"),
             "ACKNOWLEDGED" => Badge::of("planning_absence_acknowledged", "primary"),
@@ -95,7 +95,7 @@ impl Reader<'_> {
         let address = self.address;
         let to = |status: &str| address.to(&format!("/absences/{}/status/{status}", absence.id));
         Details {
-            title: absence.reason.clone(),
+            title: (&absence.reason).into(),
             badges: vec![kind, status],
             person: Some(Face::of(absence.staff_member.as_ref())),
             steps: if self.rights.decides(absence) {
@@ -116,7 +116,7 @@ impl Reader<'_> {
         }
     }
 
-    pub(super) fn task(&self, task: &Task, details: Details) -> Details {
+    pub(super) fn task(&self, task: &'a Task, details: Details<'a>) -> Details<'a> {
         let to = |path: &str| self.address.to(&format!("/tasks/{}/{path}", task.id));
         let (priority, tone) = priority(&task.priority);
         let (status, status_tone) = match task.status.as_str() {
@@ -189,18 +189,18 @@ impl Reader<'_> {
         }
     }
 
-    fn task_fields(&self, task: &Task, sends: String) -> TaskFields {
-        let mut people: Vec<Choice> = self.staff.iter().copied().map(choice).collect();
+    fn task_fields(&self, task: &'a Task, sends: String) -> TaskFields<'a> {
+        let mut people: Vec<_> = self.staff.iter().map(|person| person.named()).collect();
         // Who left the staff still has it.
         let gone = task.assignee.as_ref().filter(|assignee| {
             let id = &assignee.id;
-            !people.iter().any(|person| person.id == *id)
+            !people.iter().any(|person| person.id == id)
         });
-        people.extend(gone.map(choice));
+        people.extend(gone.map(Person::named));
         let priorities = ["LOW", "MEDIUM", "HIGH"];
         TaskFields {
             sends,
-            description: task.description.clone().unwrap_or_default(),
+            description: task.description.as_deref().unwrap_or_default(),
             due: task
                 .due_date
                 .map(|due| self.clock.field(&due))
@@ -209,15 +209,8 @@ impl Reader<'_> {
                 .into_iter()
                 .map(|value| SelectOption::of(value, priority(value).0, value == task.priority))
                 .collect(),
-            assignee: task.assignee_id.clone(),
+            assignee: &task.assignee_id,
             people,
         }
-    }
-}
-
-fn choice(person: &Person) -> Choice {
-    Choice {
-        id: person.id.clone(),
-        name: person.name(),
     }
 }

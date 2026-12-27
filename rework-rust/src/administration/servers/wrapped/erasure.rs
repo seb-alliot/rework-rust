@@ -1,7 +1,9 @@
 //! `DELETE /api/admin/gdpr/{user_id}/wrapped`: everything that ties a member
 //! to the Wrapped, erased when they ask for it. The counts of a whole server
 //! or channel name nobody: they stay.
-use runique::prelude::serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
+
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 use sea_orm::{Condition, DatabaseTransaction, TransactionTrait};
 use sea_query::IntoCondition;
@@ -82,11 +84,7 @@ pub async fn erase_member(
     all.commit().await?;
 
     let total: u64 = erased.iter().map(|(_, rows)| rows).sum();
-    let report: Map<String, Value> = erased
-        .into_iter()
-        .map(|(what, rows)| (what.to_string(), json!(rows)))
-        .collect();
-    let report = Value::Object(report);
+    let report = json!(BTreeMap::from(erased));
     let decision = Decision {
         action: "gdpr.delete_wrapped",
         target_type: Some("user"),

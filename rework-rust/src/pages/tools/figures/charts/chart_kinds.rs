@@ -1,164 +1,74 @@
 //! The charts in layers, in lines and in groups of bars.
 use super::{
-    Area, BAR_SHARE, Bar, Chart, ColoredBar, Layer, MOST_NAMES, Name, Scale, Slot, WIDTH, middle,
+    Area, BAR_SHARE, Bar, Chart, ColoredBar, Layer, Scale, WIDTH, joined, names_under, slots_of,
+    title_of,
 };
 
+type Written<'a> = &'a dyn Fn(f64) -> String;
+
 /// `layers` piled up over `names`: a value says what each layer holds.
-pub fn stacked(names: Vec<String>, layers: Vec<Layer>, written: &dyn Fn(f64) -> String) -> Chart {
+pub fn stacked(names: Vec<String>, layers: Vec<Layer>, written: Written<'_>) -> Chart {
     let count = names.len();
     let mut tops: Vec<Vec<f64>> = Vec::with_capacity(layers.len());
     for layer in &layers {
-        let below = tops.last().cloned().unwrap_or_else(|| vec![0.0; count]);
-        tops.push(
-            (0..count)
-                .map(|at| below[at] + layer.values.get(at).copied().unwrap_or_default())
-                .collect(),
-        );
+        let below = tops.last();
+        let top = (0..count)
+            .map(|at| {
+                below.map_or(0.0, |below| below[at])
+                    + layer.values.get(at).copied().unwrap_or_default()
+            })
+            .collect();
+        tops.push(top);
     }
     let scale = Scale::around(tops.last().into_iter().flatten().copied());
-    let slot = WIDTH / count.max(1) as f64;
-    let line = |values: &[f64]| -> Vec<String> {
-        values
-            .iter()
-            .enumerate()
-            .map(|(at, value)| format!("{:.1},{:.1}", (at as f64 + 0.5) * slot, scale.y(*value)))
-            .collect()
-    };
+    let mut chart = framed(&names, &layers, written(scale.highest), |at, layer| {
+        let value = layer.values.get(at).copied().unwrap_or_default();
+        Some(written(value))
+    });
+
+    let point = |(at, value): (usize, &f64)| (middle_of(at, count), scale.y(*value));
     let zero = vec![0.0; count];
-    let areas = layers
-        .iter()
-        .enumerate()
-        .map(|(at, layer)| {
-            let below = if at == 0 { &zero } else { &tops[at - 1] };
-            let mut outline = line(&tops[at]);
-            outline.extend(line(below).into_iter().rev());
-            Area {
-                label: layer.label.clone(),
-                color: layer.color,
-                points: outline.join(" "),
-            }
-        })
-        .collect();
-    let every = count.div_ceil(MOST_NAMES).max(1);
-    Chart {
-        label: layers
-            .first()
-            .map(|layer| layer.label.clone())
-            .unwrap_or_default(),
-        color: layers
-            .first()
-            .map_or("var(--series-1)", |layer| layer.color),
-        curves: Vec::new(),
-        range: None,
-        areas,
-        lines: Vec::new(),
-        bars: Vec::new(),
-        highest: written(scale.highest),
-        slots: (0..count)
-            .map(|at| Slot {
-                x: at as f64 * slot,
-                width: slot,
-                title: std::iter::once(names[at].clone())
-                    .chain(layers.iter().map(|layer| {
-                        let value = layer.values.get(at).copied().unwrap_or_default();
-                        format!("{} : {}", layer.label, written(value))
-                    }))
-                    .collect::<Vec<_>>()
-                    .join("\n"),
-                bar: None,
-                href: None,
-                is_picked: false,
-            })
-            .collect(),
-        marks: Vec::new(),
-        names: names
-            .iter()
-            .enumerate()
-            .step_by(every)
-            .map(|(at, name)| Name {
-                at: middle(at, count),
-                text: name.clone(),
-            })
-            .collect(),
-    }
+    let areas = layers.into_iter().enumerate().map(|(at, layer)| {
+        let below = if at == 0 { &zero } else { &tops[at - 1] };
+        let above = tops[at].iter().enumerate().map(point);
+        Area {
+            label: layer.label,
+            color: layer.color,
+            points: joined(above.chain(below.iter().enumerate().rev().map(point))),
+        }
+    });
+    chart.areas = areas.collect();
+    chart
 }
 
 /// `layers` side by side over `names`, each a curve of its colour.
-pub fn lines(names: Vec<String>, layers: Vec<Layer>, written: &dyn Fn(f64) -> String) -> Chart {
+pub fn lines(names: Vec<String>, layers: Vec<Layer>, written: Written<'_>) -> Chart {
     let count = names.len();
-    let scale = Scale::around(layers.iter().flat_map(|layer| layer.values.iter().copied()));
-    let slot = WIDTH / count.max(1) as f64;
-    let every = count.div_ceil(MOST_NAMES).max(1);
-    Chart {
-        label: layers
-            .first()
-            .map(|layer| layer.label.clone())
-            .unwrap_or_default(),
-        color: layers
-            .first()
-            .map_or("var(--series-1)", |layer| layer.color),
-        curves: Vec::new(),
-        range: None,
-        areas: Vec::new(),
-        lines: layers
-            .iter()
-            .map(|layer| Area {
-                label: layer.label.clone(),
-                color: layer.color,
-                points: layer
-                    .values
-                    .iter()
-                    .take(count)
-                    .enumerate()
-                    .map(|(at, value)| {
-                        format!("{:.1},{:.1}", (at as f64 + 0.5) * slot, scale.y(*value))
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" "),
-            })
-            .collect(),
-        bars: Vec::new(),
-        highest: written(scale.highest),
-        slots: (0..count)
-            .map(|at| Slot {
-                x: at as f64 * slot,
-                width: slot,
-                title: std::iter::once(names[at].clone())
-                    .chain(layers.iter().filter_map(|layer| {
-                        let value = layer.values.get(at)?;
-                        Some(format!("{} : {}", layer.label, written(*value)))
-                    }))
-                    .collect::<Vec<_>>()
-                    .join("\n"),
-                bar: None,
-                href: None,
-                is_picked: false,
-            })
-            .collect(),
-        marks: Vec::new(),
-        names: names
-            .iter()
-            .enumerate()
-            .step_by(every)
-            .map(|(at, name)| Name {
-                at: middle(at, count),
-                text: name.clone(),
-            })
-            .collect(),
-    }
+    let scale = scale_of(&layers);
+    let mut chart = side_by_side(&names, &layers, &scale, written);
+    let lines = layers.into_iter().map(|layer| {
+        let values = layer.values.iter().take(count).enumerate();
+        Area {
+            label: layer.label,
+            color: layer.color,
+            points: joined(values.map(|(at, value)| (middle_of(at, count), scale.y(*value)))),
+        }
+    });
+    chart.lines = lines.collect();
+    chart
 }
 
 /// The same as bars: those of a value stand beside each other in its slot.
-pub fn grouped(names: Vec<String>, layers: Vec<Layer>, written: &dyn Fn(f64) -> String) -> Chart {
-    let scale = Scale::around(layers.iter().flat_map(|layer| layer.values.iter().copied()));
+pub fn grouped(names: Vec<String>, layers: Vec<Layer>, written: Written<'_>) -> Chart {
+    let scale = scale_of(&layers);
     let slot = WIDTH / names.len().max(1) as f64;
     let width = slot * BAR_SHARE / layers.len().max(1) as f64;
     let start = slot * (1.0 - BAR_SHARE) / 2.0;
-    let mut bars = Vec::new();
+    let mut chart = side_by_side(&names, &layers, &scale, written);
     for (rank, layer) in layers.iter().enumerate() {
         for (at, value) in layer.values.iter().take(names.len()).enumerate() {
             let (y, zero) = (scale.y(*value), scale.y(0.0));
-            bars.push(ColoredBar {
+            chart.bars.push(ColoredBar {
                 color: layer.color,
                 bar: Bar {
                     x: at as f64 * slot + start + rank as f64 * width,
@@ -169,10 +79,57 @@ pub fn grouped(names: Vec<String>, layers: Vec<Layer>, written: &dyn Fn(f64) -> 
             });
         }
     }
-    let mut chart = lines(names, layers, written);
-    // Only their names stay, for the legend.
-    for line in &mut chart.lines {
-        line.points.clear();
+    // Only their names, for the legend.
+    let legend = layers.into_iter().map(|layer| Area {
+        label: layer.label,
+        color: layer.color,
+        points: String::new(),
+    });
+    chart.lines = legend.collect();
+    chart
+}
+
+/// The middle of the slot `at`, in the chart's own units.
+fn middle_of(at: usize, count: usize) -> f64 {
+    (at as f64 + 0.5) * (WIDTH / count.max(1) as f64)
+}
+
+fn scale_of(layers: &[Layer]) -> Scale {
+    Scale::around(layers.iter().flat_map(|layer| layer.values.iter().copied()))
+}
+
+/// The frame of layers that don't pile up: a layer without a value says nothing of it.
+fn side_by_side(names: &[String], layers: &[Layer], scale: &Scale, written: Written<'_>) -> Chart {
+    framed(names, layers, written(scale.highest), |at, layer| {
+        layer.values.get(at).map(|value| written(*value))
+    })
+}
+
+/// A chart with nothing drawn yet. `said`: what the slot of a value says of a layer.
+fn framed(
+    names: &[String],
+    layers: &[Layer],
+    highest: String,
+    said: impl Fn(usize, &Layer) -> Option<String>,
+) -> Chart {
+    let first = layers.first();
+    let title = |at: usize| {
+        let lines = layers
+            .iter()
+            .filter_map(|layer| Some((layer.label.as_str(), said(at, layer)?)));
+        title_of(&names[at], lines)
+    };
+    Chart {
+        label: first.map(|layer| layer.label.clone()).unwrap_or_default(),
+        color: first.map_or("var(--series-1)", |layer| layer.color),
+        curves: Vec::new(),
+        range: None,
+        areas: Vec::new(),
+        lines: Vec::new(),
+        bars: Vec::new(),
+        highest,
+        slots: slots_of(names.len(), title),
+        marks: Vec::new(),
+        names: names_under(names),
     }
-    Chart { bars, ..chart }
 }

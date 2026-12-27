@@ -1,9 +1,11 @@
 //! The codes the bot names its refusals with, and their texts: `CODE_MESSAGES` of
 //! `lib/api/errors.ts` and `lotteryMessages.ts`. What a text holds comes from the
 //! limits below, else from the `params` of the refusal.
+use std::borrow::Cow;
+
 use runique::prelude::serde_json::Value;
 
-use crate::writing::translated_texts::{number, text};
+use crate::writing::translated_texts::{filled, number, text};
 
 /// A limit a text names.
 enum Limit {
@@ -412,16 +414,16 @@ pub fn text_of(code: &str, params: Option<&Value>) -> Option<String> {
     let mut said = text(name);
     for (key, limit) in *limits {
         let limit = match limit {
-            Fixed(limit) => (*limit).to_string(),
-            Number(limit) => number(*limit),
+            Fixed(limit) => Cow::Borrowed(*limit),
+            Number(limit) => Cow::Owned(number(*limit)),
         };
-        said = said.replace(&format!("{{{key}}}"), &limit);
+        said = filled(said, key, &limit);
     }
     for (key, value) in params.and_then(Value::as_object).into_iter().flatten() {
         let value = value
             .as_str()
-            .map_or_else(|| value.to_string(), str::to_string);
-        said = said.replace(&format!("{{{key}}}"), &value);
+            .map_or_else(|| Cow::Owned(value.to_string()), Cow::Borrowed);
+        said = filled(said, key, &value);
     }
     Some(said)
 }

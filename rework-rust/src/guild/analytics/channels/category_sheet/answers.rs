@@ -1,7 +1,8 @@
 //! What this page answers, as sent in JSON.
 
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
+
+use crate::{channels::channel_tree::ChannelOfTree, reading::periods::ShownRange};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,56 +15,45 @@ pub struct ListedCurve {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownCategorySheet<'a> {
-    pub range: Value,
+    pub range: ShownRange,
     pub id: String,
     pub name: &'a str,
-    pub kpis: ShownCategorySheetCategorySheetKpis,
+    pub kpis: CategoryFigures,
     pub daily: Vec<VoiceDayOfCategory>,
-    pub series: ShownCategorySheetCategorySheetSeries,
+    pub series: CategoryCurves,
     pub voice_history_days: u32,
-    pub channels: Vec<Value>,
-    pub top_members: Vec<BusiestMember<'a>>,
+    pub channels: Vec<ChannelOfTree<'a>>,
+    pub top_members: Vec<BusiestMember>,
 }
 
 #[derive(Serialize)]
-pub struct ShownCategorySheetCategorySheetSeries {
+pub struct CategoryCurves {
     pub current: Vec<ListedCurve>,
     pub previous: Vec<ListedCurve>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ShownCategorySheetCategorySheetKpis {
-    pub messages: ShownCategorySheetCategorySheetKpisMessages,
-    pub voice_minutes: ShownCategorySheetCategorySheetKpisVoiceMinutes,
+pub struct CategoryFigures {
+    pub messages: Compared<i64>,
+    pub voice_minutes: Compared<i64>,
     pub active_members: usize,
-    pub message_share: ShownCategorySheetCategorySheetKpisMessageShare,
+    pub message_share: Compared<f64>,
     pub voice_share: f64,
 }
 
+/// A figure of the period, beside the one before.
 #[derive(Serialize)]
-pub struct ShownCategorySheetCategorySheetKpisMessageShare {
-    pub value: f64,
-    pub previous: f64,
-}
-
-#[derive(Serialize)]
-pub struct ShownCategorySheetCategorySheetKpisVoiceMinutes {
-    pub value: i64,
-    pub previous: i64,
-}
-
-#[derive(Serialize)]
-pub struct ShownCategorySheetCategorySheetKpisMessages {
-    pub value: i64,
-    pub previous: i64,
+pub struct Compared<T> {
+    pub value: T,
+    pub previous: T,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct BusiestMember<'a> {
-    pub user_id: &'a str,
-    pub name: Option<&'a str>,
+pub struct BusiestMember {
+    pub user_id: String,
+    pub name: Option<String>,
     pub avatar_url: Option<String>,
     pub messages: i64,
     pub voice_minutes: i64,

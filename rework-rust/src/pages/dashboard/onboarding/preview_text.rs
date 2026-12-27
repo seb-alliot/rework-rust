@@ -24,7 +24,9 @@ pub fn example_pieces(text: &str) -> Vec<Piece> {
             continue;
         }
         let id = (FIRST_ID + names.len()).to_string();
-        written.push_str(&format!("<@{id}>{rest}"));
+        for part in ["<@", &id, ">", rest] {
+            written.push_str(part);
+        }
         names.insert(id, format!("@{name}"));
     }
     pieces_naming(&written, &names)

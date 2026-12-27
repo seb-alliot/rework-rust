@@ -38,15 +38,16 @@ impl Drawer {
 
     /// The match, who goes on, and who is out.
     pub(super) fn duel(&mut self, place: &Place, a: Slot, b: Slot) -> (Match, Slot, Slot) {
+        let is_known = a.is_known && b.is_known;
+        if !is_known || (a.entrant.is_some() && b.entrant.is_some()) {
+            let mut played = self.open(place, MatchKind::Duel, vec![a.entrant, b.entrant]);
+            if is_known {
+                played.status = MatchStatus::Ready;
+            }
+            return (played, PENDING, PENDING);
+        }
         let slots = vec![a.entrant.clone(), b.entrant.clone()];
         let mut played = self.open(place, MatchKind::Duel, slots);
-        if !a.is_known || !b.is_known {
-            return (played, PENDING, PENDING);
-        }
-        if a.entrant.is_some() && b.entrant.is_some() {
-            played.status = MatchStatus::Ready;
-            return (played, PENDING, PENDING);
-        }
         played.status = MatchStatus::Bye;
         played.winner = [&a, &b].iter().position(|slot| slot.entrant.is_some());
         let winner = if a.entrant.is_some() { a } else { b };

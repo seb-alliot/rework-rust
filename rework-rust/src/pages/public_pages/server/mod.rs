@@ -24,10 +24,7 @@ use guild_community_site::old_addresses;
 use tools::{
     answers::route_answers::{query_in, read_answer},
     people::initial_avatars::{color_of, initial_of, own_avatar},
-    writing::{
-        local_dates::{LocalDate, Written},
-        translated_texts::{Texts, texts},
-    },
+    writing::local_dates::{LocalDate, Written},
 };
 
 /// The dates are written there until the browser writes them where it is.
@@ -169,12 +166,6 @@ async fn path_on_site(engine: &AEngine, guild_id: &str, kind: &str) -> Option<St
     })
     .await?;
     answer.path
-}
-
-fn texts_with_frame(names: &[&'static str]) -> Texts {
-    let mut said = texts(names);
-    said.extend(texts(FRAME_TEXTS));
-    said
 }
 
 /// `21 déc. 2026 18:30`.

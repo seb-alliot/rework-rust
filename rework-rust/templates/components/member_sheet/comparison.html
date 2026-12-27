@@ -3,7 +3,7 @@
    `sections`: a list of `{title, rows}`; `rows`: a list of `{label, values, best}`, the
    two values as `LocalDate`, "---" for the unknown ones, `best` being 0 or 1, or -1 for nobody; `is_partial`. #}
 {% component member_comparison(compare, text) %}
-<table class="member-comparison">
+<table class="member-comparison" data-on-phone="as-is">
     <caption class="sr-only">{{ compare.caption }}</caption>
     <thead>
         <tr>

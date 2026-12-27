@@ -1,7 +1,9 @@
 //! The colors, the fonts and the images of the site.
+use std::{borrow::Cow, sync::LazyLock};
+
 use runique::prelude::{
     Serialize,
-    serde_json::{Value, json},
+    serde_json::{self, Value},
 };
 
 use super::fonts_and_preview::{FontGroup, Preview, font_groups, preview_style};
@@ -23,6 +25,10 @@ const THEME_LABELS: [(&str, &str); 8] = [
     ("documentation", "ste_theme_documentation"),
 ];
 
+/// Every theme, as the script that redraws the preview reads them.
+static THEMES_AS_JSON: LazyLock<String> =
+    LazyLock::new(|| serde_json::to_string(&THEMES).unwrap_or_default());
+
 const MODE_LABELS: [&str; 3] = ["ste_mode_auto", "ste_mode_light", "ste_mode_dark"];
 
 /// Where an entry of the menu can lead in the site, as the bot's
@@ -38,11 +44,10 @@ pub(super) const SECTIONS: [(&str, &str); 7] = [
 ];
 
 #[derive(Serialize)]
-pub(super) struct Look {
-    /// Every theme, for the script that redraws the preview.
-    themes: String,
+pub(super) struct Look<'a> {
+    themes: &'static str,
     /// As saved: it may be an old name.
-    theme: String,
+    theme: &'a str,
     /// The owner's settings, as saved.
     pub(super) settings: String,
     cards: Vec<ThemeCard>,
@@ -58,9 +63,9 @@ pub(super) struct Look {
     pub(super) heading_font: &'static str,
     backgrounds: Vec<Choice>,
     pub(super) background: &'static str,
-    slots: Vec<Slot>,
-    custom_css: String,
-    preview: Preview,
+    slots: [Slot<'a>; 3],
+    custom_css: &'a str,
+    preview: Preview<'a>,
 }
 
 #[derive(Serialize)]
@@ -83,14 +88,14 @@ pub(super) struct Choice {
 
 /// The logo, the banner or the favicon.
 #[derive(Serialize)]
-struct Slot {
+struct Slot<'a> {
     /// `logoUrl`, `bannerUrl` or `faviconUrl`: the field the bot saves.
     name: &'static str,
     label: String,
     /// The site's own image.
-    own: String,
+    own: &'a str,
     /// What Discord gives when the site has none.
-    from_discord: String,
+    from_discord: &'a str,
     is_banner: bool,
 }
 
@@ -103,7 +108,40 @@ pub(super) struct Image {
     said: String,
 }
 
-pub(super) fn current_look(state: &SiteState, site: &Site) -> Look {
+/// The themes to pick from, `picked` being the one in use.
+fn theme_cards(picked: &str) -> Vec<ThemeCard> {
+    THEMES
+        .iter()
+        .map(|theme| {
+            let label = THEME_LABELS
+                .iter()
+                .find(|(key, _)| *key == theme.key)
+                .map_or_else(|| theme.key.to_string(), |(_, label)| text(label));
+            let menu = if theme.nav_layout == "side" {
+                text("ste_nav_side")
+            } else {
+                text("ste_nav_top")
+            };
+            let mode = MODES
+                .iter()
+                .zip(&MODE_LABELS)
+                .find(|(mode, _)| **mode == theme.mode)
+                .map(|(_, label)| text(label))
+                .unwrap_or_default();
+            ThemeCard {
+                key: theme.key,
+                label,
+                said: format!("{menu} · {mode}"),
+                is_picked: theme.key == picked,
+                has_side_menu: theme.nav_layout == "side",
+                accent: theme.accent,
+                palettes: [&theme.light, &theme.dark],
+            }
+        })
+        .collect()
+}
+
+pub(super) fn current_look<'a>(state: &'a SiteState, site: &'a Site) -> Look<'a> {
     let resolved = themes::resolve(&site.theme, &site.theme_settings);
     let choice = |(value, label): (&&'static str, &&str)| Choice {
         value,
@@ -125,68 +163,31 @@ pub(super) fn current_look(state: &SiteState, site: &Site) -> Look {
         server
             .and_then(|server| {
                 if banner {
-                    server.banner_url.clone()
+                    server.banner_url.as_deref()
                 } else {
-                    server.icon_url.clone()
+                    server.icon_url.as_deref()
                 }
             })
             .unwrap_or_default()
     };
-    let slot = |name, label: &str, own: &Option<String>, is_banner| Slot {
+    let slot = |name, label: &str, own: &'a Option<String>, is_banner| Slot {
         name,
         label: text(label),
-        own: own.clone().unwrap_or_default(),
+        own: own.as_deref().unwrap_or_default(),
         from_discord: from_discord(is_banner),
         is_banner,
     };
-    let name = site
-        .name
-        .clone()
-        .filter(|name| !name.is_empty())
-        .or_else(|| {
-            server
-                .map(|server| server.name.clone())
-                .filter(|name| !name.is_empty())
-        })
-        .unwrap_or_else(|| site.slug.clone());
+    let name = shown_name(site, server.map(|server| server.name.as_str()));
     let palette = if preview_mode == "dark" {
         &resolved.theme.dark
     } else {
         &resolved.theme.light
     };
     Look {
-        themes: json!(THEMES).to_string(),
-        theme: site.theme.clone(),
+        themes: &THEMES_AS_JSON,
+        theme: &site.theme,
         settings,
-        cards: THEMES
-            .iter()
-            .map(|theme| {
-                let label = THEME_LABELS
-                    .iter()
-                    .find(|(key, _)| *key == theme.key)
-                    .map_or_else(|| theme.key.to_string(), |(_, label)| text(label));
-                let menu = if theme.nav_layout == "side" {
-                    text("ste_nav_side")
-                } else {
-                    text("ste_nav_top")
-                };
-                let mode = MODES
-                    .iter()
-                    .zip(&MODE_LABELS)
-                    .find(|(mode, _)| **mode == theme.mode)
-                    .map(|(_, label)| text(label))
-                    .unwrap_or_default();
-                ThemeCard {
-                    key: theme.key,
-                    label,
-                    said: format!("{menu} · {mode}"),
-                    is_picked: theme.key == resolved.theme.key,
-                    has_side_menu: theme.nav_layout == "side",
-                    accent: theme.accent,
-                    palettes: [&theme.light, &theme.dark],
-                }
-            })
-            .collect(),
+        cards: theme_cards(resolved.theme.key),
         preview_modes: MODES.iter().zip(&MODE_LABELS).skip(1).map(choice).collect(),
         modes,
         mode: resolved.mode,
@@ -211,12 +212,12 @@ pub(super) fn current_look(state: &SiteState, site: &Site) -> Look {
             },
         ],
         background: resolved.background,
-        slots: vec![
+        slots: [
             slot("logoUrl", "ste_logo", &site.logo_url, false),
             slot("bannerUrl", "ste_banner", &site.banner_url, true),
             slot("faviconUrl", "ste_favicon", &site.favicon_url, false),
         ],
-        custom_css: site.custom_css.clone().unwrap_or_default(),
+        custom_css: site.custom_css.as_deref().unwrap_or_default(),
         preview: Preview {
             font_sheet: themes::font_sheet(resolved.font, resolved.heading_font),
             style: preview_style(&resolved, palette),
@@ -228,14 +229,21 @@ pub(super) fn current_look(state: &SiteState, site: &Site) -> Look {
             name,
             tagline: site
                 .tagline
-                .clone()
+                .as_deref()
                 .filter(|tagline| !tagline.is_empty())
-                .unwrap_or_else(|| text("ste_preview_text")),
+                .map_or_else(|| text("ste_preview_text").into(), Cow::Borrowed),
             discord_logo: from_discord(false),
             discord_banner: from_discord(true),
         },
         accent: resolved.accent,
     }
+}
+
+/// The name of the site, else of the server, else its address.
+fn shown_name<'a>(site: &'a Site, server: Option<&'a str>) -> &'a str {
+    let own = site.name.as_deref().filter(|name| !name.is_empty());
+    own.or(server.filter(|name| !name.is_empty()))
+        .unwrap_or(&site.slug)
 }
 
 pub(super) fn image(asset: Asset) -> Image {

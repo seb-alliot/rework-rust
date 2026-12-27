@@ -2,6 +2,7 @@
 use runique::prelude::*;
 
 use super::Known;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_economy::people::guilds;
 use tools::{
     answers::route_answers::read_answer,
@@ -9,7 +10,6 @@ use tools::{
         discord_text::{Piece, pieces},
         emojis::Emojis,
     },
-    forms::form_choices::SelectOption,
     page::page_links::link_to,
     writing::translated_texts::{number, text_with},
 };
@@ -57,29 +57,29 @@ struct Building {
 }
 
 #[derive(Serialize)]
-pub struct GuildsTab {
-    search: String,
-    guilds: Vec<Card>,
-    form: Option<Form>,
+pub struct GuildsTab<'a> {
+    search: &'a str,
+    guilds: Vec<Card<'a>>,
+    form: Option<Form<'a>>,
 }
 
 #[derive(Serialize)]
-struct Card {
-    id: String,
-    name: String,
+struct Card<'a> {
+    id: &'a str,
+    name: &'a str,
     emoji: Vec<Piece>,
     facts: Vec<String>,
-    owner: String,
-    description: String,
-    members: Vec<Row>,
-    buildings: Vec<Built>,
+    owner: &'a str,
+    description: &'a str,
+    members: Vec<Row<'a>>,
+    buildings: Vec<Built<'a>>,
     edit: String,
     dissolves: Dissolves,
 }
 
 #[derive(Serialize)]
-struct Row {
-    name: String,
+struct Row<'a> {
+    name: &'a str,
     /// `None` for who can't see it.
     file: Option<String>,
     progress: String,
@@ -89,11 +89,11 @@ struct Row {
 }
 
 #[derive(Serialize)]
-struct Built {
+struct Built<'a> {
     emoji: Vec<Piece>,
-    name: String,
+    name: &'a str,
     level: String,
-    effect: Option<String>,
+    effect: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -107,25 +107,29 @@ struct Dissolves {
 }
 
 #[derive(Serialize)]
-struct Form {
+struct Form<'a> {
     saves: String,
-    name: String,
-    emoji: String,
-    description: String,
+    name: &'a str,
+    emoji: &'a str,
+    description: &'a str,
     treasury: i64,
     treasury_label: String,
-    owners: Vec<SelectOption>,
+    owners: Vec<Owner<'a>>,
     emojis: Emojis,
 }
 
-impl GuildsTab {
-    pub async fn of(known: &Known<'_>) -> Option<Self> {
-        let guilds = read_answer::<Answer>(guilds::read(
-            known.visit.engine(),
-            known.visit.member.clone(),
-        ))
-        .await?
-        .guilds;
+/// What this tab reads.
+pub struct Read(Vec<Guild>);
+
+impl Read {
+    pub async fn of(visit: &Visit) -> Option<Self> {
+        let answer = read_answer::<Answer>(guilds::read(visit.engine(), visit.member.clone()));
+        answer.await.map(|answer| Self(answer.guilds))
+    }
+}
+
+impl<'a> GuildsTab<'a> {
+    pub fn of(Read(guilds): &'a Read, known: &Known<'a>) -> Self {
         let search = known.asked.q.as_deref().unwrap_or_default().trim();
         let looked_for = search.to_lowercase();
         let edited = known
@@ -134,26 +138,34 @@ impl GuildsTab {
             .as_deref()
             .filter(|_| known.may_manage)
             .and_then(|id| guilds.iter().find(|guild| guild.id == id));
-        Some(Self {
+        Self {
             form: edited.map(|guild| Form::of(guild, known)),
             guilds: guilds
                 .iter()
                 .filter(|guild| guild.name.to_lowercase().contains(&looked_for))
                 .map(|guild| Card::of(guild, known))
                 .collect(),
-            search: search.to_owned(),
-        })
+            search,
+        }
     }
 }
 
-impl Card {
-    fn of(guild: &Guild, known: &Known) -> Self {
+/// As a `SelectOption`.
+#[derive(Serialize)]
+struct Owner<'a> {
+    value: &'a str,
+    label: &'a str,
+    picked: bool,
+}
+
+impl<'a> Card<'a> {
+    fn of(guild: &'a Guild, known: &Known) -> Self {
         let address = format!("{}/guilds/{}", known.home, guild.id);
         let members = guild.members.len().to_string();
         let treasury = number(guild.treasury);
         Self {
-            id: guild.id.clone(),
-            name: guild.name.clone(),
+            id: &guild.id,
+            name: &guild.name,
             emoji: pieces(&guild.emoji),
             facts: vec![
                 text_with(
@@ -178,8 +190,8 @@ impl Card {
                     ],
                 ),
             ],
-            owner: guild.owner_name.clone(),
-            description: guild.description.clone().unwrap_or_default(),
+            owner: &guild.owner_name,
+            description: guild.description.as_deref().unwrap_or_default(),
             members: guild
                 .members
                 .iter()
@@ -201,14 +213,14 @@ impl Card {
     }
 }
 
-impl Row {
-    fn of(member: &Member, guild: &Guild, address: &str, known: &Known) -> Self {
-        let file = format!("/members/{}", member.user_id);
+impl<'a> Row<'a> {
+    fn of(member: &'a Member, guild: &Guild, address: &str, known: &Known) -> Self {
         Self {
-            name: member.display_name.clone(),
-            file: known
-                .shows_files
-                .then(|| link_to(known.visit.guild_id(), &file)),
+            name: &member.display_name,
+            file: known.shows_files.then(|| {
+                let file = format!("/members/{}", member.user_id);
+                link_to(known.visit.guild_id(), &file)
+            }),
             progress: text_with(
                 "eco_player_level_xp",
                 &[
@@ -226,11 +238,11 @@ impl Row {
     }
 }
 
-impl Built {
-    fn of(building: &Building) -> Self {
+impl<'a> Built<'a> {
+    fn of(building: &'a Building) -> Self {
         Self {
             emoji: pieces(&building.emoji),
-            name: building.name.clone(),
+            name: &building.name,
             level: text_with(
                 "eco_guilds_building_level",
                 &[
@@ -238,18 +250,18 @@ impl Built {
                     ("max", &building.max_level.to_string()),
                 ],
             ),
-            effect: building.effect.clone(),
+            effect: building.effect.as_deref(),
         }
     }
 }
 
-impl Form {
-    fn of(guild: &Guild, known: &Known) -> Self {
+impl<'a> Form<'a> {
+    fn of(guild: &'a Guild, known: &Known) -> Self {
         Self {
             saves: format!("{}/guilds/{}/save", known.home, guild.id),
-            name: guild.name.clone(),
-            emoji: guild.emoji.clone(),
-            description: guild.description.clone().unwrap_or_default(),
+            name: &guild.name,
+            emoji: &guild.emoji,
+            description: guild.description.as_deref().unwrap_or_default(),
             treasury: guild.treasury,
             treasury_label: text_with(
                 "eco_guilds_field_treasury",
@@ -258,9 +270,9 @@ impl Form {
             owners: guild
                 .members
                 .iter()
-                .map(|member| SelectOption {
-                    value: member.user_id.clone(),
-                    label: member.display_name.clone(),
+                .map(|member| Owner {
+                    value: &member.user_id,
+                    label: &member.display_name,
                     picked: member.user_id == guild.owner_id,
                 })
                 .collect(),

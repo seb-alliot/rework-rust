@@ -3,7 +3,7 @@
 use runique::{axum::http::Uri, prelude::*};
 
 use crate::{console::Console, visit::Visit};
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/administration/not_found.html";
 
@@ -18,7 +18,7 @@ const TEXTS: &[&str] = &[
 /// What `pages/administration/not_found.html` shows.
 #[derive(Serialize)]
 struct NotFound {
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// `/admin/modules`, now a view of the statistics. Only for an administrator:
@@ -37,7 +37,9 @@ pub async fn not_found(uri: Uri, visit: Visit) -> Response {
         return Redirect::to(&format!("{page}{}", asked.unwrap_or_default())).into_response();
     }
     let console = Console::around(&visit.session, path);
-    let page = NotFound { text: texts(TEXTS) };
+    let page = NotFound {
+        text: kept_texts(TEXTS),
+    };
     let mut answer = visit.show(TEMPLATE, &console, "missing", &page).await;
     if answer.status().is_success() {
         *answer.status_mut() = StatusCode::NOT_FOUND;

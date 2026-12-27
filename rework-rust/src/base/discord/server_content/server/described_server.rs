@@ -1,15 +1,15 @@
-//! A server, its channels, its roles and its members, as Discord describes them.
+//! A server, its channels and its roles, as Discord describes them.
 use runique::prelude::Deserialize;
 
-use super::{super::channels::Rule, kind};
+use super::{super::channels::Rule, described_member::Member, kind};
 use crate::rights::permissions::{self, ADMINISTRATOR, VIEW_CHANNEL};
 
 #[derive(Deserialize)]
 pub struct Role {
     pub id: String,
     pub name: String,
-    #[serde(default)]
-    permissions: String,
+    #[serde(default, deserialize_with = "permissions::written")]
+    permissions: u128,
     #[serde(default)]
     pub position: i64,
     /// Held by a bot, an integration or the server's boosters.
@@ -25,16 +25,16 @@ pub struct Role {
 impl Role {
     /// Whether the role alone gives `needed`.
     pub fn grants(&self, needed: u128) -> bool {
-        permissions::include(permissions::parse(&self.permissions), needed)
+        permissions::include(self.permissions, needed)
     }
 
     /// Whether the role gives nothing at all.
     pub fn is_harmless(&self) -> bool {
-        permissions::parse(&self.permissions) == 0
+        self.permissions == 0
     }
 
     pub fn permission_names(&self) -> Vec<&'static str> {
-        permissions::names(permissions::parse(&self.permissions))
+        permissions::names(self.permissions)
     }
 }
 
@@ -82,12 +82,7 @@ impl Channel {
         self.permission_overwrites
             .iter()
             .find(|rule| rule.id == id)
-            .map_or((0, 0), |rule| {
-                (
-                    permissions::parse(&rule.allow),
-                    permissions::parse(&rule.deny),
-                )
-            })
+            .map_or((0, 0), |rule| (rule.allow, rule.deny))
     }
 }
 
@@ -149,96 +144,6 @@ pub struct Server {
     pub channels: Vec<Channel>,
 }
 
-#[derive(Deserialize)]
-pub struct Member {
-    pub nick: Option<String>,
-    /// The hash of the picture chosen for this server, when there is one.
-    #[serde(default)]
-    pub avatar: Option<String>,
-    roles: Vec<String>,
-    /// Since when the member boosts the server, when they do.
-    #[serde(default)]
-    pub premium_since: Option<String>,
-    /// Since when the member is on the server.
-    #[serde(default)]
-    pub joined_at: Option<String>,
-    pub user: User,
-}
-
-/// A Discord account.
-#[derive(Deserialize)]
-pub struct User {
-    pub id: String,
-    #[serde(default)]
-    pub username: String,
-    /// The four digits after the name, "0" for an account that has none left.
-    #[serde(default)]
-    discriminator: String,
-    #[serde(default)]
-    pub global_name: Option<String>,
-    /// The hash of its picture.
-    #[serde(default)]
-    pub avatar: Option<String>,
-    #[serde(default)]
-    pub bot: bool,
-    #[serde(default)]
-    primary_guild: Option<PrimaryGuild>,
-}
-
-/// The server whose tag an account shows next to its name.
-#[derive(Deserialize)]
-struct PrimaryGuild {
-    identity_guild_id: Option<String>,
-    identity_enabled: Option<bool>,
-    tag: Option<String>,
-    badge: Option<String>,
-}
-
-impl User {
-    /// The name that tells the account from all the others.
-    pub fn tag(&self) -> String {
-        match self.discriminator.as_str() {
-            "" | "0" => self.username.clone(),
-            digits => format!("{}#{digits}", self.username),
-        }
-    }
-
-    /// The tag shown next to the name, with its server and its badge; `None`
-    /// for an account that shows none.
-    pub fn server_tag(&self) -> Option<(&str, &str, Option<&str>)> {
-        let shown = self.primary_guild.as_ref()?;
-        let guild_id = shown.identity_guild_id.as_deref()?;
-        let tag = shown.tag.as_deref().filter(|tag| !tag.is_empty())?;
-        (shown.identity_enabled == Some(true)).then_some((guild_id, tag, shown.badge.as_deref()))
-    }
-}
-
-impl Member {
-    pub fn id(&self) -> &str {
-        &self.user.id
-    }
-
-    /// The name the member shows on the server: the one chosen there, else
-    /// the account's.
-    pub fn shown_name(&self) -> &str {
-        let chosen = [self.nick.as_deref(), self.user.global_name.as_deref()];
-        chosen
-            .into_iter()
-            .flatten()
-            .find(|name| !name.is_empty())
-            .unwrap_or(&self.user.username)
-    }
-
-    /// Without the one everybody has.
-    pub fn role_ids(&self) -> impl Iterator<Item = &str> {
-        self.roles.iter().map(String::as_str)
-    }
-
-    pub fn has_role(&self, role_id: &str) -> bool {
-        self.roles.iter().any(|role| role == role_id)
-    }
-}
-
 impl Server {
     pub fn id(&self) -> &str {
         &self.id
@@ -293,13 +198,12 @@ impl Server {
     /// Whether the member has all the permissions `needed` in the channel
     /// `channel_id`.
     pub fn allows(&self, channel_id: &str, member: &Member, needed: u128) -> bool {
-        let find = |id: &str| self.channels.iter().find(|channel| channel.id == id);
-        let Some(mut channel) = find(channel_id) else {
+        let Some(mut channel) = self.channel(channel_id) else {
             return false;
         };
         // A thread follows the channel it was opened in.
         if channel.is_thread() {
-            let Some(parent) = channel.parent_id.as_deref().and_then(find) else {
+            let Some(parent) = channel.parent_id().and_then(|id| self.channel(id)) else {
                 return false;
             };
             channel = parent;
@@ -315,8 +219,8 @@ impl Server {
             let (mut allow, mut deny) = (0, 0);
             for rule in &channel.permission_overwrites {
                 if concerns(&rule.id) {
-                    allow |= permissions::parse(&rule.allow);
-                    deny |= permissions::parse(&rule.deny);
+                    allow |= rule.allow;
+                    deny |= rule.deny;
                 }
             }
             granted = (granted & !deny) | allow;
@@ -338,7 +242,7 @@ impl Server {
             .roles
             .iter()
             .find(|role| self.is_everyone(role))
-            .map_or(0, |role| permissions::parse(&role.permissions));
+            .map_or(0, |role| role.permissions);
         let (allow, deny) = channel.rule_of(&self.id);
         granted & ADMINISTRATOR != 0 || ((granted & !deny) | allow) & needed != 0
     }
@@ -354,6 +258,6 @@ impl Server {
             return u128::MAX;
         }
         self.roles_of(member)
-            .fold(0, |all, role| all | permissions::parse(&role.permissions))
+            .fold(0, |all, role| all | role.permissions)
     }
 }

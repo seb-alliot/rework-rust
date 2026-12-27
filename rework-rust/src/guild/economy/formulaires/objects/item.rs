@@ -8,6 +8,7 @@ use runique::{
     translation::tf,
 };
 
+use super::RARITIES;
 use crate::formulaires::{bad_request, wrong_saying};
 use base_web::response::Failure;
 use base_writing::sent_values::{clamped, number, text};
@@ -30,7 +31,6 @@ const KINDS: [&str; 7] = [
 const WORN: [&str; 3] = ["WEAPON", "ARMOR", "ACCESSORY"];
 const DRUNK: &str = "POTION";
 const SCROLL: &str = "SCROLL";
-const RARITIES: [&str; 5] = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"];
 /// What a scroll may lay on an item, and the highest step of each.
 // Shared: packages/contracts, `RPG_ENCHANTMENTS`.
 const ENCHANTMENTS: [&str; 9] = [

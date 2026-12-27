@@ -14,7 +14,7 @@ use super::{
     },
 };
 use crate::user::access::is_bot_admin;
-use base_cache::rank_cards;
+use base_cache::{rank_cards, shared_with_bot::kept_as};
 use base_database::db::now;
 use base_web::response::Failure;
 use entities_progression::{
@@ -28,24 +28,40 @@ pub fn choices_key(user_id: &str) -> String {
     format!("user:{user_id}:rank_card:v2")
 }
 
-/// The card of a member who picked nothing.
-fn usual_card() -> Value {
-    json!({
-        "backgroundId": USUAL_BACKGROUND,
-        "fontId": USUAL_FONT,
-        "emojis": [],
-        "frameId": USUAL_FRAME,
-        "patternId": USUAL_PATTERN,
-        "barStyleId": USUAL_BAR_STYLE,
-        "titleId": null,
-        "badges": [],
-    })
+/// A card safe to draw.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Card<'a> {
+    background_id: &'static str,
+    font_id: &'static str,
+    emojis: Vec<&'a str>,
+    frame_id: &'static str,
+    pattern_id: &'static str,
+    bar_style_id: &'static str,
+    title_id: Option<&'a str>,
+    badges: Vec<&'a str>,
 }
 
+/// The card of a member who picked nothing.
+const USUAL_CARD: Card<'static> = Card {
+    background_id: USUAL_BACKGROUND,
+    font_id: USUAL_FONT,
+    emojis: Vec::new(),
+    frame_id: USUAL_FRAME,
+    pattern_id: USUAL_PATTERN,
+    bar_style_id: USUAL_BAR_STYLE,
+    title_id: None,
+    badges: Vec::new(),
+};
+
 /// The texts of `list` that `is_kept` accepts, each once, `most` at the most.
-fn accepted_choices(list: &Value, most: usize, is_kept: impl Fn(&str) -> bool) -> Vec<&str> {
+fn accepted_choices(
+    list: Option<&Value>,
+    most: usize,
+    is_kept: impl Fn(&str) -> bool,
+) -> Vec<&str> {
     let mut kept: Vec<&str> = Vec::new();
-    for one in list.as_array().into_iter().flatten() {
+    for one in list.and_then(Value::as_array).into_iter().flatten() {
         let Some(one) = one.as_str() else {
             continue;
         };
@@ -57,7 +73,7 @@ fn accepted_choices(list: &Value, most: usize, is_kept: impl Fn(&str) -> bool) -
 }
 
 /// `raw` brought back to a card safe to draw, for a member who holds `earned`.
-fn safe_card(raw: &Value, earned: &HashSet<String>) -> Value {
+fn safe_card<'a>(raw: &'a Map<String, Value>, earned: &HashSet<String>) -> Card<'a> {
     let named = |field: &str| raw.get(field).and_then(Value::as_str);
     let is_open = |unlocked_by: Option<&str>| unlocked_by.is_none_or(|id| earned.contains(id));
     let is_held = |id: &str| ACHIEVEMENTS.iter().any(|one| one.id == id) && earned.contains(id);
@@ -73,43 +89,42 @@ fn safe_card(raw: &Value, earned: &HashSet<String>) -> Value {
     let font = FONTS.iter().find(|font| Some(font.id) == named("fontId"));
     let is_emoji = |emoji: &str| EMOJIS.iter().any(|(value, _)| *value == emoji);
 
-    json!({
-        "backgroundId": background.map_or(USUAL_BACKGROUND, |preset| preset.id),
-        "fontId": font.map_or(USUAL_FONT, |font| font.id),
-        "emojis": accepted_choices(&raw["emojis"], MAX_EMOJIS, is_emoji),
-        "frameId": decor(FRAMES, "frameId", USUAL_FRAME),
-        "patternId": decor(PATTERNS, "patternId", USUAL_PATTERN),
-        "barStyleId": decor(BAR_STYLES, "barStyleId", USUAL_BAR_STYLE),
-        "titleId": named("titleId").filter(|id| is_held(id)),
-        "badges": accepted_choices(&raw["badges"], MAX_BADGES, is_held),
-    })
+    Card {
+        background_id: background.map_or(USUAL_BACKGROUND, |preset| preset.id),
+        font_id: font.map_or(USUAL_FONT, |font| font.id),
+        emojis: accepted_choices(raw.get("emojis"), MAX_EMOJIS, is_emoji),
+        frame_id: decor(FRAMES, "frameId", USUAL_FRAME),
+        pattern_id: decor(PATTERNS, "patternId", USUAL_PATTERN),
+        bar_style_id: decor(BAR_STYLES, "barStyleId", USUAL_BAR_STYLE),
+        title_id: named("titleId").filter(|id| is_held(id)),
+        badges: accepted_choices(raw.get("badges"), MAX_BADGES, is_held),
+    }
 }
 
 /// The line of a member, as the dashboard sends a card.
 fn stored(line: Model) -> Map<String, Value> {
-    let card = json!({
-        "backgroundId": line.background_id,
-        "fontId": line.font_id,
-        "emojis": line.emojis,
-        "frameId": line.frame_id,
-        "patternId": line.pattern_id,
-        "barStyleId": line.bar_style_id,
-        "titleId": line.title_id,
-        "badges": line.badges,
-    });
-    match card {
-        Value::Object(card) => card,
-        _ => Map::new(),
-    }
+    let fields: [(&str, Value); 8] = [
+        ("backgroundId", line.background_id.into()),
+        ("fontId", line.font_id.into()),
+        ("emojis", line.emojis),
+        ("frameId", line.frame_id.into()),
+        ("patternId", line.pattern_id.into()),
+        ("barStyleId", line.bar_style_id.into()),
+        ("titleId", line.title_id.into()),
+        ("badges", line.badges),
+    ];
+    fields
+        .into_iter()
+        .map(|(name, value)| (name.to_string(), value))
+        .collect()
 }
 
 /// What may be drawn on the member's card: the achievements written down, or
 /// the whole catalogue for the Kotbo team, apart from what is given by hand.
 async fn drawable(engine: &AEngine, user_id: &str) -> Result<HashSet<String>, DbErr> {
     let key = drawable_key(user_id);
-    if let Some(kept) = rank_cards::read(engine, &key).await {
-        let ids = kept.as_array().into_iter().flatten();
-        return Ok(ids.filter_map(Value::as_str).map(String::from).collect());
+    if let Some(kept) = kept_as(engine, &key).await {
+        return Ok(kept);
     }
     let db = &engine.db;
     let written: Vec<String> = user_achievement::Entity::find()
@@ -124,13 +139,10 @@ async fn drawable(engine: &AEngine, user_id: &str) -> Result<HashSet<String>, Db
         let open_to_team = ACHIEVEMENTS.iter().filter(|one| one.metric != MANUAL);
         ids.extend(open_to_team.map(|one| one.id.to_string()));
     }
-    for id in written {
-        if !ids.contains(&id) {
-            ids.push(id);
-        }
-    }
-    rank_cards::keep(engine, &key, &json!(ids)).await;
-    Ok(ids.into_iter().collect())
+    let mut drawable: HashSet<String> = ids.iter().cloned().collect();
+    ids.extend(written.into_iter().filter(|id| drawable.insert(id.clone())));
+    rank_cards::keep(engine, &key, &ids).await;
+    Ok(drawable)
 }
 
 async fn line_of(db: &ADb, user_id: &str) -> Result<Option<Model>, DbErr> {
@@ -144,15 +156,13 @@ pub async fn read(engine: &AEngine, user_id: &str) -> Result<Value, Failure> {
     if let Some(kept) = rank_cards::read(engine, &key).await {
         return Ok(kept);
     }
-    let card = match line_of(&engine.db, user_id).await? {
-        Some(line) => safe_card(
-            &Value::Object(stored(line)),
-            &drawable(engine, user_id).await?,
-        ),
-        None => usual_card(),
+    let stored = line_of(&engine.db, user_id).await?.map(stored);
+    let card = match &stored {
+        Some(stored) => safe_card(stored, &drawable(engine, user_id).await?),
+        None => USUAL_CARD,
     };
     rank_cards::keep(engine, &key, &card).await;
-    Ok(card)
+    Ok(json!(card))
 }
 
 /// Saves what `sent` changes of the card, for a member who holds `earned`. A
@@ -170,19 +180,18 @@ pub async fn save(
     if let Some(sent) = sent.as_object() {
         asked.extend(sent.clone());
     }
-    let card = safe_card(&Value::Object(asked), earned);
-    let named = |field: &str| card[field].as_str().unwrap_or_default().to_string();
+    let card = safe_card(&asked, earned);
 
     Entity::insert(ActiveModel {
         user_id: Set(user_id.to_string()),
-        background_id: Set(named("backgroundId")),
-        font_id: Set(named("fontId")),
-        emojis: Set(card["emojis"].clone()),
-        frame_id: Set(named("frameId")),
-        pattern_id: Set(named("patternId")),
-        bar_style_id: Set(named("barStyleId")),
-        title_id: Set(card["titleId"].as_str().map(String::from)),
-        badges: Set(card["badges"].clone()),
+        background_id: Set(card.background_id.to_string()),
+        font_id: Set(card.font_id.to_string()),
+        emojis: Set(json!(card.emojis)),
+        frame_id: Set(card.frame_id.to_string()),
+        pattern_id: Set(card.pattern_id.to_string()),
+        bar_style_id: Set(card.bar_style_id.to_string()),
+        title_id: Set(card.title_id.map(String::from)),
+        badges: Set(json!(card.badges)),
         updated_at: Set(now()),
         ..Default::default()
     })
@@ -204,5 +213,5 @@ pub async fn save(
     .exec_without_returning(db)
     .await?;
     rank_cards::keep(engine, &choices_key(user_id), &card).await;
-    Ok(card)
+    Ok(json!(card))
 }

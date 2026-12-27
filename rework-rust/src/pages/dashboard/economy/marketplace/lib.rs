@@ -116,11 +116,11 @@ struct Person {
 
 /// What `pages/dashboard/economy/marketplace.html` shows.
 #[derive(Serialize)]
-struct MarketplacePage {
+struct MarketplacePage<'a> {
     is_off: bool,
     modules: String,
     /// `None` when the bot doesn't answer.
-    content: Option<Content>,
+    content: Option<Content<'a>>,
     text: Texts,
 }
 
@@ -144,17 +144,18 @@ pub async fn marketplace(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
+    let nobody = HashMap::new();
+    let market = Market {
+        members: answer.as_ref().map_or(&nobody, |answer| &answer.members),
+        guild_id: id,
+        shows_files: state.may_view("members"),
+    };
     let page = MarketplacePage {
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
-        content: answer.map(|answer| {
-            let market = Market {
-                members: &answer.members,
-                guild_id: id,
-                shows_files: state.may_view("members"),
-            };
-            market.content(&answer, is_history, &zone)
-        }),
+        content: answer
+            .as_ref()
+            .map(|answer| market.content(answer, is_history, &zone)),
         text: texts(TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
@@ -168,16 +169,14 @@ pub async fn marketplace(
 impl Entry {
     /// `⚔️ Sword +2`.
     fn item_name(&self) -> String {
-        let name = match &self.item {
-            Some(item) => {
-                let emoji = without_custom_emoji(item.emoji.as_deref().unwrap_or_default());
-                format!("{emoji} {}", item.name).trim().to_string()
-            }
-            None => self.item_id.clone(),
-        };
+        let named = self.item.as_ref().map(|item| {
+            let emoji = without_custom_emoji(item.emoji.as_deref().unwrap_or_default());
+            format!("{emoji} {}", item.name)
+        });
+        let name = named.as_deref().map_or(self.item_id.as_str(), str::trim);
         match self.upgrade {
             Some(upgrade) if upgrade > 0 => format!("{name} +{upgrade}"),
-            _ => name,
+            _ => name.to_string(),
         }
     }
 }

@@ -2,14 +2,15 @@
 //! the last 30 days.
 mod routes;
 
+use std::collections::HashMap;
+
 use chrono_tz::Tz;
 pub use routes::routes;
-use runique::prelude::serde_json::Value;
 use runique::{http::request::Request as Page, prelude::*, success};
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::page_frame,
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use guild_core::access::Own;
@@ -92,26 +93,26 @@ struct StaffMember {
 
 /// What `pages/dashboard/staff/_staff_evaluations_content.html` shows.
 #[derive(Serialize)]
-struct EvaluationsPage {
+struct EvaluationsPage<'a> {
     address: String,
     /// `None` when the bot doesn't answer.
-    content: Option<Content>,
+    content: Option<Content<'a>>,
     text: Texts,
 }
 
 #[derive(Serialize)]
-struct Content {
+struct Content<'a> {
     average: Score,
     staff_count: String,
     total: String,
-    latest: Vec<Row>,
+    latest: Vec<Row<'a>>,
     /// Empty when it would repeat the latest ones.
-    history: Vec<PastRow>,
+    history: Vec<PastRow<'a>>,
 }
 
 #[derive(Serialize)]
-struct Row {
-    name: String,
+struct Row<'a> {
+    name: &'a str,
     scores: [Score; 3],
     overall: Score,
     trend_icon: &'static str,
@@ -121,8 +122,8 @@ struct Row {
 }
 
 #[derive(Serialize)]
-struct PastRow {
-    name: String,
+struct PastRow<'a> {
+    name: &'a str,
     overall: Score,
     summary: String,
     date: String,
@@ -133,10 +134,13 @@ pub async fn evaluations(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let Some((shell, page)) = load(&engine, &visit).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    Ok(render_page(request, TEMPLATE, Some(&shell), NAME, &page))
+    show(&engine, &visit, request, false).await
+}
+
+/// What `generate` answers.
+#[derive(Deserialize)]
+struct Generated {
+    count: usize,
 }
 
 /// `POST /evaluations/generate`: evaluates the whole staff.
@@ -149,56 +153,59 @@ pub async fn generate(
     let address = link_to(visit.guild_id(), PATH);
     let member = Own(visit.member.clone());
     let made = new_evaluations::generate(visit.engine(), member, PERIOD_DAYS);
-    let Some(made) = read_long_answer::<Value>(made).await else {
+    let Some(made) = read_long_answer::<Generated>(made).await else {
         let failure = Failure::refused(StatusCode::BAD_REQUEST, &text("eval_generate_failed"));
         return Ok(refused(&request, failure, &address).await);
     };
-    let said = text_with("eval_generated", &[("count", &made["count"].to_string())]);
+    let said = text_with("eval_generated", &[("count", &made.count.to_string())]);
     if !is_from_htmx(&request.headers) {
         success!(request.notices => said);
         return Ok(Redirect::to(&address).into_response());
     }
-    let Some((_, page)) = load(&engine, &visit).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    Ok(with_failure_message(
-        render_page(request, PART, None, NAME, &page),
-        &said,
-    ))
+    let part = show(&engine, &visit, request, true).await?;
+    Ok(if part.status() == StatusCode::NOT_FOUND {
+        part
+    } else {
+        with_failure_message(part, &said)
+    })
 }
 
-/// `None` for a server the database doesn't know.
-async fn load(
+/// The page, or only its part for htmx.
+async fn show(
     engine: &AEngine,
     visit: &Visit,
-) -> Result<Option<(Shell, EvaluationsPage)>, Failure> {
+    request: Page,
+    is_part: bool,
+) -> Result<Response, Failure> {
     let (shell, answer, zone) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(evaluations::read(visit.engine(), visit.member.clone())),
         visit.timezone(engine),
     );
     let (Some((shell, _)), zone) = (shell?, zone?) else {
-        return Ok(None);
+        return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let page = EvaluationsPage {
         address: link_to(visit.guild_id(), PATH),
-        content: answer.map(|answer| Content::of(&answer, &zone)),
+        content: answer.as_ref().map(|answer| Content::of(answer, &zone)),
         text: texts(TEXTS),
     };
-    Ok(Some((shell, page)))
+    Ok(if is_part {
+        render_page(request, PART, None, NAME, &page)
+    } else {
+        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
+    })
 }
 
-impl Content {
-    fn of(answer: &Answer, zone: &Tz) -> Self {
+impl<'a> Content<'a> {
+    fn of(answer: &'a Answer, zone: &Tz) -> Self {
+        let names: HashMap<_, _> = answer
+            .staff_members
+            .iter()
+            .filter_map(|member| Some((member.user_id.as_str(), member.display_name.as_deref()?)))
+            .collect();
         // Who has left the staff keeps their identifier.
-        let name = |id: &str| {
-            answer
-                .staff_members
-                .iter()
-                .find(|member| member.user_id == id)
-                .and_then(|member| member.display_name.clone())
-                .unwrap_or_else(|| id.to_string())
-        };
+        let name = |id: &'a str| names.get(id).copied().unwrap_or(id);
         let has_history = answer.evaluations.len() > answer.latest_by_staff.len();
         let past = answer.evaluations.iter().filter(|_| has_history);
         Self {
@@ -218,7 +225,7 @@ impl Content {
 }
 
 impl Evaluation {
-    fn row(&self, name: String, zone: &Tz) -> Row {
+    fn row<'a>(&self, name: &'a str, zone: &Tz) -> Row<'a> {
         let (trend_icon, trend_tone) = match self.trend.as_str() {
             "UP" => ("trending-up", "success"),
             "DOWN" => ("trending-down", "danger"),
@@ -244,7 +251,7 @@ impl Evaluation {
         }
     }
 
-    fn past_row(&self, name: String, zone: &Tz) -> PastRow {
+    fn past_row<'a>(&self, name: &'a str, zone: &Tz) -> PastRow<'a> {
         let hours = (self.total_voice_minutes as f64 / MINUTES_PER_HOUR).round() as i64;
         PastRow {
             name,

@@ -1,12 +1,11 @@
 //! `PATCH /economy/config`: what a server changes in the settings of its
 //! game. A field left out stays as it is.
-use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::ActiveValue::Unchanged;
 
 use super::settings;
 use crate::{
-    enter,
+    answer_of, enter,
     formulaires::{GameSettings, SentSettings, WrongSettings},
     raids::raid_boss_changes::follow_in_next_raid,
     record_write, refused_by_bot,
@@ -33,13 +32,13 @@ pub async fn change(
     }
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;
-    let current = settings::of_server(db, &data_id).await?;
     let clans = read_column::<guild::Entity, bool>(
         db,
         guild::Column::ClansEnabled,
         (guild::Column::Id, guild_id),
     );
-    let are_clans_on = clans.await?.unwrap_or(false);
+    let (current, clans) = tokio::try_join!(settings::of_server(db, &data_id), clans)?;
+    let are_clans_on = clans.unwrap_or(false);
 
     let read = match GameSettings::read(&body, &current, are_clans_on) {
         Ok(read) => read,
@@ -82,5 +81,5 @@ pub async fn change(
     let action = "Mise à jour configuration Économie";
     record_write(&engine, &member, "Manuel", action, &details).await;
     let config = settings::with_modules(db, guild_id, &config).await?;
-    Ok(Json(json!({ "config": config })).into_response())
+    Ok(answer_of("config", config))
 }

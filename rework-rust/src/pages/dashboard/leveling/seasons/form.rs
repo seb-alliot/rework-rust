@@ -11,7 +11,7 @@ use super::{
 use dashboard_frame::people::assignable_roles::Refusal;
 use guild_leveling::formulaires::{PrizeLine, PrizeList, REWARDS, SeasonDetails, TIERS};
 use tools::{
-    forms::form_choices::{Choice, with_missing_choices},
+    forms::form_choices::{Choice, with_missing_ids},
     writing::translated_texts::{text, text_with},
 };
 
@@ -93,8 +93,8 @@ fn is_under_way(edited: Option<&Season>) -> bool {
 /// The form with its choices: filled from what was sent, else empty.
 pub fn sent_form(request: &Page, edited: Option<&Season>, reader: &Reader) -> SeasonDetails {
     let mut form = request.form::<SeasonDetails>(SeasonDetails::NAME);
-    let channel_id = edited.and_then(|season| season.announce_channel_id.clone());
-    let channels = with_missing_choices(reader.channels.clone(), &[&channel_id], "");
+    let channel_id = edited.and_then(|season| season.announce_channel_id.as_deref());
+    let channels = with_missing_ids(reader.channels.clone(), channel_id.into_iter(), "");
     let roles = roles_for(edited, reader);
     form.offer(named(channels), &named(roles));
     if is_under_way(edited) {

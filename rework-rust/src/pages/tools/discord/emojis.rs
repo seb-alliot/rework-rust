@@ -2,13 +2,16 @@
 //! which the browser asks the bot for when it opens.
 use runique::prelude::Serialize;
 
-use crate::writing::translated_texts::{Texts, text_with, texts};
+use crate::writing::{
+    kept_texts::kept,
+    translated_texts::{Texts, text_with, texts},
+};
 
 /// The bot's own limit for a new emoji, in KiB.
 const HEAVIEST: usize = 256;
 
 /// `{name}`, `{term}`, `{used}` and `{total}` are filled in the browser.
-const TEXTS: &[&str] = &[
+static TEXTS: &[&str] = &[
     "common_back",
     "d1_emoji_catalog_failed",
     "d1_emoji_catalog_loading",
@@ -41,17 +44,20 @@ pub struct Emojis {
     /// In bytes.
     heaviest: usize,
     hint: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 impl Emojis {
     pub fn of(guild_id: &str) -> Self {
         let max = HEAVIEST.to_string();
-        let mut text = texts(TEXTS);
-        text.insert(
-            "too_heavy",
-            text_with("d1_emoji_upload_too_big", &[("max", &max)]),
-        );
+        let text = kept((TEXTS.as_ptr().addr(), TEXTS.len()), || {
+            let mut text = texts(TEXTS);
+            text.insert(
+                "too_heavy",
+                text_with("d1_emoji_upload_too_big", &[("max", &max)]),
+            );
+            text
+        });
         Self {
             server_emojis: format!("/api/dashboard/guilds/{guild_id}/emojis"),
             heaviest: HEAVIEST * 1024,

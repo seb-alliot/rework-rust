@@ -1,13 +1,11 @@
 //! « Mes tâches »: what the reader still has to do for the staff.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 use sea_orm::Condition;
-use sea_query::{Asterisk, Func, NullOrdering, Order};
+use sea_query::{NullOrdering, Order};
 
-use super::{Reading, Section};
+use super::{Reading, Section, count};
 use base_database::db::now;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_team::{
     staff_member,
     staff_task::{Column, Entity, TaskPriority, TaskStatus},
@@ -17,14 +15,23 @@ const MOST_SHOWN: u64 = 3;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ListedNext<'a> {
-    pub id: &'a str,
-    pub title: &'a str,
-    pub due_at: Option<String>,
-    pub priority: &'a str,
+struct ListedNext {
+    id: String,
+    title: String,
+    due_at: Option<IsoDate>,
+    priority: &'static str,
 }
 
-pub(super) async fn read(reading: &Reading<'_>, user_id: &str) -> Section {
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct OwnTasks {
+    is_staff: bool,
+    open: i64,
+    overdue: i64,
+    next: Vec<ListedNext>,
+}
+
+pub(super) async fn read(reading: &Reading<'_>, user_id: &str) -> Section<OwnTasks> {
     let db = &reading.engine.db;
     let staff_id: Option<String> = staff_member::Entity::find()
         .select_only()
@@ -35,14 +42,13 @@ pub(super) async fn read(reading: &Reading<'_>, user_id: &str) -> Section {
         .one(db)
         .await?;
     let Some(staff_id) = staff_id else {
-        return Ok(json!({ "isStaff": false, "open": 0, "overdue": 0, "next": [] }));
+        return Ok(OwnTasks::default());
     };
 
     let unfinished = Condition::all()
         .add(Column::GuildId.eq(reading.data_id))
         .add(Column::AssigneeId.eq(staff_id))
         .add(Column::Status.ne(TaskStatus::Completed));
-    let count = || Func::count(Expr::col(Asterisk));
     let is_late = Condition::all().add(Column::DueDate.lt(now()));
     let counts = Entity::find()
         .select_only()
@@ -63,14 +69,19 @@ pub(super) async fn read(reading: &Reading<'_>, user_id: &str) -> Section {
         .all(db);
     let (counts, next) = tokio::try_join!(counts, next)?;
     let (open, overdue) = counts.unwrap_or_default();
-    let next: Vec<_> = next
-        .iter()
+    let next = next
+        .into_iter()
         .map(|(id, title, due, priority)| ListedNext {
             id,
             title,
-            due_at: due.as_ref().map(iso_date),
+            due_at: due.map(IsoDate),
             priority: priority.db_value(),
         })
         .collect();
-    Ok(json!({ "isStaff": true, "open": open, "overdue": overdue, "next": next }))
+    Ok(OwnTasks {
+        is_staff: true,
+        open,
+        overdue,
+        next,
+    })
 }

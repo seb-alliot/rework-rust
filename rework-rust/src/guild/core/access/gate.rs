@@ -80,7 +80,7 @@ async fn enter<S: Send + Sync>(
         return Err(StatusCode::INTERNAL_SERVER_ERROR.into_response());
     };
 
-    let member = admitted(&engine.db, session, guild_id)
+    let member = admitted(&engine.db, session, guild_id, &key)
         .await
         .map_err(IntoResponse::into_response)?;
     if !is_read {
@@ -95,8 +95,13 @@ async fn enter<S: Send + Sync>(
 }
 
 /// The member on `guild_id` with the access they have there now, their visit
-/// counted; refused when they have none.
-async fn admitted(db: &ADb, session: Arc<Session>, guild_id: String) -> Result<InGuild, Failure> {
+/// counted under `key`; refused when they have none.
+async fn admitted(
+    db: &ADb,
+    session: Arc<Session>,
+    guild_id: String,
+    key: &str,
+) -> Result<InGuild, Failure> {
     let access = resolve(db, &guild_id, &session.user_id)
         .await?
         .ok_or_else(closed)?;
@@ -105,8 +110,7 @@ async fn admitted(db: &ADb, session: Arc<Session>, guild_id: String) -> Result<I
         guild_id,
         access,
     };
-    let key = format!("{}:{}", member.session.user_id, member.guild_id);
-    if VISITS.is_allowed(&key) {
+    if VISITS.is_allowed(key) {
         activity::visited(db.clone(), &member);
     }
     Ok(member)
@@ -134,7 +138,8 @@ impl InGuild {
         if !READS.is_allowed(&key) {
             return Err(too_many());
         }
-        admitted(&engine.db, self.session.clone(), guild_id.to_string()).await
+        let guild_id = guild_id.to_string();
+        admitted(&engine.db, Arc::clone(&self.session), guild_id, &key).await
     }
 
     /// Why the write is refused, if it is. The page's origin is checked for the

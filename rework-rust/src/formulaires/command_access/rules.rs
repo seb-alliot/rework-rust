@@ -2,6 +2,8 @@
 //! its own settings. The bot reads them before each command: the channels of
 //! the game and the gambling games open are written there, so it has a single
 //! place to look at.
+use std::collections::{HashMap, HashSet};
+
 use runique::prelude::serde_json::Value;
 use runique::{prelude::*, utils::aliases::ADb};
 
@@ -134,24 +136,25 @@ pub fn enabled<'a>(rules: &[Rule], commands: &[&'a str]) -> Vec<(&'a str, bool)>
 /// Turns commands on or off, leaving the channels, roles and members of their
 /// rules as they are: they apply again once the command is back on.
 pub fn switch(rules: &mut Vec<Rule>, switched: &[(&str, bool)]) {
-    let wanted = |command: &str| {
-        switched
-            .iter()
-            .find(|(switched, _)| *switched == command)
-            .map(|(_, enabled)| *enabled)
-    };
-    for rule in rules.iter_mut() {
-        if let Some(enabled) = wanted(&rule.command_name) {
-            rule.enabled = enabled;
-        }
-    }
-    rules.retain(|rule| wanted(&rule.command_name).is_none() || !rule.is_blank());
-    for (command, enabled) in switched {
-        let is_ruled = rules.iter().any(|rule| rule.command_name == *command);
-        if !enabled && !is_ruled {
-            let mut rule = Rule::open(command);
-            rule.enabled = false;
-            rules.push(rule);
-        }
-    }
+    let wanted: HashMap<&str, bool> = switched.iter().copied().collect();
+    rules.retain_mut(|rule| {
+        let Some(enabled) = wanted.get(rule.command_name.as_str()) else {
+            return true;
+        };
+        rule.enabled = *enabled;
+        !rule.is_blank()
+    });
+    let mut ruled: HashSet<&str> = rules
+        .iter()
+        .map(|rule| rule.command_name.as_str())
+        .collect();
+    let closed = switched
+        .iter()
+        .filter(|(command, enabled)| !enabled && ruled.insert(command))
+        .map(|(command, _)| Rule {
+            enabled: false,
+            ..Rule::open(command)
+        })
+        .collect::<Vec<_>>();
+    rules.extend(closed);
 }

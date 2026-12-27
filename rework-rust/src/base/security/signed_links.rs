@@ -3,11 +3,11 @@
 //! its end date stand for signing in.
 use runique::{
     axum::http::{HeaderValue, header},
-    hmac::{Hmac, KeyInit, Mac},
+    hmac::Mac,
     prelude::*,
 };
 
-use super::crypto::hex;
+use super::crypto::{hex, keyed};
 use base_settings::SETTINGS;
 
 /// Where the dashboard runs while it is being written.
@@ -24,10 +24,7 @@ pub struct Signed {
 
 /// The signature of `signed` with the server's secret.
 pub fn signature(secret: &str, signed: &str) -> String {
-    let mut hmac =
-        Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC takes a key of any length");
-    hmac.update(signed.as_bytes());
-    hex(&hmac.finalize().into_bytes())
+    hex(&keyed(secret, signed).finalize().into_bytes())
 }
 
 /// When a link ends, in seconds since 1970; `None` for one that has ended,
@@ -63,23 +60,20 @@ pub fn is_same(expected: &[u8], sent: &[u8]) -> bool {
             == 0
 }
 
+static FRAME_POLICY: LazyLock<Option<HeaderValue>> = LazyLock::new(|| {
+    let policy = format!(
+        "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; \
+         media-src https:; frame-ancestors {} {LOCAL_DASHBOARDS}; base-uri 'none'; \
+         form-action 'none'",
+        SETTINGS.dashboard_origin
+    );
+    HeaderValue::from_str(&policy).ok()
+});
+
 /// `response` as the dashboard shows it in a frame: nothing loads but styles
 /// written in the page and pictures, and only the dashboard may frame it.
 pub fn framed_by_dashboard(mut response: Response) -> Response {
-    let policy = [
-        "default-src 'none'".to_string(),
-        "style-src 'unsafe-inline'".to_string(),
-        "img-src https: data:".to_string(),
-        "media-src https:".to_string(),
-        format!(
-            "frame-ancestors {} {LOCAL_DASHBOARDS}",
-            SETTINGS.dashboard_origin
-        ),
-        "base-uri 'none'".to_string(),
-        "form-action 'none'".to_string(),
-    ]
-    .join("; ");
-    if let Ok(policy) = HeaderValue::from_str(&policy) {
+    if let Some(policy) = FRAME_POLICY.clone() {
         response
             .headers_mut()
             .insert(header::CONTENT_SECURITY_POLICY, policy);

@@ -2,6 +2,7 @@
 //! or stopping one, and giving it a server, stay with the bot: its processes
 //! keep that in memory.
 mod instance_changes;
+mod served_servers;
 
 use runique::prelude::Serialize;
 use runique::{
@@ -21,7 +22,7 @@ use entities_servers::{
     guild,
     white_label_instance::{Column, Entity, Model},
 };
-use entities_settings::custom_bot_config as custom;
+use served_servers::{plans_of, servers_by_instance, states_of};
 
 pub use instance_changes::{add, edit, remove};
 
@@ -41,10 +42,11 @@ fn bad_request(why: &str) -> Failure {
 
 async fn find_instance(db: &ADb, id: &str) -> Result<Model, Failure> {
     let instance = Entity::find_by_id(id).one(db).await?;
-    instance.ok_or_else(|| {
-        let why = t("api.whitelabel_not_found");
-        Failure::refused(StatusCode::NOT_FOUND, &why)
-    })
+    instance.ok_or_else(not_found)
+}
+
+fn not_found() -> Failure {
+    Failure::refused(StatusCode::NOT_FOUND, &t("api.whitelabel_not_found"))
 }
 
 #[derive(Serialize)]
@@ -123,68 +125,30 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
         .iter()
         .filter_map(|instance| instance.slug.strip_prefix(OF_SERVER))
         .collect();
-    let counts = guild::Entity::find()
-        .select_only()
-        .column(guild::Column::InstanceId)
-        .column_as(guild::Column::Id.count(), "servers")
-        .filter(guild::Column::InstanceId.is_not_null())
-        .group_by(guild::Column::InstanceId)
-        .into_tuple::<(String, i64)>()
-        .all(db);
-    let plans = guild::Entity::find()
-        .select_only()
-        .columns([
-            guild::Column::Id,
-            guild::Column::Plan,
-            guild::Column::InstanceId,
-        ])
-        .filter(guild::Column::Id.is_in(servers.iter().copied()))
-        .into_tuple::<(String, String, Option<String>)>()
-        .all(db);
-    type State = (
-        String,
-        bool,
-        Option<String>,
-        Option<String>,
-        Option<NaiveDateTime>,
-    );
-    let states = custom::Entity::find()
-        .select_only()
-        .columns([
-            custom::Column::GuildId,
-            custom::Column::IsRunning,
-            custom::Column::LastError,
-            custom::Column::CustomDashboardUrl,
-            custom::Column::CustomDomainVerifiedAt,
-        ])
-        .filter(custom::Column::GuildId.is_in(servers.iter().copied()))
-        .into_tuple::<State>()
-        .all(db);
     let (counts, plans, states, names) = tokio::try_join!(
-        counts,
-        plans,
-        states,
+        servers_by_instance(db),
+        plans_of(db, &servers),
+        states_of(db, &servers),
         server_names::names_of_servers(db, &servers)
     )?;
-    let counts: HashMap<String, i64> = counts.into_iter().collect();
 
     let instances: Vec<_> = instances
         .iter()
         .map(|instance| {
             let server = instance.slug.strip_prefix(OF_SERVER);
             let of_server = server.map(|id| {
-                let plan = plans.iter().find(|(known, _, _)| known == id);
-                let state = states.iter().find(|(known, ..)| known == id);
-                let is_served = plan.is_some_and(|(_, _, by)| by.as_ref() == Some(&instance.id));
+                let plan = plans.get(id);
+                let state = states.get(id);
+                let is_served = plan.is_some_and(|(_, by)| by.as_ref() == Some(&instance.id));
                 ShownWhitelabel {
                     guild_id: id,
                     guild_name: names.get(id),
-                    plan: plan.map(|(_, plan, _)| plan),
-                    is_running: state.is_some_and(|(_, is_running, ..)| *is_running),
-                    last_error: state.and_then(|(_, _, error, ..)| error.as_ref()),
+                    plan: plan.map(|(plan, _)| plan),
+                    is_running: state.is_some_and(|(is_running, ..)| *is_running),
+                    last_error: state.and_then(|(_, error, ..)| error.as_ref()),
                     domain: state
                         .filter(|(.., verified_at)| verified_at.is_some())
-                        .and_then(|(_, _, _, domain, _)| domain.as_ref()),
+                        .and_then(|(_, _, domain, _)| domain.as_ref()),
                     switched: is_served,
                 }
             });

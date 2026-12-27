@@ -1,11 +1,13 @@
 //! The polls that look for a date, as `components/planning/date_polls.html` shows them.
+use std::borrow::Cow;
+
 use chrono::{SecondsFormat, TimeDelta};
 use runique::prelude::*;
 
-use super::{Pick, picks};
+use super::picks;
 use crate::{
     address::Address,
-    answer::Staff,
+    answer::{Named, Person, Staff},
     clock::{Clock, short_day, short_weekday},
 };
 use dashboard_frame::visit::member_visit::Visit;
@@ -50,10 +52,10 @@ struct Vote {
 
 /// What the component calls `polls`.
 #[derive(Serialize)]
-pub struct ShownPolls {
+pub struct ShownPolls<'a> {
     address: String,
     list: Vec<ShownPoll>,
-    people: Vec<Pick>,
+    people: Vec<Named<'a>>,
     tomorrow: String,
 }
 
@@ -118,13 +120,18 @@ fn written(at: &DateTime<Utc>) -> String {
     at.to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
-pub async fn shown(visit: &Visit, address: &Address, clock: &Clock, staff: &Staff) -> ShownPolls {
+pub async fn shown<'a>(
+    visit: &Visit,
+    address: &Address<'_>,
+    clock: &Clock,
+    staff: &'a Staff,
+) -> ShownPolls<'a> {
     let user_id = visit.member.session.user_id.as_str();
     let manages = visit.member.access.can_manage_settings();
     let polls = Polls::read(visit).await.polls;
     ShownPolls {
         list: polls
-            .iter()
+            .into_iter()
             .map(|poll| shown_poll(poll, user_id, manages, address, clock, staff))
             .collect(),
         address: address.to(PATH),
@@ -134,7 +141,7 @@ pub async fn shown(visit: &Visit, address: &Address, clock: &Clock, staff: &Staf
 }
 
 fn shown_poll(
-    poll: &Poll,
+    poll: Poll,
     user_id: &str,
     manages: bool,
     address: &Address,
@@ -150,15 +157,16 @@ fn shown_poll(
     let best = poll.scores.iter().copied().max().unwrap_or_default();
     let slots = poll.slots.iter().zip(&poll.scores).map(|(slot, score)| {
         let is_best = is_open && best > 0 && *score == best;
-        shown_slot(poll, slot, is_best, user_id, clock, staff)
+        shown_slot(&poll, slot, is_best, user_id, clock, staff)
     });
+    let slots = slots.collect();
     ShownPoll {
         address: address.to(&format!("{PATH}/{}", poll.id)),
-        title: poll.title.clone(),
+        title: poll.title,
         about: format!("{kind} · {} min", poll.duration_min),
         is_open,
         may_manage: manages || poll.creator_id == user_id,
-        slots: slots.collect(),
+        slots,
     }
 }
 
@@ -170,7 +178,7 @@ fn shown_slot(
     clock: &Clock,
     staff: &Staff,
 ) -> ShownSlot {
-    let who = |given: fn(&Vote) -> &Vec<DateTime<Utc>>| -> Vec<&str> {
+    let who = |given: fn(&Vote) -> &[DateTime<Utc>]| -> Vec<&str> {
         let votes = poll.votes.iter().filter(|vote| given(vote).contains(slot));
         votes.map(|vote| vote.user_id.as_str()).collect()
     };
@@ -182,11 +190,11 @@ fn shown_slot(
     } else {
         ("no", "yes")
     };
-    let name = |id: &&str| {
+    let name = |id: &&'_ str| {
         let person = staff.members.iter().find(|person| person.user_id == *id);
-        person.map_or_else(|| ToString::to_string(id), |person| person.name())
+        person.map_or_else(|| Cow::from((*id).to_owned()), Person::name)
     };
-    let voters: Vec<String> = yes.iter().chain(&maybe).map(name).collect();
+    let voters: Vec<_> = yes.iter().chain(&maybe).map(name).collect();
     let day = clock.date(slot);
     ShownSlot {
         value: written(slot),

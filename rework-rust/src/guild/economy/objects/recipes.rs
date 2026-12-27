@@ -3,11 +3,11 @@
 //! A recipe of the server replaces the shipped one crafting the same item:
 //! the page shows what a player will see, not both side by side.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::{self, Value};
 use runique::prelude::*;
-use sea_orm::Condition;
+use sea_orm::{Condition, QueryTrait};
 
-use crate::enter;
+use crate::{enter, formulaires::Ingredient};
 use base_web::response::Failure;
 use base_writing::sent_values::number;
 use entities_games::{
@@ -21,7 +21,7 @@ const QUANTITY: (f64, f64) = (1.0, 999.0);
 
 /// The ingredients of a recipe. The first recipes stored them as JSON text,
 /// later ones as a list: both are read. An entry without a name is left out.
-pub(crate) fn ingredients(stored: &Value) -> Vec<Value> {
+pub(crate) fn ingredients(stored: &Value) -> Vec<Ingredient> {
     let parsed;
     let list = match stored {
         Value::String(text) => {
@@ -39,7 +39,10 @@ pub(crate) fn ingredients(stored: &Value) -> Vec<Value> {
             if name.is_empty() {
                 return None;
             }
-            Some(json!({ "itemName": name, "quantity": quantity(entry.get("quantity")) }))
+            Some(Ingredient {
+                item_name: name.to_string(),
+                quantity: quantity(entry.get("quantity")),
+            })
         })
         .collect()
 }
@@ -53,8 +56,21 @@ fn quantity(stored: Option<&Value>) -> i64 {
 }
 
 #[derive(Serialize)]
-pub struct RecipesAnswer {
-    pub recipes: Vec<Value>,
+pub struct RecipesAnswer<'a> {
+    pub recipes: Vec<ListedRecipe<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedRecipe<'a> {
+    pub id: &'a str,
+    pub result_item_id: &'a str,
+    pub result_item: Option<&'a ListedCraftedItem>,
+    pub ingredients: Vec<Ingredient>,
+    pub coin_cost: i32,
+    pub level_required: i32,
+    /// A shipped recipe is shown without being editable.
+    pub editable: bool,
 }
 
 #[derive(Serialize)]
@@ -76,65 +92,63 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let recipes = Entity::find()
-        .filter(
+    let of_server = || {
+        Entity::find().filter(
             Condition::any()
                 .add(Column::GuildId.is_null())
                 .add(Column::GuildId.eq(data_id.as_str())),
         )
-        .order_by_asc(Column::LevelRequired)
-        .all(db)
-        .await?;
+    };
+    let recipes = of_server().order_by_asc(Column::LevelRequired).all(db);
+    let crafted_ids = of_server()
+        .select_only()
+        .column(Column::ResultItemId)
+        .into_query();
+    let crafted_items = rpg_item::Entity::find()
+        .select_only()
+        .columns([
+            rpg_item::Column::Id,
+            rpg_item::Column::Name,
+            rpg_item::Column::Emoji,
+            rpg_item::Column::Rarity,
+            rpg_item::Column::Kind,
+        ])
+        .filter(rpg_item::Column::Id.in_subquery(crafted_ids))
+        .into_tuple::<(String, String, String, String, String)>()
+        .all(db);
+    let (recipes, crafted_items) = tokio::try_join!(recipes, crafted_items)?;
     let replaced: HashSet<&str> = recipes
         .iter()
         .filter(|recipe| recipe.guild_id.is_some())
         .map(|recipe| recipe.result_item_id.as_str())
         .collect();
-    let kept: Vec<_> = recipes
-        .iter()
-        .filter(|recipe| {
-            recipe.guild_id.is_some() || !replaced.contains(recipe.result_item_id.as_str())
-        })
-        .collect();
+    let kept = recipes.iter().filter(|recipe| {
+        recipe.guild_id.is_some() || !replaced.contains(recipe.result_item_id.as_str())
+    });
 
-    let crafted: Vec<&str> = kept
-        .iter()
-        .map(|recipe| recipe.result_item_id.as_str())
-        .collect();
-    let crafted_items: HashMap<String, _> = rpg_item::Entity::find()
-        .filter(rpg_item::Column::Id.is_in(crafted))
-        .all(db)
-        .await?
+    let crafted_items: HashMap<String, _> = crafted_items
         .into_iter()
-        .map(|item| {
+        .map(|(id, name, emoji, rarity, kind)| {
             let shown = ListedCraftedItem {
-                id: item.id.clone(),
-                name: item.name.clone(),
-                emoji: item.emoji.clone(),
-                rarity: item.rarity.clone(),
-                kind: item.kind.clone(),
+                id: id.clone(),
+                name,
+                emoji,
+                rarity,
+                kind,
             };
-            (item.id, shown)
+            (id, shown)
         })
         .collect();
 
-    let recipes: Vec<_> = kept
-        .iter()
-        .map(|recipe| {
-            json!({
-                "id": recipe.id,
-                "resultItemId": recipe.result_item_id,
-                "resultItem": crafted_items.get(&recipe.result_item_id),
-                "ingredients": ingredients(&recipe.ingredients),
-                "coinCost": recipe.coin_cost,
-                "levelRequired": recipe.level_required,
-                // A shipped recipe is shown without being editable.
-                "editable": recipe.guild_id.as_deref() == Some(data_id.as_str()),
-            })
-        })
-        .collect();
-    Ok(Json(RecipesAnswer {
-        recipes: recipes.clone(),
-    })
-    .into_response())
+    let recipes = kept.map(|recipe| ListedRecipe {
+        id: &recipe.id,
+        result_item_id: &recipe.result_item_id,
+        result_item: crafted_items.get(&recipe.result_item_id),
+        ingredients: ingredients(&recipe.ingredients),
+        coin_cost: recipe.coin_cost,
+        level_required: recipe.level_required,
+        editable: recipe.guild_id.as_deref() == Some(data_id.as_str()),
+    });
+    let recipes = recipes.collect();
+    Ok(Json(RecipesAnswer { recipes }).into_response())
 }

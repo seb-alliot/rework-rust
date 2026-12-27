@@ -8,6 +8,7 @@ pub mod log;
 mod routes;
 mod secret;
 mod sending;
+mod shown_webhook;
 mod webhook_writes;
 
 use chrono::TimeDelta;
@@ -23,9 +24,8 @@ use runique::{
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
 use entities_channels::{
-    outgoing_webhook::{Entity, Model},
+    outgoing_webhook::{Column, Entity, Model},
     outgoing_webhook_delivery as delivery,
 };
 use guild_core::{access::InGuild, journal};
@@ -35,6 +35,7 @@ use webhook_writes::MOST_WEBHOOKS;
 pub use self::sending::MOST_FAILURES;
 pub use routes::routes;
 pub use secret::{reveal, rotate_secret};
+pub use shown_webhook::{LastDay, Limits, ListedWebhook, ShownWebhook, WebhooksAnswer};
 pub use webhook_writes::{change, create, remove};
 
 /// In UTF-16 units.
@@ -45,12 +46,21 @@ pub async fn read(
     member: InGuild,
 ) -> Result<Response, Failure> {
     check_admin(&member)?;
-    Ok(Json(all_webhooks(&engine.db, &member.guild_id).await?).into_response())
+    Ok(Json(listed(&engine.db, &member.guild_id).await?).into_response())
+}
+
+/// `listed`, for a page that reads it as JSON.
+pub async fn all_webhooks(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
+    Ok(json!(listed(db, guild_id).await?))
 }
 
 /// The webhooks of the server and what the form of one offers.
-pub async fn all_webhooks(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
-    let webhooks = search!(Entity => GuildId eq guild_id, asc CreatedAt).all(db);
+pub async fn listed(db: &ADb, guild_id: &str) -> Result<WebhooksAnswer, DbErr> {
+    let webhooks = Entity::find()
+        .filter(Column::GuildId.eq(guild_id))
+        .order_by_asc(Column::CreatedAt)
+        .into_partial_model::<ShownWebhook>()
+        .all(db);
     let last_day = delivery::Entity::find()
         .select_only()
         .columns([delivery::Column::WebhookId, delivery::Column::Status])
@@ -62,58 +72,23 @@ pub async fn all_webhooks(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
         .into_tuple::<(String, String, i64)>()
         .all(db);
     let (webhooks, last_day) = tokio::try_join!(webhooks, last_day)?;
-    let webhooks: Vec<Value> = webhooks
-        .iter()
-        .map(|webhook| {
-            let count = |status: &str| -> i64 {
-                last_day
-                    .iter()
-                    .filter(|(id, of, _)| *id == webhook.id && of == status)
-                    .map(|(.., deliveries)| deliveries)
-                    .sum()
-            };
-            with_last_day(
+    Ok(WebhooksAnswer {
+        webhooks: webhooks
+            .into_iter()
+            .map(|webhook| ListedWebhook {
+                last24h: LastDay::of(&webhook.id, &last_day),
                 webhook,
-                count(sending::SUCCESS),
-                count(sending::FAILED),
-                count(sending::PENDING),
-            )
-        })
-        .collect();
-    Ok(json!({
-        "webhooks": webhooks,
-        "catalog": *events::CATALOG,
-        "limits": {
-            "maxWebhooks": MOST_WEBHOOKS,
-            "maxAttempts": sending::MOST_ATTEMPTS,
-            "retentionDays": log::KEPT_DAYS,
+            })
+            .collect(),
+        catalog: &events::CATALOG,
+        limits: Limits {
+            max_webhooks: MOST_WEBHOOKS,
+            max_attempts: sending::MOST_ATTEMPTS,
+            retention_days: log::KEPT_DAYS,
         },
-        "apiVersion": events::API_VERSION,
-        "pingEvent": events::PING,
-    }))
-}
-
-/// A webhook as the dashboard reads it, without its secret.
-fn webhook_as_json(webhook: &Model) -> Value {
-    json!({
-        "id": webhook.id,
-        "name": webhook.name,
-        "url": webhook.url,
-        "events": webhook.events.as_deref().unwrap_or_default(),
-        "enabled": webhook.enabled,
-        "disabledReason": webhook.disabled_reason,
-        "consecutiveFailures": webhook.consecutive_failures,
-        "lastDeliveryAt": webhook.last_delivery_at.as_ref().map(iso_date),
-        "lastStatusCode": webhook.last_status_code,
-        "createdById": webhook.created_by_id,
-        "createdAt": iso_date(&webhook.created_at),
+        api_version: events::API_VERSION,
+        ping_event: events::PING,
     })
-}
-
-fn with_last_day(webhook: &Model, success: i64, failed: i64, pending: i64) -> Value {
-    let mut shown = webhook_as_json(webhook);
-    shown["last24h"] = json!({ "success": success, "failed": failed, "pending": pending });
-    shown
 }
 
 #[derive(Deserialize)]
@@ -142,8 +117,16 @@ pub async fn read_deliveries(
     Query(asked): Query<log::Asked>,
 ) -> Result<Response, Failure> {
     check_admin(&member)?;
-    let webhook = find(&engine.db, &member.guild_id, &webhook_id).await?;
-    Ok(Json(log::page(&engine.db, &webhook.id, &asked).await?).into_response())
+    let db = &engine.db;
+    let known = Entity::find()
+        .filter(Column::Id.eq(webhook_id.as_str()))
+        .filter(Column::GuildId.eq(member.guild_id.as_str()))
+        .count(db);
+    let (known, page) = tokio::try_join!(known, log::listed(db, &webhook_id, &asked))?;
+    if known == 0 {
+        return Err(not_found());
+    }
+    Ok(Json(page).into_response())
 }
 
 #[derive(Deserialize)]
@@ -160,7 +143,7 @@ pub async fn read_delivery(
 ) -> Result<Response, Failure> {
     check_admin(&member)?;
     let (_, delivery) = find_delivery(&engine.db, &member.guild_id, &path).await?;
-    Ok(Json(json!({ "delivery": log::delivery_as_json(&delivery) })).into_response())
+    Ok(Json(json!({ "delivery": log::ShownDelivery::of(&delivery) })).into_response())
 }
 
 /// `POST /outgoing-webhooks/{webhook_id}/deliveries/{delivery_id}/redeliver`
@@ -180,7 +163,11 @@ async fn find(db: &ADb, guild_id: &str, id: &str) -> Result<Model, Failure> {
     search!(Entity => Id eq id, GuildId eq guild_id)
         .first(db)
         .await?
-        .ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.webhook_not_found")))
+        .ok_or_else(not_found)
+}
+
+fn not_found() -> Failure {
+    Failure::refused(StatusCode::NOT_FOUND, &t("api.webhook_not_found"))
 }
 
 async fn find_delivery(
@@ -188,8 +175,11 @@ async fn find_delivery(
     guild_id: &str,
     path: &DeliveryInPath,
 ) -> Result<(Model, delivery::Model), Failure> {
-    let webhook = find(db, guild_id, &path.webhook_id).await?;
-    let delivery = log::find(db, &webhook.id, &path.delivery_id).await?;
+    let (webhook, delivery) = tokio::join!(
+        find(db, guild_id, &path.webhook_id),
+        log::find(db, &path.webhook_id, &path.delivery_id),
+    );
+    let (webhook, delivery) = (webhook?, delivery?);
     let missing = || Failure::refused(StatusCode::NOT_FOUND, &t("api.webhook_delivery_not_found"));
     Ok((webhook, delivery.ok_or_else(missing)?))
 }

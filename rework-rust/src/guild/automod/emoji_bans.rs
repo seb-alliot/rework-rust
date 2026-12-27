@@ -12,6 +12,9 @@ use runique::{
     utils::aliases::ADb,
 };
 
+use sea_orm::Condition;
+use sea_query::Func;
+
 use super::AUTOMOD;
 use crate::formulaires::{NewEmojiBan, emoji_ban as rules};
 use base_bot::told::after_write::{self, tell_bot};
@@ -35,6 +38,7 @@ use guild_core::{
 use guild_raid_protection::jail;
 
 const MOST_RULES: u64 = 200;
+
 #[derive(Deserialize)]
 pub struct RuleInPath {
     id: String,
@@ -65,27 +69,42 @@ fn key_in(kind: &str, sent: Option<&Value>) -> Option<String> {
     }
 }
 
-fn rule_as_json(rule: &Model) -> Value {
-    json!({
-        "id": rule.id,
-        "guildId": rule.guild_id,
-        "kind": rule.kind,
-        "key": rule.key,
-        "name": rule.name,
-        "iconUrl": rule.icon_url,
-        "action": rule.action,
-        "durationMin": rule.duration_min,
-        "createdBy": rule.created_by,
-        "createdAt": iso_date(&rule.created_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownRule<'a> {
+    pub id: &'a str,
+    pub guild_id: &'a str,
+    pub kind: &'a str,
+    pub key: &'a str,
+    pub name: Option<&'a str>,
+    pub icon_url: Option<&'a str>,
+    pub action: &'a str,
+    pub duration_min: Option<i32>,
+    pub created_by: Option<&'a str>,
+    pub created_at: String,
+}
+
+fn shown_rule(rule: &Model) -> ShownRule<'_> {
+    ShownRule {
+        id: &rule.id,
+        guild_id: &rule.guild_id,
+        kind: &rule.kind,
+        key: &rule.key,
+        name: rule.name.as_deref(),
+        icon_url: rule.icon_url.as_deref(),
+        action: &rule.action,
+        duration_min: rule.duration_min,
+        created_by: rule.created_by.as_deref(),
+        created_at: iso_date(&rule.created_at),
+    }
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EmojiBansAnswer<'a> {
-    pub rules: Vec<Value>,
+    pub rules: Vec<ShownRule<'a>>,
     pub max_rules: u64,
-    pub sanctions: [&'a str; 7],
+    pub sanctions: [&'static str; 7],
     pub jail_configured: bool,
 }
 
@@ -107,7 +126,7 @@ pub async fn read(
         .all(db);
     let (rules, has_jail) = tokio::try_join!(rules, jail::is_set_up(db, &member.guild_id))?;
 
-    let rules: Vec<_> = rules.iter().map(rule_as_json).collect();
+    let rules: Vec<_> = rules.iter().map(shown_rule).collect();
     Ok(Json(EmojiBansAnswer {
         rules,
         max_rules: MOST_RULES,
@@ -118,8 +137,8 @@ pub async fn read(
 }
 
 #[derive(Serialize)]
-pub struct RuleAnswer {
-    pub rule: Value,
+pub struct RuleAnswer<'a> {
+    pub rule: ShownRule<'a>,
 }
 
 /// `POST /emoji-bans`: refuses an emoji, a sticker or a server's, or changes
@@ -165,7 +184,7 @@ pub async fn add(
     Ok((
         StatusCode::CREATED,
         Json(RuleAnswer {
-            rule: rule_as_json(&rule),
+            rule: shown_rule(&rule),
         }),
     )
         .into_response())
@@ -179,16 +198,21 @@ pub async fn save_ban(
 ) -> Result<Model, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let of_server = || Entity::find().filter(Column::GuildId.eq(data_id.as_str()));
-    let known: Option<String> = of_server()
+    let of_same_key = Condition::all()
+        .add(Column::Kind.eq(rule.kind.as_str()))
+        .add(Column::Key.eq(rule.key.as_str()));
+    // One rule at most has this key.
+    let known = Func::max(Expr::col(Column::Id)).filter(of_same_key);
+    let found: Option<(i64, Option<String>)> = Entity::find()
         .select_only()
-        .column(Column::Id)
-        .filter(Column::Kind.eq(rule.kind.as_str()))
-        .filter(Column::Key.eq(rule.key.as_str()))
+        .column_as(Column::Id.count(), "rules")
+        .expr_as(known, "known")
+        .filter(Column::GuildId.eq(data_id.as_str()))
         .into_tuple()
         .one(db)
         .await?;
-    if known.is_none() && of_server().count(db).await? >= MOST_RULES {
+    let (rules, known) = found.unwrap_or_default();
+    if known.is_none() && rules >= MOST_RULES as i64 {
         let most = MOST_RULES.to_string();
         let why = tf("api.emoji_ban_too_many", &[most.as_str()]);
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
@@ -239,23 +263,15 @@ pub async fn remove(
     enter(db, &member, |rights| rights.can_delete).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let rule: Option<(String, Option<String>, String)> = Entity::find()
-        .select_only()
-        .columns([Column::Kind, Column::Name, Column::Key])
-        .filter(Column::Id.eq(id.as_str()))
+    let removed = Entity::delete_many()
+        .filter(Column::Id.eq(id))
         .filter(Column::GuildId.eq(data_id))
-        .into_tuple()
-        .one(db)
+        .exec_with_returning(db)
         .await?;
-    let Some((kind, name, key)) = rule else {
+    let Some(rule) = removed.into_iter().next() else {
         let why = t("api.emoji_ban_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-
-    Entity::delete_many()
-        .filter(Column::Id.eq(id))
-        .exec(db)
-        .await?;
 
     forget_server_at_once(&engine, &member.guild_id).await;
     // The bot keeps the rules in memory, and tells the pages open.
@@ -263,7 +279,7 @@ pub async fn remove(
     let entry = journal::Entry {
         module: "AutoMod",
         action: "Emoji ou sticker autorisé à nouveau",
-        details: &format!("{kind} {}", name.unwrap_or(key)),
+        details: &format!("{} {}", rule.kind, rule.name.unwrap_or(rule.key)),
         kind: "Manuel",
         channel_id: None,
     };

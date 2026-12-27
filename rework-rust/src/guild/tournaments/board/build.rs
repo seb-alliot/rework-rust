@@ -2,11 +2,12 @@
 use runique::prelude::HashMap;
 
 use super::{
-    Board, Entrant, LayoutState, PhaseView, Stage, StageKind, Standing, Stored, elimination,
+    Board, Entrant, LayoutState, PhaseView, SharedText, Stage, StageKind, Standing, Stored,
+    elimination,
     flow::{Flow, Node},
     groups, lobbies, matches_of,
     phases::{Phase, Rules},
-    play::{Input, Keys, Outcome, Play, place_in},
+    play::{Input, Keys, Outcome, Play},
     swiss, tally,
 };
 
@@ -51,8 +52,8 @@ fn idle(input: &Input<'_>, is_known: bool) -> Outcome {
 fn kept_places(phase: usize, count: usize) -> Vec<Entrant> {
     (1..=count)
         .map(|seed| Entrant {
-            id: format!("?{phase}-{seed}"),
-            name: String::new(),
+            id: format!("?{phase}-{seed}").into(),
+            name: "".into(),
             seed: seed as i64,
             placeholder: true,
             withdrawn: false,
@@ -77,9 +78,46 @@ fn slice(order: &[Entrant], first: i64, count: usize) -> Vec<Entrant> {
 
 /// A phase that was played, or the entrants before any.
 struct Ranking {
-    ids: Vec<String>,
     keys: Keys,
+    /// The keys of those who finished, the lowest first.
+    finished: Vec<i64>,
+    /// How many still play.
+    playing: usize,
     order: Option<Vec<Entrant>>,
+    /// The ranks of `order`, from 1.
+    ranks: HashMap<SharedText, i64>,
+}
+
+impl Ranking {
+    fn new(entrants: &[Entrant], keys: Keys, order: Option<Vec<Entrant>>) -> Self {
+        let mut finished: Vec<i64> = entrants
+            .iter()
+            .filter_map(|entrant| keys.get(&entrant.id).copied())
+            .collect();
+        finished.sort_unstable();
+        let ranks = order.iter().flatten().zip(1..);
+        Self {
+            playing: entrants.len() - finished.len(),
+            finished,
+            ranks: ranks
+                .map(|(entrant, rank)| (entrant.id.clone(), rank))
+                .collect(),
+            keys,
+            order,
+        }
+    }
+
+    /// The first and the last place `id` may have, tied with its equals: after
+    /// those who finished ahead, and those who still play, since they will.
+    /// `None` while it plays itself.
+    fn places(&self, id: &str) -> Option<(i64, i64)> {
+        let key = self.keys.get(id)?;
+        let below = self.finished.partition_point(|other| other < key);
+        let up_to = self.finished.partition_point(|other| other <= key);
+        let ahead = self.playing + self.finished.len() - up_to;
+        let first = ahead as i64 + 1;
+        Some((first, first + (up_to - below) as i64 - 1))
+    }
 }
 
 struct Rankings<'a> {
@@ -93,26 +131,21 @@ impl Rankings<'_> {
     /// of those who stay. While a phase runs, a place that may still leave
     /// isn't known.
     fn place(&self, node: &Node, ranking: &Ranking, id: &str) -> Option<i64> {
-        let ids: Vec<&str> = ranking.ids.iter().map(String::as_str).collect();
-        let place = place_in(&ids, &ranking.keys, id);
-        let Some(order) = &ranking.order else {
-            let place = place?;
-            let key = ranking.keys.get(id);
-            let equals = ids.iter().filter(|other| ranking.keys.get(**other) == key);
-            let last = place + equals.count() as i64 - 1;
+        let places = ranking.places(id);
+        if ranking.order.is_none() {
+            let (place, last) = places?;
             let may_leave = node
                 .routes
                 .iter()
                 .any(|route| route.places.first <= last && route.places.last >= place);
             return (!may_leave).then_some(node.base + place);
-        };
-        let rank = order.iter().position(|entrant| entrant.id == id);
-        let rank = rank.map_or(0, |at| at as i64 + 1);
+        }
+        let rank = ranking.ranks.get(id).copied().unwrap_or(0);
         if let Some(route) = node.routes.iter().find(|route| route.places.hold(rank)) {
             let (node, ranking) = (&self.flow.phases[route.to], &self.phases[route.to]);
             return self.place(node, ranking, id);
         }
-        let mut place = place.unwrap_or(rank);
+        let mut place = places.map_or(rank, |(place, _)| place);
         for route in node.sorted_routes() {
             if route.places.hold(place) {
                 place = route.places.last + 1;
@@ -180,22 +213,11 @@ pub fn build(phases: &[Phase], entrants: &[Entrant], results: &[Stored]) -> Boar
             flow: flow.phases[index].clone(),
             entrants: players,
         });
-        rankings.phases.push(Ranking {
-            ids: views[index]
-                .entrants
-                .iter()
-                .map(|entrant| entrant.id.clone())
-                .collect(),
-            keys: outcome.keys,
-            order: outcome.order,
-        });
+        let ranking = Ranking::new(&views[index].entrants, outcome.keys, outcome.order);
+        rankings.phases.push(ranking);
     }
 
-    let everyone = Ranking {
-        ids: registered.iter().map(|one| one.id.clone()).collect(),
-        keys: Keys::new(),
-        order: Some(registered),
-    };
+    let everyone = Ranking::new(entrants, Keys::new(), Some(registered));
     let totals = tally::duels(matches_of(&views));
     let points = points(&views);
     let mut standings: Vec<Standing> = entrants

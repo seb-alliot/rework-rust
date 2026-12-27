@@ -12,7 +12,9 @@ use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{date, is_truthy};
 use entities_team::{staff_member, staff_task as task};
 use guild_core::{
-    access::InGuild, network::data_server, staff_rows as rows, staff_rows::staff_by_id,
+    access::InGuild,
+    network::data_server,
+    staff_rows::{StaffMember, Task, staff_by_id},
 };
 use guild_doing_lists::planning_tasks;
 
@@ -27,11 +29,32 @@ pub struct Asked {
 }
 
 /// A task with who does it and who gave it.
-fn task_as_json(task: &task::Model, staff: &HashMap<String, staff_member::Model>) -> Value {
-    let mut shown = rows::task(task);
-    shown["assignee"] = staff.get(&task.assignee_id).map(rows::staff_member).into();
-    shown["creator"] = staff.get(&task.creator_id).map(rows::staff_member).into();
-    shown
+#[derive(Serialize)]
+struct TaskInFull<'a> {
+    #[serde(flatten)]
+    task: Task<'a>,
+    assignee: Option<StaffMember<'a>>,
+    creator: Option<StaffMember<'a>>,
+}
+
+impl<'a> TaskInFull<'a> {
+    fn of(task: &'a task::Model, staff: &'a HashMap<String, staff_member::Model>) -> Self {
+        Self {
+            task: task.into(),
+            assignee: staff.get(&task.assignee_id).map(StaffMember::from),
+            creator: staff.get(&task.creator_id).map(StaffMember::from),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct TasksAnswer<'a> {
+    tasks: Vec<TaskInFull<'a>>,
+}
+
+#[derive(Serialize)]
+struct TaskAnswer<'a> {
+    task: TaskInFull<'a>,
 }
 
 /// `GET /tasks?assigneeId=`: the tasks of the staff, the soonest due first,
@@ -55,11 +78,11 @@ pub async fn read(
         .flat_map(|task| [task.assignee_id.as_str(), task.creator_id.as_str()]);
     let staff = staff_by_id(db, people).await?;
 
-    let tasks: Vec<Value> = tasks
+    let tasks = tasks
         .iter()
-        .map(|task| task_as_json(task, &staff))
+        .map(|task| TaskInFull::of(task, &staff))
         .collect();
-    Ok(Json(json!({ "tasks": tasks })).into_response())
+    Ok(Json(TasksAnswer { tasks }).into_response())
 }
 
 #[derive(Deserialize)]
@@ -157,7 +180,8 @@ pub async fn change(
     let details = format!("Tâche {} mise à jour. Statut: {status}", task.id);
     record_write(&engine, &member, "Mise à jour tâche", &details).await;
     tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(Json(json!({ "task": task_as_json(&task, &staff) })).into_response())
+    let task = TaskInFull::of(&task, &staff);
+    Ok(Json(TaskAnswer { task }).into_response())
 }
 
 /// `DELETE /tasks/{task_id}`.

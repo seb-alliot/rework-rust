@@ -2,7 +2,7 @@
 //! call. Reading, voting and deleting; a new one tells who is invited, and
 //! closing it plans the meeting or the call: both stay with the bot.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::OnConflict;
 
@@ -10,7 +10,7 @@ use super::staff_only;
 use crate::refused;
 use base_bot::told::live_updates::{self, tell_pages};
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::{format::iso_date, sent_values::date};
+use base_writing::{format::IsoDate, sent_values::date};
 use entities_team::{date_poll as poll, date_poll_vote as vote};
 use guild_core::access::{InGuild, Own};
 
@@ -37,12 +37,12 @@ pub struct ShownDatePoll {
     description: Option<String>,
     kind: String,
     duration_min: i32,
-    slots: Vec<String>,
+    slots: Vec<IsoDate>,
     creator_id: String,
     invitee_ids: Vec<String>,
     status: String,
-    chosen_slot: Option<String>,
-    created_at: String,
+    chosen_slot: Option<IsoDate>,
+    created_at: IsoDate,
     votes: Vec<ShownDateVote>,
     /// One by slot, in the order of `slots`.
     scores: Vec<usize>,
@@ -54,17 +54,17 @@ pub struct ShownDateVote {
     id: String,
     poll_id: String,
     user_id: String,
-    yes: Vec<String>,
-    maybe: Vec<String>,
+    yes: Vec<IsoDate>,
+    maybe: Vec<IsoDate>,
 }
 
-fn written(slots: &Option<Vec<NaiveDateTime>>) -> Vec<String> {
-    slots.iter().flatten().map(iso_date).collect()
+fn written(slots: &Option<Vec<NaiveDateTime>>) -> Vec<IsoDate> {
+    slots.iter().flatten().copied().map(IsoDate).collect()
 }
 
 /// A yes is worth two maybes: a time that suits everyone goes before one they
 /// would all rather avoid.
-fn score_of(votes: &[&vote::Model], slot: &NaiveDateTime) -> usize {
+fn score_of(votes: &[vote::Model], slot: &NaiveDateTime) -> usize {
     let has = |slots: &Option<Vec<NaiveDateTime>>| slots.iter().flatten().any(|at| at == slot);
     votes
         .iter()
@@ -76,11 +76,7 @@ fn score_of(votes: &[&vote::Model], slot: &NaiveDateTime) -> usize {
         .sum()
 }
 
-fn shown(poll: poll::Model, votes: &[vote::Model]) -> ShownDatePoll {
-    let votes: Vec<_> = votes
-        .iter()
-        .filter(|vote| vote.poll_id == poll.id)
-        .collect();
+fn shown(poll: poll::Model, votes: Vec<vote::Model>) -> ShownDatePoll {
     ShownDatePoll {
         scores: poll
             .slots
@@ -89,18 +85,18 @@ fn shown(poll: poll::Model, votes: &[vote::Model]) -> ShownDatePoll {
             .map(|slot| score_of(&votes, slot))
             .collect(),
         votes: votes
-            .iter()
+            .into_iter()
             .map(|vote| ShownDateVote {
-                id: vote.id.clone(),
-                poll_id: vote.poll_id.clone(),
-                user_id: vote.user_id.clone(),
                 yes: written(&vote.yes),
                 maybe: written(&vote.maybe),
+                id: vote.id,
+                poll_id: vote.poll_id,
+                user_id: vote.user_id,
             })
             .collect(),
         slots: written(&poll.slots),
-        chosen_slot: poll.chosen_slot.as_ref().map(iso_date),
-        created_at: iso_date(&poll.created_at),
+        chosen_slot: poll.chosen_slot.map(IsoDate),
+        created_at: IsoDate(poll.created_at),
         id: poll.id,
         guild_id: poll.guild_id,
         title: poll.title,
@@ -131,13 +127,31 @@ pub async fn read(
         .filter(vote::Column::PollId.is_in(ids))
         .all(db)
         .await?;
-    let polls = polls.into_iter().map(|poll| shown(poll, &votes)).collect();
+    let mut votes_of: HashMap<String, Vec<vote::Model>> = HashMap::new();
+    for vote in votes {
+        votes_of.entry(vote.poll_id.clone()).or_default().push(vote);
+    }
+    let polls = polls
+        .into_iter()
+        .map(|poll| {
+            let votes = votes_of.remove(&poll.id).unwrap_or_default();
+            shown(poll, votes)
+        })
+        .collect();
     Ok(Json(DatePollsAnswer { polls }).into_response())
 }
 
-async fn poll_of(db: &ADb, data_id: &str, id: &str) -> Result<poll::Model, Failure> {
+/// The status of the poll `id`, and the times it asks about.
+async fn status_and_slots(
+    db: &ADb,
+    data_id: &str,
+    id: &str,
+) -> Result<(String, Option<Vec<NaiveDateTime>>), Failure> {
     let poll = poll::Entity::find_by_id(id)
+        .select_only()
+        .columns([poll::Column::Status, poll::Column::Slots])
         .filter(poll::Column::GuildId.eq(data_id))
+        .into_tuple()
         .one(db)
         .await?;
     poll.ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.date_poll_not_found"))
@@ -153,11 +167,11 @@ pub async fn vote(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = staff_only(db, &member).await?;
-    let poll = poll_of(db, &data_id, &poll_id).await?;
-    if poll.status != OPEN {
+    let (status, slots) = status_and_slots(db, &data_id, &poll_id).await?;
+    if status != OPEN {
         return Err(refused(StatusCode::BAD_REQUEST, "api.date_poll_closed"));
     }
-    let slots = poll.slots.unwrap_or_default();
+    let slots = slots.unwrap_or_default();
     let given = |name: &str| -> Vec<NaiveDateTime> {
         let sent = sent[name].as_array().into_iter().flatten();
         sent.filter_map(date)
@@ -204,6 +218,5 @@ pub async fn remove(
         return Err(refused(StatusCode::BAD_REQUEST, "api.date_poll_not_found"));
     }
     tell_pages(&member.guild_id, live_updates::PLANNING);
-    let answer: Value = json!({ "ok": true });
-    Ok(Json(answer).into_response())
+    Ok(Json(json!({ "ok": true })).into_response())
 }

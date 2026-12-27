@@ -17,7 +17,10 @@ use administration_frame::{console::Console, figures::Tile, visit::Visit};
 use bot_health::{HealthCard, MEASURES, WINDOWS};
 use main_figures::tiles;
 use server_finder::{Done, Finder, Offer, Sent, offers};
-use tools::writing::translated_texts::{Texts, number, texts};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, number},
+};
 
 pub use routes::routes;
 
@@ -89,7 +92,7 @@ struct Overview {
     decisions: Vec<Done>,
     health: HealthCard,
     refresh: u32,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn overview(Query(asked): Query<Asked>, visit: Visit) -> Response {
@@ -129,7 +132,7 @@ impl Overview {
                 metric,
             ),
             refresh: REFRESH,
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }

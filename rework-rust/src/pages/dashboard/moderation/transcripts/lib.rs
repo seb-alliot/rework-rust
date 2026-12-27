@@ -27,7 +27,10 @@ use list::{Filters, ShownList};
 use page_texts::TEXTS;
 use tools::{
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 pub use routes::routes;
@@ -61,7 +64,7 @@ struct TranscriptsPage {
     /// For who may change them.
     settings: Option<String>,
     list: Option<ShownList>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -75,14 +78,14 @@ struct SourceChoice {
 struct Part<T> {
     kind: &'static str,
     content: T,
-    text: Texts,
+    text: &'static Texts,
 }
 
 fn show_part<T: Serialize>(request: Page, kind: &'static str, content: T) -> Response {
     let part = Part {
         kind,
         content,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     render_page(request, PART, None, "transcripts", &part)
 }
@@ -139,7 +142,7 @@ pub async fn transcripts(
         source: SOURCE,
         settings: may_configure.then(|| link_to(guild_id, SETTINGS_PATH)),
         list,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(render_page(
         request,

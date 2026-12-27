@@ -1,5 +1,5 @@
 //! What is sent brought back to what the bot understands, setting by setting.
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::serde_json::{Map, Value};
 
 use crate::sent_values::{change as read_as, clamp, ids, known_or_usual, sanction_length};
 use base_writing::{
@@ -28,45 +28,48 @@ const CLEANED_UP_AFTER: [&str; 6] = ["BAN", "TEMP_BAN", "SOFTBAN", "KICK", "JAIL
 /// How many invites a server may keep; without any limit, null.
 const INVITE_LIMITS: [i64; 3] = [999, 990, 950];
 
+const MODES: [&str; 3] = ["OFF", "BLACKLIST", "WHITELIST"];
+
+/// The settings that take one of a few values, and the usual one.
+const CHOICES: [(&str, &[&str], &str); 16] = [
+    ("accountAgeMinUnit", &["DAYS", "MONTHS"], "DAYS"),
+    (
+        "accountAgeAction",
+        &["ALERT", "KICK", "BAN", "JAIL", "TEMPBAN"],
+        "KICK",
+    ),
+    ("rolePersistMode", &["ALL", "LIST"], "ALL"),
+    ("otherInvitesMode", &MODES, "OFF"),
+    ("otherForwardsMode", &MODES, "OFF"),
+    ("otherTagsMode", &MODES, "OFF"),
+    ("fileFilterMode", &MODES, "OFF"),
+    (
+        "otherFriendInvites",
+        &["FOLLOW", "ALLOW", "BLOCK"],
+        "FOLLOW",
+    ),
+    ("otherSanction", &SANCTIONS, "DELETE"),
+    ("fileSanction", &SANCTIONS, "DELETE"),
+    ("visionSanction", &SANCTIONS, "TIMEOUT"),
+    ("captchaTrigger", &["ALWAYS", "AUTO", "SMART"], "ALWAYS"),
+    ("captchaMode", &["IMAGE", "KEYPAD", "VOICE"], "IMAGE"),
+    ("reportsGrouping", &["OFF", "TARGET", "WINDOW"], "TARGET"),
+    (
+        "reportsNotifyReporter",
+        &["OFF", "HANDLED", "VERDICT", "DETAILED"],
+        "VERDICT",
+    ),
+    (
+        "reportsAbuseAction",
+        &["OFF", "FLAG", "BLOCK", "WARN", "TIMEOUT"],
+        "OFF",
+    ),
+];
+
 /// Brings what is `sent` back to what the bot understands. `saved`: the settings
 /// before.
 pub(super) fn correct_sent_settings(sent: &mut Map<String, Value>, saved: &settings::Model) {
-    let modes = ["OFF", "BLACKLIST", "WHITELIST"];
-    let choices: [(&str, &[&str], &str); 16] = [
-        ("accountAgeMinUnit", &["DAYS", "MONTHS"], "DAYS"),
-        (
-            "accountAgeAction",
-            &["ALERT", "KICK", "BAN", "JAIL", "TEMPBAN"],
-            "KICK",
-        ),
-        ("rolePersistMode", &["ALL", "LIST"], "ALL"),
-        ("otherInvitesMode", &modes, "OFF"),
-        ("otherForwardsMode", &modes, "OFF"),
-        ("otherTagsMode", &modes, "OFF"),
-        ("fileFilterMode", &modes, "OFF"),
-        (
-            "otherFriendInvites",
-            &["FOLLOW", "ALLOW", "BLOCK"],
-            "FOLLOW",
-        ),
-        ("otherSanction", &SANCTIONS, "DELETE"),
-        ("fileSanction", &SANCTIONS, "DELETE"),
-        ("visionSanction", &SANCTIONS, "TIMEOUT"),
-        ("captchaTrigger", &["ALWAYS", "AUTO", "SMART"], "ALWAYS"),
-        ("captchaMode", &["IMAGE", "KEYPAD", "VOICE"], "IMAGE"),
-        ("reportsGrouping", &["OFF", "TARGET", "WINDOW"], "TARGET"),
-        (
-            "reportsNotifyReporter",
-            &["OFF", "HANDLED", "VERDICT", "DETAILED"],
-            "VERDICT",
-        ),
-        (
-            "reportsAbuseAction",
-            &["OFF", "FLAG", "BLOCK", "WARN", "TIMEOUT"],
-            "OFF",
-        ),
-    ];
-    for (name, known, usual) in choices {
+    for (name, known, usual) in CHOICES {
         read_as(sent, name, |value| known_or_usual(value, known, usual));
     }
 
@@ -92,27 +95,27 @@ pub(super) fn correct_sent_settings(sent: &mut Map<String, Value>, saved: &setti
     let known = saved.other_servers.as_deref().unwrap_or_default();
     read_as(sent, "otherServers", |servers| {
         let kept = strings_in(servers).filter(|server| known.iter().any(|known| known == server));
-        json!(kept.collect::<Vec<_>>())
+        kept.collect()
     });
     read_as(sent, "fileGroups", |groups| {
         let kept = strings_in(groups).filter(|group| GROUPS.iter().any(|(name, _)| name == group));
-        json!(kept.collect::<Vec<_>>())
+        kept.collect()
     });
     read_as(sent, "fileExtensions", |extensions| {
-        let written = match extensions {
-            Value::String(text) => text.clone(),
-            list => strings_in(list).collect::<Vec<_>>().join(","),
-        };
-        json!(extensions_in(&written))
+        match extensions {
+            Value::String(text) => extensions_in(text),
+            list => extensions_in(&strings_in(list).collect::<Vec<_>>().join(",")),
+        }
+        .into()
     });
     read_as(sent, "sanctionCleanupTypes", |types| {
         let sent: Vec<&str> = strings_in(types).collect();
-        let kept = CLEANED_UP_AFTER.iter().filter(|kind| sent.contains(kind));
-        json!(kept.collect::<Vec<_>>())
+        let kept = CLEANED_UP_AFTER.into_iter();
+        kept.filter(|kind| sent.contains(kind)).collect()
     });
     read_as(sent, "inviteAutoLimit", |limit| {
         let limit = number(Some(limit)).map(|limit| limit as i64);
-        json!(limit.filter(|limit| INVITE_LIMITS.contains(limit)))
+        limit.filter(|limit| INVITE_LIMITS.contains(limit)).into()
     });
 }
 
@@ -126,12 +129,12 @@ fn correct_reports(sent: &mut Map<String, Value>) {
     ];
     for (name, limits, usual) in numbers {
         read_as(sent, name, |value| {
-            json!(clamped(Some(value), limits, usual))
+            clamped(Some(value), limits, usual).into()
         });
     }
     for name in ["reportsTrustedRoleId", "reportsModRoleId"] {
         read_as(sent, name, |role| {
-            json!(role.as_str().filter(|role| is_discord_id(role)))
+            role.as_str().filter(|role| is_discord_id(role)).into()
         });
     }
 }
@@ -149,12 +152,12 @@ fn correct_captcha(sent: &mut Map<String, Value>, guild_id: &str) {
                 kept.push(day);
             }
         }
-        json!(kept)
+        kept.into()
     });
     // The role everyone has can be neither given nor taken back.
     for name in ["captchaUnverifiedRoleId", "captchaVerifiedRoleId"] {
         read_as(sent, name, |role| {
-            json!(role.as_str().filter(|role| *role != guild_id))
+            role.as_str().filter(|role| *role != guild_id).into()
         });
     }
 }

@@ -8,11 +8,10 @@ use runique::{
 };
 
 use crate::visit::{member_visit::Visit, opened_page::OpenedPage};
-use base_bot::relay::Refusal;
 use base_web::response::Failure;
 use form_shared::page_form::PageForm;
 use tools::{
-    answers::{refusal_texts, route_answers::read_long_answer_or_say},
+    answers::{refusal_texts::refused_by_bot, route_answers::read_long_answer_or_say},
     forms::htmx_forms::{
         is_from_htmx, refused, saying_also_for_information, saying_also_partly, telling_in_page,
         why_refused, with_failure_message,
@@ -47,11 +46,7 @@ pub async fn ask_bot_to_change(
     body: &Value,
 ) -> Result<Value, Failure> {
     let answer = visit.send_to_bot(method, path, body).await;
-    answer.map_err(refused_by)
-}
-
-fn refused_by(refusal: Refusal) -> Failure {
-    Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
+    answer.map_err(refused_by_bot)
 }
 
 /// What a change says once it is made: over the page and, for some, on it, where the

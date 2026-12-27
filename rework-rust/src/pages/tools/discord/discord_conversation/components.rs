@@ -1,8 +1,5 @@
 //! The components of a message: its texts, its buttons and its galleries.
-use runique::prelude::{
-    serde_json::{self, Value},
-    *,
-};
+use runique::prelude::{serde_json::Value, *};
 
 use super::{
     api_messages::{ApiAttachment, ApiEmoji},
@@ -68,82 +65,13 @@ pub(super) fn part_of(
             is_large: component["spacing"].as_u64() == Some(2),
             ..Part::default()
         },
-        9 => {
-            let accessory = &component["accessory"];
-            let (thumbnail, button) = match kind(accessory) {
-                11 => (
-                    Some(media_of(
-                        &accessory["media"],
-                        attachments,
-                        &accessory["description"],
-                        &accessory["spoiler"],
-                    )?),
-                    None,
-                ),
-                2 => (None, Some(button_of(accessory)?)),
-                _ => return None,
-            };
-            let texts: Vec<Vec<Piece>> = component["components"]
-                .as_array()?
-                .iter()
-                .filter(|child| kind(child) == 10)
-                .filter_map(|child| Some(text(child["content"].as_str()?)))
-                .collect();
-            if texts.is_empty() {
-                return None;
-            }
-            Part {
-                kind: "section",
-                texts,
-                thumbnail,
-                button,
-                ..Part::default()
-            }
-        }
-        12 => {
-            let media: Vec<Media> = component["items"]
-                .as_array()?
-                .iter()
-                .filter_map(|item| {
-                    media_of(
-                        &item["media"],
-                        attachments,
-                        &item["description"],
-                        &item["spoiler"],
-                    )
-                })
-                .collect();
-            if media.is_empty() {
-                return None;
-            }
-            Part {
-                kind: "gallery",
-                media,
-                ..Part::default()
-            }
-        }
-        13 => {
-            let (url, attachment) = resolved(&component["file"], attachments)?;
-            let name = component["name"]
-                .as_str()
-                .map(str::to_string)
-                .or_else(|| attachment.map(|attachment| attachment.filename.clone()))
-                .unwrap_or_else(|| "File".to_string());
-            let size = component["size"]
-                .as_u64()
-                .or_else(|| attachment.and_then(|attachment| attachment.size));
-            Part {
-                kind: "file",
-                file: Some(ShownFile {
-                    label: download_label(&name),
-                    name,
-                    url,
-                    size: size.map(|size| format!("{size} B")).unwrap_or_default(),
-                    is_audio: false,
-                }),
-                ..Part::default()
-            }
-        }
+        9 => section_of(component, attachments, text)?,
+        12 => gallery_of(component, attachments)?,
+        13 => Part {
+            kind: "file",
+            file: Some(shown_file(component, attachments)?),
+            ..Part::default()
+        },
         17 if is_top => Part {
             kind: "container",
             accent: component["accent_color"]
@@ -164,6 +92,65 @@ pub(super) fn part_of(
         _ => return None,
     };
     Some(part)
+}
+
+/// Texts beside an image or a button.
+fn section_of(
+    section: &Value,
+    attachments: &[ApiAttachment],
+    text: &impl Fn(&str) -> Vec<Piece>,
+) -> Option<Part> {
+    let accessory = &section["accessory"];
+    let (thumbnail, button) = match kind(accessory) {
+        11 => (Some(media_of(accessory, attachments)?), None),
+        2 => (None, Some(button_of(accessory)?)),
+        _ => return None,
+    };
+    let texts: Vec<Vec<Piece>> = section["components"]
+        .as_array()?
+        .iter()
+        .filter(|child| kind(child) == 10)
+        .filter_map(|child| Some(text(child["content"].as_str()?)))
+        .collect();
+    (!texts.is_empty()).then(|| Part {
+        kind: "section",
+        texts,
+        thumbnail,
+        button,
+        ..Part::default()
+    })
+}
+
+fn gallery_of(gallery: &Value, attachments: &[ApiAttachment]) -> Option<Part> {
+    let media: Vec<Media> = gallery["items"]
+        .as_array()?
+        .iter()
+        .filter_map(|item| media_of(item, attachments))
+        .collect();
+    (!media.is_empty()).then(|| Part {
+        kind: "gallery",
+        media,
+        ..Part::default()
+    })
+}
+
+fn shown_file(component: &Value, attachments: &[ApiAttachment]) -> Option<ShownFile> {
+    let (url, attachment) = resolved(&component["file"], attachments)?;
+    let name = component["name"]
+        .as_str()
+        .or_else(|| attachment.map(|attachment| attachment.filename.as_str()))
+        .unwrap_or("File")
+        .to_string();
+    let size = component["size"]
+        .as_u64()
+        .or_else(|| attachment.and_then(|attachment| attachment.size));
+    Some(ShownFile {
+        label: download_label(&name),
+        name,
+        url,
+        size: size.map(|size| format!("{size} B")).unwrap_or_default(),
+        is_audio: false,
+    })
 }
 
 /// A row of buttons, or its menu.
@@ -211,7 +198,7 @@ fn button_of(button: &Value) -> Option<Button> {
             .as_str()
             .filter(|url| is_link(url))
             .map(str::to_string),
-        emoji: serde_json::from_value::<ApiEmoji>(button["emoji"].clone())
+        emoji: ApiEmoji::deserialize(&button["emoji"])
             .ok()
             .and_then(|emoji| emoji_of(&emoji)),
         is_disabled: button["disabled"].as_bool().unwrap_or(false),
@@ -236,40 +223,37 @@ fn resolved<'a>(
             })
         });
     let address = attachment
-        .map(|attachment| attachment.url.clone())
+        .map(|attachment| attachment.url.as_str())
         .into_iter()
-        .chain([url.to_string(), string(&source["proxy_url"])])
-        .chain(attachment.and_then(|attachment| attachment.proxy_url.clone()))
+        .chain([url, source["proxy_url"].as_str().unwrap_or_default()])
+        .chain(attachment.and_then(|attachment| attachment.proxy_url.as_deref()))
         .find(|address| is_link(address))?;
-    Some((address, attachment))
+    Some((address.to_string(), attachment))
 }
 
-fn media_of(
-    source: &Value,
-    attachments: &[ApiAttachment],
-    description: &Value,
-    spoiler: &Value,
-) -> Option<Media> {
+/// The media of `holder`, with its description.
+fn media_of(holder: &Value, attachments: &[ApiAttachment]) -> Option<Media> {
+    let source = &holder["media"];
     let (url, attachment) = resolved(source, attachments)?;
     let name = attachment.map_or_else(
-        || url.split(['?', '#']).next().unwrap_or_default().to_string(),
-        |attachment| attachment.filename.clone(),
+        || url.split(['?', '#']).next().unwrap_or_default(),
+        |attachment| attachment.filename.as_str(),
     );
     let content_type = source["content_type"]
         .as_str()
         .or_else(|| attachment.and_then(|attachment| attachment.content_type.as_deref()));
-    let kind = kind_of(content_type, &name);
+    let kind = kind_of(content_type, name);
     if kind == "audio" || (kind == "file" && content_type.is_some()) {
         return None;
     }
     Some(Media {
-        alt: description
+        alt: holder["description"]
             .as_str()
-            .map(str::to_string)
-            .or_else(|| attachment.and_then(|attachment| attachment.description.clone()))
-            .unwrap_or_else(|| name.clone()),
+            .or_else(|| attachment.and_then(|attachment| attachment.description.as_deref()))
+            .unwrap_or(name)
+            .to_string(),
         is_video: kind == "video",
-        is_spoiler: spoiler.as_bool().unwrap_or(false) || name.starts_with("SPOILER_"),
+        is_spoiler: holder["spoiler"].as_bool().unwrap_or(false) || name.starts_with("SPOILER_"),
         url,
     })
 }

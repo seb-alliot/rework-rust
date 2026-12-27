@@ -1,7 +1,7 @@
 //! The days when too much of the staff is away.
 use chrono::{NaiveDate, TimeDelta};
 
-use super::{Item, Source, is_on_day, layers::Layer};
+use super::{DayBounds, Item, Source, layers::Layer};
 use crate::{
     answer::Extras,
     clock::{Clock, MINUTES_PER_DAY},
@@ -19,30 +19,32 @@ pub fn coverage_threshold(staff: usize) -> usize {
 }
 
 pub(super) fn coverage<'a>(
-    extras: &Extras,
+    extras: &'a Extras,
     day: NaiveDate,
     threshold: usize,
     clock: &Clock,
 ) -> Option<Item<'a>> {
-    let mut names: Vec<String> = extras
+    let whole = DayBounds::of(day, clock);
+    let mut names: Vec<&str> = extras
         .team_absences
         .iter()
-        .filter(|absence| is_on_day(absence.start, absence.end, day, clock))
-        .map(|absence| absence.staff_name.clone())
+        .filter(|absence| whole.hold(absence.start, absence.end))
+        .map(|absence| absence.staff_name.as_str())
         .collect();
     names.sort_unstable();
     names.dedup();
     if names.len() < threshold {
         return None;
     }
-    let start = clock.midnight(day);
+    let start = whole.from;
     Some(Item {
         layer: Layer::Coverage,
-        id: day.to_string(),
+        id: day.to_string().into(),
         title: text_with(
             "planning_coverage_title",
             &[("count", &names.len().to_string())],
-        ),
+        )
+        .into(),
         who: None,
         start,
         end: start + TimeDelta::minutes(MINUTES_PER_DAY - 1),

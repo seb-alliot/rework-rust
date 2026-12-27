@@ -1,5 +1,7 @@
 //! The thread of a card: its comments, and what happened to it, the latest
 //! first.
+use std::borrow::Cow;
+
 use chrono_tz::Tz;
 use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
@@ -10,13 +12,13 @@ use tools::writing::translated_texts::{day_and_time, text, text_with};
 const COMMENT: &str = "comment";
 
 #[derive(Serialize)]
-pub struct Line {
+pub struct Line<'a> {
     is_comment: bool,
-    who: String,
+    who: &'a str,
     when: String,
     /// A comment changed since it was written.
     is_edited: bool,
-    body: String,
+    body: &'a str,
     /// What happened, for the other lines: `Ana a créé la carte`.
     told: String,
     /// Its author may change it.
@@ -28,22 +30,22 @@ pub struct Line {
 
 /// The lines of `events`, for who reads the page. `comments`: where the
 /// comments of the card are written.
-pub fn lines(
-    events: &[Event],
+pub fn lines<'a>(
+    events: &'a [Event],
     comments: &str,
     member_id: &str,
     rights: Rights,
     zone: &Tz,
-) -> Vec<Line> {
-    let line = |event: &Event| {
+) -> Vec<Line<'a>> {
+    let line = |event: &'a Event| {
         let is_comment = event.kind == COMMENT;
         let is_own = event.actor_id == member_id;
         Line {
             is_comment,
-            who: event.actor_name.clone(),
+            who: &event.actor_name,
             when: day_and_time(&event.created_at, zone),
             is_edited: event.updated_at != event.created_at,
-            body: event.body.clone().unwrap_or_default(),
+            body: event.body.as_deref().unwrap_or_default(),
             told: if is_comment {
                 String::new()
             } else {
@@ -63,9 +65,9 @@ fn told(event: &Event) -> String {
     let held = |field: &str| {
         let value = event.data.as_ref().and_then(|data| data.get(field));
         match value {
-            Some(Json::String(text)) => text.clone(),
-            Some(Json::Null) | None => String::new(),
-            Some(other) => other.to_string(),
+            Some(Json::String(text)) => Cow::Borrowed(text.as_str()),
+            Some(Json::Null) | None => Cow::Borrowed(""),
+            Some(other) => Cow::Owned(other.to_string()),
         }
     };
     let link = |key: &str| {
@@ -109,11 +111,10 @@ fn told(event: &Event) -> String {
 
 /// The name of a field of a card; the bot's own for one the page doesn't know.
 fn field_name(field: &Json) -> String {
-    let field = match field {
-        Json::String(field) => field.clone(),
-        other => other.to_string(),
+    let Some(name) = field.as_str() else {
+        return field.to_string();
     };
-    text(match field.as_str() {
+    text(match name {
         "title" => "dl_card_field_title",
         "description" => "dl_card_field_description",
         "priority" => "dl_card_field_priority",
@@ -123,6 +124,6 @@ fn field_name(field: &Json) -> String {
         "type" => "dl_card_field_type",
         "estimate" => "dl_card_field_estimate",
         "parentId" => "dl_card_field_parent",
-        _ => return field,
+        _ => return name.to_string(),
     })
 }

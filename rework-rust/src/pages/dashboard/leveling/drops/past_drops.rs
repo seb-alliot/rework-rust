@@ -19,7 +19,7 @@ use tools::{
         route_answers::{path_with, query_in, read_answer, read_answer_or_why},
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 pub(super) const HISTORY: &str = "pages/dashboard/leveling/_drops_history.html";
@@ -38,7 +38,7 @@ pub(super) const OLDER_ID: &str = "drops-history-more";
 #[derive(Serialize)]
 struct HistoryPart {
     history: History,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What `pages/dashboard/leveling/_drops_winners.html` shows.
@@ -48,7 +48,7 @@ struct WinnersPart {
     /// They can't be read.
     has_failed: bool,
     winners: Vec<WinnerChip>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// The drops `asked` for.
@@ -98,7 +98,7 @@ pub(super) async fn show_history(
     let here = link_to(visit.guild_id(), PATH);
     let part = HistoryPart {
         history: History::of(&answer.drops, answer.has_more, &asked.place(&here), &zone),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(render_page(request, template, None, "part", &part))
 }
@@ -125,7 +125,7 @@ pub(super) async fn show_winners(
         winners: answer
             .map(|answer| answer.winners.into_iter().map(WinnerChip::of).collect())
             .unwrap_or_default(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(render_page(request, WINNERS, None, "part", &part))
 }

@@ -37,7 +37,7 @@ pub(super) struct SitesPage {
     /// Where `{slug}` is the site suspended.
     pub(super) suspend_title: String,
     pub(super) reasons: String,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
 }
 
 #[derive(Serialize)]

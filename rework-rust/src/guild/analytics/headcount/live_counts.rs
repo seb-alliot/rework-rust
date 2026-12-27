@@ -1,7 +1,6 @@
 //! `GET /api/dashboard/guilds/{guild_id}/members/live-counts`: how many
 //! members are there at this moment, and how. The bot keeps who is online, in
 //! voice and a bot in Redis; Discord gives the size of the server.
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use base_cache::member_directory;
@@ -23,18 +22,30 @@ pub struct LiveCounts {
     bots_count: i64,
 }
 
+/// The same under the names the statistics give them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownLiveCounts {
+    pub total_members: i64,
+    pub online_members: i64,
+    pub idle_members: i64,
+    pub dnd_members: i64,
+    pub voice_connected: i64,
+    pub bots_count: i64,
+    pub humans_count: i64,
+}
+
 impl LiveCounts {
-    /// Under the names the statistics give them.
-    pub fn shown(&self) -> Value {
-        json!({
-            "totalMembers": self.total_members,
-            "onlineMembers": self.online_now,
-            "idleMembers": self.idle_now,
-            "dndMembers": self.dnd_now,
-            "voiceConnected": self.voice_now,
-            "botsCount": self.bots_count,
-            "humansCount": self.total_members - self.bots_count,
-        })
+    pub fn shown(&self) -> ShownLiveCounts {
+        ShownLiveCounts {
+            total_members: self.total_members,
+            online_members: self.online_now,
+            idle_members: self.idle_now,
+            dnd_members: self.dnd_now,
+            voice_connected: self.voice_now,
+            bots_count: self.bots_count,
+            humans_count: self.total_members - self.bots_count,
+        }
     }
 }
 

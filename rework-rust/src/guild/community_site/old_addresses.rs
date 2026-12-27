@@ -9,7 +9,6 @@ use base_cache::shared_with_bot::{keep, kept};
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use entities_questionnaires::custom_form as form;
-use entities_servers::guild;
 use entities_websites::{
     community_site as site, site_page as page,
     site_page::{SitePageKind, SiteVisibility},
@@ -105,14 +104,9 @@ async fn site_of(db: &ADb, guild_id: &str) -> Result<Option<site::Model>, DbErr>
     let Some(found) = found.filter(|site| site.settings["legacyRedirect"] != false) else {
         return Ok(None);
     };
-    let server = guild::Entity::find_by_id(guild_id.to_string())
-        .one(db)
-        .await?;
-    let Some(server) = server else {
-        return Ok(None);
-    };
-    let (_, running) = features::of_server(db, &server).await?;
-    Ok((running.get(SITE) == Some(&true)).then_some(found))
+    let server = features::of_server_named(db, guild_id).await?;
+    let is_running = server.is_some_and(|(.., running)| running.get(SITE) == Some(&true));
+    Ok(is_running.then_some(found))
 }
 
 async fn path_of_form(db: &ADb, form_id: &str) -> Result<Option<String>, DbErr> {

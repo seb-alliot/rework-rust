@@ -1,7 +1,8 @@
 //! What each level asks for, and the roles it gives.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{http::request::Request as Page, prelude::*};
 
+use super::clan_boost::Boost;
 use crate::{
     answer::{Answer, Clans, Config, RoleResync},
     level_curve::{EXPONENT_STEPS, LevelCurve, PACE_STEPS, USUAL},
@@ -13,7 +14,10 @@ use form_shared::settings_parts::{ON, field_text};
 use guild_leveling::formulaires::{LevelSteps, RoleReward};
 use tools::{
     forms::{form_choices::Choice, shown_choices::Slider},
-    writing::translated_texts::{Texts, number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, number, text, text_with},
+    },
 };
 
 /// What `progression.js` writes.
@@ -44,11 +48,18 @@ const ACTIVITIES: [(&str, &str); 3] = [
 ];
 const USUAL_ACTIVITY: &str = "30";
 
-/// The field of the bonus of the clan.
-const RATE: &str = "clanRewardXpBoostRate";
-
 /// The length of a common message, for the bonus of the long ones.
 const COMMON_LENGTH: f64 = 100.0;
+
+/// A curve, under the names of the fields that set it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CurveFields {
+    curve_base_xp: i64,
+    curve_linear_xp: i64,
+    curve_exponent: f64,
+    max_level: i64,
+}
 
 #[derive(Serialize)]
 pub struct Progression {
@@ -57,7 +68,7 @@ pub struct Progression {
     pace: Slider,
     steepness: Slider,
     /// The fields of the usual curve.
-    usual: Value,
+    usual: CurveFields,
     drawn: Drawn,
     activities: Vec<Activity>,
     activity: &'static str,
@@ -106,7 +117,7 @@ struct Drawn {
     saved: LevelCurve,
     earns: Earned,
     roles: HashMap<String, String>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What a member earns by message, to tell how long a level takes.
@@ -122,17 +133,6 @@ struct Earned {
 struct Activity {
     value: &'static str,
     label: String,
-}
-
-/// The XP boost of the clan that won the season.
-#[derive(Serialize)]
-struct Boost {
-    is_open: bool,
-    is_on: bool,
-    rate_error: String,
-    rate: String,
-    rate_step: &'static str,
-    winners: String,
 }
 
 #[derive(Serialize)]
@@ -171,19 +171,19 @@ pub async fn load(
                 .collect(),
             names: names("lv_curve_steep"),
         },
-        usual: json!({
-            "curveBaseXp": USUAL.base_xp,
-            "curveLinearXp": USUAL.linear_xp,
-            "curveExponent": USUAL.exponent,
-            "maxLevel": USUAL.max_level,
-        }),
+        usual: CurveFields {
+            curve_base_xp: USUAL.base_xp,
+            curve_linear_xp: USUAL.linear_xp,
+            curve_exponent: USUAL.exponent,
+            max_level: USUAL.max_level,
+        },
         drawn: Drawn {
             saved: config.curve(),
             earns: Earned::of(config),
             roles: names_of_roles
                 .map(|role| (role.id.clone(), role.name.clone()))
                 .collect(),
-            text: texts(DRAWN),
+            text: kept_texts(DRAWN),
         },
         activities: ACTIVITIES
             .iter()
@@ -247,46 +247,6 @@ impl Earned {
             by_message: (config.xp_min + config.xp_max) as f64 / 2.0 * bonus,
             most_messages: SECONDS_PER_DAY / config.cooldown_seconds.max(1),
             daily_cap: config.daily_xp_cap,
-        }
-    }
-}
-
-impl Boost {
-    fn of(clans: &Clans, roles: Option<&[Choice]>, sent: Option<&LevelSteps>) -> Self {
-        let winners: Vec<String> = clans
-            .winners()
-            .map(|clan| {
-                let role = roles
-                    .unwrap_or_default()
-                    .iter()
-                    .find(|role| Some(&role.id) == clan.role_id.as_ref());
-                let role = role.map_or_else(
-                    || format!("@{}", text("lv_unknown_role_short")),
-                    |role| role.name.clone(),
-                );
-                format!("{} ({role})", clan.name)
-            })
-            .collect();
-        Self {
-            is_open: clans.clans_enabled,
-            is_on: sent.map_or(clans.clan_reward_xp_boost, |sent| {
-                field_text(sent.forms(), "clanRewardXpBoost") == ON
-            }),
-            rate: sent.map_or_else(
-                || clans.clan_reward_xp_boost_rate.to_string(),
-                |sent| field_text(sent.forms(), RATE).to_string(),
-            ),
-            rate_error: sent
-                .and_then(|sent| sent.forms().errors().remove(RATE))
-                .unwrap_or_default(),
-            rate_step: step_of(clans.clan_reward_xp_boost_rate),
-            winners: if !winners.is_empty() {
-                winners.join(", ")
-            } else if clans.had_a_winner() {
-                text("lv_winning_clan")
-            } else {
-                text("lv_waiting_first_season")
-            },
         }
     }
 }

@@ -20,7 +20,7 @@
 .live__minus { color: var(--error-color); font-size: 0.875rem; }
 .live__bars { display: flex; align-items: flex-end; gap: 2px; height: 3.5rem; }
 .live__bar { flex: 1; min-width: 2px; border-radius: 2px 2px 0 0; background: var(--series-1); }
-.live__lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.live__lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
 .live__list-title { margin-bottom: 0.375rem; font-size: 0.8125rem; font-weight: 600; }
 .live__row { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.25rem 0; font-size: 0.8125rem; }
 .live__row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

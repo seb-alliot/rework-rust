@@ -77,22 +77,22 @@ impl Celebrated {
     }
 }
 
-pub(super) fn chart_of(signups: &[Signups]) -> Chart {
+pub(super) fn chart_of(signups: Vec<Signups>) -> Chart {
     Plot {
         color: "var(--series-1)",
         // `12/2026`.
-        names: signups
-            .iter()
-            .map(|signups| match signups.month.split_once('-') {
-                Some((year, month)) => format!("{month}/{year}"),
-                None => signups.month.clone(),
-            })
-            .collect(),
         series: vec![Series {
             label: text("bdy_stat_signups"),
             kind: Kind::Main,
             values: signups.iter().map(|signups| Some(signups.count)).collect(),
         }],
+        names: signups
+            .into_iter()
+            .map(|signups| match signups.month.split_once('-') {
+                Some((year, month)) => format!("{month}/{year}"),
+                None => signups.month,
+            })
+            .collect(),
         range: None,
         has_bars: true,
         written: &|value| decimal(value, 0),

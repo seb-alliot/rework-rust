@@ -1,14 +1,11 @@
 //! The rule tried: what the address and the form say of it, and where it is saved.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
-};
+use runique::prelude::{serde_json::Value, *};
 
-use super::{PATTERN, saved_rule::saved_rule};
+use super::{PATTERN, rule_in_service::InService, saved_rule::saved_rule};
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use forms_settings_cards::{Kind, Setting};
-use page_settings_cards::{Config, is_on, listed, whole_number_in};
+use page_settings_cards::{Config, listed};
 use tools::writing::translated_texts::text;
 
 /// The rules, with their icon and label.
@@ -43,11 +40,25 @@ pub(super) struct SimField {
     placeholder: &'static str,
 }
 
+/// The field of the free expression, which the server keeps nowhere.
+pub(super) fn expression() -> SimField {
+    SimField {
+        name: PATTERN,
+        label: text("sim_regex"),
+        hint: text("sim_regex_hint"),
+        lines: false,
+        value: String::new(),
+        min: 0,
+        max: 300,
+        placeholder: r"n[i1]tr[o0]\s*(free|gratuit)",
+    }
+}
+
 pub(super) fn number(
     name: &'static str,
     label: &str,
     hint: &str,
-    value: Option<i64>,
+    value: i64,
     (min, max): (i64, i64),
 ) -> SimField {
     SimField {
@@ -59,7 +70,7 @@ pub(super) fn number(
             text(hint)
         },
         lines: false,
-        value: value.map_or_else(String::new, |value| value.to_string()),
+        value: value.to_string(),
         min,
         max,
         placeholder: "",
@@ -70,7 +81,7 @@ pub(super) fn lines(
     name: &'static str,
     label: &str,
     hint: &str,
-    value: Vec<String>,
+    value: &[String],
     placeholder: &'static str,
 ) -> SimField {
     SimField {
@@ -135,88 +146,9 @@ pub(super) fn setting(name: &str, kind: Kind) -> Setting {
 pub(super) async fn fields_of(
     visit: &Visit,
     kind: &str,
-) -> Result<(Vec<SimField>, Option<Value>), Failure> {
+) -> Result<(Vec<SimField>, Option<InService>), Failure> {
     saved_rule(visit, kind).await.ok_or_else(|| {
         let why = text("arx_config_unavailable");
         Failure::refused(StatusCode::BAD_GATEWAY, &why)
     })
-}
-
-/// The fields of `kind`, as saved, and the rule in service when it is on.
-pub(super) fn rule(kind: &str, saved: &Config, scam: &Config) -> (Vec<SimField>, Option<Value>) {
-    let on = |name: &str| is_on(saved, name);
-    let value = |name: &str, usual: i64| whole_number_in(saved, name).unwrap_or(usual);
-    match kind {
-        "spam" => (
-            vec![
-                number("limit", "sim_spam_limit", "", Some(value("spamLimit", 5)), (2, 50)),
-                number("intervalSeconds", "sim_spam_interval", "", Some(value("spamIntervalSeconds", 5)), (1, 60)),
-            ],
-            on("spamEnabled").then(|| {
-                json!({ "kind": kind, "limit": value("spamLimit", 5), "intervalSeconds": value("spamIntervalSeconds", 5) })
-            }),
-        ),
-        "links" => (
-            vec![lines("whitelist", "sim_links_whitelist", "sim_links_whitelist_hint", listed(saved, "linksWhitelist"), "discord.gg/monserveur")],
-            on("linksEnabled").then(|| json!({ "kind": kind, "whitelist": listed(saved, "linksWhitelist") })),
-        ),
-        "caps" => (
-            vec![
-                number("thresholdPercent", "sim_caps_threshold", "", Some(value("capsThresholdPercent", 80)), (20, 100)),
-                number("minLength", "sim_caps_min_length", "", Some(value("capsMinLength", 10)), (1, 200)),
-            ],
-            on("capsEnabled").then(|| {
-                json!({ "kind": kind, "thresholdPercent": value("capsThresholdPercent", 80), "minLength": value("capsMinLength", 10) })
-            }),
-        ),
-        "emojis" | "mentions" => {
-            let (setting, switch, label) = if kind == "emojis" {
-                ("emojisLimit", "emojisEnabled", "sim_emojis_limit")
-            } else {
-                ("mentionsLimit", "mentionsEnabled", "sim_mentions_limit")
-            };
-            (
-                vec![number("limit", label, "sim_limit_hint", Some(value(setting, 5)), (1, 100))],
-                on(switch).then(|| json!({ "kind": kind, "limit": value(setting, 5) })),
-            )
-        }
-        "everyone" => (Vec::new(), on("antiEveryoneEnabled").then(|| json!({ "kind": kind }))),
-        "regex" => (
-            vec![SimField {
-                name: PATTERN,
-                label: text("sim_regex"),
-                hint: text("sim_regex_hint"),
-                lines: false,
-                value: String::new(),
-                min: 0,
-                max: 300,
-                placeholder: r"n[i1]tr[o0]\s*(free|gratuit)",
-            }],
-            None,
-        ),
-        "scam" => {
-            let whitelist = listed(scam, "scamFilterWhitelist");
-            let blocked = listed(scam, "scamFilterCustomDomains");
-            (
-                vec![
-                    lines("whitelist", "sim_scam_whitelist", "sim_scam_whitelist_hint", whitelist.clone(), ""),
-                    lines("customDomains", "sim_scam_blocked", "", blocked.clone(), ""),
-                ],
-                is_on(scam, "scamFilterEnabled")
-                    .then(|| json!({ "kind": kind, "whitelist": whitelist, "customDomains": blocked })),
-            )
-        }
-        _ => {
-            let words = listed(saved, "customWords");
-            let allowed = listed(saved, "customWordsAllowList");
-            (
-                vec![
-                    lines("keywords", "sim_keywords", "sim_keywords_hint", words.clone(), "arnaque\n*nitro*\ngratuit*"),
-                    lines("allowList", "sim_allowlist", "sim_allowlist_hint", allowed.clone(), ""),
-                ],
-                (on("customWordsEnabled") && !words.is_empty())
-                    .then(|| json!({ "kind": "keywords", "keywords": words, "allowList": allowed })),
-            )
-        }
-    }
 }

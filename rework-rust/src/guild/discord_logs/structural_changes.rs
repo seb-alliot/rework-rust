@@ -3,13 +3,15 @@
 //!
 //! Changing what is kept stays with the bot: it holds these settings in its
 //! memory, and reads them on each event of Discord.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
+use runique::{
+    db::sql_dialect::like_pattern,
+    prelude::{serde_json::Value, *},
+    utils::aliases::ADb,
+};
 use sea_orm::Condition;
 
 use super::{LOGS, journal::Instant};
-use base_database::whole_row::whole_row;
+use base_database::{db::read_column, whole_row::whole_row};
 use base_web::response::Failure;
 use base_writing::sent_values::{cut_text, date_in};
 use entities_measures::{
@@ -136,8 +138,13 @@ pub async fn find(db: &ADb, guild_id: &str, id: &str) -> Result<Option<Model>, D
 
 /// Whether the bot keeps the changes; it doesn't until someone asks for it.
 pub async fn are_kept(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
-    let saved = settings::Entity::find_by_id(guild_id).one(db).await?;
-    Ok(saved.is_some_and(|saved| saved.enabled))
+    let enabled: Option<bool> = read_column::<settings::Entity, _>(
+        db,
+        settings::Column::Enabled,
+        (settings::Column::GuildId, guild_id),
+    )
+    .await?;
+    Ok(enabled.unwrap_or(false))
 }
 
 #[derive(Serialize)]
@@ -181,8 +188,30 @@ pub async fn read(
 }
 
 #[derive(Serialize)]
-pub struct ConfigAnswer {
-    pub config: Value,
+struct ConfigAnswer<'a> {
+    config: Recording<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Recording<'a> {
+    Saved(Value),
+    Usual(UsualRecording<'a>),
+}
+
+/// What a server that never chose is shown.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UsualRecording<'a> {
+    guild_id: &'a str,
+    enabled: bool,
+    retention_days: i32,
+    capture_messages: bool,
+    capture_members: bool,
+    capture_roles: bool,
+    capture_channels: bool,
+    ignored_channel_ids: [&'a str; 0],
+    ignored_user_ids: [&'a str; 0],
 }
 
 /// `GET /audit-events/config`: what is kept, and for how long.
@@ -194,22 +223,20 @@ pub async fn read_settings(
     check_read(db, &member).await?;
     let guild_id = member.guild_id.as_str();
     let saved = settings::Entity::find_by_id(guild_id).one(db).await?;
-    let config = saved.as_ref().map_or_else(
-        || {
-            json!({
-                "guildId": guild_id,
-                "enabled": false,
-                "retentionDays": 90,
-                "captureMessages": true,
-                "captureMembers": true,
-                "captureRoles": true,
-                "captureChannels": true,
-                "ignoredChannelIds": [],
-                "ignoredUserIds": [],
-            })
-        },
-        whole_row,
-    );
+    let config = match &saved {
+        Some(saved) => Recording::Saved(whole_row(saved)),
+        None => Recording::Usual(UsualRecording {
+            guild_id,
+            enabled: false,
+            retention_days: 90,
+            capture_messages: true,
+            capture_members: true,
+            capture_roles: true,
+            capture_channels: true,
+            ignored_channel_ids: [],
+            ignored_user_ids: [],
+        }),
+    };
     Ok(Json(ConfigAnswer { config }).into_response())
 }
 
@@ -245,13 +272,13 @@ pub async fn read_authors(
         .into_tuple()
         .all(db)
         .await?;
-    let authors: Vec<_> = authors
+    let executors = authors
         .into_iter()
         .map(|(id, name, count)| ListedAuthor {
-            name: name.as_deref().unwrap_or(&id).to_string(),
+            name: name.unwrap_or_else(|| id.clone()),
             id,
             count,
         })
         .collect();
-    Ok(Json(ExecutorsAnswer { executors: authors }).into_response())
+    Ok(Json(ExecutorsAnswer { executors }).into_response())
 }

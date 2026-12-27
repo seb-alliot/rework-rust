@@ -1,5 +1,7 @@
 //! What the tutoring followed: its objectives, its missions, its logbook, then
 //! the reports and the presence, as the page shows them.
+use std::borrow::Cow;
+
 use chrono_tz::Tz;
 
 use super::page_parts::{
@@ -17,8 +19,8 @@ use tools::{
 };
 
 /// The objectives, by step.
-pub(super) fn objectives(period: &Detail) -> Vec<Step> {
-    let mut objectives: Vec<(String, Vec<ObjectiveRow>)> = Vec::new();
+pub(super) fn objectives(period: &Detail) -> Vec<Step<'_>> {
+    let mut objectives: Vec<(&str, Vec<ObjectiveRow>)> = Vec::new();
     for objective in &period.objectives {
         let (state, label, tone) = match objective.state {
             ObjectiveState::Unchecked => ("UNCHECKED", "tu_obj_todo", "neutral"),
@@ -26,11 +28,11 @@ pub(super) fn objectives(period: &Detail) -> Vec<Step> {
             ObjectiveState::Acquired => ("ACQUIRED", "tu_obj_acquired", "success"),
         };
         let row = ObjectiveRow {
-            id: objective.id.clone(),
-            title: objective.title.clone(),
+            id: &objective.id,
+            title: &objective.title,
             description: objective
                 .description
-                .clone()
+                .as_deref()
                 .filter(|text| !text.is_empty()),
             state,
             label: text(label),
@@ -42,7 +44,7 @@ pub(super) fn objectives(period: &Detail) -> Vec<Step> {
             .find(|(step, _)| *step == objective.category)
         {
             Some((_, rows)) => rows.push(row),
-            None => objectives.push((objective.category.clone(), vec![row])),
+            None => objectives.push((&objective.category, vec![row])),
         }
     }
     objectives
@@ -57,7 +59,7 @@ pub(super) fn objectives(period: &Detail) -> Vec<Step> {
         .collect()
 }
 
-pub(super) fn missions(period: &Detail, role: Role, guild: &str) -> Missions {
+pub(super) fn missions<'a>(period: &'a Detail, role: Role, guild: &str) -> Missions<'a> {
     Missions {
         list: period.missions.as_ref().map(|missions| {
             let list = &missions.list;
@@ -72,9 +74,9 @@ pub(super) fn missions(period: &Detail, role: Role, guild: &str) -> Missions {
                             guild,
                             &format!("/doing-lists/{}?card={}", list.id, mission.id),
                         ),
-                        key: mission.key.clone(),
-                        title: mission.title.clone(),
-                        column: mission.column.clone(),
+                        key: &mission.key,
+                        title: &mission.title,
+                        column: &mission.column,
                         done: mission.done,
                     })
                     .collect(),
@@ -84,7 +86,12 @@ pub(super) fn missions(period: &Detail, role: Role, guild: &str) -> Missions {
     }
 }
 
-pub(super) fn logbook(period: &Detail, role: Role, is_ongoing: bool, zone: &Tz) -> Logbook {
+pub(super) fn logbook<'a>(
+    period: &'a Detail,
+    role: Role,
+    is_ongoing: bool,
+    zone: &Tz,
+) -> Logbook<'a> {
     Logbook {
         hint: text(if role == Role::Apprentice {
             "tu_logbook_hint_self"
@@ -97,7 +104,7 @@ pub(super) fn logbook(period: &Detail, role: Role, is_ongoing: bool, zone: &Tz) 
             .iter()
             .map(|log| Entry {
                 day: day_of(&log.date, zone),
-                content: log.content.clone(),
+                content: &log.content,
             })
             .collect(),
     }
@@ -128,7 +135,7 @@ pub(super) fn readiness(period: &Detail) -> Vec<Ready> {
         .collect()
 }
 
-pub(super) fn reports(period: &Detail, zone: &Tz) -> Vec<ReportRow> {
+pub(super) fn reports<'a>(period: &'a Detail, zone: &Tz) -> Vec<ReportRow<'a>> {
     period
         .reports
         .iter()
@@ -148,7 +155,7 @@ pub(super) fn reports(period: &Detail, zone: &Tz) -> Vec<ReportRow> {
                     report.author.name(),
                     day_of(&report.created_at, zone)
                 ),
-                content: report.content.clone(),
+                content: &report.content,
             }
         })
         .collect()
@@ -169,7 +176,7 @@ pub(super) fn voice(period: &Detail) -> Option<String> {
     })
 }
 
-pub(super) fn absences(period: &Detail, zone: &Tz) -> Vec<AbsenceRow> {
+pub(super) fn absences<'a>(period: &'a Detail, zone: &Tz) -> Vec<AbsenceRow<'a>> {
     period
         .absences
         .iter()
@@ -182,12 +189,12 @@ pub(super) fn absences(period: &Detail, zone: &Tz) -> Vec<AbsenceRow> {
                     None => text("tu_presence_open_ended"),
                 }
             ),
-            reason: absence.reason.clone(),
+            reason: &absence.reason,
         })
         .collect()
 }
 
-pub(super) fn edit_form(candidates: Candidates, summary: &Summary) -> EditForm {
+pub(super) fn edit_form<'a>(candidates: &'a Candidates, summary: &'a Summary) -> EditForm<'a> {
     EditForm {
         mentors: std::iter::once(Choice::of("", text("tu_no_mentor_option")))
             .chain(
@@ -198,22 +205,18 @@ pub(super) fn edit_form(candidates: Candidates, summary: &Summary) -> EditForm {
                     .map(|member| {
                         let name = member.person.name();
                         let label = if member.is_tutor {
-                            format!("{name} · {}", text("tu_tutor_tag"))
+                            Cow::Owned(format!("{name} · {}", text("tu_tutor_tag")))
                         } else {
-                            name
+                            Cow::Borrowed(name)
                         };
                         Choice::of(&member.person.id, label)
                     }),
             )
             .collect(),
-        mentor: summary
-            .mentor
-            .as_ref()
-            .map(|mentor| mentor.id.clone())
-            .unwrap_or_default(),
-        targets: Targets::of(&candidates),
-        hierarchy: summary.hierarchy_id.clone().unwrap_or_default(),
-        grade: summary.target_grade.clone().unwrap_or_default(),
+        mentor: summary.mentor.as_ref().map_or("", |mentor| &mentor.id),
+        targets: Targets::of(candidates),
+        hierarchy: summary.hierarchy_id.as_deref().unwrap_or_default(),
+        grade: summary.target_grade.as_deref().unwrap_or_default(),
         duration: summary.planned_duration_days,
     }
 }

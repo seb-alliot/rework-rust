@@ -31,7 +31,10 @@ use tools::{
         htmx_forms::{accepted, is_from_htmx, leaving_for, refused, telling_script},
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/studio/channel_names.html";
@@ -71,7 +74,7 @@ struct ChannelNamesPage {
     channels: Vec<Choice>,
     separators: [&'static str; 5],
     most: usize,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What `PART` shows.
@@ -98,7 +101,7 @@ pub async fn channel_names(
         channels: server.map(channels).unwrap_or_default(),
         separators: SEPARATORS,
         most: MOST_AT_ONCE,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "names", &page).await)
 }

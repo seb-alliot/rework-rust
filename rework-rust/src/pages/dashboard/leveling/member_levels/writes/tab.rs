@@ -27,7 +27,10 @@ use tools::{
         with_failure_message,
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, number, text, text_with},
+    },
 };
 
 /// A part of a tab, drawn alone.
@@ -37,7 +40,7 @@ struct PartOfTab<T> {
     address: String,
     /// Only who may change the part has it drawn again.
     may_manage: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 impl<T> PartOfTab<T> {
@@ -46,7 +49,7 @@ impl<T> PartOfTab<T> {
             shown,
             address: link_to(visit.guild_id(), PATH),
             may_manage: true,
-            text: texts(crate::texts::TEXTS),
+            text: kept_texts(crate::texts::TEXTS),
         }
     }
 }

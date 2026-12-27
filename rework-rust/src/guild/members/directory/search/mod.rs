@@ -10,14 +10,7 @@ mod moderation_marks;
 use std::time::Duration;
 
 use chrono::TimeDelta;
-use runique::{
-    db::sql_dialect::like_pattern,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    utils::aliases::ADb,
-};
+use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use crate::member_file::member_profile::MEMBERS;
@@ -27,7 +20,7 @@ use base_discord::server_content::server::{self, Member};
 use base_discord_people::{identities::avatar_of, presence_status::PresenceStatus};
 use base_web::response::Failure;
 use base_writing::{
-    format::{is_discord_id, iso_date},
+    format::{IsoDate, is_discord_id},
     sent_values::date_in,
 };
 use entities_servers::member_profile::{Column, Entity};
@@ -36,7 +29,7 @@ use guild_core::{
     features::sections::{self, Sections},
     network::data_server,
 };
-use listed_members::{counted, listed_with_directory, one_page};
+use listed_members::{ListedMember, counted, listed_with_directory, one_page};
 use sea_query::{Expr, Order, extension::postgres::PgExpr};
 
 const USUAL_PAGE: f64 = 24.0;
@@ -88,10 +81,11 @@ impl Asked {
         let mut matching = Condition::all();
         let text = self.q.trim();
         if !text.is_empty() {
+            let holding = like_pattern("%", text, "%");
             matching = matching.add(
                 Condition::any()
-                    .add(Column::Username.ilike(like_pattern("%", text, "%")))
-                    .add(Column::DisplayName.ilike(like_pattern("%", text, "%")))
+                    .add(Column::Username.ilike(holding.clone()))
+                    .add(Column::DisplayName.ilike(holding))
                     .add(Column::UserId.like(like_pattern("", text, "%"))),
             );
         }
@@ -186,15 +180,26 @@ pub async fn read(
     let on_server = server::kept_server(&member.guild_id)
         .and_then(|server| server.as_ref().as_ref()?.member_count)
         .unwrap_or(counts.on_server);
-    Ok(Json(json!({
-        "members": members,
-        "totalFound": Ord::max(counts.found, listed),
-        "totalPages": u64::try_from(counts.found).unwrap_or(0).div_ceil(size),
-        "onServerCount": on_server,
-        "leftCount": counts.left,
-        "botCount": counts.bots,
-    }))
+    Ok(Json(Answer {
+        members,
+        total_found: Ord::max(counts.found, listed),
+        total_pages: u64::try_from(counts.found).unwrap_or(0).div_ceil(size),
+        on_server_count: on_server,
+        left_count: counts.left,
+        bot_count: counts.bots,
+    })
     .into_response())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Answer {
+    members: Vec<ListedMember>,
+    total_found: i64,
+    total_pages: u64,
+    on_server_count: i64,
+    left_count: i64,
+    bot_count: i64,
 }
 
 /// Who Discord finds on the server under the name `text`; nobody when it
@@ -205,7 +210,7 @@ async fn found_on_discord(
     data_id: &str,
     text: &str,
     most: u64,
-) -> Vec<Value> {
+) -> Vec<ListedMember> {
     let search = server::search_members(guild_id, text, most);
     let Ok(Ok(found)) = tokio::time::timeout(LONGEST_WAIT, search).await else {
         return Vec::new();
@@ -249,20 +254,25 @@ async fn not_followed(db: &ADb, data_id: &str, user_ids: &[&str]) -> HashSet<Str
 }
 
 /// A member the database has never seen.
-fn unknown_member(guild_id: &str, member: &Member, presence: Option<PresenceStatus>) -> Value {
+fn unknown_member(
+    guild_id: &str,
+    member: &Member,
+    presence: Option<PresenceStatus>,
+) -> ListedMember {
     let joined = member.joined_at.as_deref().and_then(date_in);
-    json!({
-        "presenceStatus": presence,
-        "id": member.id(),
-        "displayName": member.shown_name(),
-        "username": member.user.username,
-        "isNamed": true,
-        "avatarUrl": avatar_of(guild_id, member, AVATAR_SIZE),
-        "isBot": member.user.bot,
-        "lastSeenAt": null,
-        "messageCount": 0,
-        "guildJoinedAt": joined.as_ref().map(iso_date),
-        "guildLeftAt": null,
-        "isOnServer": true,
-    })
+    ListedMember {
+        presence_status: presence,
+        id: member.id().to_string(),
+        display_name: member.shown_name().to_string(),
+        username: member.user.username.clone(),
+        is_named: true,
+        avatar_url: avatar_of(guild_id, member, AVATAR_SIZE),
+        is_bot: member.user.bot,
+        last_seen_at: None,
+        message_count: 0,
+        guild_joined_at: joined.map(IsoDate),
+        guild_left_at: None,
+        is_on_server: true,
+        moderation: None,
+    }
 }

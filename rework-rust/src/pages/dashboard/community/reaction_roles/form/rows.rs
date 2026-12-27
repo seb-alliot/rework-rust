@@ -1,5 +1,5 @@
 //! The lines of a menu: a role, its emoji, its label.
-use runique::prelude::{Serialize, serde_json::json};
+use runique::prelude::{Serialize, serde_json};
 
 use super::{NO_COLOR, Offers};
 use crate::{
@@ -74,17 +74,17 @@ fn proposed(role: &NewRole) -> Proposed {
         color: role
             .color
             .map_or_else(|| NO_COLOR.to_string(), |color| format!("#{color:06x}")),
-        sent: json!(role).to_string(),
+        sent: serde_json::to_string(role).unwrap_or_default(),
     }
 }
 
 pub(super) fn rows_of_menu(menu: &Menu) -> Vec<Row> {
     let buttons = menu.buttons().unwrap_or_default();
-    let rows = buttons.iter().enumerate().map(|(at, button)| Row {
+    let rows = buttons.into_iter().enumerate().map(|(at, button)| Row {
         key: at.to_string(),
-        emoji: button.emoji.clone().unwrap_or_default(),
-        label: button.label.clone().unwrap_or_default(),
-        role_id: button.role_id.clone().unwrap_or_default(),
+        emoji: button.emoji.unwrap_or_default(),
+        label: button.label.unwrap_or_default(),
+        role_id: button.role_id.unwrap_or_default(),
         new_role: None,
         mode: rules::own_mode(button.mode.as_deref()).unwrap_or_default(),
         style: rules::style(button.style.as_deref()),

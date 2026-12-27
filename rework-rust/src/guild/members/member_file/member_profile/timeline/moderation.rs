@@ -1,10 +1,12 @@
 //! Sanctions, reports, ban appeals, linked accounts and security checks.
+use std::borrow::Cow;
+
 use runique::{
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::Condition;
+use sea_orm::{Condition, DerivePartialModel};
 
 use super::{Actor, Event, MODERATION, Page, shortened, span};
 use entities_protection::{
@@ -22,6 +24,22 @@ const SANCTIONS_PAGE: &str = "/security/sanctions?sanction=";
 const APPEALS_PAGE: &str = "/security/sanctions/appeals";
 const REPORTS_PAGE: &str = "/security/anti-raid/queues";
 
+/// What the timeline reads of a sanction.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "sanction::Entity")]
+struct Given {
+    id: String,
+    kind: SanctionType,
+    moderator_user_id: String,
+    moderator_tag: Option<String>,
+    reason: String,
+    duration_seconds: Option<i32>,
+    resolved_at: Option<NaiveDateTime>,
+    resolution_note: Option<String>,
+    archived_at: Option<NaiveDateTime>,
+    created_at: NaiveDateTime,
+}
+
 pub async fn sanctions(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
     let sanctions = sanction::Entity::find()
         .filter(sanction::Column::GuildId.eq(page.servers.data))
@@ -29,21 +47,22 @@ pub async fn sanctions(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
         .filter(sanction::Column::CreatedAt.lt(page.before))
         .order_by_desc(sanction::Column::CreatedAt)
         .limit(page.size)
+        .into_partial_model::<Given>()
         .all(db)
         .await?;
 
     let mut events = Vec::new();
     for sanction in sanctions {
         let name = sanction_name(&sanction.kind);
-        let mut title = name.clone();
+        let mut title = name.to_string();
         if let Some(duration) = sanction
             .duration_seconds
             .and_then(|seconds| span(seconds.into()))
         {
-            title.push_str(&format!(" ({duration})"));
+            title = format!("{title} ({duration})");
         }
         if sanction.archived_at.is_some() {
-            title.push_str(&format!(" · {}", t("api.member_event_archived")));
+            title = format!("{title} · {}", t("api.member_event_archived"));
         }
         let is_warn = matches!(sanction.kind, SanctionType::Warn);
         let link = format!("{SANCTIONS_PAGE}{}", sanction.id);
@@ -89,7 +108,7 @@ pub async fn sanctions(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
 }
 
 /// The name of a kind of sanction; its raw value for one without a name.
-fn sanction_name(kind: &SanctionType) -> String {
+fn sanction_name(kind: &SanctionType) -> Cow<'static, str> {
     let key = match kind {
         SanctionType::Warn => "api.member_sanction_warn",
         SanctionType::Kick => "api.member_sanction_kick",
@@ -97,9 +116,9 @@ fn sanction_name(kind: &SanctionType) -> String {
         SanctionType::TempBan => "api.member_sanction_temp_ban",
         SanctionType::Ban => "api.member_sanction_ban",
         SanctionType::Softban => "api.member_sanction_softban",
-        SanctionType::Jail => return kind.db_value().to_string(),
+        SanctionType::Jail => return kind.db_value().into(),
     };
-    t(key).into_owned()
+    t(key)
 }
 
 pub async fn reports(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
@@ -122,14 +141,27 @@ pub async fn reports(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
             "member.reported",
             format!("report:{}", report.id),
             report.created_at,
-            t(title).into_owned(),
+            t(title),
         )
         .described(shortened(Some(&report.reason)))
         .by(Actor::known(report.reporter_id, None))
-        .linked(REPORTS_PAGE.to_string())
+        .linked(REPORTS_PAGE)
         .toned("warning")
     });
     Ok(events.collect())
+}
+
+/// What the timeline reads of an appeal.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "appeal::Entity")]
+struct Appealed {
+    id: String,
+    status: BanAppealStatus,
+    decided_by_user_id: Option<String>,
+    decided_by_tag: Option<String>,
+    decision_reason: Option<String>,
+    decided_at: Option<NaiveDateTime>,
+    created_at: NaiveDateTime,
 }
 
 pub async fn appeals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
@@ -139,6 +171,7 @@ pub async fn appeals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
         .filter(appeal::Column::CreatedAt.lt(page.before))
         .order_by_desc(appeal::Column::CreatedAt)
         .limit(page.size)
+        .into_partial_model::<Appealed>()
         .all(db)
         .await?;
 
@@ -150,9 +183,9 @@ pub async fn appeals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
                 "appeal.created",
                 format!("appeal:{}", appeal.id),
                 appeal.created_at,
-                t("api.member_event_appeal").into_owned(),
+                t("api.member_event_appeal"),
             )
-            .linked(APPEALS_PAGE.to_string())
+            .linked(APPEALS_PAGE)
             .toned("info"),
         );
         let Some(decided) = appeal.decided_at.filter(|decided| *decided < page.before) else {
@@ -171,14 +204,14 @@ pub async fn appeals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
                 "appeal.decided",
                 format!("appeal-decision:{}", appeal.id),
                 decided,
-                t(title).into_owned(),
+                t(title),
             )
             .described(shortened(appeal.decision_reason.as_deref()))
             .by(Some(Actor {
                 id: appeal.decided_by_user_id,
                 name: appeal.decided_by_tag,
             }))
-            .linked(APPEALS_PAGE.to_string())
+            .linked(APPEALS_PAGE)
             .toned(tone),
         );
     }
@@ -214,7 +247,7 @@ pub async fn linked_accounts(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbE
             "account.linked",
             format!("linked:{}", link.id),
             link.created_at,
-            t(title).into_owned(),
+            t(title),
         )
         .described(shortened(link.reason.as_deref()))
         .linked(format!("/members/{other}"))
@@ -252,7 +285,7 @@ pub async fn verifications(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr
             "verification.requested",
             format!("verification:{id}"),
             asked_at,
-            t(title).into_owned(),
+            t(title),
         )
         .toned(tone)
     });

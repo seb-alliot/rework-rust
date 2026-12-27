@@ -104,7 +104,7 @@ pub(super) fn announce_channels(listed: &[CatalogChannel], picked: Option<&Strin
 }
 
 /// The automatic site as saved, read as the bot's `normalizeSiteAuto` does.
-pub(super) fn auto(saved: &Value, channels: &[CatalogChannel]) -> Auto {
+pub(super) fn auto(saved: &Value, channels: Vec<CatalogChannel>) -> Auto {
     let part = |name: &str| saved.get(name).unwrap_or(&Value::Null);
     let (announcements, weekly) = (part("announcements"), part("weeklySummary"));
     let is_on = |part: &Value| part.get("enabled") == Some(&Value::Bool(true));
@@ -140,16 +140,6 @@ pub(super) fn auto(saved: &Value, channels: &[CatalogChannel]) -> Auto {
         .unwrap_or_else(|| USUAL_TAG.to_string());
     let weekday = within(weekly.get("weekday"), 0, 6, USUAL_WEEKDAY);
     let hour = within(weekly.get("hour"), 0, 23, USUAL_HOUR);
-    let mut listed: Vec<Picked> = channels
-        .iter()
-        .map(|channel| Picked {
-            id: channel.id.clone(),
-            name: channel.name.clone(),
-            color: String::new(),
-            is_picked: picked.contains(&channel.id.as_str()),
-            is_gone: false,
-        })
-        .collect();
     let gone: Vec<Picked> = picked
         .iter()
         .filter(|id| !channels.iter().any(|channel| channel.id == **id))
@@ -161,10 +151,16 @@ pub(super) fn auto(saved: &Value, channels: &[CatalogChannel]) -> Auto {
             is_gone: true,
         })
         .collect();
-    listed.extend(gone);
+    let listed = channels.into_iter().map(|channel| Picked {
+        is_picked: picked.contains(&channel.id.as_str()),
+        id: channel.id,
+        name: channel.name,
+        color: String::new(),
+        is_gone: false,
+    });
     Auto {
         announcements: is_on(announcements),
-        channels: listed,
+        channels: listed.chain(gone).collect(),
         tag,
         shortest: within(announcements.get("minLength"), 0, 2000, USUAL_SHORTEST),
         module_pages: is_on(part("modulePages")),

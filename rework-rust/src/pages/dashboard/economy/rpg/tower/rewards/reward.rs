@@ -7,13 +7,10 @@ use super::{
 };
 use crate::{
     Known,
-    prizes::{Fact, Names, Prize},
-    titles::Title,
+    prizes::{Fact, Names, Prize, RoleNames},
+    titles::TitlesById,
 };
-use tools::{
-    forms::form_choices::Choice,
-    writing::translated_texts::{number, text, text_with},
-};
+use tools::writing::translated_texts::{number, text, text_with};
 
 /// What a point of vitality is worth.
 const HEALTH_PER_POINT: i64 = 8;
@@ -32,7 +29,7 @@ pub enum Kind {
     Milestone,
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Reward {
     pub(super) id: String,
@@ -119,13 +116,13 @@ impl Reward {
         }
     }
 
-    pub(super) fn prize(&self) -> Prize {
+    pub(super) fn prize(&self) -> Prize<'_> {
         Prize {
             coins: self.coins,
             xp: self.xp,
-            item: self.item_name.clone(),
-            title: self.title_id.clone(),
-            role: self.role_id.clone(),
+            item: self.item_name.as_deref(),
+            title: self.title_id.as_deref(),
+            role: self.role_id.as_deref(),
         }
     }
 
@@ -153,18 +150,15 @@ impl Reward {
         text_with(name, &[("max", &number(self.max_purchases))])
     }
 
-    pub(super) fn facts(
-        &self,
+    pub(super) fn facts<'a>(
+        &'a self,
         currency: &str,
-        titles: &[Title],
-        roles: &[Choice],
+        titles: &TitlesById<'a>,
+        roles: &RoleNames<'a>,
         known: &Known,
-    ) -> Vec<Fact> {
+    ) -> Vec<Fact<'a>> {
         let title = self.title_id.as_deref().filter(|id| !id.is_empty());
-        let title = title.map(|id| {
-            let saved = titles.iter().find(|title| title.id == id);
-            saved.map_or(id, |title| title.name.as_str())
-        });
+        let title = title.map(|id| titles.get(id).map_or(id, |title| title.name.as_str()));
         let xp = text("eco_dungeon_rpg_xp");
         let mut facts = self.prize().facts(&xp, title, roles, known);
         if self.clan_points > 0 {

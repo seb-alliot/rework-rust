@@ -1,9 +1,21 @@
 //! The last days of a server in figures.
 use chrono::{Days, Local};
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
-use entities_measures::guild_daily_stat::{self, Model as Day};
+use entities_measures::guild_daily_stat;
+
+/// The figures of a day the trends show.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "guild_daily_stat::Entity")]
+pub struct Day {
+    date_key: String,
+    messages_count: i32,
+    voice_minutes: i32,
+    members_joined: i32,
+    members_left: i32,
+    sanctions_count: i32,
+}
 
 /// The days of the trends, today included.
 const TREND_DAYS: u64 = 7;
@@ -19,19 +31,30 @@ pub fn last_days() -> Vec<String> {
         .collect()
 }
 
-pub async fn stats(
-    db: &ADb,
-    guild_id: &str,
-    days: &[String],
-) -> Result<Vec<guild_daily_stat::Model>, DbErr> {
+pub async fn stats(db: &ADb, guild_id: &str, days: &[String]) -> Result<Vec<Day>, DbErr> {
     search!(guild_daily_stat::Entity => GuildId eq guild_id, DateKey in (days))
+        .into_select()
+        .into_partial_model()
         .all(db)
         .await
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Analytics {
+    activity_trend: Vec<i32>,
+    messages_trend: Vec<i32>,
+    voice_trend: Vec<i32>,
+    joins_trend: Vec<i32>,
+    leaves_trend: Vec<i32>,
+    sanctions_trend: Vec<i32>,
+    total_automations: usize,
+    health_status: u8,
+}
+
 /// The trends of `days`, empty unless `shown`. A day without figures counts for
 /// nothing.
-pub fn analytics(days: &[String], stats: &[Day], automations: usize, shown: bool) -> Value {
+pub fn analytics(days: &[String], stats: &[Day], automations: usize, shown: bool) -> Analytics {
     let trend = |read: fn(&Day) -> i32| -> Vec<i32> {
         days.iter()
             .filter(|_| shown)
@@ -44,14 +67,14 @@ pub fn analytics(days: &[String], stats: &[Day], automations: usize, shown: bool
             .collect()
     };
     let messages = trend(|day| day.messages_count);
-    json!({
-        "activityTrend": messages,
-        "messagesTrend": messages,
-        "voiceTrend": trend(|day| day.voice_minutes),
-        "joinsTrend": trend(|day| day.members_joined),
-        "leavesTrend": trend(|day| day.members_left),
-        "sanctionsTrend": trend(|day| day.sanctions_count),
-        "totalAutomations": if shown { automations } else { 0 },
-        "healthStatus": 100,
-    })
+    Analytics {
+        activity_trend: messages.clone(),
+        messages_trend: messages,
+        voice_trend: trend(|day| day.voice_minutes),
+        joins_trend: trend(|day| day.members_joined),
+        leaves_trend: trend(|day| day.members_left),
+        sanctions_trend: trend(|day| day.sanctions_count),
+        total_automations: if shown { automations } else { 0 },
+        health_status: 100,
+    }
 }

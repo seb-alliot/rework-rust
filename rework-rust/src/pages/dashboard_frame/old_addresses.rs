@@ -6,7 +6,7 @@ use runique::{
     prelude::*,
 };
 
-use tools::page::page_links::link_to;
+use tools::page::page_links::{is_under, link_to};
 
 /// What follows `/dashboard/{guild_id}`, and where it now is.
 const MOVED: &[(&str, &str)] = &[
@@ -53,7 +53,7 @@ const MODULE_SETTINGS: &[(&str, &str)] = &[
 pub fn is_former(path: &str) -> bool {
     let olds = MOVED.iter().chain(SECURITY).map(|(old, _)| *old);
     olds.chain(["/module-settings", "/partnerships", "/daily-algo"])
-        .any(|old| path == old || path.starts_with(&format!("{old}/")))
+        .any(|old| is_under(path, old))
 }
 
 #[derive(Deserialize)]
@@ -67,12 +67,11 @@ pub async fn moved(Path(InPath { guild_id }): Path<InPath>, uri: Uri) -> Redirec
         .path()
         .strip_prefix(&format!("/dashboard/{guild_id}"))
         .unwrap_or_default();
-    let is_under = |old: &str| after == old || after.starts_with(&format!("{old}/"));
-    let target = match SECURITY.iter().find(|(old, _)| is_under(old)) {
+    let target = match SECURITY.iter().find(|(old, _)| is_under(after, old)) {
         Some((old, new)) => format!("{new}{}", &after[old.len()..]),
         None => MOVED
             .iter()
-            .find(|(old, _)| is_under(old))
+            .find(|(old, _)| is_under(after, old))
             .map_or("/", |(_, new)| new)
             .to_string(),
     };

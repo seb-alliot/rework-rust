@@ -1,5 +1,7 @@
 //! What the shards of the tower buy for good, a level at a time. They are written with
 //! the other settings of the tower: the page's script adds them and takes them away.
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
 use super::{
@@ -35,13 +37,13 @@ const EFFECTS: [(&str, &str, i64); 8] = [
 /// What the page's script works out again as they are written is filled there: `{name}`,
 /// `{list}`, `{effect}`…
 #[derive(Serialize)]
-pub struct Upgrades {
+pub struct Upgrades<'a> {
     parts: Links,
     currency_emoji: Vec<Piece>,
     effects: Vec<Effect>,
-    lines: Vec<Line>,
+    lines: Vec<Line<'a>>,
     /// One more, which the script draws.
-    fresh: Line,
+    fresh: Line<'a>,
     most: usize,
     /// Why there can't be one more.
     full: String,
@@ -65,7 +67,7 @@ struct Effect {
 
 /// One of them: its row, and its fields beside the list.
 #[derive(Serialize)]
-struct Line {
+struct Line<'a> {
     at: String,
     /// The one of the address.
     is_open: bool,
@@ -78,7 +80,7 @@ struct Line {
     range: String,
     unit: String,
     most_per_level: i64,
-    upgrade: Upgrade,
+    upgrade: Cow<'a, Upgrade>,
 }
 
 fn effect_of(id: &str) -> (&'static str, &'static str, i64) {
@@ -133,20 +135,20 @@ impl Upgrade {
     }
 }
 
-impl Upgrades {
-    pub fn of(tower: &Tower, known: &Known) -> Self {
+impl<'a> Upgrades<'a> {
+    pub fn of(tower: &'a Tower, known: &Known) -> Self {
         let settings = &tower.settings;
         let opened = known.asked.edit.as_deref();
         let lines = settings.upgrades.iter().enumerate().map(|(at, upgrade)| {
             let is_open = opened == Some(upgrade.id.as_str());
-            Line::of(at.to_string(), upgrade.clone(), is_open)
+            Line::of(at.to_string(), Cow::Borrowed(upgrade), is_open)
         });
         Self {
             parts: reward_parts(UPGRADES, tower, known.address),
             currency_emoji: pieces(&settings.currency_emoji),
             effects: EFFECTS.into_iter().map(Effect::of).collect(),
             lines: lines.collect(),
-            fresh: Line::of(NEXT.to_owned(), Upgrade::new(), false),
+            fresh: Line::of(NEXT.to_owned(), Cow::Owned(Upgrade::new()), false),
             most: MOST_UPGRADES,
             full: text_with(
                 "eco_tower_upgrades_max",
@@ -185,8 +187,8 @@ fn unit_of(effect: &str) -> String {
     text(&format!("eco_tower_upgrade_unit_{effect}"))
 }
 
-impl Line {
-    fn of(at: String, upgrade: Upgrade, is_open: bool) -> Self {
+impl<'a> Line<'a> {
+    fn of(at: String, upgrade: Cow<'a, Upgrade>, is_open: bool) -> Self {
         let (effect, icon, most_per_level) = effect_of(&upgrade.effect);
         Self {
             at,

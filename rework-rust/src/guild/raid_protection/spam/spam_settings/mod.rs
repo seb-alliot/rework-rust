@@ -5,14 +5,15 @@
 mod answers;
 
 use answers::settings_as_json;
-pub use answers::{ListedHistogram, ShownSpamPage, ShownSpamSettings};
-use runique::prelude::serde_json::{Map, Value, json};
+pub use answers::{Calibration, FiredSignal, ListedHistogram, ShownSpamPage, ShownSpamSettings};
+use runique::prelude::serde_json::{Map, Value};
 use runique::{
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
 };
 use sea_orm::Condition;
+use sea_query::extension::postgres::PgExpr;
 
 use crate::{Doing, enter};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -73,10 +74,9 @@ pub async fn read(
         calibration(db, &data_id, asked.days()),
     );
     let settings = settings?;
-    let stats = stats.unwrap_or_else(|error| {
-        tracing::warn!(%error, "statistiques de l'anti-spam illisibles");
-        Value::Null
-    });
+    let stats = stats
+        .inspect_err(|error| tracing::warn!(%error, "statistiques de l'anti-spam illisibles"))
+        .ok();
     let answer = ShownSpamPage {
         config: settings.as_ref().map(settings_as_json),
         stats,
@@ -144,7 +144,7 @@ fn public_message(sent: &Value) -> Result<Value, Failure> {
         );
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
-    Ok(json!(Some(message).filter(|message| !message.is_empty())))
+    Ok(Some(message).filter(|message| !message.is_empty()).into())
 }
 
 /// The settings of the server, the usual ones the first time they are changed.
@@ -170,28 +170,33 @@ async fn of_server(db: &ADb, guild_id: &str) -> Result<settings::Model, DbErr> {
 
 /// What the scores since `days` would have done, range by range, and which
 /// signals fired the most.
-async fn calibration(db: &ADb, data_id: &str, days: f64) -> Result<Value, DbErr> {
+async fn calibration(db: &ADb, data_id: &str, days: f64) -> Result<Calibration, DbErr> {
     let since = now() - chrono::TimeDelta::milliseconds((days * 86_400_000.0) as i64);
-    let samples: Vec<(i32, bool, Option<String>, Value)> = sample::Entity::find()
+    let samples = sample::Entity::find()
         .select_only()
         .columns([
             sample::Column::Score,
             sample::Column::Shadow,
             sample::Column::Label,
-            sample::Column::Features,
         ])
+        .expr_as(
+            Expr::col(sample::Column::Features).get_json_field("signals"),
+            "signals",
+        )
         .filter(sample::Column::GuildId.eq(data_id))
         .filter(sample::Column::CreatedAt.gte(since))
         .order_by_desc(sample::Column::CreatedAt)
         .limit(MOST_SAMPLES)
-        .into_tuple()
-        .all(db)
-        .await?;
+        .into_tuple::<(i32, bool, Option<String>, Option<Value>)>()
+        .all(db);
+    let (samples, weights) = tokio::join!(samples, weights(db, data_id));
+    let samples = samples?;
 
     let mut ranges = [0_u32; SCORE_RANGES];
-    let mut fired: Vec<(&str, u32)> = Vec::new();
+    // Each signal, with its place among those met and how often it fired.
+    let mut fired: HashMap<&str, (usize, u32)> = HashMap::new();
     let (mut shadow, mut undecided, mut judged_spam, mut judged_fine) = (0, 0, 0_usize, 0_usize);
-    for (score, was_shadow, label, features) in &samples {
+    for (score, was_shadow, label, signals) in &samples {
         let range = usize::try_from(*score / 10).unwrap_or(0);
         ranges[range.min(SCORE_RANGES - 1)] += 1;
         if *was_shadow {
@@ -203,21 +208,17 @@ async fn calibration(db: &ADb, data_id: &str, days: f64) -> Result<Value, DbErr>
             None => undecided += 1,
             Some(_) => {}
         }
-        let signals = features.get("signals").and_then(Value::as_object);
+        let signals = signals.as_ref().and_then(Value::as_object);
         for signal in signals.into_iter().flat_map(|signals| signals.keys()) {
-            match fired
-                .iter_mut()
-                .find(|(known, _)| *known == signal.as_str())
-            {
-                Some((_, count)) => *count += 1,
-                None => fired.push((signal.as_str(), 1)),
-            }
+            let place = fired.len();
+            fired.entry(signal).or_insert((place, 0)).1 += 1;
         }
     }
-    fired.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
+    let mut fired: Vec<(&str, (usize, u32))> = fired.into_iter().collect();
+    // As often as each other, the first met comes first.
+    fired.sort_unstable_by_key(|(_, (place, count))| (std::cmp::Reverse(*count), *place));
 
-    let weights = weights(db, data_id).await;
-    let histogram: Vec<_> = ranges
+    let histogram = ranges
         .iter()
         .enumerate()
         .map(|(range, count)| ListedHistogram {
@@ -226,23 +227,24 @@ async fn calibration(db: &ADb, data_id: &str, days: f64) -> Result<Value, DbErr>
             count: *count,
         })
         .collect();
-    let signals: Vec<_> = fired
-        .iter()
-        .map(|(signal, count)| {
-            let weight = weights.get(*signal).copied().unwrap_or(1.0);
-            json!({ "type": signal, "count": count, "weight": weight })
+    let signals = fired
+        .into_iter()
+        .map(|(signal, (_, count))| FiredSignal {
+            kind: signal.to_string(),
+            count,
+            weight: weights.get(signal).copied().unwrap_or(1.0),
         })
         .collect();
-    Ok(json!({
-        "total": samples.len(),
-        "shadow": shadow,
-        "pendingDecision": undecided,
-        "labeledTrue": judged_spam,
-        "labeledFalse": judged_fine,
-        "histogram": histogram,
-        "signals": signals,
-        "labelsNeeded": JUDGED_SAMPLES_TO_TUNE.saturating_sub(judged_spam + judged_fine),
-    }))
+    Ok(Calibration {
+        total: samples.len(),
+        shadow,
+        pending_decision: undecided,
+        labeled_true: judged_spam,
+        labeled_false: judged_fine,
+        histogram,
+        signals,
+        labels_needed: JUDGED_SAMPLES_TO_TUNE.saturating_sub(judged_spam + judged_fine),
+    })
 }
 
 /// What each signal weighs: the weights of every server, then those the
@@ -264,12 +266,9 @@ async fn weights(db: &ADb, data_id: &str) -> HashMap<String, f64> {
         .all(db)
         .await
         .unwrap_or_default();
-    let mut weights = HashMap::new();
-    for (_, signal, weight) in rows.iter().filter(|(owner, ..)| owner.is_none()) {
-        weights.insert(signal.clone(), *weight);
-    }
-    for (_, signal, weight) in rows.iter().filter(|(owner, ..)| owner.is_some()) {
-        weights.insert(signal.clone(), *weight);
-    }
+    let (own, shared): (Vec<_>, Vec<_>) = rows.into_iter().partition(|(owner, ..)| owner.is_some());
+    let weights = shared.into_iter().chain(own);
     weights
+        .map(|(_, signal, weight)| (signal, weight))
+        .collect()
 }

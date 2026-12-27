@@ -3,20 +3,13 @@
 //! that path asks first.
 mod sheet_content;
 
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{Doing, enter, is_in_charge, staff_line};
 use base_web::response::Failure;
 use entities_team::{staff_member, testing_period as period};
 use guild_core::access::InGuild;
-use sheet_content::sheet;
+use sheet_content::{Sheet, SheetRows};
 
 #[derive(Deserialize)]
 pub struct TutoringInPath {
@@ -57,6 +50,18 @@ pub(super) struct Entered {
     pub newcomer_name: String,
 }
 
+/// A tutoring stays with its own server, even inside a network.
+async fn of_server(
+    db: &ADb,
+    guild_id: &str,
+    period_id: &str,
+) -> Result<Option<period::Model>, DbErr> {
+    period::Entity::find_by_id(period_id)
+        .filter(period::Column::GuildId.eq(guild_id))
+        .one(db)
+        .await
+}
+
 /// Refuses a server where tutoring is off, a tutoring of another server and
 /// a member the tutoring doesn't concern.
 pub(super) async fn enter_tutoring(
@@ -65,13 +70,10 @@ pub(super) async fn enter_tutoring(
     period_id: &str,
 ) -> Result<Entered, Failure> {
     let data_id = enter(db, member, Doing::ReadingOwn).await?;
-    let line = staff_line(db, &data_id, &member.session.user_id).await?;
-    // A tutoring stays with its own server, even inside a network.
-    let tutoring = period::Entity::find()
-        .filter(period::Column::Id.eq(period_id))
-        .filter(period::Column::GuildId.eq(member.guild_id.as_str()))
-        .one(db)
-        .await?;
+    let (line, tutoring) = tokio::try_join!(
+        staff_line(db, &data_id, &member.session.user_id),
+        of_server(db, &member.guild_id, period_id),
+    )?;
     let Some(tutoring) = tutoring else {
         let why = t("api.tutoring_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
@@ -94,16 +96,23 @@ pub(super) async fn enter_tutoring(
     };
 
     let newcomer = staff_member::Entity::find_by_id(tutoring.staff_user_id.as_str())
+        .select_only()
+        .columns([
+            staff_member::Column::DisplayName,
+            staff_member::Column::Username,
+            staff_member::Column::UserId,
+        ])
+        .into_tuple::<(Option<String>, Option<String>, String)>()
         .one(db)
         .await?;
     let newcomer_name = newcomer.map_or_else(
         || tutoring.staff_user_id.clone(),
-        |newcomer| {
-            [newcomer.display_name, newcomer.username]
+        |(display_name, username, user_id)| {
+            [display_name, username]
                 .into_iter()
                 .flatten()
                 .find(|name| !name.is_empty())
-                .unwrap_or(newcomer.user_id)
+                .unwrap_or(user_id)
         },
     );
     Ok(Entered {
@@ -122,13 +131,28 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let entered = enter_tutoring(db, &member, &period_id).await?;
-    Ok(Json(answer(db, &entered).await?).into_response())
+    let rows = SheetRows::of(db, &entered.data_id, &entered.tutoring).await?;
+    Ok(in_answer(Some(rows.shown(&entered.tutoring)), entered.role))
 }
 
-/// What the routes of a tutoring answer: its sheet as it is now, and the
-/// place of the member on it.
-pub(super) async fn answer(db: &ADb, entered: &Entered) -> Result<Value, DbErr> {
+/// What the changes of a tutoring answer: its sheet read again, `null` once it
+/// is gone, and the place of the member on it.
+pub(super) async fn answer(db: &ADb, entered: &Entered) -> Result<Response, DbErr> {
     let tutoring = &entered.tutoring;
-    let period = sheet(db, &entered.data_id, &tutoring.guild_id, &tutoring.id).await?;
-    Ok(json!({ "period": period, "role": entered.role.name() }))
+    let Some(tutoring) = of_server(db, &tutoring.guild_id, &tutoring.id).await? else {
+        return Ok(in_answer(None, entered.role));
+    };
+    let rows = SheetRows::of(db, &entered.data_id, &tutoring).await?;
+    Ok(in_answer(Some(rows.shown(&tutoring)), entered.role))
+}
+
+#[derive(Serialize)]
+struct SheetAnswer<'a> {
+    period: Option<Sheet<'a>>,
+    role: &'static str,
+}
+
+fn in_answer(period: Option<Sheet<'_>>, role: Role) -> Response {
+    let role = role.name();
+    Json(SheetAnswer { period, role }).into_response()
 }

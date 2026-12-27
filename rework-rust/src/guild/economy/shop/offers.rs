@@ -5,6 +5,7 @@ use runique::prelude::*;
 use sea_orm::Condition;
 
 use super::{MOST_OFFERS, enter};
+use crate::answer_of;
 use base_database::{db::now, places::numbered};
 use base_web::{request::JsonBody, response::Failure};
 use entities_games::{
@@ -44,7 +45,7 @@ pub async fn reorder(
     .filter(offer::Column::GuildId.eq(data_id))
     .exec(db)
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(answer_of("ok", true))
 }
 
 /// `DELETE /offers/{offer_id}`. An offer with running subscriptions is only
@@ -58,7 +59,10 @@ pub async fn remove(
     let data_id = enter(db, &member).await?;
     let removed = json!({ "ok": true, "result": "deleted" });
     let found = offer::Entity::find_by_id(offer_id.as_str())
+        .select_only()
+        .column(offer::Column::Id)
         .filter(offer::Column::GuildId.eq(data_id))
+        .into_tuple::<String>()
         .one(db)
         .await?;
     if found.is_none() {

@@ -10,9 +10,9 @@ use runique::{
     },
     utils::aliases::ADb,
 };
-use sea_orm::ActiveValue::Unchanged;
+use sea_orm::{ActiveValue::Unchanged, DerivePartialModel};
 
-use crate::{Cell, formulaires::ProfileTags, refused, setup::customization::Customization};
+use crate::{Cell, formulaires::ProfileTags, refused, setup::customization::tags_of};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::{is_discord_id, strings_in};
 use entities_support::wellbeing_profile as profile;
@@ -42,14 +42,23 @@ async fn enter(db: &ADb, member: InGuild, subject_id: &str) -> Result<Cell, Fail
     Ok(cell)
 }
 
+/// The file of someone, without their name.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "profile::Entity")]
+struct PersonFile {
+    id: String,
+    subject_left_at: Option<NaiveDateTime>,
+}
+
 async fn profile_of<C: ConnectionTrait>(
     db: &C,
     cell: &Cell,
     subject_id: &str,
-) -> Result<profile::Model, Failure> {
+) -> Result<PersonFile, Failure> {
     profile::Entity::find()
         .filter(profile::Column::GuildId.eq(cell.guild_id()))
         .filter(profile::Column::SubjectUserId.eq(subject_id))
+        .into_partial_model::<PersonFile>()
         .one(db)
         .await?
         .ok_or_else(no_profile)
@@ -94,21 +103,22 @@ pub async fn write_tags_sent(
 async fn tag(
     db: &ADb,
     cell: &Cell,
-    person: profile::Model,
+    person: PersonFile,
     picked: Vec<String>,
 ) -> Result<Response, Failure> {
-    let known = Customization::of(cell.config.as_ref()).tags;
+    let known = tags_of(cell.config.as_ref());
     let mut tags: Vec<String> = Vec::new();
     for id in picked {
         if known.iter().any(|tag| tag.id == id) && !tags.contains(&id) {
             tags.push(id);
         }
     }
+    let answer = Json(json!({ "tagIds": tags })).into_response();
     let tagged = profile::ActiveModel {
         id: Unchanged(person.id),
-        tag_ids: Set(Some(tags.clone())),
+        tag_ids: Set(Some(tags)),
         ..Default::default()
     };
     tagged.update(db).await?;
-    Ok(Json(json!({ "tagIds": tags })).into_response())
+    Ok(answer)
 }

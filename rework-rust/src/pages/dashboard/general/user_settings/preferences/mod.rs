@@ -8,7 +8,10 @@ use runique::{prelude::*, utils::aliases::ADb};
 use entities_settings::notification_preference::{Column, Entity};
 use families::Family;
 use member_notifications::CATEGORIES;
-use tools::writing::translated_texts::{Texts, text, texts};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, text},
+};
 
 pub use families::FamilyRow;
 
@@ -171,7 +174,7 @@ pub struct Preferences {
     sidebar_behaviors: Explained,
     sounds: Vec<Named>,
     families: Vec<Family>,
-    said: Texts,
+    said: &'static Texts,
 }
 
 impl Preferences {
@@ -231,7 +234,7 @@ impl Preferences {
                 .map(|(id, label)| Named::of(id, label))
                 .collect(),
             families: families.into(),
-            said: texts(SAID),
+            said: kept_texts(SAID),
         })
     }
 }

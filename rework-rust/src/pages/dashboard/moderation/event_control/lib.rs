@@ -2,6 +2,7 @@
 //! it is played: the questions of a quiz moved forward, the challenges solved,
 //! the registrations, and the tree of a tournament. The bot runs it.
 pub mod answer;
+mod followed_event;
 mod live_results;
 mod match_dialog;
 mod page_content;
@@ -10,6 +11,7 @@ mod routes;
 mod texts;
 pub mod tournament_board;
 pub mod tournament_panel;
+mod tournament_seeds;
 mod writes;
 
 use runique::{

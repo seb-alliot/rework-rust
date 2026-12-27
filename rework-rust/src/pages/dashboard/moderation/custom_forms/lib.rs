@@ -34,7 +34,7 @@ use tools::{
     answers::route_answers::{query_in, read_answer},
     forms::htmx_forms::is_from_htmx,
     page::page_links::{home_of, link_to},
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/custom_forms.html";
@@ -55,7 +55,7 @@ struct FormsPage {
     zone: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -116,7 +116,7 @@ async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response
         address: address_of(id),
         zone: zone.name().to_string(),
         content,
-        text: texts(texts::FORMS),
+        text: kept_texts(texts::FORMS),
     };
     let template = if is_from_htmx(&request.headers) {
         PART

@@ -1,24 +1,23 @@
 //! `POST /economy/reset`: `{ component }`, puts a part of the game of a server
 //! back as it was the first day, or all of it.
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use sea_orm::{ActiveValue::Unchanged, QueryTrait, TransactionTrait};
+use sea_orm::{QueryTrait, TransactionTrait};
 
 use super::difficulty_scale::USUAL;
 use crate::{
-    enter,
+    answer_of, enter,
     formulaires::Reset,
+    many_rows::unequipped,
     objects::item_references::{Change, follow_in_recipes, follow_in_rewards},
-    people::player_changes::SLOTS,
+    people::title_changes::forget_in_journeys,
     record_write,
 };
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use entities_games::{
-    economy_config as config, rpg_adventure_event as adventure, rpg_fish as fish,
-    rpg_fish_book_reward as book, rpg_guild as team, rpg_inventory_item as owned, rpg_item as item,
-    rpg_monster as monster, rpg_profile as player, rpg_quest as quest, rpg_raid as raid,
-    rpg_raid_boss as raid_boss, rpg_title as title,
+    economy_config as config, rpg_fish as fish, rpg_fish_book_reward as book, rpg_guild as team,
+    rpg_inventory_item as owned, rpg_item as item, rpg_monster as monster, rpg_profile as player,
+    rpg_quest as quest, rpg_raid as raid, rpg_raid_boss as raid_boss, rpg_title as title,
 };
 use entities_progression::member_level;
 use guild_core::{access::InGuild, network::data_server};
@@ -47,16 +46,29 @@ async fn reset_settings(
     data_id: &str,
     is_whole: bool,
 ) -> Result<(), DbErr> {
-    let before = config::Entity::find_by_id(data_id).one(db).await?;
+    let before = if is_whole {
+        None
+    } else {
+        config::Entity::find_by_id(data_id)
+            .select_only()
+            .columns([
+                config::Column::BossDifficulty,
+                config::Column::MonsterDifficulty,
+                config::Column::ShopDifficulty,
+            ])
+            .into_tuple::<(String, String, String)>()
+            .one(db)
+            .await?
+    };
     clear::<config::Entity>(db, config::Column::GuildId, data_id).await?;
     let mut row = config::ActiveModel {
         guild_id: Set(data_id.to_string()),
         ..Default::default()
     };
-    if let Some(before) = before.filter(|_| !is_whole) {
-        row.boss_difficulty = Set(before.boss_difficulty);
-        row.monster_difficulty = Set(before.monster_difficulty);
-        row.shop_difficulty = Set(before.shop_difficulty);
+    if let Some((of_bosses, of_monsters, of_shop)) = before {
+        row.boss_difficulty = Set(of_bosses);
+        row.monster_difficulty = Set(of_monsters);
+        row.shop_difficulty = Set(of_shop);
     }
     row.insert(db).await?;
     Ok(())
@@ -75,20 +87,15 @@ async fn reset_items(
         .into_tuple()
         .all(db)
         .await?;
-    for slot in SLOTS {
-        let of_server = item::Entity::find()
-            .select_only()
-            .column(item::Column::Id)
-            .filter(item::Column::GuildId.eq(data_id))
-            .into_query();
-        player::Entity::update_many()
-            .col_expr(slot, Expr::value(None::<String>))
-            .col_expr(player::Column::UpdatedAt, Expr::value(now()))
-            .filter(player::Column::GuildId.eq(data_id))
-            .filter(slot.in_subquery(of_server))
-            .exec(db)
-            .await?;
-    }
+    let of_server = item::Entity::find()
+        .select_only()
+        .column(item::Column::Id)
+        .filter(item::Column::GuildId.eq(data_id))
+        .into_query();
+    unequipped(|slot| slot.in_subquery(of_server.clone()))
+        .filter(player::Column::GuildId.eq(data_id))
+        .exec(db)
+        .await?;
     clear::<item::Entity>(db, item::Column::GuildId, data_id).await?;
     if is_whole {
         return Ok(());
@@ -124,41 +131,18 @@ async fn reset_bestiary(db: &impl ConnectionTrait, data_id: &str) -> Result<(), 
 /// The titles of the server. The database takes them back everywhere but from
 /// the journeys, which keep them in JSON.
 async fn reset_titles(db: &impl ConnectionTrait, data_id: &str) -> Result<(), DbErr> {
-    let titles: Vec<String> = title::Entity::find()
+    let titles = title::Entity::find()
         .select_only()
         .column(title::Column::Id)
         .filter(title::Column::GuildId.eq(data_id))
-        .into_tuple()
+        .into_tuple::<String>()
         .all(db)
         .await?;
     if titles.is_empty() {
         return Ok(());
     }
-    let adventures: Vec<(String, Value)> = adventure::Entity::find()
-        .select_only()
-        .columns([adventure::Column::Id, adventure::Column::Choices])
-        .filter(adventure::Column::GuildId.eq(data_id))
-        .into_tuple()
-        .all(db)
-        .await?;
-    for (id, mut choices) in adventures {
-        let mut is_changed = false;
-        for choice in choices.as_array_mut().into_iter().flatten() {
-            let given = choice.get("titleId").and_then(Value::as_str);
-            if given.is_some_and(|given| titles.iter().any(|title| title == given)) {
-                choice["titleId"] = Value::Null;
-                is_changed = true;
-            }
-        }
-        if is_changed {
-            let row = adventure::ActiveModel {
-                id: Unchanged(id),
-                choices: Set(choices),
-                ..Default::default()
-            };
-            row.update(db).await?;
-        }
-    }
+    let titles: HashSet<String> = titles.into_iter().collect();
+    forget_in_journeys(db, data_id, |given| titles.contains(given)).await?;
     clear::<title::Entity>(db, title::Column::GuildId, data_id).await
 }
 
@@ -271,5 +255,5 @@ pub async fn reset_game(
     }
     let action = "Réinitialisation Économie/RPG";
     record_write(&engine, &member, "Manuel", action, &details).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(answer_of("success", true))
 }

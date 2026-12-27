@@ -13,7 +13,6 @@ use base_web::{
     response::{Failure, json_error},
 };
 use changes::Changes;
-use entities_servers::guild;
 use entities_settings::dashboard_settings;
 use guild_core::{access::InGuild, features, journal, not_found, save};
 use guild_moderation::regulation::lock;
@@ -47,10 +46,7 @@ pub async fn save_settings(
             &t("api.choice_not_on_server"),
         ));
     }
-    let Some(before) = search!(guild::Entity => Id eq guild_id)
-        .first(&engine.db)
-        .await?
-    else {
+    let Some(before) = lock::Rules::read(&engine.db, guild_id).await? else {
         return Ok(not_found());
     };
     if changes.message_template.is_some() || changes.sidebar_favorites.is_some() {
@@ -59,9 +55,7 @@ pub async fn save_settings(
     }
 
     let transaction = engine.db.begin().await?;
-    for (key, section) in changes.sections() {
-        features::change(&transaction, guild_id, key, section).await?;
-    }
+    features::change(&transaction, guild_id, changes.sections()).await?;
     dashboard_settings::Entity::update_many()
         .set(changes.of_dashboard())
         .filter(dashboard_settings::Column::GuildId.eq(guild_id))

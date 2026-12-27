@@ -10,7 +10,7 @@ use crate::{formulaires::NewApiKey, line_named, record_write, refused};
 use base_database::db::now;
 use base_security::crypto::{hex, random_bytes, sha256_hex};
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_team::api_key;
 use form_shared::sent_columns::checked;
 use guild_core::{access::InGuild, network::data_server};
@@ -52,8 +52,8 @@ pub struct ShownKey<'a> {
     pub name: &'a str,
     pub permissions: &'a [String],
     pub is_active: bool,
-    pub last_used_at: Option<String>,
-    pub created_at: String,
+    pub last_used_at: Option<IsoDate>,
+    pub created_at: IsoDate,
 }
 
 /// A key without its hash: only the ends the member recognises it by.
@@ -64,8 +64,8 @@ fn key_as_json(key: &api_key::Model) -> ShownKey<'_> {
         name: &key.name,
         permissions: key.permissions.as_deref().unwrap_or_default(),
         is_active: key.is_active,
-        last_used_at: key.last_used_at.as_ref().map(iso_date),
-        created_at: iso_date(&key.created_at),
+        last_used_at: key.last_used_at.map(IsoDate),
+        created_at: IsoDate(key.created_at),
     }
 }
 
@@ -187,8 +187,11 @@ pub async fn revoke(
     Path(KeyInPath { key_id }): Path<KeyInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let Some(key) = api_key::Entity::find_by_id(key_id.as_str())
+    let Some(made_by) = api_key::Entity::find_by_id(key_id.as_str())
+        .select_only()
+        .column(api_key::Column::CreatedByUserId)
         .filter(api_key::Column::GuildId.eq(member.guild_id.as_str()))
+        .into_tuple::<String>()
         .one(db)
         .await?
     else {
@@ -196,13 +199,13 @@ pub async fn revoke(
     };
     let data_id = data_server(db, &member.guild_id).await;
     let staff_id = line_named(db, &data_id, &member.session.user_id).await?;
-    let is_allowed = staff_id
-        .is_some_and(|id| id == key.created_by_user_id || member.access.can_manage_settings());
+    let is_allowed =
+        staff_id.is_some_and(|id| id == made_by || member.access.can_manage_settings());
     if !is_allowed {
         return Err(refused(StatusCode::FORBIDDEN, "api.api_key_not_yours"));
     }
     let revoked = api_key::ActiveModel {
-        id: Set(key.id),
+        id: Set(key_id.clone()),
         is_active: Set(false),
         ..Default::default()
     };

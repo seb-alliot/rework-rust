@@ -11,7 +11,7 @@ use runique::{
     },
 };
 
-use super::roles::role_as_json;
+use super::roles::RoleAnswer;
 use crate::{enter, formulaires::StaffGrade, record_write, refused};
 use base_web::{
     request::JsonBody,
@@ -108,8 +108,7 @@ async fn insert(
 
     let details = format!("Nouveau rôle staff: {}", grade.name);
     record_write(engine, member, "Création rôle staff", &details).await;
-    let answer = Json(json!({ "role": role_as_json(&grade) }));
-    Ok((StatusCode::CREATED, answer).into_response())
+    Ok((StatusCode::CREATED, Json(RoleAnswer::of(&grade))).into_response())
 }
 
 /// `PATCH /staff/roles/{role_id}`: only what is sent changes. A grade that goes
@@ -167,8 +166,11 @@ pub async fn remove(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let grade = Entity::find_by_id(role_id.as_str())
+    let name = Entity::find_by_id(role_id.as_str())
+        .select_only()
+        .column(Column::Name)
         .filter(Column::GuildId.eq(data_id))
+        .into_tuple::<String>()
         .one(db)
         .await?
         .ok_or_else(not_found)?;
@@ -177,7 +179,7 @@ pub async fn remove(
         .await
         .map_err(refused_by_rule)?;
 
-    let details = format!("Rôle staff supprimé: {} ({role_id})", grade.name);
+    let details = format!("Rôle staff supprimé: {name} ({role_id})");
     record_write(&engine, &member, "Suppression rôle staff", &details).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

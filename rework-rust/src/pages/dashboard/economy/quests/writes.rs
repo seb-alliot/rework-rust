@@ -10,8 +10,11 @@ use runique::{
 
 use super::{
     Asked, PATH, TEXTS,
-    form::{FIELD_TIME, Form, RewardRow},
-    read_form, show,
+    form::{
+        FIELD_TIME, Known, Lists, Offered, RewardRow,
+        choices::{Named, kind},
+    },
+    read, show,
 };
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
@@ -32,10 +35,7 @@ use guild_quests::{
 };
 use tools::{
     answers::route_answers::path_with,
-    forms::{
-        form_choices::Choice,
-        htmx_forms::{check_action, moved_to},
-    },
+    forms::htmx_forms::{check_action, moved_to},
     writing::translated_texts::{Texts, text, texts},
 };
 
@@ -80,22 +80,22 @@ pub async fn save(
         return Ok(answer);
     }
     let address = opened.address();
-    let part = show(&engine, &visit, request, Asked::default()).await?;
+    let part = show(&engine, &visit, request, &Asked::default()).await?;
     Ok(moved_to(saying_if_any(part, &said), &address))
 }
 
 /// Without a description, its name says what it is; a reward that isn't picked is left
 /// out. `Err`: the name of what to say.
 fn completed(mut quest: Value) -> Result<Value, &'static str> {
-    let written = |name: &str| quest[name].as_str().unwrap_or_default().trim().to_owned();
-    let (name, description) = (written("name"), written("description"));
+    let written = |name: &str| quest[name].as_str().unwrap_or_default().trim();
+    let name = written("name");
     if name.is_empty() {
         return Err("que_name_required");
     }
     if quest["target"].as_f64().is_none_or(|target| target < 1.0) {
         return Err("que_numbers_invalid");
     }
-    if description.is_empty() {
+    if written("description").is_empty() {
         quest["description"] = json!(name);
     }
     if let Some(rewards) = quest[REWARDS].as_array_mut() {
@@ -153,16 +153,17 @@ pub async fn act_on_quest(
     if let Some(answer) = answer_at_once(&request, &opened, done.err(), &said).await {
         return Ok(answer);
     }
-    let part = show(&engine, &visit, request, opened.asked()).await?;
+    let part = show(&engine, &visit, request, &opened.asked()).await?;
     Ok(saying_if_any(part, &said))
 }
 
 /// What `pages/dashboard/economy/_quest_reward.html` shows.
 #[derive(Serialize)]
-struct Line {
-    form: Form,
-    kind: Choice,
-    reward: RewardRow,
+struct Line<'a> {
+    /// The part of the form the line picks from.
+    form: Lists<'a>,
+    kind: Named<'static>,
+    reward: RewardRow<'a>,
     text: Texts,
 }
 
@@ -173,27 +174,31 @@ pub async fn new_reward(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let asked = Asked {
-        new: Some("blank".to_string()),
-        edit: None,
-    };
-    let Some(form) = read_form(&engine, &visit, &asked).await? else {
+    let (quests, offered) =
+        tokio::join!(read(&engine, &visit.member), Offered::read(&engine, &visit),);
+    let quests = quests?.filter(|(_, rights)| rights.may_write());
+    let Some((answer, _)) = quests else {
         return Ok(StatusCode::FORBIDDEN.into_response());
     };
-    let kind = sent.get("kind").map(String::as_str).unwrap_or_default();
-    let Some(kind) = form.kind(kind) else {
+    let kind_id = sent.get("kind").map(String::as_str).unwrap_or_default();
+    let Some(kind) = kind(kind_id) else {
         return Ok(StatusCode::BAD_REQUEST.into_response());
     };
+    let offered = offered?;
     // The first line is the experience, which isn't among those of the list.
     let mut sent = sent;
     sent.insert(line_start("", REWARDS, 0), String::new());
     let Some(at) = free_line(&sent, "", REWARDS, MOST_REWARDS) else {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
+    let known = Known {
+        answer: &answer,
+        offered: &offered,
+    };
     let line = Line {
         reward: RewardRow::of(at, None),
         kind,
-        form,
+        form: known.lists(&[]),
         text: texts(TEXTS),
     };
     Ok(render_page(request, LINE, None, "line", &line))

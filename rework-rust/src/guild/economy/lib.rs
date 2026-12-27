@@ -10,6 +10,7 @@ pub mod creatures;
 pub mod fishing;
 pub mod formulaires;
 pub mod game_settings;
+mod many_rows;
 pub mod objects;
 pub mod people;
 pub mod raids;
@@ -20,8 +21,10 @@ pub mod tower;
 
 pub use forms_command_access::rules as command_rules;
 pub use routes::routes;
+use std::collections::BTreeMap;
+
 use runique::{
-    prelude::{AEngine, StatusCode},
+    prelude::{AEngine, IntoResponse, Json, Response, Serialize, StatusCode, serde_json::Value},
     translation::t,
     utils::aliases::ADb,
 };
@@ -63,6 +66,21 @@ async fn note_as(db: &ADb, member: &InGuild, kind: &str, action: &str, details: 
         channel_id: None,
     };
     journal::note(db, member, entry).await;
+}
+
+/// `{ name: value }`, for the routes that answer with a single thing.
+fn answer_of(name: &str, value: impl Serialize) -> Response {
+    Json(BTreeMap::from([(name, value)])).into_response()
+}
+
+/// A whole row, and next to its columns what the page shows with it. No column has the name
+/// of a field of `T`.
+#[derive(Serialize)]
+pub struct WithRow<T> {
+    #[serde(flatten)]
+    pub row: Value,
+    #[serde(flatten)]
+    pub more: T,
 }
 
 fn refused(status: StatusCode, why: &str) -> Failure {

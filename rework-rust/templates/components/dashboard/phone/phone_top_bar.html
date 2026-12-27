@@ -1,0 +1,91 @@
+{# The bar above the pages on a phone: where the member is, the servers, the bell and
+   their account. `kotbo.js` hides it on the way down; its look is the one of
+   `kotbo.mobile_topbar`. `shell`: a `Shell` of
+   `pages/dashboard_frame/layout/page_frame/mod.rs`. #}
+{% component phone_top_bar(shell) %}
+{% set has_servers = shell.has_other_servers %}
+<div class="kotbo-phone" data-kotbo-look="phone-colors">
+    <header class="kotbo-topbar">
+        {% if shell.phone.path == "/" %}
+            {# The tabs already say it is the home page: the server is the subject. #}
+            <button class="phone-server"
+                    type="button"
+                    aria-haspopup="dialog"
+                    data-kotbo-open="phone-servers"
+                    {% if not has_servers %}disabled{% endif %}>
+                {{ <phone_server_icon server={shell.guild} /> }}
+                <span class="phone-server__text">
+                    <span class="kotbo-topbar__title">{{ shell.guild.name }}</span>
+                    {% if has_servers %}<span class="kotbo-topbar__context">{{ shell.text.nav_switch_server }}</span>{% endif %}
+                </span>
+                {% if has_servers %}{{ <icon name="chevron-down" /> }}{% endif %}
+            </button>
+        {% else %}
+            {% if shell.parent_page %}
+                <a class="kotbo-topbar__lead"
+                   href="{{ shell.parent_page.href }}"
+                   aria-label="{{ shell.parent_page.label }}">{{ <icon name="arrow-left" size={20} /> }}</a>
+            {% else %}
+                <button class="phone-server phone-server--small"
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-label="{{ shell.text.nav_switch_server if has_servers else shell.guild.name }}"
+                        data-kotbo-open="phone-servers"
+                        {% if not has_servers %}disabled{% endif %}>
+                    {{ <phone_server_icon server={shell.guild} /> }}
+                    {% if has_servers %}{{ <icon name="chevron-down" size={13} /> }}{% endif %}
+                </button>
+            {% endif %}
+            <div class="kotbo-topbar__heading">
+                <h1 class="kotbo-topbar__title">{{ shell.phone.title }}</h1>
+                <p class="kotbo-topbar__context">{{ shell.guild.name }}</p>
+            </div>
+        {% endif %}
+        <div class="kotbo-topbar__trailing">
+            <a class="phone-target"
+               href="/wrapped?guild={{ shell.guild_id }}"
+               aria-label="{{ shell.text.wr_nav }}"
+               data-wrapped-link
+               hidden><span data-wrapped-mark="30"></span></a>
+            {# Follows the bell of the top bar: `phone.js`. #}
+            <a class="phone-target"
+               href="{{ shell.inbox.href }}"
+               aria-label="{{ shell.inbox.label }}"
+               data-phone-inbox>
+                {{ <icon name="bell" size={17} /> }}
+                <span class="topbar__unread"
+                      aria-hidden="true"
+                      {% if not shell.inbox.count %}hidden{% endif %}>{{ shell.inbox.count or "" }}</span>
+            </a>
+            <button class="kotbo-topbar__avatar"
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label="{{ shell.text.nav_account_open }}"
+                    data-kotbo-open="kotbo-account-sheet">
+                {{ <phone_avatar account={shell.account} /> }}
+            </button>
+        </div>
+    </header>
+    <div class="kotbo-topbar-spacer" aria-hidden="true"></div>
+</div>
+{% endcomponent phone_top_bar %}
+{# `server`: a `Server` of the same `Shell`. #}
+{% component phone_server_icon(server) %}
+{% if server.icon_url %}
+    <img class="phone-server__icon"
+         src="{{ server.icon_url }}"
+         alt=""
+         crossorigin="anonymous">
+{% else %}
+    <span class="phone-server__icon phone-server__icon--letter"
+          aria-hidden="true">{{ server.name[:1] | upper }}</span>
+{% endif %}
+{% endcomponent phone_server_icon %}
+{# `account`: the `Account` of the same `Shell`. #}
+{% component phone_avatar(account) %}
+{% if account.avatar_url %}
+    <img src="{{ account.avatar_url }}" alt="" crossorigin="anonymous">
+{% else %}
+    <span class="phone-avatar" aria-hidden="true">{{ account.name[:1] | upper }}</span>
+{% endif %}
+{% endcomponent phone_avatar %}

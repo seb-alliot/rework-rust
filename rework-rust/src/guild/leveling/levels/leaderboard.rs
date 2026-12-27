@@ -1,6 +1,8 @@
 //! `GET /leveling/leaderboard`: the members with the most experience, by
 //! pages, among all of them or those a search is about.
-use runique::prelude::serde_json::{Value, json};
+use std::borrow::Cow;
+
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use crate::{LEVELING, enter_to_read};
@@ -10,7 +12,7 @@ use base_web::response::Failure;
 use entities_progression::member_level::{Column, Entity};
 use guild_core::{
     access::Own,
-    leaderboards::{PAGE_SIZE, Page, places, searched, with_identity},
+    leaderboards::{PAGE_SIZE, Page, places, searched},
     network::data_server,
 };
 
@@ -22,6 +24,29 @@ pub struct Asked {
     #[serde(default)]
     search: String,
     page: Option<String>,
+}
+
+/// The levels of a member, with who they are.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownLevel<'a> {
+    #[serde(flatten)]
+    pub row: Value,
+    pub display_name: Cow<'a, str>,
+    pub avatar_url: Option<&'a str>,
+    pub username: Option<&'a str>,
+    pub rank: i64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LeaderboardAnswer<'a> {
+    pub rows: Vec<ShownLevel<'a>>,
+    pub total: u64,
+    pub page: u64,
+    pub page_count: u64,
+    pub page_size: u64,
+    pub search_limited: bool,
 }
 
 fn ranked(data_id: &str, user_ids: Option<&[String]>) -> Select<Entity> {
@@ -67,29 +92,35 @@ pub async fn read(
     };
 
     let user_ids: Vec<&str> = rows.iter().map(|row| row.user_id.as_str()).collect();
-    let identities = identities::of_members(db, guild_id, &user_ids, PICTURE).await?;
-    let names = identities::account_names(db, guild_id, &data_id, &user_ids).await?;
-    let lines: Vec<Value> = rows
+    let (identities, names) = tokio::try_join!(
+        identities::of_members(db, guild_id, &user_ids, PICTURE),
+        identities::account_names(db, guild_id, &data_id, &user_ids),
+    )?;
+    let lines = rows
         .iter()
         .zip(ranks)
         .map(|(row, rank)| {
             let who = identities.get(&row.user_id);
-            let mut line = with_identity(whole_row(row), who);
-            if who.is_none() {
-                line["displayName"] = json!(format!("Utilisateur {}", row.user_id));
+            let picture = who.and_then(|who| who.avatar_url.as_deref());
+            ShownLevel {
+                row: whole_row(row),
+                display_name: who.map_or_else(
+                    || format!("Utilisateur {}", row.user_id).into(),
+                    |who| who.name.as_str().into(),
+                ),
+                avatar_url: picture.filter(|url| !url.is_empty()),
+                username: names.get(&row.user_id).map(String::as_str),
+                rank,
             }
-            line["username"] = json!(names.get(&row.user_id));
-            line["rank"] = json!(rank);
-            line
         })
         .collect();
-    Ok(Json(json!({
-        "rows": lines,
-        "total": total,
-        "page": page.number,
-        "pageCount": page.count,
-        "pageSize": PAGE_SIZE,
-        "searchLimited": searched.is_some_and(|found| found.is_limited),
-    }))
+    Ok(Json(LeaderboardAnswer {
+        rows: lines,
+        total,
+        page: page.number,
+        page_count: page.count,
+        page_size: PAGE_SIZE,
+        search_limited: searched.is_some_and(|found| found.is_limited),
+    })
     .into_response())
 }

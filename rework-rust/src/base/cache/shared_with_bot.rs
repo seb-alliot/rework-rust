@@ -1,11 +1,11 @@
 //! What the bot keeps in Redis to spare the database.
 use redis::{AsyncCommands, RedisResult, aio::ConnectionManager};
 use runique::prelude::{
-    AEngine, Utc,
+    AEngine, Serialize, Utc,
     serde_json::{self, Value},
     tracing,
 };
-use serde::de::IgnoredAny;
+use serde::de::{DeserializeOwned, IgnoredAny};
 
 use base_bot::told::memory;
 use base_database::redis_db::shared_redis;
@@ -34,6 +34,11 @@ pub async fn forget_server_at_once(engine: &AEngine, guild_id: &str) {
 /// What the bot or this server kept under `key`, as JSON. Without Redis
 /// nothing is kept.
 pub async fn kept(engine: &AEngine, key: &str) -> Option<Value> {
+    kept_as(engine, key).await
+}
+
+/// The same read as `T`. What has another shape counts as nothing kept.
+pub async fn kept_as<T: DeserializeOwned>(engine: &AEngine, key: &str) -> Option<T> {
     serde_json::from_str(&text_under(engine, key).await?).ok()
 }
 
@@ -59,8 +64,11 @@ async fn text_under(engine: &AEngine, key: &str) -> Option<String> {
 
 /// Keeps `value` under `key` for `seconds`, as the bot's `cache.set`: a key
 /// of a server is listed with those `forget_server_at_once` empties.
-pub async fn keep(engine: &AEngine, key: &str, value: &Value, seconds: u64) {
-    keep_text(engine, key, &value.to_string(), seconds).await;
+pub async fn keep<T: Serialize + ?Sized>(engine: &AEngine, key: &str, value: &T, seconds: u64) {
+    match serde_json::to_string(value) {
+        Ok(text) => keep_text(engine, key, &text, seconds).await,
+        Err(error) => tracing::warn!(%error, key, "valeur impossible à écrire en JSON"),
+    }
 }
 
 /// The same for a value already written as JSON text.

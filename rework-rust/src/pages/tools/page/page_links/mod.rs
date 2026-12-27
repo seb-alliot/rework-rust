@@ -41,14 +41,15 @@ pub fn home_of(guild_id: &str) -> String {
     format!("/dashboard/{guild_id}")
 }
 
-/// The address of the dashboard's page `path` for a server.
+/// The address of the dashboard's page `path` for a server, or of what one of its pages
+/// asks for: `/billing/alert`.
 pub fn link_to(guild_id: &str, path: &str) -> String {
     let page = path.split(['?', '#']).next().unwrap_or(path);
     if page == "/" {
         return home_of(guild_id);
     }
-    if is_known(page) {
-        return format!("{}{path}", home_of(guild_id));
+    if is_known(page) || is_of_server(page) {
+        return format!("/dashboard/{guild_id}{path}");
     }
     beside_servers(guild_id, path)
 }
@@ -57,6 +58,12 @@ pub fn link_to(guild_id: &str, path: &str) -> String {
 /// it in its messages: `/billing`.
 pub fn is_without_server(path: &str) -> bool {
     is_of_server(path)
+}
+
+/// Whether the page `path` is `parent`, or one under it.
+pub fn is_under(path: &str, parent: &str) -> bool {
+    path.strip_prefix(parent)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
 /// The address of the tab `id` of `page`. The first one is the page itself, as
@@ -87,16 +94,14 @@ pub fn server_sheet(guild_id: &str, server_id: &str) -> Option<String> {
 
 /// `?name=value`, without the empty ones; nothing when they all are.
 pub fn query_of(values: &[(&str, &str)]) -> String {
-    let written: Vec<String> = values
-        .iter()
-        .filter(|(_, value)| !value.is_empty())
-        .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
-        .collect();
-    if written.is_empty() {
-        String::new()
-    } else {
-        format!("?{}", written.join("&"))
+    let mut query = String::new();
+    for (name, value) in values.iter().filter(|(_, value)| !value.is_empty()) {
+        query.push(if query.is_empty() { '?' } else { '&' });
+        query.push_str(name);
+        query.push('=');
+        query.push_str(&urlencoding::encode(value));
     }
+    query
 }
 
 /// A page that isn't a server's, such as `/me`: `?guild=` says which one it is seen from.

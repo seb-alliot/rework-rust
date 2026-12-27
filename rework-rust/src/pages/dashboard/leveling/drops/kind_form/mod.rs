@@ -1,10 +1,7 @@
 //! One kind of drop, as its tab shows it.
 mod pool;
 
-use runique::prelude::{
-    serde_json::{Value as Json, json},
-    *,
-};
+use runique::prelude::*;
 
 use super::{
     rules::{self, ACTIVITY_OFF, ITEM, Range},
@@ -87,7 +84,18 @@ pub struct KindForm {
     modes: Vec<ModeCard>,
     pool: Option<Pool>,
     /// What the script reads to tell what the bot will do of the kind.
-    state: Json,
+    state: State,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct State {
+    label: String,
+    next: Option<DateTime<Utc>>,
+    is_module_on: bool,
+    module_off: String,
+    closed: i64,
+    unclaimed: i64,
 }
 
 /// The drop waits for its channel to be lively.
@@ -227,14 +235,14 @@ impl KindForm {
                 ),
             ],
             pool: (kind == ITEM).then(|| Pool::of(saved, known.catalogue)),
-            state: json!({
-                "label": text(label),
-                "next": saved.next_drop_at,
-                "isModuleOn": is_module_on,
-                "moduleOff": module_off(kind, module),
-                "closed": outcomes.closed,
-                "unclaimed": outcomes.unclaimed,
-            }),
+            state: State {
+                label: text(label),
+                next: saved.next_drop_at,
+                is_module_on,
+                module_off: module_off(kind, module),
+                closed: outcomes.closed,
+                unclaimed: outcomes.unclaimed,
+            },
         }
     }
 }

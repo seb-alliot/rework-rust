@@ -1,17 +1,17 @@
 //! What a member earned, as the dashboard reads it. Reading it writes down
 //! the achievements just reached: those are kept for good, apart from the
 //! ones the catalogue says can be lost.
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{
     catalogue::{ACHIEVEMENTS, Achievement, MANUAL},
-    measures::{self, MEASURES},
+    measures,
 };
 use base_cache::rank_cards;
 use base_database::db::now;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_progression::user_achievement::{ActiveModel, Column, Entity};
 
 /// Opens the whole catalogue to the Kotbo team, without being written down:
@@ -29,6 +29,21 @@ pub fn drawable_key(user_id: &str) -> String {
 
 fn is_manual(achievement: &Achievement) -> bool {
     achievement.metric == MANUAL
+}
+
+/// What a member holds, and how far they are on each measure.
+#[derive(Serialize)]
+struct State {
+    unlocked: Vec<Held>,
+    metrics: HashMap<&'static str, f64>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Held {
+    id: &'static str,
+    unlocked_at: Option<IsoDate>,
+    granted_by_staff: bool,
 }
 
 /// The identifiers of what `state` says the member holds.
@@ -58,21 +73,22 @@ pub async fn achievements_of_member(engine: &AEngine, user_id: &str) -> Result<V
         .await?;
     let mut written_at: HashMap<String, NaiveDateTime> = written.into_iter().collect();
 
-    let mut measured: HashMap<&str, f64> = HashMap::from([(MANUAL, 0.0)]);
-    for measure in MEASURES {
-        let tiers = || ACHIEVEMENTS.iter().filter(|one| one.metric == measure);
-        // Every tier is held for good: reading the measure would change nothing.
-        if tiers().all(|one| !one.revocable && written_at.contains_key(one.id)) {
-            let highest = tiers().map(|one| one.threshold).fold(0.0, f64::max);
-            measured.insert(measure, highest);
-            continue;
-        }
-        let reached = match measures::read(db, measure, user_id).await {
-            Ok(reached) => reached,
+    let mut measured: HashMap<&'static str, f64> = HashMap::from([(MANUAL, 0.0)]);
+    let tiers =
+        |measure: &'static str| ACHIEVEMENTS.iter().filter(move |one| one.metric == measure);
+    // Every tier held for good: reading the measure would change nothing.
+    let is_needed = |measure: &'static str| {
+        tiers(measure).any(|one| one.revocable || !written_at.contains_key(one.id))
+    };
+    for (measure, reached) in Box::pin(measures::read_together(db, user_id, is_needed)).await {
+        let mut tiers = tiers(measure);
+        let reached = match reached {
+            None => tiers.map(|one| one.threshold).fold(0.0, f64::max),
+            Some(Ok(reached)) => reached,
             // A measure that can be lost read as 0 would take away what the
             // member picked, and the next save would erase it: better to fail.
-            Err(error) if tiers().any(|one| one.revocable) => return Err(error.into()),
-            Err(error) => {
+            Some(Err(error)) if tiers.any(|one| one.revocable) => return Err(error.into()),
+            Some(Err(error)) => {
                 tracing::warn!(%error, measure, user_id, "mesure de succès illisible");
                 0.0
             }
@@ -108,7 +124,7 @@ pub async fn achievements_of_member(engine: &AEngine, user_id: &str) -> Result<V
     let is_staff = ACHIEVEMENTS
         .iter()
         .any(|one| one.id == KOTBO_STAFF && is_reached(one));
-    let unlocked: Vec<Value> = ACHIEVEMENTS
+    let unlocked = ACHIEVEMENTS
         .iter()
         .filter_map(|one| {
             let is_earned = if one.revocable {
@@ -116,20 +132,17 @@ pub async fn achievements_of_member(engine: &AEngine, user_id: &str) -> Result<V
             } else {
                 written_at.contains_key(one.id)
             };
-            (is_earned || (is_staff && !is_manual(one))).then(|| {
-                json!({
-                    "id": one.id,
-                    "unlockedAt": written_at.get(one.id).map(iso_date),
-                    "grantedByStaff": !is_earned,
-                })
+            (is_earned || (is_staff && !is_manual(one))).then(|| Held {
+                id: one.id,
+                unlocked_at: written_at.get(one.id).copied().map(IsoDate),
+                granted_by_staff: !is_earned,
             })
         })
         .collect();
-    let metrics: Map<String, Value> = measured
-        .into_iter()
-        .map(|(measure, reached)| (measure.to_string(), json!(reached)))
-        .collect();
-    let state = json!({ "unlocked": unlocked, "metrics": metrics });
+    let state = State {
+        unlocked,
+        metrics: measured,
+    };
     rank_cards::keep(engine, &key, &state).await;
-    Ok(state)
+    Ok(json!(state))
 }

@@ -1,4 +1,6 @@
 //! The form that picks the segments.
+use std::fmt::Write as _;
+
 use runique::prelude::*;
 
 use super::{
@@ -60,7 +62,7 @@ impl Form {
                     label: {
                         let mut label = text_with("anx_cmp_segment", &[("letter", LETTERS[at])]);
                         if at == 2 {
-                            label.push_str(&format!(" ({})", text("anx_cmp_optional")));
+                            let _ = write!(label, " ({})", text("anx_cmp_optional"));
                         }
                         label
                     },

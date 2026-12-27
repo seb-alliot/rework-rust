@@ -7,7 +7,7 @@ mod insights;
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use bot_answers::{Activity, Day, InsightsAnswer, Inviter, Kpis, Legacy, Recent};
+use bot_answers::{Activity, Day, InsightsAnswer, Inviter, Kpis, Legacy, Recent, Totals};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use guild_analytics::headcount::growth_sources;
 use insights::{Insights, insights_shown};
@@ -138,125 +138,34 @@ fn period_figures(kpis: &Kpis, ask: &Ask<'_>) -> Vec<Figure> {
 }
 
 fn legacy_shown(legacy: &Legacy, members: &MemberFiles<'_>, zone: &Tz) -> LegacyShown {
-    let figures = legacy
-        .totals
-        .as_ref()
-        .map(|totals| {
-            let net = totals.net_growth.unwrap_or_default().round() as i64;
-            vec![
-                Figure::new(
-                    "anx_fact_retention",
-                    percent(totals.retention_rate.unwrap_or_default(), 0),
-                )
-                .hint(text("anx_growth_retention_hint")),
-                Figure::new(
-                    "anx_fact_tenure",
-                    text_with(
-                        "anx_fact_days",
-                        &[(
-                            "count",
-                            &number(totals.avg_tenure_days.unwrap_or_default().round() as i64),
-                        )],
-                    ),
-                ),
-                Figure::new(
-                    "anx_fact_inactive",
-                    written_number(totals.inactive_members.unwrap_or_default()),
-                ),
-                Figure::new("anx_growth_net", signed(net)).hint(text("anx_period_only_note")),
-            ]
-        })
-        .unwrap_or_default();
     let trend = &legacy.daily_trend;
-    let bars_of = |label: &str, color: &'static str, read: fn(&Day) -> Option<f64>| {
-        (!trend.is_empty()).then(|| {
-            Plot {
-                color,
-                names: trend
-                    .iter()
-                    .map(|day| day_and_month(&day.date_key))
-                    .collect(),
-                series: vec![Series {
-                    label: text(label),
-                    kind: Kind::Main,
-                    values: trend
-                        .iter()
-                        .map(|day| Some(read(day).unwrap_or_default()))
-                        .collect(),
-                }],
-                range: None,
-                has_bars: true,
-                written: &written_number,
-            }
-            .draw()
-        })
-    };
-    let listed: Vec<&Inviter> = legacy.top_inviters.iter().take(MOST_LISTED).collect();
-    let most = listed
-        .iter()
-        .map(|inviter| inviter.count.unwrap_or_default())
-        .fold(1.0, f64::max);
     let stages = &legacy.recruitment_pipeline;
     let counts: Vec<f64> = stages
         .iter()
         .map(|stage| stage.count.unwrap_or_default())
         .collect();
+    let fallback = text("an_member_fallback");
     let recent = |list: &[Recent]| -> Vec<RecentShown> {
         list.iter()
             .take(MOST_LISTED)
-            .map(|recent| RecentShown {
-                member: members.show(
-                    &recent.user_id,
-                    Some(
-                        recent
-                            .name
-                            .clone()
-                            .unwrap_or_else(|| text("an_member_fallback"))
-                            .as_str(),
-                    ),
-                    recent.avatar_url.as_deref(),
-                ),
-                date: recent
-                    .date
-                    .as_deref()
-                    .and_then(instant)
-                    .map(|date| {
-                        day_and_month(&date.with_timezone(zone).format("%Y-%m-%d").to_string())
-                    })
-                    .unwrap_or_default(),
-            })
+            .map(|recent| recent_shown(recent, &fallback, members, zone))
             .collect()
     };
     LegacyShown {
-        figures,
-        joins: bars_of("anx_growth_joined", SERIES[2], |day| day.members_joined),
-        leaves: bars_of("anx_growth_left", SERIES[7], |day| day.members_left),
-        inviters: listed
-            .iter()
-            .map(|inviter| {
-                let count = inviter.count.unwrap_or_default();
-                let label = inviter
-                    .tag
-                    .clone()
-                    .unwrap_or_else(|| text("an_member_fallback"));
-                InviterShown {
-                    file: inviter
-                        .inviter_id
-                        .as_deref()
-                        .and_then(|id| members.show(id, Some(&label), None).file),
-                    label,
-                    value_label: written_number(count),
-                    percent: (count / most * 100.0).max(1.5),
-                }
-            })
-            .collect(),
+        figures: legacy.totals.as_ref().map(figures).unwrap_or_default(),
+        joins: bars_by_day(trend, "anx_growth_joined", SERIES[2], |day| {
+            day.members_joined
+        }),
+        leaves: bars_by_day(trend, "anx_growth_left", SERIES[7], |day| day.members_left),
+        inviters: inviters(&legacy.top_inviters, &fallback, members),
         pipeline: bars(
             stages
                 .iter()
+                .zip(&counts)
                 .enumerate()
-                .map(|(at, stage)| Bar {
+                .map(|(at, (stage, count))| Bar {
                     label: status_label(&stage.status),
-                    value_label: written_number(stage.count.unwrap_or_default()),
+                    value_label: written_number(*count),
                     color: Some(SERIES[at % SERIES.len()]),
                     ..Bar::default()
                 })
@@ -266,6 +175,102 @@ fn legacy_shown(legacy: &Legacy, members: &MemberFiles<'_>, zone: &Tz) -> Legacy
         ),
         recent_joins: recent(&legacy.recent_joins),
         recent_leaves: recent(&legacy.recent_leaves),
+    }
+}
+
+fn figures(totals: &Totals) -> Vec<Figure> {
+    let net = totals.net_growth.unwrap_or_default().round() as i64;
+    let tenure = totals.avg_tenure_days.unwrap_or_default().round() as i64;
+    vec![
+        Figure::new(
+            "anx_fact_retention",
+            percent(totals.retention_rate.unwrap_or_default(), 0),
+        )
+        .hint(text("anx_growth_retention_hint")),
+        Figure::new(
+            "anx_fact_tenure",
+            text_with("anx_fact_days", &[("count", &number(tenure))]),
+        ),
+        Figure::new(
+            "anx_fact_inactive",
+            written_number(totals.inactive_members.unwrap_or_default()),
+        ),
+        Figure::new("anx_growth_net", signed(net)).hint(text("anx_period_only_note")),
+    ]
+}
+
+/// What `read` finds on each day, in bars. `None` without any day.
+fn bars_by_day(
+    days: &[Day],
+    label: &str,
+    color: &'static str,
+    read: fn(&Day) -> Option<f64>,
+) -> Option<Chart> {
+    if days.is_empty() {
+        return None;
+    }
+    let plot = Plot {
+        color,
+        names: days
+            .iter()
+            .map(|day| day_and_month(&day.date_key))
+            .collect(),
+        series: vec![Series {
+            label: text(label),
+            kind: Kind::Main,
+            values: days
+                .iter()
+                .map(|day| Some(read(day).unwrap_or_default()))
+                .collect(),
+        }],
+        range: None,
+        has_bars: true,
+        written: &written_number,
+    };
+    Some(plot.draw())
+}
+
+/// `fallback`: the name of a member the bot no longer knows.
+fn inviters(top: &[Inviter], fallback: &str, members: &MemberFiles<'_>) -> Vec<InviterShown> {
+    let listed = &top[..top.len().min(MOST_LISTED)];
+    let most = listed
+        .iter()
+        .map(|inviter| inviter.count.unwrap_or_default())
+        .fold(1.0, f64::max);
+    listed
+        .iter()
+        .map(|inviter| {
+            let count = inviter.count.unwrap_or_default();
+            let label = inviter.tag.as_deref().unwrap_or(fallback);
+            InviterShown {
+                file: inviter
+                    .inviter_id
+                    .as_deref()
+                    .and_then(|id| members.show(id, Some(label), None).file),
+                label: label.to_string(),
+                value_label: written_number(count),
+                percent: (count / most * 100.0).max(1.5),
+            }
+        })
+        .collect()
+}
+
+fn recent_shown(
+    recent: &Recent,
+    fallback: &str,
+    members: &MemberFiles<'_>,
+    zone: &Tz,
+) -> RecentShown {
+    let at = recent.date.as_deref().and_then(instant);
+    RecentShown {
+        member: members.show(
+            &recent.user_id,
+            Some(recent.name.as_deref().unwrap_or(fallback)),
+            recent.avatar_url.as_deref(),
+        ),
+        date: at
+            .map(|at| day_and_month(&at.with_timezone(zone).format("%Y-%m-%d").to_string()))
+            .unwrap_or_default(),
     }
 }
 

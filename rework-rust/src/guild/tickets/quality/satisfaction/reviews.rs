@@ -1,10 +1,7 @@
 //! The reviews left, searched and filtered.
 use runique::{
     db::sql_dialect::like_pattern,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{Serialize, *},
 };
 use sea_orm::Condition;
 
@@ -56,16 +53,30 @@ impl Asked {
     }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ReviewsPage<T> {
+    reviews: Vec<T>,
+    total: u64,
+    limit: u64,
+    offset: u64,
+    has_more: bool,
+}
+
 /// A page of reviews, with how many there are in all.
-pub(super) fn page_of(reviews: Vec<Value>, total: u64, (offset, limit): (u64, u64)) -> Response {
+pub(super) fn page_of<T: Serialize>(
+    reviews: Vec<T>,
+    total: u64,
+    (offset, limit): (u64, u64),
+) -> Response {
     let has_more = offset + (reviews.len() as u64) < total;
-    Json(json!({
-        "reviews": reviews,
-        "total": total,
-        "limit": limit,
-        "offset": offset,
-        "hasMore": has_more,
-    }))
+    Json(ReviewsPage {
+        reviews,
+        total,
+        limit,
+        offset,
+        has_more,
+    })
     .into_response()
 }
 

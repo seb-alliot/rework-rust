@@ -2,7 +2,7 @@
 //! (spam, links, capitals, mentions…) and whether the reader owns it.
 //!
 //! Changing them stays with the bot: it copies them to Discord's AutoMod.
-use runique::prelude::serde_json::json;
+use runique::prelude::{Serialize, serde_json::Value};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::check_read;
@@ -11,6 +11,13 @@ use base_discord::server_content::server;
 use base_web::response::Failure;
 use entities_protection::auto_mod_config::{ActiveModel, Column, Entity, Model};
 use guild_core::access::InGuild;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FiltersAnswer {
+    config: Value,
+    is_owner: bool,
+}
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -29,7 +36,10 @@ pub async fn read(
                 .as_ref()
                 .is_some_and(|server| server.belongs_to(&member.session.user_id))
         });
-    let answer = json!({ "config": whole_row(&filters), "isOwner": is_owner });
+    let answer = FiltersAnswer {
+        config: whole_row(&filters),
+        is_owner,
+    };
     Ok(Json(answer).into_response())
 }
 

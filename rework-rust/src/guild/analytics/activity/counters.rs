@@ -1,12 +1,15 @@
 //! The daily counters of messages and voice, added up by day, by channel or
 //! by member, from the table that holds them for the scope asked.
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::TryGetableMany;
+use sea_orm::{Condition, TryGetableMany};
 use sea_query::{DynIden, ExprTrait, Func, IntoIden, Query as Statement, SelectStatement};
 
 use crate::{
     Asked,
-    reading::{periods::text_asked, scope::Scope},
+    reading::{
+        periods::{key, text_asked},
+        scope::Scope,
+    },
 };
 use entities_measures::{
     channel_daily_stat as by_channel, member_daily_stat as by_member,
@@ -152,4 +155,30 @@ pub(crate) async fn rows<T: TryGetableMany>(
         .iter()
         .map(|row| row.try_get_many_by_index())
         .collect()
+}
+
+/// The members who wrote or spoke between two days, each counted once.
+pub(crate) async fn active_members(
+    db: &ADb,
+    guild_id: &str,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> Result<i64, DbErr> {
+    let was_active = Condition::any()
+        .add(by_member::Column::MessagesCount.gt(0))
+        .add(by_member::Column::VoiceMinutes.gt(0));
+    let counted = by_member::Entity::find()
+        .select_only()
+        .column_as(
+            Expr::col(by_member::Column::UserId).count_distinct(),
+            "members",
+        )
+        .filter(by_member::Column::GuildId.eq(guild_id))
+        .filter(by_member::Column::DateKey.gte(key(from)))
+        .filter(by_member::Column::DateKey.lte(key(to)))
+        .filter(was_active)
+        .into_tuple::<i64>()
+        .one(db)
+        .await?;
+    Ok(counted.unwrap_or(0))
 }

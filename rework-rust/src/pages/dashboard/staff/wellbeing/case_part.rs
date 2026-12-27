@@ -1,17 +1,20 @@
 //! A case opened over the page.
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{CASE, PART, PATH, SIGN_IN_AGAIN, person_part::written_with, texts::TEXTS};
 use crate::{
     cases::{
-        case_file::{self, Around, CaseFile},
+        case_content::Held,
+        case_file::{self, CaseFile},
         case_list::Row,
     },
-    saved::{Customization, OpenedCase, Resources, Status},
+    saved::{OpenedCase, Resources, Status},
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame, people::shown_members::MemberFiles, visit::member_visit::Visit,
+    layout::page_frame,
+    people::shown_members::MemberFiles,
+    visit::member_visit::{Visit, render_page},
 };
 use guild_wellbeing as wellbeing;
 use tools::{
@@ -22,9 +25,9 @@ use tools::{
 /// What `pages/dashboard/staff/wellbeing_case.html` shows: the case the script
 /// opened, and its line of the list as it is now.
 #[derive(Serialize)]
-struct CasePart {
-    file: Option<CaseFile>,
-    row: Option<Row>,
+struct CasePart<'a> {
+    file: Option<CaseFile<'a>>,
+    row: Option<Row<'a>>,
     /// The bot asks the member to sign in again before it shows a case.
     must_sign_in_again: bool,
     text: Texts,
@@ -33,7 +36,8 @@ struct CasePart {
 /// The case the script opens, read from the bot which writes the opening down.
 pub(super) async fn opened_case(
     engine: &AEngine,
-    visit: Visit,
+    visit: &Visit,
+    request: Page,
     id: &str,
 ) -> Result<Response, Failure> {
     let case = format!("/wellbeing/cases/{}", urlencoding::encode(id));
@@ -58,35 +62,44 @@ pub(super) async fn opened_case(
         &opened,
         Err(refusal) if refusal.code.as_deref() == Some(SIGN_IN_AGAIN)
     );
-    let (file, row) = match (status, opened) {
-        (Some(status), Ok(opened)) => {
-            let files = MemberFiles::of(&visit, &state);
-            let no_custom = Customization::default();
-            let custom = status.customization.as_ref().unwrap_or(&no_custom);
-            let viewer = visit.member.session.user_id.as_str();
-            let (team, pool) = written_with(&visit, &status, &opened).await;
-            let around = Around {
-                status: &status,
-                custom,
+    let read = status.zip(opened.ok());
+    let (written, named) = match &read {
+        Some((status, opened)) => {
+            let mentioned = case_file::mentioned(opened);
+            tokio::join!(
+                written_with(visit, status, opened),
+                named_members::members(visit, &mentioned),
+            )
+        }
+        None => Default::default(),
+    };
+    let (team, pool) = &written;
+    let files = MemberFiles::of(visit, &state);
+    let (file, row) = read
+        .as_ref()
+        .map(|(status, opened)| {
+            let held = Held {
+                status,
+                custom: status.words(),
                 files: &files,
                 zone: &zone,
                 has_resources: resources.is_some_and(|answer| !answer.resources.is_empty()),
-                viewer,
-                team: team.as_ref().map_or(&[][..], |team| &team.members[..]),
+                viewer: visit.member.session.user_id.as_str(),
+                team: team.as_ref().map_or(&[], |team| &team.members),
                 pool: pool.as_ref(),
+                named: &named,
             };
             (
-                Some(CaseFile::of(&visit, &opened, &around).await),
-                Some(case_file::case_row(&opened, custom, viewer)),
+                CaseFile::of(visit.guild_id(), opened, &held),
+                case_file::case_row(opened, &held),
             )
-        }
-        _ => (None, None),
-    };
+        })
+        .unzip();
     let part = CasePart {
         file,
         row,
         must_sign_in_again,
         text: texts(TEXTS),
     };
-    Ok(visit.show_part(CASE, PART, &part).await)
+    Ok(render_page(request, CASE, None, PART, &part))
 }

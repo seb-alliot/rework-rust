@@ -10,7 +10,7 @@ use runique::{
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::{DatabaseTransaction, TransactionTrait};
+use sea_orm::{Condition, DatabaseTransaction, QueryTrait, TransactionTrait};
 
 use super::{
     TOURNAMENTS, TournamentInPath,
@@ -30,7 +30,7 @@ use base_writing::{
     sent_values::{date_in, number, text},
 };
 use entities_community_life::{
-    tournament::{ActiveModel, Column, Entity, Model},
+    tournament::{ActiveModel, Column, Entity},
     tournament_bet as bet, tournament_vote as vote,
 };
 use form_shared::sent_columns::checked;
@@ -197,29 +197,40 @@ async fn save(
     Ok((StatusCode::CREATED, Json(json!({ "id": saved.id }))).into_response())
 }
 
+/// What removing a tournament reads of it: its title, its status, its message and
+/// its event on Discord.
+type Held = (String, String, Option<String>, Option<String>);
+
 /// Whether removing the tournament leaves nothing to do on Discord, nor bets
 /// to pay back: a tournament opened again is a draft too.
 async fn is_only_here(
     transaction: &DatabaseTransaction,
-    tournament: &Model,
+    id: &str,
+    (_, status, message_id, discord_event_id): &Held,
 ) -> Result<bool, DbErr> {
-    if tournament.status != DRAFT
-        || tournament.message_id.is_some()
-        || tournament.discord_event_id.is_some()
-    {
+    if status != DRAFT || message_id.is_some() || discord_event_id.is_some() {
         return Ok(false);
     }
-    let id = tournament.id.as_str();
     let open_bets = bet::Entity::find()
+        .select_only()
+        .column(bet::Column::Id)
         .filter(bet::Column::TournamentId.eq(id))
         .filter(bet::Column::ClosedAt.is_null())
-        .count(transaction)
-        .await?;
+        .into_query();
     let votes = vote::Entity::find()
+        .select_only()
+        .column(vote::Column::Id)
         .filter(vote::Column::TournamentId.eq(id))
+        .into_query();
+    let kept_by = Entity::find_by_id(id)
+        .filter(
+            Condition::any()
+                .add(Expr::exists(open_bets))
+                .add(Expr::exists(votes)),
+        )
         .count(transaction)
         .await?;
-    Ok(open_bets == 0 && votes == 0)
+    Ok(kept_by == 0)
 }
 
 /// `DELETE /tournaments/{tournament_id}`: its entrants go with it.
@@ -233,16 +244,24 @@ pub async fn remove(
     let data_id = enter(db, &member, |rights| rights.can_delete).await?;
     let transaction = db.begin().await?;
     // Held until the end: it may be published or started meanwhile.
-    let tournament = Entity::find_by_id(tournament_id.as_str())
+    let tournament: Option<Held> = Entity::find_by_id(tournament_id.as_str())
+        .select_only()
+        .columns([
+            Column::Title,
+            Column::Status,
+            Column::MessageId,
+            Column::DiscordEventId,
+        ])
         .filter(Column::GuildId.eq(data_id))
         .lock_exclusive()
+        .into_tuple()
         .one(&transaction)
         .await?;
     let Some(tournament) = tournament else {
         let why = t("api.tournament_not_found");
         return Err(refused(StatusCode::NOT_FOUND, "tournament_not_found", &why));
     };
-    if !is_only_here(&transaction, &tournament).await? {
+    if !is_only_here(&transaction, &tournament_id, &tournament).await? {
         // Let go of first: the bot writes on the same row.
         transaction.rollback().await?;
         return Ok(forward_to_bot(request).await);
@@ -252,7 +271,7 @@ pub async fn remove(
         .await?;
     transaction.commit().await?;
 
-    let details = format!("« {} »", tournament.title);
+    let details = format!("« {} »", tournament.0);
     record_write(&engine, &member, "Suppression d'un tournoi", &details).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

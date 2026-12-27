@@ -12,11 +12,11 @@ fn read(form: &str) -> Value {
 }
 
 /// The whole application: identity, availability, experience, motivation.
-pub fn usual_form() -> Value {
-    USUAL.clone()
+pub fn usual_form() -> &'static Value {
+    &USUAL
 }
 
 /// Four questions.
-pub fn short() -> Value {
-    SHORT.clone()
+pub fn short() -> &'static Value {
+    &SHORT
 }

@@ -70,11 +70,14 @@ struct PreviewStatus {
     label: String,
 }
 
-pub async fn load(visit: &Visit, state: &Overview, answer: Answer) -> Settings {
-    let (channels, roles) = tokio::join!(
-        server_choices::writable_channels(visit),
-        server_choices::roles(visit),
-    );
+/// `channels`: `None` when Discord doesn't answer.
+pub async fn load(
+    visit: &Visit,
+    state: &Overview,
+    answer: Answer,
+    channels: Option<Vec<Choice>>,
+) -> Settings {
+    let roles = server_choices::roles(visit).await;
     let config = answer.config;
     // Without Discord's answer, nothing says that they are gone.
     let gone = text("suggestions_channel_unknown");

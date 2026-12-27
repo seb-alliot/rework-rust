@@ -1,0 +1,86 @@
+{# The servers of the member, the one of a staff under its own. The stars stay in the
+   browser: `server_list.js`. `shell`: a `Shell` of
+   `pages/dashboard_frame/layout/page_frame/mod.rs`; `sheet_text`: the texts of the sheets. #}
+{% component phone_servers(shell, sheet_text) %}
+{% set text = shell.text %}
+{% <kotbo.bottom_sheet id="phone-servers" title={text.nav_switch_server} close_label={text.common_close} resize_label={sheet_text.fiche_resize}> %}
+<div class="phone-servers" data-kotbo-look="phone-colors">
+    <div class="kotbo-ns__search">
+        <div class="kotbo-ns__field">
+            <span class="kotbo-ns__field-icon"
+                  aria-hidden="true"
+                  data-kotbo-look="field-icon">{{ <icon name="search" /> }}</span>
+            <input type="search"
+                   inputmode="search"
+                   autocomplete="off"
+                   autocorrect="off"
+                   spellcheck="false"
+                   placeholder="{{ text.d7_search_server }}"
+                   aria-label="{{ text.d7_search_server }}"
+                   data-server-search>
+        </div>
+        <button class="kotbo-ns__cancel" type="button" data-ends-server-search hidden>{{ sheet_text.common_cancel }}</button>
+    </div>
+    <p class="kotbo-ns__group-title"
+       role="status"
+       data-server-count="{{ text.d7_servers_count }}"></p>
+    <ul class="kotbo-ns__list" data-server-list>
+        {% for group in shell.servers %}
+            <li data-server-group="{{ group.main.id }}"
+                data-names="{{ group.main.name }}"
+                data-staff-name="{{ group.staff.name if group.staff else "" }}">
+                <div class="phone-servers__line">
+                    {% if group.staff %}
+                        <button class="phone-servers__more"
+                                type="button"
+                                data-unfolds-staff
+                                aria-expanded="false"
+                                aria-controls="phone-staff-{{ group.main.id }}"
+                                aria-label="{{ text.d7_show_linked_staff }}"
+                                data-show="{{ text.d7_show_linked_staff }}"
+                                data-hide="{{ text.d7_collapse }}">{{ <icon name="chevron-right" size={12} /> }}</button>
+                    {% endif %}
+                    {{ <phone_server server={group.main} text={text} /> }}
+                    <button class="kotbo-ns__pin"
+                            type="button"
+                            aria-pressed="false"
+                            aria-label="{{ text.nav_favorite | replace(from="{name}", to=group.main.name) }}"
+                            data-stars-server>{{ <icon name="star" size={13} /> }}</button>
+                </div>
+                {% if group.staff %}
+                    <div class="phone-servers__line phone-servers__line--staff"
+                         id="phone-staff-{{ group.main.id }}"
+                         hidden>{{ <phone_server server={group.staff} text={text} /> }}</div>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    <p class="phone-servers__none" role="status" data-no-server hidden>{{ text.d7_no_server_found }}</p>
+    <a class="phone-servers__server phone-servers__add" href="/servers">
+        <span class="phone-servers__disc" aria-hidden="true">{{ <icon name="plus" size={15} /> }}</span>
+        <span class="phone-servers__text">
+            <b>{{ text.d7_add_to_server }}</b>
+            <small>{{ text.d7_add_to_server_hint }}</small>
+        </span>
+        {{ <icon name="chevron-right" size={14} /> }}
+    </a>
+</div>
+{% </kotbo.bottom_sheet> %}
+{% endcomponent phone_servers %}
+{# `server`: a `Server` of `pages/dashboard_frame/layout/page_frame/mod.rs`. All
+   close the sheet, and the current one leads nowhere. #}
+{% component phone_server(server, text) %}
+<a class="phone-servers__server"
+   href="{{ server.href }}"
+   data-kotbo-close
+   {% if server.current %}aria-current="true"{% endif %}>
+    {{ <phone_server_icon server={server} /> }}
+    <span class="phone-servers__text">
+        <span class="phone-servers__name"><b>{{ server.name }}</b>
+            {% if server.is_staff %}<span class="phone-servers__staff">{{ text.d7_staff }}</span>{% endif %}
+        </span>
+        <small>{{ text.d7_admin if server.access_level == "admin" else text.d7_moderator }}</small>
+    </span>
+    {% if server.current %}<span class="phone-servers__current">{{ <icon name="check" size={11} /> }}{{ text.d7_current }}</span>{% endif %}
+</a>
+{% endcomponent phone_server %}

@@ -25,16 +25,16 @@ pub fn usual_name(kind: &str) -> Option<&'static str> {
 }
 
 #[derive(Serialize)]
-pub struct Events {
+pub struct Events<'a> {
     form: RankingEvent,
     kinds: [(&'static str, &'static str); 4],
     channels: Vec<Choice>,
-    rows: Vec<Row>,
+    rows: Vec<Row<'a>>,
 }
 
 #[derive(Serialize)]
-struct Row {
-    id: String,
+struct Row<'a> {
+    id: &'a str,
     status: String,
     /// `success`, `primary`, `danger` or `quiet`.
     tone: &'static str,
@@ -45,12 +45,12 @@ struct Row {
     may_cancel: bool,
 }
 
-pub fn load(
-    overview: &Overview,
+pub fn load<'a>(
+    overview: &'a Overview,
     channels: Option<Vec<Choice>>,
     zone: &Tz,
     request: &Page,
-) -> Events {
+) -> Events<'a> {
     let mut form = request.form::<RankingEvent>(RankingEvent::NAME);
     form.forms_mut().clear_values();
     Events {
@@ -65,8 +65,8 @@ pub fn load(
     }
 }
 
-impl Row {
-    fn of(event: &Event, zone: &Tz) -> Self {
+impl<'a> Row<'a> {
+    fn of(event: &'a Event, zone: &Tz) -> Self {
         let (status, tone) = match event.status.as_str() {
             "RUNNING" => ("prg_event_status_running", "success"),
             "SCHEDULED" => ("prg_event_status_scheduled", "primary"),
@@ -74,7 +74,7 @@ impl Row {
             _ => ("prg_event_status_ended", "quiet"),
         };
         Self {
-            id: event.id.clone(),
+            id: &event.id,
             status: text(status),
             tone,
             title: format!("{} · ×{}", event.name, event.multiplier),

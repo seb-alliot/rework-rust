@@ -1,13 +1,16 @@
 //! What this page answers, as sent in JSON.
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
+use runique::prelude::{Serialize, serde_json::Value};
+
+use crate::ladder::Ladder;
+use base_writing::format::iso_date;
+use entities_progression::ranked_config::Model;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SavedSettings {
     pub config: ShownSettings,
-    pub ladder: Vec<Value>,
+    pub ladder: Ladder,
     pub retiered: u64,
     pub tier_roles: Vec<ListedRole>,
 }
@@ -54,4 +57,41 @@ pub struct ShownSettings {
     pub global_leaderboard: bool,
     pub created_at: String,
     pub updated_at: String,
+}
+
+pub(super) fn settings_as_json(settings: Model) -> ShownSettings {
+    ShownSettings {
+        guild_id: settings.guild_id,
+        enabled: settings.enabled,
+        rp_per_xp: settings.rp_per_xp,
+        reaction_rp: settings.reaction_rp,
+        reaction_daily_cap: settings.reaction_daily_cap,
+        daily_rp_cap: settings.daily_rp_cap,
+        streak_enabled: settings.streak_enabled,
+        streak_bonus_per_day: settings.streak_bonus_per_day,
+        streak_max_bonus: settings.streak_max_bonus,
+        streak_grace_days: settings.streak_grace_days,
+        streak_weekly_freezes: settings.streak_weekly_freezes,
+        streak_max_freezes: settings.streak_max_freezes,
+        decay_enabled: settings.decay_enabled,
+        decay_grace_days: settings.decay_grace_days,
+        decay_rp_per_day: settings.decay_rp_per_day,
+        decay_percent_per_day: settings.decay_percent_per_day,
+        decay_floor_tier_key: settings.decay_floor_tier_key,
+        ladder: settings.ladder,
+        ladder_tier_count: settings.ladder_tier_count,
+        ladder_base_rp: settings.ladder_base_rp,
+        ladder_exponent: settings.ladder_exponent,
+        ladder_divisions: settings.ladder_divisions,
+        tier_roles_enabled: settings.tier_roles_enabled,
+        tier_roles_exclusive: settings.tier_roles_exclusive,
+        announce_channel_id: settings.announce_channel_id,
+        announce_promotions: settings.announce_promotions,
+        announce_demotions: settings.announce_demotions,
+        announce_promotion_message: settings.announce_promotion_message,
+        announce_demotion_message: settings.announce_demotion_message,
+        global_leaderboard: settings.global_leaderboard,
+        created_at: iso_date(&settings.created_at),
+        updated_at: iso_date(&settings.updated_at),
+    }
 }

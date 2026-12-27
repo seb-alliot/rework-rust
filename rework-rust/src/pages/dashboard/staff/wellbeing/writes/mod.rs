@@ -50,19 +50,23 @@ struct Told {
 
 impl Told {
     /// The case the write answered, as its line and its card show it.
-    fn case_changed(answer: &Value, said: Option<&str>) -> Self {
-        let item = &answer["item"];
+    fn case_changed(mut answer: Value, said: Option<&str>) -> Self {
+        let mut told = |name: &str| {
+            let item = answer.get_mut("item");
+            let value = item.and_then(|item| item.get_mut(name));
+            value.map(Value::take).unwrap_or_default()
+        };
         Self {
             said: said.map(text),
             event: "wb:case-changed",
             detail: json!({
-                "id": item["id"],
-                "status": item["status"],
-                "stage": item["stage"],
-                "updatedAt": item["updatedAt"],
-                "reviewAt": item["reviewAt"],
-                "source": item["source"],
-                "assigneeId": item["assigneeId"],
+                "id": told("id"),
+                "status": told("status"),
+                "stage": told("stage"),
+                "updatedAt": told("updatedAt"),
+                "reviewAt": told("reviewAt"),
+                "source": told("source"),
+                "assigneeId": told("assigneeId"),
             }),
         }
     }

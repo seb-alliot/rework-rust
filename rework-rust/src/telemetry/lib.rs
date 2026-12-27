@@ -5,8 +5,8 @@ mod entry;
 mod visitors;
 
 use runique::prelude::serde_json::Value;
-use runique::prelude::*;
 use runique::translation::t;
+use runique::{prelude::*, tokio::task::JoinSet};
 
 pub use self::counters::flush;
 use self::entry::Entry;
@@ -63,12 +63,21 @@ pub async fn record(
         }
     }
     let mut opened: HashSet<String> = HashSet::new();
+    let mut asked = JoinSet::new();
     for guild_id in servers {
-        if guild_id.is_empty()
-            || matches!(access::of_member(db, guild_id, user_id).await, Ok(Some(_)))
-        {
-            opened.insert(guild_id.to_string());
+        let guild_id = guild_id.to_string();
+        if guild_id.is_empty() {
+            opened.insert(guild_id);
+            continue;
         }
+        let (db, user_id) = (db.clone(), user_id.to_string());
+        asked.spawn(async move {
+            let access = access::of_member(&db, &guild_id, &user_id).await;
+            matches!(access, Ok(Some(_))).then_some(guild_id)
+        });
+    }
+    while let Some(answer) = asked.join_next().await {
+        opened.extend(answer.ok().flatten());
     }
     entries.retain(|entry| opened.contains(&entry.key.guild_id));
     if !entries.is_empty() {

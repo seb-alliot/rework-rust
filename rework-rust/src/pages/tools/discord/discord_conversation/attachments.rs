@@ -73,23 +73,30 @@ pub(super) fn embed_of(embed: &ApiEmbed, text: &impl Fn(&str) -> Vec<Piece>, zon
     let image = |image: &Option<ApiImage>| {
         image
             .as_ref()
-            .map(|image| image.url.clone())
+            .map(|image| image.url.as_str())
             .filter(|url| url.starts_with("https://"))
+            .map(str::to_string)
     };
     let icon = |url: &Option<String>, proxy: &Option<String>| {
-        url.clone()
-            .or_else(|| proxy.clone())
+        url.as_deref()
+            .or(proxy.as_deref())
             .filter(|url| url.starts_with("https://"))
+            .map(str::to_string)
+    };
+    let link = |url: &Option<String>| {
+        url.as_deref()
+            .filter(|url| is_link(url))
+            .map(str::to_string)
     };
     Embed {
         color: embed.color.map(|color| format!("#{color:06x}")),
         author: embed.author.as_ref().map(|author| EmbedAuthor {
             name: author.name.clone(),
-            url: author.url.clone().filter(|url| is_link(url)),
+            url: link(&author.url),
             icon: icon(&author.icon_url, &author.proxy_icon_url),
         }),
         title: embed.title.as_deref().map(text).unwrap_or_default(),
-        url: embed.url.clone().filter(|url| is_link(url)),
+        url: link(&embed.url),
         description: embed.description.as_deref().map(text).unwrap_or_default(),
         fields: embed
             .fields
@@ -145,7 +152,10 @@ pub(super) fn kind_of(content_type: Option<&str>, name: &str) -> &'static str {
     if let Some(mime) = content_type.and_then(|mime| mime.split(';').next()) {
         let mime = mime.trim().to_lowercase();
         for kind in ["image", "video", "audio"] {
-            if mime.starts_with(&format!("{kind}/")) {
+            if mime
+                .strip_prefix(kind)
+                .is_some_and(|rest| rest.starts_with('/'))
+            {
                 return kind;
             }
         }
@@ -192,10 +202,10 @@ pub(super) fn sticker_of(sticker: &ApiSticker) -> Option<Sticker> {
 }
 
 pub(super) fn emoji_of(emoji: &ApiEmoji) -> Option<Reaction> {
-    let name = emoji.name.clone().filter(|name| !name.is_empty());
+    let name = emoji.name.as_deref().filter(|name| !name.is_empty());
     match &emoji.id {
         Some(id) => Some(Reaction {
-            name: name.unwrap_or_else(|| "emoji".to_string()),
+            name: name.unwrap_or("emoji").to_string(),
             image: Some(format!(
                 "{CDN}/emojis/{id}.{}",
                 if emoji.animated { "gif" } else { "webp" }
@@ -203,7 +213,7 @@ pub(super) fn emoji_of(emoji: &ApiEmoji) -> Option<Reaction> {
             count: String::new(),
         }),
         None => name.map(|name| Reaction {
-            name,
+            name: name.to_string(),
             image: None,
             count: String::new(),
         }),

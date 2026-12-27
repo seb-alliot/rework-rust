@@ -13,11 +13,16 @@ mod writes;
 
 use runique::{http::request::Request as Page, prelude::*};
 
-use self::{home::Home, period::PeriodView, programs::Programs};
+use self::{
+    answer::{Candidates, Overview, PeriodAnswer},
+    home::Home,
+    period::PeriodView,
+    programs::{Programs, ProgramsRead},
+};
 use base_web::response::Failure;
 use choices::{Choice, Targets};
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::page_frame,
     visit::member_visit::{Visit, render_page},
 };
 use tools::{
@@ -59,15 +64,15 @@ pub struct Asked {
 
 /// What `pages/dashboard/staff/_tutoring_content.html` shows.
 #[derive(Serialize)]
-struct TutoringPage {
+struct TutoringPage<'a> {
     is_off: bool,
     modules: String,
     /// `home`, `programs` or `period`.
     view: &'static str,
     /// One of them, the view's; `None` when the bot doesn't answer.
-    home: Option<Home>,
-    programs: Option<Programs>,
-    period: Option<PeriodView>,
+    home: Option<Home<'a>>,
+    programs: Option<Programs<'a>>,
+    period: Option<PeriodView<'a>>,
     /// The home, where « back » leads.
     back: String,
     text: Texts,
@@ -91,29 +96,13 @@ async fn show(
     name: &str,
     asked: &Asked,
 ) -> Result<Response, Failure> {
-    let Some((shell, page)) = load(engine, visit, name, asked).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    Ok(if is_from_htmx(&request.headers) {
-        render_page(request, PART, None, NAME, &page)
-    } else {
-        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
-    })
-}
-
-/// `None` for a server the database doesn't know.
-async fn load(
-    engine: &AEngine,
-    visit: &Visit,
-    name: &str,
-    asked: &Asked,
-) -> Result<Option<(Shell, TutoringPage)>, Failure> {
-    let (shell, zone) = tokio::join!(
+    let (shell, zone, read) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         visit.timezone(engine),
+        Read::ask(visit, name, asked),
     );
     let Some((shell, state)) = shell? else {
-        return Ok(None);
+        return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let zone = zone?;
     let id = visit.guild_id();
@@ -134,11 +123,47 @@ async fn load(
         text: texts(texts::TEXTS),
     };
     if !is_off {
-        match view {
-            "home" => page.home = home::load(visit, &zone).await,
-            "programs" => page.programs = programs::load(visit, asked).await,
-            _ => page.period = period::load(visit, name, &zone).await,
+        match &read {
+            Read::Home(read) => {
+                page.home = read
+                    .as_deref()
+                    .map(|(overview, candidates)| home::shown(visit, overview, candidates, &zone));
+            }
+            Read::Programs(read) => {
+                page.programs = read.as_deref().map(|read| programs::shown(id, read, asked));
+            }
+            Read::Period(read) => {
+                page.period = Some(period::shown(visit, read.as_deref(), &zone));
+            }
         }
     }
-    Ok(Some((shell, page)))
+    Ok(if is_from_htmx(&request.headers) {
+        render_page(request, PART, None, NAME, &page)
+    } else {
+        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
+    })
+}
+
+/// What the bot answers for a view; `None` when it doesn't.
+enum Read {
+    Home(Option<Box<(Overview, Candidates)>>),
+    Programs(Option<Box<ProgramsRead>>),
+    Period(Option<Box<(PeriodAnswer, Option<Candidates>)>>),
+}
+
+impl Read {
+    async fn ask(visit: &Visit, name: &str, asked: &Asked) -> Self {
+        match name {
+            "" => Self::Home(home::read(visit).await.map(Box::new)),
+            PROGRAMS => {
+                let opens_editor = asked.item.is_some();
+                Self::Programs(programs::read(visit, opens_editor).await.map(Box::new))
+            }
+            _ => Self::Period(
+                period::read_with_candidates(visit, name)
+                    .await
+                    .map(Box::new),
+            ),
+        }
+    }
 }

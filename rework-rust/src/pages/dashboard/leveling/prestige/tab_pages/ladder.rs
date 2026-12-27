@@ -1,5 +1,5 @@
 //! The ladder of tiers, drawn by a curve, and what an absence costs.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::tier_roles::{self, TierRoles};
@@ -11,7 +11,10 @@ use crate::{
 use guild_prestige::formulaires::RankingSettings;
 use tools::{
     forms::{form_choices::Choice, shown_choices::Slider},
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 /// The notches of the decay: days of absence forgiven, points lost a day, share
@@ -46,7 +49,7 @@ const DRAWN: &[&str] = &[
 ];
 
 #[derive(Serialize)]
-pub struct LadderTab {
+pub struct LadderTab<'a> {
     form: RankingSettings,
     tier_counts: (i64, i64),
     exponent_step: &'static str,
@@ -54,14 +57,14 @@ pub struct LadderTab {
     pace: Slider,
     steepness: Slider,
     /// The fields of the usual curve.
-    usual: Value,
+    usual: CurveFields,
     /// The ladder was set tier by tier: the sliders don't describe it.
     is_off_curve: bool,
     activities: Vec<Activity>,
     activity: &'static str,
-    drawn: Drawn,
-    roles: TierRoles,
-    decay: Decay,
+    drawn: Drawn<'a>,
+    roles: TierRoles<'a>,
+    decay: Decay<'a>,
 }
 
 #[derive(Serialize)]
@@ -73,32 +76,60 @@ struct Activity {
 /// What `ladder.js` draws the ladder from.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Drawn {
+struct Drawn<'a> {
     /// The ladder the bot applies, and the curve saved with it.
-    ladder: Vec<Tier>,
-    curve: Value,
-    families: Vec<Value>,
+    ladder: &'a [Tier],
+    curve: CurveFields,
+    families: Vec<Family>,
     /// The saved gains, which say how long a tier takes.
     rp_per_xp: f64,
     reaction_rp: i64,
     reaction_daily_cap: i64,
     daily_rp_cap: i64,
-    text: Texts,
+    text: &'static Texts,
+}
+
+/// A curve, under the names of the fields that set it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CurveFields {
+    ladder_tier_count: i64,
+    ladder_base_rp: i64,
+    ladder_exponent: f64,
+    ladder_divisions: i64,
+}
+
+impl CurveFields {
+    fn of(curve: &Curve) -> Self {
+        Self {
+            ladder_tier_count: curve.tier_count,
+            ladder_base_rp: curve.base_rp,
+            ladder_exponent: curve.exponent,
+            ladder_divisions: curve.divisions,
+        }
+    }
 }
 
 #[derive(Serialize)]
-struct Decay {
-    tiers: Vec<Tier>,
+struct Family {
+    tier: &'static str,
+    label: &'static str,
+    color: &'static str,
+}
+
+#[derive(Serialize)]
+struct Decay<'a> {
+    tiers: &'a [Tier],
     slider: Slider,
 }
 
 /// `sent`: what was refused.
-pub fn load(
-    overview: &Overview,
-    roles: Option<&[Choice]>,
+pub fn load<'a>(
+    overview: &'a Overview,
+    roles: Option<&'a [Choice]>,
     request: &Page,
     sent: Option<RankingSettings>,
-) -> LadderTab {
+) -> LadderTab<'a> {
     let Overview { config, ladder, .. } = overview;
     let curve = Curve::of(config);
     LadderTab {
@@ -132,12 +163,7 @@ pub fn load(
                 "prg_ladder_steep_5",
             ],
         ),
-        usual: json!({
-            "ladderTierCount": USUAL.tier_count,
-            "ladderBaseRp": USUAL.base_rp,
-            "ladderExponent": USUAL.exponent,
-            "ladderDivisions": USUAL.divisions,
-        }),
+        usual: CurveFields::of(&USUAL),
         is_off_curve: !ladder.is_empty() && !curve.draws(ladder),
         activities: ACTIVITIES
             .into_iter()
@@ -148,26 +174,21 @@ pub fn load(
             .collect(),
         activity: USUAL_ACTIVITY,
         drawn: Drawn {
-            ladder: ladder.clone(),
-            curve: json!({
-                "ladderTierCount": curve.tier_count,
-                "ladderBaseRp": curve.base_rp,
-                "ladderExponent": curve.exponent,
-                "ladderDivisions": curve.divisions,
-            }),
+            ladder,
+            curve: CurveFields::of(&curve),
             families: FAMILIES
                 .iter()
-                .map(|(key, name, color)| json!({ "tier": key, "label": name, "color": color }))
+                .map(|(tier, label, color)| Family { tier, label, color })
                 .collect(),
             rp_per_xp: config.rp_per_xp,
             reaction_rp: config.reaction_rp,
             reaction_daily_cap: config.reaction_daily_cap,
             daily_rp_cap: config.daily_rp_cap,
-            text: texts(DRAWN),
+            text: kept_texts(DRAWN),
         },
         roles: tier_roles::load(overview, roles, request),
         decay: Decay {
-            tiers: ladder.clone(),
+            tiers: ladder,
             slider: Slider::new(
                 DECAY_STEPS
                     .iter()

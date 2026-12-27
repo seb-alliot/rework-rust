@@ -3,19 +3,20 @@
 //! normalises and generates it.
 mod usual_tiers;
 
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
-};
+use std::borrow::Cow;
+
+use runique::prelude::{serde_json::Value, *};
 
 use base_writing::sent_values::{cut_text, number};
 use entities_progression::ranked_config;
 use usual_tiers::ROMAN;
 
 use base_writing::format::is_hex_color;
-pub(super) use usual_tiers::{generated, usual_ladder};
+pub(super) use usual_tiers::{USUAL_LADDER, generated};
 
-pub(super) struct Tier {
+#[derive(Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Tier {
     /// What a member's row names its tier with.
     pub key: String,
     /// The family its divisions share.
@@ -27,16 +28,28 @@ pub(super) struct Tier {
     pub color: String,
 }
 
-impl Tier {
-    pub fn shown(&self) -> Value {
-        json!({
-            "key": self.key,
-            "tier": self.tier,
-            "division": self.division,
-            "name": self.name,
-            "minRp": self.min_rp,
-            "color": self.color,
-        })
+/// The tiers of a server, or the usual ones.
+pub type Ladder = Cow<'static, [Tier]>;
+
+/// What draws a ladder; what isn't a number takes its usual value.
+#[derive(Default)]
+pub(super) struct Curve {
+    pub tier_count: Option<f64>,
+    pub base_rp: Option<f64>,
+    pub exponent: Option<f64>,
+    pub divisions: Option<f64>,
+}
+
+impl Curve {
+    /// `{ tierCount, baseRp, exponent, divisions }`, as the page sends it.
+    pub fn sent(curve: &Value) -> Self {
+        let setting = |name: &str| number(curve.get(name));
+        Self {
+            tier_count: setting("tierCount"),
+            base_rp: setting("baseRp"),
+            exponent: setting("exponent"),
+            divisions: setting("divisions"),
+        }
     }
 }
 
@@ -75,9 +88,9 @@ fn key_from(sent: Option<&Value>, otherwise: String) -> String {
 
 /// Any ladder, stored or sent, made safe to walk: sorted, without two tiers at
 /// the same points or under the same key, and starting at 0.
-pub(super) fn normalised(sent: Option<&Value>) -> Vec<Tier> {
+pub(super) fn normalised(sent: Option<&Value>) -> Ladder {
     let Some(sent) = sent.and_then(Value::as_array) else {
-        return usual_ladder();
+        return Cow::Borrowed(&USUAL_LADDER);
     };
     let mut seen_keys: HashSet<String> = HashSet::new();
     let mut seen_points: HashSet<i64> = HashSet::new();
@@ -142,16 +155,9 @@ pub(super) fn normalised(sent: Option<&Value>) -> Vec<Tier> {
     match tiers.first_mut() {
         // A member without points must still have a tier.
         Some(first) => first.min_rp = 0,
-        None => return usual_ladder(),
+        None => return Cow::Borrowed(&USUAL_LADDER),
     }
-    tiers
-}
-
-/// A setting of the generator within its limits, `usual` when it isn't a
-/// number.
-fn setting(curve: Option<&Value>, name: &str, usual: f64, lowest: f64, highest: f64) -> f64 {
-    number(curve.and_then(|curve| curve.get(name)))
-        .map_or(usual, |sent| sent.clamp(lowest, highest))
+    Cow::Owned(tiers)
 }
 
 /// The points under which the tier `key` keeps its members from losing any:
@@ -161,7 +167,7 @@ pub(super) fn floor_of(key: Option<&str>, ladder: &[Tier]) -> i64 {
 }
 
 /// The ladder in force: the server's own, else the usual one.
-pub(super) fn in_force(settings: Option<&ranked_config::Model>) -> Vec<Tier> {
+pub(super) fn in_force(settings: Option<&ranked_config::Model>) -> Ladder {
     normalised(settings.and_then(|settings| settings.ladder.as_ref()))
 }
 

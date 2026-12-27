@@ -39,7 +39,7 @@ fn usual_reference_level() -> i64 {
 
 /// The settings of the bets, which the bot always answers within their bounds.
 /// The template reads them under the names the bot gives them.
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BetSettings {
     pub bets_enabled: bool,

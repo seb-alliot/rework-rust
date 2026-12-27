@@ -1,4 +1,6 @@
 //! The fonts offered, and the site drawn small.
+use std::borrow::Cow;
+
 use runique::prelude::Serialize;
 
 use crate::themes::{self, FONTS, Palette};
@@ -39,17 +41,17 @@ pub(super) struct FontGroup {
 }
 
 #[derive(Serialize)]
-pub(super) struct Preview {
+pub(super) struct Preview<'a> {
     /// The Google Fonts sheet of the two fonts.
     pub(super) font_sheet: String,
     /// The colours, fonts and corners, as CSS variables.
     pub(super) style: String,
-    pub(super) name: String,
+    pub(super) name: &'a str,
     pub(super) initial: String,
-    pub(super) tagline: String,
+    pub(super) tagline: Cow<'a, str>,
     /// The server's own, from Discord.
-    pub(super) discord_logo: String,
-    pub(super) discord_banner: String,
+    pub(super) discord_logo: &'a str,
+    pub(super) discord_banner: &'a str,
 }
 
 /// The variables `site/appearance.js` sets again at each change.

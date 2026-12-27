@@ -66,21 +66,20 @@ pub(super) fn show_config(
     staff: Option<StaffServer>,
     stats: Vec<ModeratorStat>,
 ) -> ShownConfig {
-    let public = "{url}".to_string();
     let types: Vec<String> = if config.appealable_types.is_empty() {
         vec!["BAN".to_string()]
     } else {
-        config.appealable_types.clone()
+        config.appealable_types
     };
-    let cooldowns = config.cooldown_by_type.clone().unwrap_or_default();
-    let forms_by_type = config.form_id_by_type.clone().unwrap_or_default();
-    let staff_server = staff
-        .as_ref()
-        .and_then(|staff| staff.staff_guild_name.clone());
+    let cooldowns = config.cooldown_by_type.unwrap_or_default();
+    let mut forms_by_type = config.form_id_by_type.unwrap_or_default();
+    let (staff_channels, staff_server) = staff.map_or_else(Default::default, |staff| {
+        (staff.channels, staff.staff_guild_name)
+    });
     ShownConfig {
         enabled: config.enabled,
-        enable_desc: text_with("ba_enable_desc", &[("url", &public)]),
-        dm_on_ban_desc: text_with("ba_dm_on_ban_desc", &[("url", &public)]),
+        enable_desc: text_with("ba_enable_desc", &[("url", "{url}")]),
+        dm_on_ban_desc: text_with("ba_dm_on_ban_desc", &[("url", "{url}")]),
         form_id: config.form_id.unwrap_or_default(),
         staff_channel: config.staff_channel_id.unwrap_or_default(),
         invite_channel: config.invite_channel_id.unwrap_or_default(),
@@ -91,9 +90,7 @@ pub(super) fn show_config(
                 ..channel
             })
             .collect(),
-        staff_channels: staff
-            .map(|staff| staff.channels)
-            .unwrap_or_default()
+        staff_channels: staff_channels
             .into_iter()
             .map(|channel| Choice {
                 name: format!("# {}", channel.name),
@@ -127,7 +124,7 @@ pub(super) fn show_config(
                 label: type_label(kind),
                 on: types.iter().any(|on| on == kind),
                 cooldown: cooldowns.get(*kind).copied(),
-                form: forms_by_type.get(*kind).cloned().unwrap_or_default(),
+                form: forms_by_type.remove(*kind).unwrap_or_default(),
             })
             .collect(),
         max_sanctions: config.max_sanctions_per_appeal.unwrap_or(3),
@@ -135,23 +132,7 @@ pub(super) fn show_config(
         dm_on_sanction: config.notify_on_sanction_dm,
         excludes_moderator: config.exclude_issuing_moderator,
         notifies_moderator: config.notify_issuing_moderator,
-        stats: stats
-            .into_iter()
-            .map(|stat| ShownStat {
-                name: stat
-                    .moderator_tag
-                    .filter(|tag| !tag.is_empty())
-                    .unwrap_or(stat.moderator_user_id),
-                row: text_with(
-                    "ba_mod_stats_row",
-                    &[
-                        ("contested", &stat.contested.to_string()),
-                        ("overturned", &stat.overturned.to_string()),
-                        ("rate", &format_rate(stat.overturn_rate)),
-                    ],
-                ),
-            })
-            .collect(),
+        stats: stats.into_iter().map(shown_stat).collect(),
         welcome: config.welcome_text.unwrap_or_default(),
         accepted: config.accept_message.unwrap_or_default(),
         denied: config.deny_message.unwrap_or_default(),
@@ -166,5 +147,22 @@ pub(super) fn show_config(
         cooldown_one: text("ba_cooldown_one"),
         cooldown_other: text("ba_cooldown_other"),
         forms,
+    }
+}
+
+fn shown_stat(stat: ModeratorStat) -> ShownStat {
+    ShownStat {
+        row: text_with(
+            "ba_mod_stats_row",
+            &[
+                ("contested", &stat.contested.to_string()),
+                ("overturned", &stat.overturned.to_string()),
+                ("rate", &format_rate(stat.overturn_rate)),
+            ],
+        ),
+        name: stat
+            .moderator_tag
+            .filter(|tag| !tag.is_empty())
+            .unwrap_or(stat.moderator_user_id),
     }
 }

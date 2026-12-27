@@ -1,4 +1,6 @@
 //! What the address asks of the list: its filters, its order, its search.
+use std::borrow::Cow;
+
 use crate::{
     Asked,
     saved::{Candidate, Forms},
@@ -112,9 +114,9 @@ impl View {
                 return true;
             }
             let about = [&read.username, &read.discord_id, &read.email, &read.notes];
-            let mut words: Vec<String> = about
+            let mut words: Vec<Cow<str>> = about
                 .into_iter()
-                .map(|part| part.clone().unwrap_or_default())
+                .map(|part| part.as_deref().unwrap_or_default().into())
                 .collect();
             words.extend(read.answers(forms).into_iter().map(|(_, answer)| answer));
             words.join(" ").to_lowercase().contains(&search)

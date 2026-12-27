@@ -2,7 +2,7 @@
 mod coverage;
 mod layers;
 
-use std::collections::HashSet;
+use std::{borrow::Cow, collections::HashSet};
 
 use chrono::{NaiveDate, TimeDelta};
 use runique::prelude::*;
@@ -33,15 +33,15 @@ pub enum Source<'a> {
     Voice(&'a VoiceSession),
     Extra(&'a Extra),
     /// The absents of a day with too many of them.
-    Coverage(Vec<String>),
+    Coverage(Vec<&'a str>),
 }
 
 pub struct Item<'a> {
     pub layer: Layer,
-    pub id: String,
-    pub title: String,
+    pub id: Cow<'a, str>,
+    pub title: Cow<'a, str>,
     /// Whose it is, for an absence or time spent talking.
-    pub who: Option<String>,
+    pub who: Option<Cow<'a, str>>,
     pub start: DateTime<Utc>,
     pub end: DateTime<Utc>,
     pub is_whole_day: bool,
@@ -61,8 +61,8 @@ impl<'a> Item<'a> {
         self.is_whole_day || self.end - self.start >= TimeDelta::days(1)
     }
 
-    pub fn covers(&self, day: NaiveDate, clock: &Clock) -> bool {
-        is_on_day(self.start, Some(self.end), day, clock)
+    pub fn covers(&self, day: &DayBounds) -> bool {
+        day.hold(self.start, Some(self.end))
     }
 
     /// Whose color it takes when each person has theirs.
@@ -84,8 +84,8 @@ impl<'a> Item<'a> {
             .collect();
         Self {
             layer: Layer::Meeting,
-            id: meeting.id.clone(),
-            title: meeting.title.clone(),
+            id: (&meeting.id).into(),
+            title: (&meeting.title).into(),
             who: None,
             start,
             end: end_of(Layer::Meeting, start, meeting.ended_at),
@@ -109,8 +109,8 @@ impl<'a> Item<'a> {
             .filter(|id| *id != call.creator_id);
         Self {
             layer: Layer::Call,
-            id: call.id.clone(),
-            title: call.title.clone(),
+            id: (&call.id).into(),
+            title: (&call.title).into(),
             who: None,
             start,
             end: end_of(Layer::Call, start, call.ended_at),
@@ -131,8 +131,8 @@ impl<'a> Item<'a> {
         });
         Self {
             layer: Layer::Absence,
-            id: absence.id.clone(),
-            title: absence.reason.clone(),
+            id: (&absence.id).into(),
+            title: (&absence.reason).into(),
             who: Some(name_of(absence.staff_member.as_ref())),
             start,
             end,
@@ -146,8 +146,8 @@ impl<'a> Item<'a> {
     pub fn of_task(task: &'a Task, at: DateTime<Utc>) -> Self {
         Self {
             layer: Layer::Task,
-            id: task.id.clone(),
-            title: task.title.clone(),
+            id: (&task.id).into(),
+            title: (&task.title).into(),
             who: None,
             start: at,
             end: end_of(
@@ -165,11 +165,12 @@ impl<'a> Item<'a> {
     fn of_voice(session: &'a VoiceSession, now: DateTime<Utc>) -> Self {
         Self {
             layer: Layer::Voice,
-            id: session.id.clone(),
+            id: (&session.id).into(),
             title: session
                 .channel_name
                 .as_ref()
-                .map_or_else(|| text("planning_type_voice"), |name| format!("#{name}")),
+                .map_or_else(|| text("planning_type_voice"), |name| format!("#{name}"))
+                .into(),
             who: Some(name_of(session.staff_member.as_ref())),
             start: session.joined_at,
             end: session.left_at.unwrap_or(now).max(session.joined_at),
@@ -184,11 +185,11 @@ impl<'a> Item<'a> {
         let layer = Layer::named(&extra.kind)?;
         Some(Self {
             layer,
-            id: extra.id.clone(),
+            id: (&extra.id).into(),
             title: if layer == Layer::XpBoost && extra.title.is_empty() {
-                extra.boost_title()
+                extra.boost_title().into()
             } else {
-                extra.title.clone()
+                (&extra.title).into()
             },
             who: None,
             start: extra.start,
@@ -205,50 +206,47 @@ fn end_of(layer: Layer, start: DateTime<Utc>, end: Option<DateTime<Utc>>) -> Dat
         .unwrap_or(start + layer.usual_length())
 }
 
-/// Whether what goes from `start` to `end`, or with no end, is on `day`.
-pub fn is_on_day(
-    start: DateTime<Utc>,
-    end: Option<DateTime<Utc>>,
-    day: NaiveDate,
-    clock: &Clock,
-) -> bool {
-    let from = clock.midnight(day);
-    let to = clock.midnight(day + TimeDelta::days(1));
-    start < to && end.is_none_or(|end| end > from || start >= from)
+/// When a day starts, and when the next one does.
+pub struct DayBounds {
+    from: DateTime<Utc>,
+    to: DateTime<Utc>,
+}
+
+impl DayBounds {
+    pub fn of(day: NaiveDate, clock: &Clock) -> Self {
+        Self {
+            from: clock.midnight(day),
+            to: clock.midnight(day + TimeDelta::days(1)),
+        }
+    }
+
+    /// Whether what goes from `start` to `end`, or with no end, is on the day.
+    fn hold(&self, start: DateTime<Utc>, end: Option<DateTime<Utc>>) -> bool {
+        start < self.to && end.is_none_or(|end| end > self.from || start >= self.from)
+    }
 }
 
 /// All the layers over `days`, unsorted.
-pub fn all_items<'a>(
+pub fn all_items<'a, 'b>(
     calendar: &'a Calendar,
     extras: &'a Extras,
-    staff: &[&'a Person],
-    days: &[NaiveDate],
-    clock: &Clock,
-) -> Vec<Item<'a>> {
-    let mut items: Vec<_> = calendar
-        .meetings
-        .iter()
-        .map(|meeting| Item::of_meeting(meeting, staff))
-        .collect();
-    items.extend(calendar.calls.iter().map(Item::of_call));
-    items.extend(calendar.absences.iter().map(Item::of_absence));
-    items.extend(
-        calendar
-            .tasks
-            .iter()
-            .filter_map(|task| Some(Item::of_task(task, task.due_date?))),
-    );
-    items.extend(
-        calendar
-            .voice_sessions
-            .iter()
-            .map(|session| Item::of_voice(session, clock.now)),
-    );
-    items.extend(extras.items.iter().filter_map(Item::of_extra));
+    staff: &'a [&'a Person],
+    days: &'a [NaiveDate],
+    clock: &'b Clock,
+) -> impl Iterator<Item = Item<'a>> + use<'a, 'b> {
+    let meetings = calendar.meetings.iter();
+    let tasks = calendar.tasks.iter();
+    let sessions = calendar.voice_sessions.iter();
     let threshold = coverage_threshold(staff.len());
-    items.extend(
-        days.iter()
-            .filter_map(|day| coverage(extras, *day, threshold, clock)),
-    );
-    items
+    meetings
+        .map(|meeting| Item::of_meeting(meeting, staff))
+        .chain(calendar.calls.iter().map(Item::of_call))
+        .chain(calendar.absences.iter().map(Item::of_absence))
+        .chain(tasks.filter_map(|task| Some(Item::of_task(task, task.due_date?))))
+        .chain(sessions.map(|session| Item::of_voice(session, clock.now)))
+        .chain(extras.items.iter().filter_map(Item::of_extra))
+        .chain(
+            days.iter()
+                .filter_map(move |day| coverage(extras, *day, threshold, clock)),
+        )
 }

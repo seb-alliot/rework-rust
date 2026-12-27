@@ -2,17 +2,19 @@
 //! and the first victories of the monsters, the chests of the dungeons, the
 //! rewards of the fish book and of the tower, the recipes. Renaming or
 //! removing the item has to follow there.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use sea_orm::ActiveValue::Unchanged;
-
 use super::recipes::ingredients;
-use crate::formulaires::drops_in;
-use base_writing::sent_values::text;
+use crate::{
+    formulaires::{DroppedItem, Ingredient, drops_in},
+    many_rows::update_each,
+};
 use entities_games::{
     rpg_dungeon as dungeon, rpg_fish_book_reward as book, rpg_monster as monster,
     rpg_recipe as recipe, rpg_tower_reward as tower,
 };
+use runique::prelude::serde_json::{Value, json};
+use runique::prelude::*;
+use sea_orm::{ActiveValue::Unchanged, Condition};
+use sea_query::CaseStatement;
 
 /// Items leaving the server, or one taking a new name.
 pub(crate) struct Change<'a> {
@@ -22,34 +24,36 @@ pub(crate) struct Change<'a> {
 }
 
 impl Change<'_> {
-    fn touches(&self, line: &Value) -> bool {
-        self.from.contains(text(line.get("itemName")))
+    fn touches(&self, name: &str) -> bool {
+        self.from.contains(name)
     }
 
-    fn names(&self) -> Vec<&str> {
-        self.from.iter().copied().collect()
+    fn names(&self) -> impl Iterator<Item = &str> {
+        self.from.iter().copied()
     }
 
-    /// The new name of the lines, without those of an item that is gone.
-    fn renamed(&self, lines: Vec<Value>) -> Vec<Value> {
-        let kept = lines.into_iter().filter_map(|mut line| {
-            if self.touches(&line) {
-                line["itemName"] = json!(self.to?);
-            }
-            Some(line)
-        });
-        kept.collect()
+    /// What `name` becomes, `None` for an item that is gone.
+    fn renamed(&self, name: String) -> Option<String> {
+        if self.touches(&name) {
+            self.to.map(str::to_string)
+        } else {
+            Some(name)
+        }
     }
 
     /// The drops once changed. A name already there keeps its best chance.
-    fn drops(&self, lines: Vec<Value>) -> Vec<Value> {
-        let mut kept: Vec<Value> = Vec::with_capacity(lines.len());
-        for line in self.renamed(lines) {
-            let twin = kept
+    fn drops(&self, lines: Vec<DroppedItem>) -> Vec<DroppedItem> {
+        let mut kept: Vec<DroppedItem> = Vec::with_capacity(lines.len());
+        for line in lines {
+            let Some(item_name) = self.renamed(line.item_name) else {
+                continue;
+            };
+            let line = DroppedItem { item_name, ..line };
+            match kept
                 .iter_mut()
-                .find(|known| known["itemName"] == line["itemName"]);
-            match twin {
-                Some(known) if line["chance"].as_f64() > known["chance"].as_f64() => *known = line,
+                .find(|known| known.item_name == line.item_name)
+            {
+                Some(known) if line.chance > known.chance => *known = line,
                 Some(_) => {}
                 None => kept.push(line),
             }
@@ -58,19 +62,21 @@ impl Change<'_> {
     }
 
     /// The ingredients once changed. A name already there adds up.
-    fn ingredients(&self, lines: Vec<Value>) -> Vec<Value> {
-        let mut kept: Vec<(String, i64)> = Vec::with_capacity(lines.len());
-        for line in self.renamed(lines) {
-            let name = text(line.get("itemName"));
-            let quantity = line["quantity"].as_i64().unwrap_or(1);
-            match kept.iter_mut().find(|(known, _)| known == name) {
-                Some((_, known)) => *known += quantity,
-                None => kept.push((name.to_string(), quantity)),
+    fn ingredients(&self, lines: Vec<Ingredient>) -> Vec<Ingredient> {
+        let mut kept: Vec<Ingredient> = Vec::with_capacity(lines.len());
+        for line in lines {
+            let Some(item_name) = self.renamed(line.item_name) else {
+                continue;
+            };
+            match kept.iter_mut().find(|known| known.item_name == item_name) {
+                Some(known) => known.quantity += line.quantity,
+                None => kept.push(Ingredient {
+                    item_name,
+                    quantity: line.quantity,
+                }),
             }
         }
-        kept.into_iter()
-            .map(|(name, quantity)| json!({ "itemName": name, "quantity": quantity }))
-            .collect()
+        kept
     }
 }
 
@@ -82,17 +88,25 @@ pub(crate) async fn follow_in_rewards(
     change: &Change<'_>,
 ) -> Result<usize, DbErr> {
     let to = change.to.map(str::to_string);
-    for column in [
+    let (completion, first_clear) = (
         dungeon::Column::CompletionItemName,
         dungeon::Column::FirstClearItemName,
-    ] {
-        dungeon::Entity::update_many()
-            .col_expr(column, Expr::value(to.clone()))
-            .filter(dungeon::Column::GuildId.eq(data_id))
-            .filter(column.is_in(change.names()))
-            .exec(db)
-            .await?;
-    }
+    );
+    let renamed = |column: dungeon::Column| {
+        CaseStatement::new()
+            .case(column.is_in(change.names()), Expr::value(to.clone()))
+            .finally(Expr::col(column))
+    };
+    let names_it = Condition::any()
+        .add(completion.is_in(change.names()))
+        .add(first_clear.is_in(change.names()));
+    dungeon::Entity::update_many()
+        .col_expr(completion, renamed(completion).into())
+        .col_expr(first_clear, renamed(first_clear).into())
+        .filter(dungeon::Column::GuildId.eq(data_id))
+        .filter(names_it)
+        .exec(db)
+        .await?;
     book::Entity::update_many()
         .col_expr(book::Column::ItemName, Expr::value(to.clone()))
         .filter(book::Column::GuildId.eq(data_id))
@@ -120,11 +134,11 @@ pub(crate) async fn follow_in_rewards(
         .into_tuple::<(String, Value, Option<String>)>()
         .all(db)
         .await?;
-    let mut touched = 0;
+    let mut touched = Vec::new();
     for (id, stored, first) in monsters {
         let lines = drops_in(&stored);
-        let is_dropped = lines.iter().any(|line| change.touches(line));
-        let is_first = first.is_some_and(|name| change.from.contains(name.as_str()));
+        let is_dropped = lines.iter().any(|line| change.touches(&line.item_name));
+        let is_first = first.is_some_and(|name| change.touches(&name));
         if !is_dropped && !is_first {
             continue;
         }
@@ -133,15 +147,16 @@ pub(crate) async fn follow_in_rewards(
             ..Default::default()
         };
         if is_dropped {
-            row.drops = Set(Value::Array(change.drops(lines)));
+            row.drops = Set(json!(change.drops(lines)));
         }
         if is_first {
             row.first_kill_item_name = Set(to.clone());
         }
-        row.update(db).await?;
-        touched += 1;
+        touched.push(row);
     }
-    Ok(touched)
+    let columns = [monster::Column::Drops, monster::Column::FirstKillItemName];
+    update_each(db, monster::Column::Id, &columns, &touched).await?;
+    Ok(touched.len())
 }
 
 /// Follows `change` in the recipes of the server. One left without any
@@ -158,22 +173,30 @@ pub(crate) async fn follow_in_recipes(
         .into_tuple::<(String, Value)>()
         .all(db)
         .await?;
+    let (mut changed, mut emptied) = (Vec::new(), Vec::new());
     for (id, stored) in recipes {
         let lines = ingredients(&stored);
-        if !lines.iter().any(|line| change.touches(line)) {
+        if !lines.iter().any(|line| change.touches(&line.item_name)) {
             continue;
         }
         let lines = change.ingredients(lines);
         if lines.is_empty() {
-            recipe::Entity::delete_by_id(id).exec(db).await?;
+            emptied.push(id);
             continue;
         }
-        let row = recipe::ActiveModel {
+        changed.push(recipe::ActiveModel {
             id: Unchanged(id),
-            ingredients: Set(Value::Array(lines)),
+            ingredients: Set(json!(lines)),
             ..Default::default()
-        };
-        row.update(db).await?;
+        });
     }
+    if !emptied.is_empty() {
+        recipe::Entity::delete_many()
+            .filter(recipe::Column::Id.is_in(emptied))
+            .exec(db)
+            .await?;
+    }
+    let (id, ingredients) = (recipe::Column::Id, recipe::Column::Ingredients);
+    update_each(db, id, &[ingredients], &changed).await?;
     Ok(())
 }

@@ -37,10 +37,10 @@ pub struct ListedExtraChance<'a> {
 /// The extra chances of each role: a role counts once, with its last weight,
 /// and a weight of 1 is no advantage.
 pub(crate) fn extra_chances(sent: &Value) -> Vec<ListedExtraChance<'_>> {
-    let mut by_role: Vec<(&str, i64)> = Vec::new();
+    let mut by_role: Vec<ListedExtraChance<'_>> = Vec::new();
     for entry in sent.as_array().into_iter().flatten() {
         let role = entry.get("roleId").and_then(Value::as_str);
-        let Some(role) = role.filter(|role| is_discord_id(role)) else {
+        let Some(role_id) = role.filter(|role| is_discord_id(role)) else {
             continue;
         };
         let Some(weight) = number(entry.get("weight")) else {
@@ -50,26 +50,17 @@ pub(crate) fn extra_chances(sent: &Value) -> Vec<ListedExtraChance<'_>> {
         if weight <= 1 {
             continue;
         }
-        match by_role.iter_mut().find(|(known, _)| *known == role) {
-            Some(known) => known.1 = weight,
-            None => by_role.push((role, weight)),
+        match by_role.iter_mut().find(|known| known.role_id == role_id) {
+            Some(known) => known.weight = weight,
+            None => by_role.push(ListedExtraChance { role_id, weight }),
         }
     }
     by_role
-        .into_iter()
-        .map(|(role, weight)| ListedExtraChance {
-            role_id: role,
-            weight,
-        })
-        .collect()
 }
 
 /// The identifier of a channel, `null` when it isn't plausible.
-pub(crate) fn channel_id(sent: &Value) -> Value {
-    match sent.as_str().filter(|id| is_discord_id(id)) {
-        Some(id) => json!(id),
-        None => Value::Null,
-    }
+pub(crate) fn channel_id(sent: Option<&str>) -> Option<&str> {
+    sent.filter(|id| is_discord_id(id))
 }
 
 /// What is usable of the settings of the draws in a free object: a key that
@@ -112,7 +103,10 @@ pub(crate) fn kept_settings(source: &Value) -> Map<String, Value> {
         settings.insert("clanBonusWeight".to_string(), json!(weight));
     }
     if let Some(sent) = source.get("defaultChannelId") {
-        settings.insert("defaultChannelId".to_string(), channel_id(sent));
+        settings.insert(
+            "defaultChannelId".to_string(),
+            json!(channel_id(sent.as_str())),
+        );
     }
     settings
 }

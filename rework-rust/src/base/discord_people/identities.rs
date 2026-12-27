@@ -96,12 +96,16 @@ pub fn resized(address: String, size: u16) -> String {
         return address;
     }
     let (picture, asked) = address.split_once('?').unwrap_or((address.as_str(), ""));
-    let others: String = asked
-        .split('&')
-        .filter(|part| !part.is_empty() && !part.starts_with("size="))
-        .map(|part| format!("{part}&"))
-        .collect();
-    format!("{picture}?{others}size={size}")
+    let mut sized = format!("{picture}?");
+    for part in asked.split('&') {
+        if !part.is_empty() && !part.starts_with("size=") {
+            sized.push_str(part);
+            sized.push('&');
+        }
+    }
+    sized.push_str("size=");
+    sized.push_str(&size.to_string());
+    sized
 }
 
 /// The picture beside the tag of the server `guild_id`.

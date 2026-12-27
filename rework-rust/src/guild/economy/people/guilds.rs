@@ -1,7 +1,6 @@
 //! `GET /economy/guilds`: the guilds the players founded, with who is in them
 //! and what they built.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::Lang};
 use sea_orm::QueryTrait;
 use std::borrow::Cow;
@@ -81,9 +80,18 @@ pub struct ListedGuild<'a> {
     pub treasury: i32,
     pub created_at: String,
     pub capacity: i32,
-    pub members: Vec<Value>,
+    pub members: Vec<ListedTeammate<'a>>,
     pub buildings: Vec<ShownGuildPerk<'a>>,
-    pub owner_name: String,
+    pub owner_name: Cow<'a, str>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedTeammate<'a> {
+    pub user_id: &'a str,
+    pub level: i32,
+    pub xp: i32,
+    pub display_name: Cow<'a, str>,
 }
 
 /// `GET /economy/guilds`, the strongest first.
@@ -124,8 +132,11 @@ pub async fn read(
         .filter(building::Column::RpgGuildId.in_subquery(ids()))
         .into_tuple::<(String, String, i32)>()
         .all(db);
-    let (guilds, players, buildings) = tokio::try_join!(guilds, players, buildings)?;
-    let lang = language::chosen(db, &member.guild_id).await;
+    let (read, lang) = tokio::join!(
+        async { tokio::try_join!(guilds, players, buildings) },
+        language::chosen(db, &member.guild_id),
+    );
+    let (guilds, players, buildings) = read?;
 
     let user_ids: HashSet<&str> = guilds
         .iter()
@@ -136,20 +147,20 @@ pub async fn read(
     let known = known_members(db, &member.guild_id, &user_ids, PICTURE).await?;
     let name_of = |user_id: &str| {
         let shown = known.get(user_id).and_then(Known::shown_here);
-        shown.map_or_else(|| format!("Utilisateur {user_id}"), str::to_string)
+        shown.map_or_else(|| format!("Utilisateur {user_id}").into(), Cow::Borrowed)
     };
 
-    let mut members_of: HashMap<&str, Vec<Value>> = HashMap::new();
+    let mut members_of: HashMap<&str, Vec<ListedTeammate<'_>>> = HashMap::new();
     for (guild, user_id, level, xp) in &players {
         let Some(guild) = guild else {
             continue;
         };
-        members_of.entry(guild).or_default().push(json!({
-            "userId": user_id,
-            "level": level,
-            "xp": xp,
-            "displayName": name_of(user_id),
-        }));
+        members_of.entry(guild).or_default().push(ListedTeammate {
+            user_id,
+            level: *level,
+            xp: *xp,
+            display_name: name_of(user_id),
+        });
     }
     let mut buildings_of: HashMap<&str, Vec<_>> = HashMap::new();
     for (guild, building_id, level) in &buildings {

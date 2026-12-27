@@ -92,39 +92,40 @@ async fn count(
     code: Option<i32>,
     is_received: bool,
 ) -> Result<(), DbErr> {
-    let failures = if is_received {
-        Expr::value(0)
-    } else {
-        // Here only: its methods would hide those of columns.
-        use sea_query::ExprTrait;
-        Expr::col(webhook::Column::ConsecutiveFailures).add(1)
-    };
-    webhook::Entity::update_many()
-        .set(webhook::ActiveModel {
-            last_delivery_at: Set(Some(now())),
-            last_status_code: Set(code),
-            updated_at: Set(now()),
-            ..Default::default()
-        })
-        .col_expr(webhook::Column::ConsecutiveFailures, failures)
-        .filter(webhook::Column::Id.eq(webhook_id))
-        .exec(db)
-        .await?;
+    // Here only: its methods would hide those of columns.
+    use sea_query::{CaseStatement, ExprTrait};
+
+    let mut changed = webhook::Entity::update_many().set(webhook::ActiveModel {
+        last_delivery_at: Set(Some(now())),
+        last_status_code: Set(code),
+        updated_at: Set(now()),
+        ..Default::default()
+    });
     if is_received {
-        return Ok(());
+        changed = changed.col_expr(webhook::Column::ConsecutiveFailures, Expr::value(0));
+    } else {
+        let failures = || Expr::col(webhook::Column::ConsecutiveFailures).add(1);
+        // One already off keeps why it is.
+        let is_too_many = || {
+            let enabled = Expr::col(webhook::Column::Enabled);
+            enabled.eq(true).and(failures().gte(MOST_FAILURES))
+        };
+        let why = format!("Coupé automatiquement après {MOST_FAILURES} échecs d'affilée.");
+        let enabled: Expr = CaseStatement::new()
+            .case(is_too_many(), false)
+            .finally(Expr::col(webhook::Column::Enabled))
+            .into();
+        let reason: Expr = CaseStatement::new()
+            .case(is_too_many(), why)
+            .finally(Expr::col(webhook::Column::DisabledReason))
+            .into();
+        changed = changed
+            .col_expr(webhook::Column::ConsecutiveFailures, failures())
+            .col_expr(webhook::Column::Enabled, enabled)
+            .col_expr(webhook::Column::DisabledReason, reason);
     }
-    webhook::Entity::update_many()
-        .set(webhook::ActiveModel {
-            enabled: Set(false),
-            disabled_reason: Set(Some(format!(
-                "Coupé automatiquement après {MOST_FAILURES} échecs d'affilée."
-            ))),
-            updated_at: Set(now()),
-            ..Default::default()
-        })
-        .filter(webhook::Column::Id.eq(webhook_id))
-        .filter(webhook::Column::Enabled.eq(true))
-        .filter(webhook::Column::ConsecutiveFailures.gte(MOST_FAILURES))
+    changed
+        .filter(ColumnTrait::eq(&webhook::Column::Id, webhook_id))
         .exec(db)
         .await?;
     Ok(())

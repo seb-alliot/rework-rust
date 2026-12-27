@@ -43,8 +43,8 @@ const PART: &str = "pages/dashboard/staff/planning_team_times.html";
 
 /// What `planning_team_times.html` shows: one of the two.
 #[derive(Serialize)]
-struct TeamTimes {
-    polls: Option<ShownPolls>,
+struct TeamTimes<'a> {
+    polls: Option<ShownPolls<'a>>,
     common: Option<CommonHours>,
     text: Texts,
 }
@@ -63,11 +63,8 @@ async fn answer(
         return Ok(leaving_for(&request, &planning_of(visit)));
     }
     let clock = clock_of(engine, visit).await?;
-    let address = Address::of(
-        link_to(visit.guild_id(), PATH),
-        &Asked::default(),
-        clock.today(),
-    );
+    let nothing = Asked::default();
+    let address = Address::of(link_to(visit.guild_id(), PATH), &nothing, clock.today());
     let staff = members::read(visit.engine(), visit.member.clone());
     let staff: Staff = read_answer(staff).await.unwrap_or_default();
     let part = TeamTimes {

@@ -1,6 +1,5 @@
 //! What a score calls attention to. The page translates `code` and `params`;
 //! the message, in French, is what the bot's own readers show.
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::scoring::{FEWEST_QUESTIONS, Measures, Scores, TOXICITY};
@@ -14,7 +13,44 @@ pub(super) struct Alert {
     severity: &'static str,
     message: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    params: Option<Value>,
+    params: Option<Params>,
+}
+
+/// The numbers its words quote.
+#[derive(Default, Serialize)]
+struct Params {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    count: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    joined: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    left: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pct: Option<i64>,
+}
+
+impl Params {
+    fn count(count: i64) -> Self {
+        Self {
+            count: Some(count),
+            ..Self::default()
+        }
+    }
+
+    fn percent(share: i64) -> Self {
+        Self {
+            pct: Some(share),
+            ..Self::default()
+        }
+    }
+
+    fn moves(left: i32, joined: Option<i32>) -> Self {
+        Self {
+            left: Some(left),
+            joined,
+            ..Self::default()
+        }
+    }
 }
 
 impl Alert {
@@ -33,7 +69,7 @@ impl Alert {
         }
     }
 
-    fn with(mut self, params: Value) -> Self {
+    fn with(mut self, params: Params) -> Self {
         self.params = Some(params);
         self
     }
@@ -54,6 +90,23 @@ pub(super) fn raised_alerts(scores: &Scores, measures: &Measures) -> Vec<Alert> 
     }
 
     let mut alerts = Vec::new();
+    about_activity(&mut alerts, scores);
+    about_moderation(&mut alerts, scores, measures);
+    about_growth(&mut alerts, scores, measures);
+    about_engagement(&mut alerts, scores, measures);
+    about_health(&mut alerts, scores, measures);
+    if scores.activity_score > 75 && scores.engagement_score > 75 && scores.growth_score > 60 {
+        alerts.push(Alert::new(
+            "positive",
+            "excellent",
+            "success",
+            "Excellente dynamique - le serveur est en pleine forme !",
+        ));
+    }
+    alerts
+}
+
+fn about_activity(alerts: &mut Vec<Alert>, scores: &Scores) {
     if scores.activity_score < 30 {
         alerts.push(Alert::new(
             "activity",
@@ -69,7 +122,10 @@ pub(super) fn raised_alerts(scores: &Scores, measures: &Measures) -> Vec<Alert> 
             "Activité en dessous de la normale du serveur.",
         ));
     }
+}
 
+fn about_moderation(alerts: &mut Vec<Alert>, scores: &Scores, measures: &Measures) {
+    let day = &measures.day;
     if scores.moderation_score < 35 {
         let alert = Alert::new(
             "moderation",
@@ -77,7 +133,7 @@ pub(super) fn raised_alerts(scores: &Scores, measures: &Measures) -> Vec<Alert> 
             "danger",
             "Taux de sanctions élevé - vérifiez les conflits en cours.",
         );
-        alerts.push(alert.with(json!({ "count": day.sanctions })));
+        alerts.push(alert.with(Params::count(day.sanctions.into())));
     }
     if let Some(rate) = measures.toxicity().filter(|rate| *rate > TOXICITY * 1.5) {
         let share = rounded(100.0 * rate) as i64;
@@ -87,9 +143,12 @@ pub(super) fn raised_alerts(scores: &Scores, measures: &Measures) -> Vec<Alert> 
             "warning",
             format!("Climat tendu : {share} % de messages jugés toxiques."),
         );
-        alerts.push(alert.with(json!({ "pct": share })));
+        alerts.push(alert.with(Params::percent(share)));
     }
+}
 
+fn about_growth(alerts: &mut Vec<Alert>, scores: &Scores, measures: &Measures) {
+    let day = &measures.day;
     if scores.growth_score < 30 {
         let alert = Alert::new(
             "growth",
@@ -97,7 +156,7 @@ pub(super) fn raised_alerts(scores: &Scores, measures: &Measures) -> Vec<Alert> 
             "danger",
             "Le serveur perd des membres - analysez les départs.",
         );
-        alerts.push(alert.with(json!({ "left": day.left })));
+        alerts.push(alert.with(Params::moves(day.left, None)));
     } else if scores.growth_score < 45 {
         alerts.push(Alert::new(
             "growth",
@@ -118,9 +177,11 @@ pub(super) fn raised_alerts(scores: &Scores, measures: &Measures) -> Vec<Alert> 
                 day.left
             ),
         );
-        alerts.push(alert.with(json!({ "left": day.left, "joined": day.joined })));
+        alerts.push(alert.with(Params::moves(day.left, Some(day.joined))));
     }
+}
 
+fn about_engagement(alerts: &mut Vec<Alert>, scores: &Scores, measures: &Measures) {
     if scores.engagement_score < 30 {
         alerts.push(Alert::new(
             "engagement",
@@ -138,9 +199,11 @@ pub(super) fn raised_alerts(scores: &Scores, measures: &Measures) -> Vec<Alert> 
             "warning",
             format!("{share} % des prises de parole restent sans réponse."),
         );
-        alerts.push(alert.with(json!({ "pct": share })));
+        alerts.push(alert.with(Params::percent(share)));
     }
+}
 
+fn about_health(alerts: &mut Vec<Alert>, scores: &Scores, measures: &Measures) {
     if measures.tickets_open > 10 {
         let open = measures.tickets_open;
         let alert = Alert::new(
@@ -149,7 +212,7 @@ pub(super) fn raised_alerts(scores: &Scores, measures: &Measures) -> Vec<Alert> 
             "warning",
             format!("{open} tickets ouverts en attente."),
         );
-        alerts.push(alert.with(json!({ "count": open })));
+        alerts.push(alert.with(Params::count(open)));
     }
     if measures.channels_unhealthy > 0 && scores.health_score < 45 {
         let channels = measures.channels_unhealthy;
@@ -159,16 +222,6 @@ pub(super) fn raised_alerts(scores: &Scores, measures: &Measures) -> Vec<Alert> 
             "warning",
             format!("{channels} salons en mauvaise santé détectés."),
         );
-        alerts.push(alert.with(json!({ "count": channels })));
+        alerts.push(alert.with(Params::count(channels)));
     }
-
-    if scores.activity_score > 75 && scores.engagement_score > 75 && scores.growth_score > 60 {
-        alerts.push(Alert::new(
-            "positive",
-            "excellent",
-            "success",
-            "Excellente dynamique - le serveur est en pleine forme !",
-        ));
-    }
-    alerts
 }

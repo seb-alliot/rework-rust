@@ -128,43 +128,13 @@ impl ChannelsAndRoles {
             measures_off: state.is_off("analytics").then(|| link_to(id, "/modules")),
             groups: feature_groups::grouped(features, &state.modules, &asked.q, |feature| {
                 let is_opened = opened.is_some_and(|open| open.feature_key == feature.feature_key);
-                let chosen = [&feature.channel_id, &feature.notification_role_id]
-                    .into_iter()
-                    .flatten()
-                    .filter(|id| !id.is_empty())
-                    .count();
-                Row {
-                    name: feature_groups::title_of(feature, &state.modules),
-                    summary: match chosen {
-                        0 => text("mcr_none_placeholder"),
-                        _ => text_with("mcr_assigned_count", &[("count", &chosen.to_string())]),
-                    },
-                    href: Section::Salons.opening(
-                        id,
-                        &[
-                            ("q", &asked.q),
-                            ("feature", if is_opened { "" } else { &feature.feature_key }),
-                        ],
-                    ),
-                    is_opened,
-                }
+                Row::of(feature, state, is_opened, |name| {
+                    Section::Salons.opening(id, &[("q", &asked.q), ("feature", name)])
+                })
             }),
             opened: opened.map(Opened::of),
             settings: settings(&saved),
-            switches: vec![
-                Switch {
-                    name: "githubReleasesEnabled",
-                    label: text("mcr_toggle_github_label"),
-                    description: text("mcr_toggle_github_desc"),
-                    is_on: saved.shows_github_releases,
-                },
-                Switch {
-                    name: "crossServerSanctionsEnabled",
-                    label: text("mcr_toggle_cross_server_label"),
-                    description: text("mcr_toggle_cross_server_desc"),
-                    is_on: saved.shares_sanctions,
-                },
-            ],
+            switches: switches(&saved),
             roles: vec![
                 Setting::new(
                     "moderatorRoleId",
@@ -187,6 +157,48 @@ impl ChannelsAndRoles {
             ],
         }
     }
+}
+
+impl Row {
+    /// `opening`: the address that opens the section named.
+    fn of(
+        feature: &Feature,
+        state: &page_frame::Overview,
+        is_opened: bool,
+        opening: impl Fn(&str) -> String,
+    ) -> Self {
+        let chosen = [&feature.channel_id, &feature.notification_role_id]
+            .into_iter()
+            .flatten()
+            .filter(|id| !id.is_empty())
+            .count();
+        Self {
+            name: feature_groups::title_of(feature, &state.modules),
+            summary: match chosen {
+                0 => text("mcr_none_placeholder"),
+                _ => text_with("mcr_assigned_count", &[("count", &chosen.to_string())]),
+            },
+            href: opening(if is_opened { "" } else { &feature.feature_key }),
+            is_opened,
+        }
+    }
+}
+
+fn switches(saved: &SavedSettings) -> Vec<Switch> {
+    vec![
+        Switch {
+            name: "githubReleasesEnabled",
+            label: text("mcr_toggle_github_label"),
+            description: text("mcr_toggle_github_desc"),
+            is_on: saved.shows_github_releases,
+        },
+        Switch {
+            name: "crossServerSanctionsEnabled",
+            label: text("mcr_toggle_cross_server_label"),
+            description: text("mcr_toggle_cross_server_desc"),
+            is_on: saved.shares_sanctions,
+        },
+    ]
 }
 
 /// The channels, under the names `guild::settings` reads.

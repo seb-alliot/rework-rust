@@ -17,8 +17,8 @@ use dashboard_frame::people::shown_members::MemberFiles;
 use guild_analytics::headcount::members_overview;
 use metrics::metrics;
 use server_analytics_frame::{
-    answers::{Anomaly, Legacy},
-    drawing::chart_card::{Card, ChartCard, SERIES_NEUTRAL, relative_delta, written_number},
+    answers::Legacy,
+    drawing::chart_card::{ChartCard, SERIES_NEUTRAL, relative_delta, written_number},
     overview::{Ask, read_annotations, read_legacy_of_bot},
 };
 use tools::{
@@ -67,26 +67,13 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Members> {
     );
     let answer = answer?;
     let legacy = legacy.as_ref();
-    let no_anomalies: &[Anomaly] = &[];
-    let card = Card {
-        settings,
-        tab: "members",
-        metrics: metrics(&answer, legacy),
-        dates: answer
-            .series
-            .iter()
-            .map(|day| day.date_key.clone())
-            .collect(),
-        hourly_possible: false,
-        anomalies: no_anomalies,
-        annotations: &annotations,
-        may_annotate: true,
-        member_id: &ask.visit.member.session.user_id,
-        may_delete_any: ask.may_delete_any,
-        forecast_allowed: false,
-        here: ask.here.clone(),
-    }
-    .draw(None, None);
+    let dates = answer
+        .series
+        .iter()
+        .map(|day| day.date_key.clone())
+        .collect();
+    let metrics = metrics(&answer, legacy);
+    let card = ask.daily_card(settings, "members", metrics, dates, &annotations, false);
     let has_tag = legacy.is_some_and(|legacy| legacy.clan_tag.is_some());
     Some(Members {
         card,

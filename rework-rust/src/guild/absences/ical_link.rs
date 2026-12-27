@@ -54,12 +54,10 @@ pub async fn renew(
         .col_expr(Column::UpdatedAt, Expr::value(now()))
         .filter(Column::GuildId.eq(data_id))
         .filter(Column::UserId.eq(user_id))
-        .exec(db)
+        .exec_with_returning(db)
         .await?;
-    if renewed.rows_affected == 0 {
-        return Err(not_in_staff());
-    }
-    let version = version(db, guild_id, user_id).await?;
+    let line = renewed.first().ok_or_else(not_in_staff)?;
+    let version = line.ical_token_version;
     told(&engine, guild_id).await;
     Ok(link(guild_id, user_id, version))
 }

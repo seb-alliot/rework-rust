@@ -197,7 +197,7 @@ impl Sections {
         Card {
             figures: vec![Stat {
                 value: or_dash(tier.map(|tier| text_with_count("home_boosts_level", tier))),
-                change: moved(delta, format!(" · {}", text("home_boosts_delta"))),
+                change: moved(delta, &format!(" · {}", text("home_boosts_delta"))),
                 ..Stat::default()
             }],
             notes,
@@ -244,7 +244,7 @@ impl Sections {
 }
 
 /// `+3`, then `after`; nothing when it didn't move.
-pub(super) fn moved(delta: i64, after: String) -> Option<Said> {
+pub(super) fn moved(delta: i64, after: &str) -> Option<Said> {
     let tone = if delta > 0 { "success" } else { "danger" };
     (delta != 0).then(|| Said::new(format!("{}{after}", signed(delta)), tone))
 }

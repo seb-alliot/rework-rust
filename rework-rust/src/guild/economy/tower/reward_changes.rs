@@ -1,13 +1,13 @@
 //! `POST /economy/tower/rewards` and `DELETE
 //! /economy/tower/rewards/{reward_id}`: what the Tower sells for shards, and
 //! what it gives at a floor.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::ActiveValue::Unchanged;
 
 use super::MOST_REWARDS;
 use crate::{
-    enter,
+    answer_of, enter,
     formulaires::TowerReward,
     record_write, refused,
     rewards::reward_checks::{check_items, check_role, check_titles},
@@ -15,7 +15,7 @@ use crate::{
 use base_database::whole_row::whole_row;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
-use entities_games::rpg_tower_reward::{ActiveModel, Column, Entity, Model};
+use entities_games::rpg_tower_reward::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
@@ -25,9 +25,13 @@ pub struct RewardInPath {
     reward_id: String,
 }
 
-async fn find(db: &ADb, data_id: &str, reward_id: &str) -> Result<Model, Failure> {
+/// The name of the reward.
+async fn find(db: &ADb, data_id: &str, reward_id: &str) -> Result<String, Failure> {
     let reward = Entity::find_by_id(reward_id)
+        .select_only()
+        .column(Column::Name)
         .filter(Column::GuildId.eq(data_id))
+        .into_tuple()
         .one(db)
         .await?;
     reward.ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.tower_reward_not_found"))
@@ -51,25 +55,40 @@ pub async fn save_reward(
         let named = Some(text(body.get(name))).filter(|named| !named.is_empty());
         named.into_iter().collect()
     };
-    check_titles(db, &data_id, &named("titleId")).await?;
-    for role_id in named("roleId") {
-        check_role(db, &member, role_id).await?;
-    }
-    check_items(db, &member, &data_id, &named("itemName")).await?;
-
+    let (title_ids, role_ids, items) = (named("titleId"), named("roleId"), named("itemName"));
+    let role = async {
+        match role_ids.first() {
+            Some(role_id) => check_role(db, &member, role_id).await,
+            None => Ok(()),
+        }
+    };
     let id = body.get("id").and_then(Value::as_str);
-    let (reward, action) = if let Some(id) = id.filter(|id| !id.is_empty()) {
-        find(db, &data_id, id).await?;
+    let id = id.filter(|id| !id.is_empty());
+    // The reward to change is there, or the tower has room for another.
+    let count = async {
+        match id {
+            Some(id) => find(db, &data_id, id).await.map(|_| 0),
+            None => {
+                let of_server = Entity::find().filter(Column::GuildId.eq(data_id.as_str()));
+                Ok(of_server.count(db).await?)
+            }
+        }
+    };
+    let (titles, role, items, count) = tokio::join!(
+        check_titles(db, &data_id, &title_ids),
+        role,
+        check_items(db, &member, &data_id, &items),
+        count,
+    );
+    titles.and(role).and(items)?;
+    let count = count?;
+    let (reward, action) = if let Some(id) = id {
         let row = ActiveModel {
             id: Unchanged(id.to_string()),
             ..columns
         };
         (row.update(db).await?, "Modification récompense de Tour")
     } else {
-        let count = Entity::find()
-            .filter(Column::GuildId.eq(data_id.as_str()))
-            .count(db)
-            .await?;
         if count >= u64::from(MOST_REWARDS) {
             let why = tf("api.tower_too_many_rewards", &[MOST_REWARDS]);
             return Err(Failure::refused(WRONG, &why));
@@ -81,7 +100,7 @@ pub async fn save_reward(
         (row.insert(db).await?, "Création récompense de Tour")
     };
     record_write(&engine, &member, "Manuel", action, &reward.name).await;
-    Ok(Json(json!({ "reward": whole_row(&reward) })).into_response())
+    Ok(answer_of("reward", whole_row(&reward)))
 }
 
 /// `DELETE /economy/tower/rewards/{reward_id}`.
@@ -97,6 +116,6 @@ pub async fn remove(
     Entity::delete_by_id(reward_id).exec(db).await?;
 
     let action = "Suppression récompense de Tour";
-    record_write(&engine, &member, "Manuel", action, &reward.name).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    record_write(&engine, &member, "Manuel", action, &reward).await;
+    Ok(answer_of("success", true))
 }

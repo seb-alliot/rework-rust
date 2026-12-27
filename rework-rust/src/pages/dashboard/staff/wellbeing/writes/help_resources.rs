@@ -26,8 +26,8 @@ const RESOURCES: &str = "pages/dashboard/staff/_wellbeing_resources.html";
 
 /// What `RESOURCES` shows.
 #[derive(Serialize)]
-struct ResourcesPart {
-    help: Help,
+struct ResourcesPart<'a> {
+    help: Help<'a>,
     here: String,
     text: Texts,
 }
@@ -53,7 +53,7 @@ pub async fn save_resources(OwnVisit(visit): OwnVisit, request: Page) -> Result<
         Err(failure) => return Ok(refused(&request, failure, &here(&visit)).await),
     };
     let part = ResourcesPart {
-        help: Help::of(kept.resources),
+        help: Help::of(&kept.resources),
         here: here(&visit),
         text: translated(texts::TEXTS),
     };

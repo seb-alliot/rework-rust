@@ -1,17 +1,18 @@
 //! `PATCH` and `DELETE /economy/guilds/{rpg_guild_id}`, and its `/members`:
 //! what the staff corrects in a guild its players founded. In the game only
 //! its leader may touch it, who may be gone.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
-use sea_orm::ActiveValue::Unchanged;
+use sea_orm::{ActiveValue::Unchanged, DerivePartialModel};
 
 use crate::{
-    enter, formulaires::PlayerGuild, record_write, refused, refused_by_bot, refused_by_form,
+    answer_of, enter, formulaires::PlayerGuild, record_write, refused, refused_by_bot,
+    refused_by_form,
 };
 use base_database::{db::now, whole_row::whole_row};
 use base_web::{request::JsonBody, response::Failure};
 use entities_games::{
-    rpg_guild::{ActiveModel, Column, Entity, Model},
+    rpg_guild::{ActiveModel, Column, Entity},
     rpg_profile as player,
 };
 use guild_core::{access::InGuild, network::data_server};
@@ -27,9 +28,21 @@ pub struct MemberInPath {
     user_id: String,
 }
 
-async fn find(db: &ADb, member: &InGuild, data_id: &str, id: &str) -> Result<Model, Failure> {
+/// A guild as it stands before a change.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+struct Founded {
+    id: String,
+    guild_id: String,
+    name: String,
+    owner_id: String,
+    treasury: i32,
+}
+
+async fn find(db: &ADb, member: &InGuild, data_id: &str, id: &str) -> Result<Founded, Failure> {
     let guild = Entity::find_by_id(id)
         .filter(Column::GuildId.eq(data_id))
+        .into_partial_model()
         .one(db)
         .await?;
     match guild {
@@ -45,7 +58,7 @@ async fn find(db: &ADb, member: &InGuild, data_id: &str, id: &str) -> Result<Mod
 async fn checked_name(
     db: &ADb,
     member: &InGuild,
-    guild: &Model,
+    guild: &Founded,
     sent: &Value,
 ) -> Result<String, Failure> {
     const WRONG: StatusCode = StatusCode::BAD_REQUEST;
@@ -77,7 +90,7 @@ async fn checked_name(
 async fn read_changes(
     db: &ADb,
     member: &InGuild,
-    guild: &Model,
+    guild: &Founded,
     sent: &Value,
 ) -> Result<ActiveModel, Failure> {
     const WRONG: StatusCode = StatusCode::BAD_REQUEST;
@@ -87,23 +100,37 @@ async fn read_changes(
         id: Unchanged(guild.id.clone()),
         ..Default::default()
     };
-    if let Some(name) = sent.get("name") {
-        row.name = Set(checked_name(db, member, guild, name).await?);
+    let leader = sent
+        .get("ownerId")
+        .map(|id| id.as_str().unwrap_or_default())
+        .filter(|leader| *leader != guild.owner_id);
+    let name = async {
+        match sent.get("name") {
+            Some(name) => checked_name(db, member, guild, name).await.map(Some),
+            None => Ok(None),
+        }
+    };
+    let members = async {
+        match leader {
+            Some(leader) => {
+                player::Entity::find()
+                    .filter(player::Column::RpgGuildId.eq(guild.id.as_str()))
+                    .filter(player::Column::UserId.eq(leader))
+                    .count(db)
+                    .await
+            }
+            None => Ok(0),
+        }
+    };
+    let (name, members) = tokio::join!(name, members);
+    if let Some(name) = name? {
+        row.name = Set(name);
     }
     if let Err(refusal) = PlayerGuild::read_others(sent, &mut row) {
         return Err(refused_by_form(db, member, &refusal).await);
     }
-    let leader = sent
-        .get("ownerId")
-        .map(|id| id.as_str().unwrap_or_default());
-    if let Some(leader) = leader.filter(|leader| *leader != guild.owner_id) {
-        let is_member = player::Entity::find()
-            .filter(player::Column::RpgGuildId.eq(guild.id.as_str()))
-            .filter(player::Column::UserId.eq(leader))
-            .count(db)
-            .await?
-            > 0;
-        if !is_member {
+    if let Some(leader) = leader {
+        if members? == 0 {
             let why = "x5_rpgguildadm_leader_member";
             return Err(refused_by_bot(db, member, WRONG, why, &[]).await);
         }
@@ -161,7 +188,7 @@ pub async fn change(
         &details,
     )
     .await;
-    Ok(Json(json!({ "guild": whole_row(&after) })).into_response())
+    Ok(answer_of("guild", whole_row(&after)))
 }
 
 /// `DELETE /economy/guilds/{rpg_guild_id}/members/{user_id}`. The leader
@@ -199,7 +226,7 @@ pub async fn exclude(
     let details = format!("{user_id} retiré de {}", guild.name);
     let action = "Exclusion membre guilde RPG";
     record_write(&engine, &member, "Manuel", action, &details).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(answer_of("success", true))
 }
 
 /// `DELETE /economy/guilds/{rpg_guild_id}`: its members keep their character,
@@ -212,11 +239,11 @@ pub async fn dissolve(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let guild = find(db, &member, &data_id, &rpg_guild_id).await?;
     let members = player::Entity::find()
         .filter(player::Column::RpgGuildId.eq(rpg_guild_id.as_str()))
-        .count(db)
-        .await?;
+        .count(db);
+    let (guild, members) = tokio::join!(find(db, &member, &data_id, &rpg_guild_id), members);
+    let (guild, members) = (guild?, members?);
     Entity::delete_by_id(rpg_guild_id.as_str()).exec(db).await?;
 
     let details = format!(
@@ -231,5 +258,5 @@ pub async fn dissolve(
         &details,
     )
     .await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(answer_of("success", true))
 }

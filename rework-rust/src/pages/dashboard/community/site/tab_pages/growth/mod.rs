@@ -5,6 +5,7 @@
 //! A vote site or a category is edited in a dialog that opens with its address:
 //! `?vote=new` or `?vote={id}`, `?forum=new` or `?forum={id}`.
 mod forum;
+mod forum_category_form;
 mod votes;
 
 use chrono_tz::Tz;
@@ -49,7 +50,7 @@ pub fn growth(
         votes: may_manage.then(|| votes(answers.votes, asked, here)),
         forum: forum(
             answers.forum,
-            &answers.roles,
+            answers.roles,
             asked,
             may_manage,
             here,
@@ -57,6 +58,17 @@ pub fn growth(
             zone,
         ),
     }
+}
+
+/// The orders where an entry goes up, then down; `None` at the end of the list.
+type Moves = [Option<String>; 2];
+
+/// The moves of each entry, in the order of `ids`.
+fn moves_in<'a>(ids: impl Iterator<Item = &'a str>) -> Vec<Moves> {
+    let ids: Vec<&str> = ids.collect();
+    (0..ids.len())
+        .map(|index| [moved(&ids, index, false), moved(&ids, index, true)])
+        .collect()
 }
 
 /// The ids in the order where `index` took the place of

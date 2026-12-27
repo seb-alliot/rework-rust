@@ -130,14 +130,15 @@ struct PrivateMessage {
 pub async fn send(db: &ADb, notice: Notice<'_>) -> Result<(), DbErr> {
     let kind = notice.kind;
     let category = kind.category;
-    let channels = if kind.mandatory {
-        Channels::USUAL
-    } else {
-        Channels::chosen(db, notice.user_id, category).await?
+    let channels = async {
+        if kind.mandatory {
+            return Ok(Channels::USUAL);
+        }
+        Channels::chosen(db, notice.user_id, category).await
     };
-    let is_staff = !staffed(db, notice.user_id, &[notice.guild_id])
-        .await?
-        .is_empty();
+    let servers = [notice.guild_id];
+    let (channels, staffed) = tokio::try_join!(channels, staffed(db, notice.user_id, &servers))?;
+    let is_staff = !staffed.is_empty();
 
     if is_staff && channels.dashboard {
         notification::ActiveModel {

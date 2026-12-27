@@ -100,8 +100,6 @@
     <link rel="stylesheet"
           href='{% static "components/login/dashboard_sketch.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/navigation/breadcrumbs.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/onboarding/kotbo_mark.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/onboarding/quick_setup_hub.css" %}'>
@@ -135,14 +133,7 @@
     <link rel="stylesheet"
           href='{% static "components/tournaments/progress_bar.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/tournaments/standings.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/triggers/notices.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/wrapped/global_slide.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/wrapped/primitives.css" %}'>
-    <link rel="stylesheet" href='{% static "components/wrapped/sticker.css" %}'>
     <link rel="stylesheet" href='{% static "css/dev/components_demo.css" %}'>
 {% endblock styles %}
 {% block said %}
@@ -159,10 +150,6 @@
                 <h1>Composants</h1>
                 <button class="btn btn-secondary btn-sm" type="button" id="theme-switch">Clair / sombre</button>
             </header>
-            {{ <breadcrumbs
-                label="Vous êtes ici"
-                items={[{"label": "Accueil", "href": "#accueil"}, {"label": "Serveurs", "href": "#serveurs"}, {"label": "Kotbo", "href": ""}]}
-            /> }}
             {% <section_card title="Boutons" icon="mouse-pointer"> %}
             <div class="demo-row">
                 {{ <button label="Enregistrer" variant="primary" icon="check" /> }}
@@ -328,14 +315,6 @@
                     label_logs="Journaux"
                     class_name="max-w-xl"
                 /> }}
-                {{ <wrapped_sticker
-                    size={92}
-                    logo_size={57}
-                    polygon_points="50% 3.5%, 68% 7%, 83% 18%, 96.5% 50%, 83% 82%, 68% 93%, 50% 96.5%, 32% 93%, 17% 82%, 3.5% 50%, 17% 18%, 32% 7%"
-                    number_path="M 28 20 H 80 V 72"
-                    word_path="M 18 115 H 30"
-                    id="wrapped-demo"
-                /> }}
                 {% set palette = {
                     "background": "#111827",
                     "text": "#f9fafb",
@@ -367,7 +346,6 @@
                 /> }}
                 {{ <site_icon name="activity" size={18} /> }}
                 {{ <discord_message_preview channel="bienvenue" author="Kotbo" sanitized_content_html="<p>Bienvenue sur le serveur !</p>" /> }}
-                {{ <wrapped_hero value="12 480" unit="messages" /> }}
                 {{ <aegis_scale
                     review_width={55}
                     auto_width={80}

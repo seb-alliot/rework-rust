@@ -1,11 +1,12 @@
 //! `POST /dashboard/{guild_id}/alerts`: who opens the dashboard, where the bot
 //! raises its alerts and what it reports
 //! (`pages::dashboard::configuration::alert_settings`).
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 use sea_orm::ActiveValue::Unchanged;
 
 use base_writing::format::discord_id_in;
 use entities_settings::dashboard_settings;
+use form_shared::dashboard_text as text;
 
 #[form(
     schema = dashboard_settings,
@@ -26,10 +27,6 @@ const SWITCHES: [(&str, &str); 4] = [
     ("email_enabled", "nset_email_label"),
     ("kill_switch_enabled", "nset_kill_switch_label"),
 ];
-
-fn text(name: &str) -> String {
-    t(&format!("dashboard.{name}")).into_owned()
-}
 
 impl AlertSettings {
     pub const NAME: &'static str = "alert_settings";

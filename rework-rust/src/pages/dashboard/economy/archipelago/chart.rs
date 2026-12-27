@@ -47,11 +47,10 @@ struct ChartPart {
 impl Chart {
     pub(super) async fn ask(visit: &Visit, is_foggy: bool) -> Self {
         let id = visit.guild_id();
-        let at = |path: &str, is_foggy: bool| {
-            let fog = if is_foggy { "" } else { "?fog=off" };
-            link_to(id, &format!("{PATH}/{path}{fog}"))
-        };
-        let fog = if is_foggy { "" } else { "?fog=off" };
+        let asking = |is_foggy: bool| if is_foggy { "" } else { "?fog=off" };
+        let at =
+            |path: &str, is_foggy: bool| link_to(id, &format!("{PATH}/{path}{}", asking(is_foggy)));
+        let fog = asking(is_foggy);
         let mut life = visit
             .ask_bot::<Value>(&format!("{PATH}/chart{fog}"))
             .await

@@ -11,7 +11,10 @@ use forms_embed_builder::BuiltMessage;
 use tools::{
     forms::htmx_forms::{is_from_htmx, leaving_for, refused, telling_in_page, why_refused},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 /// The field that holds the message just sent: a second send changes it.
@@ -19,7 +22,7 @@ use tools::{
 struct SentMessage {
     message_id: String,
     may_manage: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// `POST /embed-builder/send`: the bot checks who may, as the page does.
@@ -37,7 +40,7 @@ pub async fn send_message(OwnVisit(visit): OwnVisit, request: Page) -> Result<Re
     let field = SentMessage {
         message_id,
         may_manage: true,
-        text: texts(&["embed_builder_msg_id_ph"]),
+        text: kept_texts(&["embed_builder_msg_id_ph"]),
     };
     let field = render_page(request, MESSAGE_ID, None, "builder", &field);
     let notified = text("api_ok_send_or_update_embed");

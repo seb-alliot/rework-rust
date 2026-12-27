@@ -85,7 +85,10 @@ pub async fn change_rules(
     let (id, change) = (in_path(&request, "config_id"), in_path(&request, "change"));
     if unsaved_threads::is_unsaved(&id) {
         let (making, what) = (Making::Rules, (id.as_str(), change.as_str()));
-        return unsaved_threads::change(&engine, &visit, request, asked, making, what).await;
+        return Box::pin(unsaved_threads::change(
+            &engine, &visit, request, asked, making, what,
+        ))
+        .await;
     }
     if change == "keep" {
         enter(&engine.db, &visit.member, Doing::Writing).await?;
@@ -213,7 +216,10 @@ pub async fn change_panel(
     let (id, change) = (in_path(&request, "panel_id"), in_path(&request, "change"));
     if unsaved_threads::is_unsaved(&id) {
         let (making, what) = (Making::Panel, (id.as_str(), change.as_str()));
-        return unsaved_threads::change(&engine, &visit, request, asked, making, what).await;
+        return Box::pin(unsaved_threads::change(
+            &engine, &visit, request, asked, making, what,
+        ))
+        .await;
     }
     let doing = if change == "delete" {
         Doing::Removing

@@ -21,7 +21,7 @@ use notification::{Decision, Notification};
 use tools::{
     forms::htmx_forms::is_from_htmx,
     page::{filter_links::CountedFilter, page_links::link_to},
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 pub use routes::routes;
@@ -75,7 +75,7 @@ struct NotificationsPage {
     /// The address of the following ones.
     next: Option<String>,
     settings: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn notifications(
@@ -128,7 +128,7 @@ async fn show(
             .map(|entry| Notification::of(entry, &names, &zone))
             .collect(),
         settings: link_to(&shell.guild_id, "/userSettings"),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let template = if is_part { PART } else { TEMPLATE };
     Ok(render_page(request, template, Some(&shell), "inbox", &page))

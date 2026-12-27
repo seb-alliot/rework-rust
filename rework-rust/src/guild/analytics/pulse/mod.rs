@@ -14,10 +14,7 @@ use std::{
 };
 
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
     translation::t,
     utils::aliases::ADb,
 };
@@ -32,7 +29,11 @@ use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
 };
-use history::{day_as_json, day_of_history, day_without_score, last_bump, rank_among_peers};
+use history::{
+    ListedLastBump, ShownDay, ShownDayOfHistory, ShownRankAmongPeers, day_of_history, last_bump,
+    rank_among_peers,
+};
+use measures::shared_by;
 use score_of_day::{Metrics, SCORED_AGAIN_DAYS, Scored, score_again, scored};
 
 const DASHBOARD: &str = "dashboard";
@@ -44,6 +45,23 @@ const PAUSE: Duration = Duration::from_secs(30);
 
 /// When each server was last scored again.
 static SCORED_AGAIN: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(Mutex::default);
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PulseAnswer {
+    has_data: bool,
+    current: ShownDay,
+    today: Option<ShownDay>,
+    /// The oldest day first.
+    history: Vec<ShownDayOfHistory>,
+    metrics: Metrics,
+    bump_status: Option<ListedLastBump>,
+    benchmark: Option<ShownRankAmongPeers>,
+    model_version: i32,
+    /// Said after « Recalculer » only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    recomputed_days: Option<u32>,
+}
 
 /// `GET /pulse`.
 pub async fn read(
@@ -72,14 +90,23 @@ pub async fn refresh(
         return Err(Failure::Refused(StatusCode::TOO_MANY_REQUESTS, why));
     }
 
-    let mut scored = 0;
-    for days_ago in (1..=SCORED_AGAIN_DAYS).rev() {
-        let date = moved(today(), -days_ago);
-        match score_again(db, guild_id, date).await {
-            Ok(()) => scored += 1,
-            Err(error) => {
-                tracing::error!(%error, guild_id, %date, "journée impossible à recalculer");
+    let today = today();
+    let period = (moved(today, -SCORED_AGAIN_DAYS), moved(today, -1));
+    let mut scored = 0_u32;
+    match shared_by(db, guild_id, period).await {
+        Ok(shared) => {
+            for days_ago in (1..=SCORED_AGAIN_DAYS).rev() {
+                let date = moved(today, -days_ago);
+                match score_again(db, guild_id, date, &shared).await {
+                    Ok(()) => scored += 1,
+                    Err(error) => {
+                        tracing::error!(%error, guild_id, %date, "journée impossible à recalculer");
+                    }
+                }
             }
+        }
+        Err(error) => {
+            tracing::error!(%error, guild_id, "journées impossibles à recalculer");
         }
     }
     forget_server_at_once(&engine, guild_id).await;
@@ -88,7 +115,7 @@ pub async fn refresh(
         // Nothing to show for it: it may be asked for again at once.
         scored_again().remove(guild_id);
     })?;
-    pulse["recomputedDays"] = json!(scored);
+    pulse.recomputed_days = Some(scored);
     Ok(Json(pulse).into_response())
 }
 
@@ -116,7 +143,7 @@ fn left_to_wait(guild_id: &str) -> Option<Duration> {
     None
 }
 
-async fn pulse_of(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
+async fn pulse_of(db: &ADb, guild_id: &str) -> Result<PulseAnswer, DbErr> {
     let today = today();
     let yesterday = moved(today, -1);
     let history = Entity::find()
@@ -124,33 +151,28 @@ async fn pulse_of(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
         .order_by_desc(Column::DateKey)
         .limit(HISTORY_DAYS)
         .all(db);
-    let (history, bump, last, under_way) = tokio::try_join!(
-        history,
-        last_bump(db, guild_id),
-        scored(db, guild_id, yesterday),
-        scored(db, guild_id, today),
-    )?;
+    let both_days = async {
+        let shared = shared_by(db, guild_id, (yesterday, today)).await?;
+        tokio::try_join!(
+            scored(db, guild_id, yesterday, &shared),
+            scored(db, guild_id, today, &shared),
+        )
+    };
+    let (history, bump, (last, under_way)) =
+        tokio::try_join!(history, last_bump(db, guild_id), both_days)?;
 
     let talks =
         |day: &Scored| day.metrics.total_messages > 0 || day.metrics.total_voice_minutes > 0;
     let last_counts = !history.is_empty() || talks(&last) || last.metrics.members_joined > 0;
-    let (current, metrics) = if last_counts {
-        (day_as_json(&last), last.metrics)
-    } else {
-        (day_without_score(yesterday), Metrics::default())
-    };
-    // Its trend and its alerts would only tell what time it is.
-    let under_way = talks(&under_way).then(|| {
-        let mut day = day_as_json(&under_way);
-        day["partial"] = json!(true);
-        day["trend"] = json!("STABLE");
-        day["trendDelta"] = json!(0);
-        day["alerts"] = json!([]);
-        day["metrics"] = json!(under_way.metrics);
-        day
-    });
-
     let score = last.verdict.scores.score;
+    let (current, metrics) = if last_counts {
+        let metrics = last.metrics;
+        (ShownDay::over(last), metrics)
+    } else {
+        (ShownDay::without_score(yesterday), Metrics::default())
+    };
+    let under_way = talks(&under_way).then(|| ShownDay::under_way(under_way));
+
     let rank = if last_counts {
         rank_among_peers(db, guild_id, yesterday, metrics.total_members, score)
             .await
@@ -161,14 +183,15 @@ async fn pulse_of(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
     } else {
         None
     };
-    Ok(json!({
-        "hasData": last_counts || under_way.is_some(),
-        "current": current,
-        "today": under_way,
-        "history": history.iter().rev().map(day_of_history).collect::<Vec<_>>(),
-        "metrics": metrics,
-        "bumpStatus": bump,
-        "benchmark": rank,
-        "modelVersion": MODEL_VERSION,
-    }))
+    Ok(PulseAnswer {
+        has_data: last_counts || under_way.is_some(),
+        current,
+        today: under_way,
+        history: history.into_iter().rev().map(day_of_history).collect(),
+        metrics,
+        bump_status: bump,
+        benchmark: rank,
+        model_version: MODEL_VERSION,
+        recomputed_days: None,
+    })
 }

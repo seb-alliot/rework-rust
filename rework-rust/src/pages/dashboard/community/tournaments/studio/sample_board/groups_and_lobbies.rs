@@ -48,7 +48,7 @@ impl Drawer {
                         position,
                         best_of: phase.best_of,
                     };
-                    let (a, b) = (Slot::of(&members[*a]), Slot::of(&members[*b]));
+                    let [a, b] = [a, b].map(|at| Slot::of(members[*at].clone()));
                     matches.push(self.duel(&place, a, b).0);
                 }
                 rounds.push(matches);
@@ -78,8 +78,8 @@ impl Drawer {
             rounds => rounds as usize,
         };
         let total = wanted.min((count - 1).max(1));
-        let slot = |entrant: Option<Entrant>| entrant.map_or(EMPTY, |entrant| Slot::of(&entrant));
-        let first: Vec<(Slot, Slot)> = match picked {
+        let slot = |entrant: Option<Entrant>| entrant.map_or(EMPTY, Slot::of);
+        let mut first: Vec<(Slot, Slot)> = match picked {
             Some(rooms) => rooms
                 .into_iter()
                 .map(|room| {
@@ -90,11 +90,12 @@ impl Drawer {
             // The upper half against the lower one, the last seed left out if odd.
             None => {
                 let half = count / 2;
+                let player = |at: usize| Slot::of(players[at].clone());
                 let mut pairs: Vec<_> = (0..half)
-                    .map(|at| (Slot::of(&players[at]), Slot::of(&players[at + half])))
+                    .map(|at| (player(at), player(at + half)))
                     .collect();
                 if count % 2 == 1 {
-                    pairs.push((Slot::of(&players[count - 1]), EMPTY));
+                    pairs.push((player(count - 1), EMPTY));
                 }
                 pairs
             }
@@ -102,7 +103,7 @@ impl Drawer {
         let mut rounds = Vec::new();
         for round in 1..=total {
             let pairs = if round == 1 {
-                first.clone()
+                std::mem::take(&mut first)
             } else {
                 vec![(PENDING, PENDING); count.div_ceil(2)]
             };
@@ -120,18 +121,19 @@ impl Drawer {
             rounds.push(matches);
         }
         // A free pass is worth a win.
-        let passed: Vec<String> = rounds
+        let passed: Vec<&str> = rounds
             .iter()
             .flatten()
             .filter(|played| played.status == MatchStatus::Bye)
-            .filter_map(|played| Some(played.slots[played.winner?].as_ref()?.id.clone()))
+            .filter_map(|played| Some(played.slots[played.winner?].as_ref()?.id.as_str()))
             .collect();
-        let wins = |entrant: &Entrant| i64::from(passed.contains(&entrant.id));
+        let wins = |entrant: &Entrant| i64::from(passed.contains(&entrant.id.as_str()));
+        let table = table_of(players.to_vec(), wins);
         vec![Stage {
             id: "S".to_owned(),
             kind: StageKind::Swiss,
             rounds,
-            table: Some(table_of(players.to_vec(), wins)),
+            table: Some(table),
         }]
     }
 

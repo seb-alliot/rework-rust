@@ -8,7 +8,10 @@ use super::{
 use crate::server::events::{Header, Notice, notice_of, state_of};
 use base_bot::relay::Refusal;
 use base_settings::SETTINGS;
-use tools::writing::translated_texts::{Texts, text, text_with, texts};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, text, text_with},
+};
 
 /// What `pages/public_server/event_quiz.html` shows.
 #[derive(Serialize)]
@@ -18,7 +21,7 @@ pub(super) struct QuizPage {
     is_presentation: bool,
     notice: Option<Notice>,
     shown: Option<Shown>,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -99,7 +102,7 @@ impl QuizPage {
             is_presentation,
             notice,
             shown,
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }

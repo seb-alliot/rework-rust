@@ -11,6 +11,10 @@ use runique::{
     translation::t,
 };
 
+use crate::{
+    cards::LONGEST_DESCRIPTION,
+    sent::{CARD_KINDS, LONGEST_LABEL, LONGEST_TITLE, MOST_LABELS, PRIORITIES},
+};
 use base_writing::sent_values::cut_text;
 use entities_team::doing_list_item;
 use form_shared::{
@@ -19,12 +23,6 @@ use form_shared::{
     texts_in,
 };
 
-const PRIORITIES: [&str; 3] = ["LOW", "MEDIUM", "HIGH"];
-const KINDS: [&str; 4] = ["TASK", "BUG", "STORY", "EPIC"];
-const LONGEST_TITLE: usize = 200;
-const LONGEST_DESCRIPTION: usize = 4000;
-const LONGEST_LABEL: usize = 30;
-const MOST_LABELS: usize = 10;
 const CHANGED: &str = "changed";
 
 /// In the order of the route.
@@ -101,7 +99,7 @@ impl RuniqueForm for CardDetails {
             "priority" if !PRIORITIES.contains(&sent) => {
                 return refuse(self.forms_mut(), name, "api.list_priority_unknown");
             }
-            "kind" if !KINDS.contains(&sent) => {
+            "kind" if !CARD_KINDS.contains(&sent) => {
                 return refuse(self.forms_mut(), name, "api.list_card_kind_unknown");
             }
             "labels" => {

@@ -1,8 +1,7 @@
 //! What the audit says: its findings, in the server's language, and the score
 //! they leave.
-use std::cmp::Reverse;
+use std::borrow::Cow;
 
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::Lang};
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
@@ -17,19 +16,6 @@ pub enum Category {
     BotPerms,
     Hygiene,
 }
-
-/// The categories as the report lists them: their name, and the most points
-/// each one may lose.
-const CATEGORIES: [(Category, &str, i64); 8] = [
-    (Category::Discord, "cat_discord", 45),
-    (Category::Permissions, "cat_permissions", 60),
-    (Category::Bots, "cat_bots", 30),
-    (Category::Webhooks, "cat_webhooks", 20),
-    (Category::Invites, "cat_invites", 20),
-    (Category::Modules, "cat_modules", 55),
-    (Category::BotPerms, "perm_bot", 30),
-    (Category::Hygiene, "cat_hygiene", 15),
-];
 
 /// From the worst to what is fine.
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd, Serialize)]
@@ -70,9 +56,31 @@ pub struct Fix {
     pub action: &'static str,
     pub label: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub payload: Option<Value>,
+    pub payload: Option<Payload>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub risky: Option<bool>,
+}
+
+/// What the bot needs to do it.
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum Payload {
+    /// One of Discord's settings.
+    Setting {
+        setting: &'static str,
+        value: usize,
+    },
+    /// One of the bot's.
+    Field {
+        field: &'static str,
+    },
+    Permissions {
+        permissions: Vec<String>,
+    },
+    #[serde(rename_all = "camelCase")]
+    Roles {
+        role_ids: Vec<String>,
+    },
 }
 
 /// The page of the dashboard where someone decides.
@@ -85,7 +93,7 @@ pub struct Link {
 #[derive(Serialize)]
 pub struct Finding {
     /// The dashboard asks for a fix under this name.
-    pub id: String,
+    pub id: Cow<'static, str>,
     pub category: Category,
     pub severity: Severity,
     pub title: String,
@@ -104,9 +112,9 @@ pub struct Finding {
 
 pub struct Report {
     lang: Lang,
-    findings: Vec<Finding>,
+    pub(super) findings: Vec<Finding>,
     /// The checks that couldn't be made.
-    degraded: Vec<String>,
+    pub(super) degraded: Vec<String>,
 }
 
 impl Report {
@@ -132,14 +140,14 @@ impl Report {
     /// The finding comes back for its entities, its fix or its link.
     pub fn flag(
         &mut self,
-        (category, id): (Category, &str),
+        (category, id): (Category, impl Into<Cow<'static, str>>),
         severity: Severity,
         weight: i64,
         texts: &str,
         values: &[(&str, &str)],
     ) -> &mut Finding {
         let finding = Finding {
-            id: id.to_owned(),
+            id: id.into(),
             category,
             severity,
             title: self.say_with(&format!("{texts}_title"), values),
@@ -156,9 +164,9 @@ impl Report {
     }
 
     /// Something right: it costs nothing.
-    pub fn approve(&mut self, category: Category, id: &str, title: String, detail: String) {
+    pub fn approve(&mut self, category: Category, id: &'static str, title: String, detail: String) {
         self.findings.push(Finding {
-            id: id.to_owned(),
+            id: id.into(),
             category,
             severity: Severity::Ok,
             title,
@@ -175,69 +183,6 @@ impl Report {
     pub fn skip(&mut self, name: &str) {
         let label = self.say(name);
         self.degraded.push(label);
-    }
-
-    /// The report as the dashboard reads it, but for its `stats` and its date.
-    pub fn scored(mut self) -> Value {
-        let (mut all_lost, mut all_points) = (0, 0);
-        let categories: Vec<Value> = CATEGORIES
-            .iter()
-            .map(|&(category, name, most)| {
-                let found = || {
-                    self.findings
-                        .iter()
-                        .filter(move |finding| finding.category == category)
-                };
-                let count = |severity: Severity| {
-                    found()
-                        .filter(|finding| finding.severity == severity)
-                        .count()
-                };
-                let weights: i64 = found().map(|finding| finding.weight).sum();
-                let lost = if weights > most { most } else { weights };
-                all_lost += lost;
-                all_points += most;
-                json!({
-                    "category": category,
-                    "label": self.say(name),
-                    "score": score(lost, most),
-                    "lost": lost,
-                    "max": most,
-                    "counts": {
-                        "critical": count(Severity::Critical),
-                        "warning": count(Severity::Warning),
-                        "info": count(Severity::Info),
-                        "ok": count(Severity::Ok),
-                    },
-                })
-            })
-            .collect();
-        let score = score(all_lost, all_points);
-        self.findings
-            .sort_by_key(|finding| (finding.severity, Reverse(finding.weight)));
-        json!({
-            "score": score,
-            "grade": grade(score),
-            "categories": categories,
-            "findings": self.findings,
-            "degraded": self.degraded,
-        })
-    }
-}
-
-/// What is left of `most` points, out of a hundred.
-fn score(lost: i64, most: i64) -> i64 {
-    ((most - lost) as f64 / most as f64 * 100.0).round() as i64
-}
-
-fn grade(score: i64) -> &'static str {
-    match score {
-        90.. => "A",
-        78.. => "B",
-        64.. => "C",
-        50.. => "D",
-        35.. => "E",
-        _ => "F",
     }
 }
 

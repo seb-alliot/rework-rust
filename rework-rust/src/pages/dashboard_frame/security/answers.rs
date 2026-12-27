@@ -2,10 +2,10 @@
 //! `tools::forms::htmx_forms`.
 use runique::{http::request::Request as Page, prelude::*, success};
 
-use base_bot::relay::Refusal;
-use base_web::response::Failure;
+/// What the bot refused, in its own words.
+pub use tools::answers::refusal_texts::refused_by_bot as from_bot;
 pub use tools::forms::htmx_forms::{check_action, check_token};
-use tools::{answers::refusal_texts, writing::translated_texts::text};
+use tools::writing::translated_texts::text;
 
 /// Opens `page` again for a browser without htmx, which says there the text
 /// `said`, if any.
@@ -14,12 +14,6 @@ pub async fn show_page_again(request: &Page, said: Option<&str>, page: &str) -> 
         success!(request.notices => text(said));
     }
     Redirect::to(page).into_response()
-}
-
-/// What the bot refused, in its own words.
-pub fn from_bot(refusal: Refusal) -> Failure {
-    let status = refusal.status;
-    Failure::refused(status, &refusal_texts::refusal_text(refusal))
 }
 
 /// The form `name` of the page as it opens, whatever was sent.

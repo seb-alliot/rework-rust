@@ -1,30 +1,101 @@
 //! The settings as sent, and what is shown of them and of an alert.
-use runique::prelude::Serialize;
 use runique::prelude::{serde_json::Value, *};
+use sea_orm::ActiveValue;
 
 use base_writing::format::iso_date;
 use entities_channels::{channel_health_alert as alert, channel_health_config as settings};
 
+/// The settings a write changes, `None` for those it doesn't name.
+pub(super) struct Changes {
+    enabled: Option<bool>,
+    alert_channel_id: Option<Option<String>>,
+    split_mode: Option<String>,
+    archive_mode: Option<String>,
+    analysis_period_days: Option<i32>,
+    overload_msg_per_hour: Option<i32>,
+    overload_unique_users: Option<i32>,
+    underused_msg_per_day: Option<i32>,
+    underused_unique_users: Option<i32>,
+    dead_msg_per_week: Option<i32>,
+    pub(super) excluded_channel_ids: Option<Vec<String>>,
+    archive_category_id: Option<Option<String>>,
+    split_name_template: Option<String>,
+    weekly_digest_enabled: Option<bool>,
+    weekly_digest_day: Option<i32>,
+}
+
+impl Changes {
+    /// `Err` for a value of another type than its setting. The channels to leave out
+    /// are read apart, for their own refusal.
+    pub(super) fn sent(body: &Value, excluded: Option<Vec<String>>) -> Result<Self, ()> {
+        let sent = Sent(body);
+        Ok(Self {
+            enabled: sent.switch("enabled")?,
+            alert_channel_id: sent.text_or_none("alertChannelId")?,
+            split_mode: sent.text("splitMode")?,
+            archive_mode: sent.text("archiveMode")?,
+            analysis_period_days: sent.whole("analysisPeriodDays")?,
+            overload_msg_per_hour: sent.whole("overloadMsgPerHour")?,
+            overload_unique_users: sent.whole("overloadUniqueUsers")?,
+            underused_msg_per_day: sent.whole("underusedMsgPerDay")?,
+            underused_unique_users: sent.whole("underusedUniqueUsers")?,
+            dead_msg_per_week: sent.whole("deadMsgPerWeek")?,
+            excluded_channel_ids: excluded,
+            archive_category_id: sent.text_or_none("archiveCategoryId")?,
+            split_name_template: sent.text("splitNameTemplate")?,
+            weekly_digest_enabled: sent.switch("weeklyDigestEnabled")?,
+            weekly_digest_day: sent.whole("weeklyDigestDay")?,
+        })
+    }
+
+    pub(super) fn apply(self, row: &mut settings::ActiveModel) {
+        change(&mut row.enabled, self.enabled);
+        change(&mut row.alert_channel_id, self.alert_channel_id);
+        change(&mut row.split_mode, self.split_mode);
+        change(&mut row.archive_mode, self.archive_mode);
+        change(&mut row.analysis_period_days, self.analysis_period_days);
+        change(&mut row.overload_msg_per_hour, self.overload_msg_per_hour);
+        change(&mut row.overload_unique_users, self.overload_unique_users);
+        change(&mut row.underused_msg_per_day, self.underused_msg_per_day);
+        change(&mut row.underused_unique_users, self.underused_unique_users);
+        change(&mut row.dead_msg_per_week, self.dead_msg_per_week);
+        change(
+            &mut row.excluded_channel_ids,
+            self.excluded_channel_ids.map(Some),
+        );
+        change(&mut row.archive_category_id, self.archive_category_id);
+        change(&mut row.split_name_template, self.split_name_template);
+        change(&mut row.weekly_digest_enabled, self.weekly_digest_enabled);
+        change(&mut row.weekly_digest_day, self.weekly_digest_day);
+    }
+}
+
+fn change<T: Into<sea_orm::Value>>(column: &mut ActiveValue<T>, sent: Option<T>) {
+    if let Some(sent) = sent {
+        *column = Set(sent);
+    }
+}
+
 /// What a write sends. Each reader gives `None` for what wasn't sent and
 /// `Err` for a value of another type than its setting.
-pub(super) struct Sent<'a>(pub(super) &'a Value);
+struct Sent<'a>(&'a Value);
 
 impl Sent<'_> {
-    pub(super) fn switch(&self, name: &str) -> Result<Option<bool>, ()> {
+    fn switch(&self, name: &str) -> Result<Option<bool>, ()> {
         self.0
             .get(name)
             .map(|sent| sent.as_bool().ok_or(()))
             .transpose()
     }
 
-    pub(super) fn text(&self, name: &str) -> Result<Option<String>, ()> {
+    fn text(&self, name: &str) -> Result<Option<String>, ()> {
         let sent = self.0.get(name);
         sent.map(|sent| sent.as_str().map(str::to_string).ok_or(()))
             .transpose()
     }
 
     /// A text that `null` empties.
-    pub(super) fn text_or_none(&self, name: &str) -> Result<Option<Option<String>>, ()> {
+    fn text_or_none(&self, name: &str) -> Result<Option<Option<String>>, ()> {
         match self.0.get(name) {
             None => Ok(None),
             Some(Value::Null) => Ok(Some(None)),
@@ -32,7 +103,7 @@ impl Sent<'_> {
         }
     }
 
-    pub(super) fn whole(&self, name: &str) -> Result<Option<i32>, ()> {
+    fn whole(&self, name: &str) -> Result<Option<i32>, ()> {
         let sent = self.0.get(name);
         sent.map(|sent| {
             let number = sent.as_i64().ok_or(())?;

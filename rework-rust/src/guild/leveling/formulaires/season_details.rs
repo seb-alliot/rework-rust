@@ -178,7 +178,7 @@ impl SeasonDetails {
                     "coins": whole("coins"),
                     "rotate": self.is_taken_back(list, at),
                 });
-                prize[list.from] = json!(whole("from"));
+                prize[list.from] = whole("from").into();
                 prize
             })
             .collect()

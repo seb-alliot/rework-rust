@@ -10,7 +10,7 @@ use runique::{
 };
 
 use crate::{enter, enter_to_configure, formulaires::AlertRule};
-use alert_rules::{rule_as_json, rule_in, shown_event, wrong_field};
+use alert_rules::{ShownEvent, ShownRule, rule_as_json, rule_in, shown_event, wrong_field};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_measures::{
@@ -27,6 +27,12 @@ const EVENTS_SHOWN: u64 = 50;
 #[derive(Deserialize)]
 pub struct RuleInPath {
     id: String,
+}
+
+#[derive(Serialize)]
+pub struct AlertsAnswer<'a> {
+    pub rules: Vec<ShownRule<'a>>,
+    pub events: Vec<ShownEvent<'a>>,
 }
 
 fn not_found() -> Failure {
@@ -46,18 +52,17 @@ pub async fn read(
     let rules = Entity::find()
         .filter(Column::GuildId.eq(guild_id))
         .order_by_asc(Column::CreatedAt)
-        .all(db)
-        .await?;
+        .all(db);
     let events = event::Entity::find()
         .filter(event::Column::GuildId.eq(guild_id))
         .order_by_desc(event::Column::TriggeredAt)
         .limit(EVENTS_SHOWN)
-        .all(db)
-        .await?;
-    Ok(Json(json!({
-        "rules": rules.iter().map(rule_as_json).collect::<Vec<_>>(),
-        "events": events.iter().map(shown_event).collect::<Vec<_>>(),
-    }))
+        .all(db);
+    let (rules, events) = tokio::try_join!(rules, events)?;
+    Ok(Json(AlertsAnswer {
+        rules: rules.iter().map(rule_as_json).collect(),
+        events: events.iter().map(shown_event).collect(),
+    })
     .into_response())
 }
 
@@ -71,6 +76,18 @@ async fn check_has_room(db: &ADb, guild_id: &str) -> Result<(), Failure> {
         return Err(Failure::refused(StatusCode::CONFLICT, &why));
     }
     Ok(())
+}
+
+/// Refuses a rule the server doesn't have.
+async fn check_is_known(db: &ADb, guild_id: &str, id: &str) -> Result<(), Failure> {
+    let known = Entity::find_by_id(id)
+        .select_only()
+        .column(Column::Id)
+        .filter(Column::GuildId.eq(guild_id))
+        .into_tuple::<String>()
+        .one(db)
+        .await?;
+    known.map(|_| ()).ok_or_else(not_found)
 }
 
 async fn find_alert(db: &ADb, guild_id: &str, id: &str) -> Result<Model, Failure> {
@@ -109,9 +126,7 @@ pub async fn save_sent(
     };
     enter_to_configure(db, member).await?;
     match id {
-        Some(id) => {
-            find_alert(db, guild_id, id).await?;
-        }
+        Some(id) => check_is_known(db, guild_id, id).await?,
         None => check_has_room(db, guild_id).await?,
     }
     if let Err(form) = Box::pin(form.save(db)).await {

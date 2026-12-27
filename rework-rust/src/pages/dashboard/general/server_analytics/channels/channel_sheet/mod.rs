@@ -25,7 +25,7 @@ use opened_channel::{Opened, Sheet};
 use server_analytics_frame::{PATH, drawing::sheet_parts::Asked};
 use tools::{
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/channel_sheet.html";
@@ -67,7 +67,7 @@ struct ChannelPage {
     sheet: Option<Sheet>,
     /// Why there is no sheet.
     refusal: Option<String>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn channel_sheet(
@@ -125,7 +125,7 @@ pub async fn channel_sheet(
         name: format!("#{name}"),
         sheet,
         refusal: answer.err(),
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "page", &page).await)
 }

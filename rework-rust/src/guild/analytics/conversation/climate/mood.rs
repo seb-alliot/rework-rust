@@ -1,15 +1,53 @@
 //! The mood read in the counters of AegisAI.
 use std::ops::AddAssign;
 
-use runique::prelude::{
-    serde_json::{Map, Value, json},
-    *,
-};
+use runique::prelude::*;
 use sea_orm::IdenStatic;
 
 use crate::{rounded, share};
-use base_writing::format::merged;
 use entities_protection::aegis_hourly_stat as stat;
+
+/// The mood of a period or of a channel.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownMood {
+    #[serde(flatten)]
+    pub toxicity: ShownToxicity,
+    pub emotion_analyzed: i64,
+    pub emotions: Emotions,
+    pub dominant: Option<&'static str>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownToxicity {
+    pub analyzed: i64,
+    pub toxic: i64,
+    pub severe: i64,
+    pub toxic_rate: Option<f64>,
+    pub avg_toxicity: Option<f64>,
+}
+
+/// How many messages show each one.
+#[derive(Serialize)]
+pub struct Emotions {
+    pub anger: i64,
+    pub fear: i64,
+    pub joy: i64,
+    pub neutral: i64,
+    pub sad: i64,
+    pub surprise: i64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MoodOfDay {
+    pub date_key: String,
+    #[serde(flatten)]
+    pub toxicity: ShownToxicity,
+    #[serde(flatten)]
+    pub emotions: Emotions,
+}
 
 const EMOTIONS: [&str; 6] = ["joy", "sad", "anger", "fear", "surprise", "neutral"];
 
@@ -74,13 +112,26 @@ impl Mood {
         (name, mood)
     }
 
-    fn emotions(&self) -> Value {
-        let emotions: Map<String, Value> = EMOTIONS
-            .iter()
-            .zip(self.emotions)
-            .map(|(name, count)| (ToString::to_string(name), count.into()))
-            .collect();
-        Value::Object(emotions)
+    fn emotions(&self) -> Emotions {
+        let [joy, sad, anger, fear, surprise, neutral] = self.emotions;
+        Emotions {
+            anger,
+            fear,
+            joy,
+            neutral,
+            sad,
+            surprise,
+        }
+    }
+
+    fn toxicity(&self) -> ShownToxicity {
+        ShownToxicity {
+            analyzed: self.analyzed,
+            toxic: self.toxic,
+            severe: self.severe,
+            toxic_rate: share(self.toxic, self.analyzed),
+            avg_toxicity: average(self.toxicity, self.analyzed),
+        }
     }
 
     /// The most frequent emotion, the neutral one only when it is alone.
@@ -96,29 +147,21 @@ impl Mood {
             .or_else(|| (*neutral > 0).then_some("neutral"))
     }
 
-    pub(super) fn shown(&self) -> Value {
-        json!({
-            "analyzed": self.analyzed,
-            "toxic": self.toxic,
-            "severe": self.severe,
-            "toxicRate": share(self.toxic, self.analyzed),
-            "avgToxicity": average(self.toxicity, self.analyzed),
-            "emotionAnalyzed": self.emotion_analyzed,
-            "emotions": self.emotions(),
-            "dominant": self.dominant(),
-        })
+    pub(super) fn shown(&self) -> ShownMood {
+        ShownMood {
+            toxicity: self.toxicity(),
+            emotion_analyzed: self.emotion_analyzed,
+            emotions: self.emotions(),
+            dominant: self.dominant(),
+        }
     }
 
-    pub(super) fn of_day(&self, day: &str) -> Value {
-        let counts = json!({
-            "dateKey": day,
-            "analyzed": self.analyzed,
-            "toxic": self.toxic,
-            "severe": self.severe,
-            "toxicRate": share(self.toxic, self.analyzed),
-            "avgToxicity": average(self.toxicity, self.analyzed),
-        });
-        merged([counts, self.emotions()])
+    pub(super) fn of_day(&self, day: String) -> MoodOfDay {
+        MoodOfDay {
+            date_key: day,
+            toxicity: self.toxicity(),
+            emotions: self.emotions(),
+        }
     }
 }
 

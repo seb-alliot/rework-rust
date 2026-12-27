@@ -4,7 +4,8 @@ use super::{
     MEMBER_PROFILE, MEMBER_SHEET, ROLE_SHEET, SERVER_SHEET, SITE_PAGE_EDITOR,
 };
 
-/// Those with an address of their own, besides the home.
+/// Those with an address of their own, besides the home, in the order of their bytes:
+/// they are searched by halves.
 const PAGES: &[&str] = &[
     "/absences",
     "/activity",
@@ -287,17 +288,20 @@ fn is_form_responses(page: &str) -> bool {
 
 /// Whether `path` is a page of a server, or one under it, whatever follows its first name.
 pub(super) fn is_of_server(path: &str) -> bool {
-    let first = |path: &str| path.split('/').nth(1).unwrap_or_default().to_string();
-    let asked = first(path);
+    let asked = first_name(path);
     !asked.is_empty()
         && PAGES
             .iter()
             .chain(&[ROLE_SHEET])
-            .any(|page| first(page) == asked)
+            .any(|page| first_name(page) == asked)
+}
+
+fn first_name(path: &str) -> &str {
+    path.split('/').nth(1).unwrap_or_default()
 }
 
 pub(super) fn is_known(page: &str) -> bool {
-    PAGES.contains(&page)
+    PAGES.binary_search(&page).is_ok()
         || page.starts_with(MEMBER_PROFILE)
         || page.starts_with(MEMBER_SHEET)
         || page.starts_with(CHANNEL_SHEET)

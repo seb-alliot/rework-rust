@@ -27,7 +27,7 @@ use tools::{
     },
     forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 /// A line of the form alone.
@@ -180,7 +180,7 @@ struct NewLine {
     form: SeasonDetails,
     list: &'static str,
     row: form::Line,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// `GET /seasons/lines/{list}`: one more reward in the form. The lines it has are
@@ -213,7 +213,7 @@ pub async fn new_line(
         row: form::Line::at(&form, &list, at),
         list: list.name,
         form,
-        text: texts(LINE_TEXTS),
+        text: kept_texts(LINE_TEXTS),
     };
     Ok(render_page(request, LINE, None, "line", &line))
 }

@@ -5,12 +5,12 @@
 //! its own under the same name, which hides the original.
 use chrono::TimeDelta;
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
 
+use super::known_monsters::Bestiary;
 use crate::{
-    enter,
+    WithRow, enter,
     formulaires::drops_in,
     game_settings::{
         difficulty_scale::{STATISTICS, rounded},
@@ -22,9 +22,7 @@ use base_discord_people::present_members::{Known, known_members};
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_games::{
-    rpg_battle as battle,
-    rpg_monster::{Column, Entity, Model},
-    rpg_monster_first_kill as first_kill,
+    rpg_battle as battle, rpg_monster::Model, rpg_monster_first_kill as first_kill,
 };
 use guild_core::{access::InGuild, network::data_server};
 
@@ -32,43 +30,6 @@ use guild_core::{access::InGuild, network::data_server};
 const DAYS_COUNTED: i64 = 30;
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 128;
-
-/// The monsters of a server and the shipped ones, by level then by name.
-pub(crate) struct Bestiary(Vec<Model>);
-
-impl Bestiary {
-    pub(crate) async fn of_server(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
-        let monsters = Entity::find()
-            .filter(
-                Condition::any()
-                    .add(Column::GuildId.is_null())
-                    .add(Column::GuildId.eq(data_id)),
-            )
-            .order_by_asc(Column::Level)
-            .order_by_asc(Column::Name)
-            .all(db)
-            .await?;
-        Ok(Self(monsters))
-    }
-
-    /// The shipped monsters, those the server rewrote included.
-    pub(crate) fn shipped(&self) -> impl Iterator<Item = &Model> {
-        self.0.iter().filter(|monster| monster.guild_id.is_none())
-    }
-
-    /// The monsters the server plays with, those it switched off included.
-    pub(crate) fn shown(&self) -> impl Iterator<Item = &Model> {
-        let rewritten: HashSet<&str> = self
-            .0
-            .iter()
-            .filter(|monster| monster.guild_id.is_some())
-            .map(|monster| monster.name.as_str())
-            .collect();
-        self.0.iter().filter(move |monster| {
-            monster.guild_id.is_some() || !rewritten.contains(monster.name.as_str())
-        })
-    }
-}
 
 /// What rounding twice may move a value by.
 const TOLERANCE: f64 = 0.03;
@@ -147,10 +108,21 @@ async fn battles_of(db: &ADb, data_id: &str) -> Result<HashMap<String, Battles>,
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BestiaryAnswer<'a> {
-    pub monsters: Vec<Value>,
+    pub monsters: Vec<WithRow<ShownMonster<'a>>>,
     pub battle_stats_days: i64,
     pub samples: BestiarySamples,
     pub recommendations: BestiaryRecommendations<'a>,
+}
+
+/// What the page shows of a monster besides its columns.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownMonster<'a> {
+    pub scope: &'static str,
+    pub overrides_global: bool,
+    pub battles: Battles,
+    pub off_difficulty: Option<bool>,
+    pub first_kill: Option<ListedDiscoverer<'a>>,
 }
 
 #[derive(Serialize)]
@@ -183,23 +155,30 @@ pub async fn read(
     let data_id = data_server(db, &member.guild_id).await;
 
     let first_kills = first_kill::Entity::find()
+        .select_only()
+        .columns([
+            first_kill::Column::MonsterName,
+            first_kill::Column::UserId,
+            first_kill::Column::CreatedAt,
+        ])
         .filter(first_kill::Column::GuildId.eq(data_id.as_str()))
+        .into_tuple::<(String, String, NaiveDateTime)>()
         .all(db);
     let (bestiary, settings, battles, first_kills) = tokio::try_join!(
-        Bestiary::of_server(db, &data_id),
+        Bestiary::<Model>::of_server(db, &data_id),
         settings::of_server(db, &data_id),
         battles_of(db, &data_id),
         first_kills,
     )?;
-    let first_kills: HashMap<&str, &first_kill::Model> = first_kills
+    let first_kills: HashMap<&str, (&str, &NaiveDateTime)> = first_kills
         .iter()
-        .map(|kill| (kill.monster_name.as_str(), kill))
+        .map(|(monster, user_id, at)| (monster.as_str(), (user_id.as_str(), at)))
         .collect();
     let monsters: Vec<&Model> = bestiary.shown().collect();
     let winners: HashSet<&str> = monsters
         .iter()
         .filter_map(|monster| first_kills.get(monster.name.as_str()))
-        .map(|kill| kill.user_id.as_str())
+        .map(|(user_id, _)| *user_id)
         .collect();
     let winners: Vec<&str> = winners.into_iter().collect();
     let winners = known_members(db, &member.guild_id, &winners, PICTURE).await?;
@@ -209,7 +188,7 @@ pub async fn read(
         .map(|monster| (monster.name.as_str(), monster))
         .collect();
     let (mut of_bosses, mut of_others) = (Battles::default(), Battles::default());
-    let mut shown: Vec<Value> = Vec::with_capacity(monsters.len());
+    let mut shown = Vec::with_capacity(monsters.len());
     for monster in monsters {
         let name = monster.name.as_str();
         let fought = battles.get(name).copied().unwrap_or_default();
@@ -224,20 +203,23 @@ pub async fn read(
         let is_of_server = monster.guild_id.is_some();
         // Only a rewritten monster has an original to be compared to.
         let original = shipped.get(name).filter(|_| is_of_server);
-        let first = first_kills.get(name).map(|kill| ListedDiscoverer {
-            user_id: &kill.user_id,
-            display_name: winners.get(&kill.user_id).and_then(Known::name),
-            at: iso_date(&kill.created_at),
+        let first = first_kills.get(name).map(|(user_id, at)| ListedDiscoverer {
+            user_id,
+            display_name: winners.get(*user_id).and_then(Known::name),
+            at: iso_date(at),
         });
-        let mut line = whole_row(monster);
-        line["scope"] = json!(if is_of_server { "GUILD" } else { "GLOBAL" });
-        line["overridesGlobal"] = json!(original.is_some());
-        line["drops"] = json!(drops_in(&monster.drops));
-        line["battles"] = json!(fought);
-        line["offDifficulty"] =
-            json!(original.map(|original| was_changed(monster, original, difficulty)));
-        line["firstKill"] = json!(first);
-        shown.push(line);
+        let mut row = whole_row(monster);
+        row["drops"] = json!(drops_in(&monster.drops));
+        shown.push(WithRow {
+            row,
+            more: ShownMonster {
+                scope: if is_of_server { "GUILD" } else { "GLOBAL" },
+                overrides_global: original.is_some(),
+                battles: fought,
+                off_difficulty: original.map(|original| was_changed(monster, original, difficulty)),
+                first_kill: first,
+            },
+        });
     }
     Ok(Json(BestiaryAnswer {
         monsters: shown,

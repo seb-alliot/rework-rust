@@ -15,8 +15,9 @@ use tools::{
     },
     figures::measures::PageTab,
     writing::{
+        kept_texts::kept_texts,
         local_dates::LocalDate,
-        translated_texts::{Texts, text, texts},
+        translated_texts::{Texts, text},
     },
 };
 
@@ -76,7 +77,7 @@ struct NewsPage {
     tabs: Vec<PageTab>,
     categories: Vec<String>,
     sections: Vec<Category>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -107,13 +108,13 @@ struct Shown {
     words: String,
 }
 
-fn filled(value: &Option<String>) -> Option<String> {
-    value.clone().filter(|value| !value.trim().is_empty())
+fn filled(value: Option<String>) -> Option<String> {
+    value.filter(|value| !value.trim().is_empty())
 }
 
 impl Article {
-    fn shown(&self) -> Shown {
-        let summary = filled(&self.summary);
+    fn shown(self) -> Shown {
+        let summary = filled(self.summary);
         Shown {
             words: [
                 self.title.as_str(),
@@ -121,13 +122,13 @@ impl Article {
                 self.author_name.as_str(),
             ]
             .join("\n"),
-            title: self.title.clone(),
+            title: self.title,
             summary,
-            image: filled(&self.image_url),
-            category: self.category.clone(),
-            subcategory: filled(&self.subcategory),
-            author: self.author_name.clone(),
-            author_avatar: filled(&self.author_avatar),
+            image: filled(self.image_url),
+            category: self.category,
+            subcategory: filled(self.subcategory),
+            author: self.author_name,
+            author_avatar: filled(self.author_avatar),
             date: moment(&self.published_at),
         }
     }
@@ -171,7 +172,7 @@ fn sections(articles: Vec<Article>) -> Vec<Category> {
                 .into_iter()
                 .map(|(name, articles)| Subcategory {
                     name,
-                    articles: articles.iter().map(Article::shown).collect(),
+                    articles: articles.into_iter().map(Article::shown).collect(),
                 })
                 .collect(),
         }
@@ -210,7 +211,7 @@ pub async fn news(
         }],
         categories: CATEGORIES.iter().map(|name| text(name)).collect(),
         sections: sections(articles),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     rendered(request, TEMPLATE, "news", &page).await
 }

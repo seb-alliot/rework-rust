@@ -72,56 +72,65 @@ pub(super) async fn health_alerts(db: &ADb, guild_id: &str, date: NaiveDate) -> 
     Ok(count.unwrap_or(0))
 }
 
-/// The questions of `date` answered, those within a quarter of an hour, and
+/// The questions of a day answered, those within a quarter of an hour, and
 /// those left alone.
+pub(super) type Answers = (i64, i64, i64);
+
+/// The answers of each day from `first` to `last` that has any.
 pub(super) async fn answers(
     db: &ADb,
     guild_id: &str,
-    date: NaiveDate,
-) -> Result<(i64, i64, i64), DbErr> {
+    (first, last): (NaiveDate, NaiveDate),
+) -> Result<HashMap<String, Answers>, DbErr> {
     use responses::{Column, Entity};
-    type Sums = (
-        Option<i64>,
-        Option<i64>,
-        Option<i64>,
-        Option<i64>,
-        Option<i64>,
-    );
-    let sums: Option<Sums> = Entity::find()
+    type Sums = (String, i64, i64, i64, i64, i64);
+    let sums: Vec<Sums> = Entity::find()
         .select_only()
+        .column(Column::DateKey)
         .column_as(Column::Answered.sum(), "answered_sum")
         .column_as(Column::Unanswered.sum(), "unanswered_sum")
         .column_as(Column::Under1m.sum(), "under_1m_sum")
         .column_as(Column::Under5m.sum(), "under_5m_sum")
         .column_as(Column::Under15m.sum(), "under_15m_sum")
         .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::DateKey.eq(key(date)))
+        .filter(Column::DateKey.between(key(first), key(last)))
+        .group_by(Column::DateKey)
         .into_tuple()
-        .one(db)
+        .all(db)
         .await?;
-    let (answered, unanswered, one, five, fifteen) = sums.unwrap_or_default();
-    let fast = [one, five, fifteen].into_iter().flatten().sum();
-    Ok((answered.unwrap_or(0), fast, unanswered.unwrap_or(0)))
+    Ok(sums
+        .into_iter()
+        .map(|(day, answered, unanswered, one, five, fifteen)| {
+            (day, (answered, one + five + fifteen, unanswered))
+        })
+        .collect())
 }
 
-/// The messages of `date` Aegis read, and those it found toxic.
+/// The messages of a day Aegis read, and those it found toxic.
+pub(super) type Toxicity = (i64, i64);
+
+/// What Aegis read on each day from `first` to `last`.
 pub(super) async fn toxicity(
     db: &ADb,
     guild_id: &str,
-    date: NaiveDate,
-) -> Result<(i64, i64), DbErr> {
+    (first, last): (NaiveDate, NaiveDate),
+) -> Result<HashMap<String, Toxicity>, DbErr> {
     use tone::{Column, Entity};
-    let sums: Option<(Option<i64>, Option<i64>)> = Entity::find()
+    let sums: Vec<(String, i64, i64)> = Entity::find()
         .select_only()
+        .column(Column::DateKey)
         .column_as(Column::Analyzed.sum(), "analyzed_sum")
         .column_as(Column::Toxic.sum(), "toxic_sum")
         .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::DateKey.eq(key(date)))
+        .filter(Column::DateKey.between(key(first), key(last)))
+        .group_by(Column::DateKey)
         .into_tuple()
-        .one(db)
+        .all(db)
         .await?;
-    let (analyzed, toxic) = sums.unwrap_or_default();
-    Ok((analyzed.unwrap_or(0), toxic.unwrap_or(0)))
+    Ok(sums
+        .into_iter()
+        .map(|(day, analyzed, toxic)| (day, (analyzed, toxic)))
+        .collect())
 }
 
 /// The channels where people write, voice ones included; without Discord,

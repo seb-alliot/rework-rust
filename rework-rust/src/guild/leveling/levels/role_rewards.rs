@@ -17,6 +17,20 @@ pub struct RewardInPath {
     reward_id: String,
 }
 
+#[derive(Serialize)]
+pub struct RewardAnswer {
+    pub reward: AddedReward,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AddedReward {
+    pub id: Pk,
+    pub guild_id: String,
+    pub level: i32,
+    pub role_id: String,
+}
+
 fn refused(status: StatusCode, why: &'static str) -> Failure {
     Failure::refused(status, &t(why))
 }
@@ -80,13 +94,13 @@ pub async fn add(
     .await?;
 
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "reward": {
-        "id": reward.id,
-        "guildId": reward.guild_id,
-        "level": reward.level,
-        "roleId": reward.role_id,
-    } }))
-    .into_response())
+    let reward = AddedReward {
+        id: reward.id,
+        guild_id: reward.guild_id,
+        level: reward.level,
+        role_id: reward.role_id,
+    };
+    Ok(Json(RewardAnswer { reward }).into_response())
 }
 
 /// `DELETE /leveling/rewards/{reward_id}`.

@@ -9,8 +9,8 @@ use runique::{
 use sea_orm::TransactionTrait;
 
 use super::{
-    DRAFT, Doing, ExperimentInPath, RUNNING, STOPPED, answer_ok, enter, experiment_as_json,
-    experiment_of, note, refused, versions,
+    DRAFT, Doing, ExperimentInPath, RUNNING, STOPPED, answer_ok, enter, experiment_of, note,
+    refused, shown_experiment, versions,
 };
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
@@ -65,7 +65,7 @@ pub async fn start(
     forget_server_at_once(&engine, guild_id).await;
     let details = format!("« {} ».", started.name);
     note(db, &member, "Lancement test A/B accueil", &details).await;
-    Ok(Json(json!({ "experiment": experiment_as_json(&started) })).into_response())
+    Ok(Json(json!({ "experiment": shown_experiment(&started) })).into_response())
 }
 
 /// `POST /welcome-experiments/{experiment_id}/stop`
@@ -89,19 +89,18 @@ pub async fn stop(
         .filter(experiment::Column::Id.eq(experiment_id.as_str()))
         .filter(experiment::Column::GuildId.eq(guild_id))
         .filter(experiment::Column::Status.eq(RUNNING))
-        .exec(db)
+        .exec_with_returning(db)
         .await?;
-    if stopped.rows_affected == 0 {
+    let Some(stopped) = stopped.first() else {
         return Err(refused(
             StatusCode::CONFLICT,
             "api.welcome_test_not_running",
         ));
-    }
+    };
     forget_server_at_once(&engine, guild_id).await;
-    let stopped = experiment_of(db, guild_id, &experiment_id).await?;
     let details = format!("« {} ».", stopped.name);
     note(db, &member, "Arrêt test A/B accueil", &details).await;
-    Ok(Json(json!({ "experiment": experiment_as_json(&stopped) })).into_response())
+    Ok(Json(json!({ "experiment": shown_experiment(stopped) })).into_response())
 }
 
 /// `POST /welcome-experiments/{experiment_id}/ship` with `{ variantKey }`: the

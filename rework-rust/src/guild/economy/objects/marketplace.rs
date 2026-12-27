@@ -1,9 +1,8 @@
 //! `GET /marketplace`: what members sell to each other, and their last sales.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use crate::ECONOMY;
+use crate::{ECONOMY, WithRow};
 use base_database::{db::now, whole_row::whole_row};
 use base_discord_people::identities;
 use base_web::response::Failure;
@@ -43,26 +42,51 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     Ok(())
 }
 
-/// `lines` with the item each one is about, `null` for one deleted since.
-fn with_items(lines: Vec<Value>, items: &HashMap<String, Value>) -> Vec<Value> {
-    lines
-        .into_iter()
-        .map(|mut line| {
-            let item = line["itemId"].as_str().and_then(|id| items.get(id));
-            line["item"] = json!(item);
-            line
-        })
-        .collect()
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MarketplaceAnswer<'a> {
+    pub active_listings: Vec<WithRow<SoldItem<'a>>>,
+    pub recent_transactions: Vec<WithRow<SoldItem<'a>>>,
+    pub total_transactions: i64,
+    pub total_volume: i64,
+    pub members: HashMap<String, Trader>,
+}
+
+/// The item a line is about, `null` for one deleted since.
+#[derive(Serialize)]
+pub struct SoldItem<'a> {
+    pub item: Option<&'a TradedItem>,
+}
+
+#[derive(Serialize)]
+pub struct TradedItem {
+    pub id: String,
+    pub name: String,
+    pub emoji: String,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct MarketplaceAnswer {
-    pub active_listings: Vec<Value>,
-    pub recent_transactions: Vec<Value>,
-    pub total_transactions: i64,
-    pub total_volume: i64,
-    pub members: Map<String, Value>,
+pub struct Trader {
+    pub display_name: String,
+    pub avatar_url: Option<String>,
+}
+
+/// Who sells, bids and buys, each once.
+fn traders<'a>(listings: &'a [listing::Model], sales: &'a [sale::Model]) -> Vec<&'a str> {
+    let of_listings = listings
+        .iter()
+        .flat_map(|listing| [Some(&listing.seller_id), listing.bidder_id.as_ref()]);
+    let of_sales = sales
+        .iter()
+        .flat_map(|sale| [Some(&sale.seller_id), Some(&sale.buyer_id)]);
+    let user_ids: HashSet<&str> = of_listings
+        .chain(of_sales)
+        .flatten()
+        .map(String::as_str)
+        .filter(|user_id| !user_id.is_empty())
+        .collect();
+    user_ids.into_iter().collect()
 }
 
 /// `GET /marketplace`, the latest listings and sales first.
@@ -100,7 +124,7 @@ pub async fn read(
         .map(|listing| listing.item_id.as_str())
         .chain(sales.iter().map(|sale| sale.item_id.as_str()))
         .collect();
-    let items: HashMap<String, _> = rpg_item::Entity::find()
+    let items = rpg_item::Entity::find()
         .select_only()
         .columns([
             rpg_item::Column::Id,
@@ -109,44 +133,48 @@ pub async fn read(
         ])
         .filter(rpg_item::Column::Id.is_in(item_ids))
         .into_tuple::<(String, String, String)>()
-        .all(db)
-        .await?
+        .all(db);
+    let user_ids = traders(&listings, &sales);
+    let known = identities::of_members(db, &member.guild_id, &user_ids, PICTURE);
+    let (items, known) = tokio::join!(items, known);
+    let items: HashMap<String, _> = items?
         .into_iter()
         .map(|(id, name, emoji)| {
-            let item = json!({ "id": id, "name": name, "emoji": emoji });
+            let item = TradedItem {
+                id: id.clone(),
+                name,
+                emoji,
+            };
             (id, item)
         })
         .collect();
-
-    let of_listings = listings
-        .iter()
-        .flat_map(|listing| [Some(&listing.seller_id), listing.bidder_id.as_ref()]);
-    let of_sales = sales
-        .iter()
-        .flat_map(|sale| [Some(&sale.seller_id), Some(&sale.buyer_id)]);
-    let user_ids: HashSet<&str> = of_listings
-        .chain(of_sales)
-        .flatten()
-        .map(String::as_str)
-        .filter(|user_id| !user_id.is_empty())
-        .collect();
-    let user_ids: Vec<&str> = user_ids.into_iter().collect();
     // Without the names, the page shows the identifiers.
-    let known = identities::of_members(db, &member.guild_id, &user_ids, PICTURE).await;
-    let members: Map<String, Value> = known
+    let members: HashMap<String, Trader> = known
         .unwrap_or_default()
         .into_iter()
         .map(|(user_id, who)| {
-            let shown = json!({ "displayName": who.name, "avatarUrl": who.avatar_url });
+            let shown = Trader {
+                display_name: who.name,
+                avatar_url: who.avatar_url,
+            };
             (user_id, shown)
         })
         .collect();
 
-    let listings = listings.iter().map(whole_row).collect();
-    let sales = sales.iter().map(whole_row).collect();
+    let sold_item = |item_id: &str| SoldItem {
+        item: items.get(item_id),
+    };
+    let listings = listings.iter().map(|listing| WithRow {
+        row: whole_row(listing),
+        more: sold_item(&listing.item_id),
+    });
+    let sales = sales.iter().map(|sale| WithRow {
+        row: whole_row(sale),
+        more: sold_item(&sale.item_id),
+    });
     Ok(Json(MarketplaceAnswer {
-        active_listings: with_items(listings, &items),
-        recent_transactions: with_items(sales, &items),
+        active_listings: listings.collect(),
+        recent_transactions: sales.collect(),
         total_transactions: sold,
         total_volume: volume.unwrap_or(0),
         members,

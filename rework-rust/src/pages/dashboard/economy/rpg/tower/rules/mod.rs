@@ -4,12 +4,11 @@ mod difficulty;
 
 use runique::prelude::*;
 
-use super::{clan::ClanTower, leaderboards::floor, settings::Settings};
+use super::{Read, clan::ClanTower, leaderboards::floor};
 use crate::{Known, figures::Figure};
-use dashboard_frame::visit::server_choices;
 use difficulty::{INHERITED, More, OF_TITLES};
 use tools::{
-    forms::form_choices::{Choice, with_missing_choices},
+    forms::form_choices::{Choice, with_missing_ids},
     writing::translated_texts::{number, text, text_with},
 };
 
@@ -29,10 +28,10 @@ const GUIDE: [&str; 7] = [
 ];
 
 #[derive(Serialize)]
-pub struct Rules {
-    name: String,
-    emoji: String,
-    description: String,
+pub struct Rules<'a> {
+    name: &'a str,
+    emoji: &'a str,
+    description: &'a str,
     is_daily: bool,
     guide: Vec<String>,
     entries: [Way; 2],
@@ -44,9 +43,9 @@ pub struct Rules {
     afters: [Way; 2],
     is_fogged: bool,
     channels: Vec<Choice>,
-    channel: String,
-    currency: String,
-    currency_emoji: String,
+    channel: &'a str,
+    currency: &'a str,
+    currency_emoji: &'a str,
     shards: [Figure; 2],
     more_shards: More,
     clan: Option<ClanCard>,
@@ -146,15 +145,15 @@ impl Reset {
     }
 }
 
-impl Rules {
-    pub async fn of(settings: &Settings, clan: Option<&ClanTower>, known: &Known<'_>) -> Self {
-        let channels = server_choices::writable_channels(known.visit).await;
-        let channel = &settings.announce_channel_id;
+impl<'a> Rules<'a> {
+    pub fn of(read: &'a Read, known: &Known) -> Self {
+        let settings = &read.tower.settings;
+        let channel = settings.announce_channel_id.as_deref();
         let compressed = settings.is_compressed();
         Self {
-            name: settings.name.clone(),
-            emoji: settings.emoji.clone(),
-            description: settings.description.clone(),
+            name: &settings.name,
+            emoji: &settings.emoji,
+            description: &settings.description,
             is_daily: settings.daily_enabled,
             guide: GUIDE.into_iter().map(text).collect(),
             entries: [
@@ -180,13 +179,13 @@ impl Rules {
             more_difficulty: More::of(settings.more_difficulty()),
             afters: Way::afters(&settings.floors_after),
             is_fogged: settings.generated_fog,
-            channels: with_missing_choices(channels.unwrap_or_default(), &[channel], "#"),
-            channel: channel.clone().unwrap_or_default(),
-            currency: settings.currency_name.clone(),
-            currency_emoji: settings.currency_emoji.clone(),
+            channels: with_missing_ids(read.channels.clone(), channel.into_iter(), "#"),
+            channel: channel.unwrap_or_default(),
+            currency: &settings.currency_name,
+            currency_emoji: &settings.currency_emoji,
             shards: settings.shards(),
             more_shards: More::of(settings.more_shards()),
-            clan: clan.map(ClanCard::of),
+            clan: read.clan.as_ref().map(ClanCard::of),
             resets: if known.may_manage {
                 vec![Reset::of(false, known.home), Reset::of(true, known.home)]
             } else {

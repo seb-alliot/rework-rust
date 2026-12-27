@@ -1,8 +1,9 @@
 //! `GET /api/public/forms/{form_id}` and `/api/public/custom-forms/{form_id}`:
 //! a form as its public page shows it, to anyone who has its address. Sending
 //! an answer stays with the bot: it tells the staff on Discord.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use super::appearance;
 use base_web::response::Failure;
@@ -23,63 +24,120 @@ fn not_found() -> Failure {
     Failure::refused(StatusCode::NOT_FOUND, &t("api.public_form_not_found"))
 }
 
-async fn open_custom_form(db: &ADb, form_id: &str) -> Result<Option<custom_form::Model>, DbErr> {
+/// A custom form as its public page needs it.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "custom_form::Entity")]
+struct OpenForm {
+    id: String,
+    name: String,
+    description: Option<String>,
+    structure: Value,
+    guild_id: String,
+    theme: Option<Value>,
+    custom_css: Option<String>,
+    is_recruitment: bool,
+    requires_discord_auth: bool,
+    max_submissions_per_user: Option<i32>,
+}
+
+/// A former recruitment form: its id, name, description, structure and server.
+type FormerForm = (String, String, Option<String>, Value, String);
+
+async fn open_custom_form(db: &ADb, form_id: &str) -> Result<Option<OpenForm>, DbErr> {
     custom_form::Entity::find_by_id(form_id)
         .filter(custom_form::Column::IsActive.eq(true))
+        .into_partial_model()
         .one(db)
         .await
 }
 
-/// What the page reads of a custom form. Its CSS was cleaned when saved, and
-/// is again before being served.
-fn form_as_json(form: custom_form::Model) -> Value {
+/// What the page reads of a form.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownForm {
+    id: String,
+    name: String,
+    description: Option<String>,
+    structure: Value,
+    guild_id: String,
+    requires_discord_auth: bool,
+    #[serde(flatten)]
+    look: Option<Look>,
+    /// Only where the address doesn't say it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    form_type: Option<&'static str>,
+}
+
+/// The look of a custom form.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Look {
+    theme: Option<Value>,
+    custom_css: Option<String>,
+}
+
+/// Its CSS was cleaned when saved, and is again before being served.
+fn custom_form_shown(form: OpenForm) -> ShownForm {
     // A limit by member needs to know who answers.
     let asks_sign_in = form.is_recruitment
         || form.requires_discord_auth
         || form.max_submissions_per_user.is_some_and(|most| most != 0);
     let css = form.custom_css.map(Value::String);
-    json!({
-        "id": form.id,
-        "name": form.name,
-        "description": form.description,
-        "structure": form.structure,
-        "guildId": form.guild_id,
-        "theme": appearance::theme(form.theme.as_ref()),
-        "customCss": appearance::css(css.as_ref()),
-        "requiresDiscordAuth": asks_sign_in,
-    })
+    ShownForm {
+        id: form.id,
+        name: form.name,
+        description: form.description,
+        structure: form.structure,
+        guild_id: form.guild_id,
+        requires_discord_auth: asks_sign_in,
+        look: Some(Look {
+            theme: appearance::theme(form.theme.as_ref()),
+            custom_css: appearance::css(css.as_ref()),
+        }),
+        form_type: None,
+    }
 }
 
 /// `GET /api/public/forms/{form_id}`: an address doesn't say which kind of
-/// form it names, so the former recruitment forms are looked up first, then
-/// the custom ones.
+/// form it names, so both are looked up: a former recruitment form goes before
+/// a custom one.
 pub async fn read_any(
     Extension(engine): Extension<AEngine>,
     Path(FormInPath { form_id }): Path<FormInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let former = recruitment_form::Entity::find_by_id(form_id.as_str())
+        .select_only()
+        .columns([
+            recruitment_form::Column::Id,
+            recruitment_form::Column::Name,
+            recruitment_form::Column::Description,
+            recruitment_form::Column::Structure,
+            recruitment_form::Column::GuildId,
+        ])
         .filter(recruitment_form::Column::IsActive.eq(true))
-        .one(db)
-        .await?;
-    if let Some(form) = former {
-        let answer = json!({
-            "id": form.id,
-            "name": form.name,
-            "description": form.description,
-            "structure": form.structure,
-            "guildId": form.guild_id,
-            "formType": "recruitment",
+        .into_tuple::<FormerForm>()
+        .one(db);
+    let (former, custom) = tokio::try_join!(former, open_custom_form(db, &form_id))?;
+    if let Some((id, name, description, structure, guild_id)) = former {
+        let answer = ShownForm {
+            id,
+            name,
+            description,
+            structure,
+            guild_id,
             // These always ask to sign in with Discord.
-            "requiresDiscordAuth": true,
-        });
+            requires_discord_auth: true,
+            look: None,
+            form_type: Some("recruitment"),
+        };
         return Ok((KEPT, Json(answer)).into_response());
     }
-    let Some(form) = open_custom_form(db, &form_id).await? else {
-        return Err(not_found());
+    let form = custom.ok_or_else(not_found)?;
+    let answer = ShownForm {
+        form_type: Some("custom"),
+        ..custom_form_shown(form)
     };
-    let mut answer = form_as_json(form);
-    answer["formType"] = "custom".into();
     Ok((KEPT, Json(answer)).into_response())
 }
 
@@ -91,5 +149,5 @@ pub async fn read_custom(
     let Some(form) = open_custom_form(&engine.db, &form_id).await? else {
         return Err(not_found());
     };
-    Ok((KEPT, Json(form_as_json(form))).into_response())
+    Ok((KEPT, Json(custom_form_shown(form))).into_response())
 }

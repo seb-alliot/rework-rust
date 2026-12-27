@@ -22,7 +22,7 @@ const WITH_SHEET = /^(meeting|absence|call|task):/;
 const REASONS = ['planning_updated', 'meetings_updated', 'absence_decided', 'events_updated', 'notifications_updated'];
 
 const { lang } = document.documentElement;
-const phone = matchMedia('(max-width: 640px)');
+const phone = matchMedia('(max-width: 767px)');
 const viewKey = () => `kotbo.planning.${phone.matches ? 'phone.' : ''}${document.body.dataset.guild}`;
 const SCROLL_KEY = 'kotbo.planning.scroll';
 

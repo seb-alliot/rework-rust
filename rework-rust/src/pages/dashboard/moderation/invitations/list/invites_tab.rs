@@ -1,18 +1,20 @@
 //! The tab of the links.
+use std::borrow::Cow;
+
 use chrono::Utc;
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use super::figures::{
-    Counted, DORMANT_DAYS, date, instant, relative, retention_tone, status_label, status_of,
-    status_tone,
+use super::{
+    figures::{
+        Counted, DORMANT_DAYS, date, instant, relative, retention_tone, status_label, status_of,
+        status_tone,
+    },
+    invite_menu::{MenuItem, menu},
 };
 use crate::{Asked, saved::Invite};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use tools::writing::translated_texts::{number, text, text_with};
-
-/// The form its buttons send, each to its address.
-const CHANGES: &str = "invitations-changes";
 
 const STATUSES: [(&str, &str); 5] = [
     ("all", "iv_all_statuses"),
@@ -38,7 +40,7 @@ pub(super) fn named_source(invite: &Invite) -> Option<&str> {
 }
 
 #[derive(Serialize)]
-pub struct InvitesTab {
+pub struct InvitesTab<'a> {
     search: String,
     statuses: Vec<Choice>,
     sorts: Vec<Choice>,
@@ -48,9 +50,9 @@ pub struct InvitesTab {
     is_rising: bool,
     /// The same address, the form of a provenance closed.
     cancels: String,
-    rows: Vec<Row>,
+    rows: Vec<Row<'a>>,
     /// What the export writes, as `exportInvites` did.
-    export: Vec<ExportRow>,
+    export: Vec<ExportRow<'a>>,
 }
 
 #[derive(Serialize)]
@@ -61,14 +63,14 @@ pub struct Choice {
 }
 
 #[derive(Serialize)]
-struct Row {
-    code: String,
-    source: Option<String>,
+struct Row<'a> {
+    code: &'a str,
+    source: Option<&'a str>,
     /// The form of its provenance is open.
     is_named_here: bool,
     names: String,
     inviter: Option<ShownMember>,
-    inviter_name: String,
+    inviter_name: Cow<'a, str>,
     open_title: String,
     created: String,
     status: String,
@@ -85,107 +87,11 @@ struct Row {
     menu: Vec<MenuItem>,
 }
 
-/// An entry of `components/actions/menu.html`.
-#[derive(Serialize, Default)]
-struct MenuItem {
-    label: String,
-    icon: &'static str,
-    href: Option<String>,
-    step: Option<String>,
-    sends: Option<String>,
-    form: &'static str,
-    confirms: Option<String>,
-    confirm_label: Option<String>,
-    tone: &'static str,
-    danger: bool,
-}
-
-fn menu(invite: &Invite, details: String, names: String, at: &Where) -> Vec<MenuItem> {
-    let code = &invite.code;
-    let sends = |change: &str| {
-        let link = format!("{}/links/{}", at.address, urlencoding::encode(code));
-        Some(format!("{link}/{change}{}", at.query))
-    };
-    let mut items = vec![
-        MenuItem {
-            label: text("iv_details"),
-            icon: "trending-up",
-            href: Some(details),
-            ..MenuItem::default()
-        },
-        MenuItem {
-            label: text("iv_copy_link"),
-            icon: "copy",
-            step: Some(format!("copy:{code}")),
-            ..MenuItem::default()
-        },
-    ];
-    if !at.may_moderate {
-        return items;
-    }
-    items.push(MenuItem {
-        label: text(
-            if invite
-                .source_label
-                .as_deref()
-                .is_some_and(|name| !name.is_empty())
-            {
-                "iv_rename_source"
-            } else {
-                "iv_name_source"
-            },
-        ),
-        icon: "tag",
-        href: Some(names),
-        ..MenuItem::default()
-    });
-    items.push(MenuItem {
-        label: text(if invite.is_suspended {
-            "iv_restore"
-        } else {
-            "iv_status_suspended"
-        }),
-        icon: if invite.is_suspended { "play" } else { "pause" },
-        sends: sends(if invite.is_suspended {
-            "restore"
-        } else {
-            "suspend"
-        }),
-        form: CHANGES,
-        ..MenuItem::default()
-    });
-    items.push(MenuItem {
-        label: text("iv_purge"),
-        icon: "trash-2",
-        sends: sends("purge"),
-        form: CHANGES,
-        confirms: Some(text_with("iv_purge_confirm", &[("code", code)])),
-        confirm_label: Some(text("iv_purge")),
-        tone: "danger",
-        danger: true,
-        ..MenuItem::default()
-    });
-    items.push(MenuItem {
-        label: text("iv_delete"),
-        icon: "x",
-        sends: sends("delete"),
-        form: CHANGES,
-        confirms: Some(format!(
-            "{}\n\n{}",
-            text_with("iv_delete_confirm", &[("code", code)]),
-            text("iv_delete_confirm_desc")
-        )),
-        danger: true,
-        ..MenuItem::default()
-    });
-    items
-}
-
 #[derive(Serialize)]
-struct ExportRow {
-    code: String,
-    source: String,
-    inviter: String,
+struct ExportRow<'a> {
+    code: &'a str,
+    source: &'a str,
+    inviter: Cow<'a, str>,
     created_at: String,
     uses: i64,
     joins: i64,
@@ -208,7 +114,7 @@ pub struct Where<'a> {
     pub zone: &'a Tz,
 }
 
-pub fn invites_tab(invites: &[Counted], at: &Where) -> InvitesTab {
+pub fn invites_tab<'a>(invites: &'a [Counted<'a>], at: &Where) -> InvitesTab<'a> {
     let asked = at.asked;
     let search = asked.one("q").unwrap_or_default().trim().to_string();
     let query = search.to_lowercase();
@@ -244,24 +150,9 @@ pub fn invites_tab(invites: &[Counted], at: &Where) -> InvitesTab {
         };
         if is_rising { order } else { order.reverse() }
     });
-    let named_here = asked.one("source");
     InvitesTab {
-        statuses: STATUSES
-            .iter()
-            .map(|(value, label)| Choice {
-                value,
-                label: text(label),
-                picked: *value == status,
-            })
-            .collect(),
-        sorts: SORTS
-            .iter()
-            .map(|(value, label)| Choice {
-                value,
-                label: text(label),
-                picked: *value == sort,
-            })
-            .collect(),
+        statuses: choices(&STATUSES, status),
+        sorts: choices(&SORTS, sort),
         order: if is_rising { "asc" } else { "desc" },
         turned: asked.with(
             at.here,
@@ -269,69 +160,88 @@ pub fn invites_tab(invites: &[Counted], at: &Where) -> InvitesTab {
         ),
         is_rising,
         cancels: asked.with(at.here, &[("source", None)]),
-        export: shown
-            .iter()
-            .map(|one| {
-                let invite = one.invite;
-                ExportRow {
-                    code: invite.code.clone(),
-                    source: invite.source_label.clone().unwrap_or_default(),
-                    inviter: invite
-                        .inviter_tag
-                        .clone()
-                        .or_else(|| invite.inviter_id.clone())
-                        .unwrap_or_else(|| text("iv_unknown")),
-                    created_at: instant(invite.created_at),
-                    uses: invite.uses,
-                    joins: one.joined,
-                    left: one.left,
-                    retention: format!("{}%", one.retention),
-                    status: status_label(status_of(invite)),
-                    expires_at: instant(invite.expires_at),
-                }
-            })
-            .collect(),
+        export: shown.iter().map(|one| ExportRow::of(one)).collect(),
         rows: shown
             .into_iter()
-            .map(|one| {
-                let invite = one.invite;
-                let status = status_of(invite);
-                let details = asked.with(at.here, &[("invite", Some(invite.code.as_str()))]);
-                let names = asked.with(at.here, &[("source", Some(invite.code.as_str()))]);
-                let inviter_name = invite
-                    .inviter_tag
-                    .clone()
-                    .or_else(|| invite.inviter_id.clone())
-                    .unwrap_or_else(|| text("iv_unknown"));
-                Row {
-                    code: invite.code.clone(),
-                    source: invite.source_label.clone().filter(|name| !name.is_empty()),
-                    is_named_here: named_here == Some(invite.code.as_str()),
-                    menu: menu(invite, details.clone(), names.clone(), at),
-                    names,
-                    inviter: invite
-                        .inviter_id
-                        .as_deref()
-                        .map(|id| at.members.show(id, Some(&inviter_name), None)),
-                    open_title: text_with("sx_open_member", &[("name", &inviter_name)]),
-                    inviter_name,
-                    created: date(invite.created_at, at.zone),
-                    status: status_label(status),
-                    tone: status_tone(status),
-                    inviter_suspended: one.inviter_suspended,
-                    is_dormant: one
-                        .last_joined
-                        .is_none_or(|at| (Utc::now() - at).num_days() > DORMANT_DAYS),
-                    joined: number(one.joined),
-                    uses: number(invite.uses),
-                    retention: format!("{}%", one.retention),
-                    retention_tone: retention_tone(one.retention),
-                    last_join: relative(one.last_joined, at.zone),
-                    details,
-                    is_suspended: invite.is_suspended,
-                }
-            })
+            .map(|one| Row::of(one, asked.one("source"), at))
             .collect(),
         search,
+    }
+}
+
+fn choices(offered: &[(&'static str, &str)], picked: &str) -> Vec<Choice> {
+    let offered = offered.iter();
+    offered
+        .map(|(value, label)| Choice {
+            value,
+            label: text(label),
+            picked: *value == picked,
+        })
+        .collect()
+}
+
+/// Under the name the bot knows, else their id.
+fn inviter_of(invite: &Invite) -> Cow<'_, str> {
+    let name = invite.inviter_tag.as_deref();
+    name.or(invite.inviter_id.as_deref())
+        .map_or_else(|| text("iv_unknown").into(), Cow::Borrowed)
+}
+
+impl<'a> ExportRow<'a> {
+    fn of(one: &Counted<'a>) -> Self {
+        let invite = one.invite;
+        Self {
+            code: &invite.code,
+            source: invite.source_label.as_deref().unwrap_or_default(),
+            inviter: inviter_of(invite),
+            created_at: instant(invite.created_at),
+            uses: invite.uses,
+            joins: one.joined,
+            left: one.left,
+            retention: format!("{}%", one.retention),
+            status: status_label(status_of(invite)),
+            expires_at: instant(invite.expires_at),
+        }
+    }
+}
+
+impl<'a> Row<'a> {
+    fn of(one: &Counted<'a>, named_here: Option<&str>, at: &Where) -> Self {
+        let invite = one.invite;
+        let status = status_of(invite);
+        let code = invite.code.as_str();
+        let opened_by = |key: &str| at.asked.with(at.here, &[(key, Some(code))]);
+        let (details, names) = (opened_by("invite"), opened_by("source"));
+        let inviter_name = inviter_of(invite);
+        Self {
+            code,
+            source: invite
+                .source_label
+                .as_deref()
+                .filter(|name| !name.is_empty()),
+            is_named_here: named_here == Some(code),
+            menu: menu(invite, details.clone(), names.clone(), at),
+            names,
+            inviter: invite
+                .inviter_id
+                .as_deref()
+                .map(|id| at.members.show(id, Some(&inviter_name), None)),
+            open_title: text_with("sx_open_member", &[("name", &inviter_name)]),
+            inviter_name,
+            created: date(invite.created_at, at.zone),
+            status: status_label(status),
+            tone: status_tone(status),
+            inviter_suspended: one.inviter_suspended,
+            is_dormant: one
+                .last_joined
+                .is_none_or(|at| (Utc::now() - at).num_days() > DORMANT_DAYS),
+            joined: number(one.joined),
+            uses: number(invite.uses),
+            retention: format!("{}%", one.retention),
+            retention_tone: retention_tone(one.retention),
+            last_join: relative(one.last_joined, at.zone),
+            details,
+            is_suspended: invite.is_suspended,
+        }
     }
 }

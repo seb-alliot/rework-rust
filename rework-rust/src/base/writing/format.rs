@@ -1,12 +1,23 @@
 //! Writing and reading values as the dashboard does.
 use chrono::{NaiveDateTime, SecondsFormat};
 use runique::prelude::serde_json::{Map, Value};
+use serde::{Serialize, Serializer};
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 /// A date of the database, in UTC, as a browser writes dates:
 /// `2026-12-20T18:30:00.000Z`.
 pub fn iso_date(date: &NaiveDateTime) -> String {
     date.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)
+}
+
+/// A date of the database written by [`iso_date`] in an answer.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct IsoDate(pub NaiveDateTime);
+
+impl Serialize for IsoDate {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&iso_date(&self.0))
+    }
 }
 
 /// Sorts names as a reader expects: symbols, then digits, then letters without
@@ -57,7 +68,10 @@ pub fn is_discord_id(id: &str) -> bool {
 pub fn grouped_number(number: i64, lang: &str) -> String {
     let separator = if lang == "fr" { '\u{202f}' } else { ',' };
     let digits = number.unsigned_abs().to_string();
-    let mut written = String::from(if number < 0 { "-" } else { "" });
+    let mut written = String::with_capacity(digits.len() * 2);
+    if number < 0 {
+        written.push('-');
+    }
     for (at, digit) in digits.chars().enumerate() {
         if at > 0 && (digits.len() - at).is_multiple_of(3) {
             written.push(separator);

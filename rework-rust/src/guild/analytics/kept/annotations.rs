@@ -1,10 +1,11 @@
 //! `/analytics/annotations`: dated notes put on the curves ("tournament",
 //! "ad on X"). Whoever reads the statistics writes them.
 use chrono::NaiveDate;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{
-    prelude::*,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
     translation::{t, tf},
 };
 
@@ -98,19 +99,22 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_write(db, &member).await?;
-    let note = Entity::find_by_id(id.as_str())
+    let author: Option<String> = Entity::find_by_id(id.as_str())
+        .select_only()
+        .column(Column::AuthorId)
         .filter(Column::GuildId.eq(member.guild_id.as_str()))
+        .into_tuple()
         .one(db)
         .await?;
-    let Some(note) = note else {
+    let Some(author_id) = author else {
         let why = t("api.annotation_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    if note.author_id != member.session.user_id && !member.access.can_manage_settings() {
+    if author_id != member.session.user_id && !member.access.can_manage_settings() {
         let why = t("api.annotation_author_only");
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     }
-    Entity::delete_by_id(note.id).exec(db).await?;
+    Entity::delete_by_id(id).exec(db).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }
@@ -122,7 +126,7 @@ pub struct ListedNote<'a> {
     pub date_key: &'a str,
     pub label: &'a str,
     pub author_id: &'a str,
-    pub author_name: Option<String>,
+    pub author_name: Option<&'a str>,
     pub created_at: String,
 }
 
@@ -149,16 +153,17 @@ pub async fn read(
         .all(db)
         .await?;
 
-    let mut author_ids: Vec<&str> = Vec::new();
-    for note in &notes {
-        if !author_ids.contains(&note.author_id.as_str()) {
-            author_ids.push(&note.author_id);
-        }
-    }
+    let mut met = HashSet::new();
+    let author_ids: Vec<&str> = notes
+        .iter()
+        .map(|note| note.author_id.as_str())
+        .filter(|author_id| met.insert(*author_id))
+        .collect();
     type Names = (String, Option<String>, Option<String>, Option<String>);
-    let profiles: Vec<Names> = if author_ids.is_empty() {
-        Vec::new()
-    } else {
+    let profiles = async {
+        if author_ids.is_empty() {
+            return Ok(Vec::new());
+        }
         let data_id = data_server(db, guild_id).await;
         profile::Entity::find()
             .select_only()
@@ -170,27 +175,29 @@ pub async fn read(
             ])
             .filter(profile::Column::GuildId.eq(data_id))
             .filter(profile::Column::UserId.is_in(author_ids.iter().copied()))
-            .into_tuple()
+            .into_tuple::<Names>()
             .all(db)
-            .await?
+            .await
     };
     // Those the server shows under a name of their own, then what their
     // profile says.
-    let shown = identities::of_members(db, guild_id, &author_ids, AVATAR_SIZE)
-        .await
-        .unwrap_or_default();
-    let name_of = |author_id: &str| -> Option<String> {
-        if let Some(identity) = shown.get(author_id) {
-            return Some(identity.name.clone());
-        }
-        let (_, shown_name, account_name, username) =
-            profiles.iter().find(|(user_id, ..)| user_id == author_id)?;
-        [shown_name, account_name, username]
-            .into_iter()
-            .flatten()
-            .next()
-            .cloned()
-    };
+    let (profiles, shown) = tokio::join!(
+        profiles,
+        identities::of_members(db, guild_id, &author_ids, AVATAR_SIZE),
+    );
+    let (profiles, shown) = (profiles?, shown.unwrap_or_default());
+    let mut names: HashMap<&str, &str> = profiles
+        .iter()
+        .filter_map(|(user_id, shown_name, account_name, username)| {
+            let name = shown_name.as_ref().or(account_name.as_ref());
+            Some((user_id.as_str(), name.or(username.as_ref())?.as_str()))
+        })
+        .collect();
+    names.extend(
+        shown
+            .iter()
+            .map(|(id, identity)| (id.as_str(), identity.name.as_str())),
+    );
 
     let notes: Vec<_> = notes
         .iter()
@@ -199,9 +206,9 @@ pub async fn read(
             date_key: &note.date_key,
             label: &note.label,
             author_id: &note.author_id,
-            author_name: name_of(&note.author_id),
+            author_name: names.get(note.author_id.as_str()).copied(),
             created_at: iso_date(&note.created_at),
         })
         .collect();
-    Ok(Json(json!(notes)).into_response())
+    Ok(Json(notes).into_response())
 }

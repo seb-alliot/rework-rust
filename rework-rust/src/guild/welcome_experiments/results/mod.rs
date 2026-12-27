@@ -4,15 +4,15 @@
 //! they wrote each day.
 mod newcomers;
 
-use runique::prelude::Serialize;
-use runique::prelude::{
-    serde_json::{Map, Value, json},
-    *,
-};
+use std::collections::BTreeMap;
+
+use runique::prelude::*;
 
 use super::{
     Doing, ExperimentInPath, METRICS, USUAL_METRIC, enter, experiment_of,
-    statistics::{DECISION_THRESHOLD, Measured, SMALLEST_SAMPLE, compare, sample_needed},
+    statistics::{
+        Comparison, DECISION_THRESHOLD, Measured, SMALLEST_SAMPLE, compare, sample_needed,
+    },
     versions::{self, Version},
 };
 use base_web::response::Failure;
@@ -42,14 +42,48 @@ pub async fn read(
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ListedSummary {
-    pub uplift: Option<f64>,
-    pub chance_to_beat: Option<f64>,
-    pub p_value: Option<f64>,
+struct Summary<'a> {
+    variants: Vec<MeasuredVersion<'a>>,
+    primary_metric: &'a str,
+    recommendation: Recommendation,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MeasuredVersion<'a> {
+    key: &'static str,
+    name: &'a str,
+    weight: i64,
+    assigned: usize,
+    messages_first_week: Option<f64>,
+    metrics: BTreeMap<&'static str, MetricResult>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MetricResult {
+    eligible: i64,
+    success: i64,
+    rate: Option<f64>,
+    /// `None` for the control itself.
+    vs_control: Option<Comparison>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Recommendation {
+    status: &'static str,
+    winner_key: Option<&'static str>,
+    needed_per_variant: Option<i64>,
 }
 
 /// What each version measured, and what to do with the test.
-fn summary(versions: &[Version], newcomers: &[Newcomer], metric: &str, now: i64) -> Value {
+fn summary<'a>(
+    versions: &'a [Version],
+    newcomers: &[Newcomer],
+    metric: &'a str,
+    now: i64,
+) -> Summary<'a> {
     let measured: Vec<(usize, [Measured; 4], Option<f64>)> = versions
         .iter()
         .map(|version| {
@@ -69,55 +103,49 @@ fn summary(versions: &[Version], newcomers: &[Newcomer], metric: &str, now: i64)
         .unwrap_or(1);
 
     let mut chances = Vec::new();
-    let shown: Vec<Value> = versions
-        .iter()
-        .zip(&measured)
-        .enumerate()
-        .map(|(index, (version, (given, by_metric, messages)))| {
-            let mut metrics = Map::new();
-            for (at, name) in METRICS.into_iter().enumerate() {
-                let own = by_metric[at];
-                let against = (index > 0).then(|| compare(control[at], own));
-                if at == primary && index > 0 {
-                    let chance = against.as_ref().and_then(|against| against.chance_to_beat);
-                    chances.push((version.key, chance));
-                }
-                let against = against.map(|against| ListedSummary {
-                    uplift: against.uplift,
-                    chance_to_beat: against.chance_to_beat,
-                    p_value: against.p_value,
-                });
-                let result = json!({
-                    "eligible": own.eligible,
-                    "success": own.success,
-                    "rate": own.rate(),
-                    "vsControl": against,
-                });
-                metrics.insert(name.to_string(), result);
+    let mut variants = Vec::with_capacity(versions.len());
+    for (index, (version, (assigned, by_metric, messages))) in
+        versions.iter().zip(&measured).enumerate()
+    {
+        let mut metrics = BTreeMap::new();
+        for (at, name) in METRICS.into_iter().enumerate() {
+            let own = by_metric[at];
+            let vs_control = (index > 0).then(|| compare(control[at], own));
+            if at == primary
+                && let Some(against) = &vs_control
+            {
+                chances.push((version.key, against.chance_to_beat));
             }
-            json!({
-                "key": version.key,
-                "name": version.name,
-                "weight": version.weight,
-                "assigned": given,
-                "messagesFirstWeek": messages,
-                "metrics": metrics,
-            })
-        })
-        .collect();
+            let result = MetricResult {
+                eligible: own.eligible,
+                success: own.success,
+                rate: own.rate(),
+                vs_control,
+            };
+            metrics.insert(name, result);
+        }
+        variants.push(MeasuredVersion {
+            key: version.key,
+            name: &version.name,
+            weight: version.weight,
+            assigned: *assigned,
+            messages_first_week: *messages,
+            metrics,
+        });
+    }
 
     let on_primary: Vec<Measured> = measured.iter().map(|(_, by, _)| by[primary]).collect();
     let needed = on_primary[0].rate().and_then(sample_needed);
-    let (status, winner) = verdict(versions[0].key, &on_primary, &chances, needed);
-    json!({
-        "variants": shown,
-        "primaryMetric": metric,
-        "recommendation": {
-            "status": status,
-            "winnerKey": winner,
-            "neededPerVariant": needed,
+    let (status, winner_key) = verdict(versions[0].key, &on_primary, &chances, needed);
+    Summary {
+        variants,
+        primary_metric: metric,
+        recommendation: Recommendation {
+            status,
+            winner_key,
+            needed_per_variant: needed,
         },
-    })
+    }
 }
 
 /// What to do with the test: keep collecting, ship a version, keep the

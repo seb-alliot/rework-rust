@@ -1,4 +1,6 @@
 //! The values sent, put where the route reads them.
+use std::collections::{HashMap, HashSet};
+
 use runique::{
     forms::fields::binary::decode_binary,
     prelude::{
@@ -7,73 +9,97 @@ use runique::{
     },
 };
 
-use super::{Field, List, SHOWN, Sent, line_start, picture_file, shown_fields::held};
+use super::{Field, List, SHOWN, Sent, line_start, picture_file};
 use crate::settings_parts::{ON, field_text};
 
-pub(super) fn put_form_fields(
-    body: &mut Map<String, Value>,
-    form: &Forms,
-    sent: &StrMap,
-    before: &str,
-    fields: &[Field],
-) {
-    let shown: Vec<&str> = field_text(form, SHOWN).split(',').map(str::trim).collect();
-    for (name, kind) in fields {
-        let full = format!("{before}{name}");
-        let is_there = match kind {
-            Sent::Toggle | Sent::Several => true,
-            Sent::ToggleIfShown | Sent::SeveralIfShown => shown.contains(&full.as_str()),
-            _ => sent.contains_key(&full),
-        };
-        if !is_there {
-            continue;
-        }
-        let value = match kind {
-            Sent::Picture => picture_in(form, &full),
-            kind => value_of(held(form, &full), *kind),
-        };
-        if let Some(value) = value {
-            put_value(body, name, value);
-        }
-    }
+/// What a form sent, ready to be read field by field.
+pub(super) struct SentForm<'a> {
+    form: &'a Forms,
+    sent: &'a StrMap,
+    /// The boxes and the picks that are there, though maybe empty.
+    shown: HashSet<&'a str>,
+    /// What the fields kept under their column hold, by the name the page sends.
+    renamed: HashMap<&'a str, &'a str>,
 }
 
-pub(super) fn put_lists(
-    body: &mut Map<String, Value>,
-    form: &Forms,
-    sent: &StrMap,
-    before: &str,
-    lists: &[List],
-) {
-    for list in lists {
-        let full = format!("{before}{}", list.name);
-        if !sent.contains_key(&full) {
-            continue;
+impl<'a> SentForm<'a> {
+    pub(super) fn new(form: &'a Forms, sent: &'a StrMap) -> Self {
+        let mut renamed = HashMap::new();
+        for (column, field) in form.fields() {
+            if field.name() != column {
+                renamed
+                    .entry(field.name())
+                    .or_insert_with(|| field.value().trim());
+            }
         }
-        let places = held(form, &full).split(',');
-        let lines: Vec<Value> = places
-            .filter_map(|place| place.trim().parse::<usize>().ok())
-            .filter(|at| *at < list.most)
-            .map(|at| {
-                let start = line_start(before, list.name, at);
-                let mut line = Map::new();
-                put_form_fields(&mut line, form, sent, &start, list.fields);
-                put_lists(&mut line, form, sent, &start, list.lists);
-                Value::Object(line)
-            })
-            .collect();
-        put_value(body, list.name, json!(lines));
+        Self {
+            form,
+            sent,
+            shown: field_text(form, SHOWN).split(',').map(str::trim).collect(),
+            renamed,
+        }
     }
-}
 
-/// As a browser writes a file it read. `None` when the file isn't there.
-fn picture_in(form: &Forms, name: &str) -> Option<Value> {
-    let Some(kind) = serde_json::from_str::<Option<String>>(held(form, name)).ok()? else {
-        return Some(Value::Null);
-    };
-    // Runique already wrote the file in base64.
-    let content = field_text(form, &picture_file(name));
-    (!content.is_empty()).then(|| json!(format!("data:{kind};base64,{content}")))
+    /// What the field sent as `name` holds.
+    fn held(&self, name: &str) -> &'a str {
+        match self.form.fields().get(name) {
+            Some(field) => field.value().trim(),
+            None => self.renamed.get(name).copied().unwrap_or_default(),
+        }
+    }
+
+    pub(super) fn put_fields(&self, body: &mut Map<String, Value>, before: &str, fields: &[Field]) {
+        for (name, kind) in fields {
+            let full = format!("{before}{name}");
+            let is_there = match kind {
+                Sent::Toggle | Sent::Several => true,
+                Sent::ToggleIfShown | Sent::SeveralIfShown => self.shown.contains(full.as_str()),
+                _ => self.sent.contains_key(&full),
+            };
+            if !is_there {
+                continue;
+            }
+            let value = match kind {
+                Sent::Picture => self.picture_in(&full),
+                kind => value_of(self.held(&full), *kind),
+            };
+            if let Some(value) = value {
+                put_value(body, name, value);
+            }
+        }
+    }
+
+    pub(super) fn put_lists(&self, body: &mut Map<String, Value>, before: &str, lists: &[List]) {
+        for list in lists {
+            let full = format!("{before}{}", list.name);
+            if !self.sent.contains_key(&full) {
+                continue;
+            }
+            let places = self.held(&full).split(',');
+            let lines: Vec<Value> = places
+                .filter_map(|place| place.trim().parse::<usize>().ok())
+                .filter(|at| *at < list.most)
+                .map(|at| {
+                    let start = line_start(before, list.name, at);
+                    let mut line = Map::new();
+                    self.put_fields(&mut line, &start, list.fields);
+                    self.put_lists(&mut line, &start, list.lists);
+                    Value::Object(line)
+                })
+                .collect();
+            put_value(body, list.name, lines.into());
+        }
+    }
+
+    /// As a browser writes a file it read. `None` when the file isn't there.
+    fn picture_in(&self, name: &str) -> Option<Value> {
+        let Some(kind) = serde_json::from_str::<Option<String>>(self.held(name)).ok()? else {
+            return Some(Value::Null);
+        };
+        // Runique already wrote the file in base64.
+        let content = field_text(self.form, &picture_file(name));
+        (!content.is_empty()).then(|| format!("data:{kind};base64,{content}").into())
+    }
 }
 
 fn json_in(file: &str) -> Option<Value> {

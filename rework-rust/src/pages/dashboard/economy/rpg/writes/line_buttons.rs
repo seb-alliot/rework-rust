@@ -199,7 +199,7 @@ async fn act_once(visit: &Visit, what: &str, id: &str, deed: &str) -> Option<Don
                 let restored = answer_of_write(raid_boss_changes::restore(engine, member)).await?;
                 let said = Said::of("api_ok_restore_rpg_raid_bosses");
                 let said = said.on_page("eco_raid_toast_restored");
-                if restored["restored"] == json!(0) {
+                if restored["restored"] == 0 {
                     said.and_for_information(text("eco_raid_restore_none"))
                 } else {
                     said

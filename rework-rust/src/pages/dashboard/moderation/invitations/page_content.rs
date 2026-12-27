@@ -23,12 +23,15 @@ use tools::{
     figures::measures::CountedTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, number, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, number, text},
+    },
 };
 
 /// What `pages/dashboard/moderation/invitations.html` shows.
 #[derive(Serialize)]
-struct InvitationsPage {
+struct InvitationsPage<'a> {
     is_off: bool,
     modules: String,
     tabs: Vec<CountedTab>,
@@ -46,13 +49,13 @@ struct InvitationsPage {
     /// The bot didn't answer.
     is_missing: bool,
     figures: Option<Figures>,
-    invites: Option<InvitesTab>,
-    sources: Option<SourcesTab>,
+    invites: Option<InvitesTab<'a>>,
+    sources: Option<SourcesTab<'a>>,
     top: Vec<Inviter>,
-    suspended: Vec<Suspended>,
+    suspended: Vec<Suspended<'a>>,
     suspends: Option<SuspendedInviter>,
     sheet: Option<Sheet>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// The page, or its content for htmx. `form`: the suspension that was refused.
@@ -78,14 +81,11 @@ pub(super) async fn show(
     let (listed, overview) = tokio::join!(
         read_answer::<Listed>(invitations::read(visit.engine(), visit.member.clone())),
         async {
-            if tab != "sources" {
-                return None;
+            if tab == "sources" {
+                overview_of(visit).await
+            } else {
+                None
             }
-            read_answer::<MemberOverview>(async {
-                let month = query_in("/analytics/members/overview?period=30")?;
-                members_overview::read(visit.engine(), visit.member.clone(), month).await
-            })
-            .await
         }
     );
     // The list keeps nothing of the sheet, which may be closed since.
@@ -100,29 +100,25 @@ pub(super) async fn show(
         members: &members,
         zone: &zone,
     };
-    let sheet = match asked.one("invite") {
-        Some(code) if is_invite_code(code) => Some(
-            Sheet::ask(
-                visit,
-                listed.as_ref(),
-                &Opened {
-                    code,
-                    asked: &asked,
-                    here: &here,
-                    members: &members,
-                    zone: &zone,
-                },
-            )
-            .await,
-        ),
-        _ => None,
-    };
+    let sheet = opened_sheet(visit, listed.as_ref(), &asked, &at).await;
     let suspends = (tab == "suspensions")
         .then(|| form.unwrap_or_else(|| request.form(SuspendedInviter::NAME)));
+    let invites = listed.as_ref().map(list::counted).unwrap_or_default();
+    let sources = list::sources(&invites);
+    let top = listed
+        .as_ref()
+        .map(|listed| list::top_inviters(listed, &at))
+        .unwrap_or_default();
+    let counts = listed.as_ref().map(|listed| Counts {
+        invites: invites.len(),
+        sources: sources.len(),
+        top: top.len(),
+        suspended: listed.suspended_inviters.len(),
+    });
     let mut page = InvitationsPage {
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
-        tabs: Vec::new(),
+        tabs: tabs_of(tab, id, counts.as_ref()),
         tab,
         refreshed: of_list.with(&here, &[]),
         here: here.clone(),
@@ -138,34 +134,9 @@ pub(super) async fn show(
         suspended: Vec::new(),
         suspends,
         sheet,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
-    let counts = listed.as_ref().map(|listed| {
-        let invites = list::counted(listed);
-        let sources = list::sources(&invites).len();
-        let top = list::top_inviters(listed, &at).len();
-        (invites.len(), sources, top, listed.suspended_inviters.len())
-    });
-    page.tabs = TABS
-        .iter()
-        .map(|(each, label, icon)| CountedTab {
-            label: text(label),
-            icon,
-            href: address_of(id, each),
-            active: *each == tab,
-            count: counts.map(|(invites, sources, top, suspended)| {
-                number(match *each {
-                    "invites" => invites,
-                    "sources" => sources,
-                    "top" => top,
-                    _ => suspended,
-                } as i64)
-            }),
-        })
-        .collect();
     if let Some(listed) = &listed {
-        let invites = list::counted(listed);
-        let sources = list::sources(&invites);
         page.figures = Some(list::figures(listed, &invites, &sources));
         match tab {
             "sources" => {
@@ -178,7 +149,7 @@ pub(super) async fn show(
                     may_moderate,
                 ));
             }
-            "top" => page.top = list::top_inviters(listed, &at),
+            "top" => page.top = top,
             "suspensions" => page.suspended = list::suspended(listed, &at),
             _ => page.invites = Some(list::invites_tab(&invites, &at)),
         }
@@ -195,4 +166,63 @@ pub(super) async fn show(
         "invitations",
         &page,
     ))
+}
+
+/// The sheet of the invitation the address names.
+async fn opened_sheet(
+    visit: &Visit,
+    listed: Option<&Listed>,
+    asked: &Asked,
+    at: &Where<'_>,
+) -> Option<Sheet> {
+    let code = asked.one("invite").filter(|code| is_invite_code(code))?;
+    let opened = Opened {
+        code,
+        asked,
+        here: at.here,
+        members: at.members,
+        zone: at.zone,
+    };
+    Some(Sheet::ask(visit, listed, &opened).await)
+}
+
+/// The arrivals of the month, for the tag of the server.
+async fn overview_of(visit: &Visit) -> Option<MemberOverview> {
+    read_answer::<MemberOverview>(async {
+        let month = query_in("/analytics/members/overview?period=30")?;
+        Box::pin(members_overview::read(
+            visit.engine(),
+            visit.member.clone(),
+            month,
+        ))
+        .await
+    })
+    .await
+}
+
+/// How much each tab lists.
+struct Counts {
+    invites: usize,
+    sources: usize,
+    top: usize,
+    suspended: usize,
+}
+
+fn tabs_of(open: &str, guild_id: &str, counts: Option<&Counts>) -> Vec<CountedTab> {
+    TABS.iter()
+        .map(|(each, label, icon)| CountedTab {
+            label: text(label),
+            icon,
+            href: address_of(guild_id, each),
+            active: *each == open,
+            count: counts.map(|counts| {
+                number(match *each {
+                    "invites" => counts.invites,
+                    "sources" => counts.sources,
+                    "top" => counts.top,
+                    _ => counts.suspended,
+                } as i64)
+            }),
+        })
+        .collect()
 }

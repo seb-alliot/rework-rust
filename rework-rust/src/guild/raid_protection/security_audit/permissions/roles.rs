@@ -1,10 +1,12 @@
 //! What the roles give.
-use runique::prelude::{HashSet, serde_json::json};
+use std::cmp::Reverse;
+
+use runique::prelude::HashSet;
 
 use super::{DANGEROUS, MOST_ROLES, PERMISSIONS, entities, holders, is_critical, names};
 use crate::security_audit::{
     reading::Read,
-    report::{Fix, Report, Severity, listed},
+    report::{Fix, Payload, Report, Severity, listed},
 };
 use base_discord::{
     rights::permissions::{ADMINISTRATOR, MANAGE_ROLES},
@@ -40,7 +42,9 @@ pub(super) fn check_everyone(read: &Read, report: &mut Report) {
     let fix = Fix {
         action: "strip_everyone_permissions",
         label: report.say("everyone_fix"),
-        payload: Some(json!({ "permissions": labels })),
+        payload: Some(Payload::Permissions {
+            permissions: labels,
+        }),
         risky: Some(true),
     };
     report
@@ -94,8 +98,11 @@ pub(super) fn check_mentionable(read: &Read, report: &mut Report) {
     }
     // Only what the bot can change is offered: a role above its own would
     // make the fix fail.
-    let (editable, out_of_reach): (Vec<&Role>, Vec<&Role>) =
-        roles.iter().copied().partition(|role| can_edit(read, role));
+    let highest = highest_of_bot(read);
+    let (editable, out_of_reach): (Vec<&Role>, Vec<&Role>) = roles
+        .iter()
+        .copied()
+        .partition(|role| !role.managed && highest.is_some_and(|highest| highest > place_of(role)));
     let note = if out_of_reach.is_empty() {
         String::new()
     } else {
@@ -105,11 +112,11 @@ pub(super) fn check_mentionable(read: &Read, report: &mut Report) {
         )
     };
     let fix = (!editable.is_empty()).then(|| {
-        let ids: Vec<&str> = editable.iter().map(|role| role.id.as_str()).collect();
+        let role_ids = editable.iter().map(|role| role.id.clone()).collect();
         Fix {
             action: "unmention_roles",
             label: report.say("mentionable_fix"),
-            payload: Some(json!({ "roleIds": ids })),
+            payload: Some(Payload::Roles { role_ids }),
             risky: None,
         }
     });
@@ -127,20 +134,19 @@ pub(super) fn check_mentionable(read: &Read, report: &mut Report) {
     finding.fix = fix;
 }
 
-/// Whether the bot may change the role: Discord only lets it touch those under
-/// its highest one. At the same height, the oldest is above.
-fn can_edit(read: &Read, role: &Role) -> bool {
-    let Some(bot) = read.bot() else {
-        return false;
-    };
-    let place = |role: &Role| {
-        let age = role.id.parse::<u64>().unwrap_or(u64::MAX);
-        (role.position, std::cmp::Reverse(age))
-    };
-    let highest = read.server.roles_of(bot).map(place).max();
-    !role.managed
-        && read.server.grants(bot, MANAGE_ROLES)
-        && highest.is_some_and(|highest| highest > place(role))
+/// Where a role stands. At the same height, the oldest is above.
+fn place_of(role: &Role) -> (i64, Reverse<u64>) {
+    let age = role.id.parse::<u64>().unwrap_or(u64::MAX);
+    (role.position, Reverse(age))
+}
+
+/// The highest role of the bot when it may change roles: Discord only lets it touch
+/// those under it.
+fn highest_of_bot(read: &Read) -> Option<(i64, Reverse<u64>)> {
+    let bot = read.bot()?;
+    let may_change = read.server.grants(bot, MANAGE_ROLES);
+    let places = read.server.roles_of(bot).map(place_of);
+    places.max().filter(|_| may_change)
 }
 
 /// A powerful role nobody holds: giving it often goes unnoticed.

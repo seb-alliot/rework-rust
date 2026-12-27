@@ -1,11 +1,4 @@
 //! What the pages of this section answer to what is written from them, with
 //! `tools::forms::htmx_forms`.
-use base_bot::relay::Refusal;
-use base_web::response::Failure;
-use tools::answers::refusal_texts;
-
 /// What the bot refused, in its own words.
-pub fn from_bot(refusal: Refusal) -> Failure {
-    let status = refusal.status;
-    Failure::refused(status, &refusal_texts::refusal_text(refusal))
-}
+pub use tools::answers::refusal_texts::refused_by_bot as from_bot;

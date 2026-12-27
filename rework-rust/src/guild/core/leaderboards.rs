@@ -6,7 +6,7 @@ use sea_orm::{Condition, QueryTrait};
 use sea_query::{Asterisk, Func};
 
 use base_discord_people::identities::Identity;
-use base_writing::sent_values::number;
+use base_writing::sent_values::number_in;
 use entities_servers::member_profile::{Column as Profile, Entity as Profiles};
 
 pub const PAGE_SIZE: u64 = 25;
@@ -25,7 +25,7 @@ impl Page {
     /// `asked` brought back within the pages of `total` lines.
     pub fn of(asked: Option<&str>, total: u64) -> Self {
         let count = Ord::max(1, total.div_ceil(PAGE_SIZE));
-        let asked = asked.and_then(|asked| number(Some(&json!(asked))));
+        let asked = asked.and_then(number_in);
         let number = Ord::min(asked.unwrap_or(1.0).floor().max(1.0) as u64, count);
         Self { number, count }
     }

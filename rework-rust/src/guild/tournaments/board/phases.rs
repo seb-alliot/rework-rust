@@ -133,19 +133,19 @@ fn points(value: Option<&Value>) -> Vec<i64> {
 
 /// The shape only: whether it holds the entrants is told when it is played.
 fn layout(value: Option<&Value>) -> Option<Layout> {
-    let filled = |list: &Value| -> Option<Vec<Value>> {
+    fn filled(list: &Value) -> Option<&[Value]> {
         let list = list.as_array()?;
         let fits = (1..=MOST_ENTRANTS as usize).contains(&list.len());
-        fits.then(|| list.clone())
-    };
-    let place = |id: Value| match id {
+        fits.then_some(list)
+    }
+    let place = |id: &Value| match id {
         Value::Null => Some(None),
-        Value::String(id) if (1..=LONGEST_ID).contains(&length(&id)) => Some(Some(id)),
+        Value::String(id) if (1..=LONGEST_ID).contains(&length(id)) => Some(Some(id.clone())),
         _ => None,
     };
     filled(value?)?
         .iter()
-        .map(|room| filled(room)?.into_iter().map(place).collect())
+        .map(|room| filled(room)?.iter().map(place).collect())
         .collect()
 }
 

@@ -99,33 +99,23 @@ pub(super) fn alts_of(detection: &Detection, members: &MemberFiles<'_>) -> Vec<S
         .collect()
 }
 
-pub(super) fn shown_detection(d: &Detection, members: &MemberFiles<'_>, report: &str) -> Shown {
+pub(super) fn shown_detection(d: Detection, members: &MemberFiles<'_>, report: &str) -> Shown {
     let reasons = d
         .evidence
         .as_ref()
         .map_or(&[][..], |evidence| &evidence.reasons[..]);
+    let shown_reasons = reasons.iter().take(2).map(|reason| ShownReason {
+        score: reason.score,
+        label: d.said(&reason.label),
+    });
     Shown {
-        id: d.id.clone(),
         member: members.show(&d.id, Some(d.name()), d.avatar_url.as_deref()),
         score: d.evidence.as_ref().map(|evidence| evidence.total_score),
         risk: d.risk(),
         is_on_server: d.is_on_server,
-        handle: format!(
-            "@{} · {}",
-            d.username.clone().unwrap_or_else(|| text("da_unknown")),
-            d.id
-        ),
         age: age_label(d.account_age_ms),
-        alts: alts_of(d, members),
-        first_alt: d.suspected_alts.first().map(|alt| alt.user_id.clone()),
-        reasons: reasons
-            .iter()
-            .take(2)
-            .map(|reason| ShownReason {
-                score: reason.score,
-                label: d.said(&reason.label),
-            })
-            .collect(),
+        alts: alts_of(&d, members),
+        reasons: shown_reasons.collect(),
         more: if reasons.len() > 2 {
             text_with(
                 "da_more_signals",
@@ -135,5 +125,12 @@ pub(super) fn shown_detection(d: &Detection, members: &MemberFiles<'_>, report: 
             String::new()
         },
         report: format!("{report}{}", d.id),
+        handle: format!(
+            "@{} · {}",
+            d.username.unwrap_or_else(|| text("da_unknown")),
+            d.id
+        ),
+        first_alt: d.suspected_alts.into_iter().next().map(|alt| alt.user_id),
+        id: d.id,
     }
 }

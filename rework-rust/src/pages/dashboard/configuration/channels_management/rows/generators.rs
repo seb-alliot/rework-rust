@@ -105,7 +105,7 @@ pub async fn change_generator(
 }
 
 async fn show(visit: &Visit, request: Page, which: Which) -> Result<Response, Failure> {
-    let drawn = temp_voice::one_generator(visit, which)
+    let drawn = Box::pin(temp_voice::one_generator(visit, which))
         .await
         .ok_or_else(unread)?;
     let form: VoiceGenerator = request.form(VoiceGenerator::NAME);

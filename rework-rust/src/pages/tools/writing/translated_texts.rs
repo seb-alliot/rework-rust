@@ -25,9 +25,27 @@ pub fn text(name: &str) -> String {
 
 /// The text `name`, each `{key}` replaced by its value.
 pub fn text_with(name: &str, values: &[(&str, &str)]) -> String {
-    values.iter().fold(text(name), |text, (key, value)| {
-        text.replace(&format!("{{{key}}}"), value)
-    })
+    values
+        .iter()
+        .fold(text(name), |said, (key, value)| filled(said, key, value))
+}
+
+/// `said`, each `{key}` in it replaced by `value`.
+pub fn filled(mut said: String, key: &str, value: &str) -> String {
+    let mut searched = 0;
+    while let Some(found) = said[searched..].find('{') {
+        let start = searched + found;
+        let is_key = said[start + 1..]
+            .strip_prefix(key)
+            .is_some_and(|rest| rest.starts_with('}'));
+        searched = if is_key {
+            said.replace_range(start..start + key.len() + 2, value);
+            start + value.len()
+        } else {
+            start + 1
+        };
+    }
+    said
 }
 
 /// `one` for a single thing, else `many` with its `{n}`.

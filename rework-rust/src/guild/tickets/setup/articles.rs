@@ -3,6 +3,7 @@
 use runique::{
     http::request::Request as Page,
     prelude::{
+        Serialize,
         serde_json::{Value, json},
         *,
     },
@@ -14,7 +15,7 @@ use crate::{enter, formulaires::ArticleDetails};
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
-    format::{iso_date, strings_in},
+    format::{IsoDate, strings_in},
     sent_values::{number, text},
 };
 use entities_support::ticket_kb_article::{ActiveModel, Column, Entity, Model};
@@ -71,23 +72,55 @@ fn read_article(sent: &Value, saved: Option<&Model>) -> Result<ActiveModel, Fail
     })
 }
 
-fn article_as_json(saved: &Model) -> Value {
-    json!({
-        "id": saved.id,
-        "guildId": saved.guild_id,
-        "title": saved.title,
-        "category": saved.category,
-        "content": saved.content,
-        "keywords": saved.keywords,
-        "ticketTypeIds": saved.ticket_type_ids,
-        "enabled": saved.enabled,
-        "position": saved.position,
-        "suggestedCount": saved.suggested_count,
-        "resolvedCount": saved.resolved_count,
-        "postedCount": saved.posted_count,
-        "createdAt": iso_date(&saved.created_at),
-        "updatedAt": iso_date(&saved.updated_at),
-    })
+/// An article as the dashboard reads it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownArticle<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    title: &'a str,
+    category: Option<&'a str>,
+    content: &'a str,
+    keywords: &'a [String],
+    ticket_type_ids: &'a [String],
+    enabled: bool,
+    position: i32,
+    suggested_count: i32,
+    resolved_count: i32,
+    posted_count: i32,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+}
+
+impl<'a> From<&'a Model> for ShownArticle<'a> {
+    fn from(saved: &'a Model) -> Self {
+        Self {
+            id: &saved.id,
+            guild_id: &saved.guild_id,
+            title: &saved.title,
+            category: saved.category.as_deref(),
+            content: &saved.content,
+            keywords: &saved.keywords,
+            ticket_type_ids: &saved.ticket_type_ids,
+            enabled: saved.enabled,
+            position: saved.position,
+            suggested_count: saved.suggested_count,
+            resolved_count: saved.resolved_count,
+            posted_count: saved.posted_count,
+            created_at: IsoDate(saved.created_at),
+            updated_at: IsoDate(saved.updated_at),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct ArticlesAnswer<'a> {
+    articles: Vec<ShownArticle<'a>>,
+}
+
+#[derive(Serialize)]
+struct ArticleAnswer<'a> {
+    article: ShownArticle<'a>,
 }
 
 /// `GET /tickets/articles`, in the order the server gave them, then by title.
@@ -103,8 +136,8 @@ pub async fn read(
         .order_by_asc(Column::Title)
         .all(db)
         .await?;
-    let articles: Vec<Value> = articles.iter().map(article_as_json).collect();
-    Ok(Json(json!({ "articles": articles })).into_response())
+    let articles = articles.iter().map(ShownArticle::from).collect();
+    Ok(Json(ArticlesAnswer { articles }).into_response())
 }
 
 /// Saves the article `sent` from the page: the article `article_id`, or a new one
@@ -154,7 +187,9 @@ pub async fn add(
     let mut new = read_article(&sent, None)?;
     new.guild_id = Set(data_id);
     let saved = new.insert(db).await?;
-    let answer = Json(json!({ "article": article_as_json(&saved) }));
+    let answer = Json(ArticleAnswer {
+        article: (&saved).into(),
+    });
     Ok((StatusCode::CREATED, answer).into_response())
 }
 
@@ -176,7 +211,10 @@ pub async fn change(
     let mut changes = read_article(&sent, Some(&saved))?;
     changes.id = Unchanged(saved.id);
     let changed = changes.update(db).await?;
-    Ok(Json(json!({ "article": article_as_json(&changed) })).into_response())
+    Ok(Json(ArticleAnswer {
+        article: (&changed).into(),
+    })
+    .into_response())
 }
 
 /// `DELETE /tickets/articles/{article_id}`.

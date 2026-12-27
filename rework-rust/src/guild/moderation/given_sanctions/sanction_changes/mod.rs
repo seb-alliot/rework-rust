@@ -10,7 +10,7 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use archive_and_removal::{delete, note};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
-use entities_sanctions::sanction;
+use entities_sanctions::sanction::{self, SanctionType};
 use guild_core::{
     access::InGuild,
     features::sections::{Sections, admins_only},
@@ -92,21 +92,27 @@ pub async fn check_removal(db: &ADb, member: &InGuild) -> Result<(), Failure> {
 pub async fn delete_one(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let found = sanction::Entity::find()
+    let found: Option<(SanctionType, Option<String>, String)> = sanction::Entity::find()
+        .select_only()
+        .columns([
+            sanction::Column::Kind,
+            sanction::Column::TargetTag,
+            sanction::Column::TargetUserId,
+        ])
         .filter(sanction::Column::Id.eq(id))
         .filter(sanction::Column::GuildId.eq(data_id.as_str()))
+        .into_tuple()
         .one(db)
         .await?;
-    let Some(sanction) = found else {
+    let Some((kind, target_tag, target_user_id)) = found else {
         let why = t("api.sanction_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
     delete(db, member, &data_id, &[id]).await?;
-    let target = sanction.target_tag.as_ref();
     let details = format!(
         "Infraction {id} supprimée ({}) pour {}.",
-        sanction.kind.db_value(),
-        target.unwrap_or(&sanction.target_user_id),
+        kind.db_value(),
+        target_tag.as_ref().unwrap_or(&target_user_id),
     );
     note(db, member, "Suppression infraction", &details).await;
     forget_server_at_once(engine, &member.guild_id).await;

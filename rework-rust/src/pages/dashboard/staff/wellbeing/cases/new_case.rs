@@ -2,34 +2,34 @@
 //! someone the cell follows, or a distress signal.
 use chrono_tz::Tz;
 use runique::prelude::*;
+use std::borrow::Cow;
 
 use super::{
     case_content::{Shortcut, review_shortcuts},
-    case_list::Tag,
     labels,
 };
-use crate::saved::{Customization, TeamMember};
+use crate::saved::{Customization, Named, TeamMember};
 use tools::writing::translated_texts::text_with;
 
 /// As `wb_new_case` of `components/wellbeing/new_case.html` takes it.
 #[derive(Serialize)]
-pub struct NewCase {
+pub struct NewCase<'a> {
     /// A case about oneself would be hidden from its author: the bot refuses it.
-    viewer: String,
-    categories: Vec<Offered>,
+    viewer: &'a str,
+    categories: Vec<Offered<'a>>,
     severities: Vec<Severity>,
-    tags: Vec<Tag>,
+    tags: &'a [Named],
     /// Who the case may be given to.
-    team: Vec<Colleague>,
+    team: &'a [TeamMember],
     shortcuts: Vec<Shortcut>,
 }
 
 #[derive(Serialize)]
-struct Offered {
-    id: String,
-    label: String,
+struct Offered<'a> {
+    id: &'a str,
+    label: Cow<'a, str>,
     /// What the summary starts from, to fill in before the case is created.
-    outline: String,
+    outline: Cow<'a, str>,
     /// Says which plan of tasks the category adds to the case.
     plan: Option<String>,
 }
@@ -41,34 +41,26 @@ struct Severity {
     tone: &'static str,
 }
 
-#[derive(Serialize)]
-struct Colleague {
-    id: String,
-    name: String,
-}
-
-impl NewCase {
-    pub fn of(custom: &Customization, team: &[TeamMember], viewer: &str, zone: &Tz) -> Self {
-        let usual;
-        let categories = if custom.categories.is_empty() {
-            usual = labels::usual_categories();
-            &usual[..]
-        } else {
-            &custom.categories[..]
-        };
+impl<'a> NewCase<'a> {
+    pub fn of(
+        custom: &'a Customization,
+        team: &'a [TeamMember],
+        viewer: &'a str,
+        zone: &Tz,
+    ) -> Self {
+        let plan_of = |id: &str| custom.task_plans.iter().find(|plan| plan.id == id);
         Self {
-            viewer: viewer.to_string(),
-            categories: categories
-                .iter()
+            viewer,
+            categories: labels::offered_categories(custom)
+                .into_iter()
                 .map(|category| Offered {
-                    id: category.id.clone(),
-                    label: category.label.clone(),
-                    outline: category.template.clone(),
                     plan: category
                         .plan_id
-                        .as_ref()
-                        .and_then(|id| custom.task_plans.iter().find(|plan| &plan.id == id))
+                        .and_then(plan_of)
                         .map(|plan| text_with("wb_new_plan_hint", &[("name", &plan.label)])),
+                    id: category.id,
+                    label: category.label,
+                    outline: category.template,
                 })
                 .collect(),
             severities: labels::SEVERITIES
@@ -79,21 +71,8 @@ impl NewCase {
                     tone: labels::severity_tone(id),
                 })
                 .collect(),
-            tags: custom
-                .tags
-                .iter()
-                .map(|tag| Tag {
-                    id: tag.id.clone(),
-                    label: tag.label.clone(),
-                })
-                .collect(),
-            team: team
-                .iter()
-                .map(|member| Colleague {
-                    id: member.id.clone(),
-                    name: member.name.clone(),
-                })
-                .collect(),
+            tags: &custom.tags,
+            team,
             shortcuts: review_shortcuts(zone),
         }
     }

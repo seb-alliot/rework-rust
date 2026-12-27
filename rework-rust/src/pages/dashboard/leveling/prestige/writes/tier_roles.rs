@@ -27,7 +27,10 @@ use tools::{
     },
     forms::htmx_forms::{check_action, is_from_htmx, refused, saying_failed, with_failure_message},
     page::page_links::link_to,
-    writing::translated_texts::{number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{number, text, text_with},
+    },
 };
 
 pub(super) const TIER_ROLES: &str = "pages/dashboard/leveling/_prestige_tier_roles.html";
@@ -159,11 +162,11 @@ pub(super) async fn show_roles(
         .overview
         .as_ref()
         .map(|overview| tier_roles::load(overview, roles.as_deref(), &request));
-    let part: PartOfTab<Option<TierRoles>> = PartOfTab {
+    let part: PartOfTab<Option<TierRoles<'_>>> = PartOfTab {
         shown: tiers,
         address: link_to(visit.guild_id(), crate::PATH),
         may_manage: loaded.may_manage,
-        text: texts(crate::texts::TEXTS),
+        text: kept_texts(crate::texts::TEXTS),
     };
     Ok(told_of(request, TIER_ROLES, &part, is_saved, said, &here).await)
 }
@@ -212,7 +215,7 @@ pub async fn read_sync(
             shown: Sync::of(&sync),
             address: link_to(visit.guild_id(), crate::PATH),
             may_manage: true,
-            text: texts(crate::texts::TEXTS),
+            text: kept_texts(crate::texts::TEXTS),
         };
         return Ok(render_page(request, ROLE_SYNC, None, "prestige", &part));
     }

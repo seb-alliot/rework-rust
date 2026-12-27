@@ -15,15 +15,12 @@ use runique::{
     prelude::{serde_json, *},
 };
 
-use self::{form::Form, objectives::TEMPLATES};
+use self::form::{Form, Known, Offered, Opening};
 use base_web::response::Failure;
 use bot_answers::{Answer, Conditions, Quest, Reward};
 use dashboard_frame::{
     layout::page_frame,
-    visit::{
-        member_visit::{Visit, render_page},
-        server_choices,
-    },
+    visit::member_visit::{Visit, render_page},
 };
 use guild_core::access::InGuild;
 use guild_quests::{QuestRights, shown_to};
@@ -54,7 +51,7 @@ pub struct Asked {
 
 /// What `pages/dashboard/economy/quests.html` shows.
 #[derive(Serialize)]
-struct QuestsPage {
+struct QuestsPage<'a> {
     is_off: bool,
     modules: String,
     may_write: bool,
@@ -62,10 +59,10 @@ struct QuestsPage {
     /// Of the page, under which its forms are sent.
     address: String,
     /// `None` when they are closed to the member.
-    list: Option<List>,
+    list: Option<List<'a>>,
     /// Shown to pick from, before the form.
     templates: Vec<Starter>,
-    form: Option<Form>,
+    form: Option<Form<'a>>,
     text: Texts,
 }
 
@@ -76,7 +73,7 @@ pub async fn quests(
     request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
-    show(&engine, &visit, request, asked).await
+    show(&engine, &visit, request, &asked).await
 }
 
 /// What `asked` opens: the whole page, or its part for htmx.
@@ -84,7 +81,7 @@ async fn show(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    asked: Asked,
+    asked: &Asked,
 ) -> Result<Response, Failure> {
     let (shell, answer) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
@@ -97,10 +94,18 @@ async fn show(
     let id = visit.guild_id();
     let address = link_to(id, PATH);
     let may_write = rights.as_ref().is_some_and(QuestRights::may_write);
-    let form = match &answer {
-        Some(answer) if may_write => form_of(engine, visit, answer, &asked).await?,
-        _ => None,
+    let opening = answer
+        .as_ref()
+        .filter(|_| may_write)
+        .and_then(|answer| Opening::of(answer, asked));
+    let offered = match &opening {
+        Some(_) => Some(Offered::read(engine, visit).await?),
+        None => None,
     };
+    let known = answer.as_ref().zip(offered.as_ref());
+    let form = opening
+        .zip(known)
+        .map(|(opening, (answer, offered))| Known { answer, offered }.form(&opening, &address));
     let shows_templates = may_write && form.is_none() && asked.new.is_some();
     let page = QuestsPage {
         is_off: state.is_off(MODULE),
@@ -123,50 +128,6 @@ async fn show(
         (TEMPLATE, Some(&shell))
     };
     Ok(render_page(request, template, shell, "quests", &page))
-}
-
-/// The form `asked` opens, for a member who may write quests.
-async fn read_form(
-    engine: &AEngine,
-    visit: &Visit,
-    asked: &Asked,
-) -> Result<Option<Form>, Failure> {
-    match read(engine, &visit.member).await? {
-        Some((answer, rights)) if rights.may_write() => {
-            form_of(engine, visit, &answer, asked).await
-        }
-        _ => Ok(None),
-    }
-}
-
-/// `None` when `asked` opens none.
-async fn form_of(
-    engine: &AEngine,
-    visit: &Visit,
-    answer: &Answer,
-    asked: &Asked,
-) -> Result<Option<Form>, Failure> {
-    let edited = asked.edit.as_deref();
-    let edited = edited.and_then(|id| answer.definitions.iter().find(|quest| quest.id == id));
-    let template = asked.new.as_deref();
-    let template = template.and_then(|key| TEMPLATES.iter().find(|start| start.key == key));
-    let is_blank = asked.new.as_deref() == Some("blank");
-    if edited.is_none() && template.is_none() && !is_blank {
-        return Ok(None);
-    }
-    let (places, roles, zone) = tokio::join!(
-        server_choices::places(visit),
-        server_choices::roles(visit),
-        visit.timezone(engine),
-    );
-    let known = form::Known {
-        answer,
-        places: places.unwrap_or_default(),
-        roles: roles.unwrap_or_default(),
-        address: &link_to(visit.guild_id(), PATH),
-        zone: zone?,
-    };
-    Ok(Some(known.form(edited, template)))
 }
 
 /// The quests, with what the member may do; `None` when they are closed to them.

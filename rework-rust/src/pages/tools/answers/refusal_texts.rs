@@ -5,6 +5,7 @@ use runique::{prelude::*, translation::current_lang};
 use super::refusal_codes;
 use crate::writing::translated_texts::text;
 use base_bot::{presence, relay::Refusal};
+use base_web::response::Failure;
 
 /// A failure whose message, in French, only repeats that something failed.
 const UNSORTED: &str = "internal_error";
@@ -46,6 +47,12 @@ fn of_status(status: StatusCode) -> String {
         500.. => "api_err_server",
         _ => "api_err_client",
     })
+}
+
+/// The same, as a handler gives it back.
+pub fn refused_by_bot(refusal: Refusal) -> Failure {
+    let status = refusal.status;
+    Failure::refused(status, &refusal_text(refusal))
 }
 
 /// The bot took too long.

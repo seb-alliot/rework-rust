@@ -74,6 +74,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* A page never scrolls sideways; what is wide scrolls in its own box. */
+html, body { overflow-x: clip; }
+
 body {
   margin: 0;
   background: var(--surface);

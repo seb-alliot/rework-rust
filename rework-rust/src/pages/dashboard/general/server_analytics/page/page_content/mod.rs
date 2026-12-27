@@ -29,7 +29,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 use views::{Opened, Views, load_opened};
 
@@ -51,7 +54,7 @@ struct AnalyticsPage {
     /// The address of the page, under which it writes, and the server for the live panel.
     here: String,
     guild_id: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub(super) async fn draw(
@@ -111,7 +114,7 @@ pub(super) async fn draw(
         views: Views::default(),
         here: here.clone(),
         guild_id: visit.guild_id().to_string(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let ask = Ask {
         visit,

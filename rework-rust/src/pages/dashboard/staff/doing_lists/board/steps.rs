@@ -1,6 +1,4 @@
 //! A step of the board, its menu and the form that changes it.
-use std::collections::HashMap;
-
 use runique::prelude::*;
 
 use super::{
@@ -10,7 +8,7 @@ use super::{
 };
 use crate::{
     index::{DEEDS, NEW},
-    saved::{Card, Step},
+    saved::Step,
 };
 use tools::{
     forms::menu_items::MenuItem,
@@ -19,9 +17,9 @@ use tools::{
 };
 
 #[derive(Serialize)]
-pub(super) struct ShownStep {
-    pub(super) id: String,
-    pub(super) name: String,
+pub(super) struct ShownStep<'a> {
+    pub(super) id: &'a str,
+    pub(super) name: &'a str,
     pub(super) is_done: bool,
     /// `3`, or `3 / 5` with a limit.
     count: String,
@@ -31,7 +29,7 @@ pub(super) struct ShownStep {
     limit_hint: String,
     /// The points of its cards; 0 when none is estimated.
     points: i64,
-    pub(super) cards: Vec<ShownCard>,
+    pub(super) cards: Vec<ShownCard<'a>>,
     /// How many cards it holds, and how many it takes: the script refuses a
     /// card dropped in a full step.
     held: usize,
@@ -44,20 +42,20 @@ pub(super) struct ShownStep {
 
 /// The form of a step, new or changed.
 #[derive(Serialize)]
-pub struct StepForm {
+pub struct StepForm<'a> {
     pub(super) title: String,
     /// Where it is sent.
     address: String,
-    closes_to: String,
-    pub(super) name: String,
+    closes_to: &'a str,
+    pub(super) name: &'a str,
     limit: Option<i64>,
     pub(super) is_done: bool,
 }
 
-impl StepForm {
+impl<'a> StepForm<'a> {
     /// The form of the step `id` of the list at `here`, or of a new one; `None` for a
     /// step the list doesn't have.
-    pub fn of(known: &Known, id: &str, here: &str) -> Option<Self> {
+    pub fn of(known: &Known<'a>, id: &str, here: &'a str) -> Option<Self> {
         let step = match id {
             NEW => None,
             id => Some(known.step(id)?),
@@ -71,21 +69,20 @@ impl StepForm {
                 Some(step) => format!("{here}/steps/{}", step.id),
                 None => format!("{here}/steps"),
             },
-            closes_to: here.to_string(),
-            name: step.map(|step| step.name.clone()).unwrap_or_default(),
+            closes_to: here,
+            name: step.map_or("", |step| &step.name),
             limit: step.and_then(|step| step.wip_limit),
             is_done: step.is_some_and(|step| step.is_done),
         })
     }
 }
 
-pub(super) fn shown_step(
-    known: &Known,
-    step: &Step,
+pub(super) fn shown_step<'a>(
+    known: &Known<'a>,
+    step: &'a Step,
     at: usize,
-    cards_by_id: &HashMap<&str, &Card>,
     reader: &Reader,
-) -> ShownStep {
+) -> ShownStep<'a> {
     let cards = known.cards_in(step);
     let held = cards.len();
     let limit = step.wip_limit.filter(|limit| *limit > 0);
@@ -96,8 +93,8 @@ pub(super) fn shown_step(
     };
     let written_limit = limit.map(|limit| limit.to_string()).unwrap_or_default();
     ShownStep {
-        id: step.id.clone(),
-        name: step.name.clone(),
+        id: &step.id,
+        name: &step.name,
         is_done: step.is_done,
         count: match limit {
             Some(limit) => format!("{held} / {limit}"),
@@ -123,7 +120,7 @@ pub(super) fn shown_step(
         },
         cards: cards
             .into_iter()
-            .map(|card| shown_card(known, card, step, cards_by_id, reader))
+            .map(|card| shown_card(known, card, step, reader))
             .collect(),
     }
 }

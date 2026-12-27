@@ -1,6 +1,5 @@
 //! The tables giving the sanction of each repetition.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{TransactionTrait, TryInsertResult};
 
@@ -62,7 +61,18 @@ static DEFAULT_TABLES: [(&str, [DefaultTier; 5]); 2] = [
 pub struct ShownTable {
     pub id: String,
     pub name: String,
-    pub tiers: Vec<Value>,
+    pub tiers: Vec<ShownTier>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownTier {
+    pub id: String,
+    pub level: i32,
+    pub action: Action,
+    pub duration_seconds: Option<i32>,
+    pub weight: i32,
+    pub custom_reason: Option<String>,
 }
 
 /// The tables giving the sanction of each repetition. A server without any gets
@@ -77,28 +87,23 @@ pub async fn all_tables(db: &ADb, guild_id: &str) -> Result<Vec<ShownTable>, DbE
     let tiers = search!(sanction_tier::Entity => TableId in (ids), asc Level)
         .all(db)
         .await?;
+    let mut tiers_of: HashMap<String, Vec<ShownTier>> = HashMap::new();
+    for tier in tiers {
+        tiers_of.entry(tier.table_id).or_default().push(ShownTier {
+            id: tier.id,
+            level: tier.level,
+            action: tier.action,
+            duration_seconds: tier.duration_seconds,
+            weight: tier.weight,
+            custom_reason: tier.custom_reason,
+        });
+    }
     Ok(tables
-        .iter()
-        .map(|table| {
-            let tiers: Vec<_> = tiers
-                .iter()
-                .filter(|tier| tier.table_id == table.id)
-                .map(|tier| {
-                    json!({
-                        "id": tier.id,
-                        "level": tier.level,
-                        "action": tier.action,
-                        "durationSeconds": tier.duration_seconds,
-                        "weight": tier.weight,
-                        "customReason": tier.custom_reason,
-                    })
-                })
-                .collect();
-            ShownTable {
-                id: table.id.clone(),
-                name: table.name.clone(),
-                tiers: tiers.clone(),
-            }
+        .into_iter()
+        .map(|table| ShownTable {
+            tiers: tiers_of.remove(&table.id).unwrap_or_default(),
+            id: table.id,
+            name: table.name,
         })
         .collect())
 }

@@ -6,6 +6,7 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    serde::de::IgnoredAny,
 };
 
 use super::{MODULE, PATH, show, tiers};
@@ -41,12 +42,13 @@ pub async fn save_settings(
     let form = request.form::<ReputationSettings>(ReputationSettings::NAME);
     let written = match ValidationForm::try_form(form, &request).await {
         Ok(form) => {
-            let sent = request.prisme.checked_data().cloned().unwrap_or_default();
-            change(&visit, Value::Object(form.into_form().body(&sent))).await
+            let nothing = StrMap::new();
+            let sent = request.prisme.checked_data().unwrap_or(&nothing);
+            change(&visit, Value::Object(form.into_form().body(sent))).await
         }
         Err(form) => Err(why_refused(form.forms())),
     };
-    answer(&engine, &visit, request, written, SAVED).await
+    Box::pin(answer(&engine, &visit, request, written, SAVED)).await
 }
 
 /// `POST /reputation/roles`: the roles the points bring.
@@ -60,7 +62,7 @@ pub async fn save_tiers(
         Ok(form) => change(&visit, form.into_form().body()).await,
         Err(form) => Err(why_refused(form.forms())),
     };
-    answer(&engine, &visit, request, written, SAVED).await
+    Box::pin(answer(&engine, &visit, request, written, SAVED)).await
 }
 
 /// `GET /reputation/roles/new`: one more tier, after those in the form.
@@ -82,7 +84,9 @@ pub async fn adjust_points(
         Ok(form) => {
             let form = form.into_form();
             let body = form.body_for(form.member());
-            ask_bot(&visit, Method::POST, "/reputation/adjustments", &body).await
+            ask_bot(&visit, Method::POST, "/reputation/adjustments", &body)
+                .await
+                .map(drop)
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -107,11 +111,20 @@ pub async fn reset_member(
         Ok(form) => {
             let form = form.into_form();
             let body = json!({ "scope": "member", "userId": form.member() });
-            ask_bot(&visit, Method::POST, "/reputation/reset", &body).await
+            ask_bot(&visit, Method::POST, "/reputation/reset", &body)
+                .await
+                .map(drop)
         }
         Err(form) => Err(why_refused(form.forms())),
     };
-    answer(&engine, &visit, request, written, "api_ok_reset_reputation").await
+    Box::pin(answer(
+        &engine,
+        &visit,
+        request,
+        written,
+        "api_ok_reset_reputation",
+    ))
+    .await
 }
 
 /// `POST /reputation/reset/everyone`
@@ -122,8 +135,17 @@ pub async fn reset_everyone(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let body = json!({ "scope": "guild" });
-    let written = ask_bot(&visit, Method::POST, "/reputation/reset", &body).await;
-    answer(&engine, &visit, request, written, "api_ok_reset_reputation").await
+    let written = ask_bot(&visit, Method::POST, "/reputation/reset", &body)
+        .await
+        .map(drop);
+    Box::pin(answer(
+        &engine,
+        &visit,
+        request,
+        written,
+        "api_ok_reset_reputation",
+    ))
+    .await
 }
 
 /// `POST /reputation/votes/{vote_id}/remove`
@@ -133,9 +155,11 @@ pub async fn remove_vote(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let vote = urlencoding::encode(request.get_path("vote_id").unwrap_or_default()).into_owned();
+    let vote = urlencoding::encode(request.get_path("vote_id").unwrap_or_default());
     let path = format!("/{MODULE}/votes/{vote}");
-    let written = ask_bot(&visit, Method::DELETE, &path, &json!({})).await;
+    let written = ask_bot(&visit, Method::DELETE, &path, &json!({}))
+        .await
+        .map(drop);
     answer(
         &engine,
         &visit,
@@ -149,13 +173,14 @@ pub async fn remove_vote(
 const SAVED: &str = "api_ok_update_reputation_config";
 
 /// `PATCH /reputation/config`, whose route holds the rights and the limits.
-async fn change(visit: &Visit, sent: Value) -> Result<Value, Failure> {
-    read_answer_or_why::<Value>(settings::change(
+async fn change(visit: &Visit, sent: Value) -> Result<(), Failure> {
+    read_answer_or_why::<IgnoredAny>(settings::change(
         visit.engine(),
         Own(visit.member.clone()),
         JsonBody(sent),
     ))
     .await
+    .map(drop)
     .map_err(refused_by)
 }
 
@@ -164,7 +189,7 @@ async fn answer(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    written: Result<Value, Failure>,
+    written: Result<(), Failure>,
     said: &str,
 ) -> Result<Response, Failure> {
     let opened = OpenedPage::of(visit, &request, PATH);

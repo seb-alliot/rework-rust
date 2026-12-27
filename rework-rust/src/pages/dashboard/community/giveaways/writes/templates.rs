@@ -5,6 +5,7 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    serde::de::IgnoredAny,
 };
 
 use super::{
@@ -65,7 +66,7 @@ pub async fn remove_template(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let id = request.get_path("template_id").unwrap_or_default();
-    let written = read_answer_or_why::<Value>(async {
+    let written = read_answer_or_why::<IgnoredAny>(async {
         let named = path_with("template_id", id)?;
         templates::remove(visit.engine(), Own(visit.member.clone()), named).await
     })
@@ -81,7 +82,7 @@ async fn keep_template(
     visit: &Visit,
     request: &Page,
     changed: Option<&str>,
-) -> Result<Result<Value, Failure>, Failure> {
+) -> Result<Result<(), Failure>, Failure> {
     let window = match window_in(request).await {
         Ok(window) => window,
         Err(failure) => return Ok(Err(failure)),
@@ -99,20 +100,22 @@ async fn write_template(
     visit: &Visit,
     changed: Option<&str>,
     template: Value,
-) -> Result<Value, Failure> {
+) -> Result<(), Failure> {
     let member = || Own(visit.member.clone());
     let sent = JsonBody(template);
     let written = match changed {
         Some(id) => {
-            read_answer_or_why::<Value>(async {
+            read_answer_or_why::<IgnoredAny>(async {
                 let named = path_with("template_id", id)?;
                 templates::change(visit.engine(), member(), named, sent).await
             })
             .await
         }
-        None => read_answer_or_why::<Value>(templates::add(visit.engine(), member(), sent)).await,
+        None => {
+            read_answer_or_why::<IgnoredAny>(templates::add(visit.engine(), member(), sent)).await
+        }
     };
-    written.map_err(refused_by)
+    written.map(drop).map_err(refused_by)
 }
 
 async fn all_templates(visit: &Visit) -> Vec<Value> {

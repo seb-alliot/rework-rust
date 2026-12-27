@@ -4,6 +4,7 @@
 //! it removes the message left behind.
 mod sent_settings;
 
+use runique::prelude::Serialize;
 use runique::{
     axum::{body::Body, http},
     http::request::Request as Page,
@@ -15,7 +16,7 @@ use runique::{
 };
 use sea_orm::TransactionTrait;
 
-use super::{BIRTHDAYS, role_manageable, settings as shown};
+use super::{BIRTHDAYS, ShownSettings, role_manageable, settings as shown};
 use crate::formulaires::BirthdaySettings;
 use base_bot::relay::forward_to_bot;
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -58,9 +59,13 @@ async fn finish(engine: &AEngine, member: &InGuild, saved: &config::Model) {
     forget_server_at_once(engine, &member.guild_id).await;
 }
 
+/// An identifier as the journal tells it.
+fn id(id: &Option<String>) -> &str {
+    id.as_deref().unwrap_or("aucun")
+}
+
 /// What the journal tells of the settings now in force.
 fn told(saved: &config::Model) -> String {
-    let id = |id: &Option<String>| id.clone().unwrap_or_else(|| "aucun".to_string());
     let is_on = |on: bool| if on { "oui" } else { "non" };
     let messages = match &saved.message {
         Some(_) => {
@@ -116,14 +121,18 @@ pub async fn save_sent(
         Ok(form) => form,
         Err(form) => return Err(why_refused(&form)),
     };
-    let before = config::Entity::find_by_id(data_id.as_str()).one(db).await?;
+    let (before, asked, bot) = tokio::join!(
+        config::Entity::find_by_id(data_id.as_str()).one(db),
+        server::server(guild_id),
+        bot_rights::on_server(guild_id),
+    );
+    let before = before?;
     if let Some(channel_id) = form.id_saved(CALENDAR_CHANNEL)
         && leaves_a_calendar(before.as_ref(), channel_id.as_deref())
     {
         return Ok(forward_to_bot(to_bot(&form.body())).await);
     }
 
-    let (asked, bot) = tokio::join!(server::server(guild_id), bot_rights::on_server(guild_id));
     let asked = asked.ok();
     let server = asked.as_deref().and_then(Option::as_ref);
     let named = |name: &str| form.id_saved(name).flatten();
@@ -148,6 +157,13 @@ pub async fn save_sent(
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChangedSettings<'a> {
+    pub config: ShownSettings<'a>,
+    pub role_manageable: Option<bool>,
+}
+
 /// `PATCH /birthdays/config`: only what is sent changes.
 pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
@@ -163,14 +179,18 @@ pub async fn save_settings(
     };
     let mut changes = changes_in(&sent)?;
     let data_id = data_server(db, guild_id).await;
-    let before = config::Entity::find_by_id(data_id.as_str()).one(db).await?;
+    let (before, asked, bot) = tokio::join!(
+        config::Entity::find_by_id(data_id.as_str()).one(db),
+        server::server(guild_id),
+        bot_rights::on_server(guild_id),
+    );
+    let before = before?;
     if let Some(channel_id) = changes.calendar_channel_id.try_as_ref()
         && leaves_a_calendar(before.as_ref(), channel_id.as_deref())
     {
         return Ok(forward_to_bot(request).await);
     }
 
-    let (asked, bot) = tokio::join!(server::server(guild_id), bot_rights::on_server(guild_id));
     let asked = asked.ok();
     let server = asked.as_deref().and_then(Option::as_ref);
     let named = |name: &str| {
@@ -189,9 +209,9 @@ pub async fn save_settings(
 
     finish(&engine, &member, &saved).await;
     let role_manageable = role_manageable(saved.role_id.as_deref(), server, bot.as_ref());
-    Ok(Json(json!({
-        "config": shown(Some(&saved)),
-        "roleManageable": role_manageable,
-    }))
+    Ok(Json(ChangedSettings {
+        config: shown(Some(&saved)),
+        role_manageable,
+    })
     .into_response())
 }

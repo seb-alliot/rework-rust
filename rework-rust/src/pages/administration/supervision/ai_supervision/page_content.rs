@@ -17,7 +17,10 @@ use administration_frame::{
 };
 use tools::{
     figures::{charts::Layer, measures::PageTab},
-    writing::translated_texts::{Texts, short_day, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, short_day, text, text_with},
+    },
 };
 
 const EMOTIONS: [(&str, &str); 6] = [
@@ -50,7 +53,7 @@ pub(super) struct AiSupervision {
     pub(super) sources: Bars,
     pub(super) domains: Vec<DomainRow>,
     pub(super) gallery: Gallery,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -149,7 +152,7 @@ impl AiSupervision {
             sources: ranked(&vision.image_sources, source_named, "cns_ai_sources_none"),
             domains: vision.top_domains.into_iter().map(DomainRow::of).collect(),
             gallery: Gallery::of(None, picked.narrowed),
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }

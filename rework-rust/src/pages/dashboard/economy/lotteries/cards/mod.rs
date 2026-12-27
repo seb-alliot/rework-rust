@@ -7,7 +7,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
-    answer::{Lottery, Prize, SHORTEST, Status},
+    answer::{Lottery, Prize, SHORTEST, Status, Winner},
     labels::Labels,
 };
 use facts::{Advice, Fact, Sales};
@@ -29,17 +29,17 @@ pub struct Reader<'a> {
 
 /// As `components/lotteries/card.html` takes it.
 #[derive(Serialize)]
-pub struct Card {
-    id: String,
-    title: String,
-    description: String,
+pub struct Card<'a> {
+    id: &'a str,
+    title: &'a str,
+    description: &'a str,
     status: String,
     tone: &'static str,
     is_draft: bool,
     is_open: bool,
     is_drawn: bool,
     facts: Vec<Fact>,
-    message_url: Option<String>,
+    message_url: Option<&'a str>,
     advice: Vec<Advice>,
     /// Why it can't be published yet.
     blocker: Option<String>,
@@ -47,26 +47,26 @@ pub struct Card {
     /// Once it is published.
     sales: Option<Sales>,
     waiting: Option<String>,
-    requests: Vec<RequestRow>,
+    requests: Vec<RequestRow<'a>>,
     prizes: Vec<PrizeChip>,
     offers: Vec<String>,
-    winners: Vec<WinnerRow>,
+    winners: Vec<WinnerRow<'a>>,
     questions: Questions,
 }
 
 /// A lottery that is over, as one line of the history.
 #[derive(Serialize)]
-pub struct Past {
+pub struct Past<'a> {
     pub date: String,
     pub tickets: String,
-    pub first: Option<String>,
+    pub first: Option<&'a str>,
     /// Something is left to do.
     pub is_opened: bool,
-    pub card: Card,
+    pub card: Card<'a>,
 }
 
 impl Reader<'_> {
-    pub fn past(&self, lottery: &Lottery) -> Past {
+    pub fn past<'l>(&self, lottery: &'l Lottery) -> Past<'l> {
         let date = lottery.drawn_at.or(lottery.cancelled_at);
         Past {
             date: date.map_or_else(String::new, |date| self.date(&date)),
@@ -75,13 +75,13 @@ impl Reader<'_> {
                 .winners
                 .iter()
                 .find(|winner| winner.rank == 1)
-                .map(|winner| winner.name().to_owned()),
+                .map(Winner::name),
             is_opened: lottery.needs_attention(),
             card: self.card(lottery),
         }
     }
 
-    pub fn card(&self, lottery: &Lottery) -> Card {
+    pub fn card<'l>(&self, lottery: &'l Lottery) -> Card<'l> {
         let now = Utc::now();
         let (status, tone) = match lottery.status {
             Status::Draft => ("lot_status_draft", "neutral"),
@@ -95,9 +95,9 @@ impl Reader<'_> {
             blocker.map(|name| text_with(name, &[("min", &SHORTEST.num_minutes().to_string())]));
         let waiting = lottery.requests.len();
         Card {
-            id: lottery.id.clone(),
-            title: lottery.title.clone(),
-            description: lottery.description.clone(),
+            id: &lottery.id,
+            title: &lottery.title,
+            description: &lottery.description,
             status: text(status),
             tone,
             is_draft,
@@ -107,7 +107,7 @@ impl Reader<'_> {
             // Only an address of the web goes in a link.
             message_url: lottery
                 .message_url
-                .clone()
+                .as_deref()
                 .filter(|url| url.starts_with("https://")),
             advice: self.advice(lottery, blocker.as_deref()),
             blocker,

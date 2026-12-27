@@ -1,19 +1,12 @@
 //! The members of a page, from the database and from the directory.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::Condition;
 
-use super::Asked;
+use super::{Asked, moderation_marks::Marks};
 use crate::directory::identities::{Identity, keep_names};
 use base_cache::member_directory;
 use base_discord_people::presence_status::PresenceStatus;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_servers::member_profile::{Column, Entity};
 use sea_query::{Asterisk, Func};
 
@@ -30,6 +23,28 @@ pub(super) type Row = (
     Option<NaiveDateTime>,
     bool,
 );
+
+/// A member as the list shows them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct ListedMember {
+    pub(super) presence_status: Option<PresenceStatus>,
+    pub(super) id: String,
+    pub(super) display_name: String,
+    pub(super) username: String,
+    /// Whether anyone knows their name but Discord.
+    pub(super) is_named: bool,
+    pub(super) avatar_url: Option<String>,
+    pub(super) is_bot: bool,
+    pub(super) last_seen_at: Option<IsoDate>,
+    pub(super) message_count: i32,
+    pub(super) guild_joined_at: Option<IsoDate>,
+    pub(super) guild_left_at: Option<IsoDate>,
+    pub(super) is_on_server: bool,
+    /// Missing for who has nothing to tell.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) moderation: Option<Marks>,
+}
 
 pub(super) async fn one_page(
     db: &ADb,
@@ -70,7 +85,7 @@ pub(super) async fn listed_with_directory(
     guild_id: &str,
     data_id: &str,
     rows: Vec<Row>,
-) -> Vec<Value> {
+) -> Vec<ListedMember> {
     let mut nameless = Vec::new();
     let mut followed = Vec::new();
     for (user_id, username, _, _, _, _, _, _, left, is_refused) in &rows {
@@ -93,7 +108,7 @@ pub(super) async fn listed_with_directory(
     rows.into_iter()
         .map(|row| {
             let (identity, presence) = (found.get(&row.0), presences.get(&row.0).copied());
-            member_as_json(row, identity, presence)
+            listed(row, identity, presence)
         })
         .collect()
 }
@@ -137,11 +152,11 @@ pub(super) async fn counted(db: &ADb, data_id: &str, asked: &Asked) -> Result<Co
 
 /// `identity` names a member the database doesn't; `presence` is `None` for
 /// who is unknown or refuses to be followed.
-fn member_as_json(
+fn listed(
     (user_id, username, display_name, avatar_url, is_bot, seen, messages, joined, left, _): Row,
     identity: Option<&Identity>,
     presence: Option<PresenceStatus>,
-) -> Value {
+) -> ListedMember {
     let is_named = is_written(username.as_ref()) || identity.is_some();
     let display_name = display_name.or_else(|| Some(identity?.display_name.clone()));
     let avatar_url = avatar_url.or_else(|| identity?.avatar_url.clone());
@@ -153,18 +168,19 @@ fn member_as_json(
         Some(_) => Some(PresenceStatus::Left),
         None => presence,
     };
-    json!({
-        "presenceStatus": presence,
-        "id": user_id,
-        "displayName": display_name.unwrap_or_else(|| username.clone()),
-        "username": username,
-        "isNamed": is_named,
-        "avatarUrl": avatar_url,
-        "isBot": is_bot,
-        "lastSeenAt": iso_date(&seen),
-        "messageCount": messages,
-        "guildJoinedAt": joined.as_ref().map(iso_date),
-        "guildLeftAt": left.as_ref().map(iso_date),
-        "isOnServer": left.is_none(),
-    })
+    ListedMember {
+        presence_status: presence,
+        id: user_id,
+        display_name: display_name.unwrap_or_else(|| username.clone()),
+        username,
+        is_named,
+        avatar_url,
+        is_bot,
+        last_seen_at: Some(IsoDate(seen)),
+        message_count: messages,
+        guild_joined_at: joined.map(IsoDate),
+        guild_left_at: left.map(IsoDate),
+        is_on_server: left.is_none(),
+        moderation: None,
+    }
 }

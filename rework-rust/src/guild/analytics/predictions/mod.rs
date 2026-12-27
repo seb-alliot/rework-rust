@@ -2,6 +2,7 @@
 //! members, the messages and the voice are heading, the days that stand out,
 //! and when the server is alive. From full days only: the one under way would
 //! drag every trend down.
+mod habits;
 mod series;
 mod trend_lines;
 
@@ -10,10 +11,11 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use self::{
-    series::{Alert, Projection},
+    habits::{Habits, habits},
+    series::{Alert, Point, Projection},
     trend_lines::{Fit, Observation},
 };
-use super::{ANALYTICS, Asked, is_on_free_plan, kept_or_read, rounded, to_keep};
+use super::{ANALYTICS, Asked, Found, is_on_free_plan, kept_or_read, rounded, to_keep};
 use crate::{
     activity::activity_heatmap::{reading_zone, slot_of},
     reading::periods::{day_of_key, days_asked, key, moved, today},
@@ -50,9 +52,22 @@ pub async fn read(
     let days = days_asked(&asked, "days", 30, 7, 90);
     let cache_key = format!("guild:{guild_id}:predictions:{days}");
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
-        to_keep(&predicted(db, guild_id, days).await?)
+        predicted(db, guild_id, days).await
     })
     .await
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Predictions<'a> {
+    members_trend: &'a [Point],
+    messages_trend: &'a [Point],
+    voice_trend: &'a [Point],
+    growth_forecast: Value,
+    anomalies: Vec<Alert>,
+    seasonality: Habits,
+    observed_days: usize,
+    has_data: bool,
 }
 
 /// A full day of the server.
@@ -64,7 +79,7 @@ struct Day {
     left: i32,
 }
 
-async fn predicted(db: &ADb, guild_id: &str, days: i64) -> Result<Value, DbErr> {
+async fn predicted(db: &ADb, guild_id: &str, days: i64) -> Result<Found, Failure> {
     let today = today();
     let (start, today) = (key(moved(today, -days)), key(today));
     let (days, hours, zone) = tokio::try_join!(
@@ -73,7 +88,7 @@ async fn predicted(db: &ADb, guild_id: &str, days: i64) -> Result<Value, DbErr> 
         reading_zone(db, guild_id, None),
     )?;
     let Some(first) = days.first() else {
-        return Ok(nothing_yet());
+        return to_keep(&nothing_yet());
     };
 
     let observed = |value: fn(&Day) -> i32| -> Vec<Observation> {
@@ -105,16 +120,16 @@ async fn predicted(db: &ADb, guild_id: &str, days: i64) -> Result<Value, DbErr> 
             by_hour[slot_of(instant, zone).2] += messages.unwrap_or(0);
         }
     }
-    Ok(json!({
-        "membersTrend": of_members.points,
-        "messagesTrend": of_messages.points,
-        "voiceTrend": of_voice.points,
-        "growthForecast": growth(&of_members.fit, &members),
-        "anomalies": anomalies,
-        "seasonality": habits(&days, &by_hour),
-        "observedDays": days.len(),
-        "hasData": days.len() >= FEWEST_DAYS,
-    }))
+    to_keep(&Predictions {
+        members_trend: &of_members.points,
+        messages_trend: &of_messages.points,
+        voice_trend: &of_voice.points,
+        growth_forecast: growth(&of_members.fit, &members),
+        anomalies,
+        seasonality: habits(&days, &by_hour),
+        observed_days: days.len(),
+        has_data: days.len() >= FEWEST_DAYS,
+    })
 }
 
 async fn full_days(db: &ADb, guild_id: &str, start: &str, today: &str) -> Result<Vec<Day>, DbErr> {
@@ -172,7 +187,8 @@ async fn messages_by_hour(
         .await
 }
 
-/// Where the number of members is heading.
+/// Where the number of members is heading. In JSON: too few days give whole
+/// zeros where a line gives decimals.
 fn growth(fit: &Fit, members: &[Observation]) -> Value {
     let last = members.last().map_or((0.0, 0.0), |last| (last.x, last.y));
     if members.len() < FEWEST_DAYS {
@@ -192,65 +208,6 @@ fn growth(fit: &Fit, members: &[Observation]) -> Value {
         "confidence": rounded((fit.r_squared * sample * 100.0).clamp(5.0, 95.0)),
         "dailyNet": rounded(fit.slope * 100.0) / 100.0,
     })
-}
-
-/// The day of the week and the hour of the server's clock when it is the most
-/// alive, and the least.
-fn habits(days: &[Day], by_hour: &[i64; 24]) -> Value {
-    // Averages, not totals: a month holds five of some days and four of others.
-    let mut sums = [0_i64; 7];
-    let mut counts = [0_i64; 7];
-    for day in days {
-        let weekday = weekday_of(day.date);
-        sums[weekday] += i64::from(day.messages);
-        counts[weekday] += 1;
-    }
-    let by_weekday: Vec<(usize, f64)> = (0..7)
-        .map(|day| (day, sums[day] as f64 / counts[day].max(1) as f64))
-        .collect();
-    let seen: Vec<(usize, f64)> = by_weekday
-        .iter()
-        .copied()
-        .filter(|(day, _)| counts[*day] > 0)
-        .collect();
-    let observed = days.len().max(1) as f64;
-    let by_hour: Vec<(usize, f64)> = by_hour
-        .iter()
-        .map(|messages| *messages as f64 / observed)
-        .enumerate()
-        .collect();
-
-    let (busiest_day, quietest_day) = highest_and_lowest(&seen);
-    let (busiest_hour, quietest_hour) = highest_and_lowest(&by_hour);
-    let shown = |averages: &[(usize, f64)]| -> Vec<f64> {
-        averages
-            .iter()
-            .map(|(_, average)| rounded(average * 10.0) / 10.0)
-            .collect()
-    };
-    json!({
-        "busiestDay": DAYS[busiest_day],
-        "quietestDay": DAYS[quietest_day],
-        "busiestHour": busiest_hour,
-        "quietestHour": quietest_hour,
-        "weekdayAverages": shown(&by_weekday),
-        "hourlyAverages": shown(&by_hour),
-        "lowConfidence": days.len() < SURE_DAYS,
-    })
-}
-
-/// Where the highest value is, then the lowest, the first of equals.
-fn highest_and_lowest(values: &[(usize, f64)]) -> (usize, usize) {
-    let lowest = values.iter().min_by(|one, other| one.1.total_cmp(&other.1));
-    // The last of equals is taken: read backwards, it is the first.
-    let highest = values
-        .iter()
-        .rev()
-        .max_by(|one, other| one.1.total_cmp(&other.1));
-    (
-        highest.map_or(0, |(place, _)| *place),
-        lowest.map_or(0, |(place, _)| *place),
-    )
 }
 
 /// From Sunday, 0.

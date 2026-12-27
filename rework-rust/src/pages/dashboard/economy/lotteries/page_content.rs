@@ -1,14 +1,15 @@
 //! What the page shows of what is asked.
 use runique::{http::request::Request as Page, prelude::*};
 
-use super::{Asked, MODULE, PART, PATH, TEMPLATE, Tab, Window, page_texts::TEXTS, place_of};
+use super::{Asked, MODULE, PART, PATH, TEMPLATE, Tab, Window, page_texts::TEXTS};
 use crate::{
-    answer::{Answer, Lottery, Status},
+    answer::Answer,
     cards::{Card, Past, Reader},
     form::{Form, Known},
     labels::Labels,
     overview::{Overview, Totals},
     sales::{SalesPage, SalesReader},
+    tabs_and_facts::{Fact, facts, tabs},
 };
 use base_settings::SETTINGS;
 use base_web::response::Failure;
@@ -27,16 +28,16 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, number, text, text_with, texts},
+    writing::translated_texts::{Texts, texts},
 };
 
 /// What `pages/dashboard/economy/lotteries.html` shows.
 #[derive(Serialize)]
-struct LotteriesPage {
+struct LotteriesPage<'a> {
     is_off: bool,
     modules: String,
     /// Of the page, under which its forms are sent.
-    address: String,
+    address: &'a str,
     /// Of the tab shown, before `new=1`, `edit={id}`…
     opens: String,
     /// The same, once its window is closed.
@@ -45,45 +46,36 @@ struct LotteriesPage {
     /// The same lotteries, for whoever has the link.
     public_address: String,
     /// `None` when the bot doesn't answer.
-    content: Option<Content>,
+    content: Option<Content<'a>>,
     /// For the whole page only: its panel stays when a form opens.
     emojis: Option<Emojis>,
     text: Texts,
 }
 
 #[derive(Serialize)]
-struct Content {
+struct Content<'a> {
     tabs: Vec<PageTab>,
-    facts: Vec<Fact>,
+    facts: [Fact; 5],
     can_create_events: Option<bool>,
-    shown: Shown,
+    shown: Shown<'a>,
     /// The window over the list, one at a time.
-    form: Option<Box<Form>>,
-    sales: Option<Box<SalesPage>>,
+    #[serde(flatten)]
+    opened: Opened<'a>,
+}
+
+#[derive(Default, Serialize)]
+struct Opened<'a> {
+    form: Option<Box<Form<'a>>>,
+    sales: Option<Box<SalesPage<'a>>>,
 }
 
 #[derive(Serialize)]
 #[serde(tag = "kind", content = "content", rename_all = "lowercase")]
-enum Shown {
-    Current(Vec<Card>),
-    History(Vec<Past>),
+enum Shown<'a> {
+    Current(Vec<Card<'a>>),
+    History(Vec<Past<'a>>),
     /// `None` when the bot doesn't answer.
     Overview(Option<Box<Overview>>),
-}
-
-/// A line of the panel on the side.
-#[derive(Serialize)]
-pub(super) struct Fact {
-    pub(super) label: String,
-    pub(super) value: String,
-    /// The first lottery where something waits.
-    pub(super) waits: Option<Link>,
-}
-
-#[derive(Serialize)]
-pub(super) struct Link {
-    label: String,
-    href: String,
 }
 
 /// What `asked` opens: the whole page, or its part for htmx.
@@ -91,7 +83,7 @@ pub(super) async fn show(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    asked: Asked,
+    asked: &Asked,
 ) -> Result<Response, Failure> {
     let (shell, answer, channels, roles, zone) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
@@ -109,74 +101,40 @@ pub(super) async fn show(
     let address = link_to(visit.guild_id(), PATH);
     let tab = asked.tab_for(may_manage);
     let channels = channels.unwrap_or_default();
-    let content = match answer {
-        None => None,
-        Some(mut answer) => {
-            let roles = roles.given_by(answer.bot_role_access.take());
-            let reader = Reader {
-                labels: Labels::of(&answer, &roles),
-                channels: &channels,
-                economy_is_on: answer.economy_enabled,
-                rpg_is_on: answer.rpg_enabled,
-                zone,
-            };
-            let mut form = None;
-            let mut sales = None;
-            match asked.window(&answer, may_manage) {
-                Some(Window::Form(start)) => {
-                    form = Some(Box::new(Form::of(
-                        start,
-                        Known {
-                            answer: &answer,
-                            labels: &reader.labels,
-                            channels: channels.clone(),
-                            roles: server_choices::roles(visit).await.unwrap_or_default(),
-                            address: &address,
-                            guild_id: visit.guild_id(),
-                            zone,
-                        },
-                    )));
-                }
-                Some(Window::Sales(lottery)) => {
-                    let reader = SalesReader {
-                        visit,
-                        labels: &reader.labels,
-                        lottery,
-                        zone,
-                    };
-                    sales = Some(Box::new(reader.page(asked.member.as_deref()).await));
-                }
-                None => {}
-            }
-            let shown = match tab {
-                Tab::Overview => {
-                    let totals = read_answer::<Totals>(lottery_routes::overview::read(
-                        visit.engine(),
-                        visit.member.clone(),
-                    ))
-                    .await;
-                    Shown::Overview(
-                        totals.map(|totals| Box::new(Overview::of(totals, &reader.labels, &zone))),
-                    )
-                }
-                Tab::History => {
-                    let past = answer.lotteries.iter().filter(|lottery| lottery.is_over());
-                    Shown::History(past.map(|lottery| reader.past(lottery)).collect())
-                }
-                Tab::Current => {
-                    let current = answer.current().into_iter();
-                    Shown::Current(current.map(|lottery| reader.card(lottery)).collect())
-                }
-            };
+    let read = answer.map(|mut answer| {
+        let roles = roles.given_by(answer.bot_role_access.take());
+        (answer, roles)
+    });
+    let reader = read.as_ref().map(|(answer, roles)| Reader {
+        labels: Labels::of(answer, roles),
+        channels: &channels,
+        economy_is_on: answer.economy_enabled,
+        rpg_is_on: answer.rpg_enabled,
+        zone,
+    });
+    let content = match read.as_ref().zip(reader.as_ref()) {
+        Some(((answer, _), reader)) => {
+            let window = asked.window(answer, may_manage);
+            let (opened, shown) = tokio::join!(
+                Opened::read(
+                    visit,
+                    answer,
+                    reader,
+                    window,
+                    asked.member.as_deref(),
+                    &address
+                ),
+                Shown::read(visit, answer, reader, tab),
+            );
             Some(Content {
-                tabs: tabs(&answer, tab, &address, may_manage),
-                facts: facts(&answer, &address),
+                tabs: tabs(answer, tab, &address, may_manage),
+                facts: facts(answer, &address),
                 can_create_events: answer.can_create_events,
                 shown,
-                form,
-                sales,
+                opened,
             })
         }
+        None => None,
     };
     let is_whole = !is_from_htmx(&request.headers);
     let list = tab.address(&address);
@@ -184,7 +142,7 @@ pub(super) async fn show(
         is_off: state.is_off(MODULE),
         modules: link_to(visit.guild_id(), "/modules"),
         public_address: format!("{}/{}{PATH}", SETTINGS.dashboard_url, visit.guild_id()),
-        address,
+        address: &address,
         opens: format!("{list}{}", if list.contains('?') { '&' } else { '?' }),
         closes_to: list,
         emojis: (is_whole && may_manage).then(|| Emojis::of(visit.guild_id())),
@@ -200,87 +158,66 @@ pub(super) async fn show(
     Ok(render_page(request, template, shell, "lotteries", &page))
 }
 
-fn tabs(answer: &Answer, open: Tab, address: &str, may_manage: bool) -> Vec<PageTab> {
-    let over = answer
-        .lotteries
-        .iter()
-        .filter(|lottery| lottery.is_over())
-        .count();
-    let counted = |name, count: usize| match count {
-        0 => text(name),
-        count => format!("{} ({count})", text(name)),
-    };
-    let mut tabs = vec![
-        PageTab {
-            label: counted("lot_tab_current", answer.lotteries.len() - over),
-            icon: "ticket",
-            href: address.to_owned(),
-            active: open == Tab::Current,
-        },
-        PageTab {
-            label: counted("lot_tab_history", over),
-            icon: "clock",
-            href: Tab::History.address(address),
-            active: open == Tab::History,
-        },
-    ];
-    if may_manage {
-        tabs.push(PageTab {
-            label: text("lot_tab_overview"),
-            icon: "bar-chart-3",
-            href: Tab::Overview.address(address),
-            active: open == Tab::Overview,
-        });
+impl<'a> Opened<'a> {
+    /// `member`: looked for in the sales. `address`: of the page.
+    async fn read(
+        visit: &'a Visit,
+        answer: &'a Answer,
+        reader: &'a Reader<'a>,
+        window: Option<Window<'a>>,
+        member: Option<&str>,
+        address: &'a str,
+    ) -> Self {
+        match window {
+            Some(Window::Form(start)) => {
+                let known = Known {
+                    answer,
+                    labels: &reader.labels,
+                    channels: reader.channels,
+                    roles: server_choices::roles(visit).await.unwrap_or_default(),
+                    address,
+                    guild_id: visit.guild_id(),
+                    zone: reader.zone,
+                };
+                Self {
+                    form: Some(Box::new(Form::of(start, known))),
+                    sales: None,
+                }
+            }
+            Some(Window::Sales(lottery)) => {
+                let sales = SalesReader {
+                    visit,
+                    labels: &reader.labels,
+                    lottery,
+                    zone: reader.zone,
+                };
+                Self {
+                    form: None,
+                    sales: Some(Box::new(sales.page(member).await)),
+                }
+            }
+            None => Self::default(),
+        }
     }
-    tabs
 }
 
-pub(super) fn facts(answer: &Answer, address: &str) -> Vec<Fact> {
-    let with = |status| {
-        answer
-            .lotteries
-            .iter()
-            .filter(move |lottery| lottery.status == status)
-    };
-    let fact = |name: &str, value: String| Fact {
-        label: text(name),
-        value,
-        waits: None,
-    };
-    let waiting = |name: &str, jump: &str, count: fn(&Lottery) -> usize| {
-        let total: usize = answer.lotteries.iter().map(count).sum();
-        let first = answer.lotteries.iter().find(|lottery| count(lottery) > 0);
-        let total = total.to_string();
-        Fact {
-            waits: first.map(|lottery| Link {
-                label: text_with(jump, &[("count", &total)]),
-                href: place_of(lottery, address),
-            }),
-            ..fact(name, total)
+impl<'a> Shown<'a> {
+    async fn read(visit: &Visit, answer: &'a Answer, reader: &Reader<'_>, tab: Tab) -> Self {
+        match tab {
+            Tab::Overview => {
+                let totals = lottery_routes::overview::read(visit.engine(), visit.member.clone());
+                let totals = read_answer::<Totals>(totals).await;
+                let overview = |totals| Overview::of(totals, &reader.labels, &reader.zone);
+                Self::Overview(totals.map(|totals| Box::new(overview(totals))))
+            }
+            Tab::History => {
+                let past = answer.lotteries.iter().filter(|lottery| lottery.is_over());
+                Self::History(past.map(|lottery| reader.past(lottery)).collect())
+            }
+            Tab::Current => {
+                let current = answer.current().into_iter();
+                Self::Current(current.map(|lottery| reader.card(lottery)).collect())
+            }
         }
-    };
-    vec![
-        fact(
-            "lot_status_panel_open",
-            with(Status::Open).count().to_string(),
-        ),
-        fact(
-            "lot_status_panel_drafts",
-            with(Status::Draft).count().to_string(),
-        ),
-        fact(
-            "lot_status_panel_tickets",
-            number(with(Status::Open).map(|lottery| lottery.ticket_count).sum()),
-        ),
-        waiting(
-            "lot_status_panel_requests",
-            "lot_status_panel_requests_jump",
-            |lottery| lottery.requests.len(),
-        ),
-        waiting(
-            "lot_status_panel_awaiting",
-            "lot_status_panel_awaiting_jump",
-            Lottery::prizes_to_give,
-        ),
-    ]
+    }
 }

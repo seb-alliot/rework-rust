@@ -35,8 +35,8 @@ const BLOCKS: &str = "pages/dashboard/staff/_wellbeing_blocks.html";
 
 /// What `BLOCKS` shows.
 #[derive(Serialize)]
-struct BlocksPart {
-    blocks: Blocks,
+struct BlocksPart<'a> {
+    blocks: Blocks<'a>,
     here: String,
     /// The block that sent the form takes its place, the others go where they are.
     out_of_band: bool,
@@ -48,7 +48,7 @@ async fn redrawn(
     visit: &Visit,
     request: Page,
     sent: impl Future<Output = Result<Value, Failure>>,
-    blocks: Vec<Block>,
+    blocks: &[Block],
     out_of_band: bool,
     said: &str,
 ) -> Response {
@@ -60,7 +60,7 @@ async fn redrawn(
         return StatusCode::BAD_GATEWAY.into_response();
     };
     let part = BlocksPart {
-        blocks: Blocks::of(saved, blocks),
+        blocks: Blocks::of(&saved, blocks),
         here: here(visit),
         out_of_band,
         text: translated(texts::TEXTS),
@@ -101,12 +101,11 @@ pub async fn save_words(OwnVisit(visit): OwnVisit, request: Page) -> Response {
             .map(|sent| sent.1),
     };
     let sent = async { keep_words(&visit, body?).await };
-    let blocks = vec![block];
     redrawn(
         &visit,
         request,
         sent,
-        blocks,
+        &[block],
         false,
         "toast_wb_custom_saved",
     )
@@ -121,12 +120,11 @@ pub async fn use_usual_steps(OwnVisit(visit): OwnVisit, request: Page) -> Respon
         let none = Map::from_iter([("crisisTasks".to_owned(), json!([]))]);
         keep_words(&visit, none).await
     };
-    let blocks = vec![Block::CrisisTasks];
     redrawn(
         &visit,
         request,
         sent,
-        blocks,
+        &[Block::CrisisTasks],
         false,
         "toast_wb_custom_saved",
     )
@@ -156,7 +154,7 @@ pub async fn import_words(OwnVisit(visit): OwnVisit, request: Page) -> Response 
         &visit,
         request,
         sent,
-        blocks,
+        &blocks,
         true,
         "toast_wb_custom_imported",
     )

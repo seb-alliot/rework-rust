@@ -1,7 +1,6 @@
 //! `GET /suggestions/{suggestion_id}/voters`: who voted for a suggestion and
 //! who against, where the server lets its staff see it.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::{PICTURE, SUGGESTIONS};
@@ -26,9 +25,17 @@ fn is_suggestion_id(id: &str) -> bool {
 }
 
 #[derive(Serialize)]
-pub struct UpAnswer {
-    pub up: Vec<Value>,
-    pub down: Vec<Value>,
+struct VotersAnswer<'a> {
+    up: Vec<Voter<'a>>,
+    down: Vec<Voter<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Voter<'a> {
+    user_id: &'a str,
+    name: Option<&'a str>,
+    avatar_url: Option<&'a str>,
 }
 
 pub async fn read(
@@ -74,18 +81,17 @@ pub async fn read(
     let (up, down) = (up.unwrap_or_default(), down.unwrap_or_default());
     let user_ids = identities::once_each(up.iter().chain(&down).map(String::as_str));
     let known = identities::of_members(db, guild_id, &user_ids, PICTURE).await?;
-    let shown = |voters: &[String]| -> Vec<Value> {
-        voters
-            .iter()
-            .map(|user_id| {
-                let (name, picture) = identities::name_and_picture(&known, user_id);
-                json!({ "userId": user_id, "name": name, "avatarUrl": picture })
-            })
-            .collect()
+    let shown = |user_id| {
+        let (name, avatar_url) = identities::name_and_picture(&known, user_id);
+        Voter {
+            user_id,
+            name,
+            avatar_url,
+        }
     };
-    Ok(Json(UpAnswer {
-        up: shown(&up),
-        down: shown(&down),
+    Ok(Json(VotersAnswer {
+        up: up.iter().map(|id| shown(id.as_str())).collect(),
+        down: down.iter().map(|id| shown(id.as_str())).collect(),
     })
     .into_response())
 }

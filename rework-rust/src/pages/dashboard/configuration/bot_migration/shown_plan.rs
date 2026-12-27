@@ -126,17 +126,10 @@ pub fn shown_plan(plan: Plan) -> ShownPlan {
                         .any(|entry| entry.feature == feature)
                 };
                 ShownBot {
-                    name: bot.label.clone().unwrap_or_else(|| bot.username.clone()),
-                    username: bot
-                        .label
-                        .as_ref()
-                        .filter(|label| **label != bot.username)
-                        .map(|_| bot.username.clone()),
+                    is_known: bot.label.is_some(),
                     avatar_url: bot
                         .avatar_url
-                        .clone()
                         .filter(|url| url.starts_with("https://cdn.discordapp.com/")),
-                    is_known: bot.label.is_some(),
                     covers: bot
                         .covers
                         .iter()
@@ -147,12 +140,18 @@ pub fn shown_plan(plan: Plan) -> ShownPlan {
                         .collect(),
                     evidence: bot
                         .active_features
-                        .iter()
+                        .into_iter()
                         .map(|entry| Evidence {
                             feature: feature_label(&entry.feature),
-                            evidence: entry.evidence.clone(),
+                            evidence: entry.evidence,
                         })
                         .collect(),
+                    username: bot
+                        .label
+                        .as_ref()
+                        .is_some_and(|label| *label != bot.username)
+                        .then(|| bot.username.clone()),
+                    name: bot.label.unwrap_or(bot.username),
                     id: bot.id,
                 }
             })

@@ -2,6 +2,7 @@
 use runique::serde_json::{Value, json};
 
 use super::{Wrong, text};
+use crate::discord_id;
 use base_writing::sent_values::number;
 
 pub(crate) const MOST_BUTTONS: usize = 10;
@@ -87,14 +88,6 @@ fn one_of_numbers(taken: &[i64], sent: Option<&Value>, usual: i64) -> i64 {
         .copied()
         .find(|one| sent == Some(*one as f64))
         .unwrap_or(usual)
-}
-
-/// A Discord identifier, 17 to 20 digits; `None` for anything else.
-pub(super) fn discord_id(sent: Option<&Value>) -> Option<&str> {
-    let id = sent?.as_str()?;
-    let has_the_form =
-        (17..=20).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_digit());
-    has_the_form.then_some(id)
 }
 
 /// The first `most` Discord identifiers of a list, each once.

@@ -108,11 +108,11 @@ pub fn schedule_text(schedule: Option<&Schedule>, zone: &Tz) -> String {
         return String::new();
     };
     let date = schedule.starts_at.map(|date| day_and_time(&date, zone));
-    let place = Some(schedule.place.clone()).filter(|place| !place.is_empty());
-    date.into_iter()
-        .chain(place)
-        .collect::<Vec<_>>()
-        .join(" · ")
+    match date {
+        Some(date) if schedule.place.is_empty() => date,
+        Some(date) => format!("{date} · {}", schedule.place),
+        None => schedule.place.clone(),
+    }
 }
 
 /// An instant as a field `datetime-local` holds it, on the clock of the server.

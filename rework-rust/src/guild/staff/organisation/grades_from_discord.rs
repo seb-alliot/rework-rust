@@ -1,9 +1,10 @@
 //! A role given on Discord puts its holder in the pole it stands for: before
 //! the staff is shown, the grades follow the roles of its members. Once a
 //! minute at most, together with the bot, which does the same.
+mod written_grades;
+
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
-use sea_orm::SqlErr;
 
 use base_cache::shared_with_bot::{keep, kept};
 use base_database::{db::read_column, redis_db::shared_redis};
@@ -16,7 +17,7 @@ use entities_servers::guild;
 use entities_team::{
     staff_member, staff_member_hierarchy_grade as pole_grade, staff_role as grade,
 };
-use entities_wrapped_recaps::staff_grade_change as change;
+use written_grades::{Change, bring_in, move_up, record};
 
 const EVERY_SECONDS: u64 = 60;
 const EVERY: Duration = Duration::from_secs(EVERY_SECONDS);
@@ -63,6 +64,9 @@ async fn run_once(engine: &AEngine, guild_id: &str, data_id: &str) {
 /// A grade of a pole, and the Discord role that gives it.
 type PoleGrade = (Option<String>, String, Option<String>, i32);
 
+/// The place of a member in a pole: its line, theirs, the pole and their grade.
+type Place = (String, String, String, String);
+
 async fn bring_up_to_date(db: &ADb, guild_id: &str, data_id: &str) -> Result<(), DbErr> {
     let staff = staff_member::Entity::find()
         .select_only()
@@ -99,7 +103,7 @@ async fn bring_up_to_date(db: &ADb, guild_id: &str, data_id: &str) -> Result<(),
         return Ok(());
     }
     let lines = staff.iter().map(|(line, _)| line.as_str());
-    let places: Vec<(String, String, String, String)> = pole_grade::Entity::find()
+    let places: Vec<Place> = pole_grade::Entity::find()
         .select_only()
         .columns([
             pole_grade::Column::Id,
@@ -112,43 +116,7 @@ async fn bring_up_to_date(db: &ADb, guild_id: &str, data_id: &str) -> Result<(),
         .all(db)
         .await?;
 
-    let level_of = |pole_id: &str, name: &str| {
-        grades
-            .iter()
-            .find(|(of, named, ..)| of.as_deref() == Some(pole_id) && named == name)
-            .map_or(0, |(.., level)| *level)
-    };
-    let mut changes = Vec::new();
-    for (line, user_id) in &staff {
-        let Some(held) = roles.get(user_id) else {
-            continue;
-        };
-        let mut seen = HashSet::new();
-        for (pole_id, name, role_id, level) in &grades {
-            let (Some(pole_id), Some(role_id)) = (pole_id.as_deref(), role_id) else {
-                continue;
-            };
-            if !held.contains(role_id) || !seen.insert(pole_id) {
-                continue;
-            }
-            let place = places
-                .iter()
-                .find(|(_, of, pole, _)| of == line && pole == pole_id);
-            // A higher grade set by hand is kept.
-            if place.is_some_and(|(.., current)| {
-                current == name || *level <= level_of(pole_id, current)
-            }) {
-                continue;
-            }
-            changes.push(Change {
-                line,
-                user_id,
-                pole_id,
-                grade: name,
-                place: place.map(|(id, _, _, current)| (id.as_str(), current.as_str())),
-            });
-        }
-    }
+    let changes = changes_to_make(&staff, &grades, &roles, &places);
     if changes.is_empty() {
         return Ok(());
     }
@@ -158,66 +126,71 @@ async fn bring_up_to_date(db: &ADb, guild_id: &str, data_id: &str) -> Result<(),
         (guild::Column::Id, data_id),
     )
     .await?;
-    for change in &changes {
-        if change.write(db).await? && is_recorded == Some(true) {
-            change.record(db, data_id).await;
-        }
+    let (moves, arrivals): (Vec<&Change>, Vec<&Change>) =
+        changes.iter().partition(|change| change.place.is_some());
+    let mut written = move_up(db, &moves).await?;
+    written.extend(bring_in(db, &arrivals).await?);
+    if is_recorded == Some(true) {
+        let written: HashSet<(&str, &str)> = written
+            .iter()
+            .map(|(line, pole_id)| (line.as_str(), pole_id.as_str()))
+            .collect();
+        let written = |change: &&Change| written.contains(&(change.line, change.pole_id));
+        record(db, data_id, changes.iter().filter(written)).await;
     }
     Ok(())
 }
 
-/// The grade a member takes in a pole.
-struct Change<'a> {
-    line: &'a str,
-    user_id: &'a str,
-    pole_id: &'a str,
-    grade: &'a str,
-    /// Their line in the pole and the grade they had there.
-    place: Option<(&'a str, &'a str)>,
-}
+/// The grades the Discord `roles` of the `staff` give them, and that they don't
+/// have yet.
+fn changes_to_make<'a>(
+    staff: &'a [(String, String)],
+    grades: &'a [PoleGrade],
+    roles: &HashMap<String, HashSet<String>>,
+    places: &'a [Place],
+) -> Vec<Change<'a>> {
+    // The first one of a name is the highest.
+    let mut levels: HashMap<(&str, &str), i32> = HashMap::new();
+    for (pole_id, name, _, level) in grades {
+        if let Some(pole_id) = pole_id.as_deref() {
+            levels.entry((pole_id, name)).or_insert(*level);
+        }
+    }
+    let mut place_of: HashMap<(&str, &str), (&str, &str)> = HashMap::new();
+    for (id, line, pole_id, current) in places {
+        place_of.entry((line, pole_id)).or_insert((id, current));
+    }
 
-impl Change<'_> {
-    /// `false` when the bot wrote it first.
-    async fn write(&self, db: &ADb) -> Result<bool, DbErr> {
-        if let Some((id, _)) = self.place {
-            let row = pole_grade::ActiveModel {
-                id: Set(id.to_string()),
-                grade: Set(self.grade.to_string()),
-                ..Default::default()
+    let mut changes = Vec::new();
+    for (line, user_id) in staff {
+        let Some(held) = roles.get(user_id) else {
+            continue;
+        };
+        let mut seen = HashSet::new();
+        for (pole_id, name, role_id, level) in grades {
+            let (Some(pole_id), Some(role_id)) = (pole_id.as_deref(), role_id) else {
+                continue;
             };
-            row.update(db).await?;
-            return Ok(true);
-        }
-        let row = pole_grade::ActiveModel {
-            staff_member_id: Set(self.line.to_string()),
-            hierarchy_id: Set(self.pole_id.to_string()),
-            grade: Set(self.grade.to_string()),
-            ..Default::default()
-        };
-        match row.insert(db).await {
-            Ok(_) => Ok(true),
-            Err(error) => match error.sql_err() {
-                Some(SqlErr::UniqueConstraintViolation(_)) => Ok(false),
-                _ => Err(error),
-            },
-        }
-    }
-
-    /// Kept for the yearly review; the grade is written with or without it.
-    async fn record(&self, db: &ADb, data_id: &str) {
-        let row = change::ActiveModel {
-            guild_id: Set(data_id.to_string()),
-            user_id: Set(self.user_id.to_string()),
-            hierarchy_id: Set(Some(self.pole_id.to_string())),
-            from_grade: Set(self.place.map(|(_, grade)| grade.to_string())),
-            to_grade: Set(Some(self.grade.to_string())),
-            date_key: Set(Utc::now().format("%Y-%m-%d").to_string()),
-            ..Default::default()
-        };
-        if let Err(error) = row.insert(db).await {
-            tracing::warn!(%error, "changement de grade non journalisé");
+            if !held.contains(role_id) || !seen.insert(pole_id) {
+                continue;
+            }
+            let place = place_of.get(&(line.as_str(), pole_id)).copied();
+            // A higher grade set by hand is kept.
+            if place.is_some_and(|(_, current)| {
+                current == name || *level <= levels.get(&(pole_id, current)).copied().unwrap_or(0)
+            }) {
+                continue;
+            }
+            changes.push(Change {
+                line,
+                user_id,
+                pole_id,
+                grade: name,
+                place,
+            });
         }
     }
+    changes
 }
 
 /// The Discord roles of `user_ids`, without those Discord doesn't tell of.

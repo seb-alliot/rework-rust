@@ -1,7 +1,5 @@
 //! `GET /analytics/filters`: the channels, the roles and the server tags the
 //! statistics can be narrowed to.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use crate::{
@@ -10,7 +8,7 @@ use crate::{
     discord_server, enter_to_read, kept_if, kept_or_read,
 };
 use base_cache::role_menus::role_sizes;
-use base_discord::server_content::server::{Channel, Role};
+use base_discord::server_content::server::{Channel, Role, Server};
 use base_web::response::Failure;
 use entities_servers::member_profile as profile;
 use guild_core::{access::InGuild, network::data_server};
@@ -18,11 +16,40 @@ use guild_core::{access::InGuild, network::data_server};
 const KEPT_SECONDS: u64 = 60;
 const MOST_TAGS: u64 = 25;
 
-#[derive(Serialize)]
+#[derive(Default, Serialize)]
 pub struct ShownFilterChoices<'a> {
-    pub categories: &'a [Value],
-    pub roles: &'a [Value],
-    pub tags: &'a [Value],
+    pub categories: Vec<ChannelsToChoose<'a>>,
+    pub roles: Vec<RoleToChoose<'a>>,
+    pub tags: Vec<TagToChoose>,
+}
+
+/// The channels of a category; those without any have no `id`.
+#[derive(Serialize)]
+pub struct ChannelsToChoose<'a> {
+    pub id: Option<&'a str>,
+    pub name: Option<&'a str>,
+    pub channels: Vec<ChannelToChoose<'a>>,
+}
+
+#[derive(Serialize)]
+pub struct ChannelToChoose<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub kind: &'a str,
+}
+
+#[derive(Serialize)]
+pub struct RoleToChoose<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub color: String,
+    pub members: i64,
+}
+
+#[derive(Serialize)]
+pub struct TagToChoose {
+    pub tag: String,
+    pub members: i64,
 }
 
 pub async fn read(
@@ -36,8 +63,7 @@ pub async fn read(
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
         let (server, answered) = discord_server(guild_id).await;
         let Some(server) = (*server).as_ref() else {
-            let nothing = json!({ "categories": [], "roles": [], "tags": [] });
-            return kept_if(&nothing, answered);
+            return kept_if(&ShownFilterChoices::default(), answered);
         };
         let data_id = data_server(db, guild_id).await;
         let tags = profile::Entity::find()
@@ -56,32 +82,12 @@ pub async fn read(
         let (sizes, tags) = tokio::join!(role_sizes(guild_id), tags);
         let tags: Vec<_> = tags?
             .into_iter()
-            .map(|(tag, members)| json!({ "tag": tag, "members": members }))
+            .map(|(tag, members)| TagToChoose { tag, members })
             .collect();
 
-        let group = |category: Option<&Channel>| {
-            let id = category.map(|category| category.id.as_str());
-            let channels: Vec<_> = channels_inside(server, id)
-                .into_iter()
-                .map(|channel| {
-                    json!({
-                        "id": channel.id,
-                        "name": channel.name,
-                        "kind": kind_name(channel),
-                    })
-                })
-                .collect();
-            (!channels.is_empty()).then(|| {
-                json!({
-                    "id": id,
-                    "name": category.map(|category| category.name.as_str()),
-                    "channels": channels,
-                })
-            })
-        };
-        let groups: Vec<_> = std::iter::once(None)
+        let groups = std::iter::once(None)
             .chain(categories(server).into_iter().map(Some))
-            .filter_map(group)
+            .filter_map(|category| to_choose_in(server, category))
             .collect();
 
         let mut roles: Vec<&Role> = server
@@ -96,20 +102,41 @@ pub async fn read(
             .into_iter()
             .map(|role| {
                 let members = sizes.as_ref().and_then(|sizes| sizes.get(&role.id));
-                json!({
-                    "id": role.id,
-                    "name": role.name,
-                    "color": format!("#{:06x}", role.color),
-                    "members": members.copied().unwrap_or(0),
-                })
+                RoleToChoose {
+                    id: &role.id,
+                    name: &role.name,
+                    color: format!("#{:06x}", role.color),
+                    members: members.copied().unwrap_or(0),
+                }
             })
             .collect();
         let read = ShownFilterChoices {
-            categories: &groups,
-            roles: &roles,
-            tags: &tags,
+            categories: groups,
+            roles,
+            tags,
         };
         kept_if(&read, is_whole)
     })
     .await
+}
+
+/// The channels of `category`, or those without any; `None` when it holds none.
+fn to_choose_in<'a>(
+    server: &'a Server,
+    category: Option<&'a Channel>,
+) -> Option<ChannelsToChoose<'a>> {
+    let id = category.map(|category| category.id.as_str());
+    let channels: Vec<_> = channels_inside(server, id)
+        .into_iter()
+        .map(|channel| ChannelToChoose {
+            id: &channel.id,
+            name: &channel.name,
+            kind: kind_name(channel),
+        })
+        .collect();
+    (!channels.is_empty()).then(|| ChannelsToChoose {
+        id,
+        name: category.map(|category| category.name.as_str()),
+        channels,
+    })
 }

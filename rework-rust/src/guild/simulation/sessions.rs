@@ -1,12 +1,11 @@
 //! `/simulation/sessions`: the exercises done, and how each incident was
 //! answered.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::refused;
 use base_web::{request::non_empty, response::Failure};
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_team::{
     simulation_answer as answer, simulation_scenario as scenario, simulation_session as session,
 };
@@ -25,8 +24,8 @@ pub struct Asked {
 }
 
 #[derive(Serialize)]
-pub struct SessionsAnswer {
-    pub sessions: Vec<Value>,
+pub struct SessionsAnswer<'a> {
+    pub sessions: Vec<SessionInFull<'a>>,
 }
 
 /// `GET /simulation/sessions`: the latest first.
@@ -56,9 +55,9 @@ pub async fn read(
     }
     let sessions = sessions.all(db).await?;
     let scenarios = scenarios_of(db, &sessions).await?;
-    let sessions: Vec<_> = sessions
+    let sessions = sessions
         .iter()
-        .map(|session| session_as_json(session, &scenarios))
+        .map(|session| SessionInFull::of(session, &scenarios))
         .collect();
     Ok(Json(SessionsAnswer { sessions }).into_response())
 }
@@ -69,31 +68,8 @@ pub struct SessionInPath {
 }
 
 #[derive(Serialize)]
-pub struct SessionAnswer {
-    pub session: Value,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ListedAnswer<'a> {
-    pub id: &'a str,
-    pub session_id: &'a str,
-    pub step_index: i32,
-    pub step_id: &'a str,
-    pub step_kind: &'a str,
-    pub expected_action: &'a str,
-    pub expected_minutes: Option<i32>,
-    pub chosen_action: Option<&'a str>,
-    pub chosen_minutes: Option<i32>,
-    pub correct: bool,
-    pub partially_correct: bool,
-    pub points: i32,
-    pub max_points: i32,
-    pub slow: bool,
-    pub reason: &'a str,
-    pub response_ms: i32,
-    pub posted_at: String,
-    pub answered_at: Option<String>,
+pub struct SessionAnswer<'a> {
+    pub session: SessionInFull<'a>,
 }
 
 /// `GET /simulation/sessions/{session_id}`: a session and its answers, in the
@@ -113,12 +89,150 @@ pub async fn read_one(
     let answers = answer::Entity::find()
         .filter(answer::Column::SessionId.eq(session.id.as_str()))
         .order_by_asc(answer::Column::StepIndex)
+        .all(db);
+    let scenarios = scenarios_of(db, std::slice::from_ref(&session));
+    let (answers, scenarios) = tokio::try_join!(answers, scenarios)?;
+    let session = SessionInFull {
+        answers: Some(answers.iter().map(ListedAnswer::from).collect()),
+        ..SessionInFull::of(&session, &scenarios)
+    };
+    Ok(Json(SessionAnswer { session }).into_response())
+}
+
+/// The title and the difficulty of some scenarios, by their identifier.
+type Scenarios = HashMap<String, (String, String)>;
+
+/// The scenarios `sessions` played.
+async fn scenarios_of(db: &ADb, sessions: &[session::Model]) -> Result<Scenarios, DbErr> {
+    if sessions.is_empty() {
+        return Ok(Scenarios::new());
+    }
+    let scenarios = scenario::Entity::find()
+        .select_only()
+        .columns([
+            scenario::Column::Id,
+            scenario::Column::Title,
+            scenario::Column::Difficulty,
+        ])
+        .filter(scenario::Column::Id.is_in(sessions.iter().map(|one| one.scenario_id.as_str())))
+        .into_tuple::<(String, String, String)>()
         .all(db)
         .await?;
-    let scenarios = scenarios_of(db, std::slice::from_ref(&session)).await?;
-    let answers: Vec<_> = answers
-        .iter()
-        .map(|answer| ListedAnswer {
+    Ok(scenarios
+        .into_iter()
+        .map(|(id, title, difficulty)| (id, (title, difficulty)))
+        .collect())
+}
+
+/// The scenario a session played.
+#[derive(Serialize)]
+pub struct PlayedScenario<'a> {
+    pub title: &'a str,
+    pub difficulty: &'a str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionInFull<'a> {
+    #[serde(flatten)]
+    session: ShownSession<'a>,
+    scenario: Option<PlayedScenario<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    answers: Option<Vec<ListedAnswer<'a>>>,
+}
+
+impl<'a> SessionInFull<'a> {
+    /// Without its answers.
+    fn of(session: &'a session::Model, scenarios: &'a Scenarios) -> Self {
+        let scenario = scenarios.get(&session.scenario_id);
+        Self {
+            session: session.into(),
+            scenario: scenario.map(|(title, difficulty)| PlayedScenario { title, difficulty }),
+            answers: None,
+        }
+    }
+}
+
+/// A session with every column.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSession<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    scenario_id: &'a str,
+    trainee_id: &'a str,
+    trainee_name: &'a str,
+    channel_id: &'a str,
+    status: &'a str,
+    current_step: i32,
+    webhook_id: Option<&'a str>,
+    posted_message_ids: &'a [String],
+    score: i32,
+    max_score: i32,
+    score_percent: i32,
+    correct_count: i32,
+    partial_count: i32,
+    missed_count: i32,
+    average_response_ms: i32,
+    advice: &'a [String],
+    started_at: IsoDate,
+    completed_at: Option<IsoDate>,
+}
+
+impl<'a> From<&'a session::Model> for ShownSession<'a> {
+    fn from(session: &'a session::Model) -> Self {
+        Self {
+            id: &session.id,
+            guild_id: &session.guild_id,
+            scenario_id: &session.scenario_id,
+            trainee_id: &session.trainee_id,
+            trainee_name: &session.trainee_name,
+            channel_id: &session.channel_id,
+            status: &session.status,
+            current_step: session.current_step,
+            webhook_id: session.webhook_id.as_deref(),
+            posted_message_ids: session.posted_message_ids.as_deref().unwrap_or_default(),
+            score: session.score,
+            max_score: session.max_score,
+            score_percent: session.score_percent,
+            correct_count: session.correct_count,
+            partial_count: session.partial_count,
+            missed_count: session.missed_count,
+            average_response_ms: session.average_response_ms,
+            advice: session.advice.as_deref().unwrap_or_default(),
+            started_at: IsoDate(session.started_at),
+            completed_at: session.completed_at.map(IsoDate),
+        }
+    }
+}
+
+/// How an incident was answered.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedAnswer<'a> {
+    id: &'a str,
+    session_id: &'a str,
+    step_index: i32,
+    step_id: &'a str,
+    step_kind: &'a str,
+    expected_action: &'a str,
+    expected_minutes: Option<i32>,
+    chosen_action: Option<&'a str>,
+    chosen_minutes: Option<i32>,
+    correct: bool,
+    partially_correct: bool,
+    points: i32,
+    max_points: i32,
+    slow: bool,
+    reason: &'a str,
+    response_ms: i32,
+    posted_at: IsoDate,
+    answered_at: Option<IsoDate>,
+}
+
+impl<'a> From<&'a answer::Model> for ListedAnswer<'a> {
+    fn from(answer: &'a answer::Model) -> Self {
+        Self {
             id: &answer.id,
             session_id: &answer.session_id,
             step_index: answer.step_index,
@@ -135,68 +249,8 @@ pub async fn read_one(
             slow: answer.slow,
             reason: &answer.reason,
             response_ms: answer.response_ms,
-            posted_at: iso_date(&answer.posted_at),
-            answered_at: answer.answered_at.as_ref().map(iso_date),
-        })
-        .collect();
-    let mut shown = session_as_json(&session, &scenarios);
-    shown["answers"] = json!(answers);
-    Ok(Json(SessionAnswer { session: shown }).into_response())
-}
-
-/// The title and the difficulty of the scenarios `sessions` played.
-async fn scenarios_of(
-    db: &ADb,
-    sessions: &[session::Model],
-) -> Result<Vec<(String, String, String)>, DbErr> {
-    if sessions.is_empty() {
-        return Ok(Vec::new());
+            posted_at: IsoDate(answer.posted_at),
+            answered_at: answer.answered_at.map(IsoDate),
+        }
     }
-    scenario::Entity::find()
-        .select_only()
-        .columns([
-            scenario::Column::Id,
-            scenario::Column::Title,
-            scenario::Column::Difficulty,
-        ])
-        .filter(scenario::Column::Id.is_in(sessions.iter().map(|one| one.scenario_id.as_str())))
-        .into_tuple()
-        .all(db)
-        .await
-}
-
-#[derive(Serialize)]
-pub struct ListedSession<'a> {
-    pub title: &'a str,
-    pub difficulty: &'a str,
-}
-
-fn session_as_json(session: &session::Model, scenarios: &[(String, String, String)]) -> Value {
-    let scenario = scenarios
-        .iter()
-        .find(|(id, ..)| *id == session.scenario_id)
-        .map(|(_, title, difficulty)| ListedSession { title, difficulty });
-    json!({
-        "id": session.id,
-        "guildId": session.guild_id,
-        "scenarioId": session.scenario_id,
-        "traineeId": session.trainee_id,
-        "traineeName": session.trainee_name,
-        "channelId": session.channel_id,
-        "status": session.status,
-        "currentStep": session.current_step,
-        "webhookId": session.webhook_id,
-        "postedMessageIds": session.posted_message_ids.as_deref().unwrap_or_default(),
-        "score": session.score,
-        "maxScore": session.max_score,
-        "scorePercent": session.score_percent,
-        "correctCount": session.correct_count,
-        "partialCount": session.partial_count,
-        "missedCount": session.missed_count,
-        "averageResponseMs": session.average_response_ms,
-        "advice": session.advice.as_deref().unwrap_or_default(),
-        "startedAt": iso_date(&session.started_at),
-        "completedAt": session.completed_at.as_ref().map(iso_date),
-        "scenario": scenario,
-    })
 }

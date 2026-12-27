@@ -1,14 +1,14 @@
 //! The settings as sent, checked and saved.
 use runique::{
     prelude::{
-        serde_json::{Map, Value, json},
+        serde_json::{Map, Value},
         *,
     },
     utils::aliases::ADb,
 };
 
-use super::{corrections::correct_sent_settings, of_server, shown_settings::settings_as_json};
-use crate::{Doing, enter};
+use super::{corrections::correct_sent_settings, of_server, shown_settings::shown_settings};
+use crate::{Doing, answer_of, enter, sent_values::fields_of};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::whole_row::changed_row;
 use base_web::{request::JsonBody, response::Failure};
@@ -125,9 +125,9 @@ pub async fn configure(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     check_write(&engine.db, &member).await?;
-    let sent = body.as_object().cloned().unwrap_or_default();
+    let sent = fields_of(body);
     let settings = change(&engine, &member, sent).await?;
-    Ok(Json(json!({ "config": settings_as_json(&settings) })).into_response())
+    Ok(answer_of("config", shown_settings(&settings)))
 }
 
 /// Changes the settings `sent`, by the names of the bot. After `check_write`.

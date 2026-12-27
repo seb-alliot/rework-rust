@@ -2,33 +2,26 @@
 //! the server: visitors, those who click "Join", those who arrive through
 //! the site's invitation, and those still there a week later.
 mod answers;
+mod arrivals;
 
 pub use answers::{
     ListedDevice, ListedReferrer, ListedSource, PreviousVisits, ReportAnswer, ShownVisits,
     VisitFunnel, VisitTotals, VisitsOfDay, VisitsOfPage,
 };
-use chrono::{Days, NaiveDate, NaiveTime, Utc};
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, utils::aliases::ADb};
+use chrono::{Days, NaiveDate, Utc};
+use runique::prelude::*;
 
 use super::{SiteMember, forbidden, refused};
-use base_database::db::now;
+use arrivals::arrivals_since;
 use base_web::{request::non_empty, response::Failure};
 use base_writing::sent_values::leading_number;
-use entities_measures::{guild_invite, member_invite};
-use entities_websites::{community_site as site, site_daily_stat as stat, site_visitor as visitor};
+use entities_websites::{site_daily_stat as stat, site_visitor as visitor};
 
 /// The days asked for without a number, and the most the statistics keep.
 const USUAL_DAYS: i64 = 30;
 const MOST_DAYS: i64 = 180;
 const MOST_PAGES: usize = 20;
 const MOST_REFERRERS: usize = 15;
-const MOST_ARRIVALS: u64 = 50_000;
-/// A member who stays that long counts as kept.
-const KEPT_AFTER_DAYS: i64 = 7;
-/// The name the "Join" button gives the invitations it makes
-/// (`SITE_INVITE_SOURCE_LABEL` of the bot).
-const SITE_INVITES: &str = "Site web";
 
 /// Every visitor of a day, and those who clicked "Join".
 const EVERYWHERE: &str = "all";
@@ -126,73 +119,17 @@ pub async fn read(
         arrivals_since(db, site, first_day),
     )?;
 
-    let mut views_by_day: HashMap<String, i64> = HashMap::new();
-    let mut pages: HashMap<String, i64> = HashMap::new();
-    let mut referrers: HashMap<String, i64> = HashMap::new();
-    let mut devices: HashMap<String, i64> = HashMap::new();
-    let mut joins: HashMap<String, i64> = HashMap::new();
-    for (date, dimension, key, views) in stats {
-        let (counted, under) = match dimension.as_str() {
-            JOINED => (&mut joins, key),
-            EVERYWHERE => (&mut views_by_day, date),
-            "path" => (&mut pages, key),
-            "referrer" => (&mut referrers, key),
-            "device" => (&mut devices, key),
-            _ => continue,
-        };
-        *counted.entry(under).or_default() += i64::from(views);
-    }
-    let visitors_by_day: HashMap<String, i64> = by_day.into_iter().collect();
-    let visitors_by_page: HashMap<&str, i64> = by_page
-        .iter()
-        .map(|(scope, count)| (scope.strip_prefix(ON_A_PAGE).unwrap_or(scope), *count))
-        .collect();
-
-    let mut daily = Vec::new();
-    let (mut views, mut visitors) = (0_i64, 0_i64);
-    for offset in 0..span {
-        let date = (first_day + Days::new(offset)).to_string();
-        let seen = views_by_day.get(&date).copied().unwrap_or(0);
-        let came = visitors_by_day.get(&date).copied().unwrap_or(0);
-        views += seen;
-        visitors += came;
-        daily.push(VisitsOfDay {
-            date,
-            views: seen,
-            visitors: came,
-        });
-    }
-
-    let clicks: i64 = joins.values().sum();
-    let sources: Vec<_> = most_first(joins, usize::MAX)
-        .into_iter()
+    let views = ViewsBy::counted(stats);
+    let (daily, totals) = days_of(first_day, span, &views.day, &by_day.into_iter().collect());
+    let clicks: i64 = views.join.values().sum();
+    let sources = most_first(views.join, usize::MAX)
         .map(|(source, clicks)| ListedSource { source, clicks })
         .collect();
-    let pages: Vec<_> = most_first(pages, MOST_PAGES)
-        .into_iter()
-        .map(|(path, views)| {
-            let visitors = visitors_by_page.get(path.as_str()).copied().unwrap_or(0);
-            VisitsOfPage {
-                path,
-                views,
-                visitors,
-            }
-        })
-        .collect();
-    let referrers: Vec<_> = most_first(referrers, MOST_REFERRERS)
-        .into_iter()
-        .map(|(host, views)| ListedReferrer { host, views })
-        .collect();
-    let devices: Vec<_> = most_first(devices, usize::MAX)
-        .into_iter()
-        .map(|(device, views)| ListedDevice { device, views })
-        .collect();
-
     let report = ShownVisits {
         from,
         to,
         funnel: VisitFunnel {
-            visitors,
+            visitors: totals.visitors,
             clickers,
             clicks,
             arrivals: arrivals.came,
@@ -201,92 +138,96 @@ pub async fn read(
             attributable: arrivals.is_known,
             sources,
         },
-        totals: VisitTotals { views, visitors },
+        totals,
         previous: PreviousVisits {
             views: views_before.flatten().unwrap_or(0),
             visitors: visitors_before,
         },
         daily,
-        pages,
-        referrers,
-        devices,
+        pages: most_seen(views.page, &by_page),
+        referrers: most_first(views.referrer, MOST_REFERRERS)
+            .map(|(host, views)| ListedReferrer { host, views })
+            .collect(),
+        devices: most_first(views.device, usize::MAX)
+            .map(|(device, views)| ListedDevice { device, views })
+            .collect(),
     };
     Ok(Json(ReportAnswer { report }).into_response())
 }
 
-/// The `most` highest counts, the highest first; the name settles a tie.
-fn most_first(counts: HashMap<String, i64>, most: usize) -> Vec<(String, i64)> {
-    let mut counts: Vec<(String, i64)> = counts.into_iter().collect();
-    counts.sort_by(|(a_name, a), (b_name, b)| b.cmp(a).then_with(|| a_name.cmp(b_name)));
-    counts.truncate(most);
-    counts
-}
-
-/// Those who joined through the site's invitations.
+/// The views of the days asked for, by what they are counted under.
 #[derive(Default)]
-struct Arrivals {
-    came: usize,
-    /// Arrived long enough ago to tell whether they stayed.
-    eligible: usize,
-    kept: usize,
-    /// `false` when no invitation tells the site's arrivals from the others.
-    is_known: bool,
+struct ViewsBy {
+    day: HashMap<String, i64>,
+    page: HashMap<String, i64>,
+    referrer: HashMap<String, i64>,
+    device: HashMap<String, i64>,
+    join: HashMap<String, i64>,
 }
 
-/// The arrivals since `first_day` through the invitations the "Join" button
-/// made and the one the site was given, both on the server itself.
-async fn arrivals_since(
-    db: &ADb,
-    site: &site::Model,
+impl ViewsBy {
+    /// From the day, the dimension, the key and the views of each line.
+    fn counted(lines: Vec<(String, String, String, i32)>) -> Self {
+        let mut by = Self::default();
+        for (date, dimension, key, views) in lines {
+            let (counted, under) = match dimension.as_str() {
+                JOINED => (&mut by.join, key),
+                EVERYWHERE => (&mut by.day, date),
+                "path" => (&mut by.page, key),
+                "referrer" => (&mut by.referrer, key),
+                "device" => (&mut by.device, key),
+                _ => continue,
+            };
+            *counted.entry(under).or_default() += i64::from(views);
+        }
+        by
+    }
+}
+
+/// Each day from `first_day`, those without a visit too, and their sum.
+fn days_of(
     first_day: NaiveDate,
-) -> Result<Arrivals, DbErr> {
-    let guild_id = site.guild_id.as_str();
-    let mut codes: HashSet<String> = guild_invite::Entity::find()
-        .select_only()
-        .column(guild_invite::Column::Code)
-        .filter(guild_invite::Column::GuildId.eq(guild_id))
-        .filter(guild_invite::Column::SourceLabel.eq(SITE_INVITES))
-        .into_tuple::<String>()
-        .all(db)
-        .await?
-        .into_iter()
-        .collect();
-    if let Some(code) = site.settings.get("joinInviteCode").and_then(Value::as_str) {
-        codes.insert(code.to_string());
-    }
-    if codes.is_empty() {
-        return Ok(Arrivals::default());
-    }
-
-    let stays: Vec<(NaiveDateTime, Option<NaiveDateTime>)> = member_invite::Entity::find()
-        .select_only()
-        .columns([
-            member_invite::Column::JoinedAt,
-            member_invite::Column::LeftAt,
-        ])
-        .filter(member_invite::Column::GuildId.eq(guild_id))
-        .filter(member_invite::Column::InviteCode.is_in(codes))
-        .filter(member_invite::Column::JoinedAt.gte(first_day.and_time(NaiveTime::MIN)))
-        .limit(MOST_ARRIVALS)
-        .into_tuple()
-        .all(db)
-        .await?;
-
-    let today = now();
-    let long_enough = chrono::Duration::days(KEPT_AFTER_DAYS);
-    let mut arrivals = Arrivals {
-        came: stays.len(),
-        is_known: true,
-        ..Arrivals::default()
+    span: u64,
+    views: &HashMap<String, i64>,
+    visitors: &HashMap<String, i64>,
+) -> (Vec<VisitsOfDay>, VisitTotals) {
+    let mut totals = VisitTotals {
+        views: 0,
+        visitors: 0,
     };
-    for (joined_at, left_at) in stays {
-        if today - joined_at < long_enough {
-            continue;
+    let days = (0..span).map(|offset| {
+        let date = (first_day + Days::new(offset)).to_string();
+        let views = views.get(&date).copied().unwrap_or(0);
+        let visitors = visitors.get(&date).copied().unwrap_or(0);
+        totals.views += views;
+        totals.visitors += visitors;
+        VisitsOfDay {
+            date,
+            views,
+            visitors,
         }
-        arrivals.eligible += 1;
-        if left_at.is_none_or(|left_at| left_at - joined_at >= long_enough) {
-            arrivals.kept += 1;
-        }
-    }
-    Ok(arrivals)
+    });
+    (days.collect(), totals)
+}
+
+/// The pages with the most views, next to the visitors counted under each scope.
+fn most_seen(views: HashMap<String, i64>, visitors: &[(String, i64)]) -> Vec<VisitsOfPage> {
+    let visitors: HashMap<&str, i64> = visitors
+        .iter()
+        .map(|(scope, count)| (scope.strip_prefix(ON_A_PAGE).unwrap_or(scope), *count))
+        .collect();
+    most_first(views, MOST_PAGES)
+        .map(|(path, views)| VisitsOfPage {
+            visitors: visitors.get(path.as_str()).copied().unwrap_or(0),
+            path,
+            views,
+        })
+        .collect()
+}
+
+/// The `most` highest counts, the highest first; the name settles a tie.
+fn most_first(counts: HashMap<String, i64>, most: usize) -> impl Iterator<Item = (String, i64)> {
+    let mut counts: Vec<(String, i64)> = counts.into_iter().collect();
+    counts.sort_unstable_by(|(a_name, a), (b_name, b)| b.cmp(a).then_with(|| a_name.cmp(b_name)));
+    counts.into_iter().take(most)
 }

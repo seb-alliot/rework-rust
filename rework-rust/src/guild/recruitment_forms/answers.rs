@@ -3,9 +3,9 @@ use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use super::{Doing, FormInPath, enter, form_of};
+use super::{Doing, FormInPath, enter, form_of, not_found};
 use base_web::{request::AskedPage, response::Failure};
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_questionnaires::recruitment_candidature as candidature;
 use guild_core::access::InGuild;
 
@@ -27,8 +27,8 @@ pub struct ListedAnswer<'a> {
     pub status: &'a str,
     pub data: &'a Value,
     pub notes: Option<&'a str>,
-    pub created_at: String,
-    pub updated_at: String,
+    pub created_at: IsoDate,
+    pub updated_at: IsoDate,
 }
 
 /// The latest first, a page at a time.
@@ -40,12 +40,14 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
-    let form = form_of(db, &data_id, &form_id).await?;
+    if form_of(&data_id, &form_id).count(db).await? == 0 {
+        return Err(not_found());
+    }
     let (limit, offset) = asked.limit_and_offset();
 
     let of_form = || {
         candidature::Entity::find()
-            .filter(candidature::Column::FormId.eq(form.id.as_str()))
+            .filter(candidature::Column::FormId.eq(form_id.as_str()))
             .filter(candidature::Column::GuildId.eq(data_id.as_str()))
     };
     let answers = of_form()
@@ -65,8 +67,8 @@ pub async fn read(
             status: answer.status.db_value(),
             data: &answer.data,
             notes: answer.notes.as_deref(),
-            created_at: iso_date(&answer.created_at),
-            updated_at: iso_date(&answer.updated_at),
+            created_at: IsoDate(answer.created_at),
+            updated_at: IsoDate(answer.updated_at),
         })
         .collect();
     let answer = ShownAnswers {

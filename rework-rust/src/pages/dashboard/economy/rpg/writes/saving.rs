@@ -70,9 +70,10 @@ async fn save_game_object(visit: &Visit, request: &Page, what: &str) -> Done {
         "dungeons" => {
             let mut body = form_over_known_values::<Dungeon>(request).await?;
             let floors = body.as_object_mut().and_then(|body| body.remove(FLOORS));
-            let bosses = floors.as_ref().and_then(Value::as_array).into_iter();
-            let bosses = bosses.flatten().map(|floor| floor["bossName"].clone());
-            body["bossNames"] = bosses.collect();
+            body["bossNames"] = match floors {
+                Some(Value::Array(floors)) => floors.into_iter().map(boss_name).collect(),
+                _ => Value::Array(Vec::new()),
+            };
             // The bot answers as long as the server has none of the shipped creatures.
             let sent = visit.request_with(Method::POST, "/economy/dungeons", &body);
             answer_of_write(dungeon_changes::save_dungeon(engine, member, sent)).await?;
@@ -84,6 +85,11 @@ async fn save_game_object(visit: &Visit, request: &Page, what: &str) -> Done {
             Said::of("api_ok_save_rpg_fish")
         }
     })
+}
+
+fn boss_name(mut floor: Value) -> Value {
+    let name = floor.get_mut("bossName").map(Value::take);
+    name.unwrap_or_default()
 }
 
 async fn save_other_game_object(visit: &Visit, request: &Page, what: &str) -> Done {
@@ -191,7 +197,7 @@ async fn save_tower_reward(visit: &Visit, request: &Page) -> Done {
 fn numbers_in(list: &Value) -> Value {
     let words = list.as_array().into_iter().flatten();
     words
-        .map(|word| json!(word.as_str().and_then(|word| word.parse::<i64>().ok())))
+        .map(|word| Value::from(word.as_str().and_then(|word| word.parse::<i64>().ok())))
         .collect()
 }
 

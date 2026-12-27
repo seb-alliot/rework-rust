@@ -1,20 +1,23 @@
 //! `GET /ranked/global`: the members with the most prestige points over every
 //! server that takes part, themselves included unless they left it.
-use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::QueryTrait;
 use sea_query::Order;
 
-use super::{Doing, enter, ladder, leaderboard::named};
+use super::{Doing, enter, ladder, leaderboard::PICTURE};
 use base_cache::shared_with_bot::{keep, kept};
+use base_discord_people::identities;
 use base_web::response::Failure;
-use base_writing::sent_values::number;
+use base_writing::sent_values::number_in;
 use entities_progression::{
     ranked_config as settings,
     ranked_member::{Column, Entity},
 };
-use guild_core::access::Own;
+use guild_core::{
+    access::Own,
+    leaderboards::{all_with_identity, members_of},
+};
 
 /// Where the bot and this server keep it, and for how many seconds: it reads
 /// every server.
@@ -34,7 +37,7 @@ fn shown_line_count(total: usize, limit: Option<&str>) -> usize {
     let Some(limit) = limit else {
         return Ord::min(USUAL_SHOWN, total);
     };
-    let limit = number(Some(&json!(limit))).unwrap_or(0.0).trunc();
+    let limit = number_in(limit).unwrap_or(0.0).trunc();
     if limit < 0.0 {
         total.saturating_sub(-limit as usize)
     } else {
@@ -64,18 +67,18 @@ async fn ranking(db: &ADb) -> Result<Vec<Value>, DbErr> {
         .into_tuple()
         .all(db)
         .await?;
-    // The ladders of the servers can't be compared: the usual one is used.
-    let tiers = ladder::usual_ladder();
     Ok(rows
         .into_iter()
         .zip(1_i64..)
         .map(|((user_id, points, servers), rank)| {
+            // The ladders of the servers can't be compared: the usual one is used.
+            let climb = ladder::place_on_ladder(points, &ladder::USUAL_LADDER);
             json!({
                 "rank": rank,
                 "userId": user_id,
                 "rp": points,
                 "guilds": servers,
-                "tier": ladder::place_on_ladder(points, &tiers).tier.shown(),
+                "tier": climb.tier,
             })
         })
         .collect())
@@ -97,12 +100,13 @@ pub async fn read(
         Some(Value::Array(lines)) => lines,
         _ => {
             let lines = ranking(db).await?;
-            keep(&engine, KEPT_UNDER, &json!(lines), KEPT_SECONDS).await;
+            keep(&engine, KEPT_UNDER, &lines, KEPT_SECONDS).await;
             lines
         }
     };
     lines.truncate(shown_line_count(lines.len(), asked.limit.as_deref()));
     // Someone who isn't on this server stays an identifier.
-    let lines = named(db, &member.guild_id, lines).await;
-    Ok(Json(LeaderboardAnswer { leaderboard: lines }).into_response())
+    let known = identities::of_members(db, &member.guild_id, &members_of(&lines), PICTURE).await;
+    let leaderboard = all_with_identity(lines, &known.unwrap_or_default());
+    Ok(Json(LeaderboardAnswer { leaderboard }).into_response())
 }

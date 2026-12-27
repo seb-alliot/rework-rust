@@ -23,7 +23,7 @@ use guild_prestige::formulaires::RankingSettings;
 use tools::{
     forms::htmx_forms::{check_action, refused},
     page::page_links::link_to,
-    writing::translated_texts::{text, texts},
+    writing::{kept_texts::kept_texts, translated_texts::text},
 };
 
 const PLACE: &str = "pages/dashboard/leveling/_prestige_announce_place.html";
@@ -94,7 +94,7 @@ async fn show_place(
         shown: place,
         address: link_to(visit.guild_id(), crate::PATH),
         may_manage: loaded.may_manage,
-        text: texts(crate::texts::TEXTS),
+        text: kept_texts(crate::texts::TEXTS),
     };
     Ok(told_of(request, PLACE, &part, is_saved, said, &here).await)
 }

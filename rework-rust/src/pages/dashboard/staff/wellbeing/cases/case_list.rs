@@ -2,9 +2,10 @@
 //! and the bin.
 use chrono_tz::Tz;
 use runique::prelude::*;
+use std::borrow::Cow;
 
 use super::labels;
-use crate::saved::{CaseHeader, Customization, Status};
+use crate::saved::{CaseHeader, Customization, Named, Status};
 use tools::writing::translated_texts::{day, number, text, text_with};
 
 /// A request to erase a case from the bin is to make again after this long, as
@@ -13,15 +14,15 @@ const ERASING_ASKED_FOR: chrono::Duration = chrono::Duration::hours(72);
 
 /// As `wb_case_list` of `components/wellbeing/case_list.html` takes it.
 #[derive(Serialize)]
-pub struct CaseList {
-    rows: Vec<Row>,
+pub struct CaseList<'a> {
+    rows: Vec<Row<'a>>,
     figures: [Figure; 4],
     filters: Vec<Filter>,
     /// The cell's tags, to keep the cases that bear one.
-    tags: Vec<Tag>,
+    tags: &'a [Named],
     sorts: [Sort; 3],
     /// A case to open on arrival, as a link asked.
-    asked: Option<String>,
+    asked: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -49,29 +50,23 @@ struct Sort {
     label: String,
 }
 
-#[derive(Serialize)]
-pub struct Tag {
-    pub id: String,
-    pub label: String,
-}
-
 /// A case in the list. The script filters and sorts on what it says of itself.
 #[derive(Serialize)]
-pub struct Row {
-    id: String,
-    title: String,
-    subject: String,
+pub struct Row<'a> {
+    id: &'a str,
+    title: &'a str,
+    subject: &'a str,
     /// Empty for someone who isn't a member of the server.
-    subject_id: String,
-    category: String,
-    status: String,
+    subject_id: &'a str,
+    category: Cow<'a, str>,
+    status: &'a str,
     status_label: String,
     status_tone: &'static str,
-    severity: String,
+    severity: &'a str,
     severity_label: String,
     severity_tone: &'static str,
-    tags: Vec<Tag>,
-    stage: String,
+    tags: Vec<&'a Named>,
+    stage: &'a str,
     is_report: bool,
     is_mine: bool,
     is_review_due: bool,
@@ -82,29 +77,29 @@ pub struct Row {
     updated_at: String,
 }
 
-impl Row {
+impl<'a> Row<'a> {
     pub fn of(
-        case: &CaseHeader,
-        custom: &Customization,
+        case: &'a CaseHeader,
+        custom: &'a Customization,
         viewer: &str,
         now: &DateTime<Utc>,
     ) -> Self {
         let instant =
             |date: &DateTime<Utc>| date.to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         Self {
-            id: case.id.clone(),
-            title: case.title.clone(),
-            subject: case.subject_name.clone(),
-            subject_id: case.subject_user_id.clone().unwrap_or_default(),
+            id: &case.id,
+            title: &case.title,
+            subject: &case.subject_name,
+            subject_id: case.subject_user_id.as_deref().unwrap_or_default(),
             category: labels::category(custom, &case.category),
-            status: case.status.clone(),
+            status: &case.status,
             status_label: labels::status(&case.status),
             status_tone: labels::status_tone(&case.status),
-            severity: case.severity.clone(),
+            severity: &case.severity,
             severity_label: labels::severity(&case.severity),
             severity_tone: labels::severity_tone(&case.severity),
-            tags: tags_of(custom, &case.tag_ids),
-            stage: case.stage.clone().unwrap_or_default(),
+            tags: tags_of(custom, &case.tag_ids).collect(),
+            stage: case.stage.as_deref().unwrap_or_default(),
             is_report: case.source == "DISCORD",
             is_mine: case.assignee_id.as_deref() == Some(viewer),
             is_review_due: case.is_review_due(now),
@@ -117,25 +112,17 @@ impl Row {
 }
 
 /// The tags put on a case that the cell still has, in the cell's order.
-pub fn tags_of(custom: &Customization, ids: &[String]) -> Vec<Tag> {
-    custom
-        .tags
-        .iter()
-        .filter(|tag| ids.contains(&tag.id))
-        .map(|tag| Tag {
-            id: tag.id.clone(),
-            label: tag.label.clone(),
-        })
-        .collect()
+pub fn tags_of<'a>(custom: &'a Customization, ids: &[String]) -> impl Iterator<Item = &'a Named> {
+    custom.tags.iter().filter(|tag| ids.contains(&tag.id))
 }
 
-impl CaseList {
+impl<'a> CaseList<'a> {
     pub fn of(
-        cases: &[CaseHeader],
+        cases: &'a [CaseHeader],
         status: &Status,
-        custom: &Customization,
+        custom: &'a Customization,
         viewer: &str,
-        asked: Option<&str>,
+        asked: Option<&'a str>,
     ) -> Self {
         let now = Utc::now();
         let count = |keeps: &dyn Fn(&CaseHeader) -> bool| {
@@ -198,14 +185,7 @@ impl CaseList {
                 figure("closed", "wb_stat_closed", closed, "check", "success"),
             ],
             filters: filters.into_iter().flatten().collect(),
-            tags: custom
-                .tags
-                .iter()
-                .map(|tag| Tag {
-                    id: tag.id.clone(),
-                    label: tag.label.clone(),
-                })
-                .collect(),
+            tags: &custom.tags,
             sorts: [
                 ("recent", "wb_sort_recent"),
                 ("severity", "wb_sort_severity"),
@@ -215,18 +195,16 @@ impl CaseList {
                 id,
                 label: text(label),
             }),
-            asked: asked
-                .filter(|asked| cases.iter().any(|case| case.id == *asked))
-                .map(str::to_string),
+            asked: asked.filter(|asked| cases.iter().any(|case| case.id == *asked)),
         }
     }
 }
 
 /// A case of the bin, which the cell puts back or erases with two people.
 #[derive(Serialize)]
-pub struct Binned {
-    id: String,
-    title: String,
+pub struct Binned<'a> {
+    id: &'a str,
+    title: &'a str,
     /// Who put it there, and when.
     binned: String,
     erasing: Erasing,
@@ -245,7 +223,7 @@ enum Erasing {
     ToApprove,
 }
 
-pub fn binned_cases(cases: &[CaseHeader], viewer: &str, zone: &Tz) -> Vec<Binned> {
+pub fn binned_cases<'a>(cases: &'a [CaseHeader], viewer: &str, zone: &Tz) -> Vec<Binned<'a>> {
     let now = Utc::now();
     cases
         .iter()
@@ -255,8 +233,8 @@ pub fn binned_cases(cases: &[CaseHeader], viewer: &str, zone: &Tz) -> Vec<Binned
                 .is_some_and(|asked| now - asked >= ERASING_ASKED_FOR);
             let asked_by = case.purge_requested_by_id.as_deref();
             Binned {
-                id: case.id.clone(),
-                title: case.title.clone(),
+                id: &case.id,
+                title: &case.title,
                 binned: text_with(
                     "wb_trashed_by",
                     &[

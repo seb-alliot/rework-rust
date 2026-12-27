@@ -7,10 +7,7 @@ use runique::{http::request::Request as Page, prelude::*, translation::t};
 
 use crate::{enter, formulaires::BlacklistedMember};
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::{
-    db::{create_or_change, now},
-    whole_row::whole_row,
-};
+use base_database::db::{create_or_change, now};
 use base_discord::server_content::server::ask_user;
 use base_discord_people::{
     identities::once_each,
@@ -18,7 +15,7 @@ use base_discord_people::{
 };
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
-    format::{is_discord_id, iso_date},
+    format::{IsoDate, is_discord_id, iso_date},
     sent_values::{number, text},
 };
 use entities_support::ticket_blacklist::{ActiveModel, Column, Entity, Model};
@@ -34,18 +31,62 @@ pub struct MemberInPath {
     user_id: String,
 }
 
-fn entry_as_json(entry: &Model, accounts: &WrittenAccounts) -> Value {
-    let user_id = entry.user_id.as_str();
+/// Who is kept out, as the bot writes the row.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownEntry<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    user_id: &'a str,
+    username: Option<&'a str>,
+    reason: Option<&'a str>,
+    added_by_user_id: Option<&'a str>,
+    added_by_tag: Option<&'a str>,
+    allow_reopen: bool,
+    expires_at: Option<IsoDate>,
+    created_at: IsoDate,
+}
+
+impl<'a> From<&'a Model> for ShownEntry<'a> {
+    fn from(entry: &'a Model) -> Self {
+        Self {
+            id: &entry.id,
+            guild_id: &entry.guild_id,
+            user_id: &entry.user_id,
+            username: entry.username.as_deref(),
+            reason: entry.reason.as_deref(),
+            added_by_user_id: entry.added_by_user_id.as_deref(),
+            added_by_tag: entry.added_by_tag.as_deref(),
+            allow_reopen: entry.allow_reopen,
+            expires_at: entry.expires_at.map(IsoDate),
+            created_at: IsoDate(entry.created_at),
+        }
+    }
+}
+
+/// The same with their picture, and their name of today when none was written.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedEntry<'a> {
+    #[serde(flatten)]
+    entry: ShownEntry<'a>,
+    avatar_url: Option<String>,
+}
+
+fn listed<'a>(entry: &'a Model, accounts: &'a WrittenAccounts) -> ListedEntry<'a> {
     let written = entry.username.as_deref().filter(|name| !name.is_empty());
-    let mut shown = whole_row(entry);
-    shown["username"] = json!(written.or(accounts.name(user_id)));
-    shown["avatarUrl"] = json!(accounts.picture(user_id));
-    shown
+    ListedEntry {
+        entry: ShownEntry {
+            username: written.or(accounts.name(&entry.user_id)),
+            ..entry.into()
+        },
+        avatar_url: accounts.picture(&entry.user_id),
+    }
 }
 
 #[derive(Serialize)]
-pub struct EntriesAnswer {
-    pub entries: Vec<Value>,
+pub struct EntriesAnswer<'a> {
+    pub entries: Vec<ListedEntry<'a>>,
 }
 
 /// `GET /tickets/blacklist`, the latest first.
@@ -71,9 +112,9 @@ pub async fn read(
     let user_ids = once_each(entries.iter().map(|entry| entry.user_id.as_str()));
     let accounts = written_accounts(db, &data_id, &user_ids, PICTURE).await?;
 
-    let entries: Vec<Value> = entries
+    let entries = entries
         .iter()
-        .map(|entry| entry_as_json(entry, &accounts))
+        .map(|entry| listed(entry, &accounts))
         .collect();
     Ok(Json(EntriesAnswer { entries }).into_response())
 }
@@ -127,9 +168,9 @@ struct Ban {
 }
 
 #[derive(Serialize)]
-pub struct SuccessAnswer {
+pub struct SuccessAnswer<'a> {
     pub success: bool,
-    pub entry: Value,
+    pub entry: ShownEntry<'a>,
 }
 
 /// Someone already in the list takes the new reason and the new end.
@@ -193,7 +234,7 @@ async fn keep_out(
     forget_server_at_once(engine, &member.guild_id).await;
     Ok(Json(SuccessAnswer {
         success: true,
-        entry: whole_row(&entry),
+        entry: (&entry).into(),
     })
     .into_response())
 }

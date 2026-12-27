@@ -10,8 +10,9 @@ use administration_frame::{
 use tools::{
     page::page_links::query_of,
     writing::{
+        kept_texts::kept_texts,
         local_dates::{DatedText, LocalDate, Written},
-        translated_texts::{Texts, counted, text, text_with, texts},
+        translated_texts::{Texts, counted, text, text_with},
     },
 };
 
@@ -78,7 +79,7 @@ struct UserSearch {
     /// `None` before any search.
     people: Option<Vec<Person>>,
     is_truncated: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -122,7 +123,7 @@ pub async fn user_search(Query(asked): Query<Asked>, visit: Visit) -> Response {
         failure,
         is_truncated: found.as_ref().is_some_and(|found| found.truncated),
         people: found.map(|found| found.users.into_iter().map(Person::of).collect()),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "search", &page).await
 }

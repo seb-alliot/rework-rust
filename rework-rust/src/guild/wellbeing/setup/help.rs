@@ -12,7 +12,7 @@ use base_cache::server_language;
 use base_database::db::now;
 use base_discord_people::identities;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_support::{wellbeing_config as config, wellbeing_distress_signal as signal};
 use guild_core::{
     access::{InGuild, Own},
@@ -34,8 +34,18 @@ const PANELS: [(&str, &str); 4] = [
 ];
 
 #[derive(Serialize)]
-pub struct ResourcesAnswer {
-    pub resources: Vec<Value>,
+pub struct ResourcesAnswer<'a> {
+    pub resources: Vec<Resource<'a>>,
+}
+
+/// Where the cell sends who needs help.
+#[derive(Serialize)]
+pub struct Resource<'a> {
+    label: &'a str,
+    phone: Option<&'a str>,
+    url: Option<&'a str>,
+    description: Option<&'a str>,
+    locale: Option<&'a str>,
 }
 
 /// `GET /wellbeing/resources`.
@@ -49,16 +59,11 @@ pub async fn read_resources(
     Ok(Json(ResourcesAnswer { resources }).into_response())
 }
 
-fn checked(list: &Value) -> Vec<Value> {
+fn checked(list: &Value) -> Vec<Resource<'_>> {
     objects(list)
         .filter_map(resource)
         .take(MOST_RESOURCES)
         .collect()
-}
-
-#[derive(Serialize)]
-pub struct SavedResourcesAnswer {
-    pub resources: Vec<Value>,
 }
 
 /// `PUT /wellbeing/resources`: `{ resources }`, the whole list.
@@ -71,7 +76,7 @@ pub async fn write_resources(
     let resources = sent.get("resources").map(checked).unwrap_or_default();
     let changes = config::ActiveModel {
         guild_id: Set(cell.guild_id().to_owned()),
-        resources: Set(Value::Array(resources.clone())),
+        resources: Set(json!(resources)),
         ..Default::default()
     };
     changes.update(&engine.db).await?;
@@ -79,24 +84,24 @@ pub async fn write_resources(
     let details = format!("{} ressource(s) d'aide enregistrée(s).", resources.len());
     let action = "Ressources Cellule de suivi";
     cell.noted(&engine, "Manuel", action, &details).await;
-    Ok(Json(SavedResourcesAnswer { resources }).into_response())
+    Ok(Json(ResourcesAnswer { resources }).into_response())
 }
 
 /// `None` for one without a name.
-fn resource(raw: &Map<String, Value>) -> Option<Value> {
+fn resource(raw: &Map<String, Value>) -> Option<Resource<'_>> {
     let locale = raw.get("locale").and_then(Value::as_str);
     let locale = locale
         .filter(|locale| locale.len() == 2 && locale.bytes().all(|byte| byte.is_ascii_lowercase()));
     // A link is sent to members: only to a web page.
     let url = trimmed(raw.get("url"), 300)
         .filter(|url| Url::parse(url).is_ok_and(|url| matches!(url.scheme(), "http" | "https")));
-    Some(json!({
-        "label": trimmed(raw.get("label"), 80)?,
-        "phone": trimmed(raw.get("phone"), 30),
-        "url": url,
-        "description": trimmed(raw.get("description"), 200),
-        "locale": locale,
-    }))
+    Some(Resource {
+        label: trimmed(raw.get("label"), 80)?,
+        phone: trimmed(raw.get("phone"), 30),
+        url,
+        description: trimmed(raw.get("description"), 200),
+        locale,
+    })
 }
 
 #[derive(Serialize)]
@@ -111,7 +116,7 @@ pub struct ListedHelpSignal<'a> {
     pub user_id: &'a str,
     pub user_name: &'a str,
     pub url: String,
-    pub created_at: String,
+    pub created_at: IsoDate,
 }
 
 /// `GET /wellbeing/signals`: the messages to look at, by their link, never
@@ -147,7 +152,7 @@ pub async fn read_signals(
                 user_id: &signal.user_id,
                 user_name: name.unwrap_or(&signal.user_id),
                 url: format!("https://discord.com/channels/{guild_id}/{channel}/{message}"),
-                created_at: iso_date(&signal.created_at),
+                created_at: IsoDate(signal.created_at),
             }
         })
         .collect();

@@ -40,7 +40,7 @@ pub async fn save_settings(
     let written = match ValidationForm::try_form(form, &request).await {
         Ok(form) => {
             let sent = Value::Object(form.into_form().settings());
-            ask_bot(&visit, Method::PATCH, PATH, &sent).await
+            ask_bot(&visit, Method::PATCH, PATH, &sent).await.map(drop)
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -90,7 +90,7 @@ pub async fn exclude_author(
                 excluded.push(author);
             }
             let sent = json!({ "blockedUserIds": excluded });
-            ask_bot(&visit, Method::PATCH, PATH, &sent).await
+            ask_bot(&visit, Method::PATCH, PATH, &sent).await.map(drop)
         }
         // Without the others, they would be let back in.
         None => Err(Failure::refused(
@@ -114,9 +114,11 @@ pub async fn change_entry(
         Some("unblock") => ("unblock", "starboard_unblock_success"),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let entry = urlencoding::encode(request.get_path("entry_id").unwrap_or_default()).into_owned();
+    let entry = urlencoding::encode(request.get_path("entry_id").unwrap_or_default());
     let path = format!("{PATH}/entries/{entry}/{deed}");
-    let written = ask_bot(&visit, Method::POST, &path, &json!({})).await;
+    let written = ask_bot(&visit, Method::POST, &path, &json!({}))
+        .await
+        .map(drop);
     answer(&engine, &visit, request, written, said).await
 }
 
@@ -125,7 +127,7 @@ async fn answer(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    written: Result<Value, Failure>,
+    written: Result<(), Failure>,
     said: &str,
 ) -> Result<Response, Failure> {
     let opened = OpenedPage::of(visit, &request, PATH);

@@ -44,7 +44,7 @@ pub struct Asked {
 }
 
 pub async fn feature_pages(Query(asked): Query<Asked>, visit: Visit) -> Response {
-    let read = pages::read(visit.engine(), visit.admin());
+    let read = pages::read_listed(visit.engine(), visit.admin(), &asked.open);
     let (answer, failure) = match read_long_answer_or_say::<Answer>(read).await {
         Ok(answer) => (answer, None),
         Err(why) => (Answer::default(), Some(why)),

@@ -1,6 +1,6 @@
 //! `PATCH /fun`: the channels and the rules of the games. When a riddle has to
 //! be posted in its channel, the bot takes the whole request.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{
     axum::{body::Body, http},
     prelude::*,
@@ -9,7 +9,7 @@ use runique::{
 };
 use sea_orm::{ActiveValue, DatabaseTransaction, TransactionTrait};
 
-use super::{enter, games, note, number_to_guess, progress, settings};
+use super::{ServerGames, answer, enter, games, note, number_to_guess};
 use crate::formulaires::FunSettings;
 use base_bot::relay::forward_to_bot;
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -78,7 +78,7 @@ fn named(channel_id: &Option<String>) -> Option<&str> {
 
 /// The server as it is before a change, and the one that holds its games.
 struct Before {
-    server: server_row::Model,
+    server: ServerGames,
     data_id: String,
 }
 
@@ -87,8 +87,7 @@ impl Before {
         let guild_id = member.guild_id.as_str();
         Ok(Self {
             data_id: data_server(db, guild_id).await,
-            server: server_row::Entity::find_by_id(guild_id)
-                .one(db)
+            server: ServerGames::read(db, guild_id)
                 .await?
                 .ok_or_else(unknown_server)?,
         })
@@ -134,8 +133,7 @@ async fn finish(
         .update(&transaction)
         .await?;
     }
-    let after = server_row::Entity::find_by_id(guild_id)
-        .one(&transaction)
+    let after = ServerGames::read(&transaction, guild_id)
         .await?
         .ok_or_else(unknown_server)?;
     transaction.commit().await?;
@@ -146,11 +144,7 @@ async fn finish(
     );
     note(&engine.db, member, "Mise à jour Salons Fun", &details).await;
     forget_server_at_once(engine, guild_id).await;
-    Ok(Json(json!({
-        "config": settings(&after),
-        "gameState": progress(&games),
-    }))
-    .into_response())
+    Ok(answer(&after, &games))
 }
 
 /// The settings of the page. `request` is the one of the member, for the bot when it is

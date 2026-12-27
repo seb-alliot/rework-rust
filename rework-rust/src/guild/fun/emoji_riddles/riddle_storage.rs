@@ -1,10 +1,8 @@
 //! The riddles in the database, and their checks.
+use runique::prelude::Serialize;
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     translation::tf,
     utils::aliases::ADb,
 };
@@ -24,10 +22,11 @@ use guild_core::access::InGuild;
 
 const MOST_RIDDLES: usize = 200;
 
-pub(super) struct Riddle {
-    pub(super) id: String,
-    pub(super) emojis: String,
-    pub(super) answers: Vec<String>,
+#[derive(Serialize)]
+pub struct Riddle {
+    pub id: String,
+    pub emojis: String,
+    pub answers: Vec<String>,
 }
 
 /// What the staff wrote: the emojis, and the answers they accept.
@@ -54,10 +53,6 @@ pub(super) async fn of_server(db: &ADb, data_id: &str) -> Result<Vec<Riddle>, Db
             answers: answers.unwrap_or_default(),
         })
         .collect())
-}
-
-pub(super) fn riddle_as_json(id: &str, emojis: &str, answers: &[String]) -> Value {
-    json!({ "id": id, "emojis": emojis, "answers": answers })
 }
 
 pub(super) fn read_riddle(body: &Value) -> Result<Written, Failure> {

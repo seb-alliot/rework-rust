@@ -1,9 +1,6 @@
 //! Who reads, and the names they may see.
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{Serialize, *},
     tokio::task::JoinSet,
     utils::aliases::ADb,
 };
@@ -16,7 +13,7 @@ use base_discord_people::{
     present_members::usual_picture,
 };
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_servers::{guild, member_profile as profile};
 use entities_support::ticket_satisfaction::Entity;
 use entities_team::staff_member as staff;
@@ -93,43 +90,72 @@ pub(super) struct Person {
 
 pub(super) type People = HashMap<String, Person>;
 
-pub(super) fn shown_person(people: &People, user_id: &str) -> Value {
-    people.get(user_id).map_or(Value::Null, |person| {
-        json!({
-            "userId": user_id,
-            "username": person.username,
-            "displayName": person.shown_name,
-            "avatarUrl": person.picture,
-        })
+/// Someone as the page shows them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownPerson<'a> {
+    user_id: &'a str,
+    username: Option<&'a str>,
+    display_name: &'a str,
+    avatar_url: Option<&'a str>,
+}
+
+pub(super) fn shown_person<'a>(people: &'a People, user_id: &'a str) -> Option<ShownPerson<'a>> {
+    people.get(user_id).map(|person| ShownPerson {
+        user_id,
+        username: person.username.as_deref(),
+        display_name: &person.shown_name,
+        avatar_url: person.picture.as_deref(),
     })
 }
 
+/// A review with who wrote it, `null` for a reader who isn't told.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownReview<'a> {
+    id: &'a str,
+    rating: i32,
+    staff_id: Option<&'a str>,
+    user_id: Option<&'a str>,
+    comment: Option<&'a str>,
+    created_at: IsoDate,
+    ticket_id: &'a str,
+    user: Option<ShownPerson<'a>>,
+}
+
+/// The same with who handled the ticket.
+#[derive(Serialize)]
+pub struct ReviewWithStaff<'a> {
+    #[serde(flatten)]
+    review: ShownReview<'a>,
+    staff: Option<ShownPerson<'a>>,
+}
+
 impl Reader {
-    /// A review with who wrote it, unless this reader isn't told.
-    pub(super) fn shown(&self, review: &Review, people: &People) -> Value {
-        let mut shown = json!({
-            "id": review.id,
-            "rating": review.rating,
-            "staffId": review.staff_id,
-            "userId": review.user_id,
-            "comment": review.comment,
-            "createdAt": iso_date(&review.created_at),
-            "ticketId": review.ticket_id,
-            "user": shown_person(people, &review.user_id),
-        });
-        if self.without_authors {
-            shown["userId"] = Value::Null;
-            shown["user"] = Value::Null;
+    pub(super) fn shown<'a>(&self, review: &'a Review, people: &'a People) -> ShownReview<'a> {
+        let user_id = (!self.without_authors).then_some(review.user_id.as_str());
+        ShownReview {
+            id: &review.id,
+            rating: review.rating,
+            staff_id: review.staff_id.as_deref(),
+            user_id,
+            comment: review.comment.as_deref(),
+            created_at: IsoDate(review.created_at),
+            ticket_id: &review.ticket_id,
+            user: user_id.and_then(|id| shown_person(people, id)),
         }
-        shown
     }
 
-    /// The same with who handled the ticket.
-    pub(super) fn shown_with_staff(&self, review: &Review, people: &People) -> Value {
-        let mut shown = self.shown(review, people);
+    pub(super) fn shown_with_staff<'a>(
+        &self,
+        review: &'a Review,
+        people: &'a People,
+    ) -> ReviewWithStaff<'a> {
         let staff = review.staff_id.as_deref();
-        shown["staff"] = staff.map_or(Value::Null, |id| shown_person(people, id));
-        shown
+        ReviewWithStaff {
+            review: self.shown(review, people),
+            staff: staff.and_then(|id| shown_person(people, id)),
+        }
     }
 }
 

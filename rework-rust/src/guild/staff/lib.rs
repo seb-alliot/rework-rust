@@ -13,6 +13,7 @@ mod routes;
 pub mod settings;
 pub mod team;
 
+pub use guild_tutoring::by_owner;
 pub use routes::routes;
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
@@ -20,7 +21,6 @@ use sea_orm::Condition;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
-use entities_servers::guild;
 use entities_team::{staff_member, staff_role};
 use guild_core::{access::InGuild, features::sections::Sections, journal};
 
@@ -40,14 +40,7 @@ fn refused(status: StatusCode, why: &str) -> Failure {
 /// What follows a write about the staff: its line in the journal, and the bot
 /// reading the server again.
 async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
-    let entry = journal::Entry {
-        module: JOURNAL,
-        action,
-        details,
-        kind: "Manuel",
-        channel_id: None,
-    };
-    journal::note(&engine.db, member, entry).await;
+    journal::note_by_hand(&engine.db, member, JOURNAL, action, details).await;
     forget_server_at_once(engine, &member.guild_id).await;
 }
 
@@ -90,10 +83,10 @@ async fn line_named(db: &ADb, data_id: &str, named: &str) -> Result<Option<Strin
 
 /// The Discord roles that open the dashboard: those of the staff and the
 /// moderators'. A rule on another role would have no effect. `data_id` is the
-/// server whose data `guild` uses.
+/// server the data are under.
 pub async fn dashboard_roles(
     db: &ADb,
-    guild: &guild::Model,
+    moderator_role: Option<String>,
     data_id: &str,
 ) -> Result<Vec<String>, DbErr> {
     let mut roles: Vec<String> = staff_role::Entity::find()
@@ -105,7 +98,7 @@ pub async fn dashboard_roles(
         .into_tuple()
         .all(db)
         .await?;
-    roles.extend(guild.moderator_role_id.clone());
+    roles.extend(moderator_role);
     let mut known = HashSet::new();
     roles.retain(|role| !role.is_empty() && known.insert(role.clone()));
     Ok(roles)

@@ -10,7 +10,10 @@ use administration_frame::{
     searched_list::ListTools,
     visit::Visit,
 };
-use tools::writing::translated_texts::{Texts, decimal, number, text, text_with, texts};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, decimal, number, text, text_with},
+};
 
 const TEMPLATE: &str = "pages/administration/performance.html";
 const PATH: &str = "/admin/performance";
@@ -68,7 +71,7 @@ struct PerformancePage {
     tiles: Vec<Tile>,
     tools: ListTools,
     rows: Vec<Row>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// A query, with what the script sorts it by.
@@ -137,7 +140,7 @@ pub async fn performance(visit: Visit) -> Response {
             .into_iter()
             .map(|query| Row::of(query, whole))
             .collect(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "performance", &page).await
 }

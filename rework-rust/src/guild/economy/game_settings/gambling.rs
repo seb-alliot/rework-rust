@@ -1,9 +1,10 @@
 //! `/economy/gambling`: which gambling games are open. A game is a command of
 //! the bot, turned on or off in the rules of command access.
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::t};
+use std::collections::BTreeMap;
 
-use crate::{command_rules, enter, note};
+use crate::{answer_of, command_rules, enter, note};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use guild_core::access::InGuild;
@@ -13,12 +14,10 @@ const GAMES: [&str; 4] = ["dice", "roulette", "rps", "guess"];
 /// closed.
 const MENU: &str = "games";
 
-fn games_as_json(games: &[(&str, bool)]) -> Value {
-    let games: Map<String, Value> = games
-        .iter()
-        .map(|(game, open)| ((*game).to_string(), json!(open)))
-        .collect();
-    Value::Object(games)
+/// Whether each game is open, by its name.
+fn answer(games: Vec<(&str, bool)>) -> Response {
+    let games: BTreeMap<&str, bool> = games.into_iter().collect();
+    answer_of("games", games)
 }
 
 /// `GET /economy/gambling`.
@@ -30,7 +29,7 @@ pub async fn read(
     enter(db, &member).await?;
     let rules = command_rules::of_server(db, &member.guild_id).await?;
     let games = command_rules::enabled(&rules, &GAMES);
-    Ok(Json(json!({ "games": games_as_json(&games) })).into_response())
+    Ok(answer(games))
 }
 
 /// `PUT /economy/gambling`: `{ games: { dice: false, … } }`. A game that
@@ -52,7 +51,7 @@ pub async fn save_gambling(
     let mut rules = command_rules::of_server(db, &member.guild_id).await?;
 
     let before = command_rules::enabled(&rules, &GAMES);
-    let mut games: Vec<(&str, bool)> = before
+    let mut switched: Vec<(&str, bool)> = before
         .iter()
         .map(|(game, open)| {
             (
@@ -64,8 +63,7 @@ pub async fn save_gambling(
     // The menu follows: closed with the last game, back with the first. In
     // between it is left alone, so that a menu closed by hand stays closed.
     let was_any_open = before.iter().any(|(_, open)| *open);
-    let is_any_open = games.iter().any(|(_, open)| *open);
-    let mut switched = games.clone();
+    let is_any_open = switched.iter().any(|(_, open)| *open);
     if !is_any_open {
         switched.push((MENU, false));
     } else if !was_any_open {
@@ -75,7 +73,7 @@ pub async fn save_gambling(
 
     command_rules::save(db, &member.guild_id, &rules).await?;
 
-    games = command_rules::enabled(&rules, &GAMES);
+    let games = command_rules::enabled(&rules, &GAMES);
     let closed: Vec<String> = games
         .iter()
         .filter(|(_, open)| !open)
@@ -88,5 +86,5 @@ pub async fn save_gambling(
     };
     note(db, &member, "Mise à jour jeux d'argent", &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "games": games_as_json(&games) })).into_response())
+    Ok(answer(games))
 }

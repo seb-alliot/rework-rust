@@ -31,8 +31,9 @@ use tools::{
     figures::charts::{Chart, Kind, Plot, Series},
     page::page_links::link_to,
     writing::{
+        kept_texts::kept_texts,
         local_dates::{LocalDate, Written},
-        translated_texts::{Texts, text, text_with, texts},
+        translated_texts::{Texts, text, text_with},
     },
 };
 
@@ -69,7 +70,7 @@ struct ServerPage {
     sheet: Option<Sheet>,
     /// Why there is no sheet.
     refusal: Option<String>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// A member who wears the tag of the server.
@@ -129,7 +130,7 @@ pub async fn server_sheet(
         name,
         sheet,
         refusal: answer.err(),
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "page", &page).await)
 }

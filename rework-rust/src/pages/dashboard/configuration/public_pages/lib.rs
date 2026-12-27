@@ -12,14 +12,17 @@ use runique::{
 use base_discord::server_content::server;
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::page_frame::{self, Shell},
     visit::member_visit::{Visit, render_page},
 };
 use guild_public_pages::{self as public_pages, formulaires::PublicLook};
 use look::{Look, PAGES, PublicPage, Rank, save_look};
 use tools::{
     answers::route_answers::read_answer,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 use wrapped::{Wrapped, save_announcement, wrapped_for};
 
@@ -64,7 +67,7 @@ struct PublicPages {
     /// The ranking of the preview.
     ranks: Vec<Rank>,
     pages: Vec<PublicPage>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn public_pages(
@@ -79,8 +82,15 @@ pub async fn public_pages(
         form.show(&theme.unwrap_or_default());
         Some(Look::around(form, &visit).await)
     };
-    let (look, wrapped) = tokio::join!(look, wrapped_for(&visit, &request));
-    show(&engine, &visit, request, look, wrapped).await
+    let (shell, look, wrapped) = tokio::join!(
+        page_frame::load(&engine, &visit.member, PATH),
+        look,
+        wrapped_for(&visit, &request)
+    );
+    let Some((shell, _)) = shell? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok(show(&shell, &visit, request, look, wrapped))
 }
 
 async fn server_name(visit: &Visit) -> String {
@@ -90,16 +100,13 @@ async fn server_name(visit: &Visit) -> String {
 }
 
 /// The whole page.
-async fn show(
-    engine: &AEngine,
+fn show(
+    shell: &Shell,
     visit: &Visit,
     mut request: Page,
     look: Option<Look>,
     wrapped: Option<Wrapped>,
-) -> Result<Response, Failure> {
-    let Some((shell, _)) = page_frame::load(engine, &visit.member, PATH).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
+) -> Response {
     if let Some(look) = &look {
         request.context.insert(LOOK, look);
     }
@@ -122,13 +129,7 @@ async fn show(
                 href: format!("/{}/{path}", visit.guild_id()),
             })
             .collect(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
-    Ok(render_page(
-        request,
-        TEMPLATE,
-        Some(&shell),
-        "public",
-        &page,
-    ))
+    render_page(request, TEMPLATE, Some(shell), "public", &page)
 }

@@ -1,15 +1,15 @@
 //! The tab « Messages »: what the bot recorded of the member, searched in the
 //! address.
-use runique::prelude::serde_json::{self, Value, json};
+use runique::prelude::serde_json;
 use runique::prelude::*;
 
 use crate::member_case::{Asked, Case};
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use guild_message_logs::{self as message_logs, Search};
-use named_members::logged_messages::{entities, mentioned};
+use named_members::logged_messages::mentioned;
 use tools::{
-    discord::discord_conversation::{Conversation, ShownMessage},
+    discord::discord_conversation::{Entities, LoneFile, LoneMessage, ShownMessage},
     forms::form_choices::SelectOption,
     page::page_links::query_of,
     writing::translated_texts::{number, text_with},
@@ -162,7 +162,7 @@ impl MessagesTab {
             .iter()
             .map(|message| message.content.as_str())
             .collect();
-        let entities = entities(mentioned(case.visit, &written).await);
+        let entities = Entities::of(mentioned(case.visit, &written).await);
         Ok(Self {
             range,
             before: (offset > 0).then(|| page_at(offset.saturating_sub(PAGE_SIZE))),
@@ -182,7 +182,7 @@ impl MessagesTab {
                 .messages
                 .into_iter()
                 .map(|message| message.shown(case, &entities))
-                .collect::<Result<_, _>>()?,
+                .collect(),
             address,
             q: search.q,
             from: search.from,
@@ -193,46 +193,34 @@ impl MessagesTab {
 }
 
 impl Message {
-    fn shown(self, case: &Case<'_>, entities: &Value) -> Result<Shown, Failure> {
+    fn shown(self, case: &Case<'_>, entities: &Entities) -> Shown {
         let profile = case.profile();
         let files: Vec<_> = self
             .attachments
             .unwrap_or_default()
             .into_iter()
             .enumerate()
-            .map(|(place, file)| {
-                json!({
-                    "id": format!("{}-{place}", self.id),
-                    "filename": file.name.unwrap_or_else(|| "file".to_string()),
-                    "content_type": file.content_type,
-                    "url": file.url,
-                    "proxy_url": file.url,
-                })
+            .map(|(place, file)| LoneFile {
+                id: format!("{}-{place}", self.id),
+                name: file.name.unwrap_or_else(|| "file".to_string()),
+                content_type: file.content_type,
+                url: file.url,
             })
             .collect();
         let has_shown_files = !files.is_empty();
-        let author = json!({
-            "displayName": case.name,
-            "avatarUrl": profile
-                .and_then(|profile| profile.avatar_url.as_deref())
-                .unwrap_or_default(),
-            "bot": profile.is_some_and(|profile| profile.is_bot),
-        });
-        let mut authors = json!({});
-        authors[case.id] = author;
-        let conversation: Conversation = serde_json::from_value(json!({
-            "messages": [{
-                "id": self.message_id,
-                "author": { "id": case.id, "username": case.name },
-                "content": self.content,
-                "timestamp": self.created_at,
-                "edited_timestamp": self.edited_at,
-                "attachments": files,
-            }],
-            "entities": entities,
-            "authors": authors,
-        }))?;
-        Ok(Shown {
+        let message = LoneMessage {
+            id: &self.message_id,
+            author_id: case.id,
+            author_name: case.name,
+            author_avatar: profile.and_then(|profile| profile.avatar_url.as_deref()),
+            is_bot: profile.is_some_and(|profile| profile.is_bot),
+            content: &self.content,
+            date: Some(self.created_at),
+            edited_at: self.edited_at.as_deref(),
+            files,
+        };
+        let drawn = vec![message.drawn(entities, case.zone)];
+        Shown {
             href: self.deleted_at.is_none().then(|| {
                 format!(
                     "https://discord.com/channels/{}/{}/{}",
@@ -245,7 +233,7 @@ impl Message {
             deleted: self.deleted_at,
             is_empty: self.content.is_empty() && !has_shown_files,
             has_files: self.has_attachment,
-            drawn: conversation.shown(case.zone),
-        })
+            drawn,
+        }
     }
 }

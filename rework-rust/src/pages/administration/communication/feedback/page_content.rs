@@ -25,7 +25,7 @@ pub(super) struct FeedbackPage {
     pub(super) types: Vec<PageTab>,
     pub(super) lines: Vec<Line>,
     pub(super) panel: Option<Panel>,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
 }
 
 #[derive(Serialize)]

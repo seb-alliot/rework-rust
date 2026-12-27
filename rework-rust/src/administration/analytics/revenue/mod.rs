@@ -1,0 +1,258 @@
+//! `GET /api/admin/analytics/revenue`: what servers pay each month, what was
+//! collected, and what made it change.
+mod answer;
+
+use runique::prelude::Serialize;
+
+use runique::prelude::serde_json::Value;
+use runique::{prelude::*, utils::aliases::ADb};
+
+use super::{Admin, Asked, Period, average, compares, paris_day, sum_of};
+use answer::{ByInterval, Comparison, RevenueAnswer, Shares, Waterfall};
+use base_web::response::Failure;
+use base_writing::format::iso_date;
+use entities_measures::{
+    acquisition_event as event, analytics_daily_snapshot as snapshot, billing_invoice as invoice,
+    guild_lifecycle as lifecycle,
+};
+use guild_core::modules::plan::FREE;
+
+const UPGRADED: &str = "plan_upgraded";
+const DOWNGRADED: &str = "plan_downgraded";
+const PAID: &str = "paid";
+const MOST_INVOICES: u64 = 15;
+
+/// How many servers pay, and what they pay each month.
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Paying {
+    count: i64,
+    mrr_cents: i64,
+}
+
+impl Paying {
+    fn add(&mut self, count: i64, mrr_cents: i64) {
+        self.count += count;
+        self.mrr_cents += mrr_cents;
+    }
+}
+
+/// A day of the curve.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Day {
+    pub date_key: String,
+    pub mrr_cents: i64,
+    pub collected_cents: i64,
+    pub paying_count: i64,
+}
+
+/// The days of the period, as each night's snapshot counted them.
+pub(super) async fn days(db: &ADb, period: &Period) -> Result<Vec<Day>, DbErr> {
+    let kept: Vec<(String, Value)> = snapshot::Entity::find()
+        .select_only()
+        .columns([snapshot::Column::DateKey, snapshot::Column::Metrics])
+        .filter(snapshot::Column::Dimension.eq("global"))
+        .filter(snapshot::Column::Bucket.eq(""))
+        .filter(snapshot::Column::DateKey.between(paris_day(period.from), paris_day(period.to)))
+        .order_by_asc(snapshot::Column::DateKey)
+        .into_tuple()
+        .all(db)
+        .await?;
+    let days = kept.into_iter().map(|(date_key, metrics)| Day {
+        date_key,
+        mrr_cents: cents(&metrics["mrrCents"]),
+        collected_cents: cents(&metrics["collectedCents"]),
+        paying_count: cents(&metrics["paying"]),
+    });
+    Ok(days.collect())
+}
+
+/// A whole number of a JSON, 0 without one.
+fn cents(number: &Value) -> i64 {
+    number.as_f64().unwrap_or(0.0) as i64
+}
+
+fn collected(from: NaiveDateTime, to: NaiveDateTime) -> Select<invoice::Entity> {
+    invoice::Entity::find()
+        .filter(invoice::Column::Status.eq(PAID))
+        .filter(invoice::Column::PaidAt.between(from, to))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedLastInvoice {
+    pub id: String,
+    pub guild_id: Option<String>,
+    pub plan: String,
+    pub interval: Option<String>,
+    pub status: String,
+    pub amount_paid_cents: i32,
+    pub paid_at: Option<String>,
+}
+
+async fn last_invoices(db: &ADb) -> Result<Vec<ListedLastInvoice>, DbErr> {
+    type Row = (
+        String,
+        Option<String>,
+        String,
+        Option<String>,
+        String,
+        i32,
+        Option<NaiveDateTime>,
+    );
+    let last: Vec<Row> = invoice::Entity::find()
+        .select_only()
+        .columns([
+            invoice::Column::Id,
+            invoice::Column::GuildId,
+            invoice::Column::Plan,
+            invoice::Column::Interval,
+            invoice::Column::Status,
+            invoice::Column::AmountPaidCents,
+            invoice::Column::PaidAt,
+        ])
+        .order_by_desc(invoice::Column::IssuedAt)
+        .limit(MOST_INVOICES)
+        .into_tuple()
+        .all(db)
+        .await?;
+    let last = last
+        .into_iter()
+        .map(
+            |(id, guild_id, plan, interval, status, paid, paid_at)| ListedLastInvoice {
+                id,
+                guild_id,
+                plan,
+                interval,
+                status,
+                amount_paid_cents: paid,
+                paid_at: paid_at.as_ref().map(iso_date),
+            },
+        );
+    Ok(last.collect())
+}
+
+/// How many servers pay each plan by the month or by the year, and how much.
+type PaidPlan = (String, Option<String>, i64, i64);
+
+async fn paying_servers(db: &ADb) -> Result<Vec<PaidPlan>, DbErr> {
+    lifecycle::Entity::find()
+        .select_only()
+        .columns([lifecycle::Column::Plan, lifecycle::Column::Interval])
+        .column_as(lifecycle::Column::GuildId.count(), "servers")
+        .column_as(lifecycle::Column::MrrCents.sum(), "cents")
+        .filter(lifecycle::Column::Plan.ne(FREE))
+        .filter(lifecycle::Column::ChurnedAt.is_null())
+        .group_by(lifecycle::Column::Plan)
+        .group_by(lifecycle::Column::Interval)
+        .into_tuple()
+        .all(db)
+        .await
+}
+
+/// The changes to a dearer or a cheaper plan.
+async fn moves_during(
+    db: &ADb,
+    from: NaiveDateTime,
+    to: NaiveDateTime,
+) -> Result<Vec<(String, Option<Value>)>, DbErr> {
+    event::Entity::find()
+        .select_only()
+        .columns([event::Column::Step, event::Column::Metadata])
+        .filter(event::Column::Step.is_in([UPGRADED, DOWNGRADED]))
+        .filter(event::Column::OccurredAt.between(from, to))
+        .into_tuple()
+        .all(db)
+        .await
+}
+
+/// `?from=&to=&compare=previous`.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    _: Admin,
+    Query(asked): Query<Asked>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let period = Period::asked(&asked)?;
+    let (from, to) = (period.from, period.to);
+    let new = lifecycle::Entity::find()
+        .filter(lifecycle::Column::FirstPaidAt.between(from, to))
+        .filter(lifecycle::Column::Plan.ne(FREE));
+    let lost = lifecycle::Entity::find().filter(lifecycle::Column::ChurnedAt.between(from, to));
+    let collected_before = async {
+        if !compares(&asked) {
+            return Ok(None);
+        }
+        let before = collected(period.previous_from, from);
+        let before = sum_of(db, before, invoice::Column::AmountPaidCents).await?;
+        Ok::<_, DbErr>(Some(before))
+    };
+    let (
+        paying,
+        collected_cents,
+        series,
+        new_cents,
+        churn_cents,
+        moves,
+        invoices,
+        collected_before,
+    ) = tokio::try_join!(
+        paying_servers(db),
+        sum_of(db, collected(from, to), invoice::Column::AmountPaidCents),
+        days(db, &period),
+        sum_of(db, new, lifecycle::Column::MrrCents),
+        sum_of(db, lost, lifecycle::Column::MrrCents),
+        moves_during(db, from, to),
+        last_invoices(db),
+        collected_before,
+    )?;
+
+    let Shares {
+        all,
+        monthly,
+        yearly,
+        by_plan,
+    } = Shares::of(&paying);
+    let moved = |step: &str| -> i64 {
+        let moves = moves.iter().filter(|(moved, _)| moved == step);
+        let worth = moves.filter_map(|(_, metadata)| metadata.as_ref());
+        worth.map(|metadata| cents(&metadata["mrrCents"])).sum()
+    };
+    let (expansion_cents, contraction_cents) = (moved(UPGRADED), moved(DOWNGRADED));
+    let start_cents = series.first().map_or(all.mrr_cents, |day| day.mrr_cents);
+    let explained = start_cents + new_cents + expansion_cents - contraction_cents - churn_cents;
+
+    let waterfall = Waterfall {
+        mrr_start_cents: start_cents,
+        new_cents,
+        expansion_cents,
+        contraction_cents,
+        churn_cents,
+        reactivation_cents: 0,
+        residual_cents: all.mrr_cents - explained,
+        mrr_end_cents: all.mrr_cents,
+    };
+    let comparison = collected_before.map(|before| Comparison {
+        mrr_cents_delta: 0,
+        collected_cents_delta: collected_cents - before,
+        paying_guilds_delta: 0,
+    });
+    let answer = RevenueAnswer {
+        mrr_cents: all.mrr_cents,
+        arr_cents: all.mrr_cents * 12,
+        arpa_cents: average(all.mrr_cents, all.count),
+        collected_cents,
+        paying_guilds: all.count,
+        series,
+        waterfall,
+        by_interval: ByInterval {
+            month: monthly,
+            year: yearly,
+        },
+        by_plan,
+        recent_invoices: invoices,
+        comparison,
+    };
+    Ok(Json(answer).into_response())
+}

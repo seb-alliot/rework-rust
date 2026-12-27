@@ -2,24 +2,28 @@
 //! messages, those who start again, who handles them, when and where from.
 mod sources_and_ages;
 
-use crate::advanced::moderation::sources_and_ages::ListedToxicSource;
-use runique::prelude::Serialize;
 use std::collections::BTreeMap;
 
-use chrono::Datelike;
+use chrono::{Datelike, TimeZone, Timelike};
 use chrono_tz::Tz;
-use runique::prelude::{serde_json::Value, *};
+use runique::prelude::*;
 use sea_orm::{Condition, ExprTrait, QueryTrait};
 
 use super::{Reading, days_ago, key_days_ago, percent};
-use crate::{reading::periods::day_of_key, rounded};
+use crate::{
+    reading::{
+        periods::day_of_key,
+        quarters::{quarter_of, start_of_quarter},
+    },
+    rounded,
+};
 use entities_measures::guild_daily_stat as day;
 use entities_sanctions::{
     ban_hygiene_record as ban,
     sanction::{self, SanctionType},
 };
-use sea_query::{Asterisk, Func, FunctionCall, JoinType, Query as Statement};
-use sources_and_ages::{account_ages, toxic_sources};
+use sea_query::{Asterisk, Func, JoinType, Query as Statement};
+use sources_and_ages::{ListedToxicSource, SanctionsByAccountAge, account_ages, toxic_sources};
 
 const PRESSURE_DAYS: i64 = 84;
 
@@ -37,7 +41,7 @@ pub struct ShownModeration {
     pub recidivism: ShownRecidivism,
     pub moderator_load: Vec<ListedModerator>,
     pub hot_hours: Vec<ListedHotHour>,
-    pub account_age_buckets: Value,
+    pub account_age_buckets: SanctionsByAccountAge,
     pub toxic_sources: Vec<ListedToxicSource>,
     pub cleanable_bans: u64,
 }
@@ -233,30 +237,30 @@ pub struct ListedHotHour {
 /// The sanctions by day of the week, Monday first, and hour, at the reader's
 /// wall clock.
 async fn hot_hours(reading: &Reading<'_>, zone: Tz) -> Result<Vec<ListedHotHour>, DbErr> {
-    let part = |name: &'static str| -> FunctionCall {
-        let in_utc =
-            Func::cust("timezone").args([Expr::val("UTC"), Expr::col(sanction::Column::CreatedAt)]);
-        let local = Func::cust("timezone").args([Expr::val(zone.name()), in_utc.into()]);
-        Func::cust("date_part").args([Expr::val(name), local.into()])
-    };
-    let rows: Vec<(f64, f64, i64)> = sanction::Entity::find()
+    let quarters: Vec<(i64, i64)> = sanction::Entity::find()
         .select_only()
-        .expr_as(part("isodow"), "weekday")
-        .expr_as(part("hour"), "local_hour")
+        .expr_as(quarter_of(sanction::Column::CreatedAt), "quarter")
         .expr_as(Func::count(Expr::col(Asterisk)), "given")
         .filter(sanction::Column::GuildId.eq(reading.data_id))
         .filter(sanction::Column::CreatedAt.gte(days_ago(READ_DAYS)))
-        .group_by(Expr::col("weekday"))
-        .group_by(Expr::col("local_hour"))
+        .group_by(Expr::col("quarter"))
         .into_tuple()
         .all(reading.db)
         .await?;
-    Ok(rows
+    let mut hours: BTreeMap<(i64, i64), i64> = BTreeMap::new();
+    for (quarter, given) in quarters {
+        let Some(start) = start_of_quarter(quarter) else {
+            continue;
+        };
+        let local = zone.from_utc_datetime(&start);
+        let slot = (
+            i64::from(local.weekday().number_from_monday()),
+            i64::from(local.hour()),
+        );
+        *hours.entry(slot).or_default() += given;
+    }
+    Ok(hours
         .into_iter()
-        .map(|(weekday, hour, given)| ListedHotHour {
-            dow: weekday as i64,
-            hour: hour as i64,
-            count: given,
-        })
+        .map(|((dow, hour), count)| ListedHotHour { dow, hour, count })
         .collect())
 }

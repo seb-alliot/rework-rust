@@ -97,27 +97,35 @@ impl<S: Send + Sync> FromRequest<S> for JsonBody {
         request: http::Request<Body>,
         state: &S,
     ) -> std::result::Result<Self, Response> {
-        let is_json = request
-            .headers()
-            .get(http::header::CONTENT_TYPE)
-            .and_then(|kind| kind.to_str().ok())
-            .is_some_and(|kind| kind.contains("application/json"));
-        if !is_json {
-            return Err(json_error(
-                StatusCode::UNSUPPORTED_MEDIA_TYPE,
-                &t("api.json_expected"),
-            ));
-        }
+        check_is_json(request.headers())?;
         let body = Bytes::from_request(request, state)
             .await
             .map_err(IntoResponse::into_response)?;
-        if body.trim_ascii().is_empty() {
-            return Ok(Self(Value::Null));
-        }
-        serde_json::from_slice(&body)
-            .map(Self)
-            .map_err(|_| json_error(StatusCode::BAD_REQUEST, &t("api.json_invalid")))
+        json_in(&body).map(Self)
     }
+}
+
+/// The refusal of what isn't announced as JSON.
+fn check_is_json(headers: &http::HeaderMap) -> std::result::Result<(), Response> {
+    let is_json = headers
+        .get(http::header::CONTENT_TYPE)
+        .and_then(|kind| kind.to_str().ok())
+        .is_some_and(|kind| kind.contains("application/json"));
+    if is_json {
+        return Ok(());
+    }
+    Err(json_error(
+        StatusCode::UNSUPPORTED_MEDIA_TYPE,
+        &t("api.json_expected"),
+    ))
+}
+
+fn json_in(body: &[u8]) -> std::result::Result<Value, Response> {
+    if body.trim_ascii().is_empty() {
+        return Ok(Value::Null);
+    }
+    serde_json::from_slice(body)
+        .map_err(|_| json_error(StatusCode::BAD_REQUEST, &t("api.json_invalid")))
 }
 
 /// The JSON a write sends, with the request left as it came: what the route
@@ -130,8 +138,8 @@ pub async fn json_and_request(
     let body = Bytes::from_request(copy, &())
         .await
         .map_err(IntoResponse::into_response)?;
-    let copy = http::Request::from_parts(parts.clone(), Body::from(body.clone()));
-    let JsonBody(sent) = JsonBody::from_request(copy, &()).await?;
+    check_is_json(&parts.headers)?;
+    let sent = json_in(&body)?;
     Ok((sent, http::Request::from_parts(parts, Body::from(body))))
 }
 

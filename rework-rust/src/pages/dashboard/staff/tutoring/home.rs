@@ -15,36 +15,37 @@ use tools::{
 };
 
 #[derive(Serialize)]
-pub struct Home {
-    mine: Option<Card>,
-    mentoring: Vec<Card>,
+pub struct Home<'a> {
+    mine: Option<Card<'a>>,
+    mentoring: Vec<Card<'a>>,
     mentoring_title: String,
     can_manage: bool,
-    all: Vec<Card>,
+    all: Vec<Card<'a>>,
     /// Those going on, those ended: `segmented` options.
-    filters: [Choice; 2],
+    filters: [Choice<'static>; 2],
     /// The tutorings that wait for their report, said on the title.
     overdue: Option<String>,
     /// The member has none of them, and manages none.
     is_empty: bool,
     /// What a new tutoring is made of, for who manages them.
-    create: Option<CreateForm>,
+    create: Option<CreateForm<'a>>,
 }
 
 #[derive(Serialize)]
-pub struct CreateForm {
+pub struct CreateForm<'a> {
     /// The staff in no tutoring yet.
-    free: Vec<Choice>,
-    tutors: Vec<Choice>,
-    others: Vec<Choice>,
-    targets: Targets,
+    free: Vec<Choice<'a>>,
+    tutors: Vec<Choice<'a>>,
+    others: Vec<Choice<'a>>,
+    targets: Targets<'a>,
     duration: i64,
     duration_hint: String,
     /// The modules a validated tutoring may open.
-    features: Vec<Choice>,
+    features: Vec<Choice<'a>>,
 }
 
-pub async fn load(visit: &Visit, zone: &Tz) -> Option<Home> {
+/// `None` when the bot doesn't give the tutorings.
+pub async fn read(visit: &Visit) -> Option<(Overview, Candidates)> {
     let (overview, candidates) = tokio::join!(
         read_answer::<Overview>(tutoring::overview::read(
             visit.engine(),
@@ -55,8 +56,16 @@ pub async fn load(visit: &Visit, zone: &Tz) -> Option<Home> {
             visit.member.clone()
         )),
     );
-    let overview = overview?;
-    let cards = |list: &[Summary], shows_mentor: bool| {
+    Some((overview?, candidates.unwrap_or_default()))
+}
+
+pub fn shown<'a>(
+    visit: &Visit,
+    overview: &'a Overview,
+    candidates: &'a Candidates,
+    zone: &Tz,
+) -> Home<'a> {
+    let cards = |list: &'a [Summary], shows_mentor: bool| {
         list.iter()
             .map(|summary| Card::of(visit, summary, zone, shows_mentor))
             .collect::<Vec<_>>()
@@ -66,13 +75,7 @@ pub async fn load(visit: &Visit, zone: &Tz) -> Option<Home> {
         .iter()
         .filter(|summary| summary.report_overdue)
         .count();
-    let create = overview.can_manage.then(|| {
-        create_form(
-            &candidates.unwrap_or_default(),
-            overview.config.min_test_days,
-        )
-    });
-    Some(Home {
+    Home {
         mine: overview
             .mine
             .as_ref()
@@ -88,13 +91,17 @@ pub async fn load(visit: &Visit, zone: &Tz) -> Option<Home> {
         overdue: (overdue > 0)
             .then(|| text_with("tu_overdue_count", &[("count", &overdue.to_string())])),
         is_empty: overview.mine.is_none() && overview.mentoring.is_empty() && !overview.can_manage,
-        create,
-    })
+        create: overview
+            .can_manage
+            .then(|| create_form(candidates, overview.config.min_test_days)),
+    }
 }
 
-fn create_form(candidates: &Candidates, min_days: i64) -> CreateForm {
+fn create_form(candidates: &Candidates, min_days: i64) -> CreateForm<'_> {
+    fn named(member: &Candidate) -> Choice<'_> {
+        Choice::of(&member.person.id, member.person.name())
+    }
     let members = &candidates.members;
-    let named = |member: &Candidate| Choice::of(&member.person.id, member.person.name());
     CreateForm {
         free: members
             .iter()
@@ -122,13 +129,13 @@ fn create_form(candidates: &Candidates, min_days: i64) -> CreateForm {
         features: candidates
             .features
             .iter()
-            .map(|feature| Choice::of(&feature.key, &feature.label))
+            .map(|feature| Choice::of(&feature.key, feature.label.as_str()))
             .collect(),
     }
 }
 
 /// The filters of the whole list, as `FilterPills`.
-fn filters() -> [Choice; 2] {
+fn filters() -> [Choice<'static>; 2] {
     [
         Choice::of("ongoing", text("tu_filter_ongoing")),
         Choice::of("ended", text("tu_filter_ended")),

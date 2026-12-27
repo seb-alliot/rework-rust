@@ -26,6 +26,7 @@ model! {
         ],
         indexes: [
             (guild_id, activity_date) as "staff_activities_guildId_activityDate_idx",
+            (staff_user_id, activity_date) as "staff_activities_staffUserId_activityDate_idx",
         ],
     },
 }

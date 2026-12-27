@@ -3,11 +3,13 @@
 use runique::prelude::Serialize;
 use std::{cmp::Reverse, collections::BTreeMap};
 
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::{
-    LOTTERY, LotteryInPath, PICTURE, admins_only, refused_with as refused, stored, with_identity,
+    LOTTERY, LotteryInPath, PICTURE, WithIdentity, admins_only, refused_with as refused,
+    stored::{self, Offer, Terms},
+    with_identity,
 };
 use base_discord_people::present_members::known_members;
 use base_web::response::Failure;
@@ -18,8 +20,8 @@ use guild_core::{access::InGuild, features::sections::Sections, network::data_se
 const HOUR: i64 = 3600;
 const MOST_BUYERS: usize = 5;
 
-/// What was sold of one thing.
-#[derive(Clone, Copy, Default)]
+/// What was sold in an hour.
+#[derive(Default)]
 struct Sold {
     tickets: i64,
     purchases: i64,
@@ -32,16 +34,6 @@ impl Sold {
     }
 }
 
-/// The sum kept for `key`, in the order the keys were first met.
-fn sum_of<K: PartialEq, T: Default>(sums: &mut Vec<(K, T)>, key: K) -> &mut T {
-    let at = sums.iter().position(|(known, _)| *known == key);
-    let at = at.unwrap_or_else(|| {
-        sums.push((key, T::default()));
-        sums.len() - 1
-    });
-    &mut sums[at].1
-}
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SalesAnswer<'a> {
@@ -49,8 +41,8 @@ pub struct SalesAnswer<'a> {
     pub purchases: usize,
     pub participants: usize,
     pub timeline: Vec<SalesOfHour>,
-    pub offers: Vec<ListedOffer>,
-    pub top_buyers: Vec<Value>,
+    pub offers: Vec<ListedOffer<'a>>,
+    pub top_buyers: Vec<WithIdentity<'a, HeldTickets>>,
     pub revenue: SalesRevenue<'a>,
 }
 
@@ -68,10 +60,15 @@ pub struct ListedSaleItem<'a> {
 }
 
 #[derive(Serialize)]
-pub struct ListedOffer {
-    pub offer: Value,
+pub struct ListedOffer<'a> {
+    pub offer: Offer<'a>,
     pub tickets: i64,
     pub purchases: i64,
+}
+
+#[derive(Serialize)]
+pub struct HeldTickets {
+    pub tickets: i64,
 }
 
 #[derive(Serialize)]
@@ -79,6 +76,63 @@ pub struct SalesOfHour {
     pub hour: String,
     pub tickets: i64,
     pub purchases: i64,
+}
+
+/// The sales of a lottery, added up.
+#[derive(Default)]
+struct Tally<'a> {
+    tickets: i64,
+    coins: i64,
+    hours: BTreeMap<i64, Sold>,
+    offers: Vec<ListedOffer<'a>>,
+    /// Who bought, in the order of their first purchase, and how many tickets.
+    buyers: Vec<(&'a str, i64)>,
+    rank_of_buyer: HashMap<&'a str, usize>,
+    items: Vec<ListedSaleItem<'a>>,
+}
+
+impl<'a> Tally<'a> {
+    fn add(&mut self, user_id: &'a str, sold: i64, offer: &'a Value, at: &NaiveDateTime) {
+        self.tickets += sold;
+        let rank = *self.rank_of_buyer.entry(user_id).or_insert_with(|| {
+            self.buyers.push((user_id, 0));
+            self.buyers.len() - 1
+        });
+        self.buyers[rank].1 += sold;
+        let hour = at.and_utc().timestamp().div_euclid(HOUR) * HOUR;
+        self.hours.entry(hour).or_default().add(sold);
+        // What no longer reads as an offer still counts above.
+        if let Some(offer) = stored::offer(offer) {
+            self.add_offer(offer, sold);
+        }
+    }
+
+    fn add_offer(&mut self, offer: Offer<'a>, sold: i64) {
+        match offer.terms {
+            Terms::Coins { coins, .. } => self.coins += coins,
+            Terms::Item {
+                item_id, quantity, ..
+            } => match self.items.iter_mut().find(|item| item.item_id == item_id) {
+                Some(item) => item.quantity += quantity,
+                None => self.items.push(ListedSaleItem { item_id, quantity }),
+            },
+            _ => {}
+        }
+        // The same offer under another button is the same offer: the look kept
+        // is the first one.
+        let mut offers = self.offers.iter_mut();
+        match offers.find(|known| known.offer.terms == offer.terms) {
+            Some(known) => {
+                known.tickets += sold;
+                known.purchases += 1;
+            }
+            None => self.offers.push(ListedOffer {
+                offer,
+                tickets: sold,
+                purchases: 1,
+            }),
+        }
+    }
 }
 
 /// `GET /lotteries/{lottery_id}/stats`, from the purchases paid. For
@@ -98,14 +152,9 @@ pub async fn read(
     let known = lottery::Entity::find()
         .filter(lottery::Column::Id.eq(lottery_id.as_str()))
         .filter(lottery::Column::GuildId.eq(data_server(db, guild_id).await))
-        .count(db)
-        .await?;
-    if known == 0 {
-        let why = "Loterie introuvable.";
-        return Err(refused(StatusCode::NOT_FOUND, "lot_not_found", why));
-    }
+        .count(db);
     // In the order they were made: the first buyer and the first offer win a tie.
-    let sales: Vec<Row> = purchase::Entity::find()
+    let sales = purchase::Entity::find()
         .select_only()
         .columns([
             purchase::Column::UserId,
@@ -117,52 +166,29 @@ pub async fn read(
         .filter(purchase::Column::Status.eq("PAID"))
         .order_by_asc(purchase::Column::CreatedAt)
         .order_by_asc(purchase::Column::Id)
-        .into_tuple()
-        .all(db)
-        .await?;
-
-    let mut tickets = 0;
-    let mut coins = 0;
-    let mut hours: BTreeMap<i64, Sold> = BTreeMap::new();
-    let mut offers: Vec<(Value, (Value, Sold))> = Vec::new();
-    let mut rank_of_buyer: HashMap<&str, usize> = HashMap::new();
-    let mut buyers: Vec<(&str, i64)> = Vec::new();
-    let mut items: Vec<(String, i64)> = Vec::new();
-    for (user_id, sold, stored, at) in &sales {
-        let sold = i64::from(*sold);
-        tickets += sold;
-        let rank = *rank_of_buyer.entry(user_id.as_str()).or_insert_with(|| {
-            buyers.push((user_id.as_str(), 0));
-            buyers.len() - 1
-        });
-        buyers[rank].1 += sold;
-        let hour = at.and_utc().timestamp().div_euclid(HOUR) * HOUR;
-        hours.entry(hour).or_default().add(sold);
-
-        // What no longer reads as an offer still counts above.
-        let (Some(terms), Some(offer)) = (stored::offer_terms(stored), stored::offer(stored))
-        else {
-            continue;
-        };
-        let number = |key: &str| terms[key].as_f64().unwrap_or_default() as i64;
-        match terms["kind"].as_str() {
-            Some("COINS") => coins += number("coins"),
-            Some("ITEM") => {
-                let item = terms["itemId"].as_str().unwrap_or_default().to_string();
-                *sum_of(&mut items, item) += number("quantity");
-            }
-            _ => {}
-        }
-        // The same offer under another button is the same offer: the look kept
-        // is the first one.
-        let (shown, total) = sum_of(&mut offers, terms);
-        if shown.is_null() {
-            *shown = offer;
-        }
-        total.add(sold);
+        .into_tuple::<Row>()
+        .all(db);
+    let (known, sales) = tokio::try_join!(known, sales)?;
+    if known == 0 {
+        let why = "Loterie introuvable.";
+        return Err(refused(StatusCode::NOT_FOUND, "lot_not_found", why));
     }
+
+    let mut tally = Tally::default();
+    for (user_id, tickets, offer, at) in &sales {
+        tally.add(user_id, i64::from(*tickets), offer, at);
+    }
+    let Tally {
+        tickets,
+        coins,
+        hours,
+        mut offers,
+        mut buyers,
+        items,
+        ..
+    } = tally;
     // Both sorts leave what is equal in the order of the sales.
-    offers.sort_by_key(|(_, (_, sold))| Reverse(sold.tickets));
+    offers.sort_by_key(|offer| Reverse(offer.tickets));
     let participants = buyers.len();
     buyers.sort_by_key(|(_, held)| Reverse(*held));
     buyers.truncate(MOST_BUYERS);
@@ -180,24 +206,9 @@ pub async fn read(
             })
         })
         .collect();
-    let offers: Vec<_> = offers
-        .into_iter()
-        .map(|(_, (offer, sold))| ListedOffer {
-            offer,
-            tickets: sold.tickets,
-            purchases: sold.purchases,
-        })
-        .collect();
-    let top_buyers: Vec<Value> = buyers
+    let top_buyers = buyers
         .iter()
-        .map(|(user_id, held)| with_identity(json!({ "tickets": held }), user_id, &known))
-        .collect();
-    let items: Vec<_> = items
-        .iter()
-        .map(|(item, quantity)| ListedSaleItem {
-            item_id: item,
-            quantity: *quantity,
-        })
+        .map(|(user_id, held)| with_identity(HeldTickets { tickets: *held }, user_id, &known))
         .collect();
     Ok(Json(SalesAnswer {
         tickets,

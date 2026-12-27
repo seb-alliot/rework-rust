@@ -7,6 +7,7 @@
 pub mod drafts;
 pub mod formulaires;
 pub mod listing;
+mod look;
 pub mod member_purchases;
 pub mod overview;
 pub mod public_page;
@@ -15,8 +16,9 @@ pub mod sales;
 mod stored;
 
 pub use routes::routes;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
+use std::borrow::Cow;
 
 use base_bot::told::live_updates::{self, tell_pages};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -63,18 +65,35 @@ fn admins_only() -> Failure {
     refused_with(StatusCode::FORBIDDEN, "lot_forbidden", why)
 }
 
-/// `line` with the name and the picture of the member it is about, `null` for
-/// someone who left.
-pub fn with_identity(mut line: Value, user_id: &str, known: &HashMap<String, Known>) -> Value {
+/// A line about a member: `null` for the name and the picture of someone who
+/// left.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WithIdentity<'a, T> {
+    #[serde(flatten)]
+    pub line: T,
+    pub user_id: &'a str,
+    pub name: Option<&'a str>,
+    pub avatar_url: Option<Cow<'a, str>>,
+}
+
+/// `line` with the name and the picture of the member it is about.
+pub fn with_identity<'a, T>(
+    line: T,
+    user_id: &'a str,
+    known: &'a HashMap<String, Known>,
+) -> WithIdentity<'a, T> {
     let name = known.get(user_id).and_then(Known::shown_here);
     let picture = name.map(|_| {
         let own = known.get(user_id).and_then(Known::picture_here);
-        own.map_or_else(|| usual_picture(user_id), str::to_string)
+        own.map_or_else(|| usual_picture(user_id).into(), Cow::Borrowed)
     });
-    line["userId"] = json!(user_id);
-    line["name"] = json!(name);
-    line["avatarUrl"] = json!(picture);
-    line
+    WithIdentity {
+        line,
+        user_id,
+        name,
+        avatar_url: picture,
+    }
 }
 
 async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {

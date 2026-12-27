@@ -4,6 +4,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   padding: 0.5rem 1.125rem;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -18,6 +19,7 @@
   cursor: pointer;
   transition: background-color 0.15s ease, filter 0.15s ease, transform 0.12s ease;
 }
+@media (min-width: 768px) { .btn { min-height: auto; } }
 .btn:active { transform: scale(0.98); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .btn-sm { padding: 0.3125rem 0.75rem; font-size: 0.75rem; }

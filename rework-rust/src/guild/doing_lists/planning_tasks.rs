@@ -8,6 +8,7 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::ActiveValue::Unchanged;
 
+use base_database::db::now;
 use entities_servers::guild;
 use entities_team::{
     doing_list_column as step, doing_list_item as card, staff_member, staff_task as task,
@@ -69,33 +70,55 @@ pub fn priority_of(card: &card::Model) -> TaskPriority {
 /// After the steps of a list changed (their order, the one marked as done, one
 /// removed), brings the tasks of its cards to where their step says.
 pub async fn follow_steps(db: &ADb, list_id: &str) -> Result<(), DbErr> {
-    let steps = steps_of(db, list_id).await?;
-    let given: Vec<(String, Option<String>)> = card::Entity::find()
+    let given = card::Entity::find()
         .select_only()
         .columns([card::Column::ColumnId, card::Column::StaffTaskId])
         .filter(card::Column::ListId.eq(list_id))
         .filter(card::Column::StaffTaskId.is_not_null())
-        .into_tuple()
-        .all(db)
-        .await?;
+        .into_tuple::<(String, Option<String>)>()
+        .all(db);
+    let (steps, given) = tokio::try_join!(steps_of(db, list_id), given)?;
     if given.is_empty() {
         return Ok(());
     }
     let tasks = task::Entity::find()
+        .select_only()
+        .columns([task::Column::Id, task::Column::Status])
         .filter(task::Column::Id.is_in(given.iter().filter_map(|(_, task)| task.as_deref())))
+        .into_tuple::<(String, TaskStatus)>()
         .all(db)
         .await?;
-    for task in tasks {
-        let Some((step_id, _)) = given
-            .iter()
-            .find(|(_, id)| id.as_deref() == Some(task.id.as_str()))
-        else {
+    let mut step_of: HashMap<&str, &str> = HashMap::with_capacity(given.len());
+    for (step_id, task_id) in &given {
+        if let Some(task_id) = task_id {
+            step_of.entry(task_id).or_insert(step_id);
+        }
+    }
+    // The tasks to bring to each progress, written together.
+    let mut late: Vec<(TaskStatus, Vec<String>)> = Vec::new();
+    for (task_id, status) in tasks {
+        let Some(step_id) = step_of.get(task_id.as_str()) else {
             continue;
         };
         let progress = progress_in(&steps, step_id);
-        if progress != task.status {
-            set_progress(db, &task.id, progress).await?;
+        if progress == status {
+            continue;
         }
+        match late.iter_mut().find(|(known, _)| *known == progress) {
+            Some((_, task_ids)) => task_ids.push(task_id),
+            None => late.push((progress, vec![task_id])),
+        }
+    }
+    for (progress, task_ids) in late {
+        task::Entity::update_many()
+            .set(task::ActiveModel {
+                status: Set(progress),
+                updated_at: Set(now()),
+                ..Default::default()
+            })
+            .filter(task::Column::Id.is_in(task_ids))
+            .exec(db)
+            .await?;
     }
     Ok(())
 }
@@ -103,24 +126,31 @@ pub async fn follow_steps(db: &ADb, list_id: &str) -> Result<(), DbErr> {
 /// After a task was changed from the planning, brings its card up to date, and
 /// to another step when the progress no longer matches the one it is in.
 pub async fn follow_task(db: &ADb, task: &task::Model) -> Result<(), DbErr> {
-    let Some(card) = card::Entity::find()
+    let Some((card_id, list_id, column_id)) = card::Entity::find()
+        .select_only()
+        .columns([
+            card::Column::Id,
+            card::Column::ListId,
+            card::Column::ColumnId,
+        ])
         .filter(card::Column::StaffTaskId.eq(task.id.as_str()))
+        .into_tuple::<(String, String, String)>()
         .one(db)
         .await?
     else {
         return Ok(());
     };
     let mut changed = card::ActiveModel {
-        id: Unchanged(card.id),
+        id: Unchanged(card_id),
         title: Set(task.title.clone()),
         description: Set(task.description.clone()),
         priority: Set(Some(task.priority.db_value().to_string())),
         due_date: Set(task.due_date),
         ..Default::default()
     };
-    let steps = steps_of(db, &card.list_id).await?;
-    if progress_in(&steps, &card.column_id) != task.status {
-        let step = step_for(&steps, &task.status).filter(|step| *step != card.column_id);
+    let steps = steps_of(db, &list_id).await?;
+    if progress_in(&steps, &column_id) != task.status {
+        let step = step_for(&steps, &task.status).filter(|step| *step != column_id);
         if let Some(step) = step {
             let last = card::Entity::find()
                 .select_only()
@@ -167,11 +197,15 @@ pub async fn give(
     // An administrator outside the staff may give a card: the task is then
     // made in the name of who gets it.
     let creator = staff_member::Entity::find()
+        .select_only()
+        .columns([staff_member::Column::Id, staff_member::Column::UserId])
         .filter(staff_member::Column::GuildId.eq(data_id))
         .filter(staff_member::Column::UserId.eq(giver.as_str()))
+        .into_tuple::<(String, String)>()
         .one(db)
         .await?;
-    let creator = creator.as_ref().unwrap_or(assignee);
+    let (creator_id, actor_id) =
+        creator.unwrap_or_else(|| (assignee.id.clone(), assignee.user_id.clone()));
     let priority = priority_of(card);
     let task = task::ActiveModel {
         guild_id: Set(data_id.to_string()),
@@ -180,7 +214,7 @@ pub async fn give(
         priority: Set(priority.clone()),
         due_date: Set(card.due_date),
         assignee_id: Set(assignee.id.clone()),
-        creator_id: Set(creator.id.clone()),
+        creator_id: Set(creator_id),
         status: Set(TaskStatus::Pending),
         ..Default::default()
     }
@@ -210,7 +244,7 @@ pub async fn give(
             message: &message,
             severity: Severity::Info,
             link: Some("/planning"),
-            actor_id: Some(&creator.user_id),
+            actor_id: Some(&actor_id),
             data: Some(json!({ "taskId": task.id })),
         };
         // The task is made: a notification that can't be written doesn't undo it.

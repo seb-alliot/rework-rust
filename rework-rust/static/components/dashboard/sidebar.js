@@ -26,6 +26,18 @@ async function togglePin(button) {
   }
 }
 
+/** The menu of a phone shows the change itself (`kotbo.js`): only kept here, one write
+ * after the other. */
+let saving = Promise.resolve();
+document.addEventListener('kotbo:pin', ({ detail: { id, pinned: isPinned } }) => {
+  const others = JSON.parse(sidebar.dataset.pinned).filter((path) => path !== id);
+  const next = isPinned ? [...others, id] : others;
+  sidebar.dataset.pinned = JSON.stringify(next);
+  saving = saving
+    .then(() => send('PATCH', `/api/dashboard/guilds/${document.body.dataset.guild}/settings`, { sidebarFavorites: next }))
+    .catch(() => notices.error(document.body.dataset.saveFailed));
+});
+
 document.addEventListener('click', (event) => {
   const pin = event.target.closest('[data-pins]');
   if (pin) togglePin(pin);

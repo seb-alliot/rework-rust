@@ -22,9 +22,9 @@ use base_security::crypto::{hex, random_bytes};
 use base_web::response::Failure;
 use guild_core::access::InGuild;
 use held_draft::TURN;
-use redis::{AsyncCommands, RedisError, aio::ConnectionManager};
+use redis::{AsyncCommands, RedisError, RedisResult, aio::ConnectionManager};
 
-pub use held_draft::{HeldDraft, forget, hold_draft, hold_new_button};
+pub use held_draft::{HeldDraft, forget, forget_all, hold_draft, hold_new_button};
 
 /// Counted again from each change.
 const KEPT_SECONDS: u64 = 60 * 60;
@@ -171,21 +171,28 @@ pub async fn stay_before(
     saved: &Draft,
     id: &str,
 ) -> Result<(), Failure> {
+    let mut redis = connection(engine)?;
+    let _turn = TURN.lock().await;
+    let keys = Making::Button.keys(member);
+    let places = read(&mut redis, &keys).await?;
     let panel_id = saved.panel_id.as_deref().unwrap_or_default();
-    for other in new_buttons_of(engine, member, panel_id).await? {
-        if other.started_at >= saved.started_at {
+    let mut writes = redis::pipe();
+    for (key, other) in keys.iter().zip(places) {
+        let Some(mut other) = other else { continue };
+        if other.panel_id.as_deref() != Some(panel_id) || other.started_at >= saved.started_at {
             continue;
         }
-        // Gone meanwhile, it has no place to keep.
-        let Some(mut held) = find(engine, member, Making::Button, &other.id).await? else {
-            continue;
-        };
-        let mut before = vec![id.to_string()];
-        before.extend(saved.before.iter().cloned());
-        held.draft.before = before;
-        held.save().await?;
+        other.before.clear();
+        other.before.push(id.to_string());
+        other.before.extend(saved.before.iter().cloned());
+        let text = serde_json::to_string(&other)?;
+        writes.set_ex(key, text, KEPT_SECONDS).ignore();
     }
-    Ok(())
+    if writes.is_empty() {
+        return Ok(());
+    }
+    let written: RedisResult<()> = writes.query_async(&mut redis).await;
+    written.map_err(unavailable)
 }
 
 /// The draft `id`; refused when it expired, or was removed.

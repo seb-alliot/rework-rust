@@ -61,6 +61,14 @@ pub struct Linking<'a> {
     pub metadata: Option<Value>,
 }
 
+/// The accounts of a new link, as the bot is told of them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Accounts {
+    user1_id: String,
+    user2_id: String,
+}
+
 /// Saves the link as confirmed by `member`, tells both accounts, and lets the
 /// bot learn from it and give them the same clan.
 pub async fn link(
@@ -112,7 +120,10 @@ pub async fn link(
         actor_id: Some(moderator_id),
     };
     tell_both(db, guild_id, linking.pair, told).await;
-    let about = json!({ "user1Id": first, "user2Id": second });
+    let about = Accounts {
+        user1_id: first.to_string(),
+        user2_id: second.to_string(),
+    };
     tell_bot_about(guild_id, after_write::LINKED_ACCOUNTS, about);
     Ok(())
 }
@@ -157,7 +168,7 @@ struct Told<'a> {
 /// A notification that can't be sent doesn't undo what it tells.
 async fn tell_both(db: &ADb, guild_id: &str, pair: &Pair, told: Told<'_>) {
     let [first, second] = pair.accounts();
-    for (account, other) in [(first, second), (second, first)] {
+    let tell = async |account: &str, other: &str| {
         let notice = Notice {
             guild_id,
             user_id: account,
@@ -172,7 +183,8 @@ async fn tell_both(db: &ADb, guild_id: &str, pair: &Pair, told: Told<'_>) {
         if let Err(error) = sending::send(db, notice).await {
             tracing::warn!(%error, account, "compte non prévenu de sa liaison");
         }
-    }
+    };
+    tokio::join!(tell(first, second), tell(second, first));
 }
 
 #[derive(Deserialize)]

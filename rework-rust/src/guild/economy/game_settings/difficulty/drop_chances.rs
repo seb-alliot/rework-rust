@@ -1,15 +1,9 @@
 //! What the monsters leave, scaled with their difficulty.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use crate::{
-    formulaires::drops_in,
+    formulaires::{DroppedItem, drops_in},
     game_settings::difficulty_scale::{COINS, DROP_CHANCE, Move, rounded},
     rewards::reward_checks::items_of,
 };
@@ -44,7 +38,7 @@ pub(super) async fn names_giving_elsewhere(
 
 /// The drops of a monster at the new difficulty.
 pub(super) struct Rescaled {
-    pub(super) drops: Vec<Value>,
+    pub(super) drops: Vec<DroppedItem>,
     pub(super) is_changed: bool,
     /// Those left as they were for what they give in another module.
     pub(super) kept: usize,
@@ -63,15 +57,11 @@ pub(super) fn rescaled_drops(
     let chance_ratio = difficulty.ratio(DROP_CHANCE, monster.level);
     let coin_ratio = difficulty.ratio(COINS, monster.level);
     for drop in &mut rescaled.drops {
-        let name = drop["itemName"].as_str().unwrap_or_default();
-        if giving_elsewhere.contains(name) {
+        if giving_elsewhere.contains(&drop.item_name) {
             rescaled.kept += 1;
             continue;
         }
-        let (chance, coins) = (
-            drop["chance"].as_f64().unwrap_or(0.0),
-            drop["coinBonus"].as_i64().unwrap_or(0),
-        );
+        let (chance, coins) = (drop.chance, drop.coin_bonus);
         // A certain drop was written by hand: it may stay certain.
         let best = if chance >= 1.0 { 1.0 } else { BEST_CHANCE };
         let new_chance = rounded(chance * chance_ratio * 1000.0) / 1000.0;
@@ -79,8 +69,8 @@ pub(super) fn rescaled_drops(
         let new_coins = rounded(coins as f64 * coin_ratio).max(0.0) as i64;
         if new_chance != chance || new_coins != coins {
             rescaled.is_changed = true;
-            drop["chance"] = json!(new_chance);
-            drop["coinBonus"] = json!(new_coins);
+            drop.chance = new_chance;
+            drop.coin_bonus = new_coins;
         }
     }
     rescaled

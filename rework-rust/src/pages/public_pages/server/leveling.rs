@@ -3,9 +3,12 @@
 //! script reads it at `/api/public/guilds/{guild_id}/leveling`.
 use runique::{axum::extract::Request, prelude::*};
 
-use super::{USUAL_SERVER_NAME, open_public_page, rendered, texts_with_frame};
+use super::{FRAME_TEXTS, USUAL_SERVER_NAME, open_public_page, rendered};
 use base_writing::format::is_discord_id;
-use tools::writing::translated_texts::{Texts, text_with, texts};
+use tools::writing::{
+    kept_texts::{kept_lists, kept_texts},
+    translated_texts::{Texts, text_with},
+};
 
 const TEMPLATE: &str = "pages/public_server/leveling.html";
 const OLD_AS: &str = "leaderboard-xp";
@@ -75,8 +78,8 @@ struct LevelingPage {
     user_id: String,
     title: String,
     description: String,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 pub async fn leveling(
@@ -102,8 +105,8 @@ pub async fn leveling(
         guild_id,
         title: text_with("leveling_public_page_title", &named),
         description: text_with("leveling_public_meta_desc", &named),
-        said: texts(SAID),
-        text: texts_with_frame(TEXTS),
+        said: kept_texts(SAID),
+        text: kept_lists(&[TEXTS, FRAME_TEXTS]),
     };
     rendered(request, TEMPLATE, "leveling", &page).await
 }

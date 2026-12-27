@@ -1,27 +1,27 @@
-//! `/linked-accounts`: the links between accounts, which those who moderate read;
-//! the page of the double accounts confirms, rejects and removes them.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+//! `/linked-accounts`: the links between accounts, which those who moderate read.
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+    utils::aliases::ADb,
+};
 
 use super::{Doing, enter};
-use base_cache::shared_with_bot::forget_server_at_once;
-use base_discord::server_content::server;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
-use entities_sanctions::linked_account::{ActiveModel, Column, Entity, LinkedAccountStatus, Model};
+use base_writing::format::IsoDate;
+use entities_sanctions::linked_account::{Column, Entity, Model};
 use entities_servers::member_profile as profile;
 use guild_core::{
     access::{InGuild, Own},
-    journal,
     network::data_server,
 };
-use member_notifications::sending::{self, Kind, Notice, Severity};
-
-const JOURNAL: &str = "Membres";
 
 /// [`enter`], then refuses those in the staff who don't moderate: the links
 /// aren't theirs to read or change.
-async fn enter_as_moderator(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> {
+pub(super) async fn enter_as_moderator(
+    db: &ADb,
+    member: &InGuild,
+    doing: Doing,
+) -> Result<(), Failure> {
     enter(db, member, doing).await?;
     if member.access.can_moderate() {
         Ok(())
@@ -30,30 +30,59 @@ async fn enter_as_moderator(db: &ADb, member: &InGuild, doing: Doing) -> Result<
     }
 }
 
-/// Refuses those who may not confirm or reject a link.
-pub async fn check_link_decision(db: &ADb, member: &InGuild) -> Result<(), Failure> {
-    enter_as_moderator(db, member, Doing::Writing).await
+#[derive(Serialize)]
+struct LinksAnswer<'a> {
+    data: Vec<ShownLink<'a>>,
+    total: u64,
+    page: u64,
+    limit: u64,
 }
 
-/// Refuses those who may not remove a link.
-pub async fn check_link_removal(db: &ADb, member: &InGuild) -> Result<(), Failure> {
-    enter_as_moderator(db, member, Doing::Removing).await
+/// A link with its two accounts.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownLink<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    user1_id: &'a str,
+    user2_id: &'a str,
+    #[serde(rename = "type")]
+    kind: &'static str,
+    status: &'static str,
+    reason: Option<&'a str>,
+    metadata: Option<&'a Value>,
+    linked_by_user_id: Option<&'a str>,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+    user1: Account<'a>,
+    user2: Account<'a>,
 }
 
-fn link_as_json(link: &Model) -> Value {
-    json!({
-        "id": link.id,
-        "guildId": link.guild_id,
-        "user1Id": link.user1_id,
-        "user2Id": link.user2_id,
-        "type": link.kind.db_value(),
-        "status": link.status.db_value(),
-        "reason": link.reason,
-        "metadata": link.metadata,
-        "linkedByUserId": link.linked_by_user_id,
-        "createdAt": iso_date(&link.created_at),
-        "updatedAt": iso_date(&link.updated_at),
-    })
+/// An account under the name and the picture of its profile.
+#[derive(Clone, Copy, Serialize)]
+struct Account<'a> {
+    tag: Option<&'a str>,
+    avatar: Option<&'a str>,
+}
+
+impl<'a> ShownLink<'a> {
+    fn of(link: &'a Model, user1: Account<'a>, user2: Account<'a>) -> Self {
+        Self {
+            id: &link.id,
+            guild_id: &link.guild_id,
+            user1_id: &link.user1_id,
+            user2_id: &link.user2_id,
+            kind: link.kind.db_value(),
+            status: link.status.db_value(),
+            reason: link.reason.as_deref(),
+            metadata: link.metadata.as_ref(),
+            linked_by_user_id: link.linked_by_user_id.as_deref(),
+            created_at: IsoDate(link.created_at),
+            updated_at: IsoDate(link.updated_at),
+            user1,
+            user2,
+        }
+    }
 }
 
 /// The most links of a page, and how many it holds unless asked otherwise.
@@ -125,156 +154,31 @@ pub async fn read(
             .all(db)
             .await?
     };
-    // An account without a profile shows under its identifier.
-    let shown = |user_id: &str| match profiles.iter().find(|(id, ..)| id == user_id) {
-        Some((_, username, avatar)) => json!({ "tag": username, "avatar": avatar }),
-        None => json!({ "tag": user_id, "avatar": null }),
-    };
-    let links: Vec<Value> = links
+    let profiles: HashMap<&str, Account> = profiles
         .iter()
-        .map(|link| {
-            let mut row = link_as_json(link);
-            row["user1"] = shown(&link.user1_id);
-            row["user2"] = shown(&link.user2_id);
-            row
+        .map(|(id, username, avatar)| {
+            let account = Account {
+                tag: username.as_deref(),
+                avatar: avatar.as_deref(),
+            };
+            (id.as_str(), account)
         })
         .collect();
-    Ok(Json(json!({ "data": links, "total": total, "page": page, "limit": size })).into_response())
-}
-
-/// Confirms the link `id`, or rejects it. A confirmed link is told to both
-/// accounts. Whoever calls it has gone through [`check_link_decision`].
-pub async fn decide(
-    engine: &AEngine,
-    member: &InGuild,
-    id: &str,
-    is_confirmed: bool,
-) -> Result<(), Failure> {
-    let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
-    let status = if is_confirmed {
-        LinkedAccountStatus::Validated
-    } else {
-        LinkedAccountStatus::Rejected
+    // An account without a profile shows under its identifier.
+    let shown = |user_id| {
+        profiles.get(user_id).copied().unwrap_or(Account {
+            tag: Some(user_id),
+            avatar: None,
+        })
     };
-    let link = of_server(db, &data_id, id).await?;
-    let (first, second) = (link.user1_id.clone(), link.user2_id.clone());
-
-    let mut decided: ActiveModel = link.into();
-    decided.status = Set(status.clone());
-    decided.update(db).await?;
-
-    let entry = journal::Entry {
-        module: JOURNAL,
-        action: if is_confirmed {
-            "Validation Compte Lié"
-        } else {
-            "Rejet Compte Lié"
-        },
-        details: &format!(
-            "Statut: {} | Compte 1: {first} | Compte 2: {second}",
-            status.db_value()
-        ),
-        kind: "Settings",
-        channel_id: None,
+    let answer = LinksAnswer {
+        data: links
+            .iter()
+            .map(|link| ShownLink::of(link, shown(&link.user1_id), shown(&link.user2_id)))
+            .collect(),
+        total,
+        page,
+        limit: size,
     };
-    journal::note_about(db, member, entry, accounts_of(&first, &second)).await;
-    if is_confirmed {
-        let told = Told {
-            kind: &sending::ACCOUNTS_LINKED,
-            title: "Comptes liés officiellement",
-            outcome: "reliés",
-            severity: Severity::Success,
-        };
-        tell_both(db, member, [first.as_str(), second.as_str()], told).await;
-    }
-    forget_server_at_once(engine, &member.guild_id).await;
-    Ok(())
-}
-
-/// Removes the link `id`: both accounts are told. Whoever calls it has gone
-/// through [`check_link_removal`].
-pub async fn remove(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
-    let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
-
-    let link = of_server(db, &data_id, id).await?;
-    let (first, second) = (link.user1_id, link.user2_id);
-
-    Entity::delete_many()
-        .filter(Column::Id.eq(id))
-        .exec(db)
-        .await?;
-
-    let entry = journal::Entry {
-        module: JOURNAL,
-        action: "Suppression Compte Lié",
-        details: &format!("Compte 1: {first} | Compte 2: {second}"),
-        kind: "Settings",
-        channel_id: None,
-    };
-    journal::note_about(db, member, entry, accounts_of(&first, &second)).await;
-    let told = Told {
-        kind: &sending::ACCOUNTS_UNLINKED,
-        title: "Comptes déliés",
-        outcome: "séparés",
-        severity: Severity::Warning,
-    };
-    tell_both(db, member, [first.as_str(), second.as_str()], told).await;
-    forget_server_at_once(engine, &member.guild_id).await;
-    Ok(())
-}
-
-/// The link `id` of the server. Another server's isn't found: it could be
-/// confirmed or removed from here otherwise.
-async fn of_server(db: &ADb, data_id: &str, id: &str) -> Result<Model, Failure> {
-    let link = Entity::find()
-        .filter(Column::Id.eq(id))
-        .filter(Column::GuildId.eq(data_id))
-        .one(db)
-        .await?;
-    link.ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.link_not_found")))
-}
-
-/// What the journal files the entry under.
-fn accounts_of(first: &str, second: &str) -> String {
-    format!("Comptes: {first} et {second}")
-}
-
-/// What both accounts of a link are told about it.
-struct Told {
-    kind: &'static Kind,
-    title: &'static str,
-    /// What happened to the accounts, as the message words it.
-    outcome: &'static str,
-    severity: Severity,
-}
-
-/// A notification that can't be sent doesn't undo what it tells.
-async fn tell_both(db: &ADb, member: &InGuild, accounts: [&str; 2], told: Told) {
-    let guild_id = member.guild_id.as_str();
-    let server = server::server(guild_id).await.ok();
-    let named = server.as_deref().and_then(Option::as_ref);
-    let name = named.map_or("le serveur", |server| server.name.as_str());
-    let [first, second] = accounts;
-    let message = format!(
-        "Vos comptes **<@{first}>** et **<@{second}>** ont été {} sur **{name}**.",
-        told.outcome
-    );
-    for account in accounts {
-        let notice = Notice {
-            guild_id,
-            user_id: account,
-            kind: told.kind,
-            title: told.title,
-            message: &message,
-            severity: told.severity,
-            link: None,
-            actor_id: Some(&member.session.user_id),
-            data: None,
-        };
-        if let Err(error) = sending::send(db, notice).await {
-            tracing::warn!(%error, account, "compte non prévenu de sa liaison");
-        }
-    }
+    Ok(Json(answer).into_response())
 }

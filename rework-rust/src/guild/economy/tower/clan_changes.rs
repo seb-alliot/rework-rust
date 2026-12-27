@@ -4,7 +4,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{clan, floors};
-use crate::{enter, formulaires::towers::clan_tower, record_write, refused};
+use crate::{answer_of, enter, formulaires::towers::clan_tower, record_write, refused};
 use base_database::db::{create_or_change, now};
 use base_web::{request::JsonBody, response::Failure};
 use entities_games::rpg_clan_tower_config::{ActiveModel, Column, Entity};
@@ -24,7 +24,7 @@ pub async fn save_clan_tower(
         return Err(refused(WRONG, "api.body_missing"));
     }
     let before = Entity::find_by_id(member.guild_id.clone()).one(db).await?;
-    let before = clan::Settings::of(before.as_ref()).shown;
+    let before = clan::Settings::of(before.as_ref());
     let Some(columns) = clan_tower::read(&body, &before) else {
         return Err(refused(WRONG, "api.tower_milestones_order"));
     };
@@ -45,8 +45,7 @@ pub async fn save_clan_tower(
     );
     let action = "Réglages de la Tour de clan";
     record_write(&engine, &member, "Manuel", action, &details).await;
-    let settings = clan::Settings::of(Some(&tower)).shown;
-    Ok(Json(json!({ "settings": settings })).into_response())
+    Ok(answer_of("settings", clan::Settings::of(Some(&tower))))
 }
 
 /// `POST /economy/tower/clan/layout`: `{ floors }`, as those of the Tower.
@@ -65,7 +64,7 @@ pub async fn draw(
     let drawn = floors::drawn(sent).map_err(|why| Failure::refused(WRONG, &why))?;
     let row = ActiveModel {
         guild_id: Set(member.guild_id.clone()),
-        layouts: Set(json!(floors::floors_as_json(&drawn))),
+        layouts: Set(json!(drawn)),
         floors_updated_at: Set(now()),
         ..Default::default()
     };
@@ -74,6 +73,5 @@ pub async fn draw(
     let action = "Étages de la Tour de clan";
     let details = floors::counted(&drawn);
     record_write(&engine, &member, "Manuel", action, &details).await;
-    let settings = clan::Settings::of(Some(&tower)).shown;
-    Ok(Json(json!({ "settings": settings })).into_response())
+    Ok(answer_of("settings", clan::Settings::of(Some(&tower))))
 }

@@ -9,7 +9,15 @@ use tools::writing::translated_texts::text;
 
 /// The rules Kotbo writes in Discord's own AutoMod.
 pub fn discord(config: &Config, offered: &Offered) -> Tab {
-    let words = Card::new(
+    Tab::of(vec![
+        vec![words(config, offered)],
+        vec![profanity(config)],
+        vec![invites(config)],
+    ])
+}
+
+fn words(config: &Config, offered: &Offered) -> Card {
+    Card::new(
         text("am_customwords_title"),
         "am_customwords_desc",
         "filter",
@@ -44,8 +52,11 @@ pub fn discord(config: &Config, offered: &Offered) -> Tab {
             )),
         ],
     )
-    .tested(format!("{}?rule=keywords", offered.simulator));
-    let profanity = Card::new(
+    .tested(format!("{}?rule=keywords", offered.simulator))
+}
+
+fn profanity(config: &Config) -> Card {
+    Card::new(
         text("am_profanity_title"),
         "am_profanity_desc",
         "shield-x",
@@ -91,8 +102,11 @@ pub fn discord(config: &Config, offered: &Offered) -> Tab {
                 "",
             )),
         ],
-    );
-    let invites = Card::new(
+    )
+}
+
+fn invites(config: &Config) -> Card {
+    Card::new(
         text("am_invitefilter_title"),
         "am_invitefilter_desc",
         "user-plus",
@@ -119,6 +133,5 @@ pub fn discord(config: &Config, offered: &Offered) -> Tab {
                 "am_invitefilter_allowed_hint",
             )),
         ],
-    );
-    Tab::of(vec![vec![words], vec![profanity], vec![invites]])
+    )
 }

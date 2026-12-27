@@ -1,14 +1,15 @@
 //! `GET …/notifications/features`: the line of every section (channel, role,
 //! journal) with who may do what in it. Many pages read it to find their own.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_query::Query as Statement;
 
-use crate::{access::InGuild, features, modules, staff_rows as rows};
+use crate::{
+    access::InGuild,
+    features, modules,
+    staff_rows::{LevelRule, NotificationTarget, RoleRule, SectionSettings},
+};
 use base_web::response::Failure;
-use base_writing::format::iso_date;
-use entities_servers::guild;
+use base_writing::format::IsoDate;
 use entities_settings::{
     dashboard_feature_config as settings, dashboard_feature_role_access as role_rule,
     dashboard_role_access as level_rule, mcp_api_key, mcp_key_feature_access as key_rule,
@@ -16,8 +17,53 @@ use entities_settings::{
 };
 
 #[derive(Serialize)]
-pub struct FeaturesAnswer {
-    pub features: Vec<Value>,
+struct FeaturesAnswer<'a> {
+    features: Vec<Section<'a>>,
+}
+
+/// A section, with every rule about it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Section<'a> {
+    #[serde(flatten)]
+    settings: SectionSettings<'a>,
+    role_access: Vec<LevelRule<'a>>,
+    role_access_by_role: Vec<RoleRule<'a>>,
+    notification_targets: Vec<NotificationTarget<'a>>,
+    key_access: Vec<KeyRule<'a>>,
+}
+
+/// What an MCP key may do in a section.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct KeyRule<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    key_id: &'a str,
+    feature_key: &'a str,
+    can_view: bool,
+    can_moderate: bool,
+    can_configure: bool,
+    can_delete: bool,
+    created_at: IsoDate,
+    updated_at: IsoDate,
+}
+
+impl<'a> From<&'a key_rule::Model> for KeyRule<'a> {
+    fn from(rule: &'a key_rule::Model) -> Self {
+        Self {
+            id: &rule.id,
+            guild_id: &rule.guild_id,
+            key_id: &rule.key_id,
+            feature_key: &rule.feature_key,
+            can_view: rule.can_view,
+            can_moderate: rule.can_moderate,
+            can_configure: rule.can_configure,
+            can_delete: rule.can_delete,
+            created_at: IsoDate(rule.created_at),
+            updated_at: IsoDate(rule.updated_at),
+        }
+    }
 }
 
 pub async fn read(
@@ -26,12 +72,11 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
-    let Some(server) = guild::Entity::find_by_id(guild_id).one(db).await? else {
+    // Adds the lines the server misses, as opening the dashboard does.
+    if features::of_server_named(db, guild_id).await?.is_none() {
         let why = t("api.guild_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
-    };
-    // Adds the lines the server misses, as opening the dashboard does.
-    features::of_server(db, &server).await?;
+    }
 
     let (lines, level_rules, role_rules, targets, key_rules) = tokio::try_join!(
         settings::Entity::find()
@@ -52,35 +97,39 @@ pub async fn read(
         key_rules(db, guild_id),
     )?;
 
-    let features: Vec<_> = lines
+    let mut level_rules = by_section(&level_rules, |rule| &rule.feature_id);
+    let mut role_rules = by_section(&role_rules, |rule| &rule.feature_id);
+    let mut targets = by_section(&targets, |target| &target.feature_id);
+    let mut key_rules = by_section(&key_rules, |rule| &rule.feature_key);
+    let features = lines
         .iter()
         .filter(|line| is_listed(&line.feature_key))
-        .map(|line| {
-            let mut shown = rows::settings(line);
-            shown["roleAccess"] = level_rules
-                .iter()
-                .filter(|rule| rule.feature_id == line.id)
-                .map(rows::level_rule)
-                .collect();
-            shown["roleAccessByRole"] = role_rules
-                .iter()
-                .filter(|rule| rule.feature_id == line.id)
-                .map(rows::role_rule)
-                .collect();
-            shown["notificationTargets"] = targets
-                .iter()
-                .filter(|target| target.feature_id == line.id)
-                .map(rows::notification_target)
-                .collect();
-            shown["keyAccess"] = key_rules
-                .iter()
-                .filter(|rule| rule.feature_key == line.feature_key)
-                .map(shown_key_rule)
-                .collect();
-            shown
+        .map(|line| Section {
+            settings: line.into(),
+            role_access: level_rules.remove(line.id.as_str()).unwrap_or_default(),
+            role_access_by_role: role_rules.remove(line.id.as_str()).unwrap_or_default(),
+            notification_targets: targets.remove(line.id.as_str()).unwrap_or_default(),
+            key_access: key_rules
+                .remove(line.feature_key.as_str())
+                .unwrap_or_default(),
         })
         .collect();
     Ok(Json(FeaturesAnswer { features }).into_response())
+}
+
+/// The `lines` under the section each is about, in the same order.
+fn by_section<'a, Line, Shown: From<&'a Line>>(
+    lines: &'a [Line],
+    section_of: impl Fn(&'a Line) -> &'a String,
+) -> HashMap<&'a str, Vec<Shown>> {
+    let mut by_section: HashMap<&str, Vec<Shown>> = HashMap::new();
+    for line in lines {
+        by_section
+            .entry(section_of(line))
+            .or_default()
+            .push(line.into());
+    }
+    by_section
 }
 
 /// A module that decides alone who reaches it, or one withdrawn from the
@@ -105,19 +154,4 @@ async fn key_rules(db: &ADb, guild_id: &str) -> Result<Vec<key_rule::Model>, DbE
         .order_by_asc(key_rule::Column::KeyId)
         .all(db)
         .await
-}
-
-fn shown_key_rule(rule: &key_rule::Model) -> Value {
-    json!({
-        "id": rule.id,
-        "guildId": rule.guild_id,
-        "keyId": rule.key_id,
-        "featureKey": rule.feature_key,
-        "canView": rule.can_view,
-        "canModerate": rule.can_moderate,
-        "canConfigure": rule.can_configure,
-        "canDelete": rule.can_delete,
-        "createdAt": iso_date(&rule.created_at),
-        "updatedAt": iso_date(&rule.updated_at),
-    })
 }

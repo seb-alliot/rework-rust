@@ -32,7 +32,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 pub use actions::{apply_preset, change_channel, resolve_alert};
@@ -108,7 +111,7 @@ struct HealthPage {
     presets: Option<Presets>,
     overview: Option<Overview>,
     alerts: Option<Alerts>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn channel_health(
@@ -182,23 +185,53 @@ async fn show(
         presets: None,
         overview: None,
         alerts: None,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     if let Some(answer) = answer {
+        let analysis = Analysed { runs, analysis };
+        page.fill(&request, id, tab, answer, analysis, &zone);
+        if let Some(settings) = settings.filter(|_| tab == Tab::Config) {
+            request.context.insert(SETTINGS_FORM, &settings);
+        }
+    }
+    if is_from_htmx(&request.headers) {
+        return Ok(render_page(request, PART, None, MODULE, &page));
+    }
+    Ok(render_page(request, TEMPLATE, Some(&shell), MODULE, &page))
+}
+
+/// What the analysis gave, when it was asked for.
+struct Analysed {
+    runs: bool,
+    analysis: Option<Analysis>,
+}
+
+impl HealthPage {
+    /// What `tab` shows of the answer; the settings come with their own form.
+    fn fill(
+        &mut self,
+        request: &Page,
+        id: &str,
+        tab: Tab,
+        answer: Answer,
+        Analysed { runs, analysis }: Analysed,
+        zone: &chrono_tz::Tz,
+    ) {
         let config = link_to(id, &Tab::Config.path());
+        let action = link_to(id, &tab.path());
         match tab {
             Tab::Presets => {
-                page.presets = Some(Presets::of(
+                self.presets = Some(Presets::of(
                     request.form(AppliedPreset::NAME),
                     answer.config.as_ref(),
-                    link_to(id, &tab.path()),
+                    action,
                     &config,
-                ))
+                ));
             }
             Tab::Overview => {
-                page.overview = Some(Overview {
+                self.overview = Some(Overview {
                     form: request.form(JudgedChannel::NAME),
-                    action: link_to(id, &tab.path()),
+                    action,
                     is_on: answer.config.is_some_and(|config| config.enabled),
                     config,
                     has_failed: runs && analysis.is_none(),
@@ -210,32 +243,23 @@ async fn show(
                 });
             }
             Tab::Alerts => {
-                let shown = |alerts: Vec<Alert>| -> Vec<_> {
-                    alerts
-                        .into_iter()
-                        .map(|alert| alert.shown(id, &zone))
-                        .collect()
+                let count = answer.pending_alerts.len().to_string();
+                let shown = |alerts: Vec<Alert>| {
+                    let alerts = alerts.into_iter();
+                    alerts.map(|alert| alert.shown(id, zone)).collect()
                 };
-                page.alerts = Some(Alerts {
+                self.alerts = Some(Alerts {
                     form: request.form(ResolvedAlert::NAME),
-                    action: link_to(id, &tab.path()),
+                    action,
                     title: text_with(
                         "channel_health_pending_alerts_heading",
-                        &[("count", &answer.pending_alerts.len().to_string())],
+                        &[("count", &count)],
                     ),
                     pending: shown(answer.pending_alerts),
                     history: shown(answer.history),
                 });
             }
-            Tab::Config => {
-                if let Some(settings) = &settings {
-                    request.context.insert(SETTINGS_FORM, settings);
-                }
-            }
+            Tab::Config => {}
         }
     }
-    if is_from_htmx(&request.headers) {
-        return Ok(render_page(request, PART, None, MODULE, &page));
-    }
-    Ok(render_page(request, TEMPLATE, Some(&shell), MODULE, &page))
 }

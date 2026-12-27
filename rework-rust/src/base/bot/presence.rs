@@ -19,19 +19,24 @@ use runique::{
 
 use super::relay::BOT_API_PORT;
 
-/// Answered by the bot from its memory alone. Any answer will do: a refusal, or its
-/// gateway being down, is still the bot answering.
-const LIGHTEST_ROUTE: &str = "health/discord";
+/// No route of the bot: it answers 404 from its memory alone, or that its instance is
+/// blocked, as to anything but a few routes. Whatever the answer, the bot isn't silent.
+const LIGHTEST_ROUTE: &str = "api/presence";
+/// What the refusals of a blocked instance are named (`apps/bot/src/api/hono/app.ts`).
+pub(super) const BLOCKED: &str = "instance_blocked";
 const PATIENCE: Duration = Duration::from_secs(2);
 /// How long what is known holds without another request to the bot.
 const FRESH_FOR: Duration = Duration::from_secs(10);
 /// A bot said to be silent is one that failed twice, as in `backendHealth.svelte.ts`.
 const BEFORE_SECOND_TRY: Duration = Duration::from_millis(300);
 
-/// On every answer of this server while the bot is silent: `bot_state.js` reads it.
+/// On every answer of this server while the bot is silent or blocked: `bot_state.js`
+/// reads it.
 const HEADER: HeaderName = HeaderName::from_static("x-kotbo-bot");
 
 static IS_SILENT: AtomicBool = AtomicBool::new(false);
+/// The instance the bot runs as isn't allowed by Kotbo's administration.
+static BLOCK: Mutex<Option<Block>> = Mutex::new(None);
 static KNOWN_SINCE: Mutex<Option<Instant>> = Mutex::new(None);
 /// One question at a time, whose answer serves those who waited.
 static ASKING: Turn<()> = Turn::const_new(());
@@ -43,6 +48,26 @@ static HTTP: LazyLock<Client> = LazyLock::new(|| {
         .build()
         .expect("the HTTP client can be built")
 });
+
+#[derive(Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Block {
+    code: String,
+    pub reason: Option<String>,
+}
+
+/// Why the bot refuses everything, as last known; `None` when it doesn't.
+pub fn block() -> Option<Block> {
+    BLOCK.lock().unwrap_or_else(PoisonError::into_inner).clone()
+}
+
+/// Whether the bot refuses everything, as last known.
+pub fn is_blocked() -> bool {
+    BLOCK
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .is_some()
+}
 
 /// Whether the bot doesn't answer, as last known.
 pub fn is_silent() -> bool {
@@ -59,9 +84,12 @@ pub fn why_refused() -> String {
     t("api.bot_unreachable").into_owned()
 }
 
-/// The bot answered a request.
+/// The bot answered a request. A blocked one still answers some: only `ask` tells
+/// that it no longer is.
 pub(super) fn heard() {
-    know(false);
+    if !is_blocked() {
+        know(false);
+    }
 }
 
 /// A request to the bot failed: it is silent if it doesn't answer this either.
@@ -80,10 +108,15 @@ pub async fn refresh() {
     }
 }
 
-/// Tells the pages, with whatever they asked, that the bot is silent.
+/// Tells the pages, with whatever they asked, that the bot is silent or blocked.
 pub async fn tell_pages(mut response: Response) -> Response {
-    if is_silent() {
-        let said = HeaderValue::from_static("silent");
+    let trouble = if is_silent() {
+        Some("silent")
+    } else {
+        is_blocked().then_some("blocked")
+    };
+    if let Some(trouble) = trouble {
+        let said = HeaderValue::from_static(trouble);
         response.headers_mut().insert(HEADER, said);
     }
     response
@@ -124,7 +157,9 @@ async fn ask(tries: u32) {
         if each > 0 {
             sleep(BEFORE_SECOND_TRY).await;
         }
-        if HTTP.get(&address).send().await.is_ok() {
+        if let Ok(answer) = HTTP.get(&address).send().await {
+            let refusal = answer.json::<Block>().await.unwrap_or_default();
+            know_block((refusal.code == BLOCKED).then_some(refusal));
             return know(false);
         }
     }
@@ -133,6 +168,16 @@ async fn ask(tries: u32) {
 
 fn known_since() -> Option<Instant> {
     *KNOWN_SINCE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn know_block(block: Option<Block>) {
+    let mut known = BLOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    match (&*known, &block) {
+        (None, Some(_)) => tracing::warn!("l'instance du bot est bloquée"),
+        (Some(_), None) => tracing::info!("l'instance du bot n'est plus bloquée"),
+        _ => {}
+    }
+    *known = block;
 }
 
 fn know(silent: bool) {

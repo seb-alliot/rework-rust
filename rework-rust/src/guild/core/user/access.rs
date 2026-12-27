@@ -1,7 +1,8 @@
 //! Who may open a server's dashboard, as the bot decides it.
 use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
+use sea_orm::{Condition, DerivePartialModel};
 
-use crate::network::data_servers;
+use crate::network::{data_server, data_servers};
 use base_database::db::now;
 use base_discord::server_content::server;
 use base_settings::SETTINGS;
@@ -17,7 +18,10 @@ pub async fn is_bot_admin(db: &ADb, user_id: &str) -> Result<bool, DbErr> {
     if SETTINGS.discord_owner_id.as_deref() == Some(user_id) {
         return Ok(true);
     }
-    let admin = global_admin::Entity::find_by_id(user_id.to_string())
+    let admin: Option<String> = global_admin::Entity::find_by_id(user_id)
+        .select_only()
+        .column(global_admin::Column::UserId)
+        .into_tuple()
         .one(db)
         .await?;
     Ok(admin.is_some())
@@ -147,72 +151,92 @@ pub async fn opened_to(
 pub async fn staffed(db: &ADb, user_id: &str, ids: &[&str]) -> Result<HashSet<String>, DbErr> {
     // A network's servers share the staff of the main one.
     let data_ids = data_servers(db, ids).await;
-    let profiles: Vec<(String, String, String)> = staff_member::Entity::find()
-        .select_only()
-        .columns([
-            staff_member::Column::Id,
-            staff_member::Column::GuildId,
-            staff_member::Column::Grade,
-        ])
-        .filter(staff_member::Column::UserId.eq(user_id))
-        .filter(staff_member::Column::GuildId.is_in(data_ids.values().map(String::as_str)))
-        .into_tuple()
-        .all(db)
-        .await?;
-    if profiles.is_empty() {
-        return Ok(HashSet::new());
-    }
-
-    let guild_ids = profiles.iter().map(|(_, guild_id, _)| guild_id.as_str());
-    let hierarchies: Vec<(String, bool)> = staff_hierarchy::Entity::find()
-        .select_only()
-        .columns([
-            staff_hierarchy::Column::Id,
-            staff_hierarchy::Column::IsStaff,
-        ])
-        .filter(staff_hierarchy::Column::GuildId.is_in(guild_ids))
-        .into_tuple()
-        .all(db)
-        .await?;
-    let (staff, others): (Vec<_>, Vec<_>) =
-        hierarchies.into_iter().partition(|(_, is_staff)| *is_staff);
-
-    let outside_grades: HashSet<(String, String)> = staff_role::Entity::find()
-        .select_only()
-        .columns([staff_role::Column::GuildId, staff_role::Column::Name])
-        .filter(staff_role::Column::HierarchyId.is_in(others.into_iter().map(|(id, _)| id)))
-        .into_tuple::<(String, String)>()
-        .all(db)
+    let shared: Vec<&str> = data_ids.values().map(String::as_str).collect();
+    let staffed: HashSet<String> = staff_places(db, user_id, &shared)
         .await?
         .into_iter()
-        .collect();
-    let with_staff_grade: HashSet<String> = staff_member_hierarchy_grade::Entity::find()
-        .select_only()
-        .column(staff_member_hierarchy_grade::Column::StaffMemberId)
-        .filter(
-            staff_member_hierarchy_grade::Column::StaffMemberId
-                .is_in(profiles.iter().map(|(id, _, _)| id.as_str())),
-        )
-        .filter(
-            staff_member_hierarchy_grade::Column::HierarchyId
-                .is_in(staff.into_iter().map(|(id, _)| id)),
-        )
-        .into_tuple::<String>()
-        .all(db)
-        .await?
-        .into_iter()
-        .collect();
-
-    let staffed: HashSet<String> = profiles
-        .into_iter()
-        .filter_map(|(id, guild_id, grade)| {
-            let place = (guild_id, grade);
-            (!outside_grades.contains(&place) || with_staff_grade.contains(&id)).then_some(place.0)
-        })
+        .map(|place| place.guild_id)
         .collect();
     Ok(data_ids
         .into_iter()
         .filter(|(_, data_id)| staffed.contains(data_id))
         .map(|(id, _)| id)
         .collect())
+}
+
+/// Whether the member is a tutor in the staff of the server `guild_id`; `None` when
+/// they aren't in it (see [`staffed`]).
+pub async fn tutors_in_staff(
+    db: &ADb,
+    user_id: &str,
+    guild_id: &str,
+) -> Result<Option<bool>, DbErr> {
+    let data_id = data_server(db, guild_id).await;
+    let places = staff_places(db, user_id, &[&data_id]).await?;
+    Ok(places.first().map(|place| place.is_tutor))
+}
+
+/// A member's place in the staff of a server.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "staff_member::Entity")]
+struct StaffPlace {
+    id: String,
+    guild_id: String,
+    grade: String,
+    is_tutor: bool,
+}
+
+/// The member's places in the staffs of the servers `data_ids`, without those that
+/// aren't staff.
+async fn staff_places(
+    db: &ADb,
+    user_id: &str,
+    data_ids: &[&str],
+) -> Result<Vec<StaffPlace>, DbErr> {
+    let mut places: Vec<StaffPlace> = staff_member::Entity::find()
+        .filter(staff_member::Column::UserId.eq(user_id))
+        .filter(staff_member::Column::GuildId.is_in(data_ids.iter().copied()))
+        .into_partial_model()
+        .all(db)
+        .await?;
+    if places.is_empty() {
+        return Ok(places);
+    }
+
+    let hierarchies = |is_staff: bool| {
+        let guild_ids = places.iter().map(|place| place.guild_id.as_str());
+        Condition::all()
+            .add(staff_hierarchy::Column::GuildId.is_in(guild_ids))
+            .add(staff_hierarchy::Column::IsStaff.eq(is_staff))
+    };
+    let (outside_grades, with_staff_grade) = tokio::try_join!(
+        staff_role::Entity::find()
+            .select_only()
+            .columns([staff_role::Column::GuildId, staff_role::Column::Name])
+            .inner_join(staff_hierarchy::Entity)
+            .filter(hierarchies(false))
+            .into_tuple::<(String, String)>()
+            .all(db),
+        staff_member_hierarchy_grade::Entity::find()
+            .select_only()
+            .column(staff_member_hierarchy_grade::Column::StaffMemberId)
+            .inner_join(staff_hierarchy::Entity)
+            .filter(
+                staff_member_hierarchy_grade::Column::StaffMemberId
+                    .is_in(places.iter().map(|place| place.id.as_str())),
+            )
+            .filter(hierarchies(true))
+            .into_tuple::<String>()
+            .all(db),
+    )?;
+    let outside_grades: HashSet<(&str, &str)> = outside_grades
+        .iter()
+        .map(|(guild_id, grade)| (guild_id.as_str(), grade.as_str()))
+        .collect();
+    let with_staff_grade: HashSet<String> = with_staff_grade.into_iter().collect();
+    places.retain(|place| {
+        !outside_grades.contains(&(place.guild_id.as_str(), place.grade.as_str()))
+            || with_staff_grade.contains(&place.id)
+    });
+    Ok(places)
 }

@@ -6,7 +6,10 @@ use super::theme::THEMES;
 use crate::screen_frame::Frame;
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
-use tools::writing::translated_texts::{Texts, text, texts};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, text},
+};
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/structure.html";
 /// The purposes offered again here.
@@ -75,8 +78,8 @@ struct StructureScreen {
     presets: Vec<Preset>,
     matched: Vec<Figure>,
     made: Vec<Figure>,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -108,8 +111,8 @@ pub async fn show_structure(visit: Visit) -> Result<Response, Failure> {
             .collect(),
         matched: MATCHED.into_iter().map(Figure::of).collect(),
         made: MADE.into_iter().map(Figure::of).collect(),
-        said: texts(SAID),
-        text: texts(TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(TEXTS),
     };
     Ok(visit.show_part(TEMPLATE, "screen", &screen).await)
 }

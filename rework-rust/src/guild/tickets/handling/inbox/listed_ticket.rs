@@ -5,7 +5,7 @@ use sea_orm::DerivePartialModel;
 
 use crate::quality::statistics::{Clock, ClockState, Objectives, Ticket, clock};
 use base_discord_people::present_members::WrittenAccounts;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_support::ticket::{Column, Entity, TicketStatus};
 use sea_query::extension::postgres::PgFunc;
 
@@ -71,8 +71,8 @@ pub(super) fn status_named(name: &str) -> Option<TicketStatus> {
 #[serde(rename_all = "camelCase")]
 pub struct ShownClock<'a> {
     pub status: &'a str,
-    pub due_at: String,
-    pub completed_at: Option<String>,
+    pub due_at: IsoDate,
+    pub completed_at: Option<IsoDate>,
 }
 
 fn shown_clock(clock: Clock, done_at: Option<NaiveDateTime>) -> ShownClock<'static> {
@@ -84,8 +84,8 @@ fn shown_clock(clock: Clock, done_at: Option<NaiveDateTime>) -> ShownClock<'stat
     };
     ShownClock {
         status,
-        due_at: iso_date(&clock.due),
-        completed_at: done_at.as_ref().map(iso_date),
+        due_at: IsoDate(clock.due),
+        completed_at: done_at.map(IsoDate),
     }
 }
 
@@ -100,14 +100,14 @@ pub struct ShownListedTicket<'a> {
     pub claimed_by_id: Option<&'a str>,
     pub claimed_by_name: Option<&'a str>,
     pub transcript_id: Option<&'a str>,
-    pub created_at: String,
+    pub created_at: IsoDate,
     pub ticket_type_label: Option<&'a str>,
     pub priority: &'a str,
     pub tags: &'a [String],
-    pub first_response_at: Option<String>,
-    pub closed_at: Option<String>,
-    pub last_member_message_at: Option<String>,
-    pub last_staff_message_at: Option<String>,
+    pub first_response_at: Option<IsoDate>,
+    pub closed_at: Option<IsoDate>,
+    pub last_member_message_at: Option<IsoDate>,
+    pub last_staff_message_at: Option<IsoDate>,
     pub source: &'a str,
     pub requester_email: Option<&'a str>,
     pub mood_label: Option<&'a str>,
@@ -168,7 +168,6 @@ impl Listed {
             (answer.is_some() || resolution.is_some()).then_some("ok")
         };
         let claimed_by = self.claimed_by_id.as_deref().filter(|id| !id.is_empty());
-        let date = |date: &Option<NaiveDateTime>| date.as_ref().map(iso_date);
         ShownListedTicket {
             id: &self.id,
             user_id: &self.user_id,
@@ -178,14 +177,14 @@ impl Listed {
             claimed_by_id: self.claimed_by_id.as_deref(),
             claimed_by_name: self.claimed_by_name.as_deref(),
             transcript_id: self.transcript_id.as_deref(),
-            created_at: iso_date(&self.created_at),
+            created_at: IsoDate(self.created_at),
             ticket_type_label: self.ticket_type_label.as_deref(),
             priority: &self.priority,
             tags: self.tags.as_deref().unwrap_or_default(),
-            first_response_at: date(&self.first_response_at),
-            closed_at: date(&self.closed_at),
-            last_member_message_at: date(&self.last_member_message_at),
-            last_staff_message_at: date(&self.last_staff_message_at),
+            first_response_at: self.first_response_at.map(IsoDate),
+            closed_at: self.closed_at.map(IsoDate),
+            last_member_message_at: self.last_member_message_at.map(IsoDate),
+            last_staff_message_at: self.last_staff_message_at.map(IsoDate),
             source: &self.source,
             requester_email: self.requester_email.as_deref(),
             mood_label: self.mood_label.as_deref(),

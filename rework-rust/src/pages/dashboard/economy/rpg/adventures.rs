@@ -1,13 +1,14 @@
 //! What happens to a player at the end of a journey. A server changes the events
 //! every server has by making its own version of them.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
     Known,
-    titles::{self, Title},
+    kept::kept,
+    titles::{self, Title, TitlesById},
 };
 use crate::deletion::Deletion;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_economy::adventure::adventure_events;
 use tools::{
     answers::route_answers::read_answer,
@@ -52,7 +53,7 @@ struct Event {
 }
 
 /// A choice of the player, and what it does to them.
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all(deserialize = "camelCase"))]
 struct Outcome {
     text: String,
@@ -64,18 +65,18 @@ struct Outcome {
 }
 
 #[derive(Serialize)]
-pub struct AdventuresTab {
-    events: Vec<Card>,
-    form: Option<Form>,
+pub struct AdventuresTab<'a> {
+    events: Vec<Card<'a>>,
+    form: Option<Form<'a>>,
 }
 
 #[derive(Serialize)]
-struct Card {
+struct Card<'a> {
     emoji: Vec<Piece>,
-    title: String,
+    title: &'a str,
     origin: String,
-    description: String,
-    choices: Vec<Row>,
+    description: &'a str,
+    choices: Vec<Row<'a>>,
     is_on: bool,
     /// Turns it on or off, once `/on` or `/off` follows; `None` when deleting it does.
     switches: Option<String>,
@@ -86,62 +87,84 @@ struct Card {
 }
 
 #[derive(Serialize)]
-struct Row {
-    text: String,
+struct Row<'a> {
+    text: &'a str,
     effects: Vec<String>,
-    title: Option<Given>,
+    title: Option<Given<'a>>,
 }
 
 #[derive(Serialize)]
-struct Given {
-    name: String,
-    color: String,
+struct Given<'a> {
+    name: &'a str,
+    color: &'a str,
 }
 
 #[derive(Serialize)]
-struct Form {
+pub struct Form<'a> {
     heading: String,
     saves: String,
     /// Gives one more line.
     adds: String,
     kept: String,
-    title: String,
+    title: &'a str,
     /// It is what replaces the original.
     is_title_locked: bool,
-    emoji: String,
-    description: String,
-    choices: Vec<Outcome>,
+    emoji: &'a str,
+    description: &'a str,
+    choices: &'a [Outcome],
     choices_label: String,
     titles: Vec<Choice>,
     no_title: String,
-    limits: Limits,
+    limits: &'a Limits,
     emojis: Emojis,
 }
 
-impl AdventuresTab {
-    pub async fn of(known: &Known<'_>) -> Option<Self> {
+/// What this tab reads.
+pub struct Read {
+    /// Those of the server first.
+    events: Vec<Event>,
+    limits: Limits,
+    titles: Vec<Title>,
+}
+
+impl Read {
+    pub async fn of(visit: &Visit) -> Option<Self> {
         let (answer, titles) = tokio::join!(
-            read_answer::<Answer>(adventure_events::read(
-                known.visit.engine(),
-                known.visit.member.clone()
-            )),
-            titles::saved_titles(known.visit),
+            read_answer::<Answer>(adventure_events::read(visit.engine(), visit.member.clone())),
+            titles::saved_titles(visit),
         );
         let Answer { mut events, limits } = answer?;
         events.sort_by_cached_key(|event| (event.is_shipped(), event.title.to_lowercase()));
+        Some(Self {
+            events,
+            limits,
+            titles,
+        })
+    }
+
+    /// The one the address asks for.
+    pub fn form<'a>(&'a self, known: &Known) -> Option<Form<'a>> {
         let edited = known
             .asked
             .edit
             .as_deref()
-            .and_then(|id| events.iter().find(|event| event.id == id));
+            .and_then(|id| self.events.iter().find(|event| event.id == id));
         let is_written = known.may_manage && (edited.is_some() || known.asked.new.is_some());
-        Some(Self {
-            form: is_written.then(|| Form::of(edited, &titles, limits, known)),
-            events: events
+        is_written.then(|| Form::of(edited, &self.titles, &self.limits, known))
+    }
+}
+
+impl<'a> AdventuresTab<'a> {
+    pub fn of(read: &'a Read, known: &Known) -> Self {
+        let titles = titles::by_id(&read.titles);
+        Self {
+            form: read.form(known),
+            events: read
+                .events
                 .iter()
                 .map(|event| Card::of(event, &titles, known))
                 .collect(),
-        })
+        }
     }
 }
 
@@ -160,15 +183,15 @@ impl Event {
     }
 }
 
-impl Card {
-    fn of(event: &Event, titles: &[Title], known: &Known) -> Self {
+impl<'a> Card<'a> {
+    fn of(event: &'a Event, titles: &TitlesById<'a>, known: &Known) -> Self {
         let address = format!("{}/events/{}", known.home, event.id);
         let is_off = event.overrides_global && !event.enabled;
         Self {
             emoji: pieces(&event.emoji),
-            title: event.title.clone(),
+            title: &event.title,
             origin: text(event.origin()),
-            description: event.description.clone(),
+            description: &event.description,
             choices: event
                 .choices
                 .iter()
@@ -197,16 +220,19 @@ fn deletion(event: &Event, address: &str) -> Deletion {
     }
 }
 
-impl Row {
-    fn of(choice: &Outcome, titles: &[Title]) -> Self {
+impl<'a> Row<'a> {
+    fn of(choice: &'a Outcome, titles: &TitlesById<'a>) -> Self {
         let mut effects: Vec<String> = [
-            (choice.hp_effect, text("eco_events_unit_hp")),
-            (choice.coin_effect, text("eco_events_unit_coins")),
-            (choice.xp_effect, "XP".to_owned()),
+            (choice.hp_effect, Some("eco_events_unit_hp")),
+            (choice.coin_effect, Some("eco_events_unit_coins")),
+            (choice.xp_effect, None),
         ]
         .into_iter()
         .filter(|(value, _)| *value != 0)
-        .map(|(value, unit)| format!("{} {unit}", signed(value)))
+        .map(|(value, unit)| {
+            let unit = unit.map_or_else(|| "XP".to_owned(), text);
+            format!("{} {unit}", signed(value))
+        })
         .collect();
         if choice.min_level > 1 {
             effects.push(text_with(
@@ -214,30 +240,32 @@ impl Row {
                 &[("level", &choice.min_level.to_string())],
             ));
         }
-        let given = |id: &str| titles.iter().find(|title| title.id == id);
         Self {
-            text: choice.text.clone(),
+            text: &choice.text,
             effects,
             title: choice
                 .title_id
                 .as_deref()
-                .and_then(given)
+                .and_then(|id| titles.get(id))
                 .map(|title| Given {
-                    name: title.name.clone(),
-                    color: title.color.clone(),
+                    name: &title.name,
+                    color: &title.color,
                 }),
         }
     }
 }
 
-impl Form {
-    fn of(edited: Option<&Event>, titles: &[Title], limits: Limits, known: &Known) -> Self {
-        let mut kept = json!({});
-        if let Some(event) = edited {
-            kept["id"] = json!(event.id);
-            // The field is off when it is locked, and isn't sent.
-            kept["title"] = json!(event.title);
-        }
+/// The field is off when it is locked, and isn't sent.
+#[derive(Serialize)]
+struct KeptTitle<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<&'a str>,
+}
+
+impl<'a> Form<'a> {
+    fn of(edited: Option<&'a Event>, titles: &[Title], limits: &'a Limits, known: &Known) -> Self {
+        let id = edited.map(|event| event.id.as_str());
+        let title = edited.map(|event| event.title.as_str());
         Self {
             heading: text(if edited.is_some() {
                 "eco_events_modal_edit"
@@ -245,16 +273,14 @@ impl Form {
                 "eco_events_modal_new"
             }),
             saves: format!("{}/events/save", known.home),
-            adds: known.adds("events", edited.map(|event| event.id.as_str())),
-            kept: kept.to_string(),
-            title: edited.map(|event| event.title.clone()).unwrap_or_default(),
+            adds: known.adds("events", id),
+            kept: kept(id, KeptTitle { title }),
+            title: title.unwrap_or_default(),
             is_title_locked: edited
                 .is_some_and(|event| event.is_shipped() || event.overrides_global),
-            emoji: edited.map_or_else(|| "🌲".to_owned(), |event| event.emoji.clone()),
-            description: edited
-                .map(|event| event.description.clone())
-                .unwrap_or_default(),
-            choices: edited.map_or_else(Vec::new, |event| event.choices.clone()),
+            emoji: edited.map_or("🌲", |event| &event.emoji),
+            description: edited.map_or("", |event| &event.description),
+            choices: edited.map_or(&[], |event| &event.choices),
             choices_label: text_with(
                 "eco_events_choices_legend",
                 &[("max", &limits.choices_max.to_string())],

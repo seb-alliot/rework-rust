@@ -1,6 +1,5 @@
 //! `GET /api/admin/analytics/guilds`: the servers behind a figure, the latest
 //! to install Kotbo first.
-use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{Condition, QueryTrait};
 use sea_query::SelectStatement;
@@ -37,6 +36,15 @@ pub struct Listed {
     pub invited_at: Option<String>,
     first_paid_at: Option<String>,
     churned_at: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ServersAnswer {
+    guilds: Vec<Listed>,
+    total: u64,
+    page: u64,
+    total_pages: u64,
 }
 
 /// The servers about to stop paying: a payment failed, or the end is asked.
@@ -160,19 +168,19 @@ pub(super) async fn list(
     let (leaving, names) = tokio::try_join!(leaving, Names::of(db, &ids))?;
     let leaving: HashSet<String> = leaving.into_iter().collect();
 
-    let listed = servers.iter().map(|server| {
+    let listed = servers.into_iter().map(|server| {
         let plan = plan_named(&server.plan);
         Listed {
-            guild_id: server.guild_id.clone(),
             name: names.get(&server.guild_id),
-            plan: server.plan.clone(),
-            interval: server.interval.clone(),
+            status: status_of(&server, plan, leaving.contains(&server.guild_id)),
+            guild_id: server.guild_id,
+            plan: server.plan,
+            interval: server.interval,
             mrr_cents: server.mrr_cents,
             member_count: server.member_count,
-            source: server.source.clone(),
-            activation_origin: server.activation_origin.clone(),
-            server_kind: server.server_kind.clone(),
-            status: status_of(server, plan, leaving.contains(&server.guild_id)),
+            source: server.source,
+            activation_origin: server.activation_origin,
+            server_kind: server.server_kind,
             is_out_of_tier: is_out_of_tier(plan, server.member_count.unwrap_or(0)),
             invited_at: server.invited_at.as_ref().map(iso_date),
             first_paid_at: server.first_paid_at.as_ref().map(iso_date),
@@ -201,11 +209,11 @@ pub async fn read(
     let total = Entity::find().filter(matching_servers(&asked)).count(db);
     let listed = list(db, &asked, (page - 1) * limit, limit);
     let (total, listed) = tokio::try_join!(total, listed)?;
-    Ok(Json(json!({
-        "guilds": listed,
-        "total": total,
-        "page": page,
-        "totalPages": total.div_ceil(limit).max(1),
-    }))
-    .into_response())
+    let answer = ServersAnswer {
+        guilds: listed,
+        total,
+        page,
+        total_pages: total.div_ceil(limit).max(1),
+    };
+    Ok(Json(answer).into_response())
 }

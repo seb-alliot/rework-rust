@@ -9,7 +9,7 @@ use base_database::redis_db;
 use base_discord_people::identities;
 use base_settings::SETTINGS;
 use runique::app::builder::RuniqueAppBuilder as builder;
-use runique::axum::middleware::map_response;
+use runique::axum::middleware::{from_fn, map_response};
 use runique::tower_http::CompressionLevel;
 use startup::{bot as typescript_bot, seed};
 
@@ -64,6 +64,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .with_trusted_proxies(proxies::config)
                 .add_custom(|router| {
                     router
+                        .layer(from_fn(bot::blocked_instance::refuse_while_blocked))
                         .layer(map_response(frontend::allow_outside_images))
                         .layer(map_response(bot::presence::tell_pages))
                 })

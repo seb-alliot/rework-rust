@@ -1,7 +1,7 @@
 //! What the graph says once read: groups, bridges, pairs, members alone.
 use runique::prelude::*;
 
-use super::bot_answers::{Named, NetworkAnswer};
+use super::bot_answers::{Named, NetworkAnswer, Totals};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use server_analytics_frame::drawing::chart_card::written_number;
 use tools::{
@@ -61,6 +61,7 @@ pub(super) fn status_label(status: &str) -> String {
 
 pub(super) fn read(answer: &NetworkAnswer, members: &MemberFiles<'_>) -> Network {
     let totals = &answer.totals;
+    let fallback = text("an_member_fallback");
     let show = |member: &Named| {
         members.show(
             &member.user_id,
@@ -69,38 +70,14 @@ pub(super) fn read(answer: &NetworkAnswer, members: &MemberFiles<'_>) -> Network
                     .name
                     .as_deref()
                     .filter(|name| !name.is_empty())
-                    .unwrap_or(&text("an_member_fallback")),
+                    .unwrap_or(&fallback),
             ),
             member.avatar_url.as_deref(),
         )
     };
-    let tile = |label: &str, value: String, hint: Option<&str>| KpiTile {
-        label: text(label),
-        value,
-        hint: hint.map(text).unwrap_or_default(),
-    };
     Network {
         is_empty: totals.links == 0.0,
-        tiles: vec![
-            tile(
-                "anx_net_members",
-                written_number(totals.members),
-                Some("anx_net_members_hint"),
-            ),
-            tile("anx_net_links", written_number(totals.links), None),
-            tile(
-                "anx_net_reciprocity",
-                totals
-                    .reciprocity
-                    .map_or_else(|| "–".to_string(), |share| percent(share, 1)),
-                Some("anx_net_reciprocity_hint"),
-            ),
-            tile(
-                "anx_net_isolated",
-                written_number(totals.isolated_count),
-                Some("anx_net_isolated_hint"),
-            ),
-        ],
+        tiles: tiles(totals),
         groups: answer
             .groups
             .iter()
@@ -161,4 +138,32 @@ pub(super) fn read(answer: &NetworkAnswer, members: &MemberFiles<'_>) -> Network
             })
             .collect(),
     }
+}
+
+fn tiles(totals: &Totals) -> Vec<KpiTile> {
+    let tile = |label: &str, value: String, hint: Option<&str>| KpiTile {
+        label: text(label),
+        value,
+        hint: hint.map(text).unwrap_or_default(),
+    };
+    vec![
+        tile(
+            "anx_net_members",
+            written_number(totals.members),
+            Some("anx_net_members_hint"),
+        ),
+        tile("anx_net_links", written_number(totals.links), None),
+        tile(
+            "anx_net_reciprocity",
+            totals
+                .reciprocity
+                .map_or_else(|| "–".to_string(), |share| percent(share, 1)),
+            Some("anx_net_reciprocity_hint"),
+        ),
+        tile(
+            "anx_net_isolated",
+            written_number(totals.isolated_count),
+            Some("anx_net_isolated_hint"),
+        ),
+    ]
 }

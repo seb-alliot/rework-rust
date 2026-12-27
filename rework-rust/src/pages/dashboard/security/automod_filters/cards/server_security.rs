@@ -10,15 +10,26 @@ const BOT_ACTIONS: Labels = &[("KICK", "am_antibot_kick"), ("BAN", "am_antibot_b
 
 /// What only the owner of the server changes: the anti-bot and the admin lock.
 pub fn security(config: &Config, offered: &Offered) -> Tab {
+    Tab {
+        columns: vec![
+            vec![anti_bot(config, offered)],
+            vec![admin_lock(config, offered)],
+        ],
+        below: vec![moved(offered)],
+    }
+}
+
+fn owner_only(locked: bool, key: &str) -> Vec<Row> {
+    if locked {
+        vec![note(key, "warning", None)]
+    } else {
+        Vec::new()
+    }
+}
+
+fn anti_bot(config: &Config, offered: &Offered) -> Card {
     let locked = !offered.is_owner;
-    let owner_only = |key: &str| {
-        if locked {
-            vec![note(key, "warning", None)]
-        } else {
-            Vec::new()
-        }
-    };
-    let mut bot_rows = owner_only("am_antibot_owner_only");
+    let mut bot_rows = owner_only(locked, "am_antibot_owner_only");
     bot_rows.extend([
         note("am_antibot_desc", "hint", None),
         single_field_row(several_choices_field(
@@ -30,7 +41,7 @@ pub fn security(config: &Config, offered: &Offered) -> Tab {
             "amx_bot_roles_desc",
         )),
     ]);
-    let anti_bot = Card::new(text("am_antibot_title"), "", "shield-check", bot_rows)
+    Card::new(text("am_antibot_title"), "", "shield-check", bot_rows)
         .switched(
             config,
             "antiBotEnabled",
@@ -52,7 +63,11 @@ pub fn security(config: &Config, offered: &Offered) -> Tab {
                 note("am_antibot_notice", "hint", None),
             ],
         )
-        .locked(locked);
+        .locked(locked)
+}
+
+fn admin_lock(config: &Config, offered: &Offered) -> Card {
+    let locked = !offered.is_owner;
     let mut channel = single_choice_field(
         config,
         "adminLockNotifyChannelId",
@@ -66,33 +81,7 @@ pub fn security(config: &Config, offered: &Offered) -> Tab {
     {
         none.label = text("am_adminlock_default_log_channel");
     }
-    let mut burst = fields(
-        2,
-        vec![
-            number(config, "burstSuspendFastLimit", "am_burst_fast", 1, 100, ""),
-            number(
-                config,
-                "burstSuspendFastWindowSec",
-                "am_burst_window",
-                1,
-                3_600,
-                "",
-            ),
-            number(config, "burstSuspendSlowLimit", "am_burst_slow", 1, 500, ""),
-            number(
-                config,
-                "burstSuspendSlowWindowSec",
-                "am_burst_window",
-                1,
-                3_600,
-                "",
-            ),
-        ],
-    );
-    if let Row::Fields { when: shown, .. } = &mut burst {
-        *shown = shown_when("burstSuspendEnabled", "on");
-    }
-    let mut lock_rows = owner_only("am_adminlock_owner_only");
+    let mut lock_rows = owner_only(locked, "am_adminlock_owner_only");
     lock_rows.push(Row::Note {
         text: format!(
             "{} {}",
@@ -102,7 +91,7 @@ pub fn security(config: &Config, offered: &Offered) -> Tab {
         level: "hint",
         when: None,
     });
-    let admin_lock = Card::new(text("am_admin_lock"), "", "lock", lock_rows)
+    Card::new(text("am_admin_lock"), "", "lock", lock_rows)
         .switched(
             config,
             "adminLockEnabled",
@@ -129,12 +118,47 @@ pub fn security(config: &Config, offered: &Offered) -> Tab {
                     "am_burst_title",
                     "am_burst_desc",
                 ),
-                burst,
+                burst_limits(config),
                 note("am_adminlock_notice", "hint", None),
             ],
         )
-        .locked(locked);
-    let moved = Card::new(
+        .locked(locked)
+}
+
+/// How many bans in how long suspend a moderator, shown while it is on.
+fn burst_limits(config: &Config) -> Row {
+    let mut burst = fields(
+        2,
+        vec![
+            number(config, "burstSuspendFastLimit", "am_burst_fast", 1, 100, ""),
+            number(
+                config,
+                "burstSuspendFastWindowSec",
+                "am_burst_window",
+                1,
+                3_600,
+                "",
+            ),
+            number(config, "burstSuspendSlowLimit", "am_burst_slow", 1, 500, ""),
+            number(
+                config,
+                "burstSuspendSlowWindowSec",
+                "am_burst_window",
+                1,
+                3_600,
+                "",
+            ),
+        ],
+    );
+    if let Row::Fields { when: shown, .. } = &mut burst {
+        *shown = shown_when("burstSuspendEnabled", "on");
+    }
+    burst
+}
+
+/// Where the settings against the raids went.
+fn moved(offered: &Offered) -> Card {
+    Card::new(
         String::new(),
         "",
         "",
@@ -145,11 +169,7 @@ pub fn security(config: &Config, offered: &Offered) -> Tab {
             icon: "shield-alert",
             when: None,
         }],
-    );
-    Tab {
-        columns: vec![vec![anti_bot], vec![admin_lock]],
-        below: vec![moved],
-    }
+    )
 }
 
 /// The roles and channels the filters leave alone.

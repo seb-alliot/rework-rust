@@ -5,37 +5,30 @@
 //! without the balance is worth more than no sheet.
 mod key_dates;
 mod moderation_record;
+mod ranks;
 mod signals;
 
 use std::future::Future;
 
 use chrono::TimeDelta;
 use chrono_tz::Tz;
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::tf,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Servers, to_tenth};
 use entities_community_life::{giveaway, suggestion};
-use entities_games::rpg_profile as wallet;
 use entities_measures::member_invite as arrival;
-use entities_progression::{
-    member_level as level, reputation_vote as vote, reputation_vote::ReputationVoteKind,
-};
+use entities_progression::{reputation_vote as vote, reputation_vote::ReputationVoteKind};
 use entities_questionnaires::custom_form_submission as answer;
 use entities_servers::member_profile as profile;
 use entities_support::{
     ticket::{self, TicketStatus},
     ticket_satisfaction as rating,
 };
+use key_dates::KeyDate;
 use moderation_record::{Moderation, joins, moderation};
-use sea_query::{Expr, extension::postgres::PgExpr};
-use signals::{Seen, signals};
+use sea_orm::Condition;
+use sea_query::{Asterisk, Expr, Func, extension::postgres::PgExpr};
+use signals::{Seen, Signal, signals};
 
 pub(crate) use moderation_record::{RECENT_WARNS, STILL_IN_FORCE};
 
@@ -46,7 +39,56 @@ const WEEK: TimeDelta = TimeDelta::days(7);
 
 const PENDING: &str = "PENDING";
 
-pub async fn summary_of_member(db: &ADb, servers: Servers<'_>, user_id: &str, zone: Tz) -> Value {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Summary {
+    level: Option<ranks::Level>,
+    reputation: Reputation,
+    economy: Option<ranks::Money>,
+    invites: Invites,
+    support: Support,
+    community: Community,
+    joins: u64,
+    signals: Vec<Signal>,
+    key_dates: Vec<KeyDate>,
+}
+
+/// The points received, and how many votes were given.
+#[derive(Default, Serialize)]
+struct Reputation {
+    received: i64,
+    given: u64,
+}
+
+/// The members they invited.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Invites {
+    total: usize,
+    still_here: usize,
+    left_within_week: usize,
+}
+
+/// Their tickets, and how they rated the answers.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Support {
+    tickets: i64,
+    open_tickets: i64,
+    average_rating: Option<f64>,
+    ratings: i64,
+}
+
+/// What they took part in.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Community {
+    suggestions: u64,
+    forms: u64,
+    giveaway_wins: u64,
+}
+
+pub async fn summary_of_member(db: &ADb, servers: Servers<'_>, user_id: &str, zone: Tz) -> Summary {
     let Servers { own, data } = servers;
     let (
         identity,
@@ -62,22 +104,18 @@ pub async fn summary_of_member(db: &ADb, servers: Servers<'_>, user_id: &str, zo
         sanction_end,
     ) = tokio::join!(
         tolerated("profil", None, identity(db, data, user_id)),
-        tolerated("niveau", Value::Null, level(db, data, user_id)),
+        tolerated("niveau", None, ranks::level(db, data, user_id)),
         tolerated(
             "réputation",
-            json!({ "received": 0, "given": 0 }),
+            Reputation::default(),
             reputation(db, data, user_id)
         ),
-        tolerated("économie", Value::Null, economy(db, data, user_id)),
+        tolerated("économie", None, ranks::economy(db, data, user_id)),
         tolerated("invitations", Vec::new(), invited(db, own, user_id)),
-        tolerated(
-            "support",
-            json!({ "tickets": 0, "openTickets": 0, "averageRating": null, "ratings": 0 }),
-            support(db, data, user_id)
-        ),
+        tolerated("support", Support::default(), support(db, data, user_id)),
         tolerated(
             "communauté",
-            json!({ "suggestions": 0, "forms": 0, "giveawayWins": 0 }),
+            Community::default(),
             community(db, data, user_id)
         ),
         tolerated(
@@ -109,21 +147,21 @@ pub async fn summary_of_member(db: &ADb, servers: Servers<'_>, user_id: &str, zo
         invited: invited.len(),
         invited_left_within_week: left_within_week,
     });
-    json!({
-        "level": level,
-        "reputation": reputation,
-        "economy": economy,
-        "invites": {
-            "total": invited.len(),
-            "stillHere": still_here,
-            "leftWithinWeek": left_within_week,
+    Summary {
+        level,
+        reputation,
+        economy,
+        invites: Invites {
+            total: invited.len(),
+            still_here,
+            left_within_week,
         },
-        "support": support,
-        "community": community,
-        "joins": joins,
-        "signals": signals,
-        "keyDates": key_dates,
-    })
+        support,
+        community,
+        joins,
+        signals,
+        key_dates,
+    }
 }
 
 /// What `part` reads, `empty` when it can't be read.
@@ -159,27 +197,7 @@ async fn identity(db: &ADb, data_id: &str, user_id: &str) -> Result<Identity, Db
         .await
 }
 
-async fn level(db: &ADb, data_id: &str, user_id: &str) -> Result<Value, DbErr> {
-    let reached: Option<(i32, i32)> = level::Entity::find()
-        .select_only()
-        .columns([level::Column::Level, level::Column::Xp])
-        .filter(level::Column::GuildId.eq(data_id))
-        .filter(level::Column::UserId.eq(user_id))
-        .into_tuple()
-        .one(db)
-        .await?;
-    let Some((reached, xp)) = reached else {
-        return Ok(Value::Null);
-    };
-    let ahead = level::Entity::find()
-        .filter(level::Column::GuildId.eq(data_id))
-        .filter(level::Column::Xp.gt(xp))
-        .count(db)
-        .await?;
-    Ok(json!({ "level": reached, "xp": xp, "rank": ahead + 1 }))
-}
-
-async fn reputation(db: &ADb, data_id: &str, user_id: &str) -> Result<Value, DbErr> {
+async fn reputation(db: &ADb, data_id: &str, user_id: &str) -> Result<Reputation, DbErr> {
     let received = vote::Entity::find()
         .select_only()
         .column_as(vote::Column::Value.sum(), "received")
@@ -194,27 +212,10 @@ async fn reputation(db: &ADb, data_id: &str, user_id: &str) -> Result<Value, DbE
         .filter(vote::Column::Kind.eq(ReputationVoteKind::Vote))
         .count(db);
     let (received, given) = tokio::try_join!(received, given)?;
-    Ok(json!({ "received": received.flatten().unwrap_or(0), "given": given }))
-}
-
-async fn economy(db: &ADb, data_id: &str, user_id: &str) -> Result<Value, DbErr> {
-    let balance: Option<i32> = wallet::Entity::find()
-        .select_only()
-        .column(wallet::Column::Balance)
-        .filter(wallet::Column::GuildId.eq(data_id))
-        .filter(wallet::Column::UserId.eq(user_id))
-        .into_tuple()
-        .one(db)
-        .await?;
-    let Some(balance) = balance else {
-        return Ok(Value::Null);
-    };
-    let ahead = wallet::Entity::find()
-        .filter(wallet::Column::GuildId.eq(data_id))
-        .filter(wallet::Column::Balance.gt(balance))
-        .count(db)
-        .await?;
-    Ok(json!({ "balance": balance, "rank": ahead + 1 }))
+    Ok(Reputation {
+        received: received.flatten().unwrap_or(0),
+        given,
+    })
 }
 
 /// When each member they invited joined, and left.
@@ -232,15 +233,18 @@ async fn invited(db: &ADb, guild_id: &str, user_id: &str) -> Result<Invited, DbE
         .await
 }
 
-async fn support(db: &ADb, data_id: &str, user_id: &str) -> Result<Value, DbErr> {
-    let opened = || {
-        ticket::Entity::find()
-            .filter(ticket::Column::GuildId.eq(data_id))
-            .filter(ticket::Column::UserId.eq(user_id))
-    };
-    let still_open = opened()
-        .filter(ticket::Column::Status.is_in([TicketStatus::Open, TicketStatus::Claimed]))
-        .count(db);
+async fn support(db: &ADb, data_id: &str, user_id: &str) -> Result<Support, DbErr> {
+    let count = |of: Condition| Func::count(Expr::col(Asterisk)).filter(of);
+    let still_open = Condition::all()
+        .add(ticket::Column::Status.is_in([TicketStatus::Open, TicketStatus::Claimed]));
+    let opened = ticket::Entity::find()
+        .select_only()
+        .column_as(ticket::Column::Id.count(), "tickets")
+        .expr_as(count(still_open), "still_open")
+        .filter(ticket::Column::GuildId.eq(data_id))
+        .filter(ticket::Column::UserId.eq(user_id))
+        .into_tuple::<(i64, i64)>()
+        .one(db);
     let ratings = rating::Entity::find()
         .select_only()
         .column_as(rating::Column::Rating.sum(), "stars")
@@ -249,20 +253,21 @@ async fn support(db: &ADb, data_id: &str, user_id: &str) -> Result<Value, DbErr>
         .filter(rating::Column::UserId.eq(user_id))
         .into_tuple::<(Option<i64>, i64)>()
         .one(db);
-    let (tickets, still_open, ratings) = tokio::try_join!(opened().count(db), still_open, ratings)?;
+    let (opened, ratings) = tokio::try_join!(opened, ratings)?;
+    let (tickets, open_tickets) = opened.unwrap_or_default();
     let (stars, ratings) = ratings.unwrap_or_default();
-    let average = stars
+    let average_rating = stars
         .filter(|_| ratings > 0)
         .map(|stars| to_tenth(stars as f64 / ratings as f64));
-    Ok(json!({
-        "tickets": tickets,
-        "openTickets": still_open,
-        "averageRating": average,
-        "ratings": ratings,
-    }))
+    Ok(Support {
+        tickets,
+        open_tickets,
+        average_rating,
+        ratings,
+    })
 }
 
-async fn community(db: &ADb, data_id: &str, user_id: &str) -> Result<Value, DbErr> {
+async fn community(db: &ADb, data_id: &str, user_id: &str) -> Result<Community, DbErr> {
     let suggestions = suggestion::Entity::find()
         .filter(suggestion::Column::GuildId.eq(data_id))
         .filter(suggestion::Column::UserId.eq(user_id))
@@ -275,21 +280,15 @@ async fn community(db: &ADb, data_id: &str, user_id: &str) -> Result<Value, DbEr
         .filter(giveaway::Column::GuildId.eq(data_id))
         .filter(won_by(user_id))
         .count(db);
-    let (suggestions, forms, wins) = tokio::try_join!(suggestions, forms, wins)?;
-    Ok(json!({ "suggestions": suggestions, "forms": forms, "giveawayWins": wins }))
+    let (suggestions, forms, giveaway_wins) = tokio::try_join!(suggestions, forms, wins)?;
+    Ok(Community {
+        suggestions,
+        forms,
+        giveaway_wins,
+    })
 }
 
 /// The giveaways `user_id` is among the winners of.
 pub fn won_by(user_id: &str) -> Expr {
     Expr::col(giveaway::Column::Winners).contains(vec![user_id.to_string()])
-}
-
-/// A signal whose text tells a number.
-fn counted(key: &str, tone: &str, count: u64) -> Value {
-    json!({
-        "key": key,
-        "label": tf(&format!("api.member_signal_{key}"), &[count]),
-        "tone": tone,
-        "count": count,
-    })
 }

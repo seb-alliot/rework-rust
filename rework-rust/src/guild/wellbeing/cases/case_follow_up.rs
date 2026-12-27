@@ -1,10 +1,9 @@
 //! `/wellbeing/cases/{case_id}/reporter-reply` and `/extend`: answering who
 //! reported a case, and keeping a closed one another year.
-use runique::prelude::serde_json::json;
 use runique::{http::request::Request as Page, prelude::*, utils::aliases::ADb};
 use sea_orm::{DatabaseTransaction, TransactionTrait};
 
-use super::case_record::{add_events, complete_case, locked, mark_case_active};
+use super::case_record::{add_events, case_answer, locked, mark_case_active};
 use crate::{CLOSED, Cell, formulaires::ReporterReply, refused, sealed};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
@@ -90,7 +89,7 @@ async fn send(
     let done = [("REPORTER_REPLY", Some("SET"))];
     add_events(&transaction, cell, &case_id, &done).await?;
     transaction.commit().await?;
-    Ok(Json(json!({ "item": complete_case(db, &case_id).await? })).into_response())
+    case_answer(db, &case_id, StatusCode::OK, None).await
 }
 
 /// `POST /wellbeing/cases/{case_id}/extend`: the date of a closed case starts
@@ -119,5 +118,5 @@ pub async fn extend(
     let details = format!("Dossier {case_id} prolongé d'un an.");
     let action = "Conservation Cellule de suivi";
     cell.noted(&engine, "Manuel", action, &details).await;
-    Ok(Json(json!({ "item": complete_case(db, &case_id).await? })).into_response())
+    case_answer(db, &case_id, StatusCode::OK, None).await
 }

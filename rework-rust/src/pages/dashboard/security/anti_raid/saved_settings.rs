@@ -19,7 +19,7 @@ use page_settings_cards::{self as settings_cards, Card, read_sent, setting_text}
 use tools::{
     answers::route_answers::read_answer,
     forms::{
-        form_choices::{Choice, with_missing_choices},
+        form_choices::{Choice, with_missing_ids},
         htmx_forms::{is_from_htmx, refused, saved_form},
     },
     writing::translated_texts::text,
@@ -38,59 +38,62 @@ pub(super) struct Saved {
 
 impl Saved {
     /// `None` when the bot doesn't answer.
-    pub(super) async fn read(visit: &Visit) -> Option<Self> {
-        let (answer, channels, voice_channels, roles) = tokio::join!(
-            read_answer::<Answer>(raid_protection::settings::read(
-                visit.engine(),
-                Own(visit.member.clone())
-            )),
-            server_choices::text_channels(visit),
-            server_choices::voice_channels(visit),
-            server_choices::roles(visit),
-        );
-        let answer = answer?;
-        let with_saved = |choices: Vec<Choice>, names: &[&str]| {
-            let ids: Vec<Option<String>> = names
-                .iter()
-                .map(|name| Some(setting_text(&answer.config, name)).filter(|id| !id.is_empty()))
-                .collect();
-            with_missing_choices(choices, &ids.iter().collect::<Vec<_>>(), "")
-        };
-        let offered = channels.unwrap_or_default();
-        let channels = with_saved(
-            offered.clone(),
-            &[
-                "antiRaidAlertChannelId",
-                "accountAgeAlertChannelId",
-                "captchaChannelId",
-                "captchaLogChannelId",
-                "scamFilterAlertChannelId",
-                "reportsChannelId",
-                "inviteAlertChannelId",
-                "visionReviewChannelId",
-                "jailChannelId",
-            ],
-        );
-        let voice_channels = with_saved(
-            voice_channels.unwrap_or_default(),
-            &["captchaVoiceChannelId"],
-        );
-        let roles = with_saved(
-            roles.unwrap_or_default(),
-            &[
-                "captchaUnverifiedRoleId",
-                "captchaVerifiedRoleId",
-                "jailRoleId",
-                "reportsTrustedRoleId",
-                "reportsModRoleId",
-            ],
-        );
-        Some(Self {
-            answer,
-            offered,
-            channels,
-            voice_channels,
-            roles,
+    pub(super) fn read(visit: &Visit) -> impl Future<Output = Option<Self>> {
+        Box::pin(async move {
+            let (answer, channels, voice_channels, roles) = tokio::join!(
+                read_answer::<Answer>(raid_protection::settings::read(
+                    visit.engine(),
+                    Own(visit.member.clone())
+                )),
+                server_choices::text_channels(visit),
+                server_choices::voice_channels(visit),
+                server_choices::roles(visit),
+            );
+            let answer = answer?;
+            let with_saved = |choices: Vec<Choice>, names: &[&str]| {
+                let ids: Vec<String> = names
+                    .iter()
+                    .map(|name| setting_text(&answer.config, name))
+                    .filter(|id| !id.is_empty())
+                    .collect();
+                with_missing_ids(choices, ids.iter().map(String::as_str), "")
+            };
+            let offered = channels.unwrap_or_default();
+            let channels = with_saved(
+                offered.clone(),
+                &[
+                    "antiRaidAlertChannelId",
+                    "accountAgeAlertChannelId",
+                    "captchaChannelId",
+                    "captchaLogChannelId",
+                    "scamFilterAlertChannelId",
+                    "reportsChannelId",
+                    "inviteAlertChannelId",
+                    "visionReviewChannelId",
+                    "jailChannelId",
+                ],
+            );
+            let voice_channels = with_saved(
+                voice_channels.unwrap_or_default(),
+                &["captchaVoiceChannelId"],
+            );
+            let roles = with_saved(
+                roles.unwrap_or_default(),
+                &[
+                    "captchaUnverifiedRoleId",
+                    "captchaVerifiedRoleId",
+                    "jailRoleId",
+                    "reportsTrustedRoleId",
+                    "reportsModRoleId",
+                ],
+            );
+            Some(Self {
+                answer,
+                offered,
+                channels,
+                voice_channels,
+                roles,
+            })
         })
     }
 

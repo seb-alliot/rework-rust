@@ -8,7 +8,10 @@ use base_settings::SETTINGS;
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     people::initial_avatars::initial_of,
-    writing::translated_texts::{Texts, number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, number, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/administration/security.html";
@@ -67,7 +70,7 @@ struct SecurityPage {
     admin_count: String,
     banned: Vec<Line>,
     banned_count: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -102,7 +105,7 @@ pub async fn security(visit: Visit) -> Response {
         admins: admins.admins.into_iter().map(Line::of).collect(),
         banned_count: number(banned.blacklist.len() as i64),
         banned: banned.blacklist.into_iter().map(Line::of).collect(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "security", &page).await
 }

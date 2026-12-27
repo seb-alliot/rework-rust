@@ -1,7 +1,9 @@
 {# `bot_state`: the `BotState` of `pages/dashboard_frame/layout/bot_state.rs`. In the
-   dashboard's layout, then on its own when the bot goes silent or is back. #}
-{% if bot_state.is_silent %}
-    {% <instance_blocked_banner visible={true} title={bot_state.title} description={bot_state.description} icon="cloud-off"> %}
+   dashboard's layout, then on its own when it changes. #}
+{% if bot_state.trouble == "silent" %}
+    {% <instance_blocked_banner visible={true} cause="silent" title={bot_state.title} description={bot_state.description} icon="cloud-off"> %}
         <button class="bot-state__retry" type="button" data-opens-page-again>{{ bot_state.retry }}</button>
     {% </instance_blocked_banner> %}
+{% elif bot_state.trouble == "blocked" %}
+    {{ <instance_blocked_banner visible={true} cause="blocked" title={bot_state.title} description={bot_state.description} reason={bot_state.reason} /> }}
 {% endif %}

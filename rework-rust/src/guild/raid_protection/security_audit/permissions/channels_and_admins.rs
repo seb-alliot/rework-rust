@@ -147,7 +147,7 @@ pub(super) fn check_admins(read: &Read, report: &mut Report) {
 }
 
 /// Says nothing without members.
-fn flag_members(report: &mut Report, id: &str, texts: &str, members: &[&Member]) {
+fn flag_members(report: &mut Report, id: &'static str, texts: &str, members: &[&Member]) {
     if members.is_empty() {
         return;
     }

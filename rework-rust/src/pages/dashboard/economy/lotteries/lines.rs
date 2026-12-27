@@ -5,7 +5,7 @@ use runique::{http::request::Request as Page, prelude::*};
 use super::{
     PATH, TEXTS,
     answer::Answer,
-    form::{Form, Kind, Known, OfferRow, PrizeRow, Start},
+    form::{Around, Kind, LineChoices, OfferRow, PrizeRow},
     labels::Labels,
 };
 use base_web::response::Failure;
@@ -28,11 +28,12 @@ const LINE: &str = "pages/dashboard/economy/_lottery_line.html";
 
 /// What `pages/dashboard/economy/_lottery_line.html` shows: one of the two.
 #[derive(Serialize)]
-struct Line {
-    form: Form,
-    kind: Kind,
-    offer: Option<OfferRow>,
-    prize: Option<PrizeRow>,
+struct Line<'a> {
+    /// The part of the form the line is drawn from.
+    form: &'a LineChoices<'a>,
+    kind: &'a Kind,
+    offer: Option<OfferRow<'a>>,
+    prize: Option<PrizeRow<'a>>,
     text: Texts,
 }
 
@@ -73,32 +74,30 @@ pub async fn line(
     };
     let roles = roles.given_by(answer.bot_role_access.take());
     let labels = Labels::of(&answer, &roles);
-    let mut form = Form::of(
-        Start::Blank,
-        Known {
-            answer: &answer,
-            labels: &labels,
-            channels: Vec::new(),
-            roles: Vec::new(),
-            address: &link_to(visit.guild_id(), PATH),
-            guild_id: visit.guild_id(),
-            zone: chrono_tz::UTC,
-        },
-    );
     let field = |name: &str| {
         let written = sent.get(&format!("{start}{name}"));
         written.map(String::as_str).unwrap_or_default()
     };
-    form.keep(field("itemId"), field("roleId"), &labels);
+    // What the line holds, even if it is gone.
+    let held = |name: &str| Some(field(name)).filter(|id| !id.is_empty());
+    let address = link_to(visit.guild_id(), PATH);
+    let around = Around {
+        items: &answer.items,
+        labels: &labels,
+        address: &address,
+        guild_id: visit.guild_id(),
+    };
+    let role = held("roleId");
+    let form = LineChoices::of(&around, false, held("itemId").into_iter(), role.as_slice());
     let is_offer = list == OFFERS;
     let Some(kind) = form.kind(is_offer, kind) else {
         return Ok(StatusCode::BAD_REQUEST.into_response());
     };
     let line = Line {
-        offer: is_offer.then(|| OfferRow::sent(at, &kind, field)),
-        prize: (!is_offer).then(|| PrizeRow::sent(at, &kind, field)),
+        offer: is_offer.then(|| OfferRow::sent(at, kind, field)),
+        prize: (!is_offer).then(|| PrizeRow::sent(at, kind, field)),
         kind,
-        form,
+        form: &form,
         text: texts(TEXTS),
     };
     Ok(render_page(request, LINE, None, "line", &line))

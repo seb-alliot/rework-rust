@@ -47,7 +47,7 @@ pub async fn save_naming_rule(
     request: Page,
 ) -> Result<Response, Failure> {
     enter(&engine.db, &visit.member, Doing::Writing).await?;
-    save(&engine, &visit, request, Asker::Button).await
+    Box::pin(save(&engine, &visit, request, Asker::Button)).await
 }
 
 async fn save(
@@ -99,12 +99,12 @@ pub async fn change_naming_rule(
     let (key, change) = (in_path(&request, "row"), in_path(&request, "change"));
     if change == "keep" {
         // Its own form checks the token.
-        return save(&engine, &visit, request, Asker::Change).await;
+        return Box::pin(save(&engine, &visit, request, Asker::Change)).await;
     }
     check_action(&request).await?;
     let config_id = in_path(&request, "config_id");
     if change == "add" {
-        return add(&engine, &visit, request, &config_id).await;
+        return Box::pin(add(&engine, &visit, request, &config_id)).await;
     }
     let done = alter_saved(&engine, &visit, &config_id, (&key, &change)).await;
     let asked = Asked {

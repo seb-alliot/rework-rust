@@ -106,64 +106,12 @@ pub async fn load(ask: &Ask<'_>) -> Option<Concentration> {
     if !answer.available {
         return Some(view);
     }
-    let compare = settings.compare;
-    let change = |now: f64, before: f64, inverted: bool| {
-        compare.then(|| {
-            let change = Change::since(now, before);
-            if inverted { change.inverted() } else { change }
-        })
-    };
-    view.figures = vec![
-        Figure::new("anx_conc_top1", percent(now.top1_share, 1))
-            .hint(text("anx_conc_top1_hint"))
-            .changed(change(now.top1_share, before.top1_share, true)),
-        Figure::new("anx_conc_top10", percent(now.top10_share, 1)).changed(change(
-            now.top10_share,
-            before.top10_share,
-            true,
-        )),
-        Figure::new("anx_conc_half", written_number(now.members_for_half))
-            .hint(text("anx_conc_half_hint"))
-            .changed(change(now.members_for_half, before.members_for_half, false)),
-        Figure::new("anx_conc_gini", decimal(now.gini, 2))
-            .hint(text("anx_conc_gini_hint"))
-            .changed(change(now.gini, before.gini, true)),
-    ];
+    view.figures = figures(now, before, settings.compare);
     view.lorenz_description = text_with(
         "anx_conc_lorenz_desc",
         &[("members", &written_number(now.members))],
     );
-    let written = |value: f64| percent(value, 0);
-    view.chart = Some(
-        Plot {
-            color: SERIES[0],
-            names: now
-                .lorenz
-                .iter()
-                .map(|point| format!("{} %", decimal(point.members, 1)))
-                .collect(),
-            series: vec![
-                Series {
-                    label: text("anx_conc_curve"),
-                    kind: Kind::Main,
-                    values: now
-                        .lorenz
-                        .iter()
-                        .map(|point| Some(point.activity))
-                        .collect(),
-                },
-                Series {
-                    label: text("anx_conc_equality"),
-                    kind: Kind::Previous,
-                    values: now.lorenz.iter().map(|point| Some(point.members)).collect(),
-                },
-            ],
-            range: None,
-            has_bars: false,
-            written: &written,
-        }
-        .draw(),
-    );
+    view.chart = Some(lorenz_curve(&now.lorenz));
     view.verdict = text(if now.gini >= 0.8 {
         "anx_conc_verdict_high"
     } else if now.gini >= 0.6 {
@@ -172,4 +120,51 @@ pub async fn load(ask: &Ask<'_>) -> Option<Concentration> {
         "anx_conc_verdict_low"
     });
     Some(view)
+}
+
+/// The more the activity is held by few, the worse: these changes read the other way.
+fn figures(now: &Stats, before: &Stats, compare: bool) -> Vec<Figure> {
+    let change = |now: f64, before: f64| compare.then(|| Change::since(now, before));
+    let worse = |now: f64, before: f64| change(now, before).map(Change::inverted);
+    vec![
+        Figure::new("anx_conc_top1", percent(now.top1_share, 1))
+            .hint(text("anx_conc_top1_hint"))
+            .changed(worse(now.top1_share, before.top1_share)),
+        Figure::new("anx_conc_top10", percent(now.top10_share, 1))
+            .changed(worse(now.top10_share, before.top10_share)),
+        Figure::new("anx_conc_half", written_number(now.members_for_half))
+            .hint(text("anx_conc_half_hint"))
+            .changed(change(now.members_for_half, before.members_for_half)),
+        Figure::new("anx_conc_gini", decimal(now.gini, 2))
+            .hint(text("anx_conc_gini_hint"))
+            .changed(worse(now.gini, before.gini)),
+    ]
+}
+
+/// The curve, against the diagonal of a perfect equality.
+fn lorenz_curve(points: &[Point]) -> Chart {
+    let values = |read: fn(&Point) -> f64| points.iter().map(|point| Some(read(point))).collect();
+    Plot {
+        color: SERIES[0],
+        names: points
+            .iter()
+            .map(|point| format!("{} %", decimal(point.members, 1)))
+            .collect(),
+        series: vec![
+            Series {
+                label: text("anx_conc_curve"),
+                kind: Kind::Main,
+                values: values(|point| point.activity),
+            },
+            Series {
+                label: text("anx_conc_equality"),
+                kind: Kind::Previous,
+                values: values(|point| point.members),
+            },
+        ],
+        range: None,
+        has_bars: false,
+        written: &|value| percent(value, 0),
+    }
+    .draw()
 }

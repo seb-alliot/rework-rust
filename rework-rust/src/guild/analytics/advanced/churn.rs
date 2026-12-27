@@ -1,6 +1,5 @@
 //! Who leaves, who is about to, and how the newcomers settle in.
 use chrono::{NaiveTime, TimeDelta};
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::{Condition, ExprTrait, QueryTrait};
 use sea_query::{Asterisk, Func, JoinType, Query as Statement};
@@ -19,27 +18,66 @@ const ARRIVAL_DAYS: i64 = 30;
 const REGULAR_DAYS: i64 = 5;
 const MOST_AT_RISK: u64 = 25;
 
-pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownChurn {
+    pub churn_by_tenure: DeparturesByTenure,
+    pub at_risk: Vec<MemberAtRisk>,
+    pub onboarding: ShownOnboarding,
+}
+
+/// The departures by how long the member had been there.
+#[derive(Serialize)]
+pub struct DeparturesByTenure {
+    #[serde(rename = "30-90j")]
+    pub three_months: i64,
+    #[serde(rename = "7-30j")]
+    pub a_month: i64,
+    #[serde(rename = "90j+")]
+    pub longer: i64,
+    #[serde(rename = "<7j")]
+    pub a_week: i64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemberAtRisk {
+    pub user_id: String,
+    pub name: String,
+    pub avatar_url: Option<String>,
+    pub active_days30: i64,
+    pub last_active: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownOnboarding {
+    pub median_first_message_hours: Option<i64>,
+    pub joined30d: i64,
+    pub completed30d: i64,
+    pub completion_rate: Option<i64>,
+}
+
+pub async fn read(reading: &Reading<'_>) -> Result<ShownChurn, DbErr> {
     let (tenures, at_risk, delays, (joined, completed)) = tokio::try_join!(
         tenures(reading),
         at_risk(reading),
         first_message_delays(reading),
         onboarding(reading),
     )?;
-    Ok(json!({
-        "churnByTenure": tenures,
-        "atRisk": at_risk,
-        "onboarding": {
-            "medianFirstMessageHours": median(delays),
-            "joined30d": joined,
-            "completed30d": completed,
-            "completionRate": (joined > 0).then(|| percent(completed, joined)),
+    Ok(ShownChurn {
+        churn_by_tenure: tenures,
+        at_risk,
+        onboarding: ShownOnboarding {
+            median_first_message_hours: median(delays),
+            joined30d: joined,
+            completed30d: completed,
+            completion_rate: (joined > 0).then(|| percent(completed, joined)),
         },
-    }))
+    })
 }
 
-/// The departures by how long the member had been there.
-async fn tenures(reading: &Reading<'_>) -> Result<Value, DbErr> {
+async fn tenures(reading: &Reading<'_>) -> Result<DeparturesByTenure, DbErr> {
     let count = || Func::count(Expr::col(Asterisk));
     let within = |days: i64| {
         let stayed =
@@ -61,16 +99,16 @@ async fn tenures(reading: &Reading<'_>) -> Result<Value, DbErr> {
         .one(reading.db)
         .await?;
     let (a_week, a_month, three_months, all) = counts.unwrap_or_default();
-    Ok(json!({
-        "<7j": a_week,
-        "7-30j": a_month - a_week,
-        "30-90j": three_months - a_month,
-        "90j+": all - three_months,
-    }))
+    Ok(DeparturesByTenure {
+        a_week,
+        a_month: a_month - a_week,
+        three_months: three_months - a_month,
+        longer: all - three_months,
+    })
 }
 
 /// The regulars still on the server who said nothing for a week.
-async fn at_risk(reading: &Reading<'_>) -> Result<Vec<Value>, DbErr> {
+async fn at_risk(reading: &Reading<'_>) -> Result<Vec<MemberAtRisk>, DbErr> {
     let silent: Vec<(String, i64, String)> = stat::Entity::find()
         .select_only()
         .column(stat::Column::UserId)
@@ -88,18 +126,18 @@ async fn at_risk(reading: &Reading<'_>) -> Result<Vec<Value>, DbErr> {
         .all(reading.db)
         .await?;
     let ids: Vec<&str> = silent.iter().map(|(id, ..)| id.as_str()).collect();
-    let known = profiles(reading, &ids, true).await?;
+    let mut known = profiles(reading, &ids, true).await?;
     Ok(silent
-        .iter()
+        .into_iter()
         .filter_map(|(user_id, days, last)| {
-            let profile = known.get(user_id)?;
-            Some(json!({
-                "userId": user_id,
-                "name": profile.name.as_ref().unwrap_or(user_id),
-                "avatarUrl": profile.avatar_url,
-                "activeDays30": days,
-                "lastActive": last,
-            }))
+            let profile = known.remove(&user_id)?;
+            Some(MemberAtRisk {
+                name: profile.name.unwrap_or_else(|| user_id.clone()),
+                user_id,
+                avatar_url: profile.avatar_url,
+                active_days30: days,
+                last_active: last,
+            })
         })
         .collect())
 }

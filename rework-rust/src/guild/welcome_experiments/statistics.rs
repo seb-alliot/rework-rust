@@ -2,6 +2,8 @@
 //! tools show, brought down to what a Discord server can measure.
 use std::f64::consts::SQRT_2;
 
+use runique::prelude::Serialize;
+
 /// A version wins with this chance to beat the control.
 pub const DECISION_THRESHOLD: f64 = 0.95;
 /// Nothing is concluded below this many measured newcomers in each version.
@@ -23,6 +25,8 @@ impl Measured {
 }
 
 /// A version against the control.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Comparison {
     /// The relative difference: 0.12 is +12 %.
     pub uplift: Option<f64>,

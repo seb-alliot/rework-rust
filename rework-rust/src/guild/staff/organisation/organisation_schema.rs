@@ -1,8 +1,8 @@
 //! `GET /staff/hierarchies/schema`: the poles in use as the organisation chart
 //! draws them, with their grades and members, and who leads the whole staff.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use super::grades_from_discord;
 use crate::enter;
@@ -13,6 +13,7 @@ use entities_team::{
     staff_role as grade,
 };
 use guild_core::{access::InGuild, network::data_server};
+use guild_tutoring::by_owner;
 
 /// What the chart shows of a member: their line, their account, their names
 /// and their picture.
@@ -23,6 +24,34 @@ type Person = (
     Option<String>,
     Option<String>,
 );
+
+/// What the chart shows of a pole.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "pole::Entity")]
+struct Pole {
+    id: String,
+    name: String,
+    description: Option<String>,
+    color: Option<String>,
+    icon: Option<String>,
+    sort_order: i32,
+    parent_hierarchy_id: Option<String>,
+    responsable_user_id: Option<String>,
+}
+
+/// What the chart shows of a grade.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "grade::Entity")]
+struct Grade {
+    id: String,
+    hierarchy_id: Option<String>,
+    name: String,
+    level: i32,
+    sort_order: i32,
+    is_responsable: bool,
+    discord_role_id: Option<String>,
+    color: Option<String>,
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -38,7 +67,7 @@ pub struct ListedStaffMember<'a> {
 #[serde(rename_all = "camelCase")]
 pub struct ShownSuperior<'a> {
     pub user_id: &'a str,
-    pub name: Option<&'a String>,
+    pub name: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -51,6 +80,37 @@ pub struct ListedHierarchy<'a> {
     pub is_responsable: bool,
     pub discord_role_id: Option<&'a str>,
     pub color: Option<&'a str>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SchemaAnswer<'a> {
+    pub chief_staff: Option<StaffLeader>,
+    pub hierarchies: Vec<ShownPole<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StaffLeader {
+    pub user_id: Option<String>,
+    pub role_id: Option<String>,
+    pub name: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownPole<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub description: Option<&'a str>,
+    pub color: Option<&'a str>,
+    pub icon: Option<&'a str>,
+    pub sort_order: i32,
+    pub parent_hierarchy_id: Option<&'a str>,
+    pub responsable: Option<ShownSuperior<'a>>,
+    pub roles: Vec<ListedHierarchy<'a>>,
+    pub member_count: usize,
+    pub members: Vec<ListedStaffMember<'a>>,
 }
 
 pub async fn read(
@@ -67,11 +127,16 @@ pub async fn read(
         .filter(pole::Column::Enabled.eq(true))
         .order_by_asc(pole::Column::SortOrder)
         .order_by_asc(pole::Column::CreatedAt)
+        .into_partial_model::<Pole>()
         .all(db);
     let (chief, poles) = tokio::try_join!(staff_leader(db, &member.guild_id, &data_id), poles)?;
     let pole_ids: Vec<&str> = poles.iter().map(|pole| pole.id.as_str()).collect();
     if pole_ids.is_empty() {
-        return Ok(Json(json!({ "chiefStaff": chief, "hierarchies": [] })).into_response());
+        return Ok(Json(SchemaAnswer {
+            chief_staff: chief,
+            hierarchies: Vec::new(),
+        })
+        .into_response());
     }
 
     let grades = grade::Entity::find()
@@ -79,6 +144,7 @@ pub async fn read(
         .filter(grade::Column::Enabled.eq(true))
         .order_by_asc(grade::Column::SortOrder)
         .order_by_asc(grade::Column::Level)
+        .into_partial_model::<Grade>()
         .all(db);
     let places = pole_grade::Entity::find()
         .select_only()
@@ -94,72 +160,95 @@ pub async fn read(
     let (grades, places) = tokio::try_join!(grades, places)?;
     let people = people(db, &places).await?;
 
-    let hierarchies: Vec<Value> = poles
+    let mut grades: HashMap<&str, Vec<ListedHierarchy>> = in_poles(&grades);
+    let mut places = by_owner(&places, |(pole_id, ..)| pole_id);
+    let hierarchies = poles
         .iter()
         .map(|pole| {
-            let grades: Vec<_> = grades
-                .iter()
-                .filter(|grade| grade.hierarchy_id.as_deref() == Some(pole.id.as_str()))
-                .map(|grade| ListedHierarchy {
-                    id: &grade.id,
-                    name: &grade.name,
-                    level: grade.level,
-                    sort_order: grade.sort_order,
-                    is_responsable: grade.is_responsable,
-                    discord_role_id: grade.discord_role_id.as_deref(),
-                    color: grade.color.as_deref(),
-                })
-                .collect();
             let members: Vec<(&Person, &str)> = places
-                .iter()
-                .filter(|(pole_id, ..)| *pole_id == pole.id)
+                .remove(pole.id.as_str())
+                .unwrap_or_default()
+                .into_iter()
                 .filter_map(|(_, line, grade)| Some((people.get(line)?, grade.as_str())))
                 .collect();
-            let leader = pole
-                .responsable_user_id
-                .as_ref()
-                .filter(|id| !id.is_empty());
-            let leader = leader.map(|leader| {
-                let person = members.iter().find(|(person, _)| person.1 == *leader);
-                let name = person.and_then(|(person, _)| person.3.as_ref().or(person.2.as_ref()));
-                ShownSuperior {
-                    user_id: leader,
-                    name,
-                }
-            });
-            let shown: Vec<_> = members
-                .iter()
-                .map(|(person, grade)| {
-                    let (_, user_id, username, display_name, avatar_url) = person;
-                    ListedStaffMember {
-                        user_id,
-                        username: username.as_deref(),
-                        display_name: display_name.as_deref(),
-                        avatar_url: avatar_url.as_deref(),
-                        grade,
-                    }
-                })
-                .collect();
-            json!({
-                "id": pole.id,
-                "name": pole.name,
-                "description": pole.description,
-                "color": pole.color,
-                "icon": pole.icon,
-                "sortOrder": pole.sort_order,
-                "parentHierarchyId": pole.parent_hierarchy_id,
-                "responsable": leader,
-                "roles": grades,
-                "memberCount": shown.len(),
-                "members": shown,
-            })
+            let grades = grades.remove(pole.id.as_str()).unwrap_or_default();
+            shown(pole, grades, &members)
         })
         .collect();
-    Ok(Json(json!({ "chiefStaff": chief, "hierarchies": hierarchies })).into_response())
+    Ok(Json(SchemaAnswer {
+        chief_staff: chief,
+        hierarchies,
+    })
+    .into_response())
+}
+
+/// The grades of each pole, in their order.
+fn in_poles(grades: &[Grade]) -> HashMap<&str, Vec<ListedHierarchy<'_>>> {
+    let mut of_poles: HashMap<&str, Vec<ListedHierarchy>> = HashMap::new();
+    for grade in grades {
+        let Some(pole_id) = grade.hierarchy_id.as_deref() else {
+            continue;
+        };
+        of_poles.entry(pole_id).or_default().push(ListedHierarchy {
+            id: &grade.id,
+            name: &grade.name,
+            level: grade.level,
+            sort_order: grade.sort_order,
+            is_responsable: grade.is_responsable,
+            discord_role_id: grade.discord_role_id.as_deref(),
+            color: grade.color.as_deref(),
+        });
+    }
+    of_poles
+}
+
+fn shown<'a>(
+    pole: &'a Pole,
+    grades: Vec<ListedHierarchy<'a>>,
+    members: &[(&'a Person, &'a str)],
+) -> ShownPole<'a> {
+    let leader = pole.responsable_user_id.as_deref();
+    let leader = leader.filter(|id| !id.is_empty()).map(|leader| {
+        let person = members.iter().find(|(person, _)| person.1 == leader);
+        ShownSuperior {
+            user_id: leader,
+            name: person.and_then(|(person, _)| person.3.as_deref().or(person.2.as_deref())),
+        }
+    });
+    let members: Vec<_> = members
+        .iter()
+        .map(|(person, grade)| {
+            let (_, user_id, username, display_name, avatar_url) = person;
+            ListedStaffMember {
+                user_id,
+                username: username.as_deref(),
+                display_name: display_name.as_deref(),
+                avatar_url: avatar_url.as_deref(),
+                grade,
+            }
+        })
+        .collect();
+    ShownPole {
+        id: &pole.id,
+        name: &pole.name,
+        description: pole.description.as_deref(),
+        color: pole.color.as_deref(),
+        icon: pole.icon.as_deref(),
+        sort_order: pole.sort_order,
+        parent_hierarchy_id: pole.parent_hierarchy_id.as_deref(),
+        responsable: leader,
+        roles: grades,
+        member_count: members.len(),
+        members,
+    }
 }
 
 /// Who leads the whole staff, as the server's settings name them.
-async fn staff_leader(db: &ADb, guild_id: &str, data_id: &str) -> Result<Value, DbErr> {
+async fn staff_leader(
+    db: &ADb,
+    guild_id: &str,
+    data_id: &str,
+) -> Result<Option<StaffLeader>, DbErr> {
     let set = guild::Entity::find()
         .select_only()
         .columns([
@@ -171,7 +260,7 @@ async fn staff_leader(db: &ADb, guild_id: &str, data_id: &str) -> Result<Value, 
         .one(db)
         .await?;
     let Some((role_id, user_id)) = set else {
-        return Ok(Value::Null);
+        return Ok(None);
     };
     let name = match user_id.as_deref().filter(|id| !id.is_empty()) {
         Some(user_id) => staff_member::Entity::find()
@@ -189,7 +278,11 @@ async fn staff_leader(db: &ADb, guild_id: &str, data_id: &str) -> Result<Value, 
             .and_then(|(shown, account)| shown.or(account)),
         None => None,
     };
-    Ok(json!({ "userId": user_id, "roleId": role_id, "name": name }))
+    Ok(Some(StaffLeader {
+        user_id,
+        role_id,
+        name,
+    }))
 }
 
 /// The members the `places` name, by their line in the staff.

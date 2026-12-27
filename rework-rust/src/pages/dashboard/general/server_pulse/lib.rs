@@ -32,7 +32,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 pub use routes::routes;
@@ -127,7 +130,7 @@ pub struct Asked {
 }
 
 /// What `pages/dashboard/general/server_pulse.html` shows: one of its parts at a time.
-#[derive(Serialize, Default)]
+#[derive(Serialize)]
 struct PulsePage {
     tabs: Vec<PageTab>,
     /// It couldn't be read.
@@ -142,7 +145,7 @@ struct PulsePage {
     locked: Option<Locked>,
     /// Where the forms are sent.
     here: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn pulse(
@@ -173,8 +176,14 @@ async fn show(
     let mut page = PulsePage {
         tabs: tabs(visit.guild_id(), tab, is_free),
         here: link_to(visit.guild_id(), PATH),
-        text: texts(TEXTS),
-        ..PulsePage::default()
+        text: kept_texts(TEXTS),
+        is_unavailable: false,
+        is_empty: false,
+        overview: None,
+        watch: None,
+        health: None,
+        forecast: None,
+        locked: None,
     };
     match tab {
         Tab::Predictions if is_free => page.locked = Some(Locked::on(visit.guild_id())),

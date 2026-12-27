@@ -106,25 +106,7 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Climate> {
     climate.card = curve_card(ask, &answer, &annotations);
 
     let detections = &answer.detections;
-    climate.figures = vec![
-        Figure::new(
-            "aegis_metric_dominant",
-            emotion_label(now.dominant.as_deref().unwrap_or_default()),
-        ),
-        Figure::new("aegis_zone_auto", written_number(now.severe)).changed(
-            settings
-                .compare
-                .then(|| Change::since(now.severe, before.severe).inverted()),
-        ),
-        Figure::new("aegis_detections_title", written_number(detections.total)),
-        Figure::new(
-            "aegis_metric_false_positive",
-            detections
-                .false_positive_rate
-                .map_or_else(|| "—".to_string(), written_rate),
-        )
-        .hint(text("aegis_metric_false_positive_hint")),
-    ];
+    climate.figures = figures(&answer, settings.compare);
 
     climate.emotions = Some(emotions_by_day(&answer.daily));
     climate.mix = emotions_mix(&now.emotions);
@@ -173,6 +155,27 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Climate> {
         ],
     );
     Some(climate)
+}
+
+fn figures(answer: &Answer, compare: bool) -> Vec<Figure> {
+    let (now, before) = (&answer.current, &answer.previous);
+    let detections = &answer.detections;
+    vec![
+        Figure::new(
+            "aegis_metric_dominant",
+            emotion_label(now.dominant.as_deref().unwrap_or_default()),
+        ),
+        Figure::new("aegis_zone_auto", written_number(now.severe))
+            .changed(compare.then(|| Change::since(now.severe, before.severe).inverted())),
+        Figure::new("aegis_detections_title", written_number(detections.total)),
+        Figure::new(
+            "aegis_metric_false_positive",
+            detections
+                .false_positive_rate
+                .map_or_else(|| "—".to_string(), written_rate),
+        )
+        .hint(text("aegis_metric_false_positive_hint")),
+    ]
 }
 
 fn written_rate(value: f64) -> String {

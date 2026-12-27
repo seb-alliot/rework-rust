@@ -16,7 +16,7 @@ use guild_core::access::Own;
 use layouts::Panels;
 use tools::{
     forms::htmx_forms::{accepted, is_from_htmx, refused, saying_failed, with_failure_message},
-    writing::translated_texts::{text, texts},
+    writing::{kept_texts::kept_texts, translated_texts::text},
 };
 
 pub use layouts::{act_on_layout, import_layout, import_shared, keep_layout, save_layout};
@@ -32,9 +32,9 @@ fn own_address(visit: &Visit) -> Own {
 }
 
 /// `failure`, said with the text `name` of the page.
-fn failure_with_text(name: &str, failure: Failure) -> Failure {
+fn failure_with_text(name: &str, failure: &Failure) -> Failure {
     let status = match failure {
-        Failure::Refused(status, _) => status,
+        Failure::Refused(status, _) => *status,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
     Failure::refused(status, &text(name))
@@ -73,7 +73,7 @@ async fn block_again(
         } else {
             None
         },
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let block = render_page(request, BLOCKS, Some(&opened.shell), "home", &part);
     Ok(match panels {

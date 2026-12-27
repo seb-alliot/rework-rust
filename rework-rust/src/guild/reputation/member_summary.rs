@@ -1,8 +1,7 @@
 //! The reputation of a member, for the page of their file.
 use chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::Condition;
+use sea_orm::{Condition, DerivePartialModel, QueryTrait};
 use sea_query::{Asterisk, ExprTrait, Func};
 
 use super::{PICTURE, REPUTATION};
@@ -44,8 +43,16 @@ async fn received(db: &ADb, data_id: &str, user_id: &str) -> Result<(i64, i64, i
     Ok((points.unwrap_or_default(), thanks, this_week))
 }
 
-/// How many members have more than `points`, plus one: a tie shares its rank.
-async fn rank_of(db: &ADb, data_id: &str, points: i64) -> Result<u64, DbErr> {
+/// How many members have more points than `user_id`, plus one: a tie shares its rank.
+async fn rank_of(db: &ADb, data_id: &str, user_id: &str) -> Result<u64, DbErr> {
+    let points = Entity::find()
+        .select_only()
+        .column_as(Column::Value.sum(), "points")
+        .filter(Column::GuildId.eq(data_id))
+        .filter(Column::ReceiverId.eq(user_id))
+        .into_query();
+    let points = Expr::SubQuery(None, Box::new(points.into()));
+    let points = Func::coalesce([points, Expr::value(0_i64)]);
     let ahead = Entity::find()
         .select_only()
         .column(Column::ReceiverId)
@@ -55,6 +62,41 @@ async fn rank_of(db: &ADb, data_id: &str, points: i64) -> Result<u64, DbErr> {
         .count(db)
         .await?;
     Ok(ahead + 1)
+}
+
+/// A vote the member received.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+struct Received {
+    id: String,
+    kind: ReputationVoteKind,
+    value: i32,
+    giver_id: String,
+    reason: Option<String>,
+    created_at: NaiveDateTime,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SummaryAnswer<'a> {
+    pub total_rep: i64,
+    pub rank: u64,
+    pub received_votes: i64,
+    pub given_votes: u64,
+    pub received_last7_days: i64,
+    pub recent: Vec<RecentVote<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentVote<'a> {
+    pub id: &'a str,
+    pub kind: &'a str,
+    pub value: i32,
+    pub giver_id: &'a str,
+    pub giver_name: Option<&'a str>,
+    pub reason: Option<&'a str>,
+    pub created_at: String,
 }
 
 pub async fn read(
@@ -81,39 +123,37 @@ pub async fn read(
         .order_by_desc(Column::CreatedAt)
         .order_by_desc(Column::Id)
         .limit(LATEST)
+        .into_partial_model::<Received>()
         .all(db);
-    let (received, given, latest) =
-        tokio::try_join!(received(db, &data_id, &user_id), given, latest)?;
+    let (received, given, latest, rank) = tokio::try_join!(
+        received(db, &data_id, &user_id),
+        given,
+        latest,
+        rank_of(db, &data_id, &user_id),
+    )?;
     let (points, thanks, this_week) = received;
-    let rank = rank_of(db, &data_id, points).await?;
 
     let givers = identities::once_each(latest.iter().map(|vote| vote.giver_id.as_str()));
     let known = identities::of_members(db, guild_id, &givers, PICTURE).await?;
-    let latest: Vec<Value> = latest
+    let recent = latest
         .iter()
-        .map(|vote| {
-            let kind = match vote.kind {
-                ReputationVoteKind::Vote => "VOTE",
-                ReputationVoteKind::Adjustment => "ADJUSTMENT",
-            };
-            json!({
-                "id": vote.id,
-                "kind": kind,
-                "value": vote.value,
-                "giverId": vote.giver_id,
-                "giverName": identities::name_and_picture(&known, &vote.giver_id).0,
-                "reason": vote.reason,
-                "createdAt": iso_date(&vote.created_at),
-            })
+        .map(|vote| RecentVote {
+            id: &vote.id,
+            kind: vote.kind.db_value(),
+            value: vote.value,
+            giver_id: &vote.giver_id,
+            giver_name: identities::name_and_picture(&known, &vote.giver_id).0,
+            reason: vote.reason.as_deref(),
+            created_at: iso_date(&vote.created_at),
         })
         .collect();
-    Ok(Json(json!({
-        "totalRep": points,
-        "rank": rank,
-        "receivedVotes": thanks,
-        "givenVotes": given,
-        "receivedLast7Days": this_week,
-        "recent": latest,
-    }))
+    Ok(Json(SummaryAnswer {
+        total_rep: points,
+        rank,
+        received_votes: thanks,
+        given_votes: given,
+        received_last7_days: this_week,
+        recent,
+    })
     .into_response())
 }

@@ -5,7 +5,11 @@ use runique::{
     utils::aliases::ADb,
 };
 
-use super::{alerts, measures, scoring};
+use super::{
+    alerts,
+    measures::{self, Shared},
+    scoring,
+};
 use crate::{
     pulse::{
         alerts::Alert,
@@ -46,8 +50,13 @@ pub(super) struct Metrics {
     pub(super) channels_unhealthy: i32,
 }
 
-pub(super) async fn scored(db: &ADb, guild_id: &str, date: NaiveDate) -> Result<Scored, DbErr> {
-    let read = measures::of_day(db, guild_id, date).await?;
+pub(super) async fn scored(
+    db: &ADb,
+    guild_id: &str,
+    date: NaiveDate,
+    shared: &Shared,
+) -> Result<Scored, DbErr> {
+    let read = measures::of_day(db, guild_id, date, shared).await?;
     let (measures, day) = (&read.measures, read.measures.day);
     let verdict = scoring::give_verdict(measures);
     let (trend, trend_delta) = scoring::trend(verdict.scores.score, &read.previous_scores);
@@ -74,7 +83,12 @@ pub(super) async fn scored(db: &ADb, guild_id: &str, date: NaiveDate) -> Result<
     })
 }
 
-pub(super) async fn score_again(db: &ADb, guild_id: &str, date: NaiveDate) -> Result<(), DbErr> {
+pub(super) async fn score_again(
+    db: &ADb,
+    guild_id: &str,
+    date: NaiveDate,
+    shared: &Shared,
+) -> Result<(), DbErr> {
     let Scored {
         verdict,
         alerts,
@@ -82,7 +96,7 @@ pub(super) async fn score_again(db: &ADb, guild_id: &str, date: NaiveDate) -> Re
         trend_delta,
         metrics,
         ..
-    } = scored(db, guild_id, date).await?;
+    } = scored(db, guild_id, date, shared).await?;
     let scores = verdict.scores;
     let row = ActiveModel {
         guild_id: Set(guild_id.to_string()),

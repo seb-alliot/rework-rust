@@ -23,27 +23,27 @@ pub(super) const VARIABLES: [&str; 7] = [
 ];
 
 #[derive(Serialize)]
-pub(super) struct Editor {
+pub(super) struct Editor<'a> {
     title: String,
     /// Which one is changed, `new` for one more.
-    pub(super) id: String,
+    pub(super) id: &'a str,
     closes_to: String,
-    pub(super) name: String,
-    pub(super) category: String,
-    pub(super) emoji: String,
-    pub(super) content: String,
+    pub(super) name: &'a str,
+    pub(super) category: &'a str,
+    pub(super) emoji: &'a str,
+    pub(super) content: &'a str,
     longest: u32,
     count: String,
     placeholder: String,
     marks: Vec<Mark>,
-    types: Vec<Choice>,
-    picked_types: Vec<String>,
-    roles: Vec<Choice>,
-    picked_roles: Vec<String>,
+    types: &'a [Choice],
+    picked_types: &'a [String],
+    roles: &'a [Choice],
+    picked_roles: &'a [String],
     pub(super) keywords: String,
-    retype: String,
-    adds_role: String,
-    removes_role: String,
+    retype: &'a str,
+    adds_role: &'a str,
+    removes_role: &'a str,
     asks_rating: bool,
     closes: bool,
     sends_on_open: bool,
@@ -57,26 +57,27 @@ struct Mark {
     label: String,
 }
 
-impl Editor {
+impl<'a> Editor<'a> {
     pub(super) fn of(
-        opened: Option<&Macro>,
+        opened: Option<&'a Macro>,
         tab: &str,
-        types: Vec<Choice>,
-        roles: Vec<Choice>,
+        types: &'a [Choice],
+        roles: &'a [Choice],
     ) -> Self {
-        let owned = |value: &Option<String>| value.clone().unwrap_or_default();
-        let content = opened.map(|each| each.content.clone()).unwrap_or_default();
+        let text_of =
+            |field: fn(&Macro) -> Option<&str>| opened.and_then(field).unwrap_or_default();
+        let content = text_of(|each| Some(&each.content));
         Self {
             title: text(if opened.is_some() {
                 "tmac_edit_title"
             } else {
                 "tmac_new"
             }),
-            id: opened.map_or_else(|| "new".to_string(), |each| each.id.clone()),
+            id: opened.map_or("new", |each| &each.id),
             closes_to: tab.to_string(),
-            name: opened.map(|each| each.name.clone()).unwrap_or_default(),
-            category: opened.map(|each| owned(&each.category)).unwrap_or_default(),
-            emoji: opened.map(|each| owned(&each.emoji)).unwrap_or_default(),
+            name: text_of(|each| Some(&each.name)),
+            category: text_of(|each| each.category.as_deref()),
+            emoji: text_of(|each| each.emoji.as_deref()),
             longest: LONGEST,
             count: text_with(
                 "tkm2_count",
@@ -95,25 +96,15 @@ impl Editor {
                 })
                 .collect(),
             types,
-            picked_types: opened
-                .map(|each| each.ticket_type_ids.clone())
-                .unwrap_or_default(),
+            picked_types: opened.map_or(&[], |each| &each.ticket_type_ids),
             roles,
-            picked_roles: opened
-                .map(|each| each.allowed_role_ids.clone())
-                .unwrap_or_default(),
+            picked_roles: opened.map_or(&[], |each| &each.allowed_role_ids),
             keywords: opened
                 .map(|each| each.keywords.join(", "))
                 .unwrap_or_default(),
-            retype: opened
-                .map(|each| owned(&each.set_ticket_type_id))
-                .unwrap_or_default(),
-            adds_role: opened
-                .map(|each| owned(&each.add_role_id))
-                .unwrap_or_default(),
-            removes_role: opened
-                .map(|each| owned(&each.remove_role_id))
-                .unwrap_or_default(),
+            retype: text_of(|each| each.set_ticket_type_id.as_deref()),
+            adds_role: text_of(|each| each.add_role_id.as_deref()),
+            removes_role: text_of(|each| each.remove_role_id.as_deref()),
             asks_rating: opened.is_some_and(|each| each.request_satisfaction),
             closes: opened.is_some_and(|each| each.close_ticket),
             sends_on_open: opened.is_some_and(|each| each.auto_send_on_open),

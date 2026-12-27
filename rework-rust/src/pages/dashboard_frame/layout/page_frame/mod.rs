@@ -2,16 +2,19 @@
 //! member's account.
 mod bot_answers;
 mod page_texts;
+mod servers;
 
 use chrono::TimeDelta;
 use runique::prelude::{serde_json, *};
 
 use crate::layout::{
     counted_page::CountedPage,
-    side_menu::{Menu, Reader},
+    parent_page::ParentPage,
+    phone::PhoneBar,
+    side_menu::{Menu, Reader, page_over},
 };
 use base_web::response::Failure;
-use bot_answers::{Member, Servers};
+use bot_answers::Member;
 use guild_core::{
     access::InGuild,
     notifications::unread::unread,
@@ -20,12 +23,17 @@ use guild_core::{
 use guild_setup as setup;
 use guild_state as state;
 use page_texts::TEXTS;
+use servers::{Paired, Servers};
 use tools::{
     page::page_links::{home_of, link_to},
-    writing::translated_texts::{Texts, counted, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, counted, text, text_with},
+    },
 };
 
 pub use bot_answers::{AuditEntry, ModuleState, Overview, RulesSettings};
+pub use servers::{Server, ServerGroup};
 
 const DISCORD_IMAGES: &str = "https://cdn.discordapp.com";
 
@@ -37,7 +45,12 @@ const MOST_COUNTED: i64 = 99;
 pub struct Shell {
     pub guild_id: String,
     guild: Server,
+    /// Those the member opens, for the pages; the bar shows them as `servers`.
+    #[serde(skip)]
     pub guilds: Vec<Server>,
+    servers: Vec<ServerGroup>,
+    /// Whether there is another one to switch to.
+    has_other_servers: bool,
     /// The staff's server from the main one, or the other way.
     paired: Option<Paired>,
     home: String,
@@ -47,31 +60,19 @@ pub struct Shell {
     /// The days left of a free trial, for who sees the billing.
     trial: Option<Trial>,
     inbox: Inbox,
-    /// Where what threatens the payment is read, for who sees the billing.
-    payment_alert: Option<String>,
+    /// Whether the page asks for what threatens the payment: for who sees the billing.
+    payment_alert: bool,
+    /// The page this one was opened from, for one the menu doesn't have.
+    parent_page: Option<ParentPage>,
+    /// What the bars of a phone say of the page.
+    phone: PhoneBar,
     /// What the statistics of use count the page as; `None` for one they leave out.
     counted_page: Option<CountedPage>,
     account: Account,
-    text: Texts,
+    text: &'static Texts,
     /// The notifications left to read, by server.
     #[serde(skip)]
     pub unread: HashMap<String, i64>,
-}
-
-#[derive(Clone, Serialize)]
-pub struct Server {
-    pub id: String,
-    pub name: String,
-    icon_url: Option<String>,
-    href: String,
-    current: bool,
-}
-
-#[derive(Serialize)]
-struct Paired {
-    label: String,
-    title: String,
-    href: String,
 }
 
 #[derive(Serialize)]
@@ -112,8 +113,8 @@ impl Shell {
 
     /// Switching servers then stays on `page`, which isn't in the dashboard.
     pub fn stay_on(&mut self, page: &str) {
-        for guild in &mut self.guilds {
-            guild.href = format!("{page}?guild={}", guild.id);
+        for group in &mut self.servers {
+            group.stay_on(page);
         }
     }
 }
@@ -167,25 +168,19 @@ async fn read_shell(
     }
     .menu();
     let guild = servers
-        .list
-        .iter()
-        .find(|guild| guild.current)
-        .cloned()
-        .unwrap_or_else(|| Server {
-            id: id.to_string(),
-            name: state.guild_name.clone(),
-            icon_url: None,
-            href: home_of(id),
-            current: true,
-        });
+        .here
+        .unwrap_or_else(|| Server::unlisted(id, &state.guild_name));
     let trial = trial_text(state.trial_ends_at)
         .filter(|_| servers.sees_billing)
         .map(|text| Trial {
             text,
             href: link_to(id, "/billing"),
         });
+    let parent_page = ParentPage::of(id, path);
+    let page = page_over(path);
     let shell = Shell {
         guild_id: id.to_string(),
+        phone: PhoneBar::of(path, parent_page.as_ref(), page),
         account: Account {
             name: session.username.clone(),
             avatar_url: image_url("avatars", &session.user_id, session.avatar.as_deref()),
@@ -199,16 +194,19 @@ async fn read_shell(
             menu_label: text_with("nbx_open_profile_named", &[("name", &session.username)]),
         },
         guild,
+        servers: servers.groups,
+        has_other_servers: servers.list.len() > 1,
         guilds: servers.list,
         paired: servers.paired,
         home: home_of(id),
         menu,
         favorites: state.sidebar_favorites.clone(),
         trial,
-        payment_alert: servers.sees_billing.then(|| link_to(id, "/billing/alert")),
-        counted_page: CountedPage::of(path),
+        payment_alert: servers.sees_billing,
+        parent_page,
+        counted_page: page.map(CountedPage::of),
         inbox: Inbox::of(id, unread.values().sum()),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
         unread,
     };
     Ok(Some((shell, state)))

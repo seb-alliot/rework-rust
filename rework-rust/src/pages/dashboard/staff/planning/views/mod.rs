@@ -13,7 +13,7 @@ use super::{
     address::{Address, View},
     answer::Person,
     clock::{Clock, monday_of, short_day},
-    items::{Item, Layer},
+    items::{DayBounds, Item, Layer},
 };
 
 pub use list::{Answer, Face, List, Request};
@@ -31,17 +31,17 @@ const PERSON_COLORS: usize = 8;
 /// What the views draw.
 pub struct Scene<'a> {
     pub clock: Clock,
-    pub address: &'a Address,
+    pub address: &'a Address<'a>,
     /// Without the absences left to decide.
     pub items: Vec<Item<'a>>,
     /// The absences the member may decide.
-    pub requests: &'a [Item<'a>],
+    pub requests: Vec<Item<'a>>,
     pub shows_requests: bool,
     pub staff: &'a [&'a Person],
-    pub chosen: &'a [String],
+    pub chosen: &'a [&'a str],
     /// The member's own record.
     pub me: Option<&'a str>,
-    pub rights: &'a Rights,
+    pub rights: &'a Rights<'a>,
     pub by_person: bool,
     pub keeps_weekend: bool,
     pub only: Option<Layer>,
@@ -80,14 +80,23 @@ fn percent(part: i64, whole: i64) -> f64 {
 }
 
 impl<'a> Scene<'a> {
+    /// All that is shown, and whether it is left to decide.
+    fn drawn(&self) -> impl Iterator<Item = (&Item<'a>, bool)> {
+        let items = self.items.iter().map(|item| (item, false));
+        items.chain(self.requests_shown().map(|item| (item, true)))
+    }
+
+    fn is_free(&self, day: NaiveDate) -> bool {
+        let whole = DayBounds::of(day, &self.clock);
+        !self.drawn().any(|(item, _)| item.covers(&whole))
+    }
+
     /// What is on `day`, then what is left to decide on it, by start.
     fn on(&self, day: NaiveDate) -> Vec<(&Item<'a>, bool)> {
+        let whole = DayBounds::of(day, &self.clock);
         let mut found: Vec<_> = self
-            .items
-            .iter()
-            .map(|item| (item, false))
-            .chain(self.requests_shown().map(|item| (item, true)))
-            .filter(|(item, _)| item.covers(day, &self.clock))
+            .drawn()
+            .filter(|(item, _)| item.covers(&whole))
             .collect();
         found.sort_by_key(|(item, _)| (item.start, item.end));
         found
@@ -110,7 +119,7 @@ impl<'a> Scene<'a> {
         self.staff
             .iter()
             .copied()
-            .filter(move |person| !picks || self.chosen.contains(&person.id))
+            .filter(move |person| !picks || self.chosen.contains(&person.id.as_str()))
     }
 }
 

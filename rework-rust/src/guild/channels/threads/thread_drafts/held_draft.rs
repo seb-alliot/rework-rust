@@ -4,7 +4,7 @@ use runique::prelude::{
     *,
 };
 
-use super::{Draft, KEPT_SECONDS, Making, draft_not_found, find, unavailable};
+use super::{Draft, KEPT_SECONDS, Making, connection, draft_not_found, find, read, unavailable};
 use base_web::response::Failure;
 use guild_core::access::InGuild;
 use redis::{AsyncCommands, RedisResult, aio::ConnectionManager};
@@ -61,6 +61,33 @@ pub async fn forget(
         Some(held) => held.forget().await,
         None => Ok(()),
     }
+}
+
+/// Drops the drafts `ids` together. One that is already gone is no failure.
+pub async fn forget_all(
+    engine: &AEngine,
+    member: &InGuild,
+    making: Making,
+    ids: &[&str],
+) -> Result<(), Failure> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let mut redis = connection(engine)?;
+    let _turn = TURN.lock().await;
+    let keys = making.keys(member);
+    let places = read(&mut redis, &keys).await?;
+    let is_dropped = |draft: Draft| ids.contains(&draft.id.as_str());
+    let dropped: Vec<&String> = keys
+        .iter()
+        .zip(places)
+        .filter_map(|(key, draft)| draft.is_some_and(is_dropped).then_some(key))
+        .collect();
+    if dropped.is_empty() {
+        return Ok(());
+    }
+    let _: usize = redis.del(dropped).await.map_err(unavailable)?;
+    Ok(())
 }
 
 impl HeldDraft {

@@ -31,24 +31,24 @@ struct Row {
 impl CategoryChannels {
     /// `channels`: the ones the bot may write in, as Discord gives them;
     /// `feed`: the RSS feed of the server.
-    pub fn of(saved: &[CategoryChannel], channels: &[Json], may_edit: bool, feed: &str) -> Self {
+    pub fn of(saved: Vec<CategoryChannel>, channels: &[Json], may_edit: bool, feed: &str) -> Self {
         let count = |count: usize| number(i64::try_from(count).unwrap_or(i64::MAX));
         let name_of = |id: &str| {
             let found = channels.iter().find(|channel| channel["id"] == id);
             let name = found.and_then(|channel| channel["name"].as_str());
             name.map_or_else(|| text("news_unknown_channel"), String::from)
         };
-        let row = |saved: &CategoryChannel| {
-            let subcategory = filled(&saved.subcategory);
+        let row = |saved: CategoryChannel| {
+            let subcategory = filled(saved.subcategory);
             let under = subcategory
                 .as_deref()
                 .map(|name| format!("/{}", urlencoding::encode(name)))
                 .unwrap_or_default();
             Row {
-                category: saved.category.clone(),
                 channel: format!("#{}", name_of(&saved.channel_id)),
                 feed: format!("{feed}/{}{under}", urlencoding::encode(&saved.category)),
-                id: saved.id.clone(),
+                category: saved.category,
+                id: saved.id,
                 subcategory,
             }
         };
@@ -59,7 +59,7 @@ impl CategoryChannels {
                 &[("n", &count(channels.len()))],
             ),
             channels: channels.iter().map(form_choices::with_sign).collect(),
-            rows: saved.iter().map(row).collect(),
+            rows: saved.into_iter().map(row).collect(),
             may_edit,
         }
     }

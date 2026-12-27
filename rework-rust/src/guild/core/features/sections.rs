@@ -15,7 +15,6 @@ use crate::{
 use base_discord::server_content::server;
 use base_settings::SETTINGS;
 use base_web::response::Failure;
-use entities_servers::guild;
 
 /// The modules the setup of a server configures before anything is paid for:
 /// their routes stay open until it ends, even with the module off. The bot keeps
@@ -61,11 +60,10 @@ impl Sections {
 
     async fn read(db: &ADb, member: &InGuild, module: Option<&str>) -> Result<Self, Failure> {
         let id = member.guild_id.as_str();
-        let Some(guild) = search!(guild::Entity => Id eq id).first(db).await? else {
+        let Some((guild, features, running)) = super::of_server_named(db, id).await? else {
             let why = t("api.guild_not_found");
             return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
         };
-        let (features, running) = super::of_server(db, &guild).await?;
         if let Some(module) = module {
             let is_being_set_up = SETTINGS.onboarding
                 && guild.onboarding_completed_at.is_none()

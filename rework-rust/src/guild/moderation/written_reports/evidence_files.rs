@@ -158,33 +158,35 @@ pub async fn add(
         return Err(refused(&tf("api.evidence_file_type_wrong", &[kind])));
     }
 
-    if !sanction_id.is_empty() {
-        let known: Option<String> = sanction::Entity::find_by_id(sanction_id)
-            .select_only()
-            .column(sanction::Column::Id)
+    let of_sanction = async {
+        if sanction_id.is_empty() {
+            return Ok(None);
+        }
+        let known = sanction::Entity::find_by_id(sanction_id)
             .filter(sanction::Column::GuildId.eq(data_id.as_str()))
-            .into_tuple()
-            .one(db)
-            .await?;
-        if known.is_none() {
+            .count(db);
+        let attached = Entity::find()
+            .filter(Column::SanctionId.eq(sanction_id))
+            .count(db);
+        tokio::try_join!(known, attached).map(Some)
+    };
+    let total = Entity::find()
+        .select_only()
+        .column_as(Column::Size.sum(), "total")
+        .filter(Column::GuildId.eq(data_id.as_str()))
+        .into_tuple::<Option<i64>>()
+        .one(db);
+    let (of_sanction, total) = tokio::try_join!(of_sanction, total)?;
+    if let Some((known, attached)) = of_sanction {
+        if known == 0 {
             let why = t("api.evidence_sanction_not_found");
             return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
         }
-        let attached = Entity::find()
-            .filter(Column::SanctionId.eq(sanction_id))
-            .count(db)
-            .await?;
         if attached >= MOST_FILES {
             return Err(refused(&t("api.evidence_files_too_many")));
         }
     }
-    let total: Option<Option<i64>> = Entity::find()
-        .select_only()
-        .column_as(Column::Size.sum(), "total")
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .into_tuple()
-        .one(db)
-        .await?;
+
     // At most `LARGEST_FILE`.
     let size = bytes.len() as i32;
     if total.flatten().unwrap_or(0) + i64::from(size) > LARGEST_TOTAL {
@@ -218,11 +220,15 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     moderating(db, &member).await?;
-    if !is_held(db, &member.guild_id, &file_id).await? {
+    let data_id = data_server(db, &member.guild_id).await;
+    let removed = Entity::delete_many()
+        .filter(Column::Id.eq(file_id))
+        .filter(Column::GuildId.eq(data_id))
+        .exec(db)
+        .await?;
+    if removed.rows_affected == 0 {
         return Err(not_found());
     }
-
-    Entity::delete_by_id(file_id).exec(db).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

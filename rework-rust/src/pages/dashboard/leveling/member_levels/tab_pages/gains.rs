@@ -13,7 +13,7 @@ use form_shared::settings_parts::{ON, field_text};
 use guild_leveling::formulaires::{RoleMultiplier, XpGains};
 use tools::{
     forms::{
-        form_choices::{Choice, with_missing_choices},
+        form_choices::{Choice, with_missing_ids},
         shown_choices::Slider,
     },
     writing::translated_texts::text_with,
@@ -63,68 +63,71 @@ struct Multiplier {
 }
 
 /// `sent`: the form that was refused.
-pub async fn load(
+pub fn load(
     visit: &Visit,
     answer: &Answer,
     clans: Option<&Clans>,
     request: &Page,
     sent: Option<XpGains>,
-) -> GainsTab {
-    let config = &answer.config;
-    let form = sent.unwrap_or_else(|| config.form(request, XpGains::NAME));
-    let (channels, voices, places, roles) = tokio::join!(
-        server_choices::writable_channels(visit),
-        server_choices::voice_channels(visit),
-        server_choices::places(visit),
-        server_choices::roles(visit),
-    );
-    let channels = channels.unwrap_or_default();
-    let mut everywhere = channels.clone();
-    everywhere.extend(voices.unwrap_or_default());
-    everywhere.extend(places.unwrap_or_default().categories);
+) -> impl Future<Output = GainsTab> {
+    Box::pin(async move {
+        let config = &answer.config;
+        let form = sent.unwrap_or_else(|| config.form(request, XpGains::NAME));
+        let (channels, voices, places, roles) = tokio::join!(
+            server_choices::writable_channels(visit),
+            server_choices::voice_channels(visit),
+            server_choices::places(visit),
+            server_choices::roles(visit),
+        );
+        let channels = channels.unwrap_or_default();
+        let mut everywhere = channels.clone();
+        everywhere.extend(voices.unwrap_or_default());
+        everywhere.extend(places.unwrap_or_default().categories);
 
-    GainsTab {
-        has_length_bonus: field_text(form.forms(), "lengthBonusEnabled") == ON,
-        length_step: step_of(config.length_bonus_max_multiplier),
-        gains: Slider {
-            steps: json!(GAIN_STEPS),
-            names: names("lv_gains_level"),
-        },
-        length: Slider {
-            steps: LENGTH_STEPS
-                .iter()
-                .map(|(threshold, most)| {
-                    json!({"lengthBonusThreshold": threshold, "lengthBonusMaxMultiplier": most})
+        let length_steps = LENGTH_STEPS.iter().map(|(threshold, most)| {
+            json!({
+                "lengthBonusThreshold": threshold,
+                "lengthBonusMaxMultiplier": most,
+            })
+        });
+        GainsTab {
+            has_length_bonus: field_text(form.forms(), "lengthBonusEnabled") == ON,
+            length_step: step_of(config.length_bonus_max_multiplier),
+            gains: Slider {
+                steps: json!(GAIN_STEPS),
+                names: names("lv_gains_level"),
+            },
+            length: Slider {
+                steps: length_steps.collect(),
+                names: names("lv_length_bonus_step"),
+            },
+            blacklist: form
+                .ids("progressionBlacklistUserIds")
+                .into_iter()
+                .map(|id| Choice {
+                    name: answer.blacklist_names.get(&id).unwrap_or(&id).clone(),
+                    id,
                 })
                 .collect(),
-            names: names("lv_length_bonus_step"),
-        },
-        blacklist: form
-            .ids("progressionBlacklistUserIds")
-            .into_iter()
-            .map(|id| Choice {
-                name: answer.blacklist_names.get(&id).unwrap_or(&id).clone(),
-                id,
-            })
-            .collect(),
-        places: with_saved(everywhere, &config.progression_blacklist_channel_ids, "#"),
-        barred_places: form.ids("progressionBlacklistChannelIds"),
-        barred_roles: form.ids("progressionBlacklistRoleIds"),
-        roles: with_saved(
-            roles.clone().unwrap_or_default(),
-            &[
-                config.ignored_roles.as_slice(),
-                config.progression_blacklist_role_ids.as_slice(),
-            ]
-            .concat(),
-            "@",
-        ),
-        channels: with_saved(channels, &config.ignored_channels, "#"),
-        ignored_channels: form.ids("ignoredChannels"),
-        ignored_roles: form.ids("ignoredRoles"),
-        multipliers: multipliers(&form.multipliers(), clans, roles.as_deref()),
-        form,
-    }
+            places: with_saved(everywhere, &config.progression_blacklist_channel_ids, "#"),
+            barred_places: form.ids("progressionBlacklistChannelIds"),
+            barred_roles: form.ids("progressionBlacklistRoleIds"),
+            roles: with_saved(
+                roles.clone().unwrap_or_default(),
+                &[
+                    config.ignored_roles.as_slice(),
+                    config.progression_blacklist_role_ids.as_slice(),
+                ]
+                .concat(),
+                "@",
+            ),
+            channels: with_saved(channels, &config.ignored_channels, "#"),
+            ignored_channels: form.ids("ignoredChannels"),
+            ignored_roles: form.ids("ignoredRoles"),
+            multipliers: multipliers(&form.multipliers(), clans, roles.as_deref()),
+            form,
+        }
+    })
 }
 
 /// `given`: those of the form, saved or not. `roles`: `None` when Discord doesn't answer.
@@ -162,8 +165,7 @@ pub fn multipliers(
 
 /// What a form must keep, even gone from the server.
 fn with_saved(choices: Vec<Choice>, saved: &[String], mark: &str) -> Vec<Choice> {
-    let saved: Vec<Option<String>> = saved.iter().cloned().map(Some).collect();
-    with_missing_choices(choices, &saved.iter().collect::<Vec<_>>(), mark)
+    with_missing_ids(choices, saved.iter().map(String::as_str), mark)
 }
 
 impl Multiplier {

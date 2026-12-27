@@ -1,6 +1,6 @@
 //! What the bot answers about the contests of a server.
 use runique::prelude::serde_json::Value as Json;
-use runique::prelude::*;
+use runique::{prelude::*, serde::de::IgnoredAny};
 
 /// `/giveaways`. `can_manage` is true for a role the settings let run the
 /// contests, whatever the member may do in the dashboard.
@@ -25,8 +25,9 @@ pub struct Contest {
     pub ended: bool,
     #[serde(default)]
     pub validation_status: String,
+    /// Only counted.
     #[serde(default)]
-    pub participants: Vec<String>,
+    pub participants: Vec<IgnoredAny>,
     #[serde(default)]
     pub ignore_bonuses: bool,
     #[serde(default)]
@@ -77,9 +78,6 @@ pub struct Template {
     pub channel_id: Option<String>,
     #[serde(default)]
     pub ignore_bonuses: Option<bool>,
-    /// The look it keeps for itself; empty, it follows the server's.
-    #[serde(default)]
-    pub style_overrides: Json,
     /// The saved settings it was made with.
     #[serde(default)]
     pub preset_id: Option<String>,

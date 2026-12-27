@@ -1,12 +1,17 @@
 //! What the page shows of what is asked.
 use runique::prelude::*;
 
-use super::{TEXTS, bot_answers::Answer, clock_texts, not_found_notice, notice_of};
-use crate::server::{Face, Notice, Server, texts_with_frame};
+use super::{
+    CLOCK_TEXTS, TEXTS,
+    bot_answers::{Answer, Giveaway},
+    not_found_notice, notice_of,
+};
+use crate::server::{FRAME_TEXTS, Face, Notice, Server};
 use base_bot::relay::Refusal;
 use tools::{
     answers::refusal_texts,
     writing::{
+        kept_texts::{kept_as, kept_lists},
         local_dates::{DatedText, LocalDate},
         translated_texts::{Texts, text, text_with},
     },
@@ -25,8 +30,8 @@ pub(super) struct GiveawaysPage {
     figures: Option<Figures>,
     sections: Vec<Section>,
     detail: Option<Shown>,
-    clock_texts: Texts,
-    text: Texts,
+    clock_texts: &'static Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -97,23 +102,21 @@ impl GiveawaysPage {
                 (Answer::default(), Some(failed))
             }
         };
-        let all = &answer.giveaways;
-        let of_state = |is_ended: bool| -> Vec<Shown> {
-            all.iter()
-                .filter(|giveaway| giveaway.ended == is_ended)
-                .map(|giveaway| giveaway.shown(&list))
-                .collect()
-        };
-        let (active, ended) = (of_state(false), of_state(true));
+        let all = answer.giveaways;
         let figures = (!all.is_empty()).then(|| Figures {
-            active: active.len(),
+            active: all.iter().filter(|one| !one.ended).count(),
             all: all.len(),
             participants: all.iter().map(|one| one.participant_count).sum(),
             winners: all.iter().map(|one| one.winners.len()).sum(),
         });
+        let (ended, active): (Vec<_>, Vec<_>) = all.into_iter().partition(|one| one.ended);
+        let shown = |giveaways: Vec<Giveaway>| -> Vec<Shown> {
+            let giveaways = giveaways.into_iter();
+            giveaways.map(|giveaway| giveaway.shown(&list)).collect()
+        };
         let sections = [
-            ("clock", "giveaway_public_section_active", active),
-            ("trophy", "giveaway_public_section_ended", ended),
+            ("clock", "giveaway_public_section_active", shown(active)),
+            ("trophy", "giveaway_public_section_ended", shown(ended)),
         ]
         .into_iter()
         .filter(|(.., giveaways)| !giveaways.is_empty())
@@ -139,8 +142,8 @@ impl GiveawaysPage {
             figures,
             sections,
             detail: answer.giveaway.map(|one| one.shown(&list)),
-            clock_texts: clock_texts(),
-            text: texts_with_frame(TEXTS),
+            clock_texts: kept_as(CLOCK_TEXTS),
+            text: kept_lists(&[TEXTS, FRAME_TEXTS]),
             list_href: list,
             server,
         }

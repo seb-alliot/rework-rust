@@ -10,7 +10,10 @@ use super::{address_of, answer::Match, event_in, read_tournament};
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_events::formulaires::MatchScore;
-use tools::writing::translated_texts::{Texts, text_with, texts};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, text_with},
+};
 
 const DIALOG: &str = "pages/dashboard/moderation/_event_match.html";
 const SET: &str = "pages/dashboard/moderation/_event_match_set.html";
@@ -44,7 +47,7 @@ struct Dialog {
     is_played: bool,
     /// `None` when the tournament doesn't ask for them.
     sets: Option<Vec<Set>>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// The score of a set, in the fields of its number.
@@ -132,7 +135,7 @@ pub async fn open_match(visit: Visit, request: Page) -> Result<Response, Failure
         best_of: played.best_of,
         is_played: played.is_played(),
         sets: tournament.settings.set_detail.then(|| Set::all_of(played)),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(render_page(request, DIALOG, None, "dialog", &dialog))
 }
@@ -140,7 +143,7 @@ pub async fn open_match(visit: Visit, request: Page) -> Result<Response, Failure
 #[derive(Serialize)]
 struct NewSet {
     set: Set,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// `GET /events/control/{event_id}/matches/{stage}/{round}/{position}/set`: one more
@@ -152,7 +155,7 @@ pub async fn new_set(Query(written): Query<StrMap>, _visit: Visit, request: Page
     let next = used.max().map_or(0, |last| last + 1);
     let set = NewSet {
         set: Set::of(next, [0, 0]),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     render_page(request, SET, None, "added", &set)
 }

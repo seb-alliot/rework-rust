@@ -183,7 +183,7 @@ pub async fn load(ask: &Ask<'_>) -> Words {
                 accumulating: None,
                 words: Vec::new(),
             },
-            |counted| word_cloud(ask, counted),
+            |counted| word_cloud(ask, &counted),
         ),
     }
 }
@@ -211,7 +211,7 @@ fn trend_column(title: &str, description: &str, kind: &'static str, words: &[Tre
     }
 }
 
-fn word_cloud(ask: &Ask<'_>, counted: Counted) -> Cloud {
+fn word_cloud(ask: &Ask<'_>, counted: &Counted) -> Cloud {
     let logged = counted.message_logging_enabled;
     let mut cloud = Cloud {
         failed: false,

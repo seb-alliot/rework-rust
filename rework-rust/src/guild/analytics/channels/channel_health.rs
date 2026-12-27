@@ -1,25 +1,48 @@
 //! `GET /analytics/conversation/channel-health`: how each text channel is
 //! doing, the worst first, and what could be done about it.
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
-use super::channel_tree::{self, Days, is_text};
+use super::channel_tree::{self, ChannelsById, Days, is_text};
 use crate::{
     Asked,
     conversation::response_times::{Waits, waits_by_channel},
     discord_server, enter_paid_analysis, kept_if, kept_or_read,
-    reading::periods::{Range, day_of_key, key, moved},
+    reading::periods::{Range, ShownRange, day_of_key, key, moved},
     rounded,
 };
-use base_discord::server_content::server::Server;
 use base_web::response::Failure;
-use base_writing::format::merged;
 use entities_measures::channel_daily_stat::{Column, Entity};
 use guild_core::access::InGuild;
 
 const KEPT_SECONDS: u64 = 600;
 /// How far back the last message of a channel is looked for.
 const DAYS_SEARCHED: i64 = 365;
+
+#[derive(Serialize)]
+pub struct ShownChannelsHealth<'a> {
+    pub range: ShownRange,
+    pub channels: Vec<ChannelHealth<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelHealth<'a> {
+    pub channel_id: &'a str,
+    pub name: &'a str,
+    pub category_id: Option<&'a str>,
+    pub category_name: Option<&'a str>,
+    pub last_active_date: Option<String>,
+    pub messages: i64,
+    pub prev_messages: i64,
+    pub authors: i64,
+    pub days: i64,
+    pub last_active_days_ago: Option<i64>,
+    pub median_response_sec: Option<i64>,
+    pub unanswered_rate: Option<f64>,
+    pub status: &'static str,
+    pub score: i64,
+    pub suggestion: Option<&'static str>,
+}
 
 /// What a channel is judged on.
 struct Channel {
@@ -121,13 +144,18 @@ async fn last_days(
 
 /// What was found by channel, a thread counting for the channel it is in.
 fn folded<T: Default>(
-    server: &Server,
+    known: &ChannelsById<'_>,
     found: impl IntoIterator<Item = (String, T)>,
     merge: fn(&mut T, T),
 ) -> HashMap<String, T> {
     let mut channels: HashMap<String, T> = HashMap::new();
     for (channel_id, value) in found {
-        let around = server.channel_around(&channel_id).to_owned();
+        let around = known.around(&channel_id);
+        let around = if around == channel_id {
+            channel_id
+        } else {
+            around.to_owned()
+        };
         merge(channels.entry(around).or_default(), value);
     }
     channels
@@ -147,7 +175,10 @@ pub async fn read(
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
         let (server, answered) = discord_server(guild_id).await;
         let Some(server) = (*server).as_ref() else {
-            let nothing = json!({ "range": range.shown(), "channels": [] });
+            let nothing = ShownChannelsHealth {
+                range: range.shown(),
+                channels: Vec::new(),
+            };
             return kept_if(&nothing, answered);
         };
         let (now, before, authors, last, waits) = tokio::try_join!(
@@ -157,25 +188,26 @@ pub async fn read(
             last_days(db, guild_id, key(moved(range.end, -DAYS_SEARCHED))),
             waits_by_channel(db, guild_id, range.keys()),
         )?;
-        let now = folded(server, now, |sum: &mut i64, one| *sum += one);
-        let before = folded(server, before, |sum: &mut i64, one| *sum += one);
+        let known = ChannelsById::of(server);
+        let now = folded(&known, now, |sum: &mut i64, one| *sum += one);
+        let before = folded(&known, before, |sum: &mut i64, one| *sum += one);
         // The authors of a thread are most often those of its channel.
-        let authors = folded(server, authors, |most: &mut i64, one| {
+        let authors = folded(&known, authors, |most: &mut i64, one| {
             *most = one.max(*most)
         });
-        let last = folded(server, last, |latest: &mut String, one| {
+        let mut last = folded(&known, last, |latest: &mut String, one| {
             if one > *latest {
                 *latest = one;
             }
         });
-        let waits = folded(server, waits, |sum: &mut Waits, one| *sum += one);
+        let waits = folded(&known, waits, |sum: &mut Waits, one| *sum += one);
 
         let channels = server.channels.iter().filter(|channel| is_text(channel));
-        let mut channels: Vec<(f64, Value)> = channels
+        let mut channels: Vec<_> = channels
             .map(|channel| {
                 let id = channel.id.as_str();
-                let last_day = last.get(id);
-                let silent_days = last_day.and_then(|day| day_of_key(day));
+                let last_day = last.remove(id);
+                let silent_days = last_day.as_deref().and_then(day_of_key);
                 let waited = waits.get(id);
                 let judged = Channel {
                     messages: now.get(id).copied().unwrap_or(0),
@@ -189,35 +221,33 @@ pub async fn read(
                 let (state, advice) = judged.state();
                 let score = if state == "dead" { 0.0 } else { judged.score() };
                 let category = channel.parent_id();
-                let category_name = category.and_then(|id| server.channel(id));
-                let who = json!({
-                    "channelId": id,
-                    "name": channel.name,
-                    "categoryId": category,
-                    "categoryName": category_name.map(|category| category.name.as_str()),
-                    "lastActiveDate": last_day,
-                });
-                let how = json!({
-                    "messages": judged.messages,
-                    "prevMessages": judged.messages_before,
-                    "authors": judged.authors,
-                    "days": judged.days,
-                    "lastActiveDaysAgo": judged.silent_days,
-                    "medianResponseSec": judged.median_wait,
-                    "unansweredRate": judged.unanswered,
-                    "status": state,
-                    "score": score as i64,
-                    "suggestion": advice,
-                });
-                (score, merged([who, how]))
+                let category_name = category.and_then(|id| known.get(id));
+                ChannelHealth {
+                    channel_id: id,
+                    name: &channel.name,
+                    category_id: category,
+                    category_name: category_name.map(|category| category.name.as_str()),
+                    last_active_date: last_day,
+                    messages: judged.messages,
+                    prev_messages: judged.messages_before,
+                    authors: judged.authors,
+                    days: judged.days,
+                    last_active_days_ago: judged.silent_days,
+                    median_response_sec: judged.median_wait,
+                    unanswered_rate: judged.unanswered,
+                    status: state,
+                    score: score as i64,
+                    suggestion: advice,
+                }
             })
             .collect();
-        channels.sort_by(|(one, _), (other, _)| one.total_cmp(other));
-        let channels: Vec<Value> = channels.into_iter().map(|(_, channel)| channel).collect();
-        kept_if(
-            &json!({ "range": range.shown(), "channels": channels }),
-            answered,
-        )
+        // Whole scores: they sort as the exact ones did.
+        channels.sort_by_key(|channel| channel.score);
+        let read = ShownChannelsHealth {
+            range: range.shown(),
+            channels,
+        };
+        kept_if(&read, answered)
     })
     .await
 }

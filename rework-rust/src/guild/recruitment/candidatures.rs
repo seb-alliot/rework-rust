@@ -11,7 +11,7 @@ use sea_orm::Condition;
 use base_bot::relay::forward_to_bot;
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_questionnaires::{custom_form as form, recruitment_candidature as candidature};
 use guild_core::access::{InGuild, Own};
 use guild_recruitment_forms::{Doing, enter};
@@ -33,7 +33,7 @@ pub async fn read(
         .order_by_desc(candidature::Column::CreatedAt)
         .all(db)
         .await?;
-    let candidatures: Vec<_> = candidatures.iter().map(candidature_as_json).collect();
+    let candidatures: Vec<_> = candidatures.iter().map(ShownCandidature::from).collect();
     Ok(Json(CandidaturesAnswer { candidatures }).into_response())
 }
 
@@ -86,6 +86,7 @@ pub async fn remove(
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
+/// What a candidate sent, and what was decided of it.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownCandidature<'a> {
@@ -94,53 +95,55 @@ pub struct ShownCandidature<'a> {
     pub discord_id: Option<&'a str>,
     pub username: Option<&'a str>,
     pub email: Option<&'a str>,
-    pub status: &'a str,
+    pub status: &'static str,
     pub step_index: i32,
     pub data: &'a Value,
     pub notes: Option<&'a str>,
     pub rejection_reason: Option<&'a str>,
     pub auto_rejected: bool,
     pub auto_reject_reason: Option<&'a str>,
-    pub oral_result: Option<&'a str>,
+    pub oral_result: Option<&'static str>,
     pub oral_notes: Option<&'a str>,
     pub ticket_channel_id: Option<&'a str>,
     pub assigned_tutor_id: Option<&'a str>,
     pub staff_member_id: Option<&'a str>,
-    pub reapply_after: Option<String>,
+    pub reapply_after: Option<IsoDate>,
     pub processed_by_user_id: Option<&'a str>,
     pub form_id: Option<&'a str>,
     pub custom_form_id: Option<&'a str>,
-    pub created_at: String,
-    pub updated_at: String,
+    pub created_at: IsoDate,
+    pub updated_at: IsoDate,
 }
 
-fn candidature_as_json(candidature: &candidature::Model) -> ShownCandidature<'_> {
-    ShownCandidature {
-        id: &candidature.id,
-        guild_id: &candidature.guild_id,
-        discord_id: candidature.discord_id.as_deref(),
-        username: candidature.username.as_deref(),
-        email: candidature.email.as_deref(),
-        status: candidature.status.db_value(),
-        step_index: candidature.step_index,
-        data: &candidature.data,
-        notes: candidature.notes.as_deref(),
-        rejection_reason: candidature.rejection_reason.as_deref(),
-        auto_rejected: candidature.auto_rejected,
-        auto_reject_reason: candidature.auto_reject_reason.as_deref(),
-        oral_result: candidature
-            .oral_result
-            .as_ref()
-            .map(|result| result.db_value()),
-        oral_notes: candidature.oral_notes.as_deref(),
-        ticket_channel_id: candidature.ticket_channel_id.as_deref(),
-        assigned_tutor_id: candidature.assigned_tutor_id.as_deref(),
-        staff_member_id: candidature.staff_member_id.as_deref(),
-        reapply_after: candidature.reapply_after.as_ref().map(iso_date),
-        processed_by_user_id: candidature.processed_by_user_id.as_deref(),
-        form_id: candidature.form_id.as_deref(),
-        custom_form_id: candidature.custom_form_id.as_deref(),
-        created_at: iso_date(&candidature.created_at),
-        updated_at: iso_date(&candidature.updated_at),
+impl<'a> From<&'a candidature::Model> for ShownCandidature<'a> {
+    fn from(candidature: &'a candidature::Model) -> Self {
+        Self {
+            id: &candidature.id,
+            guild_id: &candidature.guild_id,
+            discord_id: candidature.discord_id.as_deref(),
+            username: candidature.username.as_deref(),
+            email: candidature.email.as_deref(),
+            status: candidature.status.db_value(),
+            step_index: candidature.step_index,
+            data: &candidature.data,
+            notes: candidature.notes.as_deref(),
+            rejection_reason: candidature.rejection_reason.as_deref(),
+            auto_rejected: candidature.auto_rejected,
+            auto_reject_reason: candidature.auto_reject_reason.as_deref(),
+            oral_result: candidature
+                .oral_result
+                .as_ref()
+                .map(|result| result.db_value()),
+            oral_notes: candidature.oral_notes.as_deref(),
+            ticket_channel_id: candidature.ticket_channel_id.as_deref(),
+            assigned_tutor_id: candidature.assigned_tutor_id.as_deref(),
+            staff_member_id: candidature.staff_member_id.as_deref(),
+            reapply_after: candidature.reapply_after.map(IsoDate),
+            processed_by_user_id: candidature.processed_by_user_id.as_deref(),
+            form_id: candidature.form_id.as_deref(),
+            custom_form_id: candidature.custom_form_id.as_deref(),
+            created_at: IsoDate(candidature.created_at),
+            updated_at: IsoDate(candidature.updated_at),
+        }
     }
 }

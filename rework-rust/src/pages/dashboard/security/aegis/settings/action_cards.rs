@@ -6,14 +6,14 @@ use page_settings_cards::{
     several_choices_field, shown_when, single_choice_field, switch,
 };
 use tools::{
-    forms::form_choices::{Choice, with_missing_choices},
+    forms::form_choices::{Choice, with_missing_ids},
     writing::translated_texts::text,
 };
 
 /// A channel the config names, kept in the list even when it's gone.
 pub(super) fn channels_keeping(config: &Config, name: &str, channels: &[Choice]) -> Vec<Choice> {
-    let saved = config.get(name).and_then(Value::as_str).map(str::to_string);
-    with_missing_choices(channels.to_vec(), &[&saved], "")
+    let saved = config.get(name).and_then(Value::as_str);
+    with_missing_ids(channels.to_vec(), saved.into_iter(), "")
 }
 
 pub(super) fn action(config: &Config, channels: &[Choice]) -> Card {

@@ -1,0 +1,139 @@
+{# The menu of a phone and its search: the same pages as the one of a computer, in the
+   same groups. Its behaviour is the one of `kotbo.mobile_dock` (`kotbo.js`); `phone.js`
+   adds the pages opened lately. `sheets`: a `Sheets` of
+   `pages/dashboard_frame/layout/phone/sheets.rs`. #}
+{% component phone_menu(shell, sheets) %}
+{% set text = sheets.text %}
+{% set shortcuts %}
+    <button class="kotbo-ns__shortcuts"
+            type="button"
+            aria-haspopup="dialog"
+            data-kotbo-look="phone-colors"
+            data-kotbo-switch="kotbo-tabs-sheet">
+        {{ <icon name="sliders-horizontal" /> }}<span>{{ text.nav_shortcuts }}</span>
+    </button>
+{% endset %}
+{% <kotbo.bottom_sheet id="kotbo-nav-sheet" title={text.nav_browse} header={shortcuts} close_label={text.common_close} resize_label={text.fiche_resize}> %}
+<div class="kotbo-ns" data-kotbo-look="phone-colors" data-kotbo-nav-sheet>
+    <div class="kotbo-ns__search">
+        {{ <phone_search text={text} label={text.nav_search_pages} /> }}
+        <button class="kotbo-ns__cancel"
+                type="button"
+                data-kotbo-cancel
+                data-kotbo-style="display: none">{{ text.common_cancel }}</button>
+    </div>
+    <div data-kotbo-searching hidden>
+        <ul class="kotbo-ns__list" aria-label="{{ text.nav_search_results }}">
+            {% for group in sheets.groups %}
+                {% for found in group.pages %}{{ <phone_page page={found.page} text={text} count={shell.inbox.count or ""} context={"" if group.is_general else group.name} section="results" words={found.words} /> }}{% endfor %}
+            {% endfor %}
+        </ul>
+        <p class="kotbo-ns__empty"
+           role="status"
+           data-kotbo-empty
+           data-none="{{ text.sidebar_no_results }}"
+           hidden></p>
+        {# Filled by `phone.js`: what was opened lately, else what is pinned, else the
+           pages everyone starts with. #}
+        <section data-kotbo-suggestions
+                 data-recent="{{ text.nav_recents }}"
+                 data-pinned="{{ text.nav_pinned }}"
+                 data-first="{{ text.nav_suggestions }}">
+            <h3 class="kotbo-ns__group-title"></h3>
+            <ul class="kotbo-ns__list"></ul>
+        </section>
+    </div>
+    <div data-kotbo-browsing>
+        <a class="phone-wrapped holo-sticker"
+           href="/wrapped?guild={{ shell.guild_id }}"
+           data-wrapped-link
+           hidden><span data-wrapped-mark="28"></span>{{ text.wr_nav }}</a>
+        <section data-kotbo-pinned {% if not shell.menu.pinned %}hidden{% endif %}>
+            <h3 class="kotbo-ns__group-title">{{ text.nav_pinned }}</h3>
+            <ul class="kotbo-ns__list">
+                {% for page in shell.menu.pinned %}{{ <phone_page page={page} text={text} count={shell.inbox.count or ""} section="pinned" /> }}{% endfor %}
+                {% for group in sheets.groups %}
+                    {% for found in group.pages %}
+                        {% if not found.page.pinned %}{{ <phone_page page={found.page} text={text} count={shell.inbox.count or ""} section="pinned" /> }}{% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </ul>
+        </section>
+        <ul class="kotbo-ns__list" data-phone-first>
+            {% for page in shell.menu.general %}{{ <phone_page page={page} text={text} count={shell.inbox.count or ""} /> }}{% endfor %}
+        </ul>
+        <div class="kotbo-ns__spaces">
+            {% for space in shell.menu.spaces %}
+                <button class="kotbo-ns__space{% if space.current %} kotbo-ns__space--current{% endif %}"
+                        type="button"
+                        aria-expanded="{{ space.current }}"
+                        aria-controls="phone-space-{{ space.key }}"
+                        data-kotbo-space>
+                    <span class="kotbo-ns__icon">{{ <icon name={space.icon} size={20} /> }}</span>
+                    <span class="kotbo-ns__label">{{ space.name }}</span>
+                    <span class="kotbo-ns__chevron{% if space.current %} kotbo-ns__chevron--open{% endif %}"
+                          aria-hidden="true">{{ <icon name="chevron-down" /> }}</span>
+                </button>
+                <ul class="kotbo-ns__list kotbo-ns__thread"
+                    id="phone-space-{{ space.key }}"
+                    {% if not space.current %}hidden{% endif %}>
+                    {% for page in space.pages %}{{ <phone_page page={page} text={text} with_icon={false} /> }}{% endfor %}
+                </ul>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% </kotbo.bottom_sheet> %}
+{% endcomponent phone_menu %}
+{# A page and its star. `section`: `results` for a search, `pinned` for the pinned ones,
+   which are all there, shown once pinned. `count`: the unread notifications. #}
+{% component phone_page(page, text, count: string = "", context: string = "", section: string = "", words: string = "", with_icon: bool = true) %}
+<li class="kotbo-ns__item{% if page.current %} kotbo-ns__item--active{% endif %}"
+    data-kotbo-item="{{ page.path }}"
+    {% if section %}data-kotbo-section="{{ section }}"{% endif %}
+    {% if section == "results" %}data-search="{{ page.name }} {{ words }}"{% endif %}
+    {% if section == "results" or section == "pinned" and not page.pinned %}data-kotbo-style="display: none"{% endif %}>
+    <a class="kotbo-ns__row{% if page.off %} kotbo-ns__row--off{% endif %}"
+       href="{{ page.href }}"
+       data-kotbo-look="plain-link"
+       data-kotbo-nav="{{ page.path }}"
+       {% if page.current %}aria-current="page"{% endif %}>
+        {% if with_icon %}<span class="kotbo-ns__icon">{{ <icon name={page.icon} size={20} /> }}</span>{% endif %}
+        <span class="kotbo-ns__label">{{ page.name }}</span>
+        {% if page.off %}<span class="kotbo-ns__sr">{{ text.mp_module_off_title }}</span>{% endif %}
+        {% if context %}<span class="kotbo-ns__context">{{ context }}</span>{% endif %}
+        {% if page.path == "/notifications" %}
+            <span class="kotbo-ns__count"
+                  data-phone-unread="99"
+                  {% if not count %}hidden{% endif %}>{{ count }}</span>
+        {% endif %}
+    </a>
+    <button class="kotbo-ns__pin{% if page.pinned %} kotbo-ns__pin--on{% endif %}"
+            type="button"
+            aria-pressed="{{ page.pinned }}"
+            aria-label="{{ page.pin_label }}"
+            data-kotbo-pin="{{ page.path }}">{{ <icon name="star" /> }}</button>
+</li>
+{% endcomponent phone_page %}
+{# The field of a search in a sheet, and what empties it. #}
+{% component phone_search(text, label: string) %}
+<div class="kotbo-ns__field">
+    <span class="kotbo-ns__field-icon"
+          aria-hidden="true"
+          data-kotbo-look="field-icon">{{ <icon name="search" /> }}</span>
+    <input type="search"
+           inputmode="search"
+           enterkeyhint="go"
+           autocomplete="off"
+           autocorrect="off"
+           spellcheck="false"
+           placeholder="{{ label }}"
+           aria-label="{{ label }}"
+           data-kotbo-search>
+    <button class="kotbo-ns__clear"
+            type="button"
+            aria-label="{{ text.common_clear }}"
+            data-kotbo-clear
+            data-kotbo-style="display: none">{{ <icon name="x" /> }}</button>
+</div>
+{% endcomponent phone_search %}

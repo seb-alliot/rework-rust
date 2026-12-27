@@ -3,6 +3,7 @@
 use chrono::{Datelike, NaiveDate};
 use chrono_tz::Tz;
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use super::{super::rounded, period::Period};
 use crate::{
@@ -35,8 +36,37 @@ pub struct Point {
     sanctions: i64,
 }
 
-impl From<daily::Model> for Point {
-    fn from(day: daily::Model) -> Self {
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "daily::Entity")]
+struct Day {
+    date_key: String,
+    messages_count: i32,
+    voice_minutes: i32,
+    voice_sessions_count: i32,
+    members_joined: i32,
+    members_left: i32,
+    total_members: i32,
+    online_members: i32,
+    peak_online: i32,
+    peak_voice: i32,
+    sanctions_count: i32,
+}
+
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "hourly::Entity")]
+struct Hour {
+    date_key: String,
+    hour: i32,
+    messages_count: i32,
+    voice_minutes: i32,
+    joins_count: i32,
+    leaves_count: i32,
+    online_members: i32,
+    voice_members: i32,
+}
+
+impl From<Day> for Point {
+    fn from(day: Day) -> Self {
         Self {
             date_key: day.date_key,
             messages: day.messages_count.into(),
@@ -69,6 +99,7 @@ pub(super) async fn curve_of_period(
         .filter(daily::Column::DateKey.gte(key(start)))
         .filter(daily::Column::DateKey.lte(key(end)))
         .order_by_asc(daily::Column::DateKey)
+        .into_partial_model::<Day>()
         .all(db)
         .await?
         .into_iter()
@@ -94,10 +125,11 @@ async fn half_hours(
         .order_by_desc(hourly::Column::DateKey)
         .order_by_desc(hourly::Column::Hour)
         .limit(MOST_HOURS_READ)
+        .into_partial_model::<Hour>()
         .all(db)
         .await?;
     hours.reverse();
-    let placed: Vec<(hourly::Model, String)> = hours
+    let placed: Vec<(Hour, String)> = hours
         .into_iter()
         .filter_map(|stat| {
             let hour = u32::try_from(stat.hour).ok()?;

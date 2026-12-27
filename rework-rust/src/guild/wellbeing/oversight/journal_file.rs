@@ -47,28 +47,30 @@ fn of_emergency(access: emergency::Model) -> Line {
     }
 }
 
-/// A spreadsheet runs a cell that starts like a formula: it is prefixed.
-fn cell_of_sheet(text: &str) -> String {
-    let prefix = if text.starts_with(['=', '+', '-', '@']) {
-        "'"
-    } else {
-        ""
-    };
-    format!("\"{prefix}{}\"", text.replace('"', "\"\""))
+/// Writes a cell, quoted. A spreadsheet runs one that starts like a formula: it is
+/// prefixed.
+fn push_cell(file: &mut String, text: &str) {
+    file.push('"');
+    if text.starts_with(['=', '+', '-', '@']) {
+        file.push('\'');
+    }
+    for (place, part) in text.split('"').enumerate() {
+        if place > 0 {
+            file.push_str("\"\"");
+        }
+        file.push_str(part);
+    }
+    file.push('"');
 }
 
 fn lines_as_file(lines: &[Line]) -> String {
     let mut file = String::from(HEAD);
     for line in lines {
-        let date = iso_date(&line.date);
-        let cells = [
-            date.as_str(),
-            line.source,
-            &line.actor,
-            &line.action,
-            &line.details,
-        ];
-        file.push_str(&cells.map(cell_of_sheet).join(","));
+        push_cell(&mut file, &iso_date(&line.date));
+        for text in [line.source, &line.actor, &line.action, &line.details] {
+            file.push(',');
+            push_cell(&mut file, text);
+        }
         file.push_str("\r\n");
     }
     file

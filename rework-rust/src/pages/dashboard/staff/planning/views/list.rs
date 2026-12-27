@@ -1,4 +1,6 @@
 //! The planning as a list, and the absences to answer.
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
 use super::{Scene, blocks::Block, days_shown, period};
@@ -22,31 +24,31 @@ const LIST_LAYERS: [(Layer, &str); 4] = [
 ];
 
 #[derive(Serialize)]
-pub struct Face {
-    pub name: String,
-    pub avatar: Option<String>,
+pub struct Face<'a> {
+    pub name: Cow<'a, str>,
+    pub avatar: Option<&'a str>,
 }
 
 #[derive(Serialize)]
-pub struct List {
+pub struct List<'a> {
     filters: Vec<PageTab>,
-    days: Vec<ListDay>,
+    days: Vec<ListDay<'a>>,
 }
 
 #[derive(Serialize)]
-struct ListDay {
+struct ListDay<'a> {
     label: String,
     is_today: bool,
     add: String,
     add_label: String,
-    requests: Vec<Request>,
-    lines: Vec<Line>,
+    requests: Vec<Request<'a>>,
+    lines: Vec<Line<'a>>,
 }
 
 #[derive(Serialize)]
-struct Line {
-    block: Block,
-    faces: Vec<Face>,
+struct Line<'a> {
+    block: Block<'a>,
+    faces: Vec<Face<'a>>,
     answer: Option<Answer>,
 }
 
@@ -61,8 +63,8 @@ pub struct Answer {
 
 /// An absence to decide.
 #[derive(Serialize)]
-pub struct Request {
-    face: Face,
+pub struct Request<'a> {
+    face: Face<'a>,
     when: String,
     question: String,
     /// `/APPROVED` or `/REJECTED` comes after it.
@@ -74,11 +76,11 @@ pub struct Request {
     refuse_label: String,
 }
 
-impl Face {
-    pub fn of(person: Option<&Person>) -> Self {
+impl<'a> Face<'a> {
+    pub fn of(person: Option<&'a Person>) -> Self {
         Self {
             name: crate::answer::name_of(person),
-            avatar: person.and_then(|person| person.avatar_url.clone()),
+            avatar: person.and_then(|person| person.avatar_url.as_deref()),
         }
     }
 }
@@ -115,7 +117,7 @@ impl Answer {
 }
 
 impl<'a> Scene<'a> {
-    pub(super) fn requests_shown(&self) -> impl Iterator<Item = &'a Item<'a>> {
+    pub(super) fn requests_shown(&self) -> impl Iterator<Item = &Item<'a>> {
         let shows = self.shows_requests;
         self.requests.iter().filter(move |_| shows)
     }
@@ -127,7 +129,7 @@ impl<'a> Scene<'a> {
         }
     }
 
-    pub fn list(&self) -> List {
+    pub fn list(&self) -> List<'a> {
         let filter = |label: &str, only: &str, active: bool| PageTab {
             label: text(label),
             icon: "",
@@ -174,7 +176,7 @@ impl<'a> Scene<'a> {
     }
 
     /// Those an item is about; a meeting is everyone's.
-    fn faces(&self, item: &Item) -> Vec<Face> {
+    fn faces(&self, item: &Item<'a>) -> Vec<Face<'a>> {
         if matches!(item.source, Source::Meeting(_)) {
             return Vec::new();
         }
@@ -185,7 +187,7 @@ impl<'a> Scene<'a> {
             .collect()
     }
 
-    pub fn request(&self, item: &Item) -> Option<Request> {
+    pub fn request(&self, item: &Item<'a>) -> Option<Request<'a>> {
         let Source::Absence(absence) = &item.source else {
             return None;
         };
@@ -193,8 +195,8 @@ impl<'a> Scene<'a> {
         let first = self.clock.date(&absence.start_date);
         let last = absence.end_date.as_ref().map(|end| self.clock.date(end));
         let when = period(first, last);
-        let name = face.name.clone();
-        let named = |text: &str| text_with(text, &[("name", &name)]);
+        let name = &face.name;
+        let named = |text: &str| text_with(text, &[("name", name)]);
         // The other views don't draw it, or not as something to decide.
         let view = match self.address.view {
             View::Team => "team",
@@ -206,7 +208,7 @@ impl<'a> Scene<'a> {
             see: self
                 .address
                 .with(&[("view", view), ("date", &first.to_string())]),
-            see_label: text_with("pln_c_see_request", &[("name", &name), ("when", &when)]),
+            see_label: text_with("pln_c_see_request", &[("name", name), ("when", &when)]),
             question: named("pln_c_pending_name"),
             approve_label: named("pln_c_approve"),
             refuse_label: named("pln_c_refuse"),

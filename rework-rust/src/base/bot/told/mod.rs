@@ -10,7 +10,7 @@ pub mod tag_automod;
 pub mod workflows;
 
 use reqwest::Client;
-use runique::prelude::{Duration, LazyLock, serde_json::Value};
+use runique::prelude::{Duration, LazyLock, Serialize};
 use serde::de::DeserializeOwned;
 
 use crate::{presence, relay::BOT_API_PORT};
@@ -35,9 +35,9 @@ static SECRET: LazyLock<Option<String>> = LazyLock::new(|| {
 
 /// Sends `body` to the bot's `/api/internal/{path}` and waits for it at most
 /// `wait`. The error says why it didn't answer as expected.
-async fn send_to_bot_and_wait(
+async fn send_to_bot_and_wait<B: Serialize + ?Sized>(
     path: &str,
-    body: &Value,
+    body: &B,
     wait: Duration,
 ) -> Result<reqwest::Response, String> {
     let Some(secret) = SECRET.as_deref() else {
@@ -64,7 +64,11 @@ async fn send_to_bot_and_wait(
 }
 
 /// The same for a question: what the bot answers, read as `T`.
-async fn ask<T: DeserializeOwned>(path: &str, body: &Value, wait: Duration) -> Result<T, String> {
+async fn ask<T: DeserializeOwned, B: Serialize + ?Sized>(
+    path: &str,
+    body: &B,
+    wait: Duration,
+) -> Result<T, String> {
     let answer = send_to_bot_and_wait(path, body, wait).await?;
     answer.json().await.map_err(|error| error.to_string())
 }

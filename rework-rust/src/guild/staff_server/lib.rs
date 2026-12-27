@@ -11,6 +11,7 @@ pub mod linked_servers;
 pub mod links;
 pub mod role_mappings;
 mod routes;
+mod shown_link;
 
 pub use routes::routes;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
@@ -52,18 +53,18 @@ async fn enter(db: &ADb, member: &InGuild, needed: fn(Rights) -> bool) -> Result
 }
 
 /// Refuses a link that has neither end on the member's server: its
-/// identifier alone would let the staff of another server decide here.
-async fn own_link(db: &ADb, guild_id: &str, link_id: &str) -> Result<(), Failure> {
+/// identifier alone would let the staff of another server decide here. Gives
+/// the community's server, then its staff's.
+async fn own_link(db: &ADb, guild_id: &str, link_id: &str) -> Result<(String, String), Failure> {
     let ends = Condition::any()
         .add(link::Column::MainGuildId.eq(guild_id))
         .add(link::Column::StaffGuildId.eq(guild_id));
     let found = link::Entity::find_by_id(link_id)
+        .select_only()
+        .columns([link::Column::MainGuildId, link::Column::StaffGuildId])
         .filter(ends)
-        .count(db)
+        .into_tuple::<(String, String)>()
+        .one(db)
         .await?;
-    if found == 0 {
-        let why = t("api.staff_link_not_found");
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
-    }
-    Ok(())
+    found.ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.staff_link_not_found")))
 }

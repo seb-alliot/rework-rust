@@ -42,6 +42,6 @@ pub async fn load(ask: &Ask<'_>, days: &str) -> Option<Website> {
     let here = ask.settings.address("website");
     Some(Website {
         create: None,
-        traffic: Some(traffic::traffic(&report.report, &here, days, metric)),
+        traffic: Some(traffic::traffic(report.report, &here, days, metric)),
     })
 }

@@ -1,7 +1,7 @@
 //! `GET /auto-thread/panels`: the panels, how many threads each one opened,
 //! and the tags of the forums their buttons may post in.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use crate::threads::auto_threads::{Doing, enter};
@@ -12,9 +12,37 @@ use entities_channels::{panel_thread as thread, thread_panel as panel};
 use guild_core::access::Own;
 
 #[derive(Serialize)]
-pub struct PanelsAnswer {
-    pub panels: Vec<Value>,
-    pub forums: Vec<Value>,
+pub struct PanelsAnswer<'a> {
+    pub panels: Vec<ListedPanel>,
+    pub forums: Vec<ListedForum<'a>>,
+}
+
+/// A panel, with its columns.
+#[derive(Serialize)]
+pub struct ListedPanel {
+    #[serde(flatten)]
+    pub panel: Value,
+    pub stats: PanelStats,
+}
+
+#[derive(Serialize)]
+pub struct PanelStats {
+    pub total: i64,
+    pub open: i64,
+}
+
+#[derive(Serialize)]
+pub struct ListedForum<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub tags: Vec<ListedTag<'a>>,
+}
+
+#[derive(Serialize)]
+pub struct ListedTag<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub emoji: Option<&'a str>,
 }
 
 pub async fn read(
@@ -45,16 +73,18 @@ pub async fn read(
     );
     let (panels, threads) = read?;
 
-    let panels: Vec<Value> = panels
-        .iter()
-        .map(|panel| {
-            let counted = threads.iter().find(|(id, ..)| *id == panel.id);
-            let (total, closed) = counted.map_or((0, 0), |(_, total, closed)| (*total, *closed));
-            let mut shown = whole_row(panel);
-            shown["stats"] = json!({ "total": total, "open": total - closed });
-            shown
-        })
-        .collect();
+    let panels = panels.iter().map(|panel| {
+        let counted = threads.iter().find(|(id, ..)| *id == panel.id);
+        let (total, closed) = counted.map_or((0, 0), |(_, total, closed)| (*total, *closed));
+        ListedPanel {
+            panel: whole_row(panel),
+            stats: PanelStats {
+                total,
+                open: total - closed,
+            },
+        }
+    });
+    let panels = panels.collect();
     // The page still lists the panels when Discord doesn't answer.
     let server = server.ok();
     let forums: Vec<_> = server
@@ -64,13 +94,18 @@ pub async fn read(
         .unwrap_or_default()
         .iter()
         .filter(|channel| matches!(channel.kind, kind::FORUM | kind::MEDIA))
-        .map(|forum| {
-            let tags: Vec<_> = forum
+        .map(|forum| ListedForum {
+            id: &forum.id,
+            name: &forum.name,
+            tags: forum
                 .available_tags
                 .iter()
-                .map(|tag| json!({ "id": tag.id, "name": tag.name, "emoji": tag.emoji_name }))
-                .collect();
-            json!({ "id": forum.id, "name": forum.name, "tags": tags })
+                .map(|tag| ListedTag {
+                    id: &tag.id,
+                    name: &tag.name,
+                    emoji: tag.emoji_name.as_deref(),
+                })
+                .collect(),
         })
         .collect();
     Ok(Json(PanelsAnswer { panels, forums }).into_response())

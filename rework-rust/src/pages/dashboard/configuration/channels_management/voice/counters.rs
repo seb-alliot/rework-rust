@@ -1,5 +1,5 @@
 //! The voice channels whose name holds a figure of the server.
-use runique::prelude::serde_json::{self, Map, Value, json};
+use runique::prelude::serde_json::{self, Map, Value};
 use runique::prelude::*;
 
 use crate::{
@@ -130,7 +130,7 @@ impl Default for OwnCounter {
 
 impl OwnCounter {
     fn of(saved: &Value, state: RowState) -> Self {
-        let counter: Self = serde_json::from_value(saved.clone()).unwrap_or_default();
+        let counter: Self = Self::deserialize(saved).unwrap_or_default();
         counter.drawn(state)
     }
 
@@ -142,6 +142,13 @@ impl OwnCounter {
             .collect();
         self
     }
+}
+
+/// What the forms send back as it was saved.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Kept<'a> {
+    stats_config: &'a Map<String, Value>,
 }
 
 pub async fn load(visit: &Visit) -> Option<Counters> {
@@ -202,7 +209,10 @@ pub async fn load(visit: &Visit) -> Option<Counters> {
         voices: with_missing_choices(voices.unwrap_or_default(), &voices_saved, ""),
         roles: with_missing_choices(roles.unwrap_or_default(), &roles_saved, ""),
         category_id,
-        kept: json!({ "statsConfig": saved }).to_string(),
+        kept: serde_json::to_string(&Kept {
+            stats_config: &saved,
+        })
+        .unwrap_or_default(),
         counters,
         own,
         list,
@@ -230,7 +240,7 @@ pub fn leave_empty_channels(settings: &mut Map<String, Value>) {
 
 /// One of the server's own, and what it is drawn with.
 pub async fn own_counter(visit: &Visit, which: Which) -> Option<(OwnCounter, Counters)> {
-    let mut counters = load(visit).await?;
+    let mut counters = Box::pin(load(visit)).await?;
     let own = match which {
         Which::New => OwnCounter::default().drawn(RowState::added(&counters.list)),
         Which::At(at) if at < counters.own.len() => counters.own.swap_remove(at),

@@ -4,7 +4,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::Opened;
-use crate::saved::{Details, Join};
+use crate::saved::Join;
 use dashboard_frame::people::shown_members::ShownMember;
 use tools::writing::translated_texts::{date_and_time, day, number, text, text_with};
 
@@ -77,23 +77,41 @@ pub(super) fn optional_day(at: Option<DateTime<Utc>>, zone: &Tz) -> String {
     at.map_or_else(|| text("d7_never"), |at| day(&at, zone))
 }
 
-pub(super) fn people(details: &Details, at: &Opened) -> People {
-    let asked = at.asked;
-    let search = asked.one("jq").unwrap_or_default().trim().to_string();
-    let query = search.to_lowercase();
-    let status = match asked.one("jstatus") {
-        Some("present") => "present",
-        Some("left") => "left",
-        _ => "all",
-    };
-    let sort = match asked.one("jsort") {
-        Some("oldest") => "oldest",
-        Some("messages") => "messages",
-        _ => "recent",
-    };
-    let mut kept: Vec<&Join> = details
-        .joins
-        .iter()
+const STATUSES: [(&str, &str); 3] = [
+    ("all", "d7_inv_filter_all"),
+    ("present", "d7_inv_present"),
+    ("left", "d7_inv_left"),
+];
+
+const SORTS: [(&str, &str); 3] = [
+    ("recent", "d7_inv_sort_recent"),
+    ("oldest", "d7_inv_sort_oldest"),
+    ("messages", "d7_inv_sort_messages"),
+];
+
+/// The one of `offered` that is asked, the first otherwise.
+fn picked_in(offered: &[(&'static str, &str)], asked: Option<&str>) -> &'static str {
+    let mut values = offered.iter().map(|(value, _)| *value);
+    values
+        .find(|value| asked == Some(*value))
+        .unwrap_or(offered[0].0)
+}
+
+fn options(offered: &[(&'static str, &str)], picked: &str) -> Vec<Option3> {
+    let offered = offered.iter();
+    offered
+        .map(|(value, label)| Option3 {
+            value,
+            label: text(label),
+            picked: *value == picked,
+        })
+        .collect()
+}
+
+/// Those of `joins` that `status` and `query` keep, in the order of `sort`.
+fn kept_joins(joins: Vec<Join>, query: &str, status: &str, sort: &str) -> Vec<Join> {
+    let mut kept: Vec<Join> = joins
+        .into_iter()
         .filter(|join| match status {
             "present" => join.left_at.is_none(),
             "left" => join.left_at.is_some(),
@@ -101,8 +119,8 @@ pub(super) fn people(details: &Details, at: &Opened) -> People {
         })
         .filter(|join| {
             query.is_empty()
-                || join.user_tag.to_lowercase().contains(&query)
-                || join.user_id.contains(&query)
+                || join.user_tag.to_lowercase().contains(query)
+                || join.user_id.contains(query)
         })
         .collect();
     kept.sort_by(|a, b| match sort {
@@ -110,6 +128,15 @@ pub(super) fn people(details: &Details, at: &Opened) -> People {
         "oldest" => a.joined_at.cmp(&b.joined_at),
         _ => b.joined_at.cmp(&a.joined_at),
     });
+    kept
+}
+
+pub(super) fn people(joins: Vec<Join>, at: &Opened) -> People {
+    let asked = at.asked;
+    let search = asked.one("jq").unwrap_or_default().trim().to_string();
+    let status = picked_in(&STATUSES, asked.one("jstatus"));
+    let sort = picked_in(&SORTS, asked.one("jsort"));
+    let kept = kept_joins(joins, &search.to_lowercase(), status, sort);
     let pages = kept.len().div_ceil(JOINS_PER_PAGE).max(1);
     let page = asked
         .one("jpage")
@@ -120,41 +147,9 @@ pub(super) fn people(details: &Details, at: &Opened) -> People {
         let written = page.to_string();
         asked.with(at.here, &[("jpage", Some(written.as_str()))])
     };
-    let when = |date: Option<DateTime<Utc>>| {
-        date.map_or_else(|| text("d7_unknown"), |date| date_and_time(&date, at.zone))
-    };
-    let state = |join: &Join| {
-        text(if join.left_at.is_some() {
-            "d7_inv_left"
-        } else {
-            "d7_inv_present"
-        })
-    };
     People {
-        statuses: [
-            ("all", "d7_inv_filter_all"),
-            ("present", "d7_inv_present"),
-            ("left", "d7_inv_left"),
-        ]
-        .iter()
-        .map(|(value, label)| Option3 {
-            value,
-            label: text(label),
-            picked: *value == status,
-        })
-        .collect(),
-        sorts: [
-            ("recent", "d7_inv_sort_recent"),
-            ("oldest", "d7_inv_sort_oldest"),
-            ("messages", "d7_inv_sort_messages"),
-        ]
-        .iter()
-        .map(|(value, label)| Option3 {
-            value,
-            label: text(label),
-            picked: *value == sort,
-        })
-        .collect(),
+        statuses: options(&STATUSES, status),
+        sorts: options(&SORTS, sort),
         entries: text_with("d7_inv_entries", &[("count", &kept.len().to_string())]),
         rows: kept
             .iter()
@@ -166,7 +161,7 @@ pub(super) fn people(details: &Details, at: &Opened) -> People {
                     Some(&join.user_tag),
                     join.avatar_url.as_deref(),
                 ),
-                joined: when(join.joined_at),
+                joined: joined_on(join, at.zone),
                 messages: number(join.message_count),
                 has_left: join.left_at.is_some(),
             })
@@ -183,18 +178,8 @@ pub(super) fn people(details: &Details, at: &Opened) -> People {
             next: (page < pages).then(|| page_at(page + 1)),
         }),
         export: kept
-            .iter()
-            .map(|join| PersonExport {
-                utilisateur: join.user_tag.clone(),
-                id: join.user_id.clone(),
-                arrive_le: when(join.joined_at),
-                parti_le: join
-                    .left_at
-                    .map(|left| date_and_time(&left, at.zone))
-                    .unwrap_or_default(),
-                statut: state(join),
-                messages: join.message_count,
-            })
+            .into_iter()
+            .map(|join| PersonExport::of(join, at.zone))
             .collect(),
         file: format!("invites_{}", at.code),
         kept: asked
@@ -203,5 +188,30 @@ pub(super) fn people(details: &Details, at: &Opened) -> People {
             .map(|(name, value)| Kept { name, value })
             .collect(),
         search,
+    }
+}
+
+fn joined_on(join: &Join, zone: &Tz) -> String {
+    let joined = join.joined_at;
+    joined.map_or_else(|| text("d7_unknown"), |date| date_and_time(&date, zone))
+}
+
+impl PersonExport {
+    fn of(join: Join, zone: &Tz) -> Self {
+        Self {
+            arrive_le: joined_on(&join, zone),
+            parti_le: join
+                .left_at
+                .map(|left| date_and_time(&left, zone))
+                .unwrap_or_default(),
+            statut: text(if join.left_at.is_some() {
+                "d7_inv_left"
+            } else {
+                "d7_inv_present"
+            }),
+            messages: join.message_count,
+            utilisateur: join.user_tag,
+            id: join.user_id,
+        }
     }
 }

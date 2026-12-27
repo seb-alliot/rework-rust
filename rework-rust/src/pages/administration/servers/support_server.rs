@@ -1,11 +1,16 @@
 //! `/admin/support-server`: Kotbo's own server, where the bot posts its state and
 //! gives a role to beta testers and to who pays, as `admin/SupportServer.svelte`.
+use std::collections::HashSet;
+
 use runique::prelude::*;
 
 use administration_frame::{console::Console, visit::Visit};
 use tools::{
     forms::form_choices::{Choice, with_missing_choices},
-    writing::translated_texts::{Texts, number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, number, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/administration/support_server.html";
@@ -81,7 +86,7 @@ struct SupportPage {
     /// Why there is no form.
     failure: Option<String>,
     form: Option<Form>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -120,7 +125,7 @@ pub async fn support_server(visit: Visit) -> Response {
     let page = SupportPage {
         failure,
         form,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "support", &page).await
 }
@@ -172,7 +177,7 @@ fn picks_with_saved(choices: Vec<Choice>, saved: &Option<String>) -> Vec<Pick> {
 }
 
 fn role_picks(roles: &[Role], saved: &Option<String>) -> Vec<Pick> {
-    let out_of_reach: Vec<&str> = roles
+    let out_of_reach: HashSet<&str> = roles
         .iter()
         .filter(|role| !role.assignable)
         .map(|role| role.id.as_str())

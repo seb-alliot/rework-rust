@@ -5,5 +5,7 @@ pub mod counted_page;
 pub mod page_frame;
 pub mod page_tabs;
 mod page_words;
+mod parent_page;
+pub mod phone;
 pub mod seasonal_skin;
 pub mod side_menu;

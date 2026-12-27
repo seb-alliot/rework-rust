@@ -1,21 +1,23 @@
 //! The names the page gives to what the bot holds as codes: the types of card,
 //! the priorities, the links and the modules a card comes from.
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
 use tools::writing::translated_texts::text;
 
 /// As a `select` of the card's file takes it.
 #[derive(Serialize)]
-pub struct Choice {
-    pub value: String,
-    pub label: String,
+pub struct Choice<'a> {
+    pub value: &'a str,
+    pub label: Cow<'a, str>,
 }
 
-impl Choice {
-    pub fn of(value: &str, label: String) -> Self {
+impl<'a> Choice<'a> {
+    pub fn of(value: &'a str, label: impl Into<Cow<'a, str>>) -> Self {
         Self {
-            value: value.to_string(),
-            label,
+            value,
+            label: label.into(),
         }
     }
 }
@@ -67,7 +69,7 @@ const DUPLICATES: &str = "DUPLICATES";
 
 /// The links a card can be given, seen from it: `BLOCKS:in` when the other card
 /// blocks it.
-pub fn link_kinds() -> Vec<Choice> {
+pub fn link_kinds() -> [Choice<'static>; 5] {
     [
         ("BLOCKS:out", BLOCKS, false),
         ("BLOCKS:in", BLOCKS, true),
@@ -75,9 +77,7 @@ pub fn link_kinds() -> Vec<Choice> {
         ("DUPLICATES:out", DUPLICATES, false),
         ("DUPLICATES:in", DUPLICATES, true),
     ]
-    .iter()
-    .map(|&(value, kind, inward)| Choice::of(value, link_label(kind, inward)))
-    .collect()
+    .map(|(value, kind, inward)| Choice::of(value, link_label(kind, inward)))
 }
 
 /// `bloque`, or `est bloquée par` seen from the card the link points to.
@@ -113,21 +113,18 @@ pub fn source_name(source: &str) -> String {
 /// A label with the hue of its dot, drawn from its letters as the Svelte page
 /// does.
 #[derive(Serialize)]
-pub struct Label {
-    pub name: String,
+pub struct Label<'a> {
+    pub name: &'a str,
     pub hue: u32,
 }
 
-impl Label {
-    pub fn of(name: &str) -> Self {
+impl<'a> Label<'a> {
+    pub fn of(name: &'a str) -> Self {
         let hue = name.chars().fold(0, |hash, letter| {
             // The first UTF-16 unit of the letter, as `charCodeAt(0)` gives it.
             let unit = letter.encode_utf16(&mut [0; 2])[0];
             (hash * 31 + u32::from(unit)) % 360
         });
-        Self {
-            name: name.to_string(),
-            hue,
-        }
+        Self { name, hue }
     }
 }

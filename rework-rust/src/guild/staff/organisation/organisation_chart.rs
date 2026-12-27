@@ -3,8 +3,10 @@
 //!
 //! Nothing the dashboard sends is stored as it comes: the drawing is rebuilt
 //! field by field, within bounds.
+use std::collections::BTreeMap;
+
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_query::OnConflict;
 
@@ -45,19 +47,25 @@ fn is_colour(colour: &str) -> bool {
     })
 }
 
-fn poles(sent: Option<&Value>) -> Map<String, Value> {
+#[derive(Serialize)]
+pub struct PlaceOfPole {
+    pub x: i64,
+    pub y: i64,
+}
+
+fn poles(sent: Option<&Value>) -> BTreeMap<&str, PlaceOfPole> {
     let Some(sent) = sent.and_then(Value::as_object) else {
-        return Map::new();
+        return BTreeMap::new();
     };
     sent.iter()
         .take(MOST_POLES)
         .filter(|(id, place)| length(id) <= LONGEST_ID && place.is_object())
         .map(|(id, place)| {
-            let place = json!({
-                "x": coordinate(place.get("x"), -FARTHEST),
-                "y": coordinate(place.get("y"), -FARTHEST),
-            });
-            (id.clone(), place)
+            let place = PlaceOfPole {
+                x: coordinate(place.get("x"), -FARTHEST),
+                y: coordinate(place.get("y"), -FARTHEST),
+            };
+            (id.as_str(), place)
         })
         .collect()
 }
@@ -143,17 +151,24 @@ fn lines(sent: Option<&Value>) -> Vec<ShownLine<'_>> {
 }
 
 /// The drawing rebuilt from what was sent or stored.
-fn rebuilt(drawing: &Value) -> Value {
-    json!({
-        "nodes": poles(drawing.get("nodes")),
-        "frames": frames(drawing.get("frames")),
-        "links": lines(drawing.get("links")),
-    })
+#[derive(Serialize)]
+pub struct Drawing<'a> {
+    pub nodes: BTreeMap<&'a str, PlaceOfPole>,
+    pub frames: Vec<ShownFrame<'a>>,
+    pub links: Vec<ShownLine<'a>>,
+}
+
+fn rebuilt(drawing: &Value) -> Drawing<'_> {
+    Drawing {
+        nodes: poles(drawing.get("nodes")),
+        frames: frames(drawing.get("frames")),
+        links: lines(drawing.get("links")),
+    }
 }
 
 #[derive(Serialize)]
-pub struct CanvasAnswer {
-    pub canvas: Value,
+pub struct CanvasAnswer<'a> {
+    pub canvas: Drawing<'a>,
 }
 
 /// `GET /staff/org-canvas`.
@@ -173,11 +188,6 @@ pub async fn read(
     .into_response())
 }
 
-#[derive(Serialize)]
-pub struct SaveChartCanvasAnswer {
-    pub canvas: Value,
-}
-
 /// `PUT /staff/org-canvas`: `{ canvas }`. For administrators.
 pub async fn save_chart(
     Extension(engine): Extension<AEngine>,
@@ -191,7 +201,7 @@ pub async fn save_chart(
 
     Entity::insert(ActiveModel {
         guild_id: Set(data_id),
-        data: Set(drawing.clone()),
+        data: Set(json!(drawing)),
         updated_at: Set(now()),
     })
     .on_conflict(
@@ -202,5 +212,5 @@ pub async fn save_chart(
     .exec_without_returning(db)
     .await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(SaveChartCanvasAnswer { canvas: drawing }).into_response())
+    Ok(Json(CanvasAnswer { canvas: drawing }).into_response())
 }

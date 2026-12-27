@@ -6,13 +6,14 @@ use super::{
     bot_answers::{Answer, Status},
     not_found_notice, notice_of,
 };
-use crate::server::{Face, Notice, Server, texts_with_frame};
+use crate::server::{FRAME_TEXTS, Face, Notice, Server};
 use base_bot::relay::Refusal;
 use dashboard_frame::people::assignable_roles::AssignableRoles;
 use page_lotteries::labels::Labels;
 use tools::{
     answers::refusal_texts,
     writing::{
+        kept_texts::kept_lists,
         local_dates::{DatedText, LocalDate},
         translated_texts::{Texts, text, text_with},
     },
@@ -30,7 +31,7 @@ pub(super) struct LotteriesPage {
     notice: Option<Notice>,
     sections: Vec<Section>,
     detail: Option<Shown>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -104,16 +105,18 @@ impl LotteriesPage {
             currency: answer.currency,
             roles: &roles,
         };
+        let (open, drawn): (Vec<_>, Vec<_>) = answer
+            .lotteries
+            .into_iter()
+            .partition(|lottery| lottery.status == Status::Open);
         let sections = [
-            (Status::Open, "clock", "lot_public_section_open"),
-            (Status::Drawn, "trophy", "lot_public_section_drawn"),
+            (open, "clock", "lot_public_section_open"),
+            (drawn, "trophy", "lot_public_section_drawn"),
         ]
         .into_iter()
-        .filter_map(|(status, icon, name)| {
-            let lotteries: Vec<_> = answer
-                .lotteries
-                .iter()
-                .filter(|lottery| lottery.status == status)
+        .filter_map(|(lotteries, icon, name)| {
+            let lotteries: Vec<_> = lotteries
+                .into_iter()
                 .map(|lottery| lottery.shown(&list_href, &labels))
                 .collect();
             let count = lotteries.len().to_string();
@@ -138,11 +141,8 @@ impl LotteriesPage {
             is_one,
             notice,
             sections,
-            detail: answer
-                .lottery
-                .as_ref()
-                .map(|one| one.shown(&list_href, &labels)),
-            text: texts_with_frame(TEXTS),
+            detail: answer.lottery.map(|one| one.shown(&list_href, &labels)),
+            text: kept_lists(&[TEXTS, FRAME_TEXTS]),
             server,
             list_href,
         }

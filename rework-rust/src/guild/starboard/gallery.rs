@@ -1,10 +1,10 @@
 //! `GET /starboard/entries`: every message the members voted for, those the
 //! staff took off included.
 use chrono::TimeDelta;
-use runique::prelude::serde_json::json;
+use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t};
 
-use super::{STARBOARD, entries_as_json};
+use super::{STARBOARD, ShownEntry, entries_as_json};
 use base_database::db::now;
 use base_web::{page_cursor, request::non_empty, response::Failure};
 use base_writing::format::is_discord_id;
@@ -28,6 +28,13 @@ pub struct Asked {
     author_id: Option<String>,
     #[serde(default, deserialize_with = "non_empty")]
     cursor: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntriesAnswer<'a> {
+    pub entries: Vec<ShownEntry<'a>>,
+    pub next_cursor: Option<String>,
 }
 
 /// `GET /starboard/entries?period=&sort=&channelId=&authorId=&cursor=`, the
@@ -108,6 +115,9 @@ pub async fn read(
         }
     });
 
-    let shown = entries_as_json(db, guild_id, &entries).await?;
-    Ok(Json(json!({ "entries": shown, "nextCursor": next })).into_response())
+    Ok(Json(EntriesAnswer {
+        entries: entries_as_json(db, guild_id, &entries).await?,
+        next_cursor: next,
+    })
+    .into_response())
 }

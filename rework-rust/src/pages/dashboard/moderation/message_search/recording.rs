@@ -23,7 +23,7 @@ use entities_servers::guild;
 use guild_message_logs::{self as message_logs, formulaires::RecordingSettings};
 use tools::{
     forms::{
-        form_choices::with_missing_choices,
+        form_choices::with_missing_ids,
         htmx_forms::{check_action, is_from_htmx, refused, saved_form},
     },
     page::page_links::link_to,
@@ -132,11 +132,11 @@ pub(super) async fn settings_form(
     let ignored = row
         .and_then(|row| row.message_logging_ignored_channels)
         .unwrap_or_default();
-    let kept: Vec<_> = ignored.iter().cloned().map(Some).collect();
+
     let channels = server_choices::writable_channels(visit).await;
-    let channels = with_missing_choices(
+    let channels = with_missing_ids(
         channels.unwrap_or_default(),
-        &kept.iter().collect::<Vec<_>>(),
+        ignored.iter().map(String::as_str),
         "#",
     );
     form.offer(channels.into_iter().map(|c| (c.id, c.name)).collect());

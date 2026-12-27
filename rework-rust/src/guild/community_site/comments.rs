@@ -2,6 +2,7 @@
 //! moderate them.
 use runique::prelude::Serialize;
 use runique::prelude::*;
+use sea_orm::{JoinType, RelationDef};
 
 use super::{SiteMember, forbidden};
 use base_web::{request::non_empty, response::Failure};
@@ -67,53 +68,66 @@ pub async fn read(
         _ => None,
     };
 
+    type Row = (
+        String,
+        String,
+        String,
+        String,
+        Option<String>,
+        String,
+        SiteCommentStatus,
+        Option<String>,
+        NaiveDateTime,
+        Option<String>,
+        Option<String>,
+    );
+    let to_page: RelationDef = Entity::belongs_to(page::Entity)
+        .from(Column::PageId)
+        .to(page::Column::Id)
+        .into();
     let mut comments = Entity::find()
+        .select_only()
+        .columns([
+            Column::Id,
+            Column::PageId,
+            Column::AuthorId,
+            Column::AuthorName,
+            Column::AuthorAvatar,
+            Column::Content,
+            Column::Status,
+            Column::ModerationReason,
+            Column::CreatedAt,
+        ])
+        .column_as(page::Column::Title, "page_title")
+        .column_as(page::Column::Slug, "page_slug")
+        .join(JoinType::LeftJoin, to_page)
         .filter(Column::GuildId.eq(data_id))
         .order_by_desc(Column::CreatedAt)
         .limit(MOST_COMMENTS);
     if let Some(status) = status {
         comments = comments.filter(Column::Status.eq(status));
     }
-    let comments = comments.all(db).await?;
-
-    let page_ids: HashSet<&str> = comments
-        .iter()
-        .map(|comment| comment.page_id.as_str())
-        .collect();
-    let pages: HashMap<String, (String, String)> = if page_ids.is_empty() {
-        HashMap::new()
-    } else {
-        page::Entity::find()
-            .select_only()
-            .columns([page::Column::Id, page::Column::Title, page::Column::Slug])
-            .filter(page::Column::Id.is_in(page_ids))
-            .into_tuple::<(String, String, String)>()
-            .all(db)
-            .await?
-            .into_iter()
-            .map(|(id, title, slug)| (id, (title, slug)))
-            .collect()
-    };
+    let comments: Vec<Row> = comments.into_tuple().all(db).await?;
 
     let comments: Vec<_> = comments
         .iter()
-        .map(|comment| {
-            let page = pages
-                .get(&comment.page_id)
-                .map(|(title, slug)| ListedComment { title, slug });
-            ShownComments {
-                id: &comment.id,
-                page_id: &comment.page_id,
-                author_id: &comment.author_id,
-                author_name: &comment.author_name,
-                author_avatar: comment.author_avatar.as_deref(),
-                content: &comment.content,
-                status: comment.status.db_value(),
-                moderation_reason: comment.moderation_reason.as_deref(),
-                created_at: iso_date(&comment.created_at),
-                page,
-            }
-        })
+        .map(
+            |(id, page_id, author_id, name, avatar, content, status, reason, at, title, slug)| {
+                let page = title.as_deref().zip(slug.as_deref());
+                ShownComments {
+                    id,
+                    page_id,
+                    author_id,
+                    author_name: name,
+                    author_avatar: avatar.as_deref(),
+                    content,
+                    status: status.db_value(),
+                    moderation_reason: reason.as_deref(),
+                    created_at: iso_date(at),
+                    page: page.map(|(title, slug)| ListedComment { title, slug }),
+                }
+            },
+        )
         .collect();
     Ok(Json(CommentsAnswer { comments }).into_response())
 }

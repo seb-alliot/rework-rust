@@ -1,8 +1,7 @@
 //! The team over a period: its activity, its meetings, its absences, the
 //! candidates, and how each one moderates.
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::ActiveEnum;
+use sea_orm::{ActiveEnum, DerivePartialModel};
 
 use super::{super::rounded, UNKNOWN, period::Period, sanctions::Given};
 use entities_questionnaires::{
@@ -19,13 +18,60 @@ const MOST_LEADERS: usize = 15;
 /// A minute in voice is worth so many messages.
 const VOICE_WEIGHT: i64 = 2;
 
+/// Who is on the team, as the summary shows them.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "staff::Entity")]
+struct Teammate {
+    id: String,
+    user_id: String,
+    grade: String,
+    username: Option<String>,
+    display_name: Option<String>,
+    avatar_url: Option<String>,
+}
+
+/// One of the most active members of the team.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Leader<'a> {
+    pub user_id: &'a str,
+    pub name: &'a str,
+    pub grade: &'a str,
+    pub avatar_url: Option<&'a str>,
+    pub messages: i64,
+    pub voice_minutes: i64,
+    pub score: i64,
+}
+
+/// How many candidates are at one step.
+#[derive(Serialize)]
+pub struct CandidatesAt {
+    pub status: String,
+    pub count: i64,
+}
+
+/// How a member of the team moderates.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Performance<'a> {
+    pub user_id: &'a str,
+    pub username: Option<&'a str>,
+    pub display_name: Option<&'a str>,
+    pub avatar_url: Option<&'a str>,
+    pub sanctions_count: i64,
+    pub reports_count: i64,
+    pub report_rate: i64,
+    pub warns: i64,
+    pub bans: i64,
+}
+
 pub(super) struct Team {
-    members: Vec<staff::Model>,
+    members: Vec<Teammate>,
     /// Messages and voice minutes by identifier of the team's member, in the
     /// order they were met.
     activity: Vec<(String, i64, i64)>,
-    /// Who wrote each report of the period.
-    reports: Vec<String>,
+    /// How many reports of the period each one wrote.
+    reports: Vec<(String, i64)>,
     candidates: Vec<(CandidatureStatus, i64)>,
     pub absences: u64,
     pub meetings: usize,
@@ -40,6 +86,7 @@ pub(super) async fn staff_of_period(
 ) -> Result<Team, DbErr> {
     let members = staff::Entity::find()
         .filter(staff::Column::GuildId.eq(data_id))
+        .into_partial_model::<Teammate>()
         .all(db);
     let activities = activity::Entity::find()
         .select_only()
@@ -56,10 +103,12 @@ pub(super) async fn staff_of_period(
     let reports = report::Entity::find()
         .select_only()
         .column(report::Column::CreatedByUserId)
+        .column_as(report::Column::Id.count(), "written")
         .filter(report::Column::GuildId.eq(data_id))
         .filter(report::Column::CreatedAt.gte(period.start))
         .filter(report::Column::CreatedAt.lte(period.end))
-        .into_tuple::<String>()
+        .group_by(report::Column::CreatedByUserId)
+        .into_tuple::<(String, i64)>()
         .all(db);
     let candidates = candidate::Entity::find()
         .select_only()
@@ -137,8 +186,8 @@ impl Team {
 
     /// The most active ones. The bot gives the identifier of their row in the
     /// team instead of their Discord one, which opened an unknown member.
-    pub fn leaderboard(&self) -> Vec<Value> {
-        let members: HashMap<&str, &staff::Model> = self
+    pub fn leaderboard(&self) -> Vec<Leader<'_>> {
+        let members: HashMap<&str, &Teammate> = self
             .members
             .iter()
             .map(|member| (member.id.as_str(), member))
@@ -160,30 +209,33 @@ impl Team {
                     .display_name
                     .as_deref()
                     .or(member.username.as_deref());
-                json!({
-                    "userId": member.user_id,
-                    "name": name.unwrap_or(UNKNOWN),
-                    "grade": member.grade,
-                    "avatarUrl": member.avatar_url,
-                    "messages": messages,
-                    "voiceMinutes": voice,
-                    "score": score(messages, voice),
-                })
+                Leader {
+                    user_id: &member.user_id,
+                    name: name.unwrap_or(UNKNOWN),
+                    grade: &member.grade,
+                    avatar_url: member.avatar_url.as_deref(),
+                    messages,
+                    voice_minutes: voice,
+                    score: score(messages, voice),
+                }
             })
             .collect()
     }
 
     /// The candidates of the server by where they are, whatever the period.
-    pub fn pipeline(&self) -> Vec<Value> {
+    pub fn pipeline(&self) -> Vec<CandidatesAt> {
         self.candidates
             .iter()
-            .map(|(status, count)| json!({ "status": status.to_value(), "count": count }))
+            .map(|(status, count)| CandidatesAt {
+                status: status.to_value(),
+                count: *count,
+            })
             .collect()
     }
 
     /// The sanctions and the reports of each member of the team, from who made
     /// the most.
-    pub fn performance(&self, sanctions: &[Given]) -> Vec<Value> {
+    pub fn performance(&self, sanctions: &[Given]) -> Vec<Performance<'_>> {
         #[derive(Clone, Copy, Default)]
         struct Work {
             sanctions: i64,
@@ -198,10 +250,10 @@ impl Team {
             work.warns += i64::from(given.is_warning());
             work.bans += i64::from(given.is_ban());
         }
-        for author in &self.reports {
-            works.entry(author).or_default().reports += 1;
+        for (author, written) in &self.reports {
+            works.entry(author).or_default().reports += written;
         }
-        let mut performance: Vec<(&staff::Model, Work)> = self
+        let mut performance: Vec<(&Teammate, Work)> = self
             .members
             .iter()
             .map(|member| {
@@ -218,17 +270,17 @@ impl Team {
                 } else {
                     0
                 };
-                json!({
-                    "userId": member.user_id,
-                    "username": member.username,
-                    "displayName": member.display_name,
-                    "avatarUrl": member.avatar_url,
-                    "sanctionsCount": work.sanctions,
-                    "reportsCount": work.reports,
-                    "reportRate": report_rate,
-                    "warns": work.warns,
-                    "bans": work.bans,
-                })
+                Performance {
+                    user_id: &member.user_id,
+                    username: member.username.as_deref(),
+                    display_name: member.display_name.as_deref(),
+                    avatar_url: member.avatar_url.as_deref(),
+                    sanctions_count: work.sanctions,
+                    reports_count: work.reports,
+                    report_rate,
+                    warns: work.warns,
+                    bans: work.bans,
+                }
             })
             .collect()
     }

@@ -3,29 +3,24 @@
 //! tournaments, lotteries, XP boosts, planned tasks, ends of tutorings and of sanctions,
 //! and the member's own reminders. Each one leads to its page.
 mod community_dates;
+mod contest_dates;
 mod staff_dates;
 
-use std::future::Future;
+use std::{borrow::Cow, future::Future};
 
 use chrono::TimeDelta;
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use super::ABSENCES;
+use super::{ABSENCES, named_staff::Named};
 use base_web::response::Failure;
-use base_writing::sent_values::date_in;
-use community_dates::{events, giveaways, lotteries, tournaments, xp_boosts};
+use base_writing::{format::IsoDate, sent_values::date_in};
+use community_dates::{events, giveaways};
+use contest_dates::{lotteries, tournaments, xp_boosts};
 use entities_community_life::tournament;
 use entities_games::lottery;
-use entities_team::{staff_meeting as meeting, staff_member};
+use entities_team::staff_meeting as meeting;
 use guild_core::{access::Own, features::sections::Sections, network::data_server};
-use staff_dates::{absences, reminders, sanctions, tasks, tutorings};
+use staff_dates::{TeamAbsence, absences, reminders, sanctions, tasks, tutorings};
 
 const LONGEST_PERIOD: TimeDelta = TimeDelta::days(62);
 
@@ -42,7 +37,76 @@ pub struct Asked {
     end: String,
 }
 
-type Items = Result<Vec<Value>, DbErr>;
+type Items = Result<Vec<Item>, DbErr>;
+
+/// What the planning shows at a date.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Item {
+    kind: &'static str,
+    id: String,
+    title: String,
+    start: Option<IsoDate>,
+    end: Option<IsoDate>,
+    description: Option<String>,
+    external_url: Option<String>,
+    href: Cow<'static, str>,
+    meta: Meta,
+}
+
+/// What each kind of item says besides.
+#[derive(Serialize)]
+#[serde(untagged, rename_all_fields = "camelCase")]
+enum Meta {
+    ServerEvent {
+        status: &'static str,
+        location: Option<String>,
+        channel_id: Option<String>,
+        interested: Option<i64>,
+        managed_by_kotbo: bool,
+    },
+    Giveaway {
+        ended: bool,
+        participants: i32,
+        winner_count: i32,
+        channel_id: String,
+    },
+    Tournament {
+        status: String,
+        entrants: i64,
+    },
+    Lottery {
+        status: String,
+        tickets: i32,
+    },
+    XpBoost {
+        multiplier: f64,
+        channel_id: Option<String>,
+    },
+    Reminder {
+        fired: bool,
+        repeat: Option<String>,
+    },
+    Schedule {
+        task_type: String,
+        channel_id: Option<String>,
+        run_once: bool,
+    },
+    TestingEnd {
+        mentor: Option<String>,
+        target_grade: Option<String>,
+    },
+    SanctionEnd {
+        sanction_type: &'static str,
+    },
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ExtrasAnswer {
+    items: Vec<Item>,
+    team_absences: Vec<TeamAbsence>,
+}
 
 /// What every list is cut to.
 #[derive(Clone, Copy)]
@@ -66,22 +130,17 @@ async fn list_if_open(is_open: bool, list: impl Future<Output = Items>) -> Items
     if is_open { list.await } else { Ok(Vec::new()) }
 }
 
-/// `item` with `null` for what it doesn't say.
-fn with_missing_as_null(mut item: Value) -> Value {
-    for name in ["end", "description", "externalUrl"] {
-        if item.get(name).is_none() {
-            item[name] = Value::Null;
-        }
-    }
-    item
-}
-
 fn non_empty_text(text: &str) -> Option<&str> {
     Some(text).filter(|text| !text.is_empty())
 }
 
+/// `text`, unless it is empty.
+fn said(text: String) -> Option<String> {
+    Some(text).filter(|text| !text.is_empty())
+}
+
 /// The first name that isn't empty.
-fn name_of(member: &staff_member::Model) -> Option<&str> {
+fn name_of(member: &Named) -> Option<&str> {
     let shown = member.display_name.as_deref().and_then(non_empty_text);
     shown.or(member.username.as_deref().and_then(non_empty_text))
 }
@@ -139,9 +198,9 @@ pub async fn read(
         tasks,
         tutorings,
         sanctions,
-        away,
+        team_absences,
     ) = lists;
-    let items: Vec<Value> = [
+    let items = [
         reminders,
         events,
         giveaways,
@@ -154,9 +213,12 @@ pub async fn read(
     ]
     .into_iter()
     .flatten()
-    .map(with_missing_as_null)
     .collect();
-    Ok(Json(json!({ "items": items, "teamAbsences": away })).into_response())
+    Ok(Json(ExtrasAnswer {
+        items,
+        team_absences,
+    })
+    .into_response())
 }
 
 /// The Discord events the planning shows with a meeting, a tournament or a

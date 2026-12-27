@@ -105,89 +105,95 @@ impl Desk<'_> {
     }
 
     /// `opened`: the entry to show beside the list, empty for none.
-    pub async fn feed(&self, mut address: Address, opened: &str) -> Result<Feed, Failure> {
-        let source = address.view.source;
-        let reader = self.reader(&address);
-        let mut parts = reader.span.parts(&self.clock.zone).into_iter();
-        let day = address.view.day.as_deref();
-        if day.is_some() && !parts.any(|part| Some(part.key.as_str()) == day) {
-            address.view.day = None;
-        }
-        let reader = self.reader(&address);
-        let read = self.read_view(&reader, address.is_by_team);
-        let capture = async {
-            if source != Source::Changes {
-                return Ok(true);
+    pub fn feed(
+        &self,
+        mut address: Address,
+        opened: &str,
+    ) -> impl Future<Output = Result<Feed, Failure>> {
+        Box::pin(async move {
+            let source = address.view.source;
+            let reader = self.reader(&address);
+            let mut parts = reader.span.parts(&self.clock.zone).into_iter();
+            let day = address.view.day.as_deref();
+            if day.is_some() && !parts.any(|part| Some(part.key.as_str()) == day) {
+                address.view.day = None;
             }
-            structural_changes::are_kept(self.db, self.guild_id()).await
-        };
-        let (read, views, is_captured, mut names) =
-            tokio::join!(read, self.kept_views(), capture, self.names());
-        let (activity, mut listing) = read?;
-        let views = views?;
+            let reader = self.reader(&address);
+            let read = self.read_view(&reader, address.is_by_team);
+            let capture = async {
+                if source != Source::Changes {
+                    return Ok(true);
+                }
+                structural_changes::are_kept(self.db, self.guild_id()).await
+            };
+            let (read, views, is_captured, mut names) =
+                tokio::join!(read, self.kept_views(), capture, self.names());
+            let (activity, mut listing) = read?;
+            let views = views?;
 
-        let mut team = None;
-        if address.is_by_team {
-            names.name_members(self.visit, listing.entries.iter()).await;
-            let entries = &listing.entries;
-            team = Some(TeamGrid::of(
-                entries,
-                &activity,
-                &address,
-                &names,
-                &self.clock,
-            ));
-        }
-        let window = reader.window();
-        listing
-            .entries
-            .retain(|entry| entry.at >= window.from && entry.at < window.to);
-        let newest = listing.entries.first().map(|entry| entry.at);
-        let menus = FilterMenus::of(&address, &listing.entries, activity.total, &names);
-        let mut loaded = period_of(listing.entries.iter());
-        let days = Days::of(listing, FIRST_DAYS, &self.clock);
-        if !address.is_by_team {
-            loaded = period_of(days.entries());
-        }
-        let mut shown = ShownDays::default();
-        if !address.is_by_team {
-            names.name_members(self.visit, days.entries()).await;
-            shown = days.show(&address, opened, &names, &self.clock);
-        }
-        let guild_id = self.guild_id();
-        let user_id = &self.visit.member.session.user_id;
-        let is_past = window.to < self.clock.now;
-        let clear_address = address.with(guild_id, |address| {
-            address.view = address.view.unfiltered();
-            address.kept_id.clear();
-        });
-        let is_at_end = !shown.days.is_empty() && days.is_last();
-        Ok(Feed {
-            address: link_to(guild_id, PATH),
-            query: address.view.search.clone(),
-            state: hidden_fields(address.fields(), &["q"]),
-            status: text_with("lgj_status_results", &[("n", &number(activity.total))]),
-            mode: if address.is_by_team { "team" } else { "time" },
-            is_capture_off: !is_captured?,
-            chips: chips(&address, &names),
-            clear_address,
-            news: newest
-                .filter(|_| !is_past)
-                .map(|newest| self.news_of(&address, newest, 0)),
-            tools: self.tools(&address, loaded),
-            filters: menus,
-            views: ViewsMenu::of(&views, &address, user_id, guild_id),
-            activity: Strip::of(&activity, &address, guild_id, &self.clock),
-            days: shown.days,
-            more: shown.more,
-            team,
-            is_filtered: address.view.is_filtered(),
-            longer: is_at_end.then(|| longer(&address, guild_id)).flatten(),
-            detail: self.detail(&address, opened).await?,
-            expand: Expand {
-                is_on: self.always_expands,
-                address: link_to(guild_id, EXPAND_PATH),
-            },
+            let mut team = None;
+            if address.is_by_team {
+                names.name_members(self.visit, listing.entries.iter()).await;
+                let entries = &listing.entries;
+                team = Some(TeamGrid::of(
+                    entries,
+                    &activity,
+                    &address,
+                    &names,
+                    &self.clock,
+                ));
+            }
+            let window = reader.window();
+            listing
+                .entries
+                .retain(|entry| entry.at >= window.from && entry.at < window.to);
+            let newest = listing.entries.first().map(|entry| entry.at);
+            let menus = FilterMenus::of(&address, &listing.entries, activity.total, &names);
+            let mut loaded = period_of(listing.entries.iter());
+            let days = Days::of(listing, FIRST_DAYS, &self.clock);
+            if !address.is_by_team {
+                loaded = period_of(days.entries());
+            }
+            let mut shown = ShownDays::default();
+            if !address.is_by_team {
+                names.name_members(self.visit, days.entries()).await;
+                shown = days.show(&address, opened, &names, &self.clock);
+            }
+            let guild_id = self.guild_id();
+            let user_id = &self.visit.member.session.user_id;
+            let is_past = window.to < self.clock.now;
+            let clear_address = address.with(guild_id, |address| {
+                address.view = address.view.unfiltered();
+                address.kept_id.clear();
+            });
+            let is_at_end = !shown.days.is_empty() && days.is_last();
+            Ok(Feed {
+                address: link_to(guild_id, PATH),
+                query: address.view.search.clone(),
+                state: hidden_fields(address.fields(), &["q"]),
+                status: text_with("lgj_status_results", &[("n", &number(activity.total))]),
+                mode: if address.is_by_team { "team" } else { "time" },
+                is_capture_off: !is_captured?,
+                chips: chips(&address, &names),
+                clear_address,
+                news: newest
+                    .filter(|_| !is_past)
+                    .map(|newest| self.news_of(&address, newest, 0)),
+                tools: self.tools(&address, loaded),
+                filters: menus,
+                views: ViewsMenu::of(&views, &address, user_id, guild_id),
+                activity: Strip::of(&activity, &address, guild_id, &self.clock),
+                days: shown.days,
+                more: shown.more,
+                team,
+                is_filtered: address.view.is_filtered(),
+                longer: is_at_end.then(|| longer(&address, guild_id)).flatten(),
+                detail: self.detail(&address, opened).await?,
+                expand: Expand {
+                    is_on: self.always_expands,
+                    address: link_to(guild_id, EXPAND_PATH),
+                },
+            })
         })
     }
 

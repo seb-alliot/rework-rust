@@ -1,7 +1,7 @@
 //! The ranking sites where the members vote.
 use runique::prelude::Serialize;
 
-use super::{Asked, moved};
+use super::{Asked, Moves, moves_in};
 use crate::saved::{VoteSite, VotesAnswer};
 use tools::writing::translated_texts::{number, text, text_with};
 
@@ -127,7 +127,7 @@ struct VoteForm {
     key_hint: String,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize)]
 struct Provider {
     key: &'static str,
     label: &'static str,
@@ -165,11 +165,7 @@ fn provider(key: &str) -> Option<Provider> {
 pub(super) fn votes(answer: Option<VotesAnswer>, asked: &Asked, here: &str) -> Votes {
     let is_missing = answer.is_none();
     let answer = answer.unwrap_or_default();
-    let ids: Vec<&str> = answer
-        .vote_sites
-        .iter()
-        .map(|site| site.id.as_str())
-        .collect();
+    let moves = moves_in(answer.vote_sites.iter().map(|site| site.id.as_str()));
     let form = asked.vote.and_then(|vote| {
         if vote == "new" {
             return vote_form(None);
@@ -182,9 +178,9 @@ pub(super) fn votes(answer: Option<VotesAnswer>, asked: &Asked, here: &str) -> V
         new_href: format!("{here}?vote=new"),
         sites: answer
             .vote_sites
-            .iter()
-            .enumerate()
-            .map(|(index, site)| vote_row(site, &ids, index, here))
+            .into_iter()
+            .zip(moves)
+            .map(|(site, moves)| vote_row(site, moves, here))
             .collect(),
         voters: answer
             .top_voters
@@ -212,35 +208,37 @@ pub(super) fn votes(answer: Option<VotesAnswer>, asked: &Asked, here: &str) -> V
     }
 }
 
-fn vote_row(site: &VoteSite, ids: &[&str], index: usize, here: &str) -> VoteRow {
-    let host = provider(&site.provider).map_or(site.provider.as_str(), |provider| provider.host);
+fn vote_row(site: VoteSite, [up, down]: Moves, here: &str) -> VoteRow {
+    let host = PROVIDERS
+        .iter()
+        .find(|(key, ..)| *key == site.provider)
+        .map_or(site.provider.as_str(), |(.., host)| host);
     let every = text_with(
         "ste_votes_cooldown",
         &[("hours", &site.cooldown_hours.to_string())],
     );
     let counted = text_with("ste_votes_count_30d", &[("count", &number(site.votes_30d))]);
-    let webhook = match (&site.webhook_url, &site.webhook_secret) {
-        (Some(url), Some(secret)) if !url.is_empty() && !secret.is_empty() => Some(Webhook {
-            url: url.clone(),
-            secret: secret.clone(),
-        }),
+    let webhook = match (site.webhook_url, site.webhook_secret) {
+        (Some(url), Some(secret)) if !url.is_empty() && !secret.is_empty() => {
+            Some(Webhook { url, secret })
+        }
         _ => None,
     };
     VoteRow {
-        id: site.id.clone(),
-        label: site.label.clone(),
         said: format!("{host} · {every} · {counted}"),
         is_on: site.enabled,
         lacks_key: webhook.is_none() && !site.has_key,
         webhook,
         edit_href: format!("{here}?vote={}", urlencoding::encode(&site.id)),
-        up: moved(ids, index, false),
-        down: moved(ids, index, true),
+        up,
+        down,
         delete_question: format!(
             "{}\n\n{}",
             text("ste_votes_delete_title"),
             text_with("ste_votes_delete_confirm", &[("label", &site.label)])
         ),
+        id: site.id,
+        label: site.label,
     }
 }
 

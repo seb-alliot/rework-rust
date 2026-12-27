@@ -12,7 +12,7 @@ use guild_custom_forms as custom_forms;
 use guild_events::formulaires::{EventSettings, Offered, QuestionsFile};
 use tools::{
     answers::route_answers::{query_in, read_answer},
-    forms::form_choices::{Choice, with_missing_choices},
+    forms::form_choices::{Choice, with_missing_choices, with_missing_ids},
     page::page_links::link_to,
     writing::translated_texts::text,
 };
@@ -79,29 +79,24 @@ pub(super) async fn with_choices(request: &Page, visit: &Visit, event: &Event) -
         forms,
     );
     let config = event.config();
-    let saved = |name: &str| {
-        let id = config[name].as_str().filter(|id| !id.is_empty());
-        id.map(str::to_string)
-    };
+    let saved = |name: &str| config[name].as_str().filter(|id| !id.is_empty());
     let hidden_in = config["channelIds"].as_array().into_iter().flatten();
-    let hidden_in: Vec<Option<String>> = hidden_in
-        .map(|id| id.as_str().map(str::to_string))
-        .collect();
-    let mut channels_in_use = vec![&event.channel_id, &event.announcement_channel_id];
-    channels_in_use.extend(&hidden_in);
+    let channels_in_use = [&event.channel_id, &event.announcement_channel_id]
+        .into_iter()
+        .filter_map(|id| id.as_deref())
+        .chain(hidden_in.filter_map(|id| id.as_str()));
     let roles_in_use = [saved("completionRoleId"), saved("goalRoleId")];
-    let roles_in_use: Vec<_> = roles_in_use.iter().collect();
 
     let mut form = request.form::<EventSettings>(EventSettings::NAME);
     form.offer(Offered {
-        channels: named(with_missing_choices(
+        channels: named(with_missing_ids(
             channels.unwrap_or_default(),
-            &channels_in_use,
+            channels_in_use,
             "#",
         )),
-        roles: named(with_missing_choices(
+        roles: named(with_missing_ids(
             roles.unwrap_or_default(),
-            &roles_in_use,
+            roles_in_use.into_iter().flatten(),
             "@",
         )),
         forms: named(with_missing_choices(forms, &[&event.form_id], "")),

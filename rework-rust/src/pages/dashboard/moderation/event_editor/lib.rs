@@ -32,7 +32,10 @@ use tools::{
     },
     forms::htmx_forms::{is_from_htmx, leaving_for, saved_form},
     page::{event_address::event_in, page_links::link_to},
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 pub use questions_import::import_questions;
@@ -61,7 +64,7 @@ struct EditorPage {
     /// Those of a quiz and of a CTF.
     questions: Option<Questions>,
     challenges: Vec<ChallengeRow>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn event_editor(
@@ -166,61 +169,63 @@ async fn read(visit: &Visit, event_id: &str) -> Option<Event> {
 }
 
 /// The page, or its settings for htmx. `sent`: the settings as they were sent.
-async fn show(
+fn show(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
     event: Option<Event>,
     sent: Option<EventSettings>,
-) -> Result<Response, Failure> {
-    let shell = page_frame::load(engine, &visit.member, PATH);
-    let (shell, zone) = tokio::join!(shell, visit.timezone(engine));
-    let (Some((shell, _)), zone) = (shell?, zone?) else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let is_htmx = is_from_htmx(&request.headers);
-    let mut page = EditorPage {
-        title: event.as_ref().map_or_else(
-            || text("eve_custom_editor_title"),
-            |event| event.title.clone(),
-        ),
-        description: event.as_ref().map_or_else(String::new, |event| {
-            let kind = sections::kind_label(&event.kind);
-            text_with("eve_editor_desc", &[("type", &kind)])
-        }),
-        back: link_to(visit.guild_id(), PATH),
-        event: None,
-        questions: None,
-        challenges: Vec::new(),
-        text: texts(texts::TEXTS),
-    };
-    if let Some(event) = event {
-        let form = match sent {
-            Some(sent) => sent,
-            None => {
-                let config = event.config();
-                let mut form = with_choices(&request, visit, &event).await;
-                form.show(&event.edited(&config), &zone);
-                form
-            }
+) -> impl Future<Output = Result<Response, Failure>> {
+    Box::pin(async move {
+        let shell = page_frame::load(engine, &visit.member, PATH);
+        let (shell, zone) = tokio::join!(shell, visit.timezone(engine));
+        let (Some((shell, _)), zone) = (shell?, zone?) else {
+            return Ok(StatusCode::NOT_FOUND.into_response());
         };
-        if !is_htmx {
-            page.questions = (event.kind == "QUIZ").then(|| Questions {
-                rows: QuestionRow::of_event(&request, &event, visit.guild_id()),
-                file: request.form(QuestionsFile::NAME),
-            });
-            if event.kind == "CTF" {
-                page.challenges = ChallengeRow::of_event(&request, &event, visit).await;
+        let is_htmx = is_from_htmx(&request.headers);
+        let mut page = EditorPage {
+            title: event.as_ref().map_or_else(
+                || text("eve_custom_editor_title"),
+                |event| event.title.clone(),
+            ),
+            description: event.as_ref().map_or_else(String::new, |event| {
+                let kind = sections::kind_label(&event.kind);
+                text_with("eve_editor_desc", &[("type", &kind)])
+            }),
+            back: link_to(visit.guild_id(), PATH),
+            event: None,
+            questions: None,
+            challenges: Vec::new(),
+            text: kept_texts(texts::TEXTS),
+        };
+        if let Some(event) = event {
+            let form = match sent {
+                Some(sent) => sent,
+                None => {
+                    let config = event.config();
+                    let mut form = with_choices(&request, visit, &event).await;
+                    form.show(&event.edited(&config), &zone);
+                    form
+                }
+            };
+            if !is_htmx {
+                page.questions = (event.kind == "QUIZ").then(|| Questions {
+                    rows: QuestionRow::of_event(&request, &event, visit.guild_id()),
+                    file: request.form(QuestionsFile::NAME),
+                });
+                if event.kind == "CTF" {
+                    page.challenges = ChallengeRow::of_event(&request, &event, visit).await;
+                }
             }
+            page.event = Some(Edition::of(form, &event, visit.guild_id()));
         }
-        page.event = Some(Edition::of(form, &event, visit.guild_id()));
-    }
-    let (template, shell) = if is_htmx {
-        (SETTINGS, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "editor", &page))
+        let (template, shell) = if is_htmx {
+            (SETTINGS, None)
+        } else {
+            (TEMPLATE, Some(&shell))
+        };
+        Ok(render_page(request, template, shell, "editor", &page))
+    })
 }
 
 impl Event {

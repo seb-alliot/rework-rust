@@ -15,26 +15,26 @@ use tools::{
 const MOST_RESUMED: usize = 6;
 
 #[derive(Serialize)]
-pub struct Overview {
+pub struct Overview<'a> {
     /// Offers the gallery to a site that never took a template from it.
     offers_gallery: bool,
-    launch: Option<Launch>,
+    launch: Option<Launch<'a>>,
     url: String,
     is_published: bool,
     is_suspended: bool,
     may_manage: bool,
     counts: Vec<Count>,
-    resumed: Vec<Resumed>,
+    resumed: Vec<Resumed<'a>>,
     profile: Option<Profile>,
     pub traffic: Option<Traffic>,
 }
 
 /// The site isn't online yet: what putting it online takes.
 #[derive(Serialize)]
-struct Launch {
+struct Launch<'a> {
     /// Why it can't be published; empty when it can.
     refusal: String,
-    preview_url: Option<String>,
+    preview_url: Option<&'a str>,
     needs_plan: bool,
 }
 
@@ -46,8 +46,8 @@ struct Count {
 
 /// A draft, edits left unpublished, or a page that waits for its date.
 #[derive(Serialize)]
-struct Resumed {
-    title: String,
+struct Resumed<'a> {
+    title: &'a str,
     href: String,
     /// `Wiki · Brouillon`.
     said: String,
@@ -59,12 +59,12 @@ struct Profile {
     is_hidden: bool,
 }
 
-pub fn overview(
-    state: &SiteState,
+pub fn overview<'a>(
+    state: &'a SiteState,
     guild_id: &str,
     profile: Option<StaffProfile>,
     zone: &Tz,
-) -> Option<Overview> {
+) -> Option<Overview<'a>> {
     let site = state.site.as_ref()?;
     let may_manage = state.rights.manage;
     let is_suspended = site.suspended_at.is_some();
@@ -106,7 +106,7 @@ pub fn overview(
             } else {
                 String::new()
             },
-            preview_url: state.preview_url.clone(),
+            preview_url: state.preview_url.as_deref(),
             needs_plan: !state.modules.site,
         }),
         url: format!("{}{}", state.base_url, site.slug),
@@ -118,7 +118,7 @@ pub fn overview(
             .into_iter()
             .take(MOST_RESUMED)
             .map(|page| Resumed {
-                title: page.title.clone(),
+                title: &page.title,
                 href: link_to(guild_id, &format!("/site/edit/{}", page.id)),
                 said: format!("{} · {}", kind_of(page), status_of(page, zone)),
             })

@@ -32,11 +32,14 @@ use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
     forms::{
-        form_choices::with_missing_choices,
+        form_choices::with_missing_ids,
         htmx_forms::{is_from_htmx, refused, saved_form, saying_failed},
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/automod_filters.html";
@@ -64,7 +67,7 @@ struct FiltersPage {
     may_manage: bool,
     /// `None` when the bot doesn't answer.
     content: Option<Tab>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// The tab the address names: `None` for one that doesn't exist.
@@ -134,72 +137,75 @@ async fn save_tab(visit: &Visit, request: &Page, tab: &str) -> Result<Value, Fai
 }
 
 /// The page, or its form for htmx.
-async fn show(
+fn show(
     engine: &AEngine,
     visit: &Visit,
     mut request: Page,
     tab: &str,
-) -> Result<Response, Failure> {
-    let (shell, content) = tokio::join!(
-        page_frame::load(engine, &visit.member, FILTERS),
-        tab_shown(visit, tab),
-    );
-    let Some((shell, state)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let id = visit.guild_id();
-    let page = FiltersPage {
-        is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
-        tabs: filter_tabs(id, tab),
-        here: filter_page(id, tab),
-        may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
-        content,
-        text: texts(texts::TEXTS),
-    };
-    let form = blank::<CardSettings>(&request, CardSettings::NAME);
-    request.context.insert("cards_form", &form);
-    let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
-    let (template, shell) = if is_parts {
-        (PARTS, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "filters", &page))
+) -> impl Future<Output = Result<Response, Failure>> {
+    Box::pin(async move {
+        let (shell, content) = tokio::join!(
+            page_frame::load(engine, &visit.member, FILTERS),
+            tab_shown(visit, tab),
+        );
+        let Some((shell, state)) = shell? else {
+            return Ok(StatusCode::NOT_FOUND.into_response());
+        };
+        let id = visit.guild_id();
+        let page = FiltersPage {
+            is_off: state.is_off(MODULE),
+            modules: link_to(id, "/modules"),
+            tabs: filter_tabs(id, tab),
+            here: filter_page(id, tab),
+            may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
+            content,
+            text: kept_texts(texts::TEXTS),
+        };
+        let form = blank::<CardSettings>(&request, CardSettings::NAME);
+        request.context.insert("cards_form", &form);
+        let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
+        let (template, shell) = if is_parts {
+            (PARTS, None)
+        } else {
+            (TEMPLATE, Some(&shell))
+        };
+        Ok(render_page(request, template, shell, "filters", &page))
+    })
 }
 
 /// The cards of `tab`; `None` when the filters can't be read.
-async fn tab_shown(visit: &Visit, tab: &str) -> Option<Tab> {
-    let (answer, channels, places, roles) = tokio::join!(
-        read_answer::<Answer>(automod::filters::read(visit.engine(), visit.member.clone())),
-        server_choices::text_channels(visit),
-        server_choices::categories_and_channels(visit),
-        server_choices::roles(visit),
-    );
-    let Answer { config, is_owner } = answer?;
-    let id = visit.guild_id();
-    let notified = config
-        .get("adminLockNotifyChannelId")
-        .and_then(Value::as_str)
-        .map(str::to_string);
-    let channels = with_missing_choices(channels.unwrap_or_default(), &[&notified], "");
-    let offered = Offered {
-        channels: &channels,
-        places: places.as_deref().unwrap_or_default(),
-        roles: roles.as_deref().unwrap_or_default(),
-        is_owner,
-        simulator: link_to(id, "/security/filters/simulator"),
-        admin_requests: link_to(id, "/security/sanctions/admin-approval"),
-        anti_raid: link_to(id, "/security/anti-raid"),
-    };
-    let mut shown = match tab {
-        "discord" => cards::discord(&config, &offered),
-        "security" => cards::security(&config, &offered),
-        "exceptions" => cards::exceptions(&config, &offered),
-        _ => cards::bot(&config, &offered),
-    };
-    for column in shown.cards() {
-        settings_cards::settle_visible_parts(column, &config);
-    }
-    Some(shown)
+fn tab_shown(visit: &Visit, tab: &str) -> impl Future<Output = Option<Tab>> {
+    Box::pin(async move {
+        let (answer, channels, places, roles) = tokio::join!(
+            read_answer::<Answer>(automod::filters::read(visit.engine(), visit.member.clone())),
+            server_choices::text_channels(visit),
+            server_choices::categories_and_channels(visit),
+            server_choices::roles(visit),
+        );
+        let Answer { config, is_owner } = answer?;
+        let id = visit.guild_id();
+        let notified = config
+            .get("adminLockNotifyChannelId")
+            .and_then(Value::as_str);
+        let channels = with_missing_ids(channels.unwrap_or_default(), notified.into_iter(), "");
+        let offered = Offered {
+            channels: &channels,
+            places: places.as_deref().unwrap_or_default(),
+            roles: roles.as_deref().unwrap_or_default(),
+            is_owner,
+            simulator: link_to(id, "/security/filters/simulator"),
+            admin_requests: link_to(id, "/security/sanctions/admin-approval"),
+            anti_raid: link_to(id, "/security/anti-raid"),
+        };
+        let mut shown = match tab {
+            "discord" => cards::discord(&config, &offered),
+            "security" => cards::security(&config, &offered),
+            "exceptions" => cards::exceptions(&config, &offered),
+            _ => cards::bot(&config, &offered),
+        };
+        for column in shown.cards() {
+            settings_cards::settle_visible_parts(column, &config);
+        }
+        Some(shown)
+    })
 }

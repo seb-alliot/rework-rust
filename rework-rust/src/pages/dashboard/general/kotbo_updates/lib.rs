@@ -26,7 +26,10 @@ use tools::{
         htmx_forms::is_from_htmx,
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, day, day_and_time, number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, day, day_and_time, number, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/kotbo_updates.html";
@@ -67,7 +70,7 @@ struct UpdatesPage {
     updates: Vec<Update>,
     /// Where the forms are sent.
     here: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -156,7 +159,7 @@ async fn show(
             })
             .collect(),
         here: link_to(visit.guild_id(), PATH),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let (template, shell) = if is_part {
         (PART, None)

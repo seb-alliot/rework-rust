@@ -7,7 +7,10 @@ use runique::{
 
 use super::{Answer, LOOK, PATH, server_name, show, wrapped::wrapped_for};
 use base_web::{request::JsonBody, response::Failure};
-use dashboard_frame::visit::member_visit::{Visit, render_page};
+use dashboard_frame::{
+    layout::page_frame,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_public_pages::{
     self as public_pages,
     formulaires::{BACKGROUNDS, DENSITIES, PublicLook},
@@ -19,7 +22,10 @@ use tools::{
         htmx_forms::{is_from_htmx, saved_form},
     },
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const LOOK_FORM: &str = "pages/dashboard/configuration/_public_look_form.html";
@@ -70,7 +76,7 @@ pub(super) struct Look {
     backgrounds: Vec<SelectOption>,
     density: String,
     densities: Vec<SelectOption>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -128,8 +134,14 @@ pub async fn save_look(
             fragment
         });
     }
-    let wrapped = wrapped_for(&visit, &request).await;
-    show(&engine, &visit, request, Some(look), wrapped).await
+    let (shell, wrapped) = tokio::join!(
+        page_frame::load(&engine, &visit.member, PATH),
+        wrapped_for(&visit, &request)
+    );
+    let Some((shell, _)) = shell? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok(show(&shell, &visit, request, Some(look), wrapped))
 }
 
 impl Look {
@@ -159,7 +171,7 @@ impl Look {
             background,
             densities: options(&DENSITIES, &density),
             density,
-            text: texts(LOOK_TEXTS),
+            text: kept_texts(LOOK_TEXTS),
             form,
         }
     }

@@ -12,23 +12,23 @@ use tools::writing::translated_texts::{number, text, text_with};
 
 /// What `components/site/settings.html` shows.
 #[derive(Serialize)]
-pub struct Settings {
-    identity: Identity,
+pub struct Settings<'a> {
+    identity: Identity<'a>,
     auto: Auto,
     /// None when neither the wiki nor the blog is on.
     writing: Option<Writing>,
     rewards_are_on: bool,
-    deletion: Deletion,
+    deletion: Deletion<'a>,
 }
 
 #[derive(Serialize)]
-struct Identity {
-    slug: String,
-    base_url: String,
-    name: String,
+struct Identity<'a> {
+    slug: &'a str,
+    base_url: &'a str,
+    name: &'a str,
     /// The name of the server, taken when the site has none.
-    usual_name: String,
-    tagline: String,
+    usual_name: &'a str,
+    tagline: &'a str,
     shows_pulse: bool,
     redirects_old_links: bool,
     /// `{old}` and `{next}` are filled by the script.
@@ -53,14 +53,18 @@ struct Section {
 }
 
 #[derive(Serialize)]
-struct Deletion {
-    slug: String,
+struct Deletion<'a> {
+    slug: &'a str,
     hint: String,
     question: String,
 }
 
 /// The settings tab of `site`, with the roles and channels of `catalog`.
-pub fn settings(state: &SiteState, site: &Site, catalog: Option<CatalogAnswer>) -> Settings {
+pub fn settings<'a>(
+    state: &'a SiteState,
+    site: &'a Site,
+    catalog: Option<CatalogAnswer>,
+) -> Settings<'a> {
     let catalog = catalog.unwrap_or_default();
     let section = |is_on: bool, editors: &[String], channel: Option<&String>| {
         is_on.then(|| Section {
@@ -80,15 +84,11 @@ pub fn settings(state: &SiteState, site: &Site, catalog: Option<CatalogAnswer>) 
     );
     Settings {
         identity: Identity {
-            slug: site.slug.clone(),
-            base_url: state.base_url.clone(),
-            name: site.name.clone().unwrap_or_default(),
-            usual_name: state
-                .guild
-                .as_ref()
-                .map(|server| server.name.clone())
-                .unwrap_or_default(),
-            tagline: site.tagline.clone().unwrap_or_default(),
+            slug: &site.slug,
+            base_url: &state.base_url,
+            name: site.name.as_deref().unwrap_or_default(),
+            usual_name: state.guild.as_ref().map_or("", |server| &server.name),
+            tagline: site.tagline.as_deref().unwrap_or_default(),
             shows_pulse: site.settings.is_not_off("heroPulse"),
             redirects_old_links: site.settings.is_not_off("legacyRedirect"),
             slug_question: format!(
@@ -100,7 +100,7 @@ pub fn settings(state: &SiteState, site: &Site, catalog: Option<CatalogAnswer>) 
                 )
             ),
         },
-        auto: auto(site.settings.auto(), &catalog.channels),
+        auto: auto(site.settings.auto(), catalog.channels),
         writing: (wiki.is_some() || blog.is_some()).then(|| Writing {
             sections: [("wiki", wiki.is_some()), ("blog", blog.is_some())]
                 .into_iter()
@@ -116,7 +116,7 @@ pub fn settings(state: &SiteState, site: &Site, catalog: Option<CatalogAnswer>) 
     }
 }
 
-fn deletion(state: &SiteState, site: &Site) -> Deletion {
+fn deletion<'a>(state: &SiteState, site: &'a Site) -> Deletion<'a> {
     let published = state
         .pages
         .iter()
@@ -146,7 +146,7 @@ fn deletion(state: &SiteState, site: &Site) -> Deletion {
         ));
     }
     Deletion {
-        slug: site.slug.clone(),
+        slug: &site.slug,
         hint: text_with("ste_delete_site_type", &[("slug", &site.slug)]),
         question: question.join("\n"),
     }

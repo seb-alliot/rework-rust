@@ -1,5 +1,5 @@
 //! `GET /drops/history/{drop_id}`: who picked up a drop, the first one first.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
 use runique::prelude::*;
 
 use super::history::DROPS;
@@ -8,7 +8,7 @@ use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_games::drop_claim::{Column, Entity};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
-use guild_lotteries::with_identity;
+use guild_lotteries::{WithIdentity, with_identity};
 
 const MOST_WINNERS: u64 = 100;
 /// The size of the pictures, in pixels.
@@ -17,6 +17,19 @@ const PICTURE: u16 = 32;
 #[derive(Deserialize)]
 pub struct DropInPath {
     drop_id: String,
+}
+
+#[derive(Serialize)]
+pub struct WinnersAnswer<'a> {
+    pub winners: Vec<WithIdentity<'a, Claim>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Claim {
+    pub amount: i32,
+    pub claimed_at: String,
+    pub status: &'static str,
 }
 
 /// `GET /drops/history/{drop_id}`: nobody for a drop that isn't the server's.
@@ -38,7 +51,7 @@ pub async fn read(
     let user_ids = once_each(claims.iter().map(|claim| claim.user_id.as_str()));
     let known = known_members(db, guild_id, &user_ids, PICTURE).await?;
 
-    let winners: Vec<Value> = claims
+    let winners = claims
         .iter()
         .map(|claim| {
             let status = if claim.paid_at.is_some() {
@@ -48,13 +61,13 @@ pub async fn read(
             } else {
                 "pending"
             };
-            let line = json!({
-                "amount": claim.amount,
-                "claimedAt": iso_date(&claim.created_at),
-                "status": status,
-            });
+            let line = Claim {
+                amount: claim.amount,
+                claimed_at: iso_date(&claim.created_at),
+                status,
+            };
             with_identity(line, &claim.user_id, &known)
         })
         .collect();
-    Ok(Json(json!({ "winners": winners })).into_response())
+    Ok(Json(WinnersAnswer { winners }).into_response())
 }

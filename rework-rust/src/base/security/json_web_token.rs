@@ -2,25 +2,34 @@
 //! them.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use runique::{
-    hmac::{Hmac, KeyInit, Mac},
+    hmac::Mac,
     prelude::{
-        Sha256, Utc,
-        serde_json::{self, Value, json},
+        Deserialize, Utc,
+        serde_json::{self, Value},
     },
+    serde::de::DeserializeOwned,
 };
 
-fn keyed(secret: &str, signed: &str) -> Hmac<Sha256> {
-    let mut hmac =
-        Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC takes a key of any length");
-    hmac.update(signed.as_bytes());
-    hmac
+use super::crypto::keyed;
+
+/// The only way of signing written and read here.
+const ALGORITHM: &str = "HS256";
+const HEADER: &str = r#"{"alg":"HS256","typ":"JWT"}"#;
+
+#[derive(Deserialize)]
+struct Header {
+    alg: String,
+}
+
+fn part<T: DeserializeOwned>(text: &str) -> Option<T> {
+    serde_json::from_slice(&URL_SAFE_NO_PAD.decode(text).ok()?).ok()
 }
 
 /// The token telling `claims`, signed with `secret`.
 pub fn sign(secret: &str, claims: &Value) -> String {
-    let header = json!({ "alg": "HS256", "typ": "JWT" });
-    let part = |value: &Value| URL_SAFE_NO_PAD.encode(value.to_string());
-    let signed = format!("{}.{}", part(&header), part(claims));
+    let header = URL_SAFE_NO_PAD.encode(HEADER);
+    let claims = URL_SAFE_NO_PAD.encode(claims.to_string());
+    let signed = format!("{header}.{claims}");
     let signature = URL_SAFE_NO_PAD.encode(keyed(secret, &signed).finalize().into_bytes());
     format!("{signed}.{signature}")
 }
@@ -30,17 +39,14 @@ pub fn sign(secret: &str, claims: &Value) -> String {
 pub fn read(secret: &str, token: &str) -> Option<Value> {
     let (signed, signature) = token.rsplit_once('.')?;
     let (header, claims) = signed.split_once('.')?;
-    let part = |text: &str| -> Option<Value> {
-        serde_json::from_slice(&URL_SAFE_NO_PAD.decode(text).ok()?).ok()
-    };
-    if part(header)?.get("alg")?.as_str()? != "HS256" {
+    if part::<Header>(header)?.alg != ALGORITHM {
         return None;
     }
     let signature = URL_SAFE_NO_PAD.decode(signature).ok()?;
     // Compared in constant time.
     keyed(secret, signed).verify_slice(&signature).ok()?;
 
-    let claims = part(claims)?;
+    let claims: Value = part(claims)?;
     let now = Utc::now().timestamp() as f64;
     let is_current = match claims.get("exp") {
         None => true,

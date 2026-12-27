@@ -9,15 +9,17 @@ mod groups;
 mod lobbies;
 pub mod phases;
 mod play;
+mod shared_text;
 mod swiss;
 mod tally;
 
-use runique::prelude::Serialize;
+use runique::prelude::{HashMap, Serialize};
 
 pub use self::{
     build::build,
     flow::Node,
     lobbies::{HEATS, POINTS},
+    shared_text::SharedText,
 };
 
 fn is_false(value: &bool) -> bool {
@@ -26,8 +28,8 @@ fn is_false(value: &bool) -> bool {
 
 #[derive(Clone, Serialize)]
 pub struct Entrant {
-    pub id: String,
-    pub name: String,
+    pub id: SharedText,
+    pub name: SharedText,
     /// Its place among the entrants of the phase, 1 for the best.
     pub seed: i64,
     /// A place kept for someone who will qualify, or a name not drawn yet.
@@ -210,13 +212,14 @@ impl Board {
         (played, to_play().count())
     }
 
-    /// The seed of an entrant; `None` for a name not drawn yet.
-    pub fn seed_of(&self, entrant_id: &str) -> Option<i64> {
+    /// The seeds by entrant, without the names not drawn yet.
+    pub fn seeds(&self) -> HashMap<&str, i64> {
         self.standings
             .iter()
             .map(|standing| &standing.entrant)
-            .find(|entrant| !entrant.placeholder && entrant.id == entrant_id)
-            .map(|entrant| entrant.seed)
+            .filter(|entrant| !entrant.placeholder)
+            .map(|entrant| (entrant.id.as_str(), entrant.seed))
+            .collect()
     }
 
     /// The match at that place; `None` for one that no longer exists.

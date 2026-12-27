@@ -9,7 +9,7 @@ mod setup;
 
 use runique::{axum::http::Uri, http::request::Request as Page, prelude::*, success};
 
-use super::{CONTENT, NAME, PATH, Tab, page_of};
+use super::{CONTENT, NAME, PATH, Tab, show};
 use base_web::response::Failure;
 use dashboard_frame::{
     staff::answers::encoded,
@@ -88,14 +88,15 @@ async fn answer(
     }
     let tab = Tab::named(&opened.tab).unwrap_or(Tab::Inbox);
     let asked = address.parse::<Uri>().unwrap_or_default();
-    let Some((_, page)) = page_of(engine, visit, tab, &asked).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let part = moved_to(render_page(request, CONTENT, None, NAME, &page), &address);
-    Ok(match done.said {
-        Some(said) => with_failure_message(part, &said),
-        None => part,
-    })
+    let shown = show(engine, visit, tab, &asked, |_, page| {
+        let part = moved_to(render_page(request, CONTENT, None, NAME, page), &address);
+        match done.said {
+            Some(said) => with_failure_message(part, &said),
+            None => part,
+        }
+    });
+    let shown = shown.await?;
+    Ok(shown.unwrap_or_else(|| StatusCode::NOT_FOUND.into_response()))
 }
 
 /// Where the bot takes what is done with the ticket of the address.

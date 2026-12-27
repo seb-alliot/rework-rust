@@ -1,4 +1,6 @@
 //! What the page shows of the tab opened.
+use std::borrow::Cow;
+
 use chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
@@ -34,17 +36,17 @@ use tools::{
 
 /// What `pages/dashboard/community/site.html` shows.
 #[derive(Serialize)]
-struct SitePage {
+struct SitePage<'a> {
     is_off: bool,
     modules: String,
     /// `missing`: the site can't be read; `composing`: the page asks the bot
     /// for a site made from the server; `wizard`: the member makes it; `none`:
     /// no site, and the member can't make one; `shown`.
     state: &'static str,
-    api: String,
+    api: &'a str,
     /// Where the forms go.
-    address: String,
-    here: String,
+    address: &'a str,
+    here: &'a str,
     /// What to say when the bot refuses a write, by its code.
     reasons: String,
     tabs: Vec<PageTab>,
@@ -53,24 +55,24 @@ struct SitePage {
     /// The site's module is off: the site stays offline.
     is_unplugged: bool,
     /// Why Kotbo's team suspended the site.
-    suspended: Option<String>,
-    agent: Option<Agent>,
-    wizard: Option<Wizard>,
-    overview: Option<Overview>,
-    content: Option<Content>,
-    appearance: Option<Appearance>,
+    suspended: Option<Cow<'a, str>>,
+    agent: Option<Agent<'a>>,
+    wizard: Option<Wizard<'a>>,
+    overview: Option<Overview<'a>>,
+    content: Option<Content<'a>>,
+    appearance: Option<Appearance<'a>>,
     growth: Option<Growth>,
-    gallery: Option<Gallery>,
-    settings: Option<Settings>,
+    gallery: Option<Gallery<'a>>,
+    settings: Option<Settings<'a>>,
     text: Texts,
 }
 
 /// What `site/agent_banner.js` needs to follow an MCP agent editing the site.
 #[derive(Serialize)]
-struct Agent {
-    site_id: String,
+struct Agent<'a> {
+    site_id: &'a str,
     /// The clock of the server, whose times it says.
-    zone: String,
+    zone: &'static str,
     may_manage: bool,
     /// `{key}`, `{time}` and `{name}` are filled by the script.
     active: String,
@@ -88,7 +90,12 @@ pub(super) async fn show(
     asked: &Asked,
     making: Making,
 ) -> Result<Response, Failure> {
-    let Some((shell, frame)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let (framed, member, zone) = tokio::join!(
+        page_frame::load(engine, &visit.member, PATH),
+        SiteMember::of(&engine.db, &visit.member),
+        visit.timezone(engine),
+    );
+    let Some((shell, frame)) = framed? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
@@ -99,15 +106,15 @@ pub(super) async fn show(
     let id = visit.guild_id();
     let api = format!("/api/site-admin/{id}");
     let page_address = link_to(id, PATH);
-    let member = SiteMember::of(&engine.db, &visit.member).await?;
+    let member = member?;
     let state = read_answer::<SiteState>(site_state::read(visit.engine(), member.clone())).await;
     let mut page = SitePage {
         is_off: false,
         modules: link_to(id, "/modules"),
         state: "missing",
-        api: api.clone(),
-        address: page_address.clone(),
-        here: page_address.clone(),
+        api: &api,
+        address: &page_address,
+        here: &page_address,
         reasons: reasons::reasons(),
         tabs: Vec::new(),
         tab: "apercu",
@@ -140,21 +147,17 @@ pub(super) async fn show(
         return Ok(render_page(request, template, shell, "site", &page));
     };
     let tab = shown_tab(segment, &state);
-    let zone = visit.timezone(engine).await?;
+    let zone = zone?;
+    let here = address_of(tab, &page_address);
     page.state = "shown";
     page.tab = tab;
-    page.here = if tab == TABS[0].0 {
-        page_address.clone()
-    } else {
-        format!("{page_address}/{tab}")
-    };
+    page.here = &here;
     page.tabs = page_tabs(tab, &state, &page_address);
     page.site_url = Some(format!("{}{}", state.base_url, site.slug));
     page.is_unplugged = !state.modules.site;
     page.suspended = site.suspended_at.as_ref().map(|_| {
-        site.suspended_reason
-            .clone()
-            .unwrap_or_else(|| text("ste_suspended_desc"))
+        let reason = site.suspended_reason.as_deref().map(Cow::Borrowed);
+        reason.unwrap_or_else(|| text("ste_suspended_desc").into())
     });
     page.agent = Some(agent_of(&state, site, &zone));
     let opened = Opened {
@@ -166,7 +169,7 @@ pub(super) async fn show(
         zone: &zone,
         api: &api,
         page_address: &page_address,
-        here: &page.here.clone(),
+        here: &here,
     };
     match tab {
         "apercu" => page.overview = overview_tab(&opened).await,
@@ -223,20 +226,25 @@ fn page_tabs(tab: &str, state: &SiteState, page_address: &str) -> Vec<PageTab> {
         .map(|(each, label, icon)| PageTab {
             label: text(label),
             icon,
-            href: if *each == TABS[0].0 {
-                page_address.to_string()
-            } else {
-                format!("{page_address}/{each}")
-            },
+            href: address_of(each, page_address),
             active: *each == tab,
         })
         .collect()
 }
 
-fn agent_of(state: &SiteState, site: &Site, zone: &Tz) -> Agent {
+/// The first tab is at the address of the page.
+fn address_of(tab: &str, page_address: &str) -> String {
+    if tab == TABS[0].0 {
+        page_address.to_string()
+    } else {
+        format!("{page_address}/{tab}")
+    }
+}
+
+fn agent_of<'a>(state: &SiteState, site: &'a Site, zone: &Tz) -> Agent<'a> {
     Agent {
-        site_id: site.id.clone(),
-        zone: zone.name().to_string(),
+        site_id: &site.id,
+        zone: zone.name(),
         may_manage: state.rights.manage,
         active: text_with("ste_agent_active_title", &[("key", "{key}")]),
         since: text_with("ste_agent_active_since", &[("time", "{time}")]),

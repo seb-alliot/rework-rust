@@ -2,6 +2,7 @@
 //! members. The riddle being written is in the address (`?new=1`, `?edit={id}`).
 mod bot_answers;
 mod forms;
+mod game_list;
 mod games;
 mod page_texts;
 mod routes;
@@ -92,7 +93,7 @@ pub struct Asked {
 struct FunPage {
     is_off: bool,
     modules: String,
-    tabs: Vec<PageTab>,
+    tabs: [PageTab; 4],
     /// Where the forms go.
     address: String,
     may_manage: bool,
@@ -138,28 +139,18 @@ async fn show(
         visit.timezone(engine),
         server_choices::writable_channels(visit),
         async {
-            match tab {
-                Tab::Confessions => {
-                    read_answer::<Confessions>(confessions::read(
-                        visit.engine(),
-                        visit.member.clone(),
-                    ))
-                    .await
-                }
-                _ => None,
+            if tab != Tab::Confessions {
+                return None;
             }
+            let read = confessions::read(visit.engine(), visit.member.clone());
+            read_answer::<Confessions>(read).await
         },
         async {
-            match tab {
-                Tab::Riddles => {
-                    read_answer::<Riddles>(emoji_riddles::read(
-                        visit.engine(),
-                        visit.member.clone(),
-                    ))
-                    .await
-                }
-                _ => None,
+            if tab != Tab::Riddles {
+                return None;
             }
+            let read = emoji_riddles::read(visit.engine(), visit.member.clone());
+            read_answer::<Riddles>(read).await
         },
     );
     let Some((shell, state)) = shell? else {
@@ -172,15 +163,12 @@ async fn show(
     let mut page = FunPage {
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
-        tabs: Tab::ALL
-            .into_iter()
-            .map(|(each, _, label, icon)| PageTab {
-                label: text(label),
-                icon,
-                href: link_to(id, &each.path()),
-                active: each == tab,
-            })
-            .collect(),
+        tabs: Tab::ALL.map(|(each, _, label, icon)| PageTab {
+            label: text(label),
+            icon,
+            href: link_to(id, &each.path()),
+            active: each == tab,
+        }),
         may_manage,
         settings: link_to(id, &Tab::Settings.path()),
         is_answered: match tab {

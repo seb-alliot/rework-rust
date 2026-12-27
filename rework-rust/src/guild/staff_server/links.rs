@@ -4,10 +4,12 @@ use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::ActiveValue;
 
-use super::{enter_to_configure, enter_to_remove, inherited_plan, own_link};
+use super::{
+    enter_to_configure, enter_to_remove, inherited_plan, own_link,
+    shown_link::{ShownHierarchy, ShownLink, ShownMapping},
+};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::iso_date;
 use entities_team::{
     staff_hierarchy as hierarchy, staff_server_link as link,
     staff_server_link::StaffServerSyncMode, staff_server_role_mapping as mapping,
@@ -93,11 +95,11 @@ pub async fn change(
     let is_switched = changes.enabled.is_set();
     let changed = changes.update(db).await?;
 
-    forget_ends(&engine, &changed).await;
+    forget_ends(&engine, &changed.main_guild_id, &changed.staff_guild_id).await;
     if is_switched {
         inherited_plan::follow(&engine, &changed.staff_guild_id).await?;
     }
-    Ok(Json(link_as_json(db, &changed).await?).into_response())
+    Ok(link_answer(db, &changed).await?)
 }
 
 /// `DELETE /staff-server/{link_id}`.
@@ -108,27 +110,24 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_remove(db, &member).await?;
-    own_link(db, &member.guild_id, &link_id).await?;
-    let removed = link::Entity::find_by_id(link_id.as_str()).one(db).await?;
+    let (main_id, staff_id) = own_link(db, &member.guild_id, &link_id).await?;
     link::Entity::delete_by_id(link_id).exec(db).await?;
 
-    if let Some(removed) = removed {
-        forget_ends(&engine, &removed).await;
-        inherited_plan::follow(&engine, &removed.staff_guild_id).await?;
-    }
+    forget_ends(&engine, &main_id, &staff_id).await;
+    inherited_plan::follow(&engine, &staff_id).await?;
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
 /// The bot keeps the links of a server for a while.
-async fn forget_ends(engine: &AEngine, link: &link::Model) {
+async fn forget_ends(engine: &AEngine, main_id: &str, staff_id: &str) {
     tokio::join!(
-        forget_server_at_once(engine, &link.main_guild_id),
-        forget_server_at_once(engine, &link.staff_guild_id),
+        forget_server_at_once(engine, main_id),
+        forget_server_at_once(engine, staff_id),
     );
 }
 
-/// A link with its role mappings and the hierarchy it is about.
-async fn link_as_json(db: &ADb, link: &link::Model) -> Result<Value, DbErr> {
+/// Answers with a link, its role mappings and the hierarchy it is about.
+async fn link_answer(db: &ADb, link: &link::Model) -> Result<Response, DbErr> {
     let mappings = mapping::Entity::find()
         .filter(mapping::Column::LinkId.eq(link.id.as_str()))
         .order_by_asc(mapping::Column::Id)
@@ -140,70 +139,19 @@ async fn link_as_json(db: &ADb, link: &link::Model) -> Result<Value, DbErr> {
         }
     };
     let (mappings, hierarchy) = tokio::try_join!(mappings, of_link)?;
-    let mut shown = link_columns(link);
-    shown["roleMappings"] = mappings.iter().map(shown_mapping).collect();
-    shown["hierarchy"] = hierarchy.as_ref().map(shown_hierarchy).into();
-    Ok(shown)
+    let link = ChangedLink {
+        link: link.into(),
+        role_mappings: mappings.iter().map(ShownMapping::from).collect(),
+        hierarchy: hierarchy.as_ref().map(ShownHierarchy::from),
+    };
+    Ok(Json(link).into_response())
 }
 
-/// The columns of a link.
-pub(super) fn link_columns(link: &link::Model) -> Value {
-    json!({
-        "id": link.id,
-        "mainGuildId": link.main_guild_id,
-        "staffGuildId": link.staff_guild_id,
-        "syncMode": link.sync_mode.db_value(),
-        "hierarchyId": link.hierarchy_id,
-        "simpleStaffRoleId": link.simple_staff_role_id,
-        "mainLogChannelId": link.main_log_channel_id,
-        "staffLogChannelId": link.staff_log_channel_id,
-        "modlogMirrorChannelId": link.modlog_mirror_channel_id,
-        "sanctionReportChannelId": link.sanction_report_channel_id,
-        "internalReportChannelId": link.internal_report_channel_id,
-        "recruitmentAlertChannelId": link.recruitment_alert_channel_id,
-        "recruitmentOnStaffServer": link.recruitment_on_staff_server,
-        "separateStaffPages": link.separate_staff_pages,
-        "staffRecruitmentCategoryId": link.staff_recruitment_category_id,
-        "onboardingInviteEnabled": link.onboarding_invite_enabled,
-        "onboardingInviteChannelId": link.onboarding_invite_channel_id,
-        "offboardingAlertChannelId": link.offboarding_alert_channel_id,
-        "enabled": link.enabled,
-        "createdByUserId": link.created_by_user_id,
-        "createdAt": iso_date(&link.created_at),
-        "updatedAt": iso_date(&link.updated_at),
-    })
-}
-
-pub(super) fn shown_mapping(mapping: &mapping::Model) -> Value {
-    json!({
-        "id": mapping.id,
-        "staffServerLinkId": mapping.link_id,
-        "staffRoleId": mapping.staff_role_id,
-        "mainDiscordRoleId": mapping.main_discord_role_id,
-        "staffDiscordRoleId": mapping.staff_discord_role_id,
-        "createdAt": iso_date(&mapping.created_at),
-        "updatedAt": iso_date(&mapping.updated_at),
-    })
-}
-
-pub(super) fn shown_hierarchy(hierarchy: &hierarchy::Model) -> Value {
-    json!({
-        "id": hierarchy.id,
-        "guildId": hierarchy.guild_id,
-        "name": hierarchy.name,
-        "description": hierarchy.description,
-        "color": hierarchy.color,
-        "icon": hierarchy.icon,
-        "sortOrder": hierarchy.sort_order,
-        "parentHierarchyId": hierarchy.parent_hierarchy_id,
-        "responsableUserId": hierarchy.responsable_user_id,
-        "discordRoleId": hierarchy.discord_role_id,
-        "poleRoleId": hierarchy.pole_role_id,
-        "separatorRoleId": hierarchy.separator_role_id,
-        "separatorStyle": hierarchy.separator_style,
-        "isStaff": hierarchy.is_staff,
-        "enabled": hierarchy.enabled,
-        "createdAt": iso_date(&hierarchy.created_at),
-        "updatedAt": iso_date(&hierarchy.updated_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ChangedLink<'a> {
+    #[serde(flatten)]
+    link: ShownLink<'a>,
+    role_mappings: Vec<ShownMapping<'a>>,
+    hierarchy: Option<ShownHierarchy<'a>>,
 }

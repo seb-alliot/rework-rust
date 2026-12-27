@@ -4,12 +4,18 @@ mod rows;
 
 use runique::prelude::*;
 
-use super::{Known, settings::Reset};
+use super::{Asked, Known, settings::Reset};
 use base_writing::format::is_discord_id;
 use bot_answers::{Answer, Inventory, Player};
-use dashboard_frame::economy::game_items::{self, Items};
-use guild_economy::{self as economy, objects::inventories, people::players};
-use rows::{Bag, Edited, Row};
+use dashboard_frame::{
+    economy::game_items::{self, Items},
+    visit::member_visit::Visit,
+};
+use guild_economy::{
+    objects::{inventories, items},
+    people::players,
+};
+use rows::{Bag, Edited, Links, Row};
 use tools::{
     answers::route_answers::{path_with, read_answer},
     page::page_links::link_to,
@@ -19,92 +25,93 @@ use tools::{
 const BY_PAGE: usize = 50;
 
 #[derive(Serialize)]
-pub struct PlayersTab {
-    search: String,
+pub struct PlayersTab<'a> {
+    search: &'a str,
     /// `None` when the bot doesn't answer.
-    found: Option<Found>,
+    found: Option<Found<'a>>,
     /// Empty when there is no one to erase.
     resets: Vec<Reset>,
     edited: Option<Edited>,
-    bag: Option<Bag>,
+    bag: Option<Bag<'a>>,
 }
 
 #[derive(Serialize)]
-struct Found {
-    players: Vec<Row>,
+struct Found<'a> {
+    players: Vec<Row<'a>>,
     /// `2 / 7`; `None` for a single page.
     position: Option<String>,
     previous: Option<String>,
     next: Option<String>,
 }
 
-impl PlayersTab {
-    pub async fn of(known: &Known<'_>, shows_files: bool) -> Self {
-        let visit = known.visit;
-        let asked = known.asked;
-        let search = asked.q.as_deref().unwrap_or_default().trim().to_owned();
-        let page = asked.page.unwrap_or(1).max(1);
-        let opened = |id: &Option<String>| {
-            id.clone()
-                .filter(|id| known.may_manage && is_discord_id(id))
-        };
-        let bag = opened(&asked.bag);
+/// What this tab reads.
+pub struct Read {
+    answer: Option<Answer>,
+    /// What the player whose bag is asked holds, and what they can be given.
+    held: Option<Inventory>,
+    catalog: Option<Items>,
+}
+
+impl Read {
+    pub async fn of(visit: &Visit, asked: &Asked) -> Self {
+        let bag = asked.bag.as_deref().filter(|id| is_discord_id(id));
         let held = async {
-            let owner = bag.as_ref()?;
-            read_answer::<Inventory>(async {
-                inventories::read(
-                    visit.engine(),
-                    visit.member.clone(),
-                    path_with("user_id", owner)?,
-                )
-                .await
-            })
-            .await
+            let owner = path_with("user_id", bag?).ok()?;
+            let inventory = inventories::read(visit.engine(), visit.member.clone(), owner);
+            read_answer(inventory).await
         };
         let catalog = async {
-            bag.as_ref()?;
-            read_answer::<Items>(economy::objects::items::read(
-                visit.engine(),
-                visit.member.clone(),
-            ))
-            .await
+            bag?;
+            read_answer(items::read(visit.engine(), visit.member.clone())).await
         };
         let (answer, held, catalog) = tokio::join!(
-            read_answer::<Answer>(players::read(visit.engine(), visit.member.clone())),
+            read_answer(players::read(visit.engine(), visit.member.clone())),
             held,
             catalog
         );
-        let place = place_of(known.address, &search, page);
-        let find = |id: &str| {
-            let players = &answer.as_ref()?.players;
-            players.iter().find(|player| player.user_id == id)
+        Self {
+            answer,
+            held,
+            catalog,
+        }
+    }
+}
+
+impl<'a> PlayersTab<'a> {
+    pub fn of(known: &Known<'a>, read: &'a Read) -> Self {
+        let asked = known.asked;
+        let search = asked.q.as_deref().unwrap_or_default().trim();
+        let page = asked.page.unwrap_or(1).max(1);
+        let place = place_of(known.address, search, page);
+        let players = read.answer.as_ref().map(|answer| answer.players.as_slice());
+        let opened = |id: &Option<String>| {
+            let id = id.as_deref()?;
+            let is_open = known.may_manage && is_discord_id(id);
+            let mut players = players.filter(|_| is_open)?.iter();
+            players.find(|player| player.user_id == id)
         };
         Self {
-            edited: opened(&asked.edit)
-                .and_then(|id| find(&id).map(|player| player.edited(known, place.clone()))),
-            bag: bag.as_deref().and_then(find).map(|player| Bag {
+            edited: opened(&asked.edit).map(|player| player.edited(known, place.clone())),
+            bag: opened(&asked.bag).map(|player| Bag {
                 title: text_with("eco_inventory_title", &[("name", player.name())]),
                 gives: format!("{}/players/{}/items", known.home, player.user_id),
-                items: catalog.map_or_else(Vec::new, |catalog| game_items::choices(&catalog.items)),
-                held: held.map(|held| {
+                items: read
+                    .catalog
+                    .as_ref()
+                    .map_or_else(Vec::new, |catalog| game_items::choices(&catalog.items)),
+                held: read.held.as_ref().map(|held| {
                     let rows = held.inventory.iter();
                     rows.map(|held| held.row(known.home, &player.user_id))
                         .collect()
                 }),
-                closes_to: place.clone(),
+                closes_to: place,
             }),
-            resets: if known.may_manage
-                && answer
-                    .as_ref()
-                    .is_some_and(|answer| !answer.players.is_empty())
-            {
+            resets: if known.may_manage && players.is_some_and(|players| !players.is_empty()) {
                 vec![Reset::of_players()]
             } else {
                 Vec::new()
             },
-            found: answer
-                .as_ref()
-                .map(|answer| Found::of(&answer.players, known, &search, page, shows_files)),
+            found: players.map(|players| Found::of(players, known, search, page)),
             search,
         }
     }
@@ -138,9 +145,10 @@ fn address_with(place: &str, name: &str, value: &str) -> String {
     format!("{place}{separator}{name}={value}")
 }
 
-impl Found {
-    fn of(players: &[Player], known: &Known, search: &str, page: usize, shows_files: bool) -> Self {
+impl<'a> Found<'a> {
+    fn of(players: &'a [Player], known: &Known, search: &str, page: usize) -> Self {
         // Those as good as each other share their rank, which a search keeps.
+        let searched = search.to_lowercase();
         let mut rank = 0;
         let mut previous = None;
         let ranked: Vec<_> = players
@@ -154,7 +162,7 @@ impl Found {
                 previous = Some(level);
                 (rank, player)
             })
-            .filter(|(_, player)| player.matches(&search.to_lowercase()))
+            .filter(|(_, player)| player.matches(&searched))
             .collect();
         let pages = ranked.len().div_ceil(BY_PAGE).max(1);
         let page = page.min(pages);
@@ -168,13 +176,17 @@ impl Found {
                 .iter()
                 .skip((page - 1) * BY_PAGE)
                 .take(BY_PAGE)
-                .map(|(rank, player)| Row {
-                    rank: format!("#{rank}"),
-                    file: shows_files
-                        .then(|| link_to(guild_id, &format!("/members/{}", player.user_id))),
-                    edit: address_with(&place, "edit", &player.user_id),
-                    inventory: address_with(&place, "bag", &player.user_id),
-                    ..player.row()
+                .map(|(rank, player)| {
+                    let id = &player.user_id;
+                    let file = known
+                        .may_see_members
+                        .then(|| link_to(guild_id, &format!("/members/{id}")));
+                    let links = Links {
+                        file,
+                        edit: address_with(&place, "edit", id),
+                        inventory: address_with(&place, "bag", id),
+                    };
+                    player.row(*rank, links)
                 })
                 .collect(),
         }

@@ -100,7 +100,7 @@ impl ClanTower {
         text_with("eco_clan_tower_next", &[("start", &start)])
     }
 
-    pub(super) fn awards(&self, known: &Known) -> Option<Awards> {
+    pub(super) fn awards(&self, known: &Known) -> Option<Awards<'_>> {
         let last = self.last.as_ref()?;
         let awards = &last.results.as_ref()?.awards;
         if awards.is_empty() {
@@ -117,9 +117,9 @@ impl ClanTower {
 }
 
 impl Award {
-    pub(super) fn rank(&self) -> Line {
+    pub(super) fn rank(&self) -> Line<'_> {
         Line {
-            name: self.name.clone(),
+            name: &self.name,
             avatar: None,
             file: None,
             share: 0,
@@ -133,7 +133,7 @@ impl Award {
 }
 
 impl Standing {
-    pub(super) fn rank(&self, top: i64) -> Line {
+    pub(super) fn rank(&self, top: i64) -> Line<'_> {
         let mut details = Vec::new();
         if let Some(total) = self.total_floors {
             details.push(Detail {
@@ -155,7 +155,7 @@ impl Standing {
             });
         }
         Line {
-            name: self.name.clone(),
+            name: &self.name,
             avatar: None,
             file: None,
             share: share(self.floors, top),

@@ -167,7 +167,7 @@
 </label>
 {% endcomponent feature_text %}
 {# A section of a page. `item`: the list it goes in. `points`: its list, if any. #}
-{% component feature_section(item: string, text, title: string = "", content: string = "", points = "") %}
+{% component feature_section(item: string, text, title: string = "", content: string = "", points = none) %}
 <fieldset class="feature-row" data-row data-item="{{ item }}" data-part="sections">
     <div class="feature-row__head">
         <input class="input"

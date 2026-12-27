@@ -1,21 +1,18 @@
 //! `GET /analytics/conversation/responses`: how long a message waits for
 //! someone else to answer, and how many never are, by day and by channel.
-use runique::prelude::Serialize;
 use std::ops::AddAssign;
 
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
     Asked, discord_server, enter_paid_analysis, kept_if, kept_or_read,
     reading::{
-        periods::{Range, each_day, key},
+        periods::{Range, ShownRange, each_day, key},
         scope::Scope,
     },
     rounded, share,
 };
 use base_web::response::Failure;
-use base_writing::format::merged;
 use entities_measures::channel_response_daily_stat::{Column, Entity};
 use guild_core::access::InGuild;
 
@@ -90,23 +87,23 @@ impl Waits {
         share(self.unanswered, self.turns())
     }
 
-    fn shown(&self) -> Value {
-        let brackets: Vec<_> = BRACKETS
+    fn shown(&self) -> ShownWaits {
+        let brackets = BRACKETS
             .iter()
             .zip(self.brackets)
-            .map(|((name, ..), count)| json!({ "key": name, "count": count }))
+            .map(|((name, ..), count)| WaitBracket { key: name, count })
             .collect();
         let average =
             (self.answered > 0).then(|| rounded(self.seconds as f64 / self.answered as f64) as i64);
-        json!({
-            "turns": self.turns(),
-            "answered": self.answered,
-            "unanswered": self.unanswered,
-            "unansweredRate": self.unanswered_share(),
-            "medianSec": self.median(),
-            "avgSec": average,
-            "buckets": brackets,
-        })
+        ShownWaits {
+            turns: self.turns(),
+            answered: self.answered,
+            unanswered: self.unanswered,
+            unanswered_rate: self.unanswered_share(),
+            median_sec: self.median(),
+            avg_sec: average,
+            buckets: brackets,
+        }
     }
 }
 
@@ -149,13 +146,40 @@ pub(crate) async fn waits_by_channel(
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ShownResponseTimes {
-    pub range: Value,
+pub struct ShownResponseTimes<'a> {
+    pub range: ShownRange,
     pub user_ignored: bool,
-    pub total: Value,
-    pub previous: Value,
+    pub total: ShownWaits,
+    pub previous: ShownWaits,
     pub daily: Vec<ResponseTimeOfDay>,
-    pub channels: Vec<Value>,
+    pub channels: Vec<ChannelWaits<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownWaits {
+    pub turns: i64,
+    pub answered: i64,
+    pub unanswered: i64,
+    pub unanswered_rate: Option<f64>,
+    pub median_sec: Option<i64>,
+    pub avg_sec: Option<i64>,
+    pub buckets: Vec<WaitBracket>,
+}
+
+#[derive(Serialize)]
+pub struct WaitBracket {
+    pub key: &'static str,
+    pub count: i64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelWaits<'a> {
+    pub channel_id: &'a str,
+    pub name: Option<&'a str>,
+    #[serde(flatten)]
+    pub waits: ShownWaits,
 }
 
 #[derive(Serialize)]
@@ -205,29 +229,30 @@ pub async fn read(
         let server = (*server).as_ref();
         let mut total = Waits::default();
         // A thread counts for its channel.
-        let mut channels: HashMap<String, Waits> = HashMap::new();
-        for (channel_id, waits) in named(by_channel) {
+        let by_channel: Vec<(String, Waits)> = named(by_channel).collect();
+        let mut channels: HashMap<&str, Waits> = HashMap::new();
+        for (channel_id, waits) in &by_channel {
             let around = server.map_or(channel_id.as_str(), |server| {
-                server.channel_around(&channel_id)
+                server.channel_around(channel_id)
             });
-            *channels.entry(around.to_string()).or_default() += waits;
-            total += waits;
+            *channels.entry(around).or_default() += *waits;
+            total += *waits;
         }
-        let mut channels: Vec<(String, Waits)> = channels
+        let mut channels: Vec<(&str, Waits)> = channels
             .into_iter()
             .filter(|(_, waits)| waits.turns() > 0)
             .collect();
-        channels.sort_by(|a, b| b.1.turns().cmp(&a.1.turns()).then_with(|| a.0.cmp(&b.0)));
-        let channels: Vec<Value> = channels
-            .iter()
+        channels.sort_by(|a, b| b.1.turns().cmp(&a.1.turns()).then_with(|| a.0.cmp(b.0)));
+        let channels: Vec<_> = channels
+            .into_iter()
             .take(MOST_CHANNELS)
             .map(|(channel_id, waits)| {
                 let channel = server.and_then(|server| server.channel(channel_id));
-                let who = json!({
-                    "channelId": channel_id,
-                    "name": channel.map(|channel| &channel.name),
-                });
-                merged([who, waits.shown()])
+                ChannelWaits {
+                    channel_id,
+                    name: channel.map(|channel| channel.name.as_str()),
+                    waits: waits.shown(),
+                }
             })
             .collect();
         let daily: Vec<_> = each_day(range.start, range.end)

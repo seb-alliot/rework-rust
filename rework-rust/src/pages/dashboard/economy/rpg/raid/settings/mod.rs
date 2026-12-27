@@ -3,18 +3,10 @@ mod balance;
 
 use runique::prelude::*;
 
-use super::Boss;
-use crate::{
-    Known,
-    figures::{Figure, REWARD},
-    quests::GUILD,
-};
+use super::Read;
+use crate::{Known, figures::Figure};
 use balance::{Mode, Start, boss_choices};
-use dashboard_frame::visit::server_choices;
-use tools::{
-    forms::form_choices::{Choice, SelectOption, with_missing_choices},
-    writing::translated_texts::{text, text_with},
-};
+use tools::forms::form_choices::{Choice, SelectOption, with_missing_ids};
 
 /// From the bot's `0`.
 const DAYS: [&str; 7] = [
@@ -70,7 +62,7 @@ pub struct Settings {
 }
 
 #[derive(Serialize)]
-pub struct SettingsForm {
+pub struct SettingsForm<'a> {
     saves: String,
     is_on: bool,
     modes: [Mode; 2],
@@ -87,61 +79,27 @@ pub struct SettingsForm {
     are_guilds_on: bool,
     consolation: [Figure; 1],
     /// Empty while it isn't told anywhere: no one can fight it then.
-    announce: String,
+    announce: &'a str,
     channels: Vec<Choice>,
-    channel: String,
+    channel: &'a str,
     roles: Vec<Choice>,
-    role: String,
+    role: &'a str,
     start: Start,
 }
 
-impl SettingsForm {
-    pub(super) async fn of(bosses: &[Boss], is_open: bool, known: &Known<'_>) -> Self {
+impl<'a> SettingsForm<'a> {
+    pub(super) fn of(read: &Read, is_open: bool, known: &Known<'a>) -> Self {
         let config = known.config;
         let raid = &config.raid;
-        let (channels, roles) = tokio::join!(
-            server_choices::writable_channels(known.visit),
-            server_choices::roles(known.visit),
-        );
-        let mode = |id, is_guilds, [name, description, off]: [&str; 3]| Mode {
-            id,
-            name: text(name),
-            description: text(description),
-            off: (!config.has_teams(is_guilds)).then(|| text(off)),
-            is_advised: !is_guilds,
-            is_picked: config.is_by_guilds() == is_guilds,
-        };
+        let channel = raid.raid_channel_id.as_deref();
+        let role = raid.raid_role_id.as_deref();
         Self {
             saves: format!("{}/raid/save", known.home),
             is_on: raid.raid_enabled,
-            modes: [
-                mode(
-                    "CLAN",
-                    false,
-                    [
-                        "eco_raid_mode_clan",
-                        "eco_raid_mode_clan_desc",
-                        "eco_raid_mode_clan_off",
-                    ],
-                ),
-                mode(
-                    GUILD,
-                    true,
-                    [
-                        "eco_raid_mode_guild",
-                        "eco_raid_mode_guild_desc",
-                        "eco_raid_mode_guild_off",
-                    ],
-                ),
-            ],
+            modes: Mode::both(config),
             is_by_guilds: config.is_by_guilds(),
             is_auto: raid.raid_auto_schedule,
-            weekdays: (0..)
-                .zip(DAYS)
-                .map(|(day, name): (i64, _)| {
-                    SelectOption::of(&day.to_string(), name, day == raid.raid_weekday)
-                })
-                .collect(),
+            weekdays: weekdays(raid.raid_weekday),
             hour: [Figure::of(
                 "raidHour",
                 "eco_raid_hour",
@@ -155,25 +113,9 @@ impl SettingsForm {
                 DURATION,
             )
             .hinted("eco_raid_window_hint")],
-            bosses: boss_choices(bosses, raid.raid_boss_name.as_deref()),
+            bosses: boss_choices(&read.answer.bosses, raid.raid_boss_name.as_deref()),
             balance: raid.balance(),
-            rewards: [
-                Figure::of(
-                    "raidXpReward",
-                    "eco_raid_reward_xp",
-                    raid.raid_xp_reward,
-                    REWARD,
-                ),
-                Figure::labelled(
-                    "raidCoinReward",
-                    text_with(
-                        "eco_raid_reward_coins",
-                        &[("currency", &config.currency_name)],
-                    ),
-                    raid.raid_coin_reward,
-                    REWARD,
-                ),
-            ],
+            rewards: raid.rewards(&config.currency_name),
             points: raid.raid_clan_points,
             are_clans_on: config.clans_enabled,
             are_guilds_on: config.guilds_enabled,
@@ -184,20 +126,22 @@ impl SettingsForm {
                 PERCENT,
             )
             .hinted("eco_raid_consolation_hint")],
-            announce: if raid.raid_announce == "NONE" {
-                String::new()
-            } else {
-                raid.raid_announce.clone()
+            announce: match raid.raid_announce.as_str() {
+                "NONE" => "",
+                announce => announce,
             },
-            channels: with_missing_choices(
-                channels.unwrap_or_default(),
-                &[&raid.raid_channel_id],
-                "#",
-            ),
-            channel: raid.raid_channel_id.clone().unwrap_or_default(),
-            roles: with_missing_choices(roles.unwrap_or_default(), &[&raid.raid_role_id], "@"),
-            role: raid.raid_role_id.clone().unwrap_or_default(),
+            channels: with_missing_ids(read.channels.clone(), channel.into_iter(), "#"),
+            channel: channel.unwrap_or_default(),
+            roles: with_missing_ids(read.roles.clone(), role.into_iter(), "@"),
+            role: role.unwrap_or_default(),
             start: Start::of(is_open, known),
         }
     }
+}
+
+fn weekdays(picked: i64) -> Vec<SelectOption> {
+    (0..)
+        .zip(DAYS)
+        .map(|(day, name): (i64, _)| SelectOption::of(&day.to_string(), name, day == picked))
+        .collect()
 }

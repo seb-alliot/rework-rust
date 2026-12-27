@@ -6,7 +6,7 @@ use runique::prelude::Serialize;
 use runique::prelude::*;
 
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_team::{staff_evaluation as evaluation, staff_member};
 use guild_core::{
     access::InGuild,
@@ -73,20 +73,20 @@ pub async fn read(
         (total as f64 / evaluations.len() as f64).round() as i64
     };
     // Sorted from the latest: the first of each member is their last one.
+    let evaluations: Vec<_> = evaluations.iter().map(ShownEvaluation::from).collect();
     let mut seen = HashSet::new();
-    let latest: Vec<_> = evaluations
+    let latest = evaluations
         .iter()
-        .filter(|evaluation| seen.insert(evaluation.staff_user_id.as_str()))
-        .map(evaluation_as_json)
+        .filter(|evaluation| seen.insert(evaluation.staff_user_id))
+        .copied()
         .collect();
-    let staff: Vec<_> = staff
+    let staff = staff
         .iter()
         .map(|(user_id, name)| ListedStaff {
             user_id,
             display_name: name.as_deref(),
         })
         .collect();
-    let evaluations: Vec<_> = evaluations.iter().map(evaluation_as_json).collect();
     Ok(Json(EvaluationsAnswer {
         evaluations,
         latest_by_staff: latest,
@@ -96,58 +96,61 @@ pub async fn read(
     .into_response())
 }
 
-#[derive(Serialize)]
+/// An evaluation as the page reads it.
+#[derive(Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownEvaluation<'a> {
-    pub id: &'a str,
-    pub guild_id: &'a str,
-    pub staff_user_id: &'a str,
-    pub evaluator_id: Option<&'a str>,
-    pub period_start: String,
-    pub period_end: String,
-    pub total_messages: i32,
-    pub total_voice_minutes: i32,
-    pub sanctions_handled: i32,
-    pub tickets_resolved: i32,
-    pub meetings_attended: i32,
-    pub meetings_total: i32,
-    pub absence_days: i32,
-    pub activity_score: i32,
-    pub moderation_score: i32,
-    pub presence_score: i32,
-    pub overall_score: i32,
-    pub trend: &'a str,
-    pub trend_delta: i32,
-    pub manager_note: Option<&'a str>,
-    pub status: &'a str,
-    pub created_at: String,
-    pub updated_at: String,
+    id: &'a str,
+    guild_id: &'a str,
+    staff_user_id: &'a str,
+    evaluator_id: Option<&'a str>,
+    period_start: IsoDate,
+    period_end: IsoDate,
+    total_messages: i32,
+    total_voice_minutes: i32,
+    sanctions_handled: i32,
+    tickets_resolved: i32,
+    meetings_attended: i32,
+    meetings_total: i32,
+    absence_days: i32,
+    activity_score: i32,
+    moderation_score: i32,
+    presence_score: i32,
+    overall_score: i32,
+    trend: &'a str,
+    trend_delta: i32,
+    manager_note: Option<&'a str>,
+    status: &'a str,
+    created_at: IsoDate,
+    updated_at: IsoDate,
 }
 
-fn evaluation_as_json(evaluation: &evaluation::Model) -> ShownEvaluation<'_> {
-    ShownEvaluation {
-        id: &evaluation.id,
-        guild_id: &evaluation.guild_id,
-        staff_user_id: &evaluation.staff_user_id,
-        evaluator_id: evaluation.evaluator_id.as_deref(),
-        period_start: iso_date(&evaluation.period_start),
-        period_end: iso_date(&evaluation.period_end),
-        total_messages: evaluation.total_messages,
-        total_voice_minutes: evaluation.total_voice_minutes,
-        sanctions_handled: evaluation.sanctions_handled,
-        tickets_resolved: evaluation.tickets_resolved,
-        meetings_attended: evaluation.meetings_attended,
-        meetings_total: evaluation.meetings_total,
-        absence_days: evaluation.absence_days,
-        activity_score: evaluation.activity_score,
-        moderation_score: evaluation.moderation_score,
-        presence_score: evaluation.presence_score,
-        overall_score: evaluation.overall_score,
-        trend: &evaluation.trend,
-        trend_delta: evaluation.trend_delta,
-        manager_note: evaluation.manager_note.as_deref(),
-        status: &evaluation.status,
-        created_at: iso_date(&evaluation.created_at),
-        updated_at: iso_date(&evaluation.updated_at),
+impl<'a> From<&'a evaluation::Model> for ShownEvaluation<'a> {
+    fn from(evaluation: &'a evaluation::Model) -> Self {
+        Self {
+            id: &evaluation.id,
+            guild_id: &evaluation.guild_id,
+            staff_user_id: &evaluation.staff_user_id,
+            evaluator_id: evaluation.evaluator_id.as_deref(),
+            period_start: IsoDate(evaluation.period_start),
+            period_end: IsoDate(evaluation.period_end),
+            total_messages: evaluation.total_messages,
+            total_voice_minutes: evaluation.total_voice_minutes,
+            sanctions_handled: evaluation.sanctions_handled,
+            tickets_resolved: evaluation.tickets_resolved,
+            meetings_attended: evaluation.meetings_attended,
+            meetings_total: evaluation.meetings_total,
+            absence_days: evaluation.absence_days,
+            activity_score: evaluation.activity_score,
+            moderation_score: evaluation.moderation_score,
+            presence_score: evaluation.presence_score,
+            overall_score: evaluation.overall_score,
+            trend: &evaluation.trend,
+            trend_delta: evaluation.trend_delta,
+            manager_note: evaluation.manager_note.as_deref(),
+            status: &evaluation.status,
+            created_at: IsoDate(evaluation.created_at),
+            updated_at: IsoDate(evaluation.updated_at),
+        }
     }
 }

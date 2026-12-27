@@ -196,7 +196,7 @@ impl Sections {
                     Some(_) => "danger",
                     None => "",
                 },
-                change: moved(delta, String::new()),
+                change: moved(delta, ""),
                 ..Stat::default()
             }],
             notes: vec![if alerts > 0 {

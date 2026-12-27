@@ -10,6 +10,7 @@ use crate::staff_management::{
     dates::tenure,
     discipline::meter::Meter,
     grades_and_poles::organisation::{Organisation, PoleLook, Scope},
+    here,
 };
 use dashboard_frame::people::shown_members::MemberFiles;
 use tools::{
@@ -72,11 +73,39 @@ pub struct People<'a> {
     pub files: &'a MemberFiles<'a>,
     pub zone: &'a Tz,
     pub view: &'a View<'a>,
+    metrics: HashMap<&'a str, &'a Metric>,
     /// Where the forms are sent.
     pub here: String,
 }
 
-impl People<'_> {
+impl<'a> People<'a> {
+    pub fn of(
+        staff: &'a Staff,
+        organisation: &'a Organisation,
+        files: &'a MemberFiles<'a>,
+        zone: &'a Tz,
+        view: &'a View<'a>,
+    ) -> Self {
+        let mut metrics = HashMap::new();
+        for metric in staff.metrics.iter().flatten() {
+            metrics
+                .entry(metric.staff_user_id.as_str())
+                .or_insert(metric);
+        }
+        Self {
+            scope: (!staff.rights.is_admin)
+                .then(|| organisation.scope_of(&staff.me))
+                .flatten(),
+            staff,
+            organisation,
+            files,
+            zone,
+            view,
+            metrics,
+            here: here(view.guild_id),
+        }
+    }
+
     pub fn show(&self, member: &Member) -> Person {
         let named = self.files.show(
             &member.user_id,
@@ -117,8 +146,7 @@ impl People<'_> {
     }
 
     pub fn metric(&self, member: &Member) -> Option<&Metric> {
-        let mut metrics = self.staff.metrics.iter().flatten();
-        metrics.find(|metric| metric.staff_user_id == member.user_id)
+        self.metrics.get(member.user_id.as_str()).copied()
     }
 
     pub fn poles_of(&self, member: &Member) -> Vec<HeldGrade> {

@@ -10,7 +10,6 @@ mod timeline;
 
 use chrono::NaiveDate;
 use chrono_tz::Tz;
-use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use self::timeline::Asked;
@@ -58,8 +57,11 @@ pub async fn read_summary(
     let user_id = enter(db, &member, &user_id).await?;
     let guild_id = member.guild_id.as_str();
     let days = statistics::days_in(&period.days);
-    let zone = reading_zone(db, guild_id, &period.tz).await?;
-    let data_id = data_server(db, guild_id).await;
+    let (zone, data_id) = tokio::join!(
+        reading_zone(db, guild_id, &period.tz),
+        data_server(db, guild_id),
+    );
+    let zone = zone?;
     let servers = Servers {
         own: guild_id,
         data: &data_id,
@@ -86,12 +88,19 @@ pub async fn read_summary(
             .ok()
     };
     let (summary, statistics, climate) = tokio::join!(summary, statistics, climate);
-    Ok(Json(json!({
-        "summary": summary,
-        "insights": statistics,
-        "climate": climate,
-    }))
+    Ok(Json(Sheet {
+        summary,
+        insights: statistics,
+        climate,
+    })
     .into_response())
+}
+
+#[derive(Serialize)]
+struct Sheet {
+    summary: summary::Summary,
+    insights: Option<statistics::Statistics>,
+    climate: Option<climate::ShownClimateOfMember>,
 }
 
 /// `GET /members/{user_id}/timeline?before=&categories=&limit=`

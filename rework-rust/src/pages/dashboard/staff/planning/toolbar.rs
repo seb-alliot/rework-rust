@@ -1,5 +1,5 @@
 //! The bar above the week: the period, what is shown and whose.
-use std::collections::HashSet;
+use std::{borrow::Cow, collections::HashSet};
 
 use chrono::{Datelike, Months, TimeDelta};
 use runique::prelude::*;
@@ -19,19 +19,19 @@ use tools::{
 };
 
 #[derive(Serialize)]
-pub(super) struct Toolbar {
+pub(super) struct Toolbar<'a> {
     period: String,
     /// What the field that jumps to a day holds.
     pub(super) day: String,
-    day_fields: Vec<(&'static str, String)>,
+    day_fields: Vec<(&'static str, &'a str)>,
     previous: String,
     next: String,
     /// `None` when today is shown.
     today: Option<String>,
     views: Vec<PageTab>,
     phone_views: Vec<PageTab>,
-    search: String,
-    search_fields: Vec<(&'static str, String)>,
+    search: &'a str,
+    search_fields: Vec<(&'static str, &'a str)>,
     pub(super) new: String,
     pub(super) share: String,
     polls: String,
@@ -41,12 +41,12 @@ pub(super) struct Toolbar {
 
 /// The layers and the people, to show or to hide.
 #[derive(Serialize)]
-pub(super) struct Display {
-    fields: Vec<(&'static str, String)>,
+pub(super) struct Display<'a> {
+    fields: Vec<(&'static str, &'a str)>,
     pub(super) requests: LayerPick,
     pub(super) staff: Vec<LayerPick>,
     server: Vec<LayerPick>,
-    grades: Vec<GradePick>,
+    grades: Vec<GradePick<'a>>,
     /// For who is in the staff.
     only_me: Option<String>,
     everyone: String,
@@ -62,27 +62,27 @@ pub(super) struct LayerPick {
 }
 
 #[derive(Serialize)]
-struct GradePick {
-    name: String,
-    people: Vec<PersonPick>,
+struct GradePick<'a> {
+    name: Cow<'a, str>,
+    people: Vec<PersonPick<'a>>,
 }
 
 #[derive(Serialize)]
-struct PersonPick {
-    id: String,
-    name: String,
-    avatar: Option<String>,
+struct PersonPick<'a> {
+    id: &'a str,
+    name: Cow<'a, str>,
+    avatar: Option<&'a str>,
     color: String,
     is_shown: bool,
 }
 
 #[derive(Serialize)]
-pub(super) struct Share {
+pub(super) struct Share<'a> {
     pub(super) period: String,
-    pub(super) preview: Week,
+    pub(super) preview: Week<'a>,
     pub(super) is_empty: bool,
     /// Where another calendar reads the member's; only for the staff.
-    pub(super) link: Option<String>,
+    pub(super) link: Option<&'a str>,
     pub(super) recap: String,
     /// Where the absences and the notes are read.
     pub(super) exports: String,
@@ -105,7 +105,7 @@ impl<'a> Planning<'a> {
         }
     }
 
-    pub(super) fn toolbar(&self) -> Toolbar {
+    pub(super) fn toolbar(&self) -> Toolbar<'a> {
         let (address, day) = (self.address, self.address.day);
         let one = Months::new(1);
         let (previous, next) = match address.view {
@@ -137,7 +137,7 @@ impl<'a> Planning<'a> {
             today: (!shows_today).then(|| address.with(&[("date", "")])),
             views: View::ALL.iter().map(tab).collect(),
             phone_views: View::ON_PHONES.iter().map(tab).collect(),
-            search: self.asked.words().to_owned(),
+            search: self.asked.words(),
             search_fields: address.fields_without(&["q"]),
             new: address.with(&[("new", self.asked.first_kind())]),
             share: address.with(&[("share", "1")]),
@@ -196,7 +196,7 @@ impl<'a> Planning<'a> {
                     address.with(&[("calls", "1")]),
                 )
             });
-            let (label, approval) = if self.requires_approval {
+            let (label, approval) = if self.answers.requires_approval {
                 ("planning_absence_approval_off", "/absences/approval/off")
             } else {
                 ("planning_absence_approval_on", "/absences/approval/on")
@@ -216,7 +216,7 @@ impl<'a> Planning<'a> {
         every: &[Item],
         hidden: &HashSet<&str>,
         requests: usize,
-    ) -> Display {
+    ) -> Display<'a> {
         let pick = |layer: &Layer| {
             let about = layer.about();
             LayerPick {
@@ -259,23 +259,23 @@ impl<'a> Planning<'a> {
     }
 
     /// The staff by grade, the highest first.
-    fn grade_picks(&self) -> Vec<GradePick> {
+    fn grade_picks(&self) -> Vec<GradePick<'a>> {
         let by_person = Asked::is(&self.asked.colors, "person");
-        let mut picks: Vec<(i64, GradePick)> = Vec::new();
+        let mut picks: Vec<(i64, GradePick<'a>)> = Vec::new();
         for (index, person) in self.staff.iter().enumerate() {
             let pick = PersonPick {
-                id: person.id.clone(),
+                id: &person.id,
                 name: person.name(),
-                avatar: person.avatar_url.clone(),
+                avatar: person.avatar_url.as_deref(),
                 color: if by_person {
                     person_color(index)
                 } else {
                     String::new()
                 },
-                is_shown: self.chosen.contains(&person.id),
+                is_shown: self.chosen.contains(&person.id.as_str()),
             };
             let grade = person.grade.as_deref().filter(|grade| !grade.is_empty());
-            let name = grade.map_or_else(|| text("planning_no_grade"), str::to_owned);
+            let name = grade.map_or_else(|| text("planning_no_grade").into(), Cow::Borrowed);
             if let Some((_, known)) = picks.iter_mut().find(|(_, known)| known.name == name) {
                 known.people.push(pick);
                 continue;

@@ -1,23 +1,21 @@
 //! Creating a list.
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     translation::tf,
     utils::aliases::ADb,
 };
 use sea_orm::TransactionTrait;
 
 use super::{
-    LONGEST_DESCRIPTION, MOST_STEPS, counted,
+    CountedList, Counts, LONGEST_DESCRIPTION, MOST_STEPS, answer_of,
     list_changes::name_in,
     note, refused,
     rights::{Doing, ListRights},
-    sent,
+    sent, shown,
 };
 use crate::sent::{LONGEST_NAME, non_empty_text};
 use base_bot::told::live_updates;
+use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
 use entities_team::{doing_list as list, doing_list_column as step};
@@ -44,8 +42,11 @@ pub async fn create(
     let details = format!("« {} ».", list.name);
     note(&engine.db, &member, "Création liste de suivi", &details).await;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    let answer = json!({ "list": counted(&list, 0, 0) });
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
+    let list = CountedList {
+        list: shown::list(&list),
+        counts: Counts::default(),
+    };
+    Ok((StatusCode::CREATED, answer_of("list", list)).into_response())
 }
 
 pub(super) async fn add(db: &ADb, member: &InGuild, body: &Value) -> Result<list::Model, Failure> {
@@ -99,20 +100,7 @@ pub(super) async fn add(db: &ADb, member: &InGuild, body: &Value) -> Result<list
     }
     .insert(&transaction)
     .await?;
-    // The last of the steps a list starts with holds the finished cards.
-    let last = steps.len() - 1;
-    for (position, name) in steps.into_iter().enumerate() {
-        step::ActiveModel {
-            list_id: Set(list.id.clone()),
-            guild_id: Set(data_id.to_string()),
-            name: Set(name),
-            position: Set(position as i32),
-            is_done: Set(last > 0 && position == last),
-            ..Default::default()
-        }
-        .insert(&transaction)
-        .await?;
-    }
+    add_steps(&transaction, &list, steps).await?;
     transaction.commit().await?;
     Ok(list)
 }
@@ -153,20 +141,33 @@ pub async fn open_board<C: ConnectionTrait>(
     }
     .insert(db)
     .await?;
-    let last = USUAL_STEPS.len() - 1;
-    for (position, name) in USUAL_STEPS.into_iter().enumerate() {
-        step::ActiveModel {
-            list_id: Set(list.id.clone()),
-            guild_id: Set(data_id.to_string()),
-            name: Set(name.to_string()),
-            position: Set(position as i32),
-            is_done: Set(position == last),
-            ..Default::default()
-        }
-        .insert(db)
-        .await?;
-    }
+    add_steps(db, &list, USUAL_STEPS.map(String::from).to_vec()).await?;
     Ok(list)
+}
+
+/// Writes the steps `list` starts with, one at least. The last of several holds
+/// the finished cards.
+async fn add_steps<C: ConnectionTrait>(
+    db: &C,
+    list: &list::Model,
+    names: Vec<String>,
+) -> Result<(), DbErr> {
+    let count = names.len();
+    let steps = (1..).zip(names).map(|(place, name)| step::ActiveModel {
+        id: Set(Uuid::now_v7().to_string()),
+        list_id: Set(list.id.clone()),
+        guild_id: Set(list.guild_id.clone()),
+        name: Set(name),
+        position: Set(place as i32 - 1),
+        is_done: Set(count > 1 && place == count),
+        created_at: Set(now()),
+        updated_at: Set(now()),
+        ..Default::default()
+    });
+    step::Entity::insert_many(steps)
+        .exec_without_returning(db)
+        .await?;
+    Ok(())
 }
 
 /// A letter, then letters or digits: 2 to 10 in all (`BOUT`, `S3`, `KOTBO`).

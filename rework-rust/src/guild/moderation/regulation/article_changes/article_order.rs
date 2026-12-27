@@ -52,7 +52,7 @@ pub(super) async fn renumber(
     data_id: &str,
     first: &[&str],
 ) -> Result<usize, DbErr> {
-    let mut others: Vec<String> = Entity::find()
+    let known: Vec<String> = Entity::find()
         .select_only()
         .column(Column::Id)
         .filter(Column::GuildId.eq(data_id))
@@ -61,15 +61,16 @@ pub(super) async fn renumber(
         .into_tuple()
         .all(transaction)
         .await?;
-    let mut ordered = Vec::with_capacity(others.len());
-    for id in first {
-        if let Some(at) = others.iter().position(|other| other == id) {
-            ordered.push(others.remove(at));
-        }
-    }
-    ordered.extend(others);
+    let mut left: HashSet<&str> = known.iter().map(String::as_str).collect();
+    let mut ordered: Vec<&str> = first.iter().copied().filter(|id| left.remove(id)).collect();
+    ordered.extend(
+        known
+            .iter()
+            .map(String::as_str)
+            .filter(|id| left.contains(id)),
+    );
 
-    let ranks: Vec<(&str, i32)> = ordered.iter().map(String::as_str).zip(0..).collect();
+    let ranks: Vec<(&str, i32)> = ordered.into_iter().zip(0..).collect();
     numbered::<Entity>(
         Column::Id,
         Column::SortOrder,
@@ -78,7 +79,7 @@ pub(super) async fn renumber(
     )
     .exec(transaction)
     .await?;
-    Ok(ordered.len())
+    Ok(ranks.len())
 }
 
 /// `PATCH /regulation/articles/reorder`: `{ articleIds }`, the articles to put

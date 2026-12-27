@@ -1,7 +1,9 @@
 //! `GET /giveaways`: every draw of the server, with the names of who started
 //! them and of who won.
+use std::borrow::Cow;
+
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::{Doing, enter, manages_draws};
@@ -17,23 +19,54 @@ use guild_core::access::InGuild;
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 128;
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Profile<'a> {
+    pub user_id: &'a str,
+    pub username: Option<&'a str>,
+    pub display_name: Cow<'a, str>,
+    pub avatar_url: Option<&'a str>,
+}
+
 /// Who `user_id` is, by their identifier for someone unknown.
-fn profile(user_id: &str, known: &HashMap<String, Known>) -> Value {
+fn profile<'a>(user_id: &'a str, known: &'a HashMap<String, Known>) -> Profile<'a> {
     let who = known.get(user_id);
     let name = who.and_then(Known::shown_name);
-    json!({
-        "userId": user_id,
-        "username": who.and_then(Known::account_name),
-        "displayName": name.map_or_else(|| format!("Utilisateur {user_id}"), str::to_string),
-        "avatarUrl": who.and_then(Known::picture).filter(|picture| !picture.is_empty()),
-    })
+    let unnamed = || format!("Utilisateur {user_id}").into();
+    Profile {
+        user_id,
+        username: who.and_then(Known::account_name),
+        display_name: name.map_or_else(unnamed, Cow::Borrowed),
+        avatar_url: who
+            .and_then(Known::picture)
+            .filter(|picture| !picture.is_empty()),
+    }
+}
+
+fn profiles<'a>(
+    user_ids: &'a Option<Vec<String>>,
+    known: &'a HashMap<String, Known>,
+) -> Vec<Profile<'a>> {
+    let user_ids = user_ids.iter().flatten();
+    user_ids.map(|user_id| profile(user_id, known)).collect()
+}
+
+/// A draw, whole, with who it names.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedDraw<'a> {
+    #[serde(flatten)]
+    pub row: Value,
+    pub creator_profile: Option<Profile<'a>>,
+    pub winner_profiles: Vec<Profile<'a>>,
+    pub pending_winner_profiles: Vec<Profile<'a>>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CanManageAnswer {
+pub struct CanManageAnswer<'a> {
     pub can_manage: bool,
-    pub giveaways: Vec<Value>,
+    pub giveaways: Vec<ListedDraw<'a>>,
 }
 
 /// `GET /giveaways`, the latest first.
@@ -62,24 +95,18 @@ pub async fn read(
     );
     let known = known?;
 
-    let profiles = |user_ids: &Option<Vec<String>>| -> Vec<Value> {
-        let user_ids = user_ids.iter().flatten();
-        user_ids.map(|user_id| profile(user_id, &known)).collect()
-    };
-    let draws: Vec<Value> = draws
-        .iter()
-        .map(|draw| {
-            let creator = draw.created_by_id.as_deref().filter(|id| !id.is_empty());
-            let mut line = whole_row(draw);
-            line["creatorProfile"] = json!(creator.map(|id| profile(id, &known)));
-            line["winnerProfiles"] = json!(profiles(&draw.winners));
-            line["pendingWinnerProfiles"] = json!(profiles(&draw.pending_winners));
-            line
-        })
-        .collect();
+    let draws = draws.iter().map(|draw| {
+        let creator = draw.created_by_id.as_deref().filter(|id| !id.is_empty());
+        ListedDraw {
+            row: whole_row(draw),
+            creator_profile: creator.map(|id| profile(id, &known)),
+            winner_profiles: profiles(&draw.winners, &known),
+            pending_winner_profiles: profiles(&draw.pending_winners, &known),
+        }
+    });
     Ok(Json(CanManageAnswer {
         can_manage: may_run,
-        giveaways: draws,
+        giveaways: draws.collect(),
     })
     .into_response())
 }

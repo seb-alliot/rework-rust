@@ -19,7 +19,7 @@ use base_discord::{
 use chosen_by_modules::chosen_by_modules;
 use entities_servers::guild;
 use guild_core::{features::sections::Sections, modules};
-use references::{Target, references};
+use references::{ChosenByServer, REFERENCES, Target};
 
 /// The permissions, with the key of their name. Without one of them a sanction
 /// isn't applied, a ticket has no channel or the journal stays empty.
@@ -107,14 +107,18 @@ async fn broken_references(
     sections: &Sections,
 ) -> Result<Option<Task>, DbErr> {
     let (guild, features) = tokio::try_join!(
-        guild::Entity::find_by_id(server.id()).one(db),
+        guild::Entity::find_by_id(server.id())
+            .into_partial_model::<ChosenByServer>()
+            .one(db),
         chosen_by_modules(db, server.id()),
     )?;
+    let channels: HashSet<&str> = server.channels.iter().map(|one| one.id.as_str()).collect();
+    let roles: HashSet<&str> = server.roles.iter().map(|role| role.id.as_str()).collect();
     let is_gone = |target: Target, id: Option<&str>| {
         id.filter(|id| !id.is_empty())
             .is_some_and(|id| match target {
-                Channel => server.channel(id).is_none(),
-                Role => !server.roles.iter().any(|role| role.id == id),
+                Channel => !channels.contains(id),
+                Role => !roles.contains(id),
             })
     };
 
@@ -122,12 +126,13 @@ async fn broken_references(
     // The page of the first one found: the others are reached one by one.
     let mut page = CHANNELS_PAGE;
     if let Some(guild) = &guild {
-        for (value, key, target, label, href) in references(guild) {
-            if is_gone(target, value.as_deref()) {
+        for chosen in &REFERENCES {
+            if is_gone(chosen.target, (chosen.value)(guild).as_deref()) {
                 if broken.is_empty() {
-                    page = href;
+                    page = chosen.page;
                 }
-                broken.push(Preview::new(key.to_string(), t(label).into_owned(), None));
+                let label = t(chosen.label).into_owned();
+                broken.push(Preview::new(chosen.key.to_string(), label, None));
             }
         }
     }

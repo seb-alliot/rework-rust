@@ -1,8 +1,8 @@
 //! The form of a quest.
-use runique::prelude::{serde_json::json, *};
+use runique::prelude::*;
 
 use super::{CLAN, GUILD, Quest, TEAM};
-use crate::Known;
+use crate::{Known, kept::kept};
 use page_quests::objectives;
 use tools::{
     discord::emojis::Emojis,
@@ -42,16 +42,16 @@ const OBJECTIVES: [(&str, &[&str]); 5] = [
 ];
 
 #[derive(Serialize)]
-pub(super) struct Form {
+pub(super) struct Form<'a> {
     title: String,
     saves: String,
     kept: String,
-    pub(super) name: String,
-    pub(super) emoji: String,
-    pub(super) description: String,
-    scopes: Vec<Scope>,
+    pub(super) name: &'a str,
+    pub(super) emoji: &'a str,
+    pub(super) description: &'a str,
+    scopes: [Scope; 2],
     is_team: bool,
-    modes: Vec<Mode>,
+    modes: [Mode; 2],
     is_by_guilds: bool,
     pub(super) objectives: Vec<Group>,
     pub(super) target: i64,
@@ -95,8 +95,46 @@ pub(super) fn mode_name(mode: &str) -> &'static str {
     }
 }
 
-impl Form {
-    pub(super) fn of(edited: Option<&Quest>, known_objectives: &[String], known: &Known) -> Self {
+/// What the form leaves out: the points are off without a module to take them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct KeptValues<'a> {
+    team_mode: &'a str,
+    repeatable: bool,
+    reward_clan_points: i64,
+}
+
+impl Scope {
+    fn both(is_team: bool) -> [Self; 2] {
+        let scope = |id, label, description, is_picked| Self {
+            id,
+            label: text(label),
+            description: text(description),
+            is_picked,
+        };
+        [
+            scope(
+                "MEMBER",
+                "eco_quest_scope_member",
+                "eco_quest_scope_member_desc",
+                !is_team,
+            ),
+            scope(
+                TEAM,
+                "eco_quest_scope_team",
+                "eco_quest_scope_team_desc",
+                is_team,
+            ),
+        ]
+    }
+}
+
+impl<'a> Form<'a> {
+    pub(super) fn of(
+        edited: Option<&'a Quest>,
+        known_objectives: &[String],
+        known: &Known,
+    ) -> Self {
         let config = known.config;
         let is_team = edited.is_some_and(Quest::is_team);
         let mode = match edited {
@@ -106,20 +144,11 @@ impl Form {
             None => CLAN,
         };
         let points = edited.map_or(0, |quest| quest.reward_clan_points);
-        // What the form leaves out: the points are off without a module to take them.
-        let mut kept = json!({
-            "teamMode": mode,
-            "repeatable": edited.is_some_and(|quest| quest.repeatable),
-            "rewardClanPoints": points,
-        });
-        if let Some(quest) = edited {
-            kept["id"] = json!(quest.id);
-        }
-        let scope = |id, label, description, is_picked| Scope {
-            id,
-            label: text(label),
-            description: text(description),
-            is_picked,
+        let is_repeatable = edited.is_some_and(|quest| quest.repeatable);
+        let others = KeptValues {
+            team_mode: mode,
+            repeatable: is_repeatable,
+            reward_clan_points: points,
         };
         let mode_of = |id: &str, is_on: bool| Mode {
             option: SelectOption::of(id, mode_name(id), id == mode),
@@ -131,28 +160,13 @@ impl Form {
                 |quest| text_with("eco_quest_modal_edit", &[("name", &quest.name)]),
             ),
             saves: format!("{}/quests/save", known.home),
-            kept: kept.to_string(),
-            name: edited.map(|quest| quest.name.clone()).unwrap_or_default(),
-            emoji: edited.map_or_else(|| "📜".to_owned(), |quest| quest.emoji.clone()),
-            description: edited
-                .map(|quest| quest.description.clone())
-                .unwrap_or_default(),
-            scopes: vec![
-                scope(
-                    "MEMBER",
-                    "eco_quest_scope_member",
-                    "eco_quest_scope_member_desc",
-                    !is_team,
-                ),
-                scope(
-                    TEAM,
-                    "eco_quest_scope_team",
-                    "eco_quest_scope_team_desc",
-                    is_team,
-                ),
-            ],
+            kept: kept(edited.map(|quest| quest.id.as_str()), others),
+            name: edited.map_or("", |quest| &quest.name),
+            emoji: edited.map_or("📜", |quest| &quest.emoji),
+            description: edited.map_or("", |quest| &quest.description),
+            scopes: Scope::both(is_team),
             is_team,
-            modes: vec![
+            modes: [
                 mode_of(CLAN, config.clans_enabled),
                 mode_of(GUILD, config.guilds_enabled),
             ],
@@ -169,7 +183,7 @@ impl Form {
             points,
             are_clans_on: config.clans_enabled,
             are_guilds_on: config.guilds_enabled,
-            is_repeatable: edited.is_some_and(|quest| quest.repeatable),
+            is_repeatable,
             is_on: edited.is_none_or(|quest| quest.enabled),
             emojis: Emojis::of(known.visit.guild_id()),
         }
@@ -190,15 +204,14 @@ fn groups(known: &[String], picked: &str) -> Vec<Group> {
             .collect(),
     };
     let is_known = |id: &&str| known.iter().any(|other| other == id);
-    let of_the_game: Vec<&str> = OBJECTIVES
-        .iter()
-        .flat_map(|(_, objectives)| *objectives)
-        .copied()
-        .collect();
+    let is_of_the_game = |id: &&str| {
+        let mut groups = OBJECTIVES.iter();
+        groups.any(|(_, objectives)| objectives.contains(id))
+    };
     let others = known
         .iter()
         .map(String::as_str)
-        .filter(|id| !of_the_game.contains(id))
+        .filter(|id| !is_of_the_game(id))
         .collect();
     OBJECTIVES
         .iter()

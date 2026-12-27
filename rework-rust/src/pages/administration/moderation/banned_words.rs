@@ -8,7 +8,10 @@ use tools::{
     answers::route_answers::read_long_answer_or_say,
     figures::measures::CountedTab,
     page::page_links::query_of,
-    writing::translated_texts::{Texts, counted, number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, counted, number, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/administration/banned_words.html";
@@ -96,7 +99,7 @@ struct BannedWords {
     /// Said by the bot once an import or a cleaning is over.
     imported: String,
     cleaned: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -167,7 +170,7 @@ impl BannedWords {
         let kept: Vec<Word> = words
             .into_iter()
             .filter(|word| picked.is_empty() || word.category == picked)
-            .filter(|word| word.word.to_lowercase().contains(&needle))
+            .filter(|word| needle.is_empty() || word.word.to_lowercase().contains(&needle))
             .collect();
         let pages = kept.len().div_ceil(PER_PAGE).max(1);
         let page = asked.page.clamp(1, pages);
@@ -207,7 +210,7 @@ impl BannedWords {
                 "acnt_cleanup_done",
                 &[("kept", "{cleanedCount}"), ("removed", "{duplicateCount}")],
             ),
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }

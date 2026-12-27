@@ -1,5 +1,4 @@
 //! The bets in clan points: their rules, who owes points, and the last ones.
-use runique::prelude::serde_json;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
@@ -15,7 +14,7 @@ use guild_clans::{
 use guild_core::access::Own;
 use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{Choice, with_missing_choices},
+    forms::form_choices::{Choice, with_missing_choices, with_missing_ids},
     writing::translated_texts::{number, text, text_with},
 };
 
@@ -73,12 +72,12 @@ struct SideRow {
 
 pub async fn load(
     visit: &Visit,
-    overview: &Overview,
+    overview: Overview,
     places: Places,
     roles: Vec<Choice>,
     request: &Page,
 ) -> BetsTab {
-    let settings = overview.bets.clone();
+    let settings = overview.bets;
     let wagers = read_answer::<Wagers>(bets::read(visit.engine(), Own(visit.member.clone()))).await;
     let (bets, debts, bet_count, debt_count) = wagers.map_or_else(
         || (Vec::new(), Vec::new(), 0, 0),
@@ -88,17 +87,15 @@ pub async fn load(
             (wagers.bets, wagers.debts, bet_count, debt_count)
         },
     );
-    let kept_roles: Vec<Option<String>> = settings
+    let kept_roles = settings
         .bet_resolver_role_ids
         .iter()
-        .cloned()
-        .map(Some)
-        .chain([settings.bet_season_reward_role_id.clone()])
-        .collect();
+        .chain(&settings.bet_season_reward_role_id)
+        .map(String::as_str);
     BetsTab {
         form: request.form(ClansSettings::NAME),
         clearing: request.form(DebtClearing::NAME),
-        version: version_of(&serde_json::to_value(&settings).unwrap_or_default()),
+        version: version_of(&settings),
         are_clans_stopped: !overview.clans_enabled,
         channel_id: settings.bet_channel_id.clone().unwrap_or_default(),
         announcement_channel_id: settings
@@ -117,11 +114,11 @@ pub async fn load(
             .bet_season_reward_role_id
             .clone()
             .unwrap_or_default(),
-        roles: with_missing_choices(roles, &kept_roles.iter().collect::<Vec<_>>(), "@"),
+        roles: with_missing_ids(roles, kept_roles, "@"),
         more_debts: cut_short(debts.len(), debt_count),
-        debts: debts.iter().map(debt_row).collect(),
+        debts: debts.into_iter().map(debt_row).collect(),
         more_bets: cut_short(bets.len(), bet_count),
-        bets: bets.iter().map(bet_row).collect(),
+        bets: bets.into_iter().map(bet_row).collect(),
         settings,
     }
 }
@@ -142,7 +139,7 @@ fn points(amount: i64) -> String {
     format!("{} pts", number(amount))
 }
 
-fn debt_row(debt: &Debt) -> DebtRow {
+fn debt_row(debt: Debt) -> DebtRow {
     let engaged = number(debt.engaged);
     let has_engaged = debt.engaged > 0;
     let said = |name: &str| {
@@ -153,11 +150,8 @@ fn debt_row(debt: &Debt) -> DebtRow {
         }
     };
     DebtRow {
-        user_id: debt.user_id.clone(),
-        name: debt
-            .display_name
-            .clone()
-            .unwrap_or_else(|| debt.user_id.clone()),
+        name: debt.display_name.unwrap_or_else(|| debt.user_id.clone()),
+        user_id: debt.user_id,
         amount: points(debt.amount),
         engaged: said("clan_bets_debt_engaged_hint"),
         engaged_note: said("clan_bets_debt_clear_engaged_note"),
@@ -165,7 +159,7 @@ fn debt_row(debt: &Debt) -> DebtRow {
     }
 }
 
-fn bet_row(bet: &Bet) -> BetRow {
+fn bet_row(bet: Bet) -> BetRow {
     let (status, tone) = match bet.status.as_str() {
         "PENDING" => ("clan_bet_status_pending", "warning"),
         "LOCKED" => ("clan_bet_status_locked", "warning"),
@@ -178,9 +172,9 @@ fn bet_row(bet: &Bet) -> BetRow {
         _ => ("", "neutral"),
     };
     BetRow {
-        subject: bet.subject.clone(),
+        subject: bet.subject,
         status: if status.is_empty() {
-            bet.status.clone()
+            bet.status
         } else {
             text(status)
         },

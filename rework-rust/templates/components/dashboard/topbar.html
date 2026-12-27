@@ -1,5 +1,5 @@
-{# `shell`: a `Shell` of `pages/dashboard_frame/layout/page_frame/mod.rs`. `menu.js` places its two
-   menus. #}
+{# `shell`: a `Shell` of `pages/dashboard_frame/layout/page_frame/mod.rs`. `menu.js` places the one
+   of the account. #}
 {% component topbar(shell, lang: string, has_palette: bool = false) %}
 <header class="topbar">
     <button class="btn btn-ghost btn-sm btn-icon topbar__menu"
@@ -12,26 +12,14 @@
     </button>
     <button class="topbar__pill"
             type="button"
-            popovertarget="server-menu"
-            title="{{ shell.text.nav_switch_server }}">
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+G"
+            data-opens-servers>
         {{ <server_icon name={shell.guild.name} icon_url={shell.guild.icon_url or ""} /> }}
         <span class="topbar__name">{{ shell.guild.name }}</span>
+        <kbd class="kbd topbar__key"><span data-mod-key>Ctrl</span> G</kbd>
         {{ <icon name="chevron-down" size={12} /> }}
     </button>
-    <nav class="menu server-menu"
-         id="server-menu"
-         popover
-         aria-label="{{ shell.text.nav_switch_server }}">
-        {% for guild in shell.guilds %}
-            <a class="menu__item"
-               href="{{ guild.href }}"
-               {% if guild.current %}aria-current="true"{% endif %}>
-                {{ <server_icon name={guild.name} icon_url={guild.icon_url or ""} /> }}
-                <span class="topbar__name">{{ guild.name }}</span>
-                {% if guild.current %}{{ <icon name="check" size={14} /> }}{% endif %}
-            </a>
-        {% endfor %}
-    </nav>
     {% if shell.paired %}
         <a class="topbar__paired"
            href="{{ shell.paired.href }}"
@@ -60,20 +48,19 @@
          aria-label="{{ shell.text.nav_account }}">
         <a class="menu__item account-menu__profile"
            href="{{ shell.account.profile }}">
-            <span>{{ shell.account.name }}<span class="menu__description">{{ shell.account.detail }}</span></span>
+            {{ <server_icon name={shell.account.name} icon_url={shell.account.avatar_url or ""} /> }}
+            <span class="account-menu__label">
+                <b>{{ shell.account.name }}</b>
+                <span class="menu__description">{{ shell.account.detail }}</span>
+                <span class="account-menu__link">{{ shell.text.navbar_my_profile }}</span>
+            </span>
+            {{ <icon name="chevron-right" size={15} /> }}
         </a>
-        <a class="menu__item" href="{{ shell.account.space }}">{{ <icon name="pencil" size={15} /> }}{{ shell.text.me_title }}</a>
-        <a class="menu__item" href="{{ shell.account.settings }}">{{ <icon name="settings" size={15} /> }}{{ shell.text.navbar_settings }}</a>
-        <a class="menu__item"
-           href="https://docs.kotbo.fr/"
-           target="_blank"
-           rel="noopener noreferrer">{{ <icon name="book" size={15} /> }}{{ shell.text.navbar_documentation }}</a>
-        {# Its window comes with the search palette. #}
-        {% if has_palette %}
-            <button class="menu__item" type="button" data-opens-feedback>
-                {{ <icon name="bug" size={15} /> }}{{ shell.text.navbar_feedback }}
-            </button>
-        {% endif %}
+        <div class="account-menu__part">
+            {{ <account_link label={shell.text.me_title} icon="pencil" href={shell.account.space} /> }}
+            {{ <account_link label={shell.text.navbar_settings} icon="settings" href={shell.account.settings} /> }}
+        </div>
+        <div class="account-menu__part">
         <div class="account-menu__choice">
             <span>{{ shell.text.nav_theme }}</span>
             <span class="account-menu__options">
@@ -102,11 +89,41 @@
                         aria-pressed="{{ lang == "en" }}">EN</button>
             </span>
         </div>
-        <button class="menu__item account-menu__sign-out"
-                type="button"
-                data-signs-out>
-            {{ <icon name="log-out" size={15} /> }}{{ shell.text.navbar_logout }}
-        </button>
+        </div>
+        <div class="account-menu__part">
+            {# `data-of-kotbo`: a server's own bot leads neither to Kotbo's support nor
+               to its votes. Shown by `topbar.js`. #}
+            {{ <account_link label={shell.text.navbar_support_server} icon="discord" href="https://discord.gg/Anh9ed9WRz" is_outside={true} is_of_kotbo={true} /> }}
+            {{ <account_link label={shell.text.navbar_documentation} icon="book" href="https://docs.kotbo.fr/" is_outside={true} /> }}
+            {# Its window comes with the search palette. #}
+            {% if has_palette %}
+                <button class="menu__item" type="button" data-opens-feedback>
+                    <span class="palette__icon" aria-hidden="true">{{ <icon name="bug" size={15} /> }}</span>
+                    <span class="account-menu__label">{{ shell.text.navbar_feedback }}</span>
+                </button>
+            {% endif %}
+            {{ <account_link label={shell.text.navbar_vote_topgg} icon="star" href="https://top.gg/bot/1481651387317354598/vote" is_outside={true} is_of_kotbo={true} /> }}
+        </div>
+        <div class="account-menu__part">
+            <button class="menu__item account-menu__sign-out"
+                    type="button"
+                    data-signs-out>
+                <span class="palette__icon" aria-hidden="true">{{ <icon name="log-out" size={15} /> }}</span>
+                <span class="account-menu__label">{{ shell.text.navbar_logout }}</span>
+            </button>
+        </div>
     </div>
 </header>
+{{ <server_switcher servers={shell.servers} text={shell.text} /> }}
 {% endcomponent topbar %}
+{# `is_outside`: another site, in a tab of its own. #}
+{% component account_link(label: string, icon: string, href: string, is_outside: bool = false, is_of_kotbo: bool = false) %}
+<a class="menu__item"
+   href="{{ href }}"
+   {% if is_outside %}target="_blank" rel="noopener noreferrer"{% endif %}
+   {% if is_of_kotbo %}data-of-kotbo hidden{% endif %}>
+    <span class="palette__icon" aria-hidden="true">{{ <icon name={icon} size={15} /> }}</span>
+    <span class="account-menu__label">{{ label }}</span>
+    {% if is_outside %}{{ <icon name="external-link" size={13} /> }}{% endif %}
+</a>
+{% endcomponent account_link %}

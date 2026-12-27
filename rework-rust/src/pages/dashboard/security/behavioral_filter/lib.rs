@@ -37,9 +37,9 @@ use page_settings_cards::Config;
 use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,
-    forms::{form_choices::with_missing_choices, htmx_forms::is_from_htmx},
+    forms::{form_choices::with_missing_ids, htmx_forms::is_from_htmx},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 use writes::{judge_detection, save_settings};
 
@@ -125,7 +125,7 @@ struct BehavioralPage {
     may_manage: bool,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -145,107 +145,112 @@ pub async fn behavioral_filter(
 }
 
 /// The page, or its parts for htmx.
-async fn show(
+fn show(
     engine: &AEngine,
     visit: &Visit,
     mut request: Page,
     pending_only: bool,
-) -> Result<Response, Failure> {
-    let (shell, mut content) = tokio::join!(
-        page_frame::load(engine, &visit.member, FILTERS),
-        Content::of(visit, pending_only, true),
-    );
-    let Some((shell, state)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let id = visit.guild_id();
-    let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
-    if let Some(content) = &mut content {
-        content.panel.may_manage = may_manage;
-    }
-    let page = BehavioralPage {
-        is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
-        tabs: filter_tabs(id, TAB),
-        here: filter_page(id, TAB),
-        may_manage,
-        content,
-        text: texts(texts::TEXTS),
-    };
-    let form = blank::<CardSettings>(&request, CardSettings::NAME);
-    request.context.insert("cards_form", &form);
-    let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
-    let (template, shell) = if is_parts {
-        (PARTS, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "behavioral", &page))
+) -> impl Future<Output = Result<Response, Failure>> {
+    Box::pin(async move {
+        let (shell, mut content) = tokio::join!(
+            page_frame::load(engine, &visit.member, FILTERS),
+            Content::of(visit, pending_only, true),
+        );
+        let Some((shell, state)) = shell? else {
+            return Ok(StatusCode::NOT_FOUND.into_response());
+        };
+        let id = visit.guild_id();
+        let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
+        if let Some(content) = &mut content {
+            content.panel.may_manage = may_manage;
+        }
+        let page = BehavioralPage {
+            is_off: state.is_off(MODULE),
+            modules: link_to(id, "/modules"),
+            tabs: filter_tabs(id, TAB),
+            here: filter_page(id, TAB),
+            may_manage,
+            content,
+            text: kept_texts(texts::TEXTS),
+        };
+        let form = blank::<CardSettings>(&request, CardSettings::NAME);
+        request.context.insert("cards_form", &form);
+        let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
+        let (template, shell) = if is_parts {
+            (PARTS, None)
+        } else {
+            (TEMPLATE, Some(&shell))
+        };
+        Ok(render_page(request, template, shell, "behavioral", &page))
+    })
 }
 
 impl Content {
     /// `None` when the settings can't be read. `with_samples`: with the
     /// detections, that a write has no use for.
-    async fn of(visit: &Visit, pending_only: bool, with_samples: bool) -> Option<Self> {
-        let samples_path = if pending_only {
-            "/raid-protection/spam/samples?pending=1"
-        } else {
-            "/raid-protection/spam/samples"
-        };
-        let settings_path = format!("/raid-protection/spam?days={DAYS}");
-        let samples = async {
-            if !with_samples {
-                return None;
-            }
-            read_answer::<Samples>(async {
-                spam_samples::read(
-                    visit.engine(),
-                    Own(visit.member.clone()),
-                    query_in(samples_path)?,
-                )
+    fn of(
+        visit: &Visit,
+        pending_only: bool,
+        with_samples: bool,
+    ) -> impl Future<Output = Option<Self>> {
+        Box::pin(async move {
+            let samples_path = if pending_only {
+                "/raid-protection/spam/samples?pending=1"
+            } else {
+                "/raid-protection/spam/samples"
+            };
+            let settings_path = format!("/raid-protection/spam?days={DAYS}");
+            let samples = async {
+                if !with_samples {
+                    return None;
+                }
+                read_answer::<Samples>(async {
+                    spam_samples::read(
+                        visit.engine(),
+                        Own(visit.member.clone()),
+                        query_in(samples_path)?,
+                    )
+                    .await
+                })
                 .await
+            };
+            let (answer, samples, channels, places, roles) = tokio::join!(
+                read_answer::<Answer>(async {
+                    spam_settings::read(
+                        visit.engine(),
+                        Own(visit.member.clone()),
+                        query_in(&settings_path)?,
+                    )
+                    .await
+                }),
+                samples,
+                server_choices::text_channels(visit),
+                server_choices::categories_and_channels(visit),
+                server_choices::roles(visit),
+            );
+            let answer = answer?;
+            let mut config = defaults();
+            let config_saved = answer.config.unwrap_or_default().into_iter();
+            config.extend(config_saved.filter(|(_, value)| !value.is_null()));
+            let alert = config.get("alertChannelId").and_then(Value::as_str);
+            let channels = with_missing_ids(channels.unwrap_or_default(), alert.into_iter(), "");
+            let stats = answer.stats;
+            let review = Review::of(
+                samples.map(|answer| answer.samples).unwrap_or_default(),
+                pending_only,
+                stats.as_ref().map_or(0, |stats| stats.labels_needed),
+                &config,
+                &channels,
+            );
+            let offered = Offered {
+                channels,
+                roles: roles.unwrap_or_default(),
+                places: places.unwrap_or_default(),
+            };
+            Some(Self {
+                panel: Panel::of(visit.guild_id(), config, offered, stats.as_ref()),
+                review,
             })
-            .await
-        };
-        let (answer, samples, channels, places, roles) = tokio::join!(
-            read_answer::<Answer>(async {
-                spam_settings::read(
-                    visit.engine(),
-                    Own(visit.member.clone()),
-                    query_in(&settings_path)?,
-                )
-                .await
-            }),
-            samples,
-            server_choices::text_channels(visit),
-            server_choices::categories_and_channels(visit),
-            server_choices::roles(visit),
-        );
-        let answer = answer?;
-        let mut config = defaults();
-        let config_saved = answer.config.unwrap_or_default().into_iter();
-        config.extend(config_saved.filter(|(_, value)| !value.is_null()));
-        let alert = config
-            .get("alertChannelId")
-            .and_then(Value::as_str)
-            .map(str::to_string);
-        let channels = with_missing_choices(channels.unwrap_or_default(), &[&alert], "");
-        let stats = answer.stats;
-        let review = Review::of(
-            samples.map(|answer| answer.samples).unwrap_or_default(),
-            pending_only,
-            stats.as_ref().map_or(0, |stats| stats.labels_needed),
-            &config,
-            &channels,
-        );
-        let offered = Offered {
-            channels,
-            roles: roles.unwrap_or_default(),
-            places: places.unwrap_or_default(),
-        };
-        Some(Self {
-            panel: Panel::of(visit.guild_id(), config, offered, stats.as_ref()),
-            review,
         })
     }
 }

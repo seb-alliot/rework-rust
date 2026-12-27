@@ -8,15 +8,13 @@ use runique::{
     translation::t,
 };
 
+use crate::sent::{CARD_KINDS, LONGEST_TITLE};
 use base_writing::sent_values::cut_text;
 use entities_team::doing_list_item;
 use form_shared::{
     leave_labels_to_page, name_field_as, sent_in_camel_case,
     settings_parts::{field_text, id_sent},
 };
-
-const KINDS: [&str; 4] = ["TASK", "BUG", "STORY", "EPIC"];
-const LONGEST_TITLE: usize = 200;
 
 #[form(schema = doing_list_item, fields = [title, column_id, parent_id, kind])]
 pub struct NewCard;
@@ -92,7 +90,7 @@ impl RuniqueForm for NewCard {
         let kept = match name {
             "title" => cut_text(sent, LONGEST_TITLE).to_string(),
             // A kind that isn't one is a task.
-            "kind" if !KINDS.contains(&sent) => KINDS[0].to_string(),
+            "kind" if !CARD_KINDS.contains(&sent) => CARD_KINDS[0].to_string(),
             _ => return true,
         };
         self.add_value(name, &kept);

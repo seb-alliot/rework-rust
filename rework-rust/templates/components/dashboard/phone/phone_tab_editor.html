@@ -1,0 +1,99 @@
+{# The choice of the shortcuts of the bar below, kept at once: nothing to save. Every
+   page is in each list, `kotbo.js` shows those it holds. `sheets`: a `Sheets` of
+   `pages/dashboard_frame/layout/phone/sheets.rs`. #}
+{% component phone_tab_editor(shell, sheets) %}
+{% set text = sheets.text %}
+{% set foot %}
+    <div class="kotbo-ed__footer" data-kotbo-look="phone-colors">
+        <p class="kotbo-ed__hint">{{ text.nav_tabbar_hint }}</p>
+        <button class="kotbo-ed__reset"
+                type="button"
+                data-kotbo-reset
+                data-kotbo-style="display: none">{{ <icon name="refresh-cw" /> }}<span>{{ text.nav_tabbar_reset }}</span></button>
+    </div>
+{% endset %}
+{% <kotbo.bottom_sheet id="kotbo-tabs-sheet" title={text.nav_tabbar_title} subtitle={sheets.slots_text} footer={foot} close_label={text.common_close} resize_label={text.fiche_resize}> %}
+<div class="kotbo-ed" data-kotbo-look="phone-colors" data-kotbo-editor>
+    {# The bar itself, which the sheet covers. #}
+    <div class="kotbo-ed__preview" aria-hidden="true">
+        {% for group in sheets.groups %}
+            {% for each in group.pages %}
+                <span class="kotbo-ed__tab"
+                      data-kotbo-preview="{{ each.page.path }}">{{ <icon name={each.page.icon} size={18} /> }}<span class="kotbo-ed__tab-label">{{ each.page.name }}</span></span>
+            {% endfor %}
+        {% endfor %}
+        <span class="kotbo-ed__tab kotbo-ed__tab--fixed">{{ <icon name="menu" size={18} /> }}<span class="kotbo-ed__tab-label">{{ text.nav_more }}</span></span>
+    </div>
+    <div class="kotbo-ed__heading">
+        <h3 class="kotbo-ed__label">{{ text.nav_tabbar_chosen }}</h3>
+        <span class="kotbo-ed__count" role="status" data-kotbo-count></span>
+    </div>
+    <ul class="kotbo-ed__slots">
+        {% for group in sheets.groups %}
+            {% for each in group.pages %}
+                {% set name = each.page.name %}
+                <li class="kotbo-ed__slot"
+                    data-kotbo-slot="{{ each.page.path }}">
+                    <span class="kotbo-ed__icon">{{ <icon name={each.page.icon} size={20} /> }}</span>
+                    <span class="kotbo-ed__slot-label">{{ name }}</span>
+                    <button class="kotbo-ed__ghost"
+                            type="button"
+                            aria-label="{{ text.nav_tabbar_move_left | replace(from="{page}", to=name) }}"
+                            data-kotbo-move="-1">{{ <icon name="arrow-left" /> }}</button>
+                    <button class="kotbo-ed__ghost"
+                            type="button"
+                            aria-label="{{ text.nav_tabbar_move_right | replace(from="{page}", to=name) }}"
+                            data-kotbo-move="1">{{ <icon name="arrow-right" /> }}</button>
+                    <button class="kotbo-ed__ghost phone-remove"
+                            type="button"
+                            aria-label="{{ text.nav_tabbar_remove | replace(from="{page}", to=name) }}"
+                            data-kotbo-remove>{{ <icon name="minus" /> }}</button>
+                </li>
+            {% endfor %}
+        {% endfor %}
+    </ul>
+    <h3 class="kotbo-ed__label kotbo-ed__label--spaced">{{ text.nav_tabbar_add }}</h3>
+    <p class="kotbo-ed__notice" data-kotbo-full hidden>{{ sheets.full_text }}</p>
+    <div data-kotbo-adding>
+        <div class="kotbo-ed__search">
+            <span class="kotbo-ed__search-icon"
+                  aria-hidden="true"
+                  data-kotbo-look="field-icon">{{ <icon name="search" /> }}</span>
+            <input type="search"
+                   inputmode="search"
+                   autocomplete="off"
+                   autocorrect="off"
+                   spellcheck="false"
+                   placeholder="{{ text.nav_search_pages }}"
+                   aria-label="{{ text.nav_search_pages }}"
+                   data-kotbo-editor-search>
+        </div>
+        {% for group in sheets.groups %}
+            <div data-kotbo-group>
+                <h4 class="kotbo-ed__group">{{ group.name }}</h4>
+                <ul class="kotbo-ed__list">
+                    {% for each in group.pages %}
+                        <li data-kotbo-candidate="{{ each.page.path }}"
+                            data-search="{{ each.page.name }} {{ each.words }}">
+                            <button class="kotbo-ed__candidate"
+                                    type="button"
+                                    aria-label="{{ text.nav_tabbar_add_one | replace(from="{page}", to=each.page.name) }}"
+                                    data-kotbo-add>
+                                <span class="kotbo-ed__icon">{{ <icon name={each.page.icon} size={20} /> }}</span>
+                                <span class="kotbo-ed__slot-label">{{ each.page.name }}</span>
+                                <span class="phone-add" aria-hidden="true">{{ <icon name="plus" /> }}</span>
+                            </button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endfor %}
+        <p class="kotbo-ed__notice"
+           role="status"
+           data-kotbo-empty
+           data-none="{{ text.sidebar_no_results }}"
+           hidden></p>
+    </div>
+</div>
+{% </kotbo.bottom_sheet> %}
+{% endcomponent phone_tab_editor %}

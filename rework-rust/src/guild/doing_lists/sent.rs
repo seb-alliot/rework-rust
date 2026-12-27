@@ -25,8 +25,8 @@ pub const LINK_KINDS: [&str; 3] = ["BLOCKS", "RELATES", "DUPLICATES"];
 /// In UTF-16 units, as the others.
 pub const LONGEST_NAME: usize = 80;
 pub const LONGEST_TITLE: usize = 200;
-const LONGEST_LABEL: usize = 30;
-const MOST_LABELS: usize = 10;
+pub const LONGEST_LABEL: usize = 30;
+pub const MOST_LABELS: usize = 10;
 const MOST_CHECKS: usize = 50;
 
 /// A value that can't be read as what its field holds.

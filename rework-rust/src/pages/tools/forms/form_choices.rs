@@ -14,14 +14,24 @@ pub struct Choice {
 /// `choices`, with the saved ones they lack: a form would otherwise erase them
 /// when it is saved, after Discord didn't answer for instance.
 pub fn with_missing_choices(
-    mut choices: Vec<Choice>,
+    choices: Vec<Choice>,
     saved: &[&Option<String>],
     gone: &str,
 ) -> Vec<Choice> {
-    for id in saved.iter().copied().flatten() {
-        if !choices.iter().any(|choice| choice.id == *id) {
+    let saved = saved.iter().filter_map(|id| id.as_deref());
+    with_missing_ids(choices, saved, gone)
+}
+
+/// The same for ids that are always known.
+pub fn with_missing_ids<'a>(
+    mut choices: Vec<Choice>,
+    saved: impl Iterator<Item = &'a str>,
+    gone: &str,
+) -> Vec<Choice> {
+    for id in saved {
+        if !choices.iter().any(|choice| choice.id == id) {
             choices.push(Choice {
-                id: id.clone(),
+                id: id.to_string(),
                 name: format!("{gone} {id}").trim().to_string(),
             });
         }

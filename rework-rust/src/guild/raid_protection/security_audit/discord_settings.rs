@@ -1,9 +1,7 @@
 //! How Discord's own settings protect the server.
-use runique::prelude::serde_json::json;
-
 use super::{
     reading::Read,
-    report::{Category, Fix, Report, Severity},
+    report::{Category, Fix, Payload, Report, Severity},
 };
 
 const VERIFICATION_LEVELS: [&str; 5] = ["None", "Low", "Medium", "High", "VeryHigh"];
@@ -86,6 +84,14 @@ pub fn check(read: &Read, report: &mut Report) {
             .fix = Some(fix);
     }
 
+    check_openness(read, report);
+    check_auto_mod(read, report);
+}
+
+/// What the server shows of itself, and the rules it owes its members.
+fn check_openness(read: &Read, report: &mut Report) {
+    let settings = &read.server.protection;
+
     // The widget shows who is online, with an invitation.
     if settings.widget_enabled == Some(true) {
         let fix = Fix {
@@ -123,8 +129,6 @@ pub fn check(read: &Read, report: &mut Report) {
         let id = "discord.rules_channel";
         report.flag((DISCORD, id), Severity::Info, 2, "rules", &[]);
     }
-
-    check_auto_mod(read, report);
 }
 
 fn check_auto_mod(read: &Read, report: &mut Report) {
@@ -162,16 +166,16 @@ fn check_auto_mod(read: &Read, report: &mut Report) {
 }
 
 /// Sets one of Discord's settings.
-fn setting(report: &Report, label: &str, setting: &str, value: usize) -> Fix {
+fn setting(report: &Report, label: &str, setting: &'static str, value: usize) -> Fix {
     Fix {
         action: "discord_setting",
         label: report.say(label),
-        payload: Some(json!({ "setting": setting, "value": value })),
+        payload: Some(Payload::Setting { setting, value }),
         risky: None,
     }
 }
 
 /// Turns on one of the bot's AutoMod filters.
-fn auto_mod(report: &Report, label: &str, field: &str) -> Fix {
+fn auto_mod(report: &Report, label: &str, field: &'static str) -> Fix {
     super::modules::turn_on(report, "enable_automod_module", field, label)
 }

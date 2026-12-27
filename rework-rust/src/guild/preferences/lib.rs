@@ -8,10 +8,10 @@ mod todo;
 pub mod widget;
 
 pub use routes::routes;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::{self, Value};
 use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::TransactionTrait;
+use sea_orm::{DerivePartialModel, TransactionTrait};
 
 use crate::formulaires::DashboardLooks;
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -44,7 +44,8 @@ pub async fn read(
         on_server(&engine.db, &member.guild_id, user_id),
         latest(&engine.db, user_id),
     )?;
-    Ok(Json(preferences_as_json(here.as_ref(), latest.as_ref())).into_response())
+    let looks = latest.as_ref().map(Looks::shown);
+    Ok(Json(ShownPreferences::of(here.as_ref(), looks)).into_response())
 }
 
 pub async fn save_preferences(
@@ -65,7 +66,14 @@ pub async fn save_preferences(
     let layout = changes.bento_layout;
     let layout = layout.map(|layout| Some(layout).filter(|layout| !layout.is_null()));
     let home_todo = changes.home_todo_prefs.as_ref().map(todo::normalized);
+    // On every server; without any change, no query is sent.
     Entity::update_many()
+        .set(looks)
+        .filter(Column::UserId.eq(user_id.as_str()))
+        .exec(&transaction)
+        .await?;
+    // Last: the line it gives back is the one saved.
+    let saved = Entity::update_many()
         .set(ActiveModel {
             bento_layout: set_if_present(layout),
             home_todo_prefs: set_if_present(home_todo.map(Some)),
@@ -74,25 +82,24 @@ pub async fn save_preferences(
         })
         .filter(Column::GuildId.eq(guild_id.as_str()))
         .filter(Column::UserId.eq(user_id.as_str()))
-        .exec(&transaction)
+        .exec_with_returning(&transaction)
         .await?;
-    // On every server; without any change, no query is sent.
-    Entity::update_many()
-        .set(looks)
-        .filter(Column::UserId.eq(user_id.as_str()))
-        .exec(&transaction)
-        .await?;
-    let saved = on_server(&transaction, guild_id, user_id).await?;
+    let saved = saved.first();
     transaction.commit().await?;
-    let settings = preferences_as_json(saved.as_ref(), saved.as_ref());
+    let settings = ShownPreferences::of(saved, saved.map(ShownLooks::from));
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true, "settings": settings })).into_response())
+    Ok(Json(SavedAnswer { ok: true, settings }).into_response())
 }
 
 /// What the member put aside in the home page's to-do list.
 pub async fn home_todo(db: &ADb, guild_id: &str, user_id: &str) -> Result<Value, DbErr> {
-    let saved = on_server(db, guild_id, user_id).await?;
-    let saved = saved.and_then(|settings| settings.home_todo_prefs);
+    let saved = line_of(guild_id, user_id)
+        .select_only()
+        .column(Column::HomeTodoPrefs)
+        .into_tuple::<Option<Value>>()
+        .one(db)
+        .await?
+        .flatten();
     Ok(todo::normalized(&saved.unwrap_or_default()))
 }
 
@@ -105,13 +112,14 @@ pub async fn change_home_todo(
 ) -> Result<(), DbErr> {
     let transaction = engine.db.begin().await?;
     start_line(&transaction, guild_id, user_id).await?;
-    let saved = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::UserId.eq(user_id))
+    let saved = line_of(guild_id, user_id)
+        .select_only()
+        .column(Column::HomeTodoPrefs)
         .lock_exclusive()
+        .into_tuple::<Option<Value>>()
         .one(&transaction)
-        .await?;
-    let saved = saved.and_then(|settings| settings.home_todo_prefs);
+        .await?
+        .flatten();
     let changed = todo::normalized(&change(todo::normalized(&saved.unwrap_or_default())));
     Entity::update_many()
         .set(ActiveModel {
@@ -134,7 +142,7 @@ async fn start_line<C: ConnectionTrait>(
     guild_id: &str,
     user_id: &str,
 ) -> Result<(), DbErr> {
-    if on_server(db, guild_id, user_id).await?.is_some() {
+    if line_of(guild_id, user_id).count(db).await? > 0 {
         return Ok(());
     }
     // The new line is the latest one: it must wear the same looks.
@@ -158,23 +166,51 @@ async fn on_server<C: ConnectionTrait>(
     guild_id: &str,
     user_id: &str,
 ) -> Result<Option<Model>, DbErr> {
+    line_of(guild_id, user_id).one(db).await
+}
+
+fn line_of(guild_id: &str, user_id: &str) -> Select<Entity> {
     Entity::find()
         .filter(Column::GuildId.eq(guild_id))
         .filter(Column::UserId.eq(user_id))
-        .one(db)
-        .await
+}
+
+/// The looks of the dashboard, which follow the member on every server.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+struct Looks {
+    theme_id: String,
+    custom_theme: Option<Value>,
+    accent_color: String,
+    sidebar_behavior: String,
+    compact_mode: bool,
+    timezone: Option<String>,
+}
+
+impl Looks {
+    fn shown(&self) -> ShownLooks<'_> {
+        ShownLooks {
+            theme_id: &self.theme_id,
+            custom_theme: self.custom_theme.as_ref(),
+            accent_color: &self.accent_color,
+            sidebar_behavior: &self.sidebar_behavior,
+            compact_mode: self.compact_mode,
+            timezone: self.timezone.as_deref(),
+        }
+    }
 }
 
 /// The last line written on any server: its looks are the member's.
-async fn latest<C: ConnectionTrait>(db: &C, user_id: &str) -> Result<Option<Model>, DbErr> {
+async fn latest<C: ConnectionTrait>(db: &C, user_id: &str) -> Result<Option<Looks>, DbErr> {
     Entity::find()
         .filter(Column::UserId.eq(user_id))
         .order_by_desc(Column::UpdatedAt)
+        .into_partial_model::<Looks>()
         .one(db)
         .await
 }
 
-fn appearance_columns(settings: Model) -> ActiveModel {
+fn appearance_columns(settings: Looks) -> ActiveModel {
     ActiveModel {
         theme_id: Set(settings.theme_id),
         custom_theme: Set(settings.custom_theme),
@@ -186,24 +222,55 @@ fn appearance_columns(settings: Model) -> ActiveModel {
     }
 }
 
-/// Without any saved looks, none are sent: defaults would replace those the
-/// member chose on this device.
-fn preferences_as_json(here: Option<&Model>, looks: Option<&Model>) -> Value {
-    let mut settings = looks.map_or_else(
-        || json!({}),
-        |looks| {
-            json!({
-                "themeId": looks.theme_id,
-                "customTheme": looks.custom_theme,
-                "accentColor": looks.accent_color,
-                "sidebarBehavior": looks.sidebar_behavior,
-                "compactMode": looks.compact_mode,
-                "timezone": looks.timezone,
-            })
-        },
-    );
-    let home_todo = here.and_then(|here| here.home_todo_prefs.as_ref());
-    settings["bentoLayout"] = json!(here.and_then(|here| here.bento_layout.as_ref()));
-    settings["homeTodoPrefs"] = todo::normalized(home_todo.unwrap_or(&Value::Null));
-    settings
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownPreferences<'a> {
+    /// Without any saved looks, none are sent: defaults would replace those the
+    /// member chose on this device.
+    #[serde(flatten)]
+    looks: Option<ShownLooks<'a>>,
+    bento_layout: Option<&'a Value>,
+    home_todo_prefs: Value,
+}
+
+impl<'a> ShownPreferences<'a> {
+    fn of(here: Option<&'a Model>, looks: Option<ShownLooks<'a>>) -> Self {
+        let home_todo = here.and_then(|here| here.home_todo_prefs.as_ref());
+        Self {
+            looks,
+            bento_layout: here.and_then(|here| here.bento_layout.as_ref()),
+            home_todo_prefs: todo::normalized(home_todo.unwrap_or(&Value::Null)),
+        }
+    }
+}
+
+/// The looks of a line, as they are sent.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownLooks<'a> {
+    theme_id: &'a str,
+    custom_theme: Option<&'a Value>,
+    accent_color: &'a str,
+    sidebar_behavior: &'a str,
+    compact_mode: bool,
+    timezone: Option<&'a str>,
+}
+
+impl<'a> From<&'a Model> for ShownLooks<'a> {
+    fn from(settings: &'a Model) -> Self {
+        Self {
+            theme_id: &settings.theme_id,
+            custom_theme: settings.custom_theme.as_ref(),
+            accent_color: &settings.accent_color,
+            sidebar_behavior: &settings.sidebar_behavior,
+            compact_mode: settings.compact_mode,
+            timezone: settings.timezone.as_deref(),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct SavedAnswer<'a> {
+    ok: bool,
+    settings: ShownPreferences<'a>,
 }

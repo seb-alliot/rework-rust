@@ -9,19 +9,11 @@ use runique::{
 };
 
 use crate::visit::member_visit::Visit;
-use base_bot::relay::Refusal;
 use base_web::response::Failure;
 use form_shared::page_form::PageForm;
-use tools::{
-    answers::{refusal_texts, route_answers::read_answer_or_why},
-    forms::htmx_forms::why_refused,
-};
-
 /// What the bot refused, in its own words.
-pub fn from_bot(refusal: Refusal) -> Failure {
-    let status = refusal.status;
-    Failure::refused(status, &refusal_texts::refusal_text(refusal))
-}
+pub use tools::answers::refusal_texts::refused_by_bot as from_bot;
+use tools::{answers::route_answers::read_answer_or_why, forms::htmx_forms::why_refused};
 
 /// What the call of a route that writes answers, or why it refused.
 pub fn answer_of_write(

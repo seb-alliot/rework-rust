@@ -10,8 +10,9 @@ use page_channels_management::choice_cards::cards;
 use tools::{
     forms::shown_choices::ChoiceCard,
     writing::{
+        kept_texts::kept_texts,
         local_dates::DatedText,
-        translated_texts::{Texts, number, text, text_with, texts},
+        translated_texts::{Texts, number, text, text_with},
     },
 };
 
@@ -25,7 +26,7 @@ pub(super) struct InstancesPage {
     rows: Vec<Row>,
     orphans: Vec<Orphan>,
     modes: Vec<ChoiceCard>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -115,7 +116,7 @@ impl InstancesPage {
             orphans: answer.orphan_bans.iter().map(Orphan::of).collect(),
             rows: answer.instances.into_iter().map(Row::of).collect(),
             modes: cards(&MODES),
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }
@@ -179,7 +180,8 @@ impl Orphan {
         // Its `{date}` stays, which the browser writes; the reason comes after.
         let mut about = format!("{} · {}", ban.mode(), text("cns_inst_since"));
         if let Some(reason) = ban.reason() {
-            about += &format!(" · {reason}");
+            about.push_str(" · ");
+            about.push_str(reason);
         }
         Self {
             name: name.unwrap_or(&orphan.id).to_string(),

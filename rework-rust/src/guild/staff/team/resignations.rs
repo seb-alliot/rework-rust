@@ -1,13 +1,12 @@
 //! `GET /staff/resignations`: who asked to leave the staff. Asking and
 //! deciding act on Discord and stay with the bot.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use sea_orm::QueryTrait;
+use sea_orm::{DerivePartialModel, QueryTrait};
 
 use crate::enter;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_team::{
     staff_member,
     staff_resignation::{Column, Entity},
@@ -29,11 +28,25 @@ pub struct ListedResignation<'a> {
     pub status: &'a str,
     pub decision_by_user_id: Option<&'a str>,
     pub decision_note: Option<&'a str>,
-    pub decided_at: Option<String>,
+    pub decided_at: Option<IsoDate>,
     pub ticket_channel_id: Option<&'a str>,
-    pub created_at: String,
-    pub updated_at: String,
-    pub staff_member: Option<&'a Value>,
+    pub created_at: IsoDate,
+    pub updated_at: IsoDate,
+    staff_member: Option<&'a StaffCard>,
+}
+
+/// What a resignation shows of who asked.
+#[derive(DerivePartialModel, Serialize)]
+#[sea_orm(entity = "staff_member::Entity")]
+#[serde(rename_all = "camelCase")]
+struct StaffCard {
+    #[serde(skip_serializing)]
+    id: String,
+    user_id: String,
+    username: Option<String>,
+    display_name: Option<String>,
+    avatar_url: Option<String>,
+    grade: String,
 }
 
 /// `GET /staff/resignations`, those waiting first, then the latest. An
@@ -64,40 +77,14 @@ pub async fn read(
         .iter()
         .map(|resignation| resignation.staff_user_id.as_str())
         .collect();
-    type StaffCard = (
-        String,
-        String,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-        String,
-    );
     let staff: Vec<StaffCard> = staff_member::Entity::find()
-        .select_only()
-        .columns([
-            staff_member::Column::Id,
-            staff_member::Column::UserId,
-            staff_member::Column::Username,
-            staff_member::Column::DisplayName,
-            staff_member::Column::AvatarUrl,
-            staff_member::Column::Grade,
-        ])
         .filter(staff_member::Column::Id.is_in(staff_ids))
-        .into_tuple()
+        .into_partial_model()
         .all(db)
         .await?;
-    let staff: HashMap<&str, Value> = staff
+    let staff: HashMap<&str, &StaffCard> = staff
         .iter()
-        .map(|(id, user_id, username, display_name, avatar_url, grade)| {
-            let card = json!({
-                "userId": user_id,
-                "username": username,
-                "displayName": display_name,
-                "avatarUrl": avatar_url,
-                "grade": grade,
-            });
-            (id.as_str(), card)
-        })
+        .map(|member| (member.id.as_str(), member))
         .collect();
 
     let resignations: Vec<_> = asked
@@ -110,11 +97,11 @@ pub async fn read(
             status: resignation.status.db_value(),
             decision_by_user_id: resignation.decision_by_user_id.as_deref(),
             decision_note: resignation.decision_note.as_deref(),
-            decided_at: resignation.decided_at.as_ref().map(iso_date),
+            decided_at: resignation.decided_at.map(IsoDate),
             ticket_channel_id: resignation.ticket_channel_id.as_deref(),
-            created_at: iso_date(&resignation.created_at),
-            updated_at: iso_date(&resignation.updated_at),
-            staff_member: staff.get(resignation.staff_user_id.as_str()),
+            created_at: IsoDate(resignation.created_at),
+            updated_at: IsoDate(resignation.updated_at),
+            staff_member: staff.get(resignation.staff_user_id.as_str()).copied(),
         })
         .collect();
     Ok(Json(ResignationsAnswer { resignations }).into_response())

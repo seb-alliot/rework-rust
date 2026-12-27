@@ -1,10 +1,13 @@
+/* Written for a phone; the wider screens are at the end. */
+/* No wider than its place: what is wide scrolls inside. */
 .section-card {
+  min-width: 0;
   border: 1px solid var(--outline-variant);
-  border-radius: 1.25rem;
+  border-radius: 1rem;
   background: var(--surface-container-lowest);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px -4px rgba(0, 0, 0, 0.06);
 }
-.section-card__header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; padding: 1.25rem 1.25rem 0.25rem; }
+.section-card__header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.875rem 0.75rem; padding: 1rem 1rem 0.25rem; }
 .section-card__icon {
   display: flex;
   flex: none;
@@ -20,10 +23,19 @@
 .section-card__titles { flex: 1 1 9rem; min-width: 0; }
 .section-card__title { font-size: 0.875rem; font-weight: 600; line-height: 1.25; }
 .section-card__description { margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
-.section-card__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.section-card__body { padding: 1.25rem; }
+.section-card__actions { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 0.5rem; }
+.section-card__actions > .btn:not(.btn-icon) { flex: 1 1 auto; }
+.section-card__body { padding: 1rem; }
 .section-card--flush { overflow: hidden; }
 .section-card--flush .section-card__header { padding-bottom: 1rem; border-bottom: 1px solid var(--outline-variant); }
 .section-card--flush .section-card__body { padding: 0; }
 /* As high as the icon, for a title alone to be level with it. */
 .section-card__title:only-child { line-height: 2rem; }
+
+@media (min-width: 768px) {
+  .section-card { border-radius: 1.25rem; }
+  .section-card__header { gap: 0.75rem; padding: 1.25rem 1.25rem 0.25rem; }
+  .section-card__actions { flex: 0 1 auto; }
+  .section-card__actions > .btn:not(.btn-icon) { flex: none; }
+  .section-card__body { padding: 1.25rem; }
+}

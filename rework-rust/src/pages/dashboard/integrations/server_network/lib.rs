@@ -20,7 +20,10 @@ use teams::{change_grade, network_team};
 use tools::{
     forms::htmx_forms::{is_from_htmx, saying_also_for_information, with_failure_message},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 pub use routes::routes;
@@ -61,7 +64,7 @@ struct NetworkPage {
     /// administrators, or doesn't answer.
     failure: Option<String>,
     content: Option<Content>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn network(
@@ -113,7 +116,7 @@ async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<(Shell, NetworkP
                 .network
                 .map(|network| Group::of(network, answer.can_edit, &shell, visit.guild_id())),
         }),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(Some((shell, page)))
 }

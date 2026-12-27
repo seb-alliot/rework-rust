@@ -2,6 +2,8 @@
 mod progress;
 
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::QueryTrait;
+use sea_query::Func;
 
 use crate::user::access::is_bot_admin;
 use base_database::db::now;
@@ -36,10 +38,7 @@ const PAYING: &str = "active";
 /// Being first means something among that many members with XP.
 const FEWEST_MEMBERS: u64 = 10;
 
-/// A regular player has one contribution by team quest and by window.
-const CONTRIBUTIONS_AT_ONCE: u64 = 200;
-
-pub async fn read(db: &ADb, measure: &str, user_id: &str) -> Result<f64, DbErr> {
+async fn read(db: &ADb, measure: &str, user_id: &str) -> Result<f64, DbErr> {
     Ok(match measure {
         "staff" => f64::from(u8::from(is_bot_admin(db, user_id).await?)),
         "supporterMonths" => supporter_months(db, user_id).await? as f64,
@@ -52,6 +51,48 @@ pub async fn read(db: &ADb, measure: &str, user_id: &str) -> Result<f64, DbErr> 
         "referrals" => paid_referrals(db, user_id).await? as f64,
         _ => 0.0,
     })
+}
+
+/// The measures `is_needed` asks for, read together, in the order of [`MEASURES`];
+/// `None` for the others.
+pub async fn read_together(
+    db: &ADb,
+    user_id: &str,
+    is_needed: impl Fn(&'static str) -> bool,
+) -> [(&'static str, Option<Result<f64, DbErr>>); 9] {
+    let [
+        staff,
+        supporter,
+        gifts,
+        level,
+        first_places,
+        reputation,
+        starboard,
+        quests,
+        referrals,
+    ] = MEASURES.map(|measure| {
+        let is_needed = is_needed(measure);
+        async move {
+            let reached = if is_needed {
+                Some(read(db, measure, user_id).await)
+            } else {
+                None
+            };
+            (measure, reached)
+        }
+    });
+    tokio::join!(
+        staff,
+        supporter,
+        gifts,
+        level,
+        first_places,
+        reputation,
+        starboard,
+        quests,
+        referrals,
+    )
+    .into()
 }
 
 /// The months a member has paid for a server without a break.
@@ -152,38 +193,29 @@ async fn starboard(db: &ADb, user_id: &str) -> Result<u64, DbErr> {
 }
 
 /// The subscriptions started with the member's code that were paid at least once.
-async fn paid_referrals(db: &ADb, user_id: &str) -> Result<usize, DbErr> {
-    let code: Option<String> = referral_code::Entity::find()
+async fn paid_referrals(db: &ADb, user_id: &str) -> Result<i64, DbErr> {
+    let own_code = referral_code::Entity::find()
         .select_only()
         .column(referral_code::Column::Code)
         .filter(referral_code::Column::DiscordUserId.eq(user_id))
-        .into_tuple()
-        .one(db)
-        .await?;
-    let Some(code) = code else {
-        return Ok(0);
-    };
-    let started: Vec<Option<String>> = trial::Entity::find()
+        .into_query();
+    let started = trial::Entity::find()
         .select_only()
         .column(trial::Column::SubscriptionId)
-        .filter(trial::Column::ReferralCode.eq(code))
+        .filter(trial::Column::ReferralCode.in_subquery(own_code))
         .filter(trial::Column::SubscriptionId.is_not_null())
-        .into_tuple()
-        .all(db)
-        .await?;
-    let started: Vec<String> = started.into_iter().flatten().collect();
-    if started.is_empty() {
-        return Ok(0);
-    }
-    let paid: Vec<Option<String>> = invoice::Entity::find()
+        .into_query();
+    let paid: Option<i64> = invoice::Entity::find()
         .select_only()
-        .column(invoice::Column::SubscriptionId)
-        .distinct()
-        .filter(invoice::Column::SubscriptionId.is_in(started))
+        .expr_as(
+            Func::count_distinct(Expr::col(invoice::Column::SubscriptionId)),
+            "paid",
+        )
+        .filter(invoice::Column::SubscriptionId.in_subquery(started))
         .filter(invoice::Column::Status.eq("paid"))
         .filter(invoice::Column::AmountPaidCents.gt(0))
         .into_tuple()
-        .all(db)
+        .one(db)
         .await?;
-    Ok(paid.len())
+    Ok(paid.unwrap_or(0))
 }

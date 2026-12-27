@@ -26,21 +26,37 @@ const MOST_DAYS: f64 = 3650.0;
 /// The largest settings read: the identifiers of a server's channels.
 const LARGEST_BODY: usize = 64 * 1024;
 
+/// The settings of the recording.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Recording {
+    enabled: bool,
+    retention_days: i32,
+    ignored_channels: Vec<String>,
+    status: Option<Value>,
+    cache_enabled: bool,
+    /// The number of messages, which only [`state`] counts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    total: Option<u64>,
+}
+
 /// What is recorded, with the number of messages.
 pub async fn state(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
     let messages = message_log::Entity::find()
         .filter(message_log::Column::GuildId.eq(guild_id))
         .count(db);
-    let (messages, mut state) = tokio::try_join!(messages, settings(db, guild_id))?;
-    state["total"] = messages.into();
-    Ok(state)
+    let (messages, settings) = tokio::try_join!(messages, settings(db, guild_id))?;
+    Ok(json!(Recording {
+        total: Some(messages),
+        ..settings
+    }))
 }
 
 /// The recording columns of a server: enabled, days kept, ignored channels,
 /// status, deleted messages remembered.
 type Saved = (bool, i32, Option<Vec<String>>, Option<Value>, bool);
 
-async fn settings(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
+async fn settings(db: &ADb, guild_id: &str) -> Result<Recording, DbErr> {
     let saved: Option<Saved> = guild::Entity::find()
         .select_only()
         .columns([
@@ -56,13 +72,14 @@ async fn settings(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
         .await?;
     let (enabled, days, ignored, status, remembers) =
         saved.unwrap_or((false, USUAL_DAYS, None, None, false));
-    Ok(json!({
-        "enabled": enabled,
-        "retentionDays": days,
-        "ignoredChannels": ignored.unwrap_or_default(),
-        "status": status,
-        "cacheEnabled": remembers,
-    }))
+    Ok(Recording {
+        enabled,
+        retention_days: days,
+        ignored_channels: ignored.unwrap_or_default(),
+        status,
+        cache_enabled: remembers,
+        total: None,
+    })
 }
 
 /// `PATCH /message-logs/config`. Turned on, the recording starts with the
@@ -109,7 +126,7 @@ pub async fn turn_off(engine: &AEngine, guild_id: &str) -> Result<(), DbErr> {
 }
 
 /// Changes the fields sent, and gives the settings back.
-async fn change(db: &ADb, guild_id: &str, sent: &Value) -> Result<Value, Failure> {
+async fn change(db: &ADb, guild_id: &str, sent: &Value) -> Result<Recording, Failure> {
     let enabled = sent.get("enabled").and_then(Value::as_bool);
     let remembers = sent.get("cacheEnabled").and_then(Value::as_bool);
     let days = sent.get("retentionDays").and_then(Value::as_f64);

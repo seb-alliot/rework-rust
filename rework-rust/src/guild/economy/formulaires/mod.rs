@@ -19,7 +19,7 @@ pub use adventure::adventure_event::{
 };
 pub use adventure::dungeon::{Dungeon, FLOORS, MOST_FLOORS};
 pub use adventure::game_quest::GameQuest;
-pub use adventure::monster::{LOOT, MOST_LOOT, Monster, SentMonster, drops_in};
+pub use adventure::monster::{DroppedItem, LOOT, MOST_LOOT, Monster, SentMonster, drops_in};
 pub use adventure::raid_boss::RaidBoss;
 pub use general::game_settings::{GameSettings, SentSettings, TEAM_MODES, WrongSettings};
 pub use general::reset::Reset;
@@ -28,7 +28,7 @@ pub use objects::fish::Fish;
 pub use objects::fish_book_reward::FishBookReward;
 pub use objects::given_item::GivenItem;
 pub use objects::item::Item;
-pub use objects::recipe::{MATERIALS, MOST_MATERIALS, Recipe};
+pub use objects::recipe::{Ingredient, MATERIALS, MOST_MATERIALS, Recipe};
 pub use people::player_guild::PlayerGuild;
 pub use people::player_statistics::PlayerStatistics;
 pub use people::title::Title;

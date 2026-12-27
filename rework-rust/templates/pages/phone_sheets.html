@@ -1,0 +1,6 @@
+{# What the bars of a phone open, asked once per page by `phone.js`. `sheets`: a `Sheets`
+   of `pages/dashboard_frame/layout/phone/sheets.rs`. #}
+{{ <phone_menu shell={shell} sheets={sheets} /> }}
+{{ <phone_account shell={shell} sheets={sheets} lang={lang} /> }}
+{{ <phone_tab_editor shell={shell} sheets={sheets} /> }}
+{{ <phone_servers shell={shell} sheet_text={sheets.text} /> }}

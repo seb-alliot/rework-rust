@@ -24,7 +24,10 @@ use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 pub use routes::routes;
@@ -77,7 +80,7 @@ struct EventsPage {
     kinds: Vec<KindCard>,
     /// A kind, sent by its button.
     form: NewEvent,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn events(
@@ -167,7 +170,7 @@ async fn show(
         address: link_to(id, PATH),
         query: shown.query(),
         form: request.form(NewEvent::NAME),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PART, None)

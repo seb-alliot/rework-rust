@@ -2,10 +2,13 @@
 //! what the bot draws from the same names. The profile's page shows it, and
 //! the routes of the card keep a member to what it holds.
 mod achievements;
+mod backgrounds;
+mod icons;
 mod looks;
 
 pub use achievements::ACHIEVEMENTS;
-pub use looks::{BACKGROUNDS, BAR_STYLES, EMOJIS, FONTS, FRAMES, PATTERNS};
+pub use backgrounds::BACKGROUNDS;
+pub use looks::{BAR_STYLES, EMOJIS, FONTS, FRAMES, PATTERNS};
 
 /// A name in the two languages of the dashboard.
 pub struct Label {

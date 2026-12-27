@@ -162,14 +162,15 @@ pub async fn read_moderators(
             .await?;
 
     let mut moderators: Vec<Contested> = Vec::new();
+    let mut places: HashMap<String, usize> = HashMap::new();
     for (moderator_id, moderator_tag, outcome) in sanctions {
         let Some(moderator_id) = moderator_id else {
             continue;
         };
-        let known = moderators
-            .iter()
-            .position(|moderator| moderator.moderator_id == moderator_id);
-        let at = known.unwrap_or_else(|| {
+        let at = if let Some(at) = places.get(&moderator_id) {
+            *at
+        } else {
+            places.insert(moderator_id.clone(), moderators.len());
             // Under the tag of the first sanction read.
             moderators.push(Contested {
                 moderator_id,
@@ -180,7 +181,7 @@ pub async fn read_moderators(
                 pending: 0,
             });
             moderators.len() - 1
-        });
+        };
         let moderator = &mut moderators[at];
         moderator.contested += 1;
         match outcome {

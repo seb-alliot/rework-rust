@@ -4,7 +4,7 @@ use runique::prelude::{serde_json::Value, *};
 use super::MAX_FAVORITES;
 use base_database::db::set_if_present;
 use base_discord::server_content::server::Server;
-use base_writing::format::{discord_id_in, strings_in};
+use base_writing::format::discord_id_in;
 use entities_servers::guild;
 use entities_settings::dashboard_settings;
 use guild_core::features::Changes as Section;
@@ -148,10 +148,11 @@ impl Changes {
 
     /// The dashboard's own settings; nothing set when none is sent.
     pub(super) fn of_dashboard(&self) -> dashboard_settings::ActiveModel {
-        let favorites = self.sidebar_favorites.clone().map(|favorites| {
+        let favorites = self.sidebar_favorites.as_ref().map(|favorites| {
             let mut known = HashSet::new();
-            let favorites = Value::Array(favorites);
-            strings_in(&favorites)
+            favorites
+                .iter()
+                .filter_map(Value::as_str)
                 .map(str::trim)
                 .filter(|path| path.starts_with('/') && known.insert(*path))
                 .take(MAX_FAVORITES)
@@ -168,8 +169,9 @@ impl Changes {
     pub(super) fn into_guild(self) -> guild::ActiveModel {
         let ignored_channels = self.log_ignored_channel_ids.map(|channels| {
             let mut known = HashSet::new();
-            let channels = Value::Array(channels);
-            strings_in(&channels)
+            channels
+                .iter()
+                .filter_map(Value::as_str)
                 .filter_map(discord_id_in)
                 .filter(|id| known.insert(id.clone()))
                 .collect::<Vec<_>>()

@@ -1,10 +1,10 @@
 //! The notes and the journal of a case, in order.
 use runique::prelude::*;
 
-use super::{Held, follow_up::Member};
+use super::Held;
 use crate::{
     cases::labels,
-    saved::{CaseItem, Event, Note},
+    saved::{CaseItem, Event, Note, TeamMember},
 };
 use dashboard_frame::people::shown_members::ShownMember;
 use tools::writing::translated_texts::{date_and_time, day, text_with};
@@ -13,21 +13,21 @@ use tools::writing::translated_texts::{date_and_time, day, text_with};
 const NOTE_CORRECTED_FOR: chrono::Duration = chrono::Duration::hours(48);
 
 #[derive(Serialize)]
-pub(super) struct Timeline {
+pub(super) struct Timeline<'a> {
     /// The latest first.
-    pub(super) entries: Vec<Entry>,
+    pub(super) entries: Vec<Entry<'a>>,
     /// The colleagues a note may be told to.
-    pub(super) colleagues: Vec<Member>,
+    pub(super) colleagues: Vec<&'a TeamMember>,
 }
 
 /// A note, or something done to the case.
 #[derive(Serialize)]
-pub(super) struct Entry {
-    pub(super) id: String,
-    by: String,
+pub(super) struct Entry<'a> {
+    id: &'a str,
+    by: &'a str,
     at: String,
     day: String,
-    note: Option<Written>,
+    note: Option<Written<'a>>,
     /// What was done, for what isn't a note.
     done: String,
     /// The member the case was given to.
@@ -35,16 +35,16 @@ pub(super) struct Entry {
 }
 
 #[derive(Serialize)]
-struct Written {
-    content: String,
+struct Written<'a> {
+    content: &'a str,
     edited: Option<String>,
-    original: Option<String>,
+    original: Option<&'a str>,
     may_edit: bool,
 }
 
 /// The notes and what was done, the latest first. Writing a note is in the
 /// history twice, so the entry that only says so is left out.
-pub(super) fn entries(case: &CaseItem, held: &Held<'_>) -> Vec<Entry> {
+pub(super) fn entries<'a>(case: &'a CaseItem, held: &Held<'a>) -> Vec<Entry<'a>> {
     let now = Utc::now();
     let notes = case
         .notes
@@ -60,22 +60,22 @@ pub(super) fn entries(case: &CaseItem, held: &Held<'_>) -> Vec<Entry> {
     entries.into_iter().map(|(_, entry)| entry).collect()
 }
 
-fn note_entry(note: &Note, held: &Held<'_>, now: &DateTime<Utc>) -> Entry {
+fn note_entry<'a>(note: &'a Note, held: &Held<'_>, now: &DateTime<Utc>) -> Entry<'a> {
     Entry {
-        id: note.id.clone(),
-        by: note.author_name.clone(),
+        id: &note.id,
+        by: &note.author_name,
         at: date_and_time(&note.created_at, held.zone),
         day: day(&note.created_at, held.zone),
         note: Some(Written {
-            content: note.content.clone(),
+            content: &note.content,
             edited: note.edited_at.map(|date| {
                 text_with(
                     "wb_note_edited",
                     &[("date", &date_and_time(&date, held.zone))],
                 )
             }),
-            original: note.original_content.clone(),
-            may_edit: held.may_write
+            original: note.original_content.as_deref(),
+            may_edit: held.may_write()
                 && note.author_id == held.viewer
                 && *now - note.created_at < NOTE_CORRECTED_FOR,
         }),
@@ -84,10 +84,10 @@ fn note_entry(note: &Note, held: &Held<'_>, now: &DateTime<Utc>) -> Entry {
     }
 }
 
-fn journal_entry(event: &Event, held: &Held<'_>) -> Entry {
+fn journal_entry<'a>(event: &'a Event, held: &Held<'_>) -> Entry<'a> {
     Entry {
-        id: event.id.clone(),
-        by: event.actor_name.clone(),
+        id: &event.id,
+        by: &event.actor_name,
         at: date_and_time(&event.created_at, held.zone),
         day: day(&event.created_at, held.zone),
         note: None,

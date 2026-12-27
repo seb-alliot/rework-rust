@@ -16,30 +16,30 @@ pub use rules_and_rewards::{ClanRewards, ClanRules};
 pub use saved::ClanTower;
 
 #[derive(Serialize)]
-pub struct ClanOverview {
+pub struct ClanOverview<'a> {
     is_missing_clans: bool,
     figures: Vec<Tile>,
-    last: Option<Awards>,
+    last: Option<Awards<'a>>,
 }
 
 #[derive(Serialize)]
-pub struct ClanBoard {
+pub struct ClanBoard<'a> {
     is_missing_clans: bool,
     description: String,
     is_open: bool,
-    ranks: Vec<Line>,
-    last: Option<Awards>,
+    ranks: Vec<Line<'a>>,
+    last: Option<Awards<'a>>,
 }
 
 /// What the last week paid.
 #[derive(Serialize)]
-struct Awards {
+struct Awards<'a> {
     title: String,
-    ranks: Vec<Line>,
+    ranks: Vec<Line<'a>>,
 }
 
-impl ClanOverview {
-    pub fn of(clan: &ClanTower, known: &Known) -> Self {
+impl<'a> ClanOverview<'a> {
+    pub fn of(clan: &'a ClanTower, known: &Known) -> Self {
         let week = clan.current.as_ref();
         let first = week.and_then(|week| week.standings.first());
         let none = || "–".to_owned();
@@ -72,8 +72,8 @@ impl ClanOverview {
     }
 }
 
-impl ClanBoard {
-    pub fn of(clan: &ClanTower, known: &Known) -> Self {
+impl<'a> ClanBoard<'a> {
+    pub fn of(clan: &'a ClanTower, known: &Known) -> Self {
         let week = clan.current.as_ref();
         let standings = week.map(|week| week.standings.as_slice());
         let standings = standings.unwrap_or_default();

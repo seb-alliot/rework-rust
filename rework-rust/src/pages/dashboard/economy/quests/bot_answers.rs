@@ -4,6 +4,7 @@ use runique::prelude::{
     *,
 };
 
+use serde::Deserializer;
 use tools::writing::translated_texts::{number, text};
 
 /// What `guild::quests` answers.
@@ -45,7 +46,9 @@ pub(super) struct Quest {
     pub(super) reward_coins: i64,
     pub(super) reward_xp: i64,
     pub(super) conditions: Option<Conditions>,
-    rewards: Option<Vec<Value>>,
+    /// Those this page knows how to show.
+    #[serde(default, deserialize_with = "known_rewards")]
+    pub(super) rewards: Vec<Reward>,
     pub(super) active_from: Option<DateTime<Utc>>,
     pub(super) active_until: Option<DateTime<Utc>>,
     pub(super) prerequisite_quest_id: Option<String>,
@@ -54,7 +57,7 @@ pub(super) struct Quest {
     pub(super) participants: i64,
 }
 
-#[derive(Clone, Default, Deserialize)]
+#[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(super) struct Conditions {
     pub(super) channel_ids: Vec<String>,
@@ -72,7 +75,7 @@ pub(super) struct Conditions {
     pub(super) hour_to: Option<u8>,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(
     tag = "type",
     rename_all = "SCREAMING_SNAKE_CASE",
@@ -100,6 +103,14 @@ pub(super) enum Reward {
     },
 }
 
+fn known_rewards<'de, D: Deserializer<'de>>(sent: D) -> Result<Vec<Reward>, D::Error> {
+    let sent = Option::<Vec<Value>>::deserialize(sent)?;
+    let rewards = sent.into_iter().flatten();
+    Ok(rewards
+        .filter_map(|reward| serde_json::from_value(reward).ok())
+        .collect())
+}
+
 impl Reward {
     /// Its text; `None` for the experience, shown with its amount.
     pub(super) fn name(&self) -> Option<&'static str> {
@@ -114,15 +125,6 @@ impl Reward {
 }
 
 impl Quest {
-    /// Those this page knows how to show.
-    pub(super) fn rewards(&self) -> Vec<Reward> {
-        self.rewards
-            .iter()
-            .flatten()
-            .filter_map(|reward| serde_json::from_value(reward.clone()).ok())
-            .collect()
-    }
-
     pub(super) fn reward_summary(&self) -> String {
         let mut parts = Vec::new();
         if self.reward_coins > 0 {
@@ -132,8 +134,8 @@ impl Quest {
             let xp = text("quz_rew_rpg_xp");
             parts.push(format!("{} {xp}", number(self.reward_xp)));
         }
-        for reward in self.rewards() {
-            parts.push(match (&reward, reward.name()) {
+        for reward in &self.rewards {
+            parts.push(match (reward, reward.name()) {
                 (Reward::LevelXp { amount }, _) => format!("{} XP", number(*amount)),
                 (_, name) => name.map(text).unwrap_or_default(),
             });

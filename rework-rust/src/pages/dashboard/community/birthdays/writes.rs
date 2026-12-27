@@ -6,6 +6,7 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    serde::de::IgnoredAny,
 };
 
 use super::{ExtraMessage, Mark, PATH, member_marks, show};
@@ -52,7 +53,8 @@ pub async fn save(
     // it is posted.
     let to_bot = |sent: &Value| visit.request_with(Method::PATCH, "/birthdays/config", sent);
     let saved = save_sent(&engine, &visit.member, form, &request, to_bot);
-    let written = read_answer_or_why::<Value>(saved).await.map_err(refused_by);
+    let written = read_answer_or_why::<IgnoredAny>(saved).await;
+    let written = written.map(drop).map_err(refused_by);
     let said = "api_ok_update_birthday_config";
     answer(&engine, &visit, request, written, said).await
 }
@@ -94,7 +96,7 @@ pub async fn try_announcement(visit: Visit, request: Page) -> Response {
     leave_as_is(&visit, &request, written, "bdy_test_sent").await
 }
 
-async fn tried(visit: &Visit, request: &Page) -> Result<Value, Failure> {
+async fn tried(visit: &Visit, request: &Page) -> Result<(), Failure> {
     let Some(form) = form_of(request, BirthdaySettings::ANNOUNCEMENT) else {
         return Err(missing("bdy_test_needs_channel"));
     };
@@ -103,15 +105,17 @@ async fn tried(visit: &Visit, request: &Page) -> Result<Value, Failure> {
         Err(form) => {
             // In the words of the page, as when it is saved.
             let why = settings_changes::why_refused(&form);
-            let refusal = read_answer_or_why::<Value>(async { why });
-            return refusal.await.map_err(refused_by);
+            let refusal = read_answer_or_why::<IgnoredAny>(async { why });
+            return refusal.await.map(drop).map_err(refused_by);
         }
     };
     let sent = form.body();
     if sent["channelId"].is_null() {
         return Err(missing("bdy_test_needs_channel"));
     }
-    ask_bot(visit, Method::POST, "/birthdays/test", &sent).await
+    ask_bot(visit, Method::POST, "/birthdays/test", &sent)
+        .await
+        .map(drop)
 }
 
 /// `POST /birthdays/members/panel`: where the members write their date.
@@ -123,7 +127,9 @@ pub async fn post_panel(visit: Visit, request: Page) -> Response {
             if sent["channelId"].is_null() {
                 Err(missing("bdy_channel_placeholder"))
             } else {
-                ask_bot(&visit, Method::POST, "/birthdays/panel", &sent).await
+                ask_bot(&visit, Method::POST, "/birthdays/panel", &sent)
+                    .await
+                    .map(drop)
             }
         }
         Err(form) => Err(why_refused(form.forms())),
@@ -138,7 +144,9 @@ pub async fn create_role(
     request: Page,
 ) -> Result<Response, Failure> {
     check_token(&request)?;
-    let written = ask_bot(&visit, Method::POST, "/birthdays/role", &json!({})).await;
+    let written = ask_bot(&visit, Method::POST, "/birthdays/role", &json!({}))
+        .await
+        .map(drop);
     answer(&engine, &visit, request, written, "bdy_role_created").await
 }
 
@@ -150,7 +158,7 @@ fn missing(why: &str) -> Failure {
 async fn leave_as_is(
     visit: &Visit,
     request: &Page,
-    written: Result<Value, Failure>,
+    written: Result<(), Failure>,
     said: &str,
 ) -> Response {
     let opened = OpenedPage::of(visit, request, PATH);
@@ -168,7 +176,7 @@ async fn answer(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    written: Result<Value, Failure>,
+    written: Result<(), Failure>,
     said: &str,
 ) -> Result<Response, Failure> {
     let opened = OpenedPage::of(visit, &request, PATH);

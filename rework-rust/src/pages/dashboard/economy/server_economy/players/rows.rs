@@ -1,4 +1,6 @@
 //! A player in the list, with what they wear and own.
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
 use super::bot_answers::{Held, Player, Worn};
@@ -10,39 +12,46 @@ use tools::{
 };
 
 #[derive(Serialize)]
-pub(super) struct Row {
-    pub(super) id: String,
-    pub(super) rank: String,
-    pub(super) name: String,
-    pub(super) avatar_url: Option<String>,
+pub(super) struct Row<'a> {
+    id: &'a str,
+    rank: String,
+    name: &'a str,
+    avatar_url: Option<&'a str>,
+    file: Option<String>,
+    stats: [String; 3],
+    balance: String,
+    progress: String,
+    gear: Vec<Gear<'a>>,
+    bag: String,
+    health: Gauge,
+    energy: Gauge,
+    /// Where they are, or where they go.
+    place_label: String,
+    place: Cow<'a, str>,
+    is_traveling: bool,
+    guild: Option<Gear<'a>>,
+    edit: String,
+    inventory: String,
+}
+
+/// Where the line of a player leads.
+pub(super) struct Links {
     /// `None` for who can't see the members.
     pub(super) file: Option<String>,
-    pub(super) stats: [String; 3],
-    pub(super) balance: String,
-    pub(super) progress: String,
-    pub(super) gear: Vec<Gear>,
-    pub(super) bag: String,
-    pub(super) health: Gauge,
-    pub(super) energy: Gauge,
-    /// Where they are, or where they go.
-    pub(super) place_label: String,
-    pub(super) place: String,
-    pub(super) is_traveling: bool,
-    pub(super) guild: Option<Gear>,
     pub(super) edit: String,
     pub(super) inventory: String,
 }
 
 #[derive(Serialize)]
-pub(super) struct Gear {
+struct Gear<'a> {
     emoji: Vec<Piece>,
-    label: String,
+    label: Cow<'a, str>,
     /// Nothing is worn there.
     is_missing: bool,
 }
 
 #[derive(Serialize)]
-pub(super) struct Gauge {
+struct Gauge {
     percent: i64,
     label: String,
 }
@@ -65,22 +74,22 @@ struct Figure {
 }
 
 #[derive(Serialize)]
-pub(super) struct Bag {
+pub(super) struct Bag<'a> {
     pub(super) title: String,
     /// Where an item given is sent.
     pub(super) gives: String,
     pub(super) items: Vec<Choice>,
     /// `None` when the bot doesn't answer.
-    pub(super) held: Option<Vec<HeldRow>>,
+    pub(super) held: Option<Vec<HeldRow<'a>>>,
     pub(super) closes_to: String,
 }
 
 #[derive(Serialize)]
-pub(super) struct HeldRow {
-    name: String,
+pub(super) struct HeldRow<'a> {
+    name: &'a str,
     emoji: Vec<Piece>,
     quantity: String,
-    kind: String,
+    kind: &'a str,
     is_worn: bool,
     upgrade: Option<String>,
     removes: Removal,
@@ -95,27 +104,26 @@ struct Removal {
 }
 
 impl Player {
-    /// Its rank and its links are left out.
-    pub(super) fn row(&self) -> Row {
+    pub(super) fn row(&self, rank: usize, links: Links) -> Row<'_> {
         let mut gear = vec![
             Gear::worn(self.weapon.as_ref(), "⚔️", "eco_no_weapon", |weapon| {
-                format!("{} (+{} ATK)", weapon.name, weapon.atk_bonus)
+                format!("{} (+{} ATK)", weapon.name, weapon.atk_bonus).into()
             }),
             Gear::worn(self.armor.as_ref(), "🛡️", "eco_no_armor", |armor| {
-                format!("{} (+{} DEF)", armor.name, armor.def_bonus)
+                format!("{} (+{} DEF)", armor.name, armor.def_bonus).into()
             }),
         ];
         gear.extend(self.accessories.iter().map(|accessory| {
             Gear::worn(Some(accessory), "💍", "", |accessory| {
-                accessory.name.clone()
+                accessory.name.as_str().into()
             })
         }));
         Row {
-            id: self.user_id.clone(),
-            rank: String::new(),
-            name: self.name().to_owned(),
-            avatar_url: self.avatar_url.clone(),
-            file: None,
+            id: &self.user_id,
+            rank: format!("#{rank}"),
+            name: self.name(),
+            avatar_url: self.avatar_url.as_deref(),
+            file: links.file,
             stats: [
                 format!("⚔️ {} ATK", number(self.attack)),
                 format!("🛡️ {} DEF", number(self.defense)),
@@ -143,16 +151,16 @@ impl Player {
             }),
             place: self
                 .travel_destination
-                .clone()
-                .unwrap_or_else(|| text("eco_wild_lands")),
+                .as_deref()
+                .map_or_else(|| text("eco_wild_lands").into(), Cow::Borrowed),
             is_traveling: self.is_traveling,
             guild: self.rpg_guild.as_ref().map(|guild| Gear {
                 emoji: pieces(guild.emoji.as_deref().unwrap_or_default()),
-                label: guild.name.clone(),
+                label: guild.name.as_str().into(),
                 is_missing: false,
             }),
-            edit: String::new(),
-            inventory: String::new(),
+            edit: links.edit,
+            inventory: links.inventory,
         }
     }
 
@@ -196,12 +204,12 @@ impl Player {
     }
 }
 
-impl Gear {
+impl<'a> Gear<'a> {
     fn worn(
-        worn: Option<&Worn>,
+        worn: Option<&'a Worn>,
         usual: &str,
         missing: &str,
-        label: impl Fn(&Worn) -> String,
+        label: impl Fn(&'a Worn) -> Cow<'a, str>,
     ) -> Self {
         match worn {
             Some(worn) => {
@@ -214,7 +222,7 @@ impl Gear {
             }
             None => Self {
                 emoji: Vec::new(),
-                label: text(missing),
+                label: text(missing).into(),
                 is_missing: true,
             },
         }
@@ -222,7 +230,7 @@ impl Gear {
 }
 
 impl Held {
-    pub(super) fn row(&self, home: &str, user_id: &str) -> HeldRow {
+    pub(super) fn row(&self, home: &str, user_id: &str) -> HeldRow<'_> {
         let removal = |quantity: i64| {
             let mut question = text_with(
                 "eco_inventory_remove_confirm",
@@ -243,10 +251,10 @@ impl Held {
             }
         };
         HeldRow {
-            name: self.item.name.clone(),
+            name: &self.item.name,
             emoji: pieces(&self.item.emoji),
             quantity: format!("x{}", number(self.quantity)),
-            kind: self.item.kind.clone(),
+            kind: &self.item.kind,
             is_worn: self.equipped,
             upgrade: (self.upgrade > 0).then(|| format!("+{}", self.upgrade)),
             removes: removal(1),

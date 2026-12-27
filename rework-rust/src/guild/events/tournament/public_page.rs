@@ -1,17 +1,15 @@
 //! `GET /api/public/guilds/{guild_id}/tournaments/{event_id}`: the board of a
 //! published tournament, as its public page shows it to anyone.
-use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
-use super::tournament_as_json;
-use crate::public_quiz::runs;
-use base_discord_people::identities;
+use super::computed_board::{ShownBoard, event_board};
+use crate::{ShownServer, public_quiz::runs, shown_server};
 use base_web::{
     limits::rate_limiter,
     request::VisitorIp,
     response::{Failure, json_error},
 };
-use base_writing::format::{is_discord_id, is_public_id, merged};
+use base_writing::format::{is_discord_id, is_public_id};
 use entities_community_life::event::{self, EventType};
 use guild_core::network::data_server;
 
@@ -19,14 +17,20 @@ use guild_core::network::data_server;
 static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(60, 60));
 
 const KEPT: [(&str, &str); 1] = [("cache-control", "public, max-age=5")];
-const ICON_SIZE: u16 = 128;
-const USUAL_SERVER_NAME: &str = "Kotbo Server";
 const DRAFT: &str = "DRAFT";
 
 #[derive(Deserialize)]
 pub struct TournamentInPath {
     guild_id: String,
     event_id: String,
+}
+
+#[derive(Serialize)]
+struct PublicBoard {
+    #[serde(flatten)]
+    server: ShownServer,
+    #[serde(flatten)]
+    tournament: ShownBoard,
 }
 
 pub async fn read(
@@ -47,23 +51,27 @@ pub async fn read(
     // The server's filter keeps a tournament from being read from another
     // server's address; a draft stays private until the staff publishes it.
     let data_id = data_server(db, &guild_id).await;
-    let owned = event::Entity::find_by_id(event_id.as_str())
+    let event = event::Entity::find_by_id(event_id)
         .filter(event::Column::GuildId.eq(data_id))
         .filter(event::Column::Kind.eq(EventType::Tournament))
         .one(db)
         .await?
-        .is_some_and(|event| event.status.db_value() != DRAFT);
-    if !owned || !runs(db, &guild_id).await? {
-        let why = t("api.public_tournament_not_found");
-        return Ok(json_error(StatusCode::NOT_FOUND, &why));
-    }
-
-    let (name, icon) = match identities::of_server(&guild_id, ICON_SIZE).await {
-        Some((name, icon)) if !name.is_empty() => (name, icon),
-        Some((_, icon)) => (USUAL_SERVER_NAME.to_string(), icon),
-        None => (USUAL_SERVER_NAME.to_string(), None),
+        .filter(|event| event.status.db_value() != DRAFT);
+    let shown = match event {
+        Some(event) if runs(db, &guild_id).await? => event,
+        _ => {
+            let why = t("api.public_tournament_not_found");
+            return Ok(json_error(StatusCode::NOT_FOUND, &why));
+        }
     };
-    let tournament = tournament_as_json(&engine, &event_id).await?;
-    let server = json!({ "guildName": name, "guildIcon": icon });
-    Ok((KEPT, Json(merged([server, tournament]))).into_response())
+
+    let (server, tournament) = tokio::join!(shown_server(&guild_id), event_board(&engine, shown),);
+    Ok((
+        KEPT,
+        Json(PublicBoard {
+            server,
+            tournament: tournament?,
+        }),
+    )
+        .into_response())
 }

@@ -10,7 +10,7 @@ mod sent_fields;
 
 pub use routes::routes;
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::{Condition, JoinType};
 
@@ -44,8 +44,8 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<String, Failure> {
 }
 
 #[derive(Serialize)]
-pub struct CampaignsAnswer {
-    pub campaigns: Vec<Value>,
+struct CampaignsAnswer<'a> {
+    campaigns: Vec<ShownCampaign<'a>>,
 }
 
 /// `GET /campaigns`: every campaign, the latest first, with its steps in
@@ -62,7 +62,8 @@ pub async fn read(
         .all(db)
         .await?;
     if campaigns.is_empty() {
-        return Ok(Json(json!({ "campaigns": [] })).into_response());
+        let campaigns = Vec::new();
+        return Ok(Json(CampaignsAnswer { campaigns }).into_response());
     }
     let steps = step::Entity::find()
         .filter(
@@ -71,9 +72,16 @@ pub async fn read(
         .order_by_asc(step::Column::Position)
         .all(db)
         .await?;
+    let mut by_campaign: HashMap<&str, Vec<&step::Model>> = HashMap::new();
+    for step in &steps {
+        by_campaign.entry(&step.campaign_id).or_default().push(step);
+    }
     let campaigns: Vec<_> = campaigns
         .iter()
-        .map(|campaign| campaign_with_steps(campaign, &steps))
+        .map(|campaign| {
+            let own = by_campaign.remove(campaign.id.as_str());
+            campaign_with_steps(campaign, own.unwrap_or_default())
+        })
         .collect();
     Ok(Json(CampaignsAnswer { campaigns }).into_response())
 }
@@ -107,29 +115,34 @@ pub async fn read_report(
         .one(db)
         .await?
         .ok_or_else(not_found)?;
-    let steps = step::Entity::find()
+    let totals = step::Entity::find()
+        .select_only()
+        .column_as(step::Column::RecipientCount.sum(), "recipients")
+        .column_as(step::Column::DeliveredCount.sum(), "delivered")
+        .column_as(step::Column::FailedCount.sum(), "failed")
+        .column_as(step::Column::ReactionCount.sum(), "reactions")
         .filter(step::Column::CampaignId.eq(campaign_id.as_str()))
-        .all(db)
-        .await?;
-    let total = |count: fn(&step::Model) -> i32| -> i64 {
-        steps.iter().map(|step| i64::from(count(step))).sum()
+        .into_tuple::<(Option<i64>, Option<i64>, Option<i64>, Option<i64>)>()
+        .one(db);
+    let joins = async {
+        let (Some(code), Some(started)) = (&campaign.invite_code, campaign.start_at) else {
+            return Ok(0);
+        };
+        member_invite::Entity::find()
+            .filter(member_invite::Column::GuildId.eq(campaign.guild_id.as_str()))
+            .filter(member_invite::Column::InviteCode.eq(code.as_str()))
+            .filter(member_invite::Column::JoinedAt.gte(started))
+            .count(db)
+            .await
     };
-    let joins = match (&campaign.invite_code, campaign.start_at) {
-        (Some(code), Some(started)) => {
-            member_invite::Entity::find()
-                .filter(member_invite::Column::GuildId.eq(campaign.guild_id.as_str()))
-                .filter(member_invite::Column::InviteCode.eq(code.as_str()))
-                .filter(member_invite::Column::JoinedAt.gte(started))
-                .count(db)
-                .await?
-        }
-        _ => 0,
-    };
+    let (totals, joins) = tokio::try_join!(totals, joins)?;
+    // The sums of a campaign without a step are empty.
+    let (recipients, delivered, failed, reactions) = totals.unwrap_or_default();
     let report = ShownReport {
-        recipients: total(|step| step.recipient_count),
-        delivered: total(|step| step.delivered_count),
-        failed: total(|step| step.failed_count),
-        reactions: total(|step| step.reaction_count),
+        recipients: recipients.unwrap_or(0),
+        delivered: delivered.unwrap_or(0),
+        failed: failed.unwrap_or(0),
+        reactions: reactions.unwrap_or(0),
         joins,
     };
     Ok(Json(ReportAnswer { report }).into_response())
@@ -172,58 +185,65 @@ fn not_found() -> Failure {
     Failure::refused(StatusCode::NOT_FOUND, &t("api.campaign_not_found"))
 }
 
-/// The campaign with its own among `steps`, in the order they come.
-fn campaign_with_steps(campaign: &campaign::Model, steps: &[step::Model]) -> Value {
-    let mut shown = campaign_as_json(campaign);
-    shown["steps"] = steps
-        .iter()
-        .filter(|step| step.campaign_id == campaign.id)
-        .map(shown_step)
-        .collect();
-    shown
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownCampaign<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    name: &'a str,
+    description: Option<&'a str>,
+    status: &'static str,
+    start_at: Option<String>,
+    audience_role_ids: &'a [String],
+    audience_exclude_role_ids: &'a [String],
+    audience_min_level: Option<i32>,
+    audience_min_tenure_days: Option<i32>,
+    audience_inactive_days: Option<i32>,
+    target_guild_ids: &'a [String],
+    invite_code: Option<&'a str>,
+    created_by_user_id: Option<&'a str>,
+    created_at: String,
+    updated_at: String,
+    steps: Vec<ShownStep<'a>>,
 }
 
-fn campaign_as_json(campaign: &campaign::Model) -> Value {
-    json!({
-        "id": campaign.id,
-        "guildId": campaign.guild_id,
-        "name": campaign.name,
-        "description": campaign.description,
-        "status": campaign.status.db_value(),
-        "startAt": campaign.start_at.as_ref().map(iso_date),
-        "audienceRoleIds": campaign.audience_role_ids.as_deref().unwrap_or_default(),
-        "audienceExcludeRoleIds": campaign.audience_exclude_role_ids.as_deref().unwrap_or_default(),
-        "audienceMinLevel": campaign.audience_min_level,
-        "audienceMinTenureDays": campaign.audience_min_tenure_days,
-        "audienceInactiveDays": campaign.audience_inactive_days,
-        "targetGuildIds": campaign.target_guild_ids.as_deref().unwrap_or_default(),
-        "inviteCode": campaign.invite_code,
-        "createdByUserId": campaign.created_by_user_id,
-        "createdAt": iso_date(&campaign.created_at),
-        "updatedAt": iso_date(&campaign.updated_at),
-    })
+/// The campaign with its own `steps`, in the order they come.
+fn campaign_with_steps<'a>(
+    campaign: &'a campaign::Model,
+    steps: impl IntoIterator<Item = &'a step::Model>,
+) -> ShownCampaign<'a> {
+    ShownCampaign {
+id: &campaign.id,guild_id: &campaign.guild_id,name: &campaign.name,description: campaign.description.as_deref(),status: campaign.status.db_value(),start_at: campaign.start_at.as_ref().map(iso_date),audience_role_ids: campaign.audience_role_ids.as_deref().unwrap_or_default(),audience_exclude_role_ids: campaign.audience_exclude_role_ids.as_deref().unwrap_or_default(),audience_min_level: campaign.audience_min_level,audience_min_tenure_days: campaign.audience_min_tenure_days,audience_inactive_days: campaign.audience_inactive_days,target_guild_ids: campaign.target_guild_ids.as_deref().unwrap_or_default(),invite_code: campaign.invite_code.as_deref(),created_by_user_id: campaign.created_by_user_id.as_deref(),created_at: iso_date(&campaign.created_at),updated_at: iso_date(&campaign.updated_at),
+steps: steps.into_iter().map(shown_step).collect(),
+}
 }
 
-fn shown_step(step: &step::Model) -> Value {
-    json!({
-        "id": step.id,
-        "campaignId": step.campaign_id,
-        "position": step.position,
-        "offsetMinutes": step.offset_minutes,
-        "delivery": step.delivery.db_value(),
-        "channelId": step.channel_id,
-        "content": step.content,
-        "embed": step.embed,
-        "status": step.status.db_value(),
-        "sentAt": step.sent_at.as_ref().map(iso_date),
-        "messageId": step.message_id,
-        "lastError": step.last_error,
-        "recipientCount": step.recipient_count,
-        "deliveredCount": step.delivered_count,
-        "failedCount": step.failed_count,
-        "reactionCount": step.reaction_count,
-        "metricsAt": step.metrics_at.as_ref().map(iso_date),
-        "createdAt": iso_date(&step.created_at),
-        "updatedAt": iso_date(&step.updated_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownStep<'a> {
+    id: &'a str,
+    campaign_id: &'a str,
+    position: i32,
+    offset_minutes: i32,
+    delivery: &'static str,
+    channel_id: Option<&'a str>,
+    content: &'a str,
+    embed: Option<&'a Value>,
+    status: &'static str,
+    sent_at: Option<String>,
+    message_id: Option<&'a str>,
+    last_error: Option<&'a str>,
+    recipient_count: i32,
+    delivered_count: i32,
+    failed_count: i32,
+    reaction_count: i32,
+    metrics_at: Option<String>,
+    created_at: String,
+    updated_at: String,
+}
+
+fn shown_step(step: &step::Model) -> ShownStep<'_> {
+    ShownStep {
+id: &step.id,campaign_id: &step.campaign_id,position: step.position,offset_minutes: step.offset_minutes,delivery: step.delivery.db_value(),channel_id: step.channel_id.as_deref(),content: &step.content,embed: step.embed.as_ref(),status: step.status.db_value(),sent_at: step.sent_at.as_ref().map(iso_date),message_id: step.message_id.as_deref(),last_error: step.last_error.as_deref(),recipient_count: step.recipient_count,delivered_count: step.delivered_count,failed_count: step.failed_count,reaction_count: step.reaction_count,metrics_at: step.metrics_at.as_ref().map(iso_date),created_at: iso_date(&step.created_at),updated_at: iso_date(&step.updated_at),
+}
 }

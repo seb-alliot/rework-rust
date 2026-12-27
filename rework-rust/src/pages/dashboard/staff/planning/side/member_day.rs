@@ -1,4 +1,6 @@
 //! The day of the member who reads the page.
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
 use crate::{
@@ -18,21 +20,21 @@ const MOST_IN_RECAP: usize = 5;
 const MINUTES_PER_HOUR: i64 = 60;
 
 #[derive(Serialize)]
-pub(super) struct MyDay {
+pub(super) struct MyDay<'a> {
     pub(super) title: String,
-    next: Option<Next>,
-    agenda: Vec<Appointment>,
-    absents: Vec<Absent>,
+    next: Option<Next<'a>>,
+    agenda: Vec<Appointment<'a>>,
+    absents: Vec<Absent<'a>>,
     absents_title: String,
-    tasks: Vec<TaskLine>,
-    done: Vec<TaskLine>,
+    tasks: Vec<TaskLine<'a>>,
+    done: Vec<TaskLine<'a>>,
     done_title: String,
     recap: String,
 }
 
 #[derive(Serialize)]
-struct Next {
-    title: String,
+struct Next<'a> {
+    title: Cow<'a, str>,
     when: String,
     detail: String,
     href: String,
@@ -40,10 +42,10 @@ struct Next {
 }
 
 #[derive(Serialize)]
-struct Appointment {
+struct Appointment<'a> {
     start: String,
     end: String,
-    title: String,
+    title: Cow<'a, str>,
     kind: String,
     href: String,
     layer: &'static str,
@@ -51,15 +53,15 @@ struct Appointment {
 }
 
 #[derive(Serialize)]
-struct Absent {
-    face: Face,
-    kind: String,
+struct Absent<'a> {
+    face: Face<'a>,
+    kind: &'a str,
     href: String,
 }
 
 #[derive(Serialize)]
-struct TaskLine {
-    title: String,
+struct TaskLine<'a> {
+    title: &'a str,
     href: String,
     is_done: bool,
     is_important: bool,
@@ -73,7 +75,7 @@ struct TaskLine {
 /// The day of the whole staff, whatever the planning shows.
 pub struct Today<'a> {
     pub clock: Clock,
-    pub address: &'a Address,
+    pub address: &'a Address<'a>,
     /// Meetings, calls and the server's own, by start.
     pub agenda: Vec<Item<'a>>,
     pub absents: Vec<&'a Absence>,
@@ -97,11 +99,11 @@ pub(super) fn countdown(at: &DateTime<Utc>, clock: &Clock) -> String {
     text_with("planning_next_in", &[("delay", &delay)])
 }
 
-impl Today<'_> {
-    pub(super) fn shown(&self) -> MyDay {
+impl<'a> Today<'a> {
+    pub(super) fn shown(&self) -> MyDay<'a> {
         let (clock, address) = (&self.clock, self.address);
         let next = self.agenda.iter().find(|item| item.end > clock.now);
-        let lines = |is_done: bool| -> Vec<TaskLine> {
+        let lines = |is_done: bool| -> Vec<TaskLine<'a>> {
             self.tasks
                 .iter()
                 .filter(|task| (task.status == COMPLETED) == is_done)
@@ -140,7 +142,7 @@ impl Today<'_> {
                 .iter()
                 .map(|absence| Absent {
                     face: Face::of(absence.staff_member.as_ref()),
-                    kind: absence.kind.clone().unwrap_or_default(),
+                    kind: absence.kind.as_deref().unwrap_or_default(),
                     href: address.opening(&format!("absence:{}", absence.id)),
                 })
                 .collect(),
@@ -161,7 +163,7 @@ impl Today<'_> {
         }
     }
 
-    fn line(&self, task: &Task) -> TaskLine {
+    fn line(&self, task: &'a Task) -> TaskLine<'a> {
         let is_done = task.status == COMPLETED;
         let is_late = !is_done && task.due_date.is_some_and(|due| due < self.clock.now);
         let (to, label) = if is_done {
@@ -170,7 +172,7 @@ impl Today<'_> {
             (COMPLETED, "planning_task_mark_done")
         };
         TaskLine {
-            title: task.title.clone(),
+            title: &task.title,
             href: self.address.opening(&format!("task:{}", task.id)),
             is_done,
             is_important: task.priority == "HIGH",

@@ -2,10 +2,10 @@
 //! and who may move whom.
 use std::collections::HashSet;
 
-use runique::prelude::serde_json::{self, json};
+use runique::prelude::serde_json;
 use runique::prelude::*;
 
-use crate::staff_management::answer::Member;
+use crate::staff_management::{answer::Member, as_json};
 use dashboard_frame::visit::member_visit::Visit;
 use guild_staff::{self as staff, organisation::poles};
 use tools::{answers::route_answers::read_answer, page::icon_names::known_icon};
@@ -111,16 +111,26 @@ pub struct Organisation {
     pub poles: Vec<Pole>,
 }
 
+/// A grade, as the scripts that move them read it.
+#[derive(Serialize)]
+struct OrderedGrade<'a> {
+    id: &'a str,
+    level: i64,
+    pole: Option<&'a str>,
+}
+
 impl Organisation {
-    /// Empty when the bot doesn't answer.
     /// Every grade from the highest, for the scripts that move them.
     pub fn order(&self) -> String {
-        let grades = self.grades.iter().map(|grade| {
-            json!({"id": grade.id, "level": grade.level.unwrap_or_default(), "pole": grade.hierarchy_id})
+        let grades = self.grades.iter().map(|grade| OrderedGrade {
+            id: &grade.id,
+            level: grade.level.unwrap_or_default(),
+            pole: grade.hierarchy_id.as_deref(),
         });
-        serde_json::Value::from_iter(grades).to_string()
+        as_json(&grades.collect::<Vec<_>>())
     }
 
+    /// Empty when the bot doesn't answer.
     pub async fn ask(visit: &Visit) -> Self {
         let (grades, poles) = tokio::join!(
             read_answer::<Grades>(staff::organisation::roles::read(

@@ -10,7 +10,7 @@ use runique::{
     utils::aliases::ADb,
 };
 
-use announcement::{English, Poll, count_votes};
+use announcement::{English, Poll, Sent, count_votes};
 use base_auth::signed_in::SignedIn;
 use base_discord::server_content::emojis::Emojis;
 use base_web::response::Failure;
@@ -44,6 +44,8 @@ pub async fn read(
 pub async fn latest(db: &ADb, user_id: &str) -> Result<Vec<Update>, DbErr> {
     let updates = search!(broadcast_log::Entity => Status eq SENT, desc CreatedAt)
         .limit(MOST_UPDATES)
+        .into_select()
+        .into_partial_model::<Sent>()
         .all(db)
         .await?;
     if updates.is_empty() {

@@ -8,18 +8,18 @@ use runique::{
     },
     utils::aliases::ADb,
 };
-use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use sea_orm::{ActiveValue::Unchanged, DerivePartialModel, TransactionTrait};
 
-use super::{PersonInPath, context, enter, profile_of};
+use super::{PersonFile, PersonInPath, context, enter, profile_of};
 use crate::{
     Cell,
-    cases::case_record::open_fields,
+    cases::shown_case::opened,
     formulaires::{NoteExtension, ProfileNote},
     refused, sealed,
 };
-use base_database::{db::now, whole_row::whole_row};
+use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::sent_values::text;
+use base_writing::{format::IsoDate, sent_values::text};
 use entities_support::{wellbeing_profile as profile, wellbeing_profile_note as note};
 use form_shared::sent_columns::checked;
 use guild_core::access::{InGuild, Own};
@@ -37,7 +37,7 @@ pub struct NoteInPath {
 }
 
 /// When a note written or extended now is erased.
-fn expiry(cell: &Cell, person: &profile::Model, sensitive: bool) -> NaiveDateTime {
+fn expiry(cell: &Cell, person: &PersonFile, sensitive: bool) -> NaiveDateTime {
     let chosen = cell.config.as_ref();
     let mut months = chosen.map_or(USUAL_MONTHS, |config| config.profile_retention_months);
     if sensitive || person.subject_left_at.is_some() {
@@ -49,11 +49,57 @@ fn expiry(cell: &Cell, person: &profile::Model, sensitive: bool) -> NaiveDateTim
         .unwrap_or(now)
 }
 
-fn note_as_json(note: &note::Model) -> Value {
-    let mut row = whole_row(note);
-    let names = ["content", "extendedReason"];
-    open_fields(&mut row, &names, &context(&note.profile_id));
-    row
+#[derive(Serialize)]
+struct NoteAnswer<'a> {
+    note: ShownPersonNote<'a>,
+}
+
+fn note_answer(status: StatusCode, note: &note::Model) -> Response {
+    let note = ShownPersonNote::of(note);
+    (status, Json(NoteAnswer { note })).into_response()
+}
+
+/// A note on a person, its texts opened.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownPersonNote<'a> {
+    id: &'a str,
+    profile_id: &'a str,
+    author_id: &'a str,
+    author_name: &'a str,
+    content: String,
+    expires_at: IsoDate,
+    sensitive: bool,
+    purge_warned_at: Option<IsoDate>,
+    extended_at: Option<IsoDate>,
+    extended_by_id: Option<&'a str>,
+    extended_by_name: Option<&'a str>,
+    extended_reason: Option<String>,
+    created_at: IsoDate,
+}
+
+impl<'a> ShownPersonNote<'a> {
+    fn of(note: &'a note::Model) -> Self {
+        let context = &context(&note.profile_id);
+        Self {
+            id: &note.id,
+            profile_id: &note.profile_id,
+            author_id: &note.author_id,
+            author_name: &note.author_name,
+            content: opened(&note.content, context),
+            expires_at: IsoDate(note.expires_at),
+            sensitive: note.sensitive,
+            purge_warned_at: note.purge_warned_at.map(IsoDate),
+            extended_at: note.extended_at.map(IsoDate),
+            extended_by_id: note.extended_by_id.as_deref(),
+            extended_by_name: note.extended_by_name.as_deref(),
+            extended_reason: note
+                .extended_reason
+                .as_deref()
+                .map(|text| opened(text, context)),
+            created_at: IsoDate(note.created_at),
+        }
+    }
 }
 
 /// `POST /wellbeing/profiles/{subject_user_id}/notes`: `{ content,
@@ -157,14 +203,23 @@ async fn keep_note(
     let details = format!("Note{kind} ajoutée à la fiche {}.", person.id);
     let action = "Note de fiche Cellule de suivi";
     cell.noted(engine, "Manuel", action, &details).await;
-    let answer = Json(json!({ "note": note_as_json(&note) }));
-    Ok((StatusCode::CREATED, answer).into_response())
+    Ok(note_answer(StatusCode::CREATED, &note))
+}
+
+/// What the changes of a note check of it, without its text.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "note::Entity")]
+struct KeptNote {
+    id: String,
+    author_id: String,
+    sensitive: bool,
 }
 
 /// The note `id` of someone's file.
-async fn note_of(db: &ADb, person: &profile::Model, id: &str) -> Result<note::Model, Failure> {
+async fn note_of(db: &ADb, person: &PersonFile, id: &str) -> Result<KeptNote, Failure> {
     note::Entity::find_by_id(id)
         .filter(note::Column::ProfileId.eq(person.id.as_str()))
+        .into_partial_model::<KeptNote>()
         .one(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.wellbeing_note_not_found"))
@@ -209,8 +264,8 @@ pub async fn extend_note_sent(
 async fn keep_longer(
     engine: &AEngine,
     cell: &Cell,
-    person: &profile::Model,
-    note: note::Model,
+    person: &PersonFile,
+    note: KeptNote,
     reason: &str,
 ) -> Result<Response, Failure> {
     let extended = note::ActiveModel {
@@ -233,7 +288,7 @@ async fn keep_longer(
     );
     let action = "Prolongation note de fiche Cellule de suivi";
     cell.noted(engine, "Sécurité", action, &details).await;
-    Ok(Json(json!({ "note": note_as_json(&note) })).into_response())
+    Ok(note_answer(StatusCode::OK, &note))
 }
 
 /// `DELETE /wellbeing/profiles/{subject_user_id}/notes/{note_id}`: by who wrote

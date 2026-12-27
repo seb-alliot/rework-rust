@@ -5,10 +5,17 @@ mod forms;
 
 use runique::prelude::*;
 
-use super::{Known, prizes::Fact};
+use super::{
+    Asked, Known,
+    prizes::{Fact, RoleNames, names_of, only_if, saved_items},
+    titles::{Title, saved_titles},
+};
 use crate::deletion::Deletion;
 use bot_answers::{Answer, Fish, Reward};
-use dashboard_frame::visit::server_choices;
+use dashboard_frame::{
+    economy::game_items::Item,
+    visit::{member_visit::Visit, server_choices},
+};
 use forms::Form;
 use guild_economy as economy;
 use tools::{
@@ -28,24 +35,24 @@ const RARITIES: [(&str, &str); 5] = [
 ];
 
 #[derive(Serialize)]
-pub struct FishingTab {
-    groups: Vec<Group>,
-    rewards: Vec<Series>,
-    form: Option<Form>,
+pub struct FishingTab<'a> {
+    groups: Vec<Group<'a>>,
+    rewards: Vec<Series<'a>>,
+    form: Option<Form<'a>>,
 }
 
 #[derive(Serialize)]
-struct Group {
+struct Group<'a> {
     id: &'static str,
     name: String,
     chance: String,
-    fish: Vec<Card>,
+    fish: Vec<Card<'a>>,
 }
 
 #[derive(Serialize)]
-struct Card {
+struct Card<'a> {
     emoji: Vec<Piece>,
-    name: String,
+    name: &'a str,
     origin: String,
     facts: [String; 3],
     is_on: bool,
@@ -58,40 +65,63 @@ struct Card {
 }
 
 #[derive(Serialize)]
-struct Series {
-    id: String,
+struct Series<'a> {
+    id: &'a str,
     name: String,
     is_custom: bool,
-    facts: Vec<Fact>,
+    facts: Vec<Fact<'a>>,
     edit: String,
     resets: String,
 }
 
-impl FishingTab {
-    pub async fn of(known: &Known<'_>) -> Option<Self> {
-        let (answer, roles) = tokio::join!(
-            read_answer::<Answer>(economy::fishing::fish::read(
-                known.visit.engine(),
-                known.visit.member.clone()
+/// What this tab reads.
+pub struct Read {
+    answer: Answer,
+    roles: Vec<Choice>,
+    /// The next two for the form of a reward only.
+    items: Vec<Item>,
+    titles: Vec<Title>,
+}
+
+impl Read {
+    pub async fn of(visit: &Visit, asked: &Asked) -> Option<Self> {
+        let is_giving = asked.reward.is_some();
+        let (answer, roles, items, titles) = tokio::join!(
+            read_answer(economy::fishing::fish::read(
+                visit.engine(),
+                visit.member.clone()
             )),
-            server_choices::roles(known.visit),
+            server_choices::roles(visit),
+            only_if(is_giving, saved_items(visit)),
+            only_if(is_giving, saved_titles(visit)),
         );
-        let answer = answer?;
-        let roles = roles.unwrap_or_default();
         Some(Self {
-            groups: groups(&answer, known),
-            rewards: answer
-                .rewards
-                .iter()
-                .map(|reward| Series::of(reward, &roles, known))
-                .collect(),
-            form: Form::asked(&answer, roles, known).await,
+            answer: answer?,
+            roles: roles.unwrap_or_default(),
+            items,
+            titles,
         })
     }
 }
 
+impl<'a> FishingTab<'a> {
+    pub fn of(read: &'a Read, known: &Known) -> Self {
+        let roles = names_of(&read.roles);
+        Self {
+            groups: groups(&read.answer, known),
+            rewards: read
+                .answer
+                .rewards
+                .iter()
+                .map(|reward| Series::of(reward, &roles, known))
+                .collect(),
+            form: Form::asked(read, known),
+        }
+    }
+}
+
 /// The species by rarity, and how often each rarity bites.
-fn groups(answer: &Answer, known: &Known) -> Vec<Group> {
+fn groups<'a>(answer: &'a Answer, known: &Known) -> Vec<Group<'a>> {
     let weight = |rarity: &str| {
         let bites = |fish: &Fish| fish.rarity == rarity && fish.enabled;
         let weight = answer.rarity_weights.get(rarity).copied();
@@ -99,12 +129,14 @@ fn groups(answer: &Answer, known: &Known) -> Vec<Group> {
             .filter(|_| answer.species.iter().any(bites))
             .unwrap_or_default()
     };
-    let total: f64 = RARITIES.into_iter().map(|(id, _)| weight(id)).sum();
+    let weights = RARITIES.map(|(id, _)| weight(id));
+    let total: f64 = weights.iter().sum();
     RARITIES
         .into_iter()
-        .map(|(id, name)| {
+        .zip(weights)
+        .map(|((id, name), weight)| {
             let chance = if total > 0.0 {
-                weight(id) / total * 100.0
+                weight / total * 100.0
             } else {
                 0.0
             };
@@ -127,14 +159,14 @@ fn groups(answer: &Answer, known: &Known) -> Vec<Group> {
         .collect()
 }
 
-impl Card {
-    fn of(fish: &Fish, known: &Known) -> Self {
+impl<'a> Card<'a> {
+    fn of(fish: &'a Fish, known: &Known) -> Self {
         let key = urlencoding::encode(&fish.key);
         let address = format!("{}/fish/{key}", known.home);
         let coins = format!("+{} {}", number(fish.value), known.config.currency_name);
         Self {
             emoji: pieces(&fish.emoji),
-            name: fish.name.clone(),
+            name: &fish.name,
             origin: text(fish.origin()),
             facts: [
                 coins.trim().to_owned(),
@@ -142,7 +174,6 @@ impl Card {
                 text_with("eco_fish_caught", &[("count", &number(fish.caught))]),
             ],
             is_on: fish.enabled,
-            switches: address.clone(),
             edit: format!("{}?edit={key}", known.address),
             edit_label: text(if fish.is_shipped() {
                 "eco_fish_customize_btn"
@@ -150,6 +181,7 @@ impl Card {
                 "eco_btn_edit"
             }),
             delete: (!fish.is_shipped()).then(|| deletion(fish, &address)),
+            switches: address,
         }
     }
 }
@@ -164,8 +196,8 @@ fn deletion(fish: &Fish, address: &str) -> Deletion {
     }
 }
 
-impl Series {
-    fn of(reward: &Reward, roles: &[Choice], known: &Known) -> Self {
+impl<'a> Series<'a> {
+    fn of(reward: &'a Reward, roles: &RoleNames<'a>, known: &Known) -> Self {
         let title = reward.title_name.as_deref();
         let mut facts = reward.prize().facts("XP", title, roles, known);
         if reward.clan_points > 0 {
@@ -173,7 +205,7 @@ impl Series {
             facts.push(Fact::of("shield", points));
         }
         Self {
-            id: reward.tier.clone(),
+            id: &reward.tier,
             name: reward.name(),
             is_custom: reward.custom,
             facts,

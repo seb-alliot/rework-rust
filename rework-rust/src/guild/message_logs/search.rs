@@ -1,11 +1,18 @@
 //! Looking for a recorded message.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
+use std::collections::hash_map::Entry;
+
+use runique::{
+    db::sql_dialect::like_pattern,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    utils::aliases::ADb,
+};
 use sea_orm::QueryTrait;
 use sea_query::{Asterisk, Func, Order, Query as Statement};
 
-use base_writing::{format::iso_date, sent_values::date_in};
+use base_writing::{format::IsoDate, sent_values::date_in};
 use entities_measures::message_log::{Column, Entity, Model};
 
 /// Past it, the search says "more than": counting them all would read every
@@ -70,8 +77,26 @@ impl Search {
     }
 }
 
-/// A page of the messages `search` asks for.
+/// A page of messages.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Found {
+    pub messages: Vec<ShownMessage>,
+    /// No more than [`MOST_COUNTED`], which `total_capped` tells.
+    pub total: i64,
+    pub total_capped: bool,
+    pub has_more: bool,
+    pub limit: u64,
+    pub offset: u32,
+}
+
+/// The same as [`found`], in JSON.
 pub async fn find_messages(db: &ADb, guild_id: &str, search: &Search) -> Result<Value, DbErr> {
+    found(db, guild_id, search).await.map(|found| json!(found))
+}
+
+/// A page of the messages `search` asks for.
+pub async fn found(db: &ADb, guild_id: &str, search: &Search) -> Result<Found, DbErr> {
     let size = search
         .limit
         .parse()
@@ -98,14 +123,14 @@ pub async fn find_messages(db: &ADb, guild_id: &str, search: &Search) -> Result<
     if has_more {
         messages.pop();
     }
-    Ok(json!({
-        "messages": messages.iter().map(message_as_json).collect::<Vec<_>>(),
-        "total": counted.min(MOST_COUNTED),
-        "totalCapped": counted > MOST_COUNTED,
-        "hasMore": has_more,
-        "limit": size,
-        "offset": offset,
-    }))
+    Ok(Found {
+        messages: messages.into_iter().map(ShownMessage::from).collect(),
+        total: counted.min(MOST_COUNTED),
+        total_capped: counted > MOST_COUNTED,
+        has_more,
+        limit: size,
+        offset,
+    })
 }
 
 /// How many messages match, counted no further than one past `MOST_COUNTED`.
@@ -143,50 +168,67 @@ pub struct ShownMessage {
     pub has_attachment: bool,
     pub mentioned_user_ids: Vec<String>,
     pub replied_to_author_id: Option<String>,
-    pub created_at: String,
-    pub edited_at: Option<String>,
-    pub deleted_at: Option<String>,
-    pub logged_at: String,
+    pub created_at: IsoDate,
+    pub edited_at: Option<IsoDate>,
+    pub deleted_at: Option<IsoDate>,
+    pub logged_at: IsoDate,
 }
 
-fn message_as_json(message: &Model) -> ShownMessage {
-    ShownMessage {
-        id: message.id.clone(),
-        guild_id: message.guild_id.clone(),
-        channel_id: message.channel_id.clone(),
-        channel_name: message.channel_name.clone(),
-        message_id: message.message_id.clone(),
-        author_id: message.author_id.clone(),
-        author_name: message.author_name.clone(),
-        author_avatar: message.author_avatar.clone(),
-        is_bot: message.is_bot,
-        content: message.content.clone(),
-        attachments: message.attachments.clone(),
-        embed_count: message.embed_count,
-        has_attachment: message.has_attachment,
-        mentioned_user_ids: message
-            .mentioned_user_ids
-            .as_deref()
-            .unwrap_or_default()
-            .to_vec(),
-        replied_to_author_id: message.replied_to_author_id.clone(),
-        created_at: iso_date(&message.created_at),
-        edited_at: message.edited_at.as_ref().map(iso_date),
-        deleted_at: message.deleted_at.as_ref().map(iso_date),
-        logged_at: iso_date(&message.logged_at),
+impl From<Model> for ShownMessage {
+    fn from(message: Model) -> Self {
+        Self {
+            id: message.id,
+            guild_id: message.guild_id,
+            channel_id: message.channel_id,
+            channel_name: message.channel_name,
+            message_id: message.message_id,
+            author_id: message.author_id,
+            author_name: message.author_name,
+            author_avatar: message.author_avatar,
+            is_bot: message.is_bot,
+            content: message.content,
+            attachments: message.attachments,
+            embed_count: message.embed_count,
+            has_attachment: message.has_attachment,
+            mentioned_user_ids: message.mentioned_user_ids.unwrap_or_default(),
+            replied_to_author_id: message.replied_to_author_id,
+            created_at: IsoDate(message.created_at),
+            edited_at: message.edited_at.map(IsoDate),
+            deleted_at: message.deleted_at.map(IsoDate),
+            logged_at: IsoDate(message.logged_at),
+        }
     }
 }
 
-struct Channel {
-    id: String,
-    name: String,
-    messages: i64,
+/// A channel with a recorded message.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Channel {
+    pub channel_id: String,
+    pub channel_name: String,
+    pub count: i64,
+    #[serde(skip)]
     last_message: Option<NaiveDateTime>,
+}
+
+#[derive(Serialize)]
+pub struct FoundChannels {
+    pub channels: Vec<Channel>,
+}
+
+/// The same as [`found_channels`], in JSON.
+pub async fn channels(db: &ADb, guild_id: &str, author_id: &str) -> Result<Value, DbErr> {
+    let found = found_channels(db, guild_id, author_id).await;
+    found.map(|found| json!(found))
 }
 
 /// The channels with a recorded message, the busiest first; those where the
 /// member `author_id` posted, unless it is empty.
-pub async fn channels(db: &ADb, guild_id: &str, author_id: &str) -> Result<Value, DbErr> {
+pub async fn found_channels(
+    db: &ADb,
+    guild_id: &str,
+    author_id: &str,
+) -> Result<FoundChannels, DbErr> {
     let mut messages = Entity::find()
         .select_only()
         .columns([Column::ChannelId, Column::ChannelName])
@@ -207,32 +249,28 @@ pub async fn channels(db: &ADb, guild_id: &str, author_id: &str) -> Result<Value
 
     // A message keeps the name its channel had: the latest one is shown.
     let mut channels: Vec<Channel> = Vec::new();
-    for (id, name, messages, last_message) in names {
-        let Some(known) = channels.iter_mut().find(|known| known.id == id) else {
-            channels.push(Channel {
-                id,
-                name,
-                messages,
-                last_message,
-            });
-            continue;
-        };
-        known.messages += messages;
-        if last_message > known.last_message {
-            known.name = name;
-            known.last_message = last_message;
+    let mut places: HashMap<String, usize> = HashMap::new();
+    for (channel_id, channel_name, count, last_message) in names {
+        match places.entry(channel_id) {
+            Entry::Vacant(place) => {
+                channels.push(Channel {
+                    channel_id: place.key().clone(),
+                    channel_name,
+                    count,
+                    last_message,
+                });
+                place.insert(channels.len() - 1);
+            }
+            Entry::Occupied(place) => {
+                let known = &mut channels[*place.get()];
+                known.count += count;
+                if last_message > known.last_message {
+                    known.channel_name = channel_name;
+                    known.last_message = last_message;
+                }
+            }
         }
     }
-    channels.sort_by_key(|channel| std::cmp::Reverse(channel.messages));
-    let channels: Vec<_> = channels
-        .into_iter()
-        .map(|channel| {
-            json!({
-                "channelId": channel.id,
-                "channelName": channel.name,
-                "count": channel.messages,
-            })
-        })
-        .collect();
-    Ok(json!({ "channels": channels }))
+    channels.sort_by_key(|channel| std::cmp::Reverse(channel.count));
+    Ok(FoundChannels { channels })
 }

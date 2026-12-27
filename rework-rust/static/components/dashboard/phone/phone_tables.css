@@ -1,0 +1,27 @@
+/* The tables on a phone: `phone_tables.js` says which are cards, a row each, and which
+   scroll sideways. A cell is `td`, or `th scope="row"`. */
+.dashboard__main .phone-cards { display: block; width: 100%; min-width: 0; max-width: 100%; }
+.dashboard__main .phone-cards > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dashboard__main .phone-cards > :is(tbody, tfoot):not([hidden]) { display: grid; gap: 0.75rem; width: 100%; padding: 0.625rem; }
+/* The body of a card already leaves its margin. */
+.dashboard__main .section-card:not(.section-card--flush) > .section-card__body .phone-cards > tbody { padding: 0; }
+.dashboard__main .phone-cards > :is(tbody, tfoot) > tr:not([hidden]) { display: grid; min-width: 0; border: 1px solid var(--outline-variant); border-radius: 0.875rem; background: var(--surface-container-lowest); box-shadow: 0 1px 2px rgb(0 0 0 / 0.03); }
+.dashboard__main .phone-cards > :is(tbody, tfoot) > tr > :is(td, th):not([hidden]) { position: static; display: block; width: auto; min-width: 0; max-width: none; padding: 0.625rem 0.75rem; border: 0; border-bottom: 1px solid var(--outline-variant); background: none; overflow-wrap: anywhere; text-align: left; white-space: normal; }
+.dashboard__main .phone-cards > :is(tbody, tfoot) > tr > :is(td, th):last-child { border-bottom: 0; }
+.dashboard__main .phone-cards > :is(tbody, tfoot) > tr > [data-label]:not([data-label=""])::before { display: block; margin-bottom: 0.25rem; color: var(--on-surface-variant); content: attr(data-label); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.02em; text-align: left; }
+
+/* What a row lets do: a line of wide buttons. */
+.dashboard__main .phone-cards > tbody > tr > .phone-cards__actions:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.dashboard__main .phone-cards > tbody > tr > .phone-cards__actions::before { flex: 1 0 100%; margin-bottom: 0; }
+.dashboard__main .phone-cards__actions > :not(input, .btn-icon) { flex: 1 1 7rem; min-width: 0; }
+
+.dashboard__main .phone-scrolls { display: block; width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; }
+.dashboard__main .phone-scrolls :is(th, td) { min-width: 6rem; padding: 0.75rem; }
+/* The first column says whose row it is. */
+.dashboard__main .phone-scrolls > * > tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-container-lowest); box-shadow: 1px 0 0 var(--outline-variant); }
+
+/* Wide enough for the label beside its value. */
+@media (min-width: 480px) {
+  .dashboard__main .phone-cards > :is(tbody, tfoot) > tr > :is(td, th):not([hidden], .phone-cards__whole, .phone-cards__actions) { display: flow-root; text-align: right; }
+  .dashboard__main .phone-cards > :is(tbody, tfoot) > tr > :is(td, th):not(.phone-cards__whole, .phone-cards__actions)::before { float: left; width: 38%; margin-bottom: 0; }
+}

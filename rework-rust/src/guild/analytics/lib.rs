@@ -57,20 +57,26 @@ fn kept_if(value: &impl Serialize, is_whole: bool) -> Result<Found, Failure> {
 
 /// What is kept under `cache_key`, else what `read` finds, then kept for
 /// `seconds` (the bot's `cache.wrap`, under the same keys).
-async fn kept_or_read(
+///
+/// `read` is boxed before anything is awaited: these futures are heavy, and
+/// the one of the route would hold it whole.
+fn kept_or_read(
     engine: &AEngine,
     cache_key: &str,
     seconds: u64,
     read: impl Future<Output = Result<Found, Failure>>,
-) -> Result<Response, Failure> {
-    if let Some(kept) = kept_text(engine, cache_key).await {
-        return Ok(json_text(kept));
+) -> impl Future<Output = Result<Response, Failure>> {
+    let read = Box::pin(read);
+    async move {
+        if let Some(kept) = kept_text(engine, cache_key).await {
+            return Ok(json_text(kept));
+        }
+        let found = read.await?;
+        if found.is_whole {
+            keep_text(engine, cache_key, &found.text, seconds).await;
+        }
+        Ok(json_text(found.text))
     }
-    let found = Box::pin(read).await?;
-    if found.is_whole {
-        keep_text(engine, cache_key, &found.text, seconds).await;
-    }
-    Ok(json_text(found.text))
 }
 
 /// The share of `whole` that `part` is, in percent with one decimal; `None`

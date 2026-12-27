@@ -1,12 +1,14 @@
 //! Creating a test, changing it and removing it.
+use std::collections::BTreeMap;
+
 use runique::prelude::{
     serde_json::{Value, json},
     *,
 };
 
 use super::{
-    DRAFT, Doing, ExperimentInPath, METRICS, RUNNING, USUAL_METRIC, answer_ok, enter,
-    experiment_as_json, experiment_of, note, refused, versions,
+    DRAFT, Doing, ExperimentInPath, ListedExperiment, METRICS, RUNNING, USUAL_METRIC, answer_ok,
+    enter, experiment_of, note, refused, shown_experiment, versions,
 };
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
@@ -43,8 +45,10 @@ pub async fn create(
     forget_server_at_once(&engine, &member.guild_id).await;
     let details = format!("« {} ».", created.name);
     note(db, &member, "Création test A/B accueil", &details).await;
-    let mut shown = experiment_as_json(&created);
-    shown["assigned"] = json!({});
+    let shown = ListedExperiment {
+        experiment: shown_experiment(&created),
+        assigned: BTreeMap::new(),
+    };
     Ok((StatusCode::CREATED, Json(json!({ "experiment": shown }))).into_response())
 }
 
@@ -84,7 +88,7 @@ pub async fn change(
     }
     let changed = changed.update(db).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "experiment": experiment_as_json(&changed) })).into_response())
+    Ok(Json(json!({ "experiment": shown_experiment(&changed) })).into_response())
 }
 
 /// `DELETE /welcome-experiments/{experiment_id}`: not while it runs.

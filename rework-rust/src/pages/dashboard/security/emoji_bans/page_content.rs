@@ -5,7 +5,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     Asked, FRAGMENT, MODULE, NEW_RULE, TAB, TEMPLATE, address,
-    bot_answers::{Answer, Assets, Servers},
+    bot_answers::{Answer, Asset, Assets, Rule, Server, Servers},
     rules::{ACTIONS, Action, ShownRule, actions, new_rule, picked_emoji, shown_rule},
     texts::TEXTS,
 };
@@ -22,7 +22,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 /// What `pages/dashboard/security/emoji_bans.html` shows.
@@ -37,7 +40,7 @@ struct EmojiBansPage {
     rules: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -111,62 +114,18 @@ pub(super) async fn show(
     let id = visit.guild_id();
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
     let content = answer.map(|answer| {
-        let banned: HashSet<(String, String)> = answer
-            .rules
-            .iter()
-            .map(|rule| (rule.kind.clone(), rule.key.clone()))
-            .collect();
-        let is_banned =
-            |kind: &str, key: &str| banned.contains(&(kind.to_string(), key.to_string()));
-        let mut assets = assets;
+        let banned = Banned::of(&answer.rules);
         let servers = (!query.is_empty()).then(|| {
-            servers
-                .map(|answer| answer.servers)
-                .unwrap_or_default()
+            let mut assets = assets;
+            let found = servers.map(|answer| answer.servers).unwrap_or_default();
+            found
                 .into_iter()
                 .map(|server| {
                     let is_open = source.as_deref() == Some(server.guild_id.as_str());
                     let opened = if is_open { assets.take() } else { None };
-                    let mut shown = Vec::new();
-                    if let Some(opened) = opened {
-                        shown.extend(opened.emojis.into_iter().map(|emoji| ShownAsset {
-                            title: format!(":{}:", emoji.name),
-                            banned: is_banned("EMOJI", &emoji.id),
-                            picked: picked_emoji(
-                                "EMOJI",
-                                &emoji.id,
-                                Some(&emoji.name),
-                                Some(&emoji.url),
-                            ),
-                            url: emoji.url,
-                        }));
-                        shown.extend(opened.stickers.into_iter().map(|sticker| ShownAsset {
-                            banned: is_banned("STICKER", &sticker.id),
-                            picked: picked_emoji(
-                                "STICKER",
-                                &sticker.id,
-                                Some(&sticker.name),
-                                Some(&sticker.url),
-                            ),
-                            title: sticker.name,
-                            url: sticker.url,
-                        }));
-                    }
-                    ShownServer {
-                        banned: is_banned("SOURCE_GUILD", &server.guild_id),
-                        picked: picked_emoji(
-                            "SOURCE_GUILD",
-                            &server.guild_id,
-                            Some(&server.name),
-                            server.icon_url.as_deref(),
-                        ),
-                        kotbo_present: server.kotbo_present,
-                        toggle: address(id, &query, (!is_open).then_some(server.guild_id.as_str())),
-                        is_open,
-                        assets: shown,
-                        name: server.name,
-                        icon_url: server.icon_url,
-                    }
+                    let toggled = (!is_open).then_some(server.guild_id.as_str());
+                    let toggle = address(id, &query, toggled);
+                    ShownServer::of(server, opened, is_open, toggle, &banned)
                 })
                 .collect()
         });
@@ -177,7 +136,6 @@ pub(super) async fn show(
                 ("max", &answer.max_rules.to_string()),
             ],
         );
-        let rules = answer.rules.into_iter().map(shown_rule).collect();
         Content {
             may_manage,
             actions: actions(),
@@ -185,7 +143,7 @@ pub(super) async fn show(
             query: query.clone(),
             servers,
             rules_title,
-            rules,
+            rules: answer.rules.into_iter().map(shown_rule).collect(),
         }
     });
     let page = EmojiBansPage {
@@ -195,7 +153,7 @@ pub(super) async fn show(
         here: address(id, &query, source.as_deref()),
         rules: filter_page(id, TAB),
         content,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let mut form = sent.unwrap_or_else(|| new_rule(&request));
     let choices = ACTIONS.map(|(value, label)| (value.to_string(), text(label)));
@@ -211,4 +169,69 @@ pub(super) async fn show(
         (TEMPLATE, Some(&shell))
     };
     Ok(render_page(request, template, shell, "emojis", &page))
+}
+
+/// What the rules refuse already: its kind and its key.
+struct Banned<'a>(HashSet<(&'a str, &'a str)>);
+
+impl<'a> Banned<'a> {
+    fn of(rules: &'a [Rule]) -> Self {
+        let rules = rules.iter();
+        Self(
+            rules
+                .map(|rule| (rule.kind.as_str(), rule.key.as_str()))
+                .collect(),
+        )
+    }
+
+    fn holds(&self, kind: &str, key: &str) -> bool {
+        self.0.contains(&(kind, key))
+    }
+}
+
+impl ShownServer {
+    fn of(
+        server: Server,
+        opened: Option<Assets>,
+        is_open: bool,
+        toggle: String,
+        banned: &Banned<'_>,
+    ) -> Self {
+        let mut assets = Vec::new();
+        if let Some(opened) = opened {
+            let emojis = opened.emojis.into_iter().map(|emoji| ShownAsset {
+                title: format!(":{}:", emoji.name),
+                ..ShownAsset::of("EMOJI", emoji, banned)
+            });
+            assets.extend(emojis);
+            let stickers = opened.stickers.into_iter();
+            assets.extend(stickers.map(|sticker| ShownAsset::of("STICKER", sticker, banned)));
+        }
+        Self {
+            banned: banned.holds("SOURCE_GUILD", &server.guild_id),
+            picked: picked_emoji(
+                "SOURCE_GUILD",
+                &server.guild_id,
+                Some(&server.name),
+                server.icon_url.as_deref(),
+            ),
+            kotbo_present: server.kotbo_present,
+            toggle,
+            is_open,
+            assets,
+            name: server.name,
+            icon_url: server.icon_url,
+        }
+    }
+}
+
+impl ShownAsset {
+    fn of(kind: &str, asset: Asset, banned: &Banned<'_>) -> Self {
+        Self {
+            banned: banned.holds(kind, &asset.id),
+            picked: picked_emoji(kind, &asset.id, Some(&asset.name), Some(&asset.url)),
+            title: asset.name,
+            url: asset.url,
+        }
+    }
 }

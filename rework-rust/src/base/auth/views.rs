@@ -139,6 +139,22 @@ async fn sign_in(engine: &AEngine, code: &str, verifier: &str) -> Result<String,
     open_session(engine, user, &tokens).await
 }
 
+#[derive(Serialize)]
+struct Account<'a> {
+    id: &'a str,
+    username: &'a str,
+    avatar: Option<&'a str>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CurrentSession<'a> {
+    authenticated: bool,
+    csrf_token: Option<String>,
+    user: Account<'a>,
+    expires_at: Option<String>,
+}
+
 /// `/api/auth/session`: who is signed in, with the CSRF token the dashboard's
 /// writes must carry. Only the origins CORS allows can read it.
 pub async fn current_session(
@@ -151,17 +167,17 @@ pub async fn current_session(
         let visitor = serde_json::json!({ "authenticated": false, "csrfToken": csrf });
         return Ok((StatusCode::UNAUTHORIZED, Json(visitor)).into_response());
     };
-    Ok(Json(serde_json::json!({
-        "authenticated": true,
-        "csrfToken": csrf,
-        "user": {
-            "id": session.user_id,
-            "username": session.username,
-            "avatar": session.avatar,
+    let expires_at = DateTime::from_timestamp_millis(session.expires_at);
+    Ok(Json(CurrentSession {
+        authenticated: true,
+        csrf_token: csrf,
+        user: Account {
+            id: &session.user_id,
+            username: &session.username,
+            avatar: session.avatar.as_deref(),
         },
-        "expiresAt": DateTime::from_timestamp_millis(session.expires_at)
-            .map(|date| iso_date(&date.naive_utc())),
-    }))
+        expires_at: expires_at.map(|date| iso_date(&date.naive_utc())),
+    })
     .into_response())
 }
 

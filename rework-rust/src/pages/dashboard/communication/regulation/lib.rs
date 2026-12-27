@@ -29,7 +29,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 pub use writes::{
     add_article, change_article, check_identity, choose_channel, choose_role, deploy_identity,
@@ -80,7 +83,7 @@ struct RegulationPage {
     access: Option<RoleRights>,
     /// For who writes the articles.
     emojis: Option<Emojis>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn regulation(
@@ -89,7 +92,7 @@ pub async fn regulation(
     request: Page,
 ) -> Result<Response, Failure> {
     let tab = request.get_path("tab").unwrap_or_default().to_string();
-    show(&engine, &visit, request, &tab).await
+    Box::pin(show(&engine, &visit, request, &tab)).await
 }
 
 /// The page, or its part for htmx.
@@ -160,7 +163,7 @@ async fn show(
         rules,
         arrival,
         access: access.filter(|_| tab == Tab::Access),
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PART, None)

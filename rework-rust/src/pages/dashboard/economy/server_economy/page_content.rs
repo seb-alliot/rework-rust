@@ -1,10 +1,17 @@
 //! What the page shows of what is asked.
+use std::mem::take;
+
+use chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
-use super::{Asked, MODULE, PART, PATH, TEMPLATE, Tab, answer, page_texts::TEXTS};
+use super::{Asked, MODULE, PART, PATH, TEMPLATE, Tab, page_texts::TEXTS};
 use crate::{
-    answer::Config, black_market::BlackMarket, items::ItemsTab, players::PlayersTab,
-    settings::Settings, shop::ShopTab,
+    answer::{Config, Saved},
+    black_market::BlackMarket,
+    items::ItemsTab,
+    players::{self, PlayersTab},
+    settings::{self, Settings},
+    shop::{self, ShopTab},
 };
 use base_web::response::Failure;
 use dashboard_frame::{
@@ -20,47 +27,50 @@ use tools::{
     answers::route_answers::read_answer,
     discord::emojis::Emojis,
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
+    forms::{form_choices::Choice, htmx_forms::is_from_htmx},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 /// What `pages/dashboard/economy/server_economy.html` shows.
 #[derive(Serialize)]
-struct EconomyPage {
+struct EconomyPage<'a> {
     is_off: bool,
     modules: String,
     quick_setup: String,
     /// Of the open tab.
-    address: String,
+    address: &'a str,
     /// Of the page, under which its forms are sent.
-    home: String,
+    home: &'a str,
     may_manage: bool,
     tabs: Vec<PageTab>,
     /// `None` when the bot doesn't answer.
-    content: Option<Content>,
+    content: Option<Content<'a>>,
     /// For the whole page only: its panel stays when a tab changes.
     emojis: Option<Emojis>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
-struct Content {
-    config: Config,
+struct Content<'a> {
+    config: &'a Config,
     currency: Currency,
     /// One thing at a time.
-    shown: Shown,
+    shown: Shown<'a>,
 }
 
 #[derive(Serialize)]
 #[serde(tag = "kind", content = "content", rename_all = "snake_case")]
-enum Shown {
-    Settings(Box<Settings>),
-    Items(Box<ItemsTab>),
+enum Shown<'a> {
+    Settings(Box<Settings<'a>>),
+    Items(Box<ItemsTab<'a>>),
     /// `None` when the bot doesn't answer, or refuses.
-    Shop(Option<Box<ShopTab>>),
+    Shop(Option<Box<ShopTab<'a>>>),
     BlackMarket(Box<BlackMarket>),
-    Players(Box<PlayersTab>),
+    Players(Box<PlayersTab<'a>>),
 }
 
 /// What every tab needs to be written.
@@ -71,18 +81,17 @@ pub(super) struct Known<'a> {
     pub(super) address: &'a str,
     pub(super) home: &'a str,
     pub(super) may_manage: bool,
+    pub(super) may_see_members: bool,
 }
 
 impl Known<'_> {
     /// The address of the open tab with what it lists, and `opens`: `edit=…`, or nothing.
     pub(super) fn listing(&self, opens: &str) -> String {
         let search = self.asked.search();
-        let search = [search.as_str(), opens];
-        let search: Vec<_> = search.into_iter().filter(|part| !part.is_empty()).collect();
-        if search.is_empty() {
-            self.address.to_owned()
-        } else {
-            format!("{}?{}", self.address, search.join("&"))
+        match (search.as_str(), opens) {
+            ("", "") => self.address.to_owned(),
+            ("", asked) | (asked, "") => format!("{}?{asked}", self.address),
+            (search, opens) => format!("{}?{search}&{opens}", self.address),
         }
     }
 }
@@ -98,72 +107,34 @@ pub(super) async fn show(
     let Some(tab) = Tab::at(name) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let (shell, config) = tokio::join!(
+    let (shell, saved, read) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
-        read_answer::<answer::Saved>(economy::game_settings::settings::read(
+        read_answer::<Saved>(economy::game_settings::settings::read(
             visit.engine(),
             visit.member.clone()
         )),
+        Read::of(engine, visit, tab, &asked),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
+    let mut read = saved.is_some().then_some(read).transpose()?;
     let id = visit.guild_id();
     let address = link_to(id, tab.path());
     let home = link_to(id, PATH);
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
-    let content = match config {
-        None => None,
-        Some(answer::Saved { config }) => {
-            let known = Known {
-                visit,
-                config: &config,
-                asked: &asked,
-                address: &address,
-                home: &home,
-                may_manage,
-            };
-            let shown = match tab {
-                Tab::Settings => Shown::Settings(Box::new(Settings::of(&known).await)),
-                Tab::Items => {
-                    let items = read_answer::<Items>(economy::objects::items::read(
-                        visit.engine(),
-                        visit.member.clone(),
-                    ))
-                    .await;
-                    Shown::Items(Box::new(ItemsTab::of(&known, items)))
-                }
-                Tab::Shop => {
-                    let zone = visit.timezone(engine).await?;
-                    Shown::Shop(ShopTab::of(&known, zone).await.map(Box::new))
-                }
-                Tab::BlackMarket => {
-                    let (channels, roles) = tokio::join!(
-                        server_choices::writable_channels(visit),
-                        server_choices::roles(visit),
-                    );
-                    Shown::BlackMarket(Box::new(BlackMarket::of(
-                        &config,
-                        channels.unwrap_or_default(),
-                        roles.unwrap_or_default(),
-                    )))
-                }
-                Tab::Players => {
-                    let shows_files = state.may_view("members");
-                    Shown::Players(Box::new(PlayersTab::of(&known, shows_files).await))
-                }
-            };
-            Some(Content {
-                currency: Currency::of(
-                    &config.currency_name,
-                    &config.currency_emoji,
-                    config.currency_icon.is_some(),
-                ),
-                config,
-                shown,
-            })
-        }
-    };
+    let content = saved.as_ref().zip(read.as_mut()).map(|(saved, read)| {
+        let known = Known {
+            visit,
+            config: &saved.config,
+            asked: &asked,
+            address: &address,
+            home: &home,
+            may_manage,
+            may_see_members: state.may_view("members"),
+        };
+        Content::of(&known, read)
+    });
     let is_whole = !is_from_htmx(&request.headers);
     let page = EconomyPage {
         emojis: (is_whole && may_manage).then(|| Emojis::of(id)),
@@ -172,10 +143,10 @@ pub(super) async fn show(
         quick_setup: link_to(id, "/economy-setup"),
         may_manage,
         tabs: tabs(id, tab),
-        address,
-        home,
+        address: &address,
+        home: &home,
         content,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let (template, shell) = if is_whole {
         (TEMPLATE, Some(&shell))
@@ -183,6 +154,78 @@ pub(super) async fn show(
         (PART, None)
     };
     Ok(render_page(request, template, shell, "economy", &page))
+}
+
+/// What the open tab reads, beside the settings all of them show.
+enum Read {
+    Settings(settings::Read),
+    Items(Option<Items>),
+    Shop(Option<Box<shop::Answer>>, Tz),
+    BlackMarket {
+        channels: Vec<Choice>,
+        roles: Vec<Choice>,
+    },
+    Players(players::Read),
+}
+
+impl Read {
+    async fn of(engine: &AEngine, visit: &Visit, tab: Tab, asked: &Asked) -> Result<Self, DbErr> {
+        Ok(match tab {
+            Tab::Settings => Self::Settings(settings::Read::of(visit).await),
+            Tab::Items => Self::Items(
+                read_answer(economy::objects::items::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                ))
+                .await,
+            ),
+            Tab::Shop => {
+                let (answer, zone) = tokio::join!(shop::read(visit), visit.timezone(engine));
+                Self::Shop(answer.map(Box::new), zone?)
+            }
+            Tab::BlackMarket => {
+                let (channels, roles) = tokio::join!(
+                    server_choices::writable_channels(visit),
+                    server_choices::roles(visit),
+                );
+                Self::BlackMarket {
+                    channels: channels.unwrap_or_default(),
+                    roles: roles.unwrap_or_default(),
+                }
+            }
+            Tab::Players => Self::Players(players::Read::of(visit, asked).await),
+        })
+    }
+}
+
+impl<'a> Content<'a> {
+    fn of(known: &Known<'a>, read: &'a mut Read) -> Self {
+        let config = known.config;
+        Self {
+            currency: Currency::of(
+                &config.currency_name,
+                &config.currency_emoji,
+                config.currency_icon.is_some(),
+            ),
+            config,
+            shown: match read {
+                Read::Settings(read) => Shown::Settings(Box::new(Settings::of(known, read))),
+                Read::Items(items) => {
+                    let items = items.as_ref().map(|answer| answer.items.as_slice());
+                    Shown::Items(Box::new(ItemsTab::of(known, items)))
+                }
+                Read::Shop(answer, zone) => Shown::Shop(
+                    answer
+                        .as_deref()
+                        .map(|answer| Box::new(ShopTab::of(known, answer, *zone))),
+                ),
+                Read::BlackMarket { channels, roles } => Shown::BlackMarket(Box::new(
+                    BlackMarket::of(config, take(channels), take(roles)),
+                )),
+                Read::Players(read) => Shown::Players(Box::new(PlayersTab::of(known, read))),
+            },
+        }
+    }
 }
 
 fn tabs(guild_id: &str, open: Tab) -> Vec<PageTab> {

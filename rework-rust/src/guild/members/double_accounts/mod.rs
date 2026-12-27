@@ -6,6 +6,7 @@
 //! read the members Discord gives it.
 mod decisions;
 mod detections;
+mod link_changes;
 mod links;
 mod pairing;
 pub mod settings;
@@ -14,7 +15,8 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 pub use self::{
     detections::{check_detection_decision, dismiss, link as link_detected, restore},
-    links::{check_link_decision, check_link_removal, decide, read, remove},
+    link_changes::{check_link_decision, check_link_removal, decide, remove},
+    links::read,
     pairing::{link_member, unlink_member},
 };
 use base_web::response::Failure;

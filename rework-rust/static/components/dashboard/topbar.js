@@ -44,6 +44,20 @@ document.addEventListener('click', ({ target }) => {
 });
 showTheme();
 
+/** What leads to Kotbo itself, but on the domain of a server with its own bot. */
+async function showLinksOfKotbo() {
+  try {
+    const { isWhiteLabel } = await (await fetch('/api/branding')).json();
+    for (const link of document.querySelectorAll('[data-of-kotbo]')) link.hidden = isWhiteLabel;
+  } catch {
+    // They stay hidden.
+  }
+}
+document.querySelector('[popovertarget="account-menu"]')?.addEventListener('pointerover', showLinksOfKotbo, { once: true });
+document.getElementById('account-menu')?.addEventListener('toggle', showLinksOfKotbo, { once: true });
+// The sheets of a phone have the same choices, and come later.
+document.addEventListener('kotbo:phone-sheets', showTheme);
+
 // `/` opens the same server next time, and so does the Svelte dashboard.
 const { guild } = document.body.dataset;
 if (guild) {

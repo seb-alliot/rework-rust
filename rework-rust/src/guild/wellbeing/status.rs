@@ -1,15 +1,14 @@
 //! `GET /wellbeing/status`: whether the server has a cell, and what the member
 //! may do there. The page opens on it.
-use crate::setup::customization::Labeled;
 use chrono::TimeDelta;
 use runique::prelude::Serialize;
 use runique::prelude::*;
 
 use super::Cell;
-use crate::setup::customization::{Customization, board_columns};
+use crate::setup::customization::{Customization, Labeled, board_columns};
 use base_database::db::now;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use guild_core::access::InGuild;
 
 /// The owner confirms who is in the cell every so many days.
@@ -27,13 +26,13 @@ pub struct StatusAnswer<'a> {
     pub can_configure: bool,
     pub has_case_access: bool,
     pub can_write_cases: bool,
-    pub break_glass_expires_at: Option<String>,
+    pub break_glass_expires_at: Option<IsoDate>,
     pub break_glass_log_id: Option<&'a String>,
     pub access_review_due: bool,
-    pub dissolution_at: Option<String>,
+    pub dissolution_at: Option<IsoDate>,
     pub dissolution_by_name: Option<&'a String>,
-    pub board_columns: Vec<Labeled>,
-    pub customization: Option<Customization>,
+    pub board_columns: Vec<Labeled<'a>>,
+    pub customization: Option<Customization<'a>>,
 }
 
 pub async fn read(
@@ -66,12 +65,10 @@ pub async fn read(
         break_glass_expires_at: cell
             .emergency
             .as_ref()
-            .map(|access| iso_date(&access.expires_at)),
+            .map(|access| IsoDate(access.expires_at)),
         break_glass_log_id: cell.emergency.as_ref().map(|access| &access.id),
         access_review_due: is_review_due,
-        dissolution_at: config
-            .and_then(|config| config.dissolution_at.as_ref())
-            .map(iso_date),
+        dissolution_at: config.and_then(|config| config.dissolution_at).map(IsoDate),
         dissolution_by_name: config.and_then(|config| config.dissolution_by_name.as_ref()),
         board_columns: columns,
         customization: reads_cases.then(|| Customization::of(config)),

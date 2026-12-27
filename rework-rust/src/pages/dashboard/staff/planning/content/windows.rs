@@ -8,10 +8,10 @@ use crate::{
 
 /// What opens over the planning and asks for more than it shows.
 #[derive(Serialize)]
-pub(super) struct Windows {
+pub(crate) struct Windows<'a> {
     pub(super) calls: Option<CallsForm>,
-    pub(super) polls: Option<ShownPolls>,
-    pub(super) availability: Option<ShownAvailability>,
+    pub(super) polls: Option<ShownPolls<'a>>,
+    pub(super) availability: Option<ShownAvailability<'a>>,
 }
 
 /// The month in an image: `poster.js` draws it.

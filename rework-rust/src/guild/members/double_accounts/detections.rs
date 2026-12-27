@@ -1,7 +1,7 @@
 //! What the staff decides about a member suspected of being another one's second
 //! account, from the page of the double accounts; `/detections/{user_id}/restore`
 //! takes a dismissal back.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
@@ -97,7 +97,7 @@ pub async fn restore(
     suspect(db, &data_id, &[user_id.as_str()], true).await?;
     decisions::dismissal_undone(db, server, &user_id).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(succeeded())
+    Ok(Json(json!({ "success": true })).into_response())
 }
 
 /// Marks `accounts` as suspected of being second accounts, or clears them.
@@ -115,9 +115,4 @@ async fn suspect(
         .exec(db)
         .await?;
     Ok(())
-}
-
-fn succeeded() -> Response {
-    let answer: Value = json!({ "success": true });
-    Json(answer).into_response()
 }

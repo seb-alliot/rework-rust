@@ -6,9 +6,7 @@ use runique::prelude::{
     *,
 };
 
-use crate::refuse_unknown_channel;
-use base_writing::format::is_discord_id;
-use form_shared::once_each;
+use crate::{picked_ids, refuse_unknown_channel};
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -55,9 +53,7 @@ impl VoiceGenerator {
 
     /// The generator, as the bot keeps it.
     pub fn body(&self) -> Value {
-        let roles = self.cleaned_enums::<String>(ALLOWED_ROLES);
-        let mut roles = once_each(roles.into_iter().filter(|id| is_discord_id(id)));
-        roles.truncate(MOST_ALLOWED_ROLES);
+        let roles = picked_ids(self, ALLOWED_ROLES, MOST_ALLOWED_ROLES);
         let mut powers = self.cleaned_enums::<String>(POWERS);
         powers.retain(|power| KNOWN_POWERS.contains(&power.as_str()));
         let mut body = json!({

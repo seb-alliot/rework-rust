@@ -93,6 +93,7 @@ model! {
             (sanction_table_id) as "sanctions_sanctionTableId_idx",
             (target_user_id, created_at) as "sanctions_targetUserId_createdAt_idx",
             (guild_id, group_id) as "sanctions_guildId_groupId_idx",
+            (guild_id, moderator_user_id, created_at) as "sanctions_guildId_moderatorUserId_createdAt_idx",
         ],
     },
 }

@@ -1,6 +1,7 @@
 //! `GET /reaction-roles/presets/{key}`: a menu ready to publish. It fills the
 //! form only: the roles the server lacks are made when the menu is published.
-use runique::prelude::serde_json::{Value, json};
+use std::borrow::Cow;
+
 use runique::{prelude::*, translation::t};
 
 use super::REACTION_ROLES;
@@ -56,6 +57,36 @@ const PRESETS: [Preset; 3] = [
     },
 ];
 
+#[derive(Serialize)]
+struct PresetAnswer<'a> {
+    preset: ShownPreset<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownPreset<'a> {
+    title: Cow<'a, str>,
+    button_mode: &'static str,
+    options: Vec<ShownOption<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownOption<'a> {
+    label: Cow<'a, str>,
+    /// Empty for a role the server lacks.
+    role_id: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    new_role: Option<NewRole<'a>>,
+}
+
+#[derive(Serialize)]
+struct NewRole<'a> {
+    name: Cow<'a, str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    color: Option<u32>,
+}
+
 #[derive(Deserialize)]
 pub struct InPath {
     key: String,
@@ -75,39 +106,41 @@ pub async fn read(
     };
     let guild_id = member.guild_id.as_str();
     // As the bot: a server Discord can't show now isn't told from an unknown one.
-    let asked = server::server(guild_id).await.ok();
+    let (asked, chosen) = tokio::join!(
+        server::server(guild_id),
+        server_language::chosen(&engine, guild_id),
+    );
+    let asked = asked.ok();
     let Some(server) = asked.as_deref().and_then(Option::as_ref) else {
         return Err(not_found("api.discord_server_not_found"));
     };
-    let chosen = server_language::chosen(&engine, guild_id).await;
     let lang = language::spoken(guild_id, chosen.as_deref()).await;
 
-    let options: Vec<Value> = preset
+    let options = preset
         .roles
         .iter()
-        .map(|(name, color)| {
-            let name = lang.get(name);
+        .map(|&(name, color)| {
+            let label = lang.get(name);
             // A role that opens rights is never offered, whatever its name.
             let existing = server
                 .roles
                 .iter()
-                .find(|role| role.name == name && !role.managed && role.is_harmless());
-            if let Some(role) = existing {
-                return json!({ "label": name, "roleId": role.id });
+                .find(|role| role.name == label && !role.managed && role.is_harmless());
+            let new_role = existing.is_none().then(|| NewRole {
+                name: label.clone(),
+                color,
+            });
+            ShownOption {
+                label,
+                role_id: existing.map_or("", |role| &role.id),
+                new_role,
             }
-            let mut new_role = json!({ "name": name });
-            if let Some(color) = color {
-                new_role["color"] = json!(color);
-            }
-            json!({ "label": name, "roleId": "", "newRole": new_role })
         })
         .collect();
-    Ok(Json(json!({
-        "preset": {
-            "title": lang.get(preset.title),
-            "buttonMode": preset.button_mode,
-            "options": options,
-        },
-    }))
-    .into_response())
+    let preset = ShownPreset {
+        title: lang.get(preset.title),
+        button_mode: preset.button_mode,
+        options,
+    };
+    Ok(Json(PresetAnswer { preset }).into_response())
 }

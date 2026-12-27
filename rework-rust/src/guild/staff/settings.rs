@@ -2,9 +2,9 @@
 //! warnings turn into a demotion. They are settings of the server itself,
 //! even inside a network.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::{http::request::Request as Page, prelude::*, translation::t};
-use sea_orm::ActiveValue;
+use runique::prelude::serde_json::Value;
+use runique::{http::request::Request as Page, prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::{ActiveValue, DerivePartialModel};
 
 use super::{enter, record_write};
 use crate::formulaires::{DisciplineSettings, StaffPlaces};
@@ -35,7 +35,68 @@ pub struct ShownSettings<'a> {
     pub demote_remove_all_roles: bool,
 }
 
-fn settings_as_json(server: &guild::Model) -> ShownSettings<'_> {
+#[derive(Serialize)]
+struct ConfigAnswer<'a> {
+    config: ShownSettings<'a>,
+}
+
+impl<'a> ConfigAnswer<'a> {
+    fn of(server: &'a KeptSettings) -> Self {
+        Self {
+            config: settings_as_json(server),
+        }
+    }
+}
+
+/// The columns of the server these settings are read from.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "guild::Entity")]
+struct KeptSettings {
+    base_staff_role_id: Option<String>,
+    test_staff_role_id: Option<String>,
+    former_staff_role_id: Option<String>,
+    chief_staff_role_id: Option<String>,
+    chief_staff_user_id: Option<String>,
+    meeting_announcement_channel_id: Option<String>,
+    meeting_voice_channel_id: Option<String>,
+    staff_announcement_channel_id: Option<String>,
+    warns_to_demote: i32,
+    warns_to_blacklist: i32,
+    blacklist_permanent_by_default: bool,
+    action_mode: String,
+    demote_remove_all_roles: bool,
+}
+
+impl From<guild::Model> for KeptSettings {
+    fn from(server: guild::Model) -> Self {
+        Self {
+            base_staff_role_id: server.base_staff_role_id,
+            test_staff_role_id: server.test_staff_role_id,
+            former_staff_role_id: server.former_staff_role_id,
+            chief_staff_role_id: server.chief_staff_role_id,
+            chief_staff_user_id: server.chief_staff_user_id,
+            meeting_announcement_channel_id: server.meeting_announcement_channel_id,
+            meeting_voice_channel_id: server.meeting_voice_channel_id,
+            staff_announcement_channel_id: server.staff_announcement_channel_id,
+            warns_to_demote: server.warns_to_demote,
+            warns_to_blacklist: server.warns_to_blacklist,
+            blacklist_permanent_by_default: server.blacklist_permanent_by_default,
+            action_mode: server.action_mode,
+            demote_remove_all_roles: server.demote_remove_all_roles,
+        }
+    }
+}
+
+/// The settings of the server `guild_id`.
+async fn kept_settings(db: &ADb, guild_id: &str) -> Result<KeptSettings, Failure> {
+    guild::Entity::find_by_id(guild_id)
+        .into_partial_model::<KeptSettings>()
+        .one(db)
+        .await?
+        .ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found")))
+}
+
+fn settings_as_json(server: &KeptSettings) -> ShownSettings<'_> {
     ShownSettings {
         base_staff_role_id: server.base_staff_role_id.as_deref(),
         test_staff_role_id: server.test_staff_role_id.as_deref(),
@@ -60,14 +121,8 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let Some(server) = guild::Entity::find_by_id(member.guild_id.clone())
-        .one(db)
-        .await?
-    else {
-        let why = t("api.guild_not_found");
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
-    };
-    Ok(Json(json!({ "config": settings_as_json(&server) })).into_response())
+    let server = kept_settings(db, &member.guild_id).await?;
+    Ok(Json(ConfigAnswer::of(&server)).into_response())
 }
 
 /// The settings a write sends: those it leaves out stay as they are.
@@ -129,9 +184,9 @@ pub async fn change(
         ..Default::default()
     };
     // `enter` refused a server the database doesn't know.
-    let server = changes.update(db).await?;
+    let server = KeptSettings::from(changes.update(db).await?);
     record_saved_settings(&engine, &member, &server).await;
-    Ok(Json(json!({ "config": settings_as_json(&server) })).into_response())
+    Ok(Json(ConfigAnswer::of(&server)).into_response())
 }
 
 /// Saves the roles and the channels `sent` from the page.
@@ -174,17 +229,14 @@ where
     if let Err(form) = Box::pin(form.save(db)).await {
         return Err(why_refused(form.forms()));
     }
-    let server = guild::Entity::find_by_id(member.guild_id.as_str())
-        .one(db)
-        .await?
-        .ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found")))?;
+    let server = kept_settings(db, &member.guild_id).await?;
     record_saved_settings(engine, member, &server).await;
-    Ok(Json(json!({ "config": settings_as_json(&server) })).into_response())
+    Ok(Json(ConfigAnswer::of(&server)).into_response())
 }
 
 /// Tells the journal how the staff of `server` is now set.
-async fn record_saved_settings(engine: &AEngine, member: &InGuild, server: &guild::Model) {
-    let role = |id: &Option<String>| id.clone().unwrap_or_else(|| "aucun".to_string());
+async fn record_saved_settings(engine: &AEngine, member: &InGuild, server: &KeptSettings) {
+    let role = |id| Option::as_deref(id).unwrap_or("aucun");
     let details = format!(
         "Configuration staff mise à jour (Rôles: {}/{}, Sanctions: {} warns p. démo / {} warns p. bl, Mode: {})",
         role(&server.base_staff_role_id),

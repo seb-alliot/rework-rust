@@ -105,59 +105,61 @@ impl Opened<'_> {
         self.visit.guild_id()
     }
 
-    pub(super) async fn sheet(&self, wanted: Option<&str>, asked: Asked) -> Sheet {
-        let wanted = wanted.unwrap_or(SUMMARY);
-        let (group, tab) = GROUPS
-            .iter()
-            .find_map(|(name, tabs)| {
-                let (id, _) = tabs.iter().find(|(id, _)| *id == wanted)?;
-                Some((*name, *id))
-            })
-            .unwrap_or((GROUPS[0].0, SUMMARY));
-        let tabs = GROUPS
-            .iter()
-            .find(|(name, tabs)| *name == group && tabs.len() > 1)
-            .map(|(_, tabs)| {
-                tabs.iter()
-                    .map(|(id, name)| link(name, self.at(id, self.period), *id == tab))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let mut sheet = Sheet {
-            rail: self.rail(),
-            periods: PERIODS
+    pub(super) fn sheet(&self, wanted: Option<&str>, asked: Asked) -> impl Future<Output = Sheet> {
+        Box::pin(async move {
+            let wanted = wanted.unwrap_or(SUMMARY);
+            let (group, tab) = GROUPS
                 .iter()
-                .map(|(days, name)| link(name, self.at(tab, days), *days == self.period))
-                .collect(),
-            groups: GROUPS
+                .find_map(|(name, tabs)| {
+                    let (id, _) = tabs.iter().find(|(id, _)| *id == wanted)?;
+                    Some((*name, *id))
+                })
+                .unwrap_or((GROUPS[0].0, SUMMARY));
+            let tabs = GROUPS
                 .iter()
-                .map(|(name, tabs)| link(name, self.at(tabs[0].0, self.period), *name == group))
-                .collect(),
-            tabs,
-            tab,
-            is_gone: self.answer.channel.is_none(),
-            summary: None,
-            activity: None,
-            people: None,
-            posted: None,
-            deleted: None,
-            settings: None,
-        };
-        match tab {
-            ACTIVITY => {
-                sheet.activity = Some(ActivityTab {
-                    curve: self.curve(asked, tab),
-                    week: Week::of(&self.answer.heatmap, self.zone),
-                    days: days::day_rows(&self.answer.activity, self.zone),
-                });
+                .find(|(name, tabs)| *name == group && tabs.len() > 1)
+                .map(|(_, tabs)| {
+                    tabs.iter()
+                        .map(|(id, name)| link(name, self.at(id, self.period), *id == tab))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let mut sheet = Sheet {
+                rail: self.rail(),
+                periods: PERIODS
+                    .iter()
+                    .map(|(days, name)| link(name, self.at(tab, days), *days == self.period))
+                    .collect(),
+                groups: GROUPS
+                    .iter()
+                    .map(|(name, tabs)| link(name, self.at(tabs[0].0, self.period), *name == group))
+                    .collect(),
+                tabs,
+                tab,
+                is_gone: self.answer.channel.is_none(),
+                summary: None,
+                activity: None,
+                people: None,
+                posted: None,
+                deleted: None,
+                settings: None,
+            };
+            match tab {
+                ACTIVITY => {
+                    sheet.activity = Some(ActivityTab {
+                        curve: self.curve(asked, tab),
+                        week: Week::of(&self.answer.heatmap, self.zone),
+                        days: days::day_rows(&self.answer.activity, self.zone),
+                    });
+                }
+                PEOPLE => sheet.people = Some(self.people(&self.answer.contributors.items).await),
+                CONTENT => sheet.posted = Some(Posted::of(self).await),
+                MODERATION => sheet.deleted = Some(Deleted::of(self).await),
+                SETTINGS => sheet.settings = Some(SettingsTab::of(self)),
+                _ => sheet.summary = Some(self.summary(asked).await),
             }
-            PEOPLE => sheet.people = Some(self.people(&self.answer.contributors.items).await),
-            CONTENT => sheet.posted = Some(Posted::of(self).await),
-            MODERATION => sheet.deleted = Some(Deleted::of(self).await),
-            SETTINGS => sheet.settings = Some(SettingsTab::of(self)),
-            _ => sheet.summary = Some(self.summary(asked).await),
-        }
-        sheet
+            sheet
+        })
     }
 
     pub(super) fn curve(&self, asked: Asked, tab: &str) -> Option<ChartCard> {

@@ -3,16 +3,19 @@
 //! of on the server.
 mod answers;
 
-pub use answers::{ListedChannel, ListedRole, ListedShopItem, OverviewAnswer, OverviewCurrency};
+pub use answers::{
+    ListedChannel, ListedRole, ListedShopItem, OfferSales, OrderNames, OverviewAnswer,
+    OverviewCurrency, Sales,
+};
 use std::cmp::Reverse;
 
 use chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{Condition, Select};
 use sea_query::Func;
 
-use super::{enter, settings};
+use super::{enter, settings::ShownShopSettings};
+use crate::WithRow;
 use base_database::{db::now, whole_row::whole_row};
 use base_discord::{
     rights::{
@@ -36,25 +39,8 @@ const MOST_ITEMS: u64 = 500;
 const PICTURE: u16 = 256;
 const USUAL_CURRENCY: &str = "KotboCoins";
 
-/// The settings of a shop nobody has set up yet.
-fn usual_settings(data_id: &str) -> Value {
-    json!({
-        "guildId": data_id,
-        "enabled": true,
-        "approvalChannelId": null,
-        "logChannelId": null,
-        "graceDays": 3,
-        "webShopEnabled": false,
-        "webShopTitle": null,
-        "webShopDescription": null,
-        "webShopAccentColor": null,
-        "webShopBannerUrl": null,
-        "webShopCustomCss": null,
-    })
-}
-
 /// How many times each offer was sold lately, and what it brought.
-async fn sales(db: &ADb, data_id: &str) -> Result<HashMap<String, (i64, i64)>, DbErr> {
+async fn sales(db: &ADb, data_id: &str) -> Result<HashMap<String, Sales>, DbErr> {
     let price = Expr::col(order::Column::Price);
     let rows: Vec<(Option<String>, i64, Option<i64>)> = order::Entity::find()
         .select_only()
@@ -70,7 +56,10 @@ async fn sales(db: &ADb, data_id: &str) -> Result<HashMap<String, (i64, i64)>, D
         .await?;
     Ok(rows
         .into_iter()
-        .filter_map(|(offer_id, sold, revenue)| Some((offer_id?, (sold, revenue.unwrap_or(0)))))
+        .filter_map(|(offer_id, count, revenue)| {
+            let revenue = revenue.unwrap_or(0);
+            Some((offer_id?, Sales { count, revenue }))
+        })
         .collect())
 }
 
@@ -112,16 +101,21 @@ async fn items(db: &ADb, data_id: &str) -> Result<Vec<ListedShopItem>, DbErr> {
         .collect())
 }
 
-fn shown_order(order: &order::Model, people: &HashMap<String, Identity>) -> Value {
-    let name_of = |id: &String| {
-        people
-            .get(id)
-            .map_or_else(|| id.clone(), |who| who.name.clone())
+fn shown_order<'a>(
+    order: &'a order::Model,
+    people: &'a HashMap<String, Identity>,
+) -> WithRow<OrderNames<'a>> {
+    let name_of = |id: &'a String| {
+        let name = people.get(id).map_or(id, |who| &who.name);
+        name.as_str()
     };
-    let mut shown = whole_row(order);
-    shown["buyerName"] = json!(name_of(&order.buyer_id));
-    shown["recipientName"] = json!(name_of(&order.recipient_id));
-    shown
+    WithRow {
+        row: whole_row(order),
+        more: OrderNames {
+            buyer_name: name_of(&order.buyer_id),
+            recipient_name: name_of(&order.recipient_id),
+        },
+    }
 }
 
 /// The text channels the bot can write in, in the order of the server.
@@ -230,35 +224,27 @@ pub async fn read(
     };
     let (currency_name, currency_emoji) =
         currency.unwrap_or_else(|| (USUAL_CURRENCY.to_string(), String::new()));
-    let offers: Vec<Value> = offers
-        .iter()
-        .map(|offer| {
-            let (count, revenue) = sales.get(&offer.id).copied().unwrap_or_default();
-            let mut shown = whole_row(offer);
-            shown["sales30d"] = json!({ "count": count, "revenue": revenue });
-            shown
-        })
-        .collect();
-    let with_names = |orders: &[order::Model]| -> Vec<Value> {
-        orders
-            .iter()
-            .map(|order| shown_order(order, &people))
-            .collect()
-    };
+    let offers = offers.iter().map(|offer| WithRow {
+        row: whole_row(offer),
+        more: OfferSales {
+            sales30d: sales.get(&offer.id).copied().unwrap_or_default(),
+        },
+    });
+    let named = |order| shown_order(order, &people);
 
     Ok(Json(OverviewAnswer {
         settings: set
             .as_ref()
-            .map_or_else(|| usual_settings(data_id), settings::settings_as_json),
+            .map_or_else(|| ShownShopSettings::usual(data_id), ShownShopSettings::of),
         channels,
         currency: OverviewCurrency {
             name: currency_name,
             emoji: currency_emoji,
         },
-        offers,
-        codes: codes.iter().map(whole_row).collect::<Vec<_>>(),
-        pending: with_names(&pending),
-        recent: with_names(&recent),
+        offers: offers.collect(),
+        codes: codes.iter().map(whole_row).collect(),
+        pending: pending.iter().map(named).collect(),
+        recent: recent.iter().map(named).collect(),
         items,
         roles,
     })

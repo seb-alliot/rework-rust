@@ -6,20 +6,24 @@ mod api_messages;
 mod attachments;
 mod authors;
 mod components;
+mod lone_message;
 mod shown_message;
 
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use super::discord_text::pieces_naming;
+use super::discord_text::pieces_named;
 use crate::writing::translated_texts::number;
-use api_messages::ApiMessage;
-use attachments::{Embed, Media, attachment_key, embed_of, emoji_of, file_of, kind_of, sticker_of};
-use authors::author_of;
+use api_messages::{ApiAttachment, ApiMessage};
+use attachments::{
+    Embed, Media, ShownFile, attachment_key, embed_of, emoji_of, file_of, kind_of, sticker_of,
+};
+use authors::{ShownAuthor, author_of};
 use components::{kind, part_of};
 use shown_message::{Reply, long_date, moment};
 
 pub use authors::user_name;
+pub use lone_message::{LoneFile, LoneMessage};
 pub use shown_message::ShownMessage;
 
 /// `MessageType`: an answer to a message, a slash command.
@@ -41,9 +45,10 @@ pub struct Conversation {
     authors: HashMap<String, KeptAuthor>,
 }
 
+/// The names of what the messages mention, by id.
 #[derive(Deserialize, Default)]
 #[serde(default)]
-struct Entities {
+pub struct Entities {
     users: HashMap<String, Named>,
     roles: HashMap<String, Named>,
     channels: HashMap<String, Named>,
@@ -52,6 +57,13 @@ struct Entities {
 #[derive(Deserialize)]
 struct Named {
     name: String,
+}
+
+/// What is known around the messages when they are drawn.
+#[derive(Clone, Copy)]
+struct Known<'a> {
+    entities: &'a Entities,
+    authors: &'a HashMap<String, KeptAuthor>,
 }
 
 /// An author as they were shown when the messages were kept.
@@ -68,40 +80,65 @@ struct KeptAuthor {
 impl Conversation {
     /// The messages in their order, their days and times where the server is.
     pub fn shown(&self, zone: &Tz) -> Vec<ShownMessage> {
-        let names = self.names();
-        let mut last_day = String::new();
-        self.messages
-            .iter()
-            .map(|message| {
-                let mut shown = self.show(message, &names, zone);
-                shown.is_new_day = !shown.day.is_empty() && shown.day != last_day;
-                last_day.clone_from(&shown.day);
-                shown
-            })
-            .collect()
+        let known = self.known();
+        let mut all: Vec<ShownMessage> = Vec::with_capacity(self.messages.len());
+        for message in &self.messages {
+            let mut shown = known.show(message, zone);
+            let last_day = all.last().map_or("", |last| last.day.as_str());
+            shown.is_new_day = !shown.day.is_empty() && shown.day != last_day;
+            all.push(shown);
+        }
+        all
     }
 
-    /// The name of each mention, as Discord writes it.
-    fn names(&self) -> HashMap<String, String> {
-        let users = self.entities.users.iter().chain(&self.entities.roles);
-        users
-            .map(|(id, named)| (id.clone(), format!("@{}", named.name)))
-            .chain(
-                self.entities
-                    .channels
-                    .iter()
-                    .map(|(id, named)| (id.clone(), format!("#{}", named.name))),
-            )
-            .collect()
+    /// The author of a message, as they were then when the bot kept it.
+    pub fn author_of(&self, message: &ApiMessage) -> ShownAuthor {
+        self.known().author_of(message)
     }
 
-    fn show(
-        &self,
-        message: &ApiMessage,
-        names: &HashMap<String, String>,
-        zone: &Tz,
-    ) -> ShownMessage {
-        let text = |text: &str| pieces_naming(text, names);
+    fn known(&self) -> Known<'_> {
+        Known {
+            entities: &self.entities,
+            authors: &self.authors,
+        }
+    }
+}
+
+impl Entities {
+    /// `named`: `@Name` or `#channel`, by id. The members and the roles are written the
+    /// same.
+    pub fn of(named: HashMap<String, String>) -> Self {
+        let mut entities = Self::default();
+        for (id, name) in named {
+            let kind = if name.starts_with('#') {
+                &mut entities.channels
+            } else {
+                &mut entities.users
+            };
+            let name = name.trim_start_matches(['#', '@']).to_string();
+            kind.insert(id, Named { name });
+        }
+        entities
+    }
+}
+
+impl Known<'_> {
+    /// The name of the mention of `id`, as Discord writes it.
+    fn name_of(&self, id: &str) -> Option<String> {
+        let Entities {
+            users,
+            roles,
+            channels,
+        } = self.entities;
+        let someone = || roles.get(id).or_else(|| users.get(id));
+        channels
+            .get(id)
+            .map(|channel| format!("#{}", channel.name))
+            .or_else(|| Some(format!("@{}", someone()?.name)))
+    }
+
+    fn show(&self, message: &ApiMessage, zone: &Tz) -> ShownMessage {
+        let text = |text: &str| pieces_named(text, &|id| self.name_of(id));
         let local = message.timestamp.map(|time| time.with_timezone(zone));
         let attachments = &message.attachments;
         let is_v2 = message.flags & COMPONENTS_V2 != 0;
@@ -114,32 +151,11 @@ impl Conversation {
                 .map(|embed| embed_of(embed, &text, zone))
                 .collect()
         };
-        // An image of an embed isn't shown twice.
-        let in_embeds: Vec<&str> = embeds
-            .iter()
-            .flat_map(|embed| [&embed.image, &embed.thumbnail, &embed.footer_icon])
-            .filter_map(|url| url.as_deref().map(attachment_key))
-            .collect();
-        let mut media = Vec::new();
-        let mut files = Vec::new();
-        for attachment in attachments.iter().filter(|_| !is_v2) {
-            let key = attachment_key(&attachment.url);
-            if in_embeds.contains(&key) {
-                continue;
-            }
-            match kind_of(attachment.content_type.as_deref(), &attachment.filename) {
-                kind @ ("image" | "video") => media.push(Media {
-                    url: attachment.url.clone(),
-                    alt: attachment
-                        .description
-                        .clone()
-                        .unwrap_or_else(|| attachment.filename.clone()),
-                    is_video: kind == "video",
-                    is_spoiler: attachment.filename.starts_with("SPOILER_"),
-                }),
-                kind => files.push(file_of(attachment, kind == "audio")),
-            }
-        }
+        let (media, files) = if is_v2 {
+            Default::default()
+        } else {
+            attached(attachments, &embeds)
+        };
         ShownMessage {
             id: message.id.clone(),
             day: local
@@ -235,16 +251,46 @@ impl Conversation {
     }
 }
 
+/// The images and videos of a message, then its other files.
+fn attached(attachments: &[ApiAttachment], embeds: &[Embed]) -> (Vec<Media>, Vec<ShownFile>) {
+    // An image of an embed isn't shown twice.
+    let in_embeds: Vec<&str> = embeds
+        .iter()
+        .flat_map(|embed| [&embed.image, &embed.thumbnail, &embed.footer_icon])
+        .filter_map(|url| url.as_deref().map(attachment_key))
+        .collect();
+    let (mut media, mut files) = (Vec::new(), Vec::new());
+    for attachment in attachments {
+        if in_embeds.contains(&attachment_key(&attachment.url)) {
+            continue;
+        }
+        let name = &attachment.filename;
+        match kind_of(attachment.content_type.as_deref(), name) {
+            kind @ ("image" | "video") => media.push(Media {
+                url: attachment.url.clone(),
+                alt: attachment.description.as_ref().unwrap_or(name).clone(),
+                is_video: kind == "video",
+                is_spoiler: name.starts_with("SPOILER_"),
+            }),
+            kind => files.push(file_of(attachment, kind == "audio")),
+        }
+    }
+    (media, files)
+}
+
 /// What the search reads of a message: its text, the titles and descriptions
 /// of its embeds.
 pub fn searched_text(message: &ApiMessage) -> String {
-    std::iter::once(message.content.as_str())
-        .chain(message.embeds.iter().flat_map(|embed| {
-            [embed.title.as_deref(), embed.description.as_deref()]
-                .into_iter()
-                .flatten()
-        }))
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n")
+    let mut searched = message.content.clone();
+    let embeds = message.embeds.iter();
+    for part in embeds.flat_map(|embed| [&embed.title, &embed.description]) {
+        let Some(part) = part.as_deref().filter(|part| !part.is_empty()) else {
+            continue;
+        };
+        if !searched.is_empty() {
+            searched.push('\n');
+        }
+        searched.push_str(part);
+    }
+    searched
 }

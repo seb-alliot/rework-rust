@@ -2,10 +2,7 @@
 use std::ops::RangeInclusive;
 
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{Serialize, serde_json::Value, *},
     translation::{t, tf},
 };
 
@@ -28,20 +25,48 @@ const EFFECTS: [(&str, RangeInclusive<i32>); 8] = [
     ("FORTUNE", 1..=10),
 ];
 
-pub fn usual_upgrades() -> Vec<Value> {
-    let upgrade = |id: &str, effect: &str, per_level: i32, most: i32, cost: i32| {
-        json!({
-            "id": id,
-            "enabled": true,
-            "name": "",
-            "emoji": "",
-            "description": "",
-            "effect": effect,
-            "perLevel": per_level,
-            "maxLevel": most,
-            "baseCost": cost,
-            "costGrowthPercent": 100,
-        })
+/// What the players buy with their shards, level by level.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Upgrade {
+    pub id: String,
+    pub enabled: bool,
+    pub name: String,
+    pub emoji: String,
+    pub description: String,
+    pub effect: &'static str,
+    pub per_level: i32,
+    pub max_level: i32,
+    pub base_cost: i32,
+    pub cost_growth_percent: i32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Merchant {
+    pub offers: Vec<&'static str>,
+    pub potion_price: i32,
+    pub potion_price_per_floor: i32,
+    pub heal_price: i32,
+    pub heal_price_per_floor: i32,
+    pub heal_percent: i32,
+    pub gear_price: i32,
+    pub gear_price_per_floor: i32,
+    pub potion_heal_percent: i32,
+}
+
+pub fn usual_upgrades() -> Vec<Upgrade> {
+    let upgrade = |id: &str, effect, per_level, max_level, base_cost| Upgrade {
+        id: id.to_string(),
+        enabled: true,
+        name: String::new(),
+        emoji: String::new(),
+        description: String::new(),
+        effect,
+        per_level,
+        max_level,
+        base_cost,
+        cost_growth_percent: 100,
     };
     vec![
         upgrade("potion", "POTION", 1, 3, 25),
@@ -65,7 +90,7 @@ pub(super) fn too_long(name: &str, description: &str) -> Option<String> {
     is_long.then(|| tf("api.tower_description_too_long", &[LONGEST_DESCRIPTION]))
 }
 
-fn upgrade(stored: &Value) -> Result<Value, String> {
+fn upgrade(stored: &Value) -> Result<Upgrade, String> {
     if !stored.is_object() {
         return Err(t("api.tower_upgrade_invalid").into_owned());
     }
@@ -84,22 +109,22 @@ fn upgrade(stored: &Value) -> Result<Value, String> {
         return Err(why);
     }
     let whole = |key: &str, limits, usual| clamped(stored.get(key), limits, usual);
-    Ok(json!({
-        "id": id,
-        "enabled": stored.get("enabled") != Some(&Value::Bool(false)),
-        "name": name,
-        "emoji": text(stored.get("emoji")),
-        "description": description,
-        "effect": effect,
-        "perLevel": whole("perLevel", limits.clone(), *limits.start()),
-        "maxLevel": whole("maxLevel", 1..=20, 1),
-        "baseCost": whole("baseCost", 1..=1_000_000, 50),
-        "costGrowthPercent": whole("costGrowthPercent", 0..=300, 100),
-    }))
+    Ok(Upgrade {
+        id,
+        enabled: stored.get("enabled") != Some(&Value::Bool(false)),
+        name: name.to_string(),
+        emoji: text(stored.get("emoji")).to_string(),
+        description: description.to_string(),
+        effect,
+        per_level: whole("perLevel", limits.clone(), *limits.start()),
+        max_level: whole("maxLevel", 1..=20, 1),
+        base_cost: whole("baseCost", 1..=1_000_000, 50),
+        cost_growth_percent: whole("costGrowthPercent", 0..=300, 100),
+    })
 }
 
 /// The upgrades, all refused with the first that can't be read.
-pub fn upgrades(stored: Option<&Value>) -> Result<Vec<Value>, String> {
+pub fn upgrades(stored: Option<&Value>) -> Result<Vec<Upgrade>, String> {
     let Some(stored) = stored.filter(|stored| !stored.is_null()) else {
         return Ok(usual_upgrades());
     };
@@ -109,10 +134,10 @@ pub fn upgrades(stored: Option<&Value>) -> Result<Vec<Value>, String> {
     if stored.len() > MOST_UPGRADES {
         return Err(tf("api.tower_too_many_upgrades", &[MOST_UPGRADES]));
     }
-    let mut upgrades: Vec<Value> = Vec::with_capacity(stored.len());
+    let mut upgrades: Vec<Upgrade> = Vec::with_capacity(stored.len());
     for stored in stored {
         let upgrade = upgrade(stored)?;
-        if upgrades.iter().any(|known| known["id"] == upgrade["id"]) {
+        if upgrades.iter().any(|known| known.id == upgrade.id) {
             return Err(t("api.tower_upgrade_twice").into_owned());
         }
         upgrades.push(upgrade);
@@ -120,10 +145,10 @@ pub fn upgrades(stored: Option<&Value>) -> Result<Vec<Value>, String> {
     Ok(upgrades)
 }
 
-pub fn merchant(stored: Option<&Value>) -> Value {
+pub fn merchant(stored: Option<&Value>) -> Merchant {
     let field = |key: &str| stored.and_then(|stored| stored.get(key));
     let whole = |key: &str, limits, usual| clamped(field(key), limits, usual);
-    let sold: Vec<&str> = match field("offers").and_then(Value::as_array) {
+    let sold: Vec<&'static str> = match field("offers").and_then(Value::as_array) {
         Some(sent) => {
             let is_sold = |offer: &&str| sent.iter().any(|sent| sent.as_str() == Some(*offer));
             OFFERS.into_iter().filter(is_sold).collect()
@@ -136,15 +161,15 @@ pub fn merchant(stored: Option<&Value>) -> Value {
     } else {
         sold
     };
-    json!({
-        "offers": sold,
-        "potionPrice": whole("potionPrice", 1..=100_000, 20),
-        "potionPricePerFloor": whole("potionPricePerFloor", 0..=10_000, 2),
-        "healPrice": whole("healPrice", 1..=100_000, 25),
-        "healPricePerFloor": whole("healPricePerFloor", 0..=10_000, 3),
-        "healPercent": whole("healPercent", 5..=100, 40),
-        "gearPrice": whole("gearPrice", 1..=100_000, 40),
-        "gearPricePerFloor": whole("gearPricePerFloor", 0..=10_000, 5),
-        "potionHealPercent": whole("potionHealPercent", 5..=100, 35),
-    })
+    Merchant {
+        offers: sold,
+        potion_price: whole("potionPrice", 1..=100_000, 20),
+        potion_price_per_floor: whole("potionPricePerFloor", 0..=10_000, 2),
+        heal_price: whole("healPrice", 1..=100_000, 25),
+        heal_price_per_floor: whole("healPricePerFloor", 0..=10_000, 3),
+        heal_percent: whole("healPercent", 5..=100, 40),
+        gear_price: whole("gearPrice", 1..=100_000, 40),
+        gear_price_per_floor: whole("gearPricePerFloor", 0..=10_000, 5),
+        potion_heal_percent: whole("potionHealPercent", 5..=100, 35),
+    }
 }

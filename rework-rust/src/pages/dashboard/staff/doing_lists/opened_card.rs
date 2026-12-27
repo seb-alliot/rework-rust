@@ -24,15 +24,15 @@ use tools::{
 
 /// What `pages/dashboard/staff/doing_lists_card.html` shows.
 #[derive(Serialize)]
-struct CardPart {
-    file: Option<CardFile>,
+struct CardPart<'a> {
+    file: Option<CardFile<'a>>,
     text: Texts,
 }
 
 /// What `pages/dashboard/staff/doing_lists_found.html` shows.
 #[derive(Serialize)]
-struct FoundCards {
-    cards: Vec<Found>,
+struct FoundCards<'a> {
+    cards: Vec<Found<'a>>,
     /// Something was looked for.
     is_asked: bool,
     text: Texts,
@@ -41,14 +41,11 @@ struct FoundCards {
 /// `GET /doing-lists/{list_id}/cards/{item_id}/linkable?q=`: the cards of the server
 /// this one can be tied to.
 pub async fn linkable(visit: Visit, request: Page) -> Result<Response, Failure> {
-    let asked = request
-        .get_query("q")
-        .unwrap_or_default()
-        .trim()
-        .to_string();
+    let asked = request.get_query("q").unwrap_or_default().trim();
+    let is_asked = !asked.is_empty();
     let card_id = request.get_path("item_id").unwrap_or_default();
     let found = read_answer::<SearchAnswer>(async {
-        let asked = query_in(&query_of(&[("q", &asked)]))?;
+        let asked = query_in(&query_of(&[("q", asked)]))?;
         doing_lists::search(visit.engine(), visit.member.clone(), asked).await
     })
     .await;
@@ -56,7 +53,7 @@ pub async fn linkable(visit: Visit, request: Page) -> Result<Response, Failure> 
     let others = found.iter().filter(|card| card.id != card_id);
     let page = FoundCards {
         cards: others.map(Found::of).collect(),
-        is_asked: !asked.is_empty(),
+        is_asked,
         text: texts(TEXTS),
     };
     Ok(render_page(request, FOUND, None, "found", &page))

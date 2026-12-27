@@ -31,6 +31,6 @@ pub struct CategoryChannel {
 }
 
 /// A text the bot may have left empty.
-pub fn filled(text: &Option<String>) -> Option<String> {
-    text.clone().filter(|text| !text.is_empty())
+pub fn filled(text: Option<String>) -> Option<String> {
+    text.filter(|text| !text.is_empty())
 }

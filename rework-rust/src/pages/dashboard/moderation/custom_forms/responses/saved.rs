@@ -1,4 +1,6 @@
 //! The answers, as they are kept.
+use std::collections::HashSet;
+
 use runique::prelude::{
     serde_json::{Map, Value},
     *,
@@ -75,6 +77,10 @@ pub(super) async fn read(
 pub(super) async fn every(visit: &Visit, form: &str) -> Option<Submissions> {
     let mut all = read(visit, form, 0, READ).await?;
     let mut from = all.submissions.len();
+    let mut known: HashSet<String> = HashSet::new();
+    if from < all.total {
+        known.extend(all.submissions.iter().map(|one| one.id.clone()));
+    }
     while from < all.total {
         let Some(next) = read(visit, form, from, READ).await else {
             break;
@@ -86,7 +92,7 @@ pub(super) async fn every(visit: &Visit, form: &str) -> Option<Submissions> {
         from += next.submissions.len();
         // One that comes meanwhile moves the others.
         for one in next.submissions {
-            if !all.submissions.iter().any(|known| known.id == one.id) {
+            if known.insert(one.id.clone()) {
                 all.submissions.push(one);
             }
         }

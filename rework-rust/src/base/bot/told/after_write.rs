@@ -1,11 +1,7 @@
 //! Telling the bot what this server just wrote, when its process keeps that in
 //! memory or copies it to Discord. The bot then does what its own route did
 //! after the same write.
-use runique::prelude::{
-    Duration,
-    serde_json::{Value, json},
-    tokio, tracing,
-};
+use runique::prelude::{Duration, Serialize, tokio, tracing};
 
 /// The words a server refuses: kept in memory, copied to Discord's AutoMod and
 /// shown on the pages open.
@@ -31,15 +27,31 @@ pub const PLAN: &str = "plan";
 
 const LONGEST_WAIT: Duration = Duration::from_secs(5);
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Write<T> {
+    guild_id: String,
+    what: &'static str,
+    about: T,
+}
+
 /// Tells the bot without waiting for it: the write is already saved, and a bot
 /// that isn't running has nothing in memory.
 pub fn tell_bot(guild_id: &str, written: &'static str) {
-    tell_bot_about(guild_id, written, Value::Null);
+    tell_bot_about(guild_id, written, ());
 }
 
 /// The same with what the bot needs to know about the write.
-pub fn tell_bot_about(guild_id: &str, written: &'static str, about: Value) {
-    let told = json!({ "guildId": guild_id, "what": written, "about": about });
+pub fn tell_bot_about(
+    guild_id: &str,
+    written: &'static str,
+    about: impl Serialize + Send + Sync + 'static,
+) {
+    let told = Write {
+        guild_id: guild_id.to_string(),
+        what: written,
+        about,
+    };
     tokio::spawn(async move {
         if let Err(why) = super::send_to_bot_and_wait("data-changed", &told, LONGEST_WAIT).await {
             tracing::warn!(written, why, "bot non prévenu d'une écriture");

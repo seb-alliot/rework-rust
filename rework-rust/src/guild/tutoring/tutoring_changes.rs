@@ -10,17 +10,15 @@ use sea_orm::TransactionTrait;
 
 use super::{
     note,
-    ongoing_in_full::shown_log,
+    objectives::pole_sent,
+    ongoing_in_full::ShownLog,
     tutoring_sheet::{Entered, Role, TutoringInPath, answer, enter_tutoring},
 };
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
-use entities_servers::guild;
 use entities_settings::dashboard_feature_user_access as granted;
-use entities_team::{
-    staff_hierarchy as pole, staff_member, testing_period as period, tutoring_log as log,
-};
+use entities_team::{staff_member, testing_period as period, tutoring_log as log};
 use guild_core::{access::Own, features, modules};
 use guild_doing_lists as doing_lists;
 
@@ -72,34 +70,7 @@ pub async fn change(
         changed.push("unlockFeatureKeys");
     }
     if let Some(sent) = body.get("mentorId") {
-        let mentor = match sent.as_str() {
-            None if sent.is_null() => None,
-            Some("") => None,
-            wanted => {
-                let found = match wanted {
-                    Some(wanted) => {
-                        staff_member::Entity::find()
-                            .select_only()
-                            .column(staff_member::Column::Id)
-                            .filter(staff_member::Column::Id.eq(wanted))
-                            .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
-                            .into_tuple::<String>()
-                            .one(db)
-                            .await?
-                    }
-                    None => None,
-                };
-                match found {
-                    Some(mentor) if mentor != tutoring.staff_user_id => Some(mentor),
-                    _ => {
-                        return Err(refused(
-                            StatusCode::BAD_REQUEST,
-                            "api.tutoring_mentor_invalid",
-                        ));
-                    }
-                }
-            }
-        };
+        let mentor = mentor_sent(db, data_id, tutoring, sent).await?;
         changes.mentor_id = Set(mentor);
         changed.push("mentorId");
     }
@@ -121,20 +92,7 @@ pub async fn change(
         changed.push("targetGrade");
     }
     if let Some(sent) = body.get("hierarchyId") {
-        // A pole of another server, or one that is gone, aims at none.
-        let aimed = match sent.as_str().filter(|id| !id.is_empty()) {
-            Some(wanted) => {
-                pole::Entity::find()
-                    .select_only()
-                    .column(pole::Column::Id)
-                    .filter(pole::Column::Id.eq(wanted))
-                    .filter(pole::Column::GuildId.eq(data_id.as_str()))
-                    .into_tuple::<String>()
-                    .one(db)
-                    .await?
-            }
-            None => None,
-        };
+        let aimed = pole_sent(db, data_id, Some(sent)).await?;
         changes.hierarchy_id = Set(aimed);
         changed.push("hierarchyId");
     }
@@ -148,7 +106,38 @@ pub async fn change(
     let details = format!("Tutorat de {} : {what}.", entered.newcomer_name);
     note(db, &member, "Tutorat modifié", &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(answer(db, &entered).await?).into_response())
+    Ok(answer(db, &entered).await?)
+}
+
+/// The tutor `sent`, none for `null` or an empty text. A newcomer isn't their own.
+async fn mentor_sent(
+    db: &ADb,
+    data_id: &str,
+    tutoring: &period::Model,
+    sent: &Value,
+) -> Result<Option<String>, Failure> {
+    let found = match sent.as_str() {
+        None if sent.is_null() => return Ok(None),
+        Some("") => return Ok(None),
+        None => None,
+        Some(wanted) => {
+            staff_member::Entity::find()
+                .select_only()
+                .column(staff_member::Column::Id)
+                .filter(staff_member::Column::Id.eq(wanted))
+                .filter(staff_member::Column::GuildId.eq(data_id))
+                .into_tuple::<String>()
+                .one(db)
+                .await?
+        }
+    };
+    match found {
+        Some(mentor) if mentor != tutoring.staff_user_id => Ok(Some(mentor)),
+        _ => Err(refused(
+            StatusCode::BAD_REQUEST,
+            "api.tutoring_mentor_invalid",
+        )),
+    }
 }
 
 /// Among the keys sent, the sections of the server a tutoring may unlock:
@@ -157,23 +146,23 @@ async fn unlockable(db: &ADb, guild_id: &str, sent: &Value) -> Result<Vec<String
     let Some(sent) = sent.as_array() else {
         return Ok(Vec::new());
     };
-    let Some(server) = guild::Entity::find_by_id(guild_id).one(db).await? else {
+    let Some((_, sections, _)) = features::of_server_named(db, guild_id).await? else {
         return Err(refused(StatusCode::NOT_FOUND, "api.guild_not_found"));
     };
-    let (sections, _) = features::of_server(db, &server).await?;
+    let sections: HashSet<&str> = sections
+        .iter()
+        .map(|section| section.key.as_ref())
+        .collect();
     let is_offered = |key: &str| {
         let is_withdrawn = modules::find(key).is_some_and(|module| module.paused && !module.core);
-        !modules::is_restricted(key)
-            && !is_withdrawn
-            && sections.iter().any(|section| section.key == key)
+        !modules::is_restricted(key) && !is_withdrawn && sections.contains(key)
     };
-    let mut keys: Vec<String> = Vec::new();
-    for key in sent.iter().filter_map(Value::as_str) {
-        if is_offered(key) && !keys.iter().any(|kept| kept == key) {
-            keys.push(key.to_string());
-        }
-    }
-    Ok(keys)
+    let mut kept = HashSet::new();
+    let sent = sent.iter().filter_map(Value::as_str);
+    Ok(sent
+        .filter(|key| is_offered(key) && kept.insert(*key))
+        .map(str::to_string)
+        .collect())
 }
 
 /// `DELETE /tutoring/periods/{period_id}`: the tutoring and what followed
@@ -234,7 +223,12 @@ pub async fn open_missions(
 
     let answer = answer(db, &entered).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
+    Ok((StatusCode::CREATED, answer).into_response())
+}
+
+#[derive(Serialize)]
+struct LogAnswer<'a> {
+    log: ShownLog<'a>,
 }
 
 /// `POST /tutoring/periods/{period_id}/logs`: an entry of the logbook the
@@ -263,7 +257,7 @@ pub async fn add_log(
     }
     .insert(db)
     .await?;
-    let answer = json!({ "log": shown_log(&log) });
+    let answer = LogAnswer { log: (&log).into() };
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }

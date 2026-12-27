@@ -1,6 +1,5 @@
 //! The clans of the server, what they all share, and what the bot is doing to
 //! their members.
-use runique::prelude::serde_json::json;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
@@ -96,16 +95,16 @@ struct ClanToFill {
 
 pub fn load(
     visit: &Visit,
-    overview: &Overview,
+    overview: Overview,
     places: Places,
-    roles: Vec<Choice>,
+    roles: &[Choice],
     request: &Page,
 ) -> ClanList {
     let clans = &overview.clans;
     let Places { all, written } = places;
     let lacking: Vec<&str> = clans
         .iter()
-        .filter(|clan| filled(&clan.general_channel_id).is_none())
+        .filter(|clan| filled(clan.general_channel_id.as_deref()).is_none())
         .map(|clan| clan.name.as_str())
         .collect();
     // A role of a clan is written without its `@`.
@@ -116,37 +115,51 @@ pub fn load(
             name: role.name.trim_start_matches('@').to_string(),
         })
         .collect();
-    let fields_of = |clan: Option<&Clan>| {
-        let role_id = clan.map(|clan| clan.role_id.clone());
-        let channel_id = clan.and_then(|clan| clan.general_channel_id.clone());
-        let leader_role_id = clan.and_then(|clan| clan.leader_role_id.clone());
-        Fields {
-            roles: with_missing_choices(plain_roles.clone(), &[&role_id], ""),
-            channels: with_missing_choices(all.clone(), &[&channel_id], "#"),
-            leader_roles: with_missing_choices(roles.clone(), &[&leader_role_id], "@"),
-            role_id: role_id.unwrap_or_default(),
-            channel_id: channel_id.unwrap_or_default(),
-            leader_role_id: leader_role_id.unwrap_or_default(),
-        }
-    };
+    let fields_of =
+        |role: Option<String>, channel: Option<String>, leader: Option<String>| Fields {
+            roles: with_missing_choices(plain_roles.clone(), &[&role], ""),
+            channels: with_missing_choices(all.clone(), &[&channel], "#"),
+            leader_roles: with_missing_choices(roles.to_vec(), &[&leader], "@"),
+            role_id: role.unwrap_or_default(),
+            channel_id: channel.unwrap_or_default(),
+            leader_role_id: leader.unwrap_or_default(),
+        };
     let named = |id: &str, known: &[Choice], sign: char| {
         known.iter().find(|choice| choice.id == id).map_or_else(
             || text_with("clan_id_fallback", &[("id", id)]),
             |choice| choice.name.trim_start_matches(sign).to_string(),
         )
     };
-    let settings = json!({
-        "clanAutoAssignOnJoin": overview.clan_auto_assign_on_join,
-        "clanWeeklyDigest": overview.clan_weekly_digest,
-        "clanPointsFeedChannelId": overview.clan_points_feed_channel_id,
-        "clanAnnouncementChannelId": overview.clan_announcement_channel_id,
-        "clanRewardGiveaway": overview.clan_reward_giveaway,
-        "clanRewardLeaderRole": overview.clan_reward_leader_role,
-    });
+    let row = |clan: Clan| Row {
+        role: named(&clan.role_id, roles, '@'),
+        channel: filled(clan.general_channel_id.as_deref())
+            .map(|id| format!("#{}", named(id, &all, '#'))),
+        leader_role: filled(clan.leader_role_id.as_deref()).map(|id| named(id, roles, '@')),
+        members: number(clan.member_count),
+        points: format!("{} XP", number(clan.total_xp)),
+        deletes: text_with("clan_confirm_delete", &[("name", &clan.name)]),
+        fields: fields_of(
+            Some(clan.role_id),
+            clan.general_channel_id,
+            clan.leader_role_id,
+        ),
+        id: clan.id,
+        name: clan.name,
+        description: clan.description.unwrap_or_default(),
+    };
+    let season = season_badge(&overview);
+    let version = version_of(&(
+        overview.clan_auto_assign_on_join,
+        overview.clan_weekly_digest,
+        &overview.clan_points_feed_channel_id,
+        &overview.clan_announcement_channel_id,
+        overview.clan_reward_giveaway,
+        overview.clan_reward_leader_role,
+    ));
     ClanList {
         form: request.form(ClansSettings::NAME),
         details: request.form(ClanDetails::NAME),
-        version: version_of(&settings),
+        version,
         public_page: format!("{}/{}/clan-rpg", SETTINGS.dashboard_url, visit.guild_id()),
         assigns_on_join: overview.clan_auto_assign_on_join,
         sends_digest: overview.clan_weekly_digest,
@@ -155,23 +168,17 @@ pub fn load(
         } else {
             text_with("clan_digest_missing_hq", &[("clans", &lacking.join(", "))])
         },
-        feed_channel_id: overview
-            .clan_points_feed_channel_id
-            .clone()
-            .unwrap_or_default(),
         feed_channels: with_missing_choices(written, &[&overview.clan_points_feed_channel_id], "#"),
-        announcement_channel_id: overview
-            .clan_announcement_channel_id
-            .clone()
-            .unwrap_or_default(),
+        feed_channel_id: overview.clan_points_feed_channel_id.unwrap_or_default(),
         announcement_channels: with_missing_choices(
             all.clone(),
             &[&overview.clan_announcement_channel_id],
             "#",
         ),
+        announcement_channel_id: overview.clan_announcement_channel_id.unwrap_or_default(),
         boosts_giveaways: overview.clan_reward_giveaway,
         rewards_leaders: overview.clan_reward_leader_role,
-        season: season_badge(overview),
+        season,
         next_season: next_season(),
         task: overview.task_in_progress.as_ref().map(task_shown),
         clears: Asked::new(&text("clan_confirm_desc_clear"), "clan_confirm_word_clear"),
@@ -179,30 +186,15 @@ pub fn load(
             &text("clan_confirm_desc_distribute"),
             "clan_confirm_word_distribute",
         ),
-        rows: clans
-            .iter()
-            .map(|clan| Row {
-                id: clan.id.clone(),
-                name: clan.name.clone(),
-                description: clan.description.clone().unwrap_or_default(),
-                role: named(&clan.role_id, &roles, '@'),
-                channel: filled(&clan.general_channel_id)
-                    .map(|id| format!("#{}", named(id, &all, '#'))),
-                leader_role: filled(&clan.leader_role_id).map(|id| named(id, &roles, '@')),
-                members: number(clan.member_count),
-                points: format!("{} XP", number(clan.total_xp)),
-                deletes: text_with("clan_confirm_delete", &[("name", &clan.name)]),
-                fields: fields_of(Some(clan)),
-            })
-            .collect(),
-        blank: fields_of(None),
         rebalance: (clans.len() > 1).then(|| rebalance(clans, request)),
+        rows: overview.clans.into_iter().map(row).collect(),
+        blank: fields_of(None, None, None),
     }
 }
 
 /// `id` when it holds one.
-fn filled(id: &Option<String>) -> Option<&str> {
-    id.as_deref().filter(|id| !id.is_empty())
+fn filled(id: Option<&str>) -> Option<&str> {
+    id.filter(|id| !id.is_empty())
 }
 
 fn task_shown(task: &Task) -> TaskShown {

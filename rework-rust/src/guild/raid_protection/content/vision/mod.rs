@@ -5,10 +5,12 @@
 //! compare each image posted against it.
 mod answers;
 
-pub use answers::{BlocksAnswer, ImagesAnswer, ShownBlock, ShownImage, ShownReview, ShownVision};
-use runique::prelude::serde_json::{Value, json};
+pub use answers::{
+    BlocksAnswer, ImagesAnswer, ShownBlock, ShownImage, ShownList, ShownReview, ShownVision,
+};
 use runique::prelude::*;
-use sea_orm::Condition;
+use sea_orm::{Condition, DerivePartialModel};
+use sea_query::{Asterisk, Func};
 
 use crate::{Doing, enter};
 use base_web::{request::non_empty, response::Failure};
@@ -36,21 +38,21 @@ pub async fn read(
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
     let data_id = data_id.as_str();
-    let blocked_here = || {
-        image::Entity::find()
-            .filter(image::Column::GuildId.eq(data_id))
-            .filter(image::Column::Status.eq(BLOCKED))
-    };
+    let blocked_everywhere = Condition::all()
+        .add(image::Column::GuildId.is_null())
+        .add(image::Column::Status.eq(BLOCKED));
 
-    let (lists, by_list, reviews, outside_lists, everywhere, hits) = tokio::try_join!(
+    let (lists, by_list, reviews, catalogue) = tokio::try_join!(
         list::Entity::find()
             .filter(list::Column::GuildId.eq(data_id))
             .order_by_asc(list::Column::CreatedAt)
             .all(db),
-        blocked_here()
+        image::Entity::find()
             .select_only()
             .column(image::Column::ListId)
             .column_as(image::Column::Id.count(), "count")
+            .filter(image::Column::GuildId.eq(data_id))
+            .filter(image::Column::Status.eq(BLOCKED))
             .group_by(image::Column::ListId)
             .into_tuple::<(Option<String>, i64)>()
             .all(db),
@@ -60,44 +62,39 @@ pub async fn read(
             .order_by_desc(review::Column::CreatedAt)
             .limit(MOST_REVIEWS)
             .all(db),
-        blocked_here()
-            .filter(image::Column::ListId.is_null())
-            .count(db),
-        image::Entity::find()
-            .filter(image::Column::GuildId.is_null())
-            .filter(image::Column::Status.eq(BLOCKED))
-            .count(db),
         image::Entity::find()
             .select_only()
             .column_as(image::Column::Hits.sum(), "hits")
+            .expr_as(
+                Func::count(Expr::col(Asterisk)).filter(blocked_everywhere),
+                "everywhere",
+            )
             .filter(
                 Condition::any()
                     .add(image::Column::GuildId.eq(data_id))
                     .add(image::Column::GuildId.is_null()),
             )
-            .into_tuple::<Option<i64>>()
+            .into_tuple::<(Option<i64>, i64)>()
             .one(db),
     )?;
 
+    let (hits, everywhere) = catalogue.unwrap_or_default();
+    let by_list: HashMap<Option<&str>, i64> = by_list
+        .iter()
+        .map(|(list_id, images)| (list_id.as_deref(), *images))
+        .collect();
+    let images_of = |list_id: Option<&str>| by_list.get(&list_id).copied().unwrap_or(0);
     let lists: Vec<_> = lists
         .iter()
-        .map(|list| {
-            let images = by_list
-                .iter()
-                .find(|(of, _)| of.as_deref() == Some(list.id.as_str()))
-                .map_or(0, |(_, count)| *count);
-            let mut shown = shown_list(list);
-            shown["imageCount"] = images.into();
-            shown
-        })
+        .map(|list| shown_list(list, images_of(Some(&list.id))))
         .collect();
     let reviews: Vec<_> = reviews.iter().map(shown_review).collect();
     let answer = ShownVision {
         lists,
         reviews,
-        guild_catalog_count: outside_lists,
-        global_catalog_count: everywhere,
-        blocked_total: hits.flatten().unwrap_or(0),
+        guild_catalog_count: images_of(None).unsigned_abs(),
+        global_catalog_count: everywhere.unsigned_abs(),
+        blocked_total: hits.unwrap_or(0),
         max_lists: MOST_LISTS,
     };
     Ok(Json(answer).into_response())
@@ -158,13 +155,29 @@ pub async fn read_images(
         Some(list_id) => images.filter(image::Column::ListId.eq(list_id)),
         None => images.filter(image::Column::ListId.is_null()),
     };
-    let images = images.all(db).await?;
+    let images = images.into_partial_model::<Kept>().all(db).await?;
     let images: Vec<_> = images.iter().map(shown_image).collect();
     Ok(Json(ImagesAnswer { images }).into_response())
 }
 
-/// An image without its hashes: what the page needs to show it.
-fn shown_image(image: &image::Model) -> ShownImage<'_> {
+/// An image without its hashes nor the text read on it.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "image::Entity")]
+struct Kept {
+    id: String,
+    filename: Option<String>,
+    source: String,
+    added_by: Option<String>,
+    thumb: Option<String>,
+    parent_id: Option<String>,
+    status: String,
+    hits: i32,
+    last_seen_at: Option<NaiveDateTime>,
+    created_at: NaiveDateTime,
+}
+
+/// What the page needs to show an image.
+fn shown_image(image: &Kept) -> ShownImage<'_> {
     ShownImage {
         id: &image.id,
         filename: image.filename.as_deref(),
@@ -179,19 +192,20 @@ fn shown_image(image: &image::Model) -> ShownImage<'_> {
     }
 }
 
-fn shown_list(list: &list::Model) -> Value {
-    json!({
-        "id": list.id,
-        "guildId": list.guild_id,
-        "name": list.name,
-        "enabled": list.enabled,
-        "reviewChannelId": list.review_channel_id,
-        "sanction": list.sanction,
-        "durationMin": list.duration_min,
-        "createdBy": list.created_by,
-        "createdAt": iso_date(&list.created_at),
-        "updatedAt": iso_date(&list.updated_at),
-    })
+fn shown_list(list: &list::Model, image_count: i64) -> ShownList<'_> {
+    ShownList {
+        id: &list.id,
+        guild_id: &list.guild_id,
+        name: &list.name,
+        enabled: list.enabled,
+        review_channel_id: list.review_channel_id.as_deref(),
+        sanction: list.sanction.as_deref(),
+        duration_min: list.duration_min,
+        created_by: list.created_by.as_deref(),
+        created_at: iso_date(&list.created_at),
+        updated_at: iso_date(&list.updated_at),
+        image_count,
+    }
 }
 
 fn shown_review(review: &review::Model) -> ShownReview<'_> {

@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use crate::{
     answers::{Annotation, Breakdown, Hourly, Legacy},
-    drawing::chart_card::Needs,
+    drawing::chart_card::{Card, ChartCard, Metric, Needs},
     filters::Settings,
 };
 use dashboard_frame::visit::member_visit::Visit;
@@ -24,6 +24,35 @@ pub struct Ask<'a> {
     /// The address of the page, under which it writes.
     pub here: String,
     pub may_delete_any: bool,
+}
+
+impl Ask<'_> {
+    /// The card of `metrics` over `dates`, day by day: no hours, no unusual days.
+    pub fn daily_card(
+        &self,
+        settings: &Settings,
+        tab: &str,
+        metrics: Vec<Metric>,
+        dates: Vec<String>,
+        annotations: &[Annotation],
+        forecast_allowed: bool,
+    ) -> Option<ChartCard> {
+        Card {
+            settings,
+            tab,
+            metrics,
+            dates,
+            hourly_possible: false,
+            anomalies: &[],
+            annotations,
+            may_annotate: true,
+            member_id: &self.visit.member.session.user_id,
+            may_delete_any: self.may_delete_any,
+            forecast_allowed,
+            here: self.here.clone(),
+        }
+        .draw(None, None)
+    }
 }
 
 /// What a chart card reads only when asked: the hours, the split by channel.

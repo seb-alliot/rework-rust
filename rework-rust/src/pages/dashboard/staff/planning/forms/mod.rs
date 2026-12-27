@@ -9,7 +9,7 @@ use runique::prelude::*;
 use super::{
     Rights,
     address::{Address, Asked},
-    answer::{Meeting, Person, Superior, Superiors},
+    answer::{Meeting, Named, Person, Superior},
     clock::{Clock, read_field},
     items::Layer,
 };
@@ -27,7 +27,7 @@ pub use calls::CallsForm;
 /// A meeting's answer, a call's, an absence's, a task's, a server event's or a
 /// reminder's: `kind` says which.
 #[derive(Serialize)]
-pub struct New {
+pub struct New<'a> {
     kind: &'static str,
     kinds: Vec<PageTab>,
     sends: String,
@@ -36,36 +36,36 @@ pub struct New {
     times: Times,
     /// `Lun. 21 déc. · 18:00 – 19:00`, which the script keeps up to date.
     subtitle: String,
-    zone: String,
+    zone: &'static str,
     zone_hint: String,
     most_repeats: u8,
     repeats: Vec<SelectOption>,
     reminder_repeats: Vec<SelectOption>,
     /// The kinds of absence and who may be told.
     reasons: Vec<SelectOption>,
-    superiors: Vec<Choice>,
-    superior: String,
+    superiors: Vec<Named<'a>>,
+    superior: &'a str,
     /// Said instead of the form.
     refusal: Option<String>,
     priorities: Vec<SelectOption>,
-    staff: Vec<Choice>,
-    assignee: String,
+    staff: Vec<Named<'a>>,
+    assignee: &'a str,
     /// Someone else it is added for: the first guest of a call.
-    guest: String,
-    channels: Vec<Choice>,
+    guest: &'a str,
+    channels: &'a [Choice],
     /// The whole form, from the few fields of the bubble.
     whole: String,
     after: String,
 }
 
 #[derive(Serialize)]
-pub struct Edited {
+pub struct Edited<'a> {
     sends: String,
-    title: String,
-    description: String,
+    title: &'a str,
+    description: &'a str,
     times: Times,
-    timezone: String,
-    zone: String,
+    timezone: &'a str,
+    zone: &'static str,
     emojis: Emojis,
     after: String,
 }
@@ -74,8 +74,8 @@ pub struct Edited {
 pub struct Choices<'a> {
     pub staff: &'a [&'a Person],
     pub me: Option<&'a Person>,
-    pub superiors: Superiors,
-    pub channels: Vec<Choice>,
+    pub superiors: &'a [Superior],
+    pub channels: &'a [Choice],
 }
 
 /// The kinds the member may add.
@@ -93,14 +93,63 @@ pub fn kinds(rights: &Rights) -> Vec<Layer> {
     .collect()
 }
 
-impl New {
+/// `None`, then the repeats of `names`, each with its value.
+fn repeats(names: &[(&str, &str)]) -> Vec<SelectOption> {
+    let never = SelectOption::of("", "planning_repeat_none", true);
+    let others = names
+        .iter()
+        .map(|(value, name)| SelectOption::of(value, name, false));
+    std::iter::once(never).chain(others).collect()
+}
+
+fn reasons() -> Vec<SelectOption> {
+    vec![
+        SelectOption::of("Vacances", "planning_absence_type_holidays", false),
+        SelectOption::of("Maladie", "planning_absence_type_sick", false),
+        SelectOption::of("Examens", "planning_absence_type_exams", false),
+        SelectOption::of("Autre", "planning_absence_type_other", true),
+    ]
+}
+
+/// The tab of each kind, which keeps what is filled already.
+fn tabs(kinds: &[Layer], active: Layer, opening: &impl Fn(&str) -> String) -> Vec<PageTab> {
+    let tab = |kind: &Layer| {
+        let about = kind.about();
+        PageTab {
+            label: text(match kind {
+                Layer::ServerEvent => "planning_tab_short_event",
+                Layer::Reminder => "planning_tab_short_reminder",
+                _ => about.label,
+            }),
+            icon: about.icon,
+            href: opening(about.key),
+            active: *kind == active,
+        }
+    };
+    kinds.iter().map(tab).collect()
+}
+
+/// When a new item starts and ends, as asked or in the next hour.
+fn hours(asked: &Asked, clock: &Clock) -> (DateTime<Utc>, DateTime<Utc>) {
+    let read = |written: &Option<String>| {
+        let written = read_field(written.as_deref()?)?;
+        Some(clock.instant(written))
+    };
+    let start = read(&asked.at).unwrap_or_else(|| next_half_hour(clock));
+    let end = read(&asked.until)
+        .filter(|end| *end > start)
+        .unwrap_or(start + TimeDelta::hours(1));
+    (start, end)
+}
+
+impl<'a> New<'a> {
     /// `None` when nothing is being added.
     pub fn asked(
-        asked: &Asked,
+        asked: &'a Asked,
         address: &Address,
         clock: &Clock,
         rights: &Rights,
-        choices: Choices,
+        choices: Choices<'a>,
     ) -> Option<Self> {
         let wanted = asked.new.as_deref()?;
         let kinds = kinds(rights);
@@ -108,130 +157,75 @@ impl New {
             .filter(|layer| kinds.contains(layer))
             .unwrap_or(Layer::Meeting);
         let kind = layer.about().key;
-        let start = asked
-            .at
-            .as_deref()
-            .and_then(read_field)
-            .map_or_else(|| next_half_hour(clock), |at| clock.instant(at));
-        let at = clock.field(&start);
-        let end = asked
-            .until
-            .as_deref()
-            .and_then(read_field)
-            .map(|until| clock.instant(until))
-            .filter(|until| *until > start)
-            .unwrap_or(start + TimeDelta::hours(1));
-        let until = clock.field(&end);
+        let (start, end) = hours(asked, clock);
+        let (at, until) = (clock.field(&start), clock.field(&end));
         let person = asked.person.as_deref().unwrap_or_default();
-        let me = choices.me;
-        let refusal = match layer {
-            Layer::Absence if me.is_none() => Some(text("planning_err_not_staff")),
-            Layer::Absence if choices.superiors.superiors.is_empty() => {
-                Some(text("planning_superior_none"))
-            }
-            _ => None,
-        };
-        let zone = clock.zone.name().to_owned();
-        Some(Self {
-            kind,
-            kinds: kinds
-                .into_iter()
-                .map(|other| {
-                    let about = other.about();
-                    PageTab {
-                        label: text(match other {
-                            Layer::ServerEvent => "planning_tab_short_event",
-                            Layer::Reminder => "planning_tab_short_reminder",
-                            _ => about.label,
-                        }),
-                        icon: about.icon,
-                        href: address.with(&[
-                            ("new", about.key),
-                            ("at", &at),
-                            ("until", &until),
-                            ("person", person),
-                        ]),
-                        active: other == layer,
-                    }
-                })
-                .collect(),
-            sends: address.to(&format!("/new/{kind}")),
-            whole: address.with(&[
+        let opening = |kind: &str| {
+            address.with(&[
                 ("new", kind),
                 ("at", &at),
                 ("until", &until),
                 ("person", person),
-            ]),
+            ])
+        };
+        let Choices { me, superiors, .. } = choices;
+        let my_id = me.map(|me| me.id.as_str());
+        let zone = clock.zone.name();
+        // The tutor first: they follow the member day to day.
+        let tutor = superiors.iter().find(|superior| superior.reason == "tutor");
+        Some(Self {
+            kind,
+            kinds: tabs(&kinds, layer, &opening),
+            sends: address.to(&format!("/new/{kind}")),
+            whole: opening(kind),
             subtitle: times::subtitle(clock, &start, has_end(layer).then_some(&end)),
             times: Times::of(clock, &start, &end),
-            end: until,
-            start: at,
             zone_hint: text_with(
                 "planning_datetime_hint_diff_short",
                 &[("server", &zone.replace('_', " "))],
             ),
             zone,
             most_repeats: MOST_TIMES,
-            repeats: vec![
-                SelectOption::of("", "planning_repeat_none", true),
-                SelectOption::of("weekly", "planning_repeat_weekly", false),
-                SelectOption::of("biweekly", "planning_repeat_biweekly", false),
-                SelectOption::of("monthly", "planning_repeat_monthly", false),
-            ],
-            reminder_repeats: vec![
-                SelectOption::of("", "planning_repeat_none", true),
-                SelectOption::of("daily", "planning_repeat_daily", false),
-                SelectOption::of("weekly", "planning_repeat_weekly", false),
-                SelectOption::of("monthly", "planning_repeat_monthly", false),
-            ],
-            reasons: vec![
-                SelectOption::of("Vacances", "planning_absence_type_holidays", false),
-                SelectOption::of("Maladie", "planning_absence_type_sick", false),
-                SelectOption::of("Examens", "planning_absence_type_exams", false),
-                SelectOption::of("Autre", "planning_absence_type_other", true),
-            ],
-            // The tutor first: they follow the member day to day.
-            superior: choices
-                .superiors
-                .superiors
-                .iter()
-                .find(|superior| superior.reason == "tutor")
-                .map(|superior| superior.user_id.clone())
-                .unwrap_or_default(),
-            superiors: choices
-                .superiors
-                .superiors
-                .iter()
-                .map(superior_choice)
-                .collect(),
-            refusal,
+            repeats: repeats(&[
+                ("weekly", "planning_repeat_weekly"),
+                ("biweekly", "planning_repeat_biweekly"),
+                ("monthly", "planning_repeat_monthly"),
+            ]),
+            reminder_repeats: repeats(&[
+                ("daily", "planning_repeat_daily"),
+                ("weekly", "planning_repeat_weekly"),
+                ("monthly", "planning_repeat_monthly"),
+            ]),
+            reasons: reasons(),
+            superior: tutor.map_or("", |tutor| &tutor.user_id),
+            superiors: superiors.iter().map(told).collect(),
+            refusal: match layer {
+                Layer::Absence if me.is_none() => Some(text("planning_err_not_staff")),
+                Layer::Absence if superiors.is_empty() => Some(text("planning_superior_none")),
+                _ => None,
+            },
             priorities: vec![
                 SelectOption::of("LOW", "planning_priority_low", false),
                 SelectOption::of("MEDIUM", "planning_priority_medium", true),
                 SelectOption::of("HIGH", "planning_priority_high", false),
             ],
             assignee: if person.is_empty() {
-                me.map(|me| me.id.clone()).unwrap_or_default()
+                my_id.unwrap_or_default()
             } else {
-                person.to_owned()
+                person
             },
-            guest: if me.is_some_and(|me| me.id == person) {
-                String::new()
-            } else {
-                person.to_owned()
-            },
+            guest: if my_id == Some(person) { "" } else { person },
             // One doesn't invite oneself.
             staff: choices
                 .staff
                 .iter()
-                .filter(|person| layer != Layer::Call || me.is_none_or(|me| me.id != person.id))
-                .map(|person| Choice {
-                    id: person.id.clone(),
-                    name: person.name(),
-                })
+                .filter(|person| layer != Layer::Call || my_id != Some(&person.id))
+                .map(|person| person.named())
                 .collect(),
             channels: choices.channels,
             after: address.here(),
+            start: at,
+            end: until,
         })
     }
 }
@@ -249,20 +243,20 @@ fn next_half_hour(clock: &Clock) -> DateTime<Utc> {
     later + TimeDelta::minutes(30 - past) - TimeDelta::seconds(seconds)
 }
 
-fn superior_choice(superior: &Superior) -> Choice {
+fn told(superior: &Superior) -> Named<'_> {
     let why = match superior.reason.as_str() {
         "tutor" => text("planning_superior_tutor"),
         "owner" => text("planning_superior_owner"),
         _ => superior.grade.clone().unwrap_or_default(),
     };
-    Choice {
-        id: superior.user_id.clone(),
-        name: format!("{} · {why}", superior.display_name),
+    Named {
+        id: &superior.user_id,
+        name: format!("{} · {why}", superior.display_name).into(),
     }
 }
 
-impl Edited {
-    pub fn of(meeting: &Meeting, address: &Address, guild_id: &str, clock: &Clock) -> Self {
+impl<'a> Edited<'a> {
+    pub fn of(meeting: &'a Meeting, address: &Address, guild_id: &str, clock: &Clock) -> Self {
         // Read again where it was written.
         let there = clock.elsewhere(meeting.timezone.as_deref());
         let end = meeting
@@ -270,11 +264,11 @@ impl Edited {
             .unwrap_or(meeting.scheduled_at + TimeDelta::hours(1));
         Self {
             sends: address.to(&format!("/meetings/{}", meeting.id)),
-            title: meeting.title.clone(),
-            description: meeting.description.clone().unwrap_or_default(),
+            title: &meeting.title,
+            description: meeting.description.as_deref().unwrap_or_default(),
             times: Times::of(&there, &meeting.scheduled_at, &end),
-            timezone: meeting.timezone.clone().unwrap_or_default(),
-            zone: clock.zone.name().to_owned(),
+            timezone: meeting.timezone.as_deref().unwrap_or_default(),
+            zone: clock.zone.name(),
             emojis: Emojis::of(guild_id),
             after: address.here(),
         }

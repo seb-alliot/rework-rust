@@ -90,7 +90,7 @@ struct Card {
 
 impl GoogleForms {
     /// Of the server `guild_id`. `here`: the address of the page.
-    pub fn of(answer: &FormsAnswer, guild_id: &str, here: &str) -> Self {
+    pub fn of(answer: FormsAnswer, guild_id: &str, here: &str) -> Self {
         let card = |form: GoogleForm| {
             let address = format!("{here}/google-forms/{}", form.id);
             Card {
@@ -115,7 +115,7 @@ impl GoogleForms {
         Self {
             cards: answer
                 .forms
-                .iter()
+                .into_iter()
                 .filter_map(GoogleForm::read)
                 .map(card)
                 .collect(),

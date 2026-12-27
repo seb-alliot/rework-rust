@@ -9,10 +9,9 @@ pub use self::{
     doing::Doing,
     gate::{InGuild, Own},
 };
-use crate::{network::data_server, user::access as member_access};
+use crate::user::access as member_access;
 use base_discord::server_content::server;
 use base_web::response::Failure;
-use entities_team::staff_member;
 
 /// What a member may do on a server's dashboard.
 #[derive(Clone, Copy, PartialEq)]
@@ -82,23 +81,12 @@ pub async fn of_member(db: &ADb, guild_id: &str, user_id: &str) -> Result<Option
     {
         return Ok(Some(Access::Moderator));
     }
-    let data_id = data_server(db, guild_id).await;
-    let is_tutor = staff_member::Entity::find()
-        .select_only()
-        .column(staff_member::Column::IsTutor)
-        .filter(staff_member::Column::GuildId.eq(data_id))
-        .filter(staff_member::Column::UserId.eq(user_id))
-        .into_tuple::<bool>()
-        .one(db);
-    let guild_ids = [guild_id];
-    let (staffed, is_tutor) =
-        tokio::try_join!(member_access::staffed(db, user_id, &guild_ids), is_tutor)?;
-    if staffed.is_empty() {
-        return Ok(None);
-    }
-    Ok(Some(if is_tutor == Some(true) {
-        Access::Moderator
-    } else {
-        Access::Viewer
+    let is_tutor = member_access::tutors_in_staff(db, user_id, guild_id).await?;
+    Ok(is_tutor.map(|is_tutor| {
+        if is_tutor {
+            Access::Moderator
+        } else {
+            Access::Viewer
+        }
     }))
 }

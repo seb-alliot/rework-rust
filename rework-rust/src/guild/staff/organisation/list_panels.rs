@@ -8,7 +8,7 @@ use crate::{enter, refused};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::requests::api;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_team::staff_list_panel::{Column, Entity};
 use guild_core::access::InGuild;
 
@@ -27,8 +27,8 @@ pub struct ListedPanel<'a> {
     pub title: &'a str,
     pub hierarchy_id: Option<&'a str>,
     pub render_hash: Option<&'a str>,
-    pub created_at: String,
-    pub updated_at: String,
+    pub created_at: IsoDate,
+    pub updated_at: IsoDate,
 }
 
 /// `GET /staff/list-panels`, the oldest first.
@@ -54,8 +54,8 @@ pub async fn read(
             title: &panel.title,
             hierarchy_id: panel.hierarchy_id.as_deref(),
             render_hash: panel.render_hash.as_deref(),
-            created_at: iso_date(&panel.created_at),
-            updated_at: iso_date(&panel.updated_at),
+            created_at: IsoDate(panel.created_at),
+            updated_at: IsoDate(panel.updated_at),
         })
         .collect();
     Ok(Json(PanelsAnswer { panels }).into_response())
@@ -75,16 +75,19 @@ pub async fn remove(
     let db = &engine.db;
     enter(db, &member).await?;
 
-    let Some(panel) = Entity::find_by_id(panel_id.as_str())
+    let Some((channel_id, message_id)) = Entity::find_by_id(panel_id.as_str())
+        .select_only()
+        .columns([Column::ChannelId, Column::MessageId])
         .filter(Column::GuildId.eq(member.guild_id.as_str()))
+        .into_tuple::<(String, Option<String>)>()
         .one(db)
         .await?
     else {
         let why = "bot.x9_stafflist_err_panel_not_found";
         return Err(refused(StatusCode::NOT_FOUND, why));
     };
-    if let Some(message_id) = &panel.message_id {
-        let message = format!("/channels/{}/messages/{message_id}", panel.channel_id);
+    if let Some(message_id) = message_id {
+        let message = format!("/channels/{channel_id}/messages/{message_id}");
         // The message may be gone already, or its channel closed to the bot.
         if let Err(error) = api::remove(&message, "").await {
             tracing::warn!(%error, "message d'un panneau de staff non supprimé");

@@ -7,12 +7,13 @@
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::set_if_present;
+use base_database::db::{read_column, set_if_present};
 use base_web::response::Failure;
 use base_writing::sent_values::cut_text;
-use entities_servers::guild;
+use entities_servers::guild::{self, VerificationAction, VerificationLevel, VerificationMode};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
@@ -41,10 +42,11 @@ pub async fn read(
     if !member.access.can_manage_settings() && !rights.can_view {
         return Err(sections::closed(DOUBLE_ACCOUNTS));
     }
-    let Some(server) = guild::Entity::find_by_id(member.guild_id.as_str())
+    let server = guild::Entity::find_by_id(member.guild_id.as_str())
+        .into_partial_model::<Verification>()
         .one(db)
-        .await?
-    else {
+        .await?;
+    let Some(server) = server else {
         let why = t("api.server_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
@@ -66,10 +68,13 @@ pub async fn starts_word_statistics(
     if sent.get("wordStatsEnabled") != Some(&Value::Bool(true)) {
         return Ok(false);
     }
-    let server = guild::Entity::find_by_id(member.guild_id.as_str())
-        .one(db)
-        .await?;
-    Ok(server.is_some_and(|server| !server.word_stats_enabled))
+    let is_on: Option<bool> = read_column::<guild::Entity, _>(
+        db,
+        guild::Column::WordStatsEnabled,
+        (guild::Column::Id, member.guild_id.as_str()),
+    )
+    .await?;
+    Ok(is_on == Some(false))
 }
 
 /// Saves the settings `sent`, by the names of `shown`: what isn't there, or isn't one
@@ -198,7 +203,38 @@ pub struct ShownVerification<'a> {
     pub ban_hygiene_enabled: bool,
 }
 
-fn verification_as_json(server: &guild::Model) -> ShownVerification<'_> {
+/// The columns of the server the page shows.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "guild::Entity")]
+struct Verification {
+    verification_enabled: bool,
+    verification_mode: VerificationMode,
+    verification_action: VerificationAction,
+    verification_channel_id: Option<String>,
+    verification_fallback_channel_id: Option<String>,
+    verification_role_id: Option<String>,
+    verification_log_channel_id: Option<String>,
+    verification_embed_title: String,
+    verification_embed_desc: String,
+    verification_embed_color: String,
+    verification_on_join: bool,
+    verification_save_ip: bool,
+    verification_save_device: bool,
+    verification_level_command: VerificationLevel,
+    verification_level_join: VerificationLevel,
+    verification_warn_threshold: Option<i32>,
+    verification_warn_auto_mode: String,
+    verification_warn_reason: String,
+    warn_weighting_enabled: bool,
+    warn_decay_days: Option<i32>,
+    automod_warn_weight: i32,
+    count_archived_in_warn_score: bool,
+    warn_auto_archive_days: Option<i32>,
+    word_stats_enabled: bool,
+    ban_hygiene_enabled: bool,
+}
+
+fn verification_as_json(server: &Verification) -> ShownVerification<'_> {
     ShownVerification {
         verification_enabled: server.verification_enabled,
         verification_mode: server.verification_mode.db_value(),

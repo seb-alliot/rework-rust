@@ -1,7 +1,7 @@
-{# Its buttons, if any, go between its tags. #}
-{% component instance_blocked_banner(visible: bool, title: string, description: string, reason: string = "", icon: string = "lock") %}
+{# Its buttons, if any, go between its tags; `cause`: read by `bot_state.js`. #}
+{% component instance_blocked_banner(visible: bool, title: string, description: string, reason: string = "", icon: string = "lock", cause: string = "") %}
 {% if visible %}
-    <div class="instance-blocked-banner" role="alert" aria-live="assertive">
+    <div class="instance-blocked-banner" role="alert" aria-live="assertive"{% if cause %} data-cause="{{ cause }}"{% endif %}>
         <span class="instance-blocked-banner__icon">{{ <icon name={icon} size={18} /> }}</span>
         <div>
             <p class="instance-blocked-banner__title">{{ title }}</p>

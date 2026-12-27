@@ -20,6 +20,7 @@ entities_servers.workspace = true
 form_shared.workspace = true
 frontend.workspace = true
 guild_core.workspace = true
+guild_custom_domains.workspace = true
 guild_setup.workspace = true
 guild_state.workspace = true
 shared_ui.workspace = true

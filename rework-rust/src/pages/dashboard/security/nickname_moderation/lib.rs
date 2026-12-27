@@ -29,7 +29,7 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 use word_lists::{Language, Words};
 
@@ -63,7 +63,7 @@ struct NicknamesPage {
     from: &'static str,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn nickname_moderation(
@@ -136,7 +136,7 @@ async fn show(
         here: filter_page(id, TAB),
         from: if is_own { "" } else { "?from=global" },
         content,
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     let word = sent
         .word

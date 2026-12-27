@@ -9,7 +9,11 @@ use runique::{
     utils::aliases::ADb,
 };
 
-use super::{Doing, enter, sent_values::change as read_as, settings::tell_changed};
+use super::{
+    Doing, answer_of, enter,
+    sent_values::{change as read_as, fields_of},
+    settings::tell_changed,
+};
 use base_database::{
     db::{create_or_change, now, read_column},
     whole_row::{changed_row, whole_row},
@@ -65,7 +69,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     enter(&engine.db, &member, Doing::Reading).await?;
     let saved = saved(&engine.db, &member.guild_id).await?;
-    Ok(Json(json!({ "config": saved.as_ref().map(whole_row) })).into_response())
+    Ok(answer_of("config", saved.as_ref().map(whole_row)))
 }
 
 /// `PATCH /raid-protection/transparency`: the settings sent, the others staying
@@ -75,9 +79,8 @@ pub async fn configure(
     Own(member): Own,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
-    let sent = body.as_object().cloned().unwrap_or_default();
-    let saved = change(&engine, &member, sent).await?;
-    Ok(Json(json!({ "config": whole_row(&saved) })).into_response())
+    let saved = change(&engine, &member, fields_of(body)).await?;
+    Ok(answer_of("config", whole_row(&saved)))
 }
 
 /// Changes the settings `sent`, by the names of the bot.
@@ -110,8 +113,8 @@ pub async fn change(
 pub async fn of_server(db: &ADb, member: &InGuild) -> Result<Map<String, Value>, Failure> {
     enter(db, member, Doing::Reading).await?;
     let saved = saved(db, &member.guild_id).await?;
-    let settings = whole_row(&saved.unwrap_or_else(|| usual(&member.guild_id)));
-    Ok(settings.as_object().cloned().unwrap_or_default())
+    let saved = saved.unwrap_or_else(|| usual(&member.guild_id));
+    Ok(fields_of(whole_row(&saved)))
 }
 
 async fn saved(db: &ADb, guild_id: &str) -> Result<Option<Model>, DbErr> {
@@ -146,16 +149,19 @@ fn correct_sent(sent: &mut Map<String, Value>) {
         "modlogShowReason",
         "modlogShowModerator",
     ] {
-        read_as(sent, name, |value| json!(is_truthy(value)));
+        read_as(sent, name, |value| is_truthy(value).into());
     }
     for name in ["recapChannelId", "modlogChannelId"] {
         read_as(sent, name, |channel| {
-            json!(channel.as_str().filter(|channel| is_discord_id(channel)))
+            channel
+                .as_str()
+                .filter(|channel| is_discord_id(channel))
+                .into()
         });
     }
     read_as(sent, "recapFrequency", |frequency| {
         let is_monthly = frequency.as_str() == Some("monthly");
-        json!(if is_monthly { "monthly" } else { "weekly" })
+        if is_monthly { "monthly" } else { "weekly" }.into()
     });
     let numbers = [
         ("recapWeekday", 0..=6, 1),
@@ -164,7 +170,7 @@ fn correct_sent(sent: &mut Map<String, Value>) {
     ];
     for (name, limits, usual) in numbers {
         read_as(sent, name, |value| {
-            json!(clamped(Some(value), limits, usual))
+            clamped(Some(value), limits, usual).into()
         });
     }
     for (name, known) in [("modlogTypes", SANCTIONS), ("modlogSources", SOURCES)] {
@@ -175,7 +181,7 @@ fn correct_sent(sent: &mut Map<String, Value>) {
                     kept.push(value);
                 }
             }
-            json!(kept)
+            kept.into()
         });
     }
 }

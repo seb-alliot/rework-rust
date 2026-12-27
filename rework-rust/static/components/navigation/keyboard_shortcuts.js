@@ -25,7 +25,8 @@ addEventListener('keydown', (event) => {
   const isCommand = event.ctrlKey || event.metaKey;
   if (isCommand && key === 'g') {
     event.preventDefault();
-    document.querySelector('[popovertarget="server-menu"]').click();
+    for (const id of ['command-palette', 'feedback']) document.getElementById(id)?.close();
+    document.querySelector('[data-opens-servers]').click();
     return;
   }
   if (isTyping()) return;

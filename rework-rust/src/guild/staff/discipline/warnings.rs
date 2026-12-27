@@ -1,22 +1,40 @@
 //! `/staff/warnings`: the warnings given to the staff, the latest first.
 //!
 //! Giving one stays with the bot: it tells the member, and may demote them.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use crate::{DIRECTORY, enter, record_write, refused, section_closed};
 use base_cache::unknown_accounts;
 use base_discord::server_content::server;
 use base_discord_people::identities::most_asked;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_servers::member_profile as profile;
 use entities_team::{staff_member, staff_warning as warning};
-use guild_core::{
-    access::InGuild, features::sections::Sections, network::data_server, staff_rows::staff_by_id,
-};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const DISCIPLINE: &str = "discipline";
+
+#[derive(Serialize)]
+struct WarningsAnswer<'a> {
+    warnings: Vec<ListedWarning<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ListedWarning<'a> {
+    id: &'a str,
+    staff_user_id: &'a str,
+    staff_display_name: Option<&'a str>,
+    staff_avatar_url: Option<&'a str>,
+    reason: &'a str,
+    issued_by_tag: &'a str,
+    created_at: IsoDate,
+    expires_at: Option<IsoDate>,
+    is_active: bool,
+}
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -34,7 +52,7 @@ pub async fn read(
         .order_by_desc(warning::Column::CreatedAt)
         .all(db)
         .await?;
-    let warned: Vec<&str> = warnings
+    let warned: HashSet<&str> = warnings
         .iter()
         .map(|warning| warning.staff_user_id.as_str())
         .collect();
@@ -43,35 +61,59 @@ pub async fn read(
         .map(|warning| warning.issued_by_user_id.as_str())
         .collect();
     let (warned, issuers) = tokio::join!(
-        staff_by_id(db, warned.into_iter()),
+        warned_staff(db, warned),
         usernames(&engine, &data_id, issuers),
     );
     let (warned, issuers) = (warned?, issuers?);
 
-    let warnings: Vec<Value> = warnings
+    let warned: HashMap<&str, &Warned> = warned
+        .iter()
+        .map(|staff| (staff.id.as_str(), staff))
+        .collect();
+    let warnings = warnings
         .iter()
         .filter_map(|warning| {
-            let staff = warned.get(&warning.staff_user_id)?;
-            let name = staff
-                .display_name
-                .as_ref()
-                .filter(|name| !name.is_empty())
-                .or(staff.username.as_ref());
+            let staff = warned.get(warning.staff_user_id.as_str())?;
+            let name = staff.display_name.as_deref();
             let issuer = &warning.issued_by_user_id;
-            Some(json!({
-                "id": warning.id,
-                "staffUserId": staff.user_id,
-                "staffDisplayName": name,
-                "staffAvatarUrl": staff.avatar_url,
-                "reason": warning.reason,
-                "issuedByTag": issuers.get(issuer).unwrap_or(issuer),
-                "createdAt": iso_date(&warning.created_at),
-                "expiresAt": warning.expires_at.as_ref().map(iso_date),
-                "isActive": warning.is_active,
-            }))
+            Some(ListedWarning {
+                id: &warning.id,
+                staff_user_id: &staff.user_id,
+                staff_display_name: name
+                    .filter(|name| !name.is_empty())
+                    .or(staff.username.as_deref()),
+                staff_avatar_url: staff.avatar_url.as_deref(),
+                reason: &warning.reason,
+                issued_by_tag: issuers.get(issuer).unwrap_or(issuer),
+                created_at: IsoDate(warning.created_at),
+                expires_at: warning.expires_at.map(IsoDate),
+                is_active: warning.is_active,
+            })
         })
         .collect();
-    Ok(Json(json!({ "warnings": warnings })).into_response())
+    Ok(Json(WarningsAnswer { warnings }).into_response())
+}
+
+/// What a warning shows of who it was given to.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "staff_member::Entity")]
+struct Warned {
+    id: String,
+    user_id: String,
+    username: Option<String>,
+    display_name: Option<String>,
+    avatar_url: Option<String>,
+}
+
+async fn warned_staff(db: &ADb, lines: HashSet<&str>) -> Result<Vec<Warned>, DbErr> {
+    if lines.is_empty() {
+        return Ok(Vec::new());
+    }
+    staff_member::Entity::find()
+        .filter(staff_member::Column::Id.is_in(lines))
+        .into_partial_model()
+        .all(db)
+        .await
 }
 
 /// The account name of `user_ids`: the one the bot saw last on the server,
@@ -147,28 +189,30 @@ pub async fn remove(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let Some(warning) = warning::Entity::find_by_id(warning_id)
+    let Some((line, reason)) = warning::Entity::find_by_id(warning_id.as_str())
+        .select_only()
+        .columns([warning::Column::StaffUserId, warning::Column::Reason])
         .filter(warning::Column::GuildId.eq(data_id))
+        .into_tuple::<(String, String)>()
         .one(db)
         .await?
     else {
         let why = "api.staff_warning_not_found";
         return Err(refused(StatusCode::NOT_FOUND, why));
     };
-    let warned = staff_member::Entity::find_by_id(warning.staff_user_id.as_str())
+    let warned = staff_member::Entity::find_by_id(line)
+        .select_only()
+        .columns([staff_member::Column::Username, staff_member::Column::UserId])
+        .into_tuple::<(Option<String>, String)>()
         .one(db)
         .await?;
-    warning::Entity::delete_by_id(warning.id.as_str())
-        .exec(db)
-        .await?;
+    warning::Entity::delete_by_id(warning_id).exec(db).await?;
 
-    let name = warned.as_ref().map_or("", |warned| {
-        let username = warned.username.as_deref();
-        username
-            .filter(|name| !name.is_empty())
-            .unwrap_or(&warned.user_id)
+    let name = warned.as_ref().map_or("", |(username, user_id)| {
+        let username = username.as_deref();
+        username.filter(|name| !name.is_empty()).unwrap_or(user_id)
     });
-    let details = format!("Avertissement supprimé pour {name}: {}", warning.reason);
+    let details = format!("Avertissement supprimé pour {name}: {reason}");
     record_write(
         &engine,
         &member,

@@ -1,6 +1,6 @@
 //! The doing lists something of another module is pinned in: a task, a
 //! suggestion.
-use runique::prelude::serde_json::json;
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use base_web::{request::JsonBody, response::Failure};
@@ -72,6 +72,7 @@ impl PinLists {
     }
 
     pub fn pins_of(&self, element: &str) -> Pins {
+        let body = pinned_element(self.source, element).to_string();
         self.pins(element, |list, pinned| {
             let path = format!(
                 "/api/dashboard/guilds/{}/doing-lists/{list}/items",
@@ -82,7 +83,7 @@ impl PinLists {
                     Some(pin) => format!("DELETE {path}/{pin}"),
                     None => format!("POST {path}"),
                 },
-                body: json!({ "sourceModule": self.source, "sourceId": element }).to_string(),
+                body: body.clone(),
                 ..MenuItem::default()
             }
         })
@@ -153,6 +154,11 @@ impl PinLists {
     }
 }
 
+/// What the route of the lists reads.
+fn pinned_element(source: &str, element: &str) -> Value {
+    json!({ "sourceModule": source, "sourceId": element })
+}
+
 /// Pins the element `element` of the module `source` in the list `list_id`.
 pub async fn pin(
     visit: &Visit,
@@ -161,7 +167,7 @@ pub async fn pin(
     element: &str,
 ) -> Result<Response, Failure> {
     let list = path_with("list_id", list_id)?;
-    let body = JsonBody(json!({ "sourceModule": source, "sourceId": element }));
+    let body = JsonBody(pinned_element(source, element));
     doing_lists::cards::add(visit.engine(), Own(visit.member.clone()), list, body).await
 }
 

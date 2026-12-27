@@ -1,8 +1,10 @@
 //! An event of the timeline.
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
 use base_writing::{
-    format::iso_date,
+    format::IsoDate,
     sent_values::{cut_text, length},
 };
 
@@ -13,16 +15,14 @@ const LONGEST_TEXT: usize = 220;
 pub struct Event {
     pub(super) id: String,
     #[serde(rename = "type")]
-    pub(super) kind: String,
+    pub(super) kind: Cow<'static, str>,
     category: &'static str,
-    pub(super) at: String,
-    #[serde(skip)]
-    pub(super) date: NaiveDateTime,
-    title: String,
+    pub(super) at: IsoDate,
+    title: Cow<'static, str>,
     description: Option<String>,
     actor: Option<Actor>,
     /// The page of the dashboard that tells more.
-    link: Option<String>,
+    link: Option<Cow<'static, str>>,
     tone: &'static str,
 }
 
@@ -47,18 +47,17 @@ impl Event {
     /// A neutral event with its title alone: the sources add the rest.
     pub(super) fn new(
         category: &'static str,
-        kind: &str,
+        kind: impl Into<Cow<'static, str>>,
         id: String,
         date: NaiveDateTime,
-        title: String,
+        title: impl Into<Cow<'static, str>>,
     ) -> Self {
         Self {
             id,
-            kind: kind.to_string(),
+            kind: kind.into(),
             category,
-            at: iso_date(&date),
-            date,
-            title,
+            at: IsoDate(date),
+            title: title.into(),
             description: None,
             actor: None,
             link: None,
@@ -76,8 +75,8 @@ impl Event {
         self
     }
 
-    pub(super) fn linked(mut self, link: String) -> Self {
-        self.link = Some(link);
+    pub(super) fn linked(mut self, link: impl Into<Cow<'static, str>>) -> Self {
+        self.link = Some(link.into());
         self
     }
 

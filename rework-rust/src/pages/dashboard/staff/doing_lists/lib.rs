@@ -14,6 +14,9 @@ mod texts;
 mod thread;
 mod writes;
 
+use std::borrow::Cow;
+
+use chrono_tz::Tz;
 use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
@@ -21,11 +24,11 @@ use runique::{
 use self::{
     board::{Board, Known, Reader, StepForm},
     index::{ListCard, ListForm, ListOptions, NEW},
-    saved::{BoardAnswer, ListsAnswer},
+    saved::{BoardAnswer, List, ListsAnswer},
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Overview, Shell},
+    layout::page_frame::{self, Overview},
     visit::member_visit::{Visit, render_page},
 };
 use guild_doing_lists as doing_lists;
@@ -94,36 +97,36 @@ impl Rights {
 
 /// The list the page is on.
 #[derive(Serialize)]
-struct Open {
+struct Open<'a> {
     /// Its page: the script asks it for the file of a card.
-    here: String,
+    here: &'a str,
     options: ListOptions,
     /// `None` when the bot doesn't give its steps and its cards.
-    board: Option<Board>,
+    board: Option<Board<'a>>,
 }
 
 /// What `pages/dashboard/staff/_doing_lists_content.html` shows.
 #[derive(Serialize)]
-struct DoingListsPage {
+struct DoingListsPage<'a> {
     is_off: bool,
     modules: String,
     may_edit: bool,
-    title: String,
-    description: String,
+    title: Cow<'a, str>,
+    description: Cow<'a, str>,
     /// The page of all the lists.
-    lists: String,
+    lists: &'a str,
     /// The bot doesn't give the lists.
     has_failed: bool,
     /// The address names a list the server doesn't have.
     is_missing: bool,
     /// Without a list in the address.
-    index: Vec<ListCard>,
-    open: Option<Open>,
+    index: Vec<ListCard<'a>>,
+    open: Option<Open<'a>>,
     /// The page as it is, where a form opens.
-    here: String,
+    here: &'a str,
     /// The open form, one at most.
-    form: Option<ListForm>,
-    step_form: Option<StepForm>,
+    form: Option<ListForm<'a>>,
+    step_form: Option<StepForm<'a>>,
     text: Texts,
 }
 
@@ -150,32 +153,6 @@ async fn show(
     list_id: &str,
     asked: &Asked,
 ) -> Result<Response, Failure> {
-    let Some((shell, page)) = load(engine, visit, list_id, asked).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    Ok(if is_from_htmx(&request.headers) {
-        render_page(request, PART, None, NAME, &page)
-    } else {
-        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
-    })
-}
-
-/// The steps and the cards of a list.
-async fn read_board(visit: &Visit, list_id: &str) -> Option<BoardAnswer> {
-    read_answer::<BoardAnswer>(async {
-        let list = path_with("list_id", list_id)?;
-        doing_lists::read_one(visit.engine(), visit.member.clone(), list).await
-    })
-    .await
-}
-
-/// `None` for a server the database doesn't know.
-async fn load(
-    engine: &AEngine,
-    visit: &Visit,
-    list_id: &str,
-    asked: &Asked,
-) -> Result<Option<(Shell, DoingListsPage)>, Failure> {
     let (shell, zone, lists, answer) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         visit.timezone(engine),
@@ -188,79 +165,108 @@ async fn load(
         },
     );
     let Some((shell, state)) = shell? else {
-        return Ok(None);
+        return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let zone = zone?;
-    let id = visit.guild_id();
-    let rights = Rights::of(visit, &state);
-    let all = link_to(id, PATH);
-    let lists = lists.map(|answer| answer.lists);
-    let named = |id: &str| {
-        let mut lists = lists.iter().flatten();
-        lists.find(|list| list.id == id)
+    let held = Held {
+        lists: lists.map(|answer| answer.lists),
+        answer,
+        all: link_to(visit.guild_id(), PATH),
+        zone: zone?,
+        rights: Rights::of(visit, &state),
+        member_id: &visit.member.session.user_id,
     };
-    // The list of the address, as the lists of the server name it.
-    let list = named(list_id);
+    let list = held.named(list_id);
     let here = match list {
-        Some(list) => format!("{all}/{}", list.id),
-        None => all.clone(),
+        Some(list) => format!("{}/{}", held.all, list.id),
+        None => held.all.clone(),
     };
-    let open = list.map(|list| {
-        let reader = Reader {
-            here: &here,
-            rights,
-            member_id: visit.member.session.user_id.as_str(),
-            zone: &zone,
-        };
-        Open {
-            here: here.clone(),
-            options: ListOptions::of(list, &all, rights, true),
-            board: answer
-                .as_ref()
-                .map(|answer| Board::of(&Known::of(answer, &list.key), &list.modules, &reader)),
-        }
-    });
-    let index = match (&lists, list_id) {
-        (Some(lists), "") => lists
-            .iter()
-            .map(|list| ListCard::of(list, &all, rights))
-            .collect(),
-        _ => Vec::new(),
-    };
-    let form = asked
-        .list
-        .as_deref()
-        .filter(|_| rights.may_edit)
-        .and_then(|asked| match asked {
-            NEW => Some(ListForm::of(None, &all, &here)),
-            asked => Some(ListForm::of(Some(named(asked)?), &all, &here)),
-        });
-    let step_form = asked
-        .step
-        .as_deref()
-        .filter(|_| rights.may_edit && list.is_some())
-        .zip(answer.as_ref())
-        .and_then(|(asked, answer)| {
-            StepForm::of(&Known::of(answer, &answer.list.key), asked, &here)
-        });
     let page = DoingListsPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
-        may_edit: rights.may_edit,
-        title: list.map_or_else(|| text("dl_page_title"), |list| list.name.clone()),
+        modules: link_to(visit.guild_id(), "/modules"),
+        may_edit: held.rights.may_edit,
+        title: list.map_or_else(|| text("dl_page_title").into(), |list| (&list.name).into()),
         description: match list {
-            Some(list) => list.description.clone().unwrap_or_default(),
-            None => text("dl_page_desc"),
+            Some(list) => list.description.as_deref().unwrap_or_default().into(),
+            None => text("dl_page_desc").into(),
         },
-        has_failed: lists.is_none(),
-        is_missing: lists.is_some() && !list_id.is_empty() && list.is_none(),
-        index,
-        open,
-        here,
-        form,
-        step_form,
-        lists: all,
+        has_failed: held.lists.is_none(),
+        is_missing: held.lists.is_some() && !list_id.is_empty() && list.is_none(),
+        index: match (&held.lists, list_id) {
+            (Some(lists), "") => lists
+                .iter()
+                .map(|list| ListCard::of(list, &held.all, held.rights))
+                .collect(),
+            _ => Vec::new(),
+        },
+        open: list.map(|list| held.opened(list, &here)),
+        form: held.list_form(asked, &here),
+        step_form: list.and_then(|_| held.step_form(asked, &here)),
+        here: &here,
+        lists: &held.all,
         text: texts(texts::TEXTS),
     };
-    Ok(Some((shell, page)))
+    Ok(if is_from_htmx(&request.headers) {
+        render_page(request, PART, None, NAME, &page)
+    } else {
+        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
+    })
+}
+
+/// What was read for the page.
+struct Held<'a> {
+    lists: Option<Vec<List>>,
+    /// The board of the list of the address.
+    answer: Option<BoardAnswer>,
+    /// The page of all the lists.
+    all: String,
+    zone: Tz,
+    rights: Rights,
+    member_id: &'a str,
+}
+
+impl Held<'_> {
+    /// As the lists of the server name it.
+    fn named(&self, id: &str) -> Option<&List> {
+        self.lists.iter().flatten().find(|list| list.id == id)
+    }
+
+    fn opened<'a>(&'a self, list: &'a List, here: &'a str) -> Open<'a> {
+        let reader = Reader {
+            here,
+            rights: self.rights,
+            member_id: self.member_id,
+            zone: &self.zone,
+        };
+        let answer = self.answer.as_ref();
+        Open {
+            here,
+            options: ListOptions::of(list, &self.all, self.rights, true),
+            board: answer
+                .map(|answer| Board::of(&Known::of(answer, &list.key), &list.modules, &reader)),
+        }
+    }
+
+    fn list_form<'a>(&'a self, asked: &Asked, here: &'a str) -> Option<ListForm<'a>> {
+        let asked = asked.list.as_deref().filter(|_| self.rights.may_edit)?;
+        let list = match asked {
+            NEW => None,
+            asked => Some(self.named(asked)?),
+        };
+        Some(ListForm::of(list, &self.all, here))
+    }
+
+    fn step_form<'a>(&'a self, asked: &Asked, here: &'a str) -> Option<StepForm<'a>> {
+        let asked = asked.step.as_deref().filter(|_| self.rights.may_edit)?;
+        let answer = self.answer.as_ref()?;
+        StepForm::of(&Known::of(answer, &answer.list.key), asked, here)
+    }
+}
+
+/// The steps and the cards of a list.
+async fn read_board(visit: &Visit, list_id: &str) -> Option<BoardAnswer> {
+    read_answer::<BoardAnswer>(async {
+        let list = path_with("list_id", list_id)?;
+        doing_lists::read_one(visit.engine(), visit.member.clone(), list).await
+    })
+    .await
 }

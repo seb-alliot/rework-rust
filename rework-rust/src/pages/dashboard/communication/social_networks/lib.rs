@@ -20,7 +20,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 use window::show_window;
 
@@ -67,7 +70,7 @@ struct SocialPage {
     follows: String,
     /// `None` when the bot doesn't answer.
     list: Option<List>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn social_networks(
@@ -126,7 +129,7 @@ async fn show(
         address: link_to(id, &network.path()),
         follows: follows_address(visit, network),
         list: follows.as_deref().map(|follows| known.list(follows)),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PART, None)

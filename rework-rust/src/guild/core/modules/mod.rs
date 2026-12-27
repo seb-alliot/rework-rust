@@ -6,7 +6,7 @@ pub mod presets;
 pub mod states;
 pub mod switch;
 
-use runique::prelude::{Deserialize, LazyLock, serde_json};
+use runique::prelude::{Deserialize, HashMap, LazyLock, serde_json};
 
 pub use base_database::plan;
 use plan::FREE;
@@ -52,13 +52,46 @@ pub static MODULES: LazyLock<Vec<Module>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("modules.json")).expect("the module registry is valid")
 });
 
+/// Each module under its key, then under its older ones.
+static BY_KEY: LazyLock<HashMap<&'static str, &'static Module>> = LazyLock::new(|| {
+    let mut by_key = HashMap::new();
+    let keys = MODULES.iter().map(|module| (&module.key, module));
+    let aliases = MODULES
+        .iter()
+        .flat_map(|module| module.aliases.iter().map(move |alias| (alias, module)));
+    for (key, module) in keys.chain(aliases) {
+        by_key.entry(key.as_str()).or_insert(module);
+    }
+    by_key
+});
+
+/// What each module needs, at any depth.
+static REQUIREMENTS: LazyLock<HashMap<&'static str, Vec<&'static Module>>> = LazyLock::new(|| {
+    MODULES
+        .iter()
+        .map(|module| (module.key.as_str(), requirements_of(module)))
+        .collect()
+});
+
+/// The modules that stop with each module others need.
+static DEPENDENTS: LazyLock<HashMap<&'static str, Vec<&'static str>>> = LazyLock::new(|| {
+    let mut dependents: HashMap<&str, Vec<&str>> = HashMap::new();
+    for module in MODULES.iter() {
+        for required in requirements(module) {
+            if required.key != module.key {
+                dependents
+                    .entry(&required.key)
+                    .or_default()
+                    .push(&module.key);
+            }
+        }
+    }
+    dependents
+});
+
 /// The module of a key, an older one included.
 pub fn find(key: &str) -> Option<&'static Module> {
-    MODULES.iter().find(|module| module.key == key).or_else(|| {
-        MODULES
-            .iter()
-            .find(|module| module.aliases.iter().any(|alias| alias == key))
-    })
+    BY_KEY.get(key).copied()
 }
 
 pub fn is_restricted(key: &str) -> bool {
@@ -66,7 +99,13 @@ pub fn is_restricted(key: &str) -> bool {
 }
 
 /// What a module needs, at any depth.
-fn requirements(module: &Module) -> Vec<&'static Module> {
+fn requirements(module: &Module) -> &'static [&'static Module] {
+    REQUIREMENTS
+        .get(module.key.as_str())
+        .map_or(&[], Vec::as_slice)
+}
+
+fn requirements_of(module: &'static Module) -> Vec<&'static Module> {
     let mut found: Vec<&'static Module> = Vec::new();
     let mut next: Vec<&str> = module.requires.iter().map(String::as_str).collect();
     while let Some(key) = next.pop() {
@@ -81,15 +120,6 @@ fn requirements(module: &Module) -> Vec<&'static Module> {
 }
 
 /// The modules that stop with the module `key`.
-pub fn dependents(key: &str) -> Vec<&'static str> {
-    MODULES
-        .iter()
-        .filter(|module| module.key != key)
-        .filter(|module| {
-            requirements(module)
-                .iter()
-                .any(|required| required.key == key)
-        })
-        .map(|module| module.key.as_str())
-        .collect()
+pub fn dependents(key: &str) -> &'static [&'static str] {
+    DEPENDENTS.get(key).map_or(&[], Vec::as_slice)
 }

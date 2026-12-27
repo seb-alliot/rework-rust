@@ -9,7 +9,7 @@ use runique::{axum::extract::Request, prelude::*};
 use super::{is_plain, rendered};
 use base_writing::format::is_discord_id;
 use frontend::link_preview;
-use tools::writing::translated_texts::{Texts, texts};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/verification.html";
 
@@ -42,8 +42,8 @@ pub struct InPath {
 struct VerificationPage {
     guild_id: String,
     token: String,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 pub async fn verification(
@@ -73,8 +73,8 @@ async fn show_verification(guild_id: String, token: String, request: Request) ->
     let page = VerificationPage {
         guild_id,
         token,
-        said: texts(SAID),
-        text: texts(texts::TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(texts::TEXTS),
     };
     rendered(request, TEMPLATE, "verification", &page).await
 }

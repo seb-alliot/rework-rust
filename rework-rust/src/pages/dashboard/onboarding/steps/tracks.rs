@@ -16,7 +16,10 @@ use tools::{
     answers::route_answers::read_answer,
     discord::discord_text::Piece,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/tracks.html";
@@ -91,8 +94,8 @@ struct TracksScreen {
     saved: Saved,
     express: Vec<TrackCard>,
     groups: Vec<TrackGroup>,
-    said: Texts,
-    text: Texts,
+    said: &'static Texts,
+    text: &'static Texts,
 }
 
 /// What the server has, empty when it couldn't be read: nothing is written then.
@@ -205,8 +208,8 @@ pub async fn show_tracks(engine: &AEngine, visit: Visit) -> Result<Response, Fai
             .map(TrackCard::of)
             .collect(),
         groups: GROUPS.into_iter().map(TrackGroup::of).collect(),
-        said: texts(SAID),
-        text: texts(TEXTS),
+        said: kept_texts(SAID),
+        text: kept_texts(TEXTS),
     };
     Ok(visit.show_part(TEMPLATE, "screen", &screen).await)
 }

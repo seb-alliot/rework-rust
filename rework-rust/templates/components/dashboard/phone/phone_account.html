@@ -1,0 +1,102 @@
+{# What is about the member rather than the server, opened by their avatar.
+   `sheets`: a `Sheets` of `pages/dashboard_frame/layout/phone/sheets.rs`. #}
+{% component phone_account(shell, sheets, lang: string) %}
+{% set text = sheets.text %}
+{% set sign_out %}
+    <button class="kotbo-ac__logout"
+            type="button"
+            data-kotbo-look="phone-colors"
+            data-signs-out>{{ <icon name="log-out" /> }}<span>{{ text.navbar_logout }}</span></button>
+{% endset %}
+{% <kotbo.bottom_sheet id="kotbo-account-sheet" title={text.nav_account} footer={sign_out} close_label={text.common_close} resize_label={text.fiche_resize}> %}
+<div class="kotbo-ac" data-kotbo-look="phone-colors">
+    <a class="kotbo-ac__row phone-identity"
+       href="{{ shell.account.profile }}"
+       data-kotbo-close>
+        {{ <phone_avatar account={shell.account} /> }}
+        <span class="kotbo-ac__identity-text">
+            <span class="kotbo-ac__name">{{ shell.account.name }}</span>
+            <span class="kotbo-ac__hint">{{ text.navbar_my_profile }}</span>
+        </span>
+        <span class="kotbo-ac__chevron">{{ <icon name="chevron-right" /> }}</span>
+    </a>
+    {% if shell.has_other_servers %}
+        <button class="kotbo-ac__row"
+                type="button"
+                aria-haspopup="dialog"
+                data-kotbo-switch="phone-servers">
+            {{ <phone_server_icon server={shell.guild} /> }}
+            <span class="kotbo-ac__row-label">{{ shell.guild.name }}</span>
+            <span class="phone-change">{{ text.common_change }}</span>
+        </button>
+    {% endif %}
+    <h3 class="kotbo-ac__label">{{ text.nav_appearance }}</h3>
+    <div class="kotbo-ac__setting">
+        <span>{{ text.nav_theme }}</span>
+        <div class="kotbo-ac__segmented"
+             role="group"
+             aria-label="{{ text.nav_theme }}">
+            <button type="button" data-theme-choice="light">{{ <icon name="sun" /> }}{{ text.nav_theme_light_short }}</button>
+            <button type="button" data-theme-choice="dark">{{ <icon name="moon" /> }}{{ text.nav_theme_dark_short }}</button>
+        </div>
+    </div>
+    <div class="kotbo-ac__setting">
+        <span>{{ text.nav_language }}</span>
+        <div class="kotbo-ac__segmented"
+             role="group"
+             aria-label="{{ text.navbar_lang_switch }}">
+            <button type="button"
+                    lang="fr"
+                    data-language-choice="fr"
+                    aria-pressed="{{ lang == "fr" }}">Français</button>
+            <button type="button"
+                    lang="en"
+                    data-language-choice="en"
+                    aria-pressed="{{ lang == "en" }}">English</button>
+        </div>
+    </div>
+    <h3 class="kotbo-ac__label">{{ text.nav_preferences }}</h3>
+    <ul class="kotbo-ac__list">
+        <li>{{ <phone_link label={text.navbar_settings} icon="settings" href={shell.account.settings} /> }}</li>
+        <li>
+            <button class="kotbo-ac__row"
+                    type="button"
+                    aria-haspopup="dialog"
+                    data-kotbo-switch="kotbo-tabs-sheet">
+                {{ <phone_link_parts label={text.nav_tabbar_title} icon="sliders-horizontal" /> }}
+            </button>
+        </li>
+        <li>{{ <phone_link label={text.navbar_my_activity} icon="history" href={sheets.activity} /> }}</li>
+        <li>
+            {# Closed first: the window of the feedback goes over the page. #}
+            <button class="kotbo-ac__row"
+                    type="button"
+                    data-kotbo-close
+                    data-opens-feedback>{{ <phone_link_parts label={text.navbar_feedback} icon="bug" /> }}</button>
+        </li>
+        {% if not sheets.is_white_label %}
+            <li>{{ <phone_link label={text.navbar_support_server} icon="discord" href="https://discord.gg/Anh9ed9WRz" is_outside={true} /> }}</li>
+        {% endif %}
+        <li>{{ <phone_link label={text.navbar_documentation} icon="book" href="https://docs.kotbo.fr/" is_outside={true} /> }}</li>
+        {% if not sheets.is_white_label %}
+            <li>{{ <phone_link label={text.navbar_vote_topgg} icon="star" href="https://top.gg/bot/1481651387317354598/vote" is_outside={true} /> }}</li>
+        {% endif %}
+        {% for page in shell.menu.footer %}
+            <li>{{ <phone_link label={page.name} icon={page.icon} href={page.href} /> }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% </kotbo.bottom_sheet> %}
+{% endcomponent phone_account %}
+{# `is_outside`: another site, in a tab of its own. #}
+{% component phone_link(label: string, icon: string, href: string, is_outside: bool = false) %}
+<a class="kotbo-ac__row"
+   href="{{ href }}"
+   data-kotbo-close
+   {% if is_outside %}target="_blank" rel="noopener noreferrer"{% endif %}>{{ <phone_link_parts label={label} icon={icon} end={"external-link" if is_outside else "chevron-right"} /> }}</a>
+{% endcomponent phone_link %}
+{% component phone_link_parts(label: string, icon: string, end: string = "chevron-right") %}
+<span class="kotbo-ac__icon">{{ <icon name={icon} size={20} /> }}</span>
+<span class="kotbo-ac__row-label">{{ label }}</span>
+<span class="kotbo-ac__chevron">{{ <icon name={end} /> }}</span>
+{% endcomponent phone_link_parts %}

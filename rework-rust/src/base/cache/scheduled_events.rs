@@ -1,8 +1,8 @@
 //! The events planned on a Discord server.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use crate::shared_with_bot::{keep, kept};
+use crate::shared_with_bot::{keep, kept_as};
 use base_discord::requests::api::as_bot;
 use base_writing::{format::iso_date, sent_values::date_in};
 
@@ -28,31 +28,58 @@ struct Planned {
 }
 
 /// An event as the bot writes it (`discordEvents.ts`).
-fn event_as_json(guild_id: &str, event: &Planned) -> Value {
-    let date = |text: &Option<String>| {
-        let date = text.as_deref().and_then(date_in);
-        date.as_ref().map(iso_date)
-    };
-    let place = event.entity_metadata.as_ref();
-    json!({
-        "id": event.id,
-        "name": event.name,
-        "description": event.description,
-        "start": date(&event.scheduled_start_time),
-        "end": date(&event.scheduled_end_time),
-        "status": event.status,
-        "location": place.and_then(|place| place.location.as_ref()),
-        "channelId": event.channel_id,
-        "userCount": event.user_count,
-        "url": format!("https://discord.com/events/{guild_id}/{}", event.id),
-    })
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscordEvent {
+    pub id: String,
+    pub name: String,
+    pub description: Option<String>,
+    /// ISO dates.
+    pub start: Option<String>,
+    pub end: Option<String>,
+    pub status: u8,
+    pub location: Option<String>,
+    pub channel_id: Option<String>,
+    /// How many members said they were interested.
+    pub user_count: Option<i64>,
+    pub url: String,
+}
+
+impl DiscordEvent {
+    fn of(guild_id: &str, event: Planned) -> Self {
+        let date = |text: Option<String>| {
+            let date = text.as_deref().and_then(date_in);
+            date.as_ref().map(iso_date)
+        };
+        Self {
+            url: format!("https://discord.com/events/{guild_id}/{}", event.id),
+            id: event.id,
+            name: event.name,
+            description: event.description,
+            start: date(event.scheduled_start_time),
+            end: date(event.scheduled_end_time),
+            status: event.status,
+            location: event.entity_metadata.and_then(|place| place.location),
+            channel_id: event.channel_id,
+            user_count: event.user_count,
+        }
+    }
+}
+
+/// [`planned`] for those who read the events as JSON.
+pub async fn of_server(engine: &AEngine, guild_id: &str) -> Vec<Value> {
+    let events = planned(engine, guild_id).await;
+    let events = events.iter().map(serde_json::to_value);
+    events
+        .map(|event| event.expect("an event holds texts and numbers only"))
+        .collect()
 }
 
 /// The events of the server, read where the bot keeps them first. Empty
 /// when Discord doesn't give them: it isn't asked again before a minute.
-pub async fn of_server(engine: &AEngine, guild_id: &str) -> Vec<Value> {
+pub async fn planned(engine: &AEngine, guild_id: &str) -> Vec<DiscordEvent> {
     let key = format!("guild:{guild_id}:planning-discord-events");
-    if let Some(Value::Array(events)) = kept(engine, &key).await {
+    if let Some(events) = kept_as(engine, &key).await {
         return events;
     }
     let path = format!("/guilds/{guild_id}/scheduled-events?with_user_count=true");
@@ -63,11 +90,11 @@ pub async fn of_server(engine: &AEngine, guild_id: &str) -> Vec<Value> {
             Vec::new()
         }
     };
-    let events: Vec<Value> = events
-        .iter()
-        .map(|event| event_as_json(guild_id, event))
+    let events: Vec<DiscordEvent> = events
+        .into_iter()
+        .map(|event| DiscordEvent::of(guild_id, event))
         .collect();
-    keep(engine, &key, &json!(events), KEPT_SECONDS).await;
+    keep(engine, &key, &events, KEPT_SECONDS).await;
     events
 }
 
@@ -77,12 +104,9 @@ pub async fn interested(engine: &AEngine, guild_id: &str, wanted: &[&str]) -> Ha
     if wanted.iter().all(|event_id| event_id.is_empty()) {
         return HashMap::new();
     }
-    of_server(engine, guild_id)
+    planned(engine, guild_id)
         .await
-        .iter()
-        .filter_map(|event| {
-            let event_id = event["id"].as_str()?;
-            Some((event_id.to_string(), event["userCount"].as_i64()?))
-        })
+        .into_iter()
+        .filter_map(|event| Some((event.id, event.user_count?)))
         .collect()
 }

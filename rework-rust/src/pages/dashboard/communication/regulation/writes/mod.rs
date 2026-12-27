@@ -71,7 +71,7 @@ async fn answer(
     if !is_from_htmx(&request.headers) {
         return Ok(opened.again(&request, &said).await);
     }
-    let page = show(engine, visit, request, &opened.tab).await?;
+    let page = Box::pin(show(engine, visit, request, &opened.tab)).await?;
     Ok(with_failure_message(page, &said))
 }
 
@@ -88,7 +88,7 @@ async fn answer_to_field(
         Err(failure) if is_from_htmx(&request.headers) => {
             let opened = OpenedPage::of(visit, &request, PATH);
             let why = failure_text(failure).await;
-            let page = show(engine, visit, request, &opened.tab).await?;
+            let page = Box::pin(show(engine, visit, request, &opened.tab)).await?;
             Ok(saying_failed(page, &why))
         }
         written => answer(engine, visit, request, written, said).await,

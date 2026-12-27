@@ -1,10 +1,10 @@
 //! `POST /tickets/{ticket_id}/lock` and `/unlock`: a ticket nobody may delete
 //! while the lock holds, from Discord or from the dashboard.
 use chrono::TimeDelta;
-use runique::prelude::serde_json::{self, Value, json};
+use runique::prelude::serde_json::{self, Value};
 use runique::{axum::body::Bytes, http::request::Request as Page, prelude::*, translation::t};
 
-use super::one_ticket::{Actor, TicketInPath, find_ticket, ticket_as_json};
+use super::one_ticket::{Actor, TicketInPath, changed_ticket, find_ticket};
 use crate::{
     enter,
     formulaires::DeletionLock,
@@ -35,7 +35,7 @@ pub async fn lock(
     let sent: Value = serde_json::from_slice(&body).unwrap_or_default();
     let reason = sent["reason"].as_str().map(str::trim);
     let reason = reason.filter(|reason| !reason.is_empty());
-    let reason = reason.map(str::to_string);
+    let reason = reason.map(String::from);
     lock_ticket(
         &engine,
         &member,
@@ -90,7 +90,7 @@ async fn lock_ticket(
     tell_pages(&ticket.guild_id, live_updates::TICKETS);
     let locked = Event::Locked(until);
     journal::tell_ticket_event(engine, &member.guild_id, &ticket, &actor, locked).await;
-    Ok(Json(json!({ "success": true, "ticket": ticket_as_json(&ticket) })).into_response())
+    Ok(changed_ticket(&ticket))
 }
 
 /// `POST /tickets/{ticket_id}/unlock`. For administrators.
@@ -117,7 +117,7 @@ pub async fn unlock(
     forget_server_at_once(&engine, &member.guild_id).await;
     tell_pages(&ticket.guild_id, live_updates::TICKETS);
     journal::tell_ticket_event(&engine, &member.guild_id, &ticket, &actor, Event::Unlocked).await;
-    Ok(Json(json!({ "success": true, "ticket": ticket_as_json(&ticket) })).into_response())
+    Ok(changed_ticket(&ticket))
 }
 
 /// When a lock of `lasts` milliseconds ends; `None` beyond what a date holds.

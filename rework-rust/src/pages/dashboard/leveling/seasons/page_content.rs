@@ -5,6 +5,7 @@ use runique::{http::request::Request as Page, prelude::*};
 use super::{
     Asked, ECONOMY, MODULE, PART, PATH, Reader, TEMPLATE,
     current_season::Now,
+    facts::Fact,
     page_texts::TEXTS,
     rankings::{All, Board},
 };
@@ -27,12 +28,12 @@ use guild_leveling::{formulaires::SeasonDetails, ranked_seasons::season_reading}
 use tools::{
     answers::route_answers::{path_with, read_answer},
     figures::measures::PageTab,
-    forms::{
-        form_choices::{Choice, channel_name},
-        htmx_forms::is_from_htmx,
-    },
+    forms::{form_choices::Choice, htmx_forms::is_from_htmx},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, day, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 /// What `pages/dashboard/leveling/_seasons_content.html` shows.
@@ -46,7 +47,7 @@ struct SeasonsPage {
     may_manage: bool,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -58,13 +59,6 @@ struct Content {
     board: Option<Board>,
     now: Option<Now>,
     all: Option<All>,
-}
-
-/// A line of the panel on the side.
-#[derive(Serialize)]
-struct Fact {
-    label: String,
-    value: String,
 }
 
 #[derive(Serialize)]
@@ -174,7 +168,7 @@ pub(super) async fn show(
         content,
         address: loaded.address,
         asked: asked.query(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PART, None)
@@ -256,59 +250,5 @@ impl Reader<'_> {
         let is_open = edited.is_some() || asked.new.is_some();
         let action = format!("{}{}", self.address, asked.query());
         is_open.then(|| Editor::of(request, action, edited, sent, self))
-    }
-
-    fn facts(&self) -> Vec<Fact> {
-        let fact = |label: &str, value: String| Fact {
-            label: text(label),
-            value,
-        };
-        let none = || text("sea_status_none");
-        let active = self.answer.active_season.as_ref();
-        let mut facts = vec![fact(
-            "sea_status_current",
-            active.map_or_else(none, |season| season.name.clone()),
-        )];
-        if let Some(season) = active {
-            let channel = season.announce_channel_id.as_deref();
-            facts.extend([
-                fact(
-                    "sea_stat_days_left",
-                    season.days_left(Utc::now()).to_string(),
-                ),
-                fact("sea_status_rewards", season.count_rewards().to_string()),
-                fact(
-                    "sea_announce_channel_label",
-                    channel.map_or_else(none, |id| channel_name(id, &self.channels)),
-                ),
-                fact(
-                    "sea_status_auto_renew",
-                    text(if season.auto_renew {
-                        "sea_status_on"
-                    } else {
-                        "sea_status_off"
-                    }),
-                ),
-            ]);
-        }
-        let next = self.answer.next().map(|season| {
-            let date = day(&season.start_date, &self.zone);
-            text_with(
-                "sea_status_next_value",
-                &[("name", &season.name), ("date", &date)],
-            )
-        });
-        let last = self.answer.last_ended();
-        facts.extend([
-            fact("sea_status_next", next.unwrap_or_else(none)),
-            fact(
-                "sea_status_last_ended",
-                last.map_or_else(
-                    || text("sea_status_never"),
-                    |season| day(&season.end_date, &self.zone),
-                ),
-            ),
-        ]);
-        facts
     }
 }

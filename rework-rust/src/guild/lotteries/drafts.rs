@@ -5,7 +5,10 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{ActiveValue::Unchanged, Condition};
 
-use super::{LOTTERY, LotteryInPath, admins_only, note, refused, refused_with, stored};
+use super::{
+    LOTTERY, LotteryInPath, admins_only, look, note, refused, refused_with,
+    stored::{self, Prize, Terms},
+};
 use crate::formulaires::{LotteryDetails, OFFERS, PRIZES};
 use base_bot::{
     relay::forward_to_bot,
@@ -48,60 +51,89 @@ fn invalid(code: &str) -> Failure {
     bad_request(code, &format!("Loterie invalide ({name})."))
 }
 
+/// A lottery sent, with the items and the roles it names.
+struct Draft<'a> {
+    lottery: ActiveModel,
+    item_ids: HashSet<&'a str>,
+    role_ids: HashSet<&'a str>,
+}
+
 /// The lottery `sent` describes, in the order the page shows its mistakes.
-fn read(sent: &Value) -> Result<ActiveModel, stored::Wrong> {
+fn read(sent: &Value) -> Result<Draft<'_>, stored::Wrong> {
+    static NOTHING: Value = Value::Array(Vec::new());
     let details = LotteryDetails::read(sent)?;
     let listed = |name: &str| {
         let sent = sent.get(name).filter(|sent| !sent.is_null());
-        sent.cloned().unwrap_or_else(|| json!([]))
+        sent.unwrap_or(&NOTHING)
     };
-    let offers = stored::checked_offers(&listed(OFFERS))?;
-    let prizes = stored::checked_prizes(&listed(PRIZES))?;
-    let look = sent.get("appearance").unwrap_or(&Value::Null);
-    let appearance = stored::checked_appearance(look)?;
-    Ok(ActiveModel {
-        offers: Set(json!(offers)),
-        prizes: Set(json!(prizes)),
-        appearance: Set(appearance),
-        ..details
+    let offers = stored::checked_offers(listed(OFFERS))?;
+    let prizes = stored::checked_prizes(listed(PRIZES))?;
+    let sent_look = sent.get("appearance").unwrap_or(&Value::Null);
+    let appearance = look::checked_appearance(sent_look)?;
+    let offered = offers.iter().filter_map(|offer| match offer.terms {
+        Terms::Item { item_id, .. } => Some(item_id),
+        _ => None,
+    });
+    let given = prizes.iter().filter_map(|prize| match prize {
+        Prize::Item { item_id, .. } => Some(*item_id),
+        _ => None,
+    });
+    let roles = prizes.iter().filter_map(|prize| match prize {
+        Prize::Role { role_id } => Some(*role_id),
+        _ => None,
+    });
+    Ok(Draft {
+        item_ids: offered.chain(given).collect(),
+        role_ids: roles.collect(),
+        lottery: ActiveModel {
+            offers: Set(json!(offers)),
+            prizes: Set(json!(prizes)),
+            appearance: Set(json!(appearance)),
+            ..details
+        },
     })
-}
-
-/// The identifiers under `name` in the lines of the kind `kind`.
-fn named<'a>(lists: &[&'a Value], kind: &str, name: &str) -> HashSet<&'a str> {
-    let mut named = HashSet::new();
-    for list in lists {
-        for line in list.as_array().into_iter().flatten() {
-            if line["kind"] == kind {
-                named.extend(line.get(name).and_then(Value::as_str));
-            }
-        }
-    }
-    named
 }
 
 /// Refuses a channel or an item the server doesn't have, and a role the bot
 /// can't give.
-async fn check(
-    db: &ADb,
-    guild_id: &str,
-    data_id: &str,
-    lottery: &ActiveModel,
-) -> Result<(), Failure> {
-    let nothing = Value::Null;
-    let offers = lottery.offers.try_as_ref().unwrap_or(&nothing);
-    let prizes = lottery.prizes.try_as_ref().unwrap_or(&nothing);
+async fn check(db: &ADb, guild_id: &str, data_id: &str, draft: &Draft<'_>) -> Result<(), Failure> {
+    let Draft {
+        lottery,
+        item_ids,
+        role_ids,
+    } = draft;
     let channels: Vec<&str> = [&lottery.channel_id, &lottery.request_channel_id]
         .into_iter()
         .filter_map(|channel| channel.try_as_ref()?.as_deref())
         .collect();
-    let role_ids = named(&[prizes], "ROLE", "roleId");
 
-    let known = if channels.is_empty() && role_ids.is_empty() {
-        None
-    } else {
+    let known = async {
+        if channels.is_empty() && role_ids.is_empty() {
+            return None;
+        }
         server::server(guild_id).await.ok()
     };
+    let rights = async {
+        if role_ids.is_empty() {
+            return None;
+        }
+        bot_rights::on_server(guild_id).await
+    };
+    let wanted = item_ids.len() as u64;
+    let found = async {
+        if item_ids.is_empty() {
+            return Ok(0);
+        }
+        let of_server = Condition::any()
+            .add(item::Column::GuildId.is_null())
+            .add(item::Column::GuildId.eq(data_id));
+        item::Entity::find()
+            .filter(item::Column::Id.is_in(item_ids.iter().copied()))
+            .filter(of_server)
+            .count(db)
+            .await
+    };
+    let (known, rights, found) = tokio::join!(known, rights, found);
     let known = known.as_deref().and_then(Option::as_ref);
     let has_channel = |id: &&str| {
         known.is_some_and(|known| known.channels.iter().any(|channel| channel.id == **id))
@@ -110,27 +142,11 @@ async fn check(
         return Err(bad_request("lot_bad_channel", "Salon invalide."));
     }
 
-    let item_ids: Vec<&str> = named(&[offers, prizes], "ITEM", "itemId")
-        .into_iter()
-        .collect();
-    if !item_ids.is_empty() {
-        let wanted = item_ids.len() as u64;
-        let of_server = Condition::any()
-            .add(item::Column::GuildId.is_null())
-            .add(item::Column::GuildId.eq(data_id));
-        let found = item::Entity::find()
-            .filter(item::Column::Id.is_in(item_ids))
-            .filter(of_server)
-            .count(db)
-            .await?;
-        if found < wanted {
-            let why = "Un objet choisi n'existe pas sur ce serveur.";
-            return Err(bad_request("lot_unknown_item", why));
-        }
+    if found? < wanted {
+        let why = "Un objet choisi n'existe pas sur ce serveur.";
+        return Err(bad_request("lot_unknown_item", why));
     }
-
     if !role_ids.is_empty() {
-        let rights = bot_rights::on_server(guild_id).await;
         let can_give = |id: &&str| {
             let role = known.and_then(|known| known.roles.iter().find(|role| role.id == **id));
             role.zip(rights.as_ref())
@@ -158,13 +174,13 @@ pub async fn create(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let lottery = read(&body).map_err(invalid)?;
+    let draft = read(&body).map_err(invalid)?;
     let data_id = data_server(db, &member.guild_id).await;
-    check(db, &member.guild_id, &data_id, &lottery).await?;
+    check(db, &member.guild_id, &data_id, &draft).await?;
     let lottery = ActiveModel {
         guild_id: Set(data_id),
         created_by: Set(Some(member.session.user_id.clone())),
-        ..lottery
+        ..draft.lottery
     };
     let saved = lottery.insert(db).await?;
 
@@ -200,17 +216,27 @@ async fn find_lottery(db: &ADb, member: &InGuild, id: &str) -> Result<(String, M
         .filter(Column::GuildId.eq(data_id.as_str()))
         .one(db)
         .await?;
-    let Some(before) = before else {
-        let (status, why) = (StatusCode::NOT_FOUND, "Loterie introuvable.");
-        return Err(refused_with(status, "lot_not_found", why));
-    };
-    Ok((data_id, before))
+    Ok((data_id, before.ok_or_else(unknown_lottery)?))
+}
+
+fn unknown_lottery() -> Failure {
+    let (status, why) = (StatusCode::NOT_FOUND, "Loterie introuvable.");
+    refused_with(status, "lot_not_found", why)
 }
 
 /// Whether the bot has to change the lottery `id` itself: its announcement on
 /// Discord follows.
 pub async fn is_open(db: &ADb, member: &InGuild, id: &str) -> Result<bool, Failure> {
-    Ok(find_lottery(db, member, id).await?.1.status == "OPEN")
+    enter(db, member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+    let status = Entity::find_by_id(id)
+        .select_only()
+        .column(Column::Status)
+        .filter(Column::GuildId.eq(data_id))
+        .into_tuple::<String>()
+        .one(db)
+        .await?;
+    Ok(status.ok_or_else(unknown_lottery)? == "OPEN")
 }
 
 /// Changes a draft: what `body` leaves out stays.
@@ -227,11 +253,12 @@ pub async fn change_draft(
         return Err(refused("lot_not_editable", why));
     }
 
-    let lottery = read(&sent_over_saved(&before, body)).map_err(invalid)?;
-    check(db, &member.guild_id, &data_id, &lottery).await?;
+    let sent = sent_over_saved(&before, body);
+    let draft = read(&sent).map_err(invalid)?;
+    check(db, &member.guild_id, &data_id, &draft).await?;
     let lottery = ActiveModel {
         id: Unchanged(id.to_string()),
-        ..lottery
+        ..draft.lottery
     };
     lottery.update(db).await?;
 

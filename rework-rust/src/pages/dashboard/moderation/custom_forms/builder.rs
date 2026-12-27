@@ -1,6 +1,6 @@
 //! `/dashboard/{guild_id}/forms/builder/{form}`: the questions of a form, its
 //! sections and its look, under edit.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::{Map, Value};
 use runique::{
     axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
 };
@@ -18,7 +18,10 @@ use tools::{
     answers::route_answers::{path_with, read_answer},
     forms::htmx_forms::{is_from_htmx, refused, why_refused},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts as read_texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/form_builder.html";
@@ -110,7 +113,7 @@ struct BuilderPage {
     forms: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -128,6 +131,17 @@ struct Content {
     colors: Vec<Color>,
     kinds: Vec<Kind>,
     fonts: Vec<String>,
+}
+
+/// The form, as the scripts read it back.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Edited<'a> {
+    custom_css: &'a str,
+    description: &'a str,
+    name: &'a str,
+    structure: Value,
+    theme: Value,
 }
 
 #[derive(Serialize)]
@@ -174,8 +188,8 @@ pub async fn builder(
         is_off,
         modules: link_to(visit.guild_id(), "/modules"),
         forms: link_to(visit.guild_id(), PATH),
-        content: answer.map(|Answer { form }| Content::of(visit.guild_id(), id, form, may_manage)),
-        text: read_texts(texts::BUILDER),
+        content: answer.map(|Answer { form }| Content::of(visit.guild_id(), &id, form, may_manage)),
+        text: kept_texts(texts::BUILDER),
     };
     Ok(visit.show(TEMPLATE, &shell, "builder", &page).await)
 }
@@ -202,8 +216,12 @@ pub async fn save_content(OwnVisit(visit): OwnVisit, request: Page) -> Result<Re
 }
 
 impl Content {
-    fn of(guild_id: &str, id: String, form: Form, may_manage: bool) -> Self {
-        let theme = form.theme.filter(Value::is_object).unwrap_or(json!({}));
+    fn of(guild_id: &str, id: &str, form: Form, may_manage: bool) -> Self {
+        let shaped = |saved: Option<Value>| {
+            let saved = saved.filter(Value::is_object);
+            saved.unwrap_or_else(|| Value::Object(Map::new()))
+        };
+        let theme = shaped(form.theme);
         let mut fonts: Vec<String> = FONTS.map(str::to_string).into();
         // The bot takes others, that the dashboard doesn't hold.
         if let Some(font) = theme["fontFamily"].as_str()
@@ -213,15 +231,15 @@ impl Content {
         }
         Self {
             may_manage,
-            saved: json!({
-                "name": form.name,
-                "description": form.description.unwrap_or_default(),
-                "structure": form.structure.filter(Value::is_object).unwrap_or(json!({})),
-                "theme": theme,
-                "customCss": form.custom_css.unwrap_or_default(),
+            saved: serde_json::to_string(&Edited {
+                custom_css: form.custom_css.as_deref().unwrap_or_default(),
+                description: form.description.as_deref().unwrap_or_default(),
+                name: &form.name,
+                structure: shaped(form.structure),
+                theme,
             })
-            .to_string(),
-            words: json!(read_texts(WORDS)).to_string(),
+            .unwrap_or_default(),
+            words: serde_json::to_string(kept_texts(WORDS)).unwrap_or_default(),
             address: format!("{}/form/{id}", SETTINGS.dashboard_url),
             colors: COLORS
                 .map(|value| Color {
@@ -238,7 +256,7 @@ impl Content {
                 .into(),
             fonts,
             name: form.name,
-            sends: builder_of(guild_id, &id),
+            sends: builder_of(guild_id, id),
         }
     }
 }

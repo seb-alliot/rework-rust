@@ -10,9 +10,8 @@ use runique::{
 };
 
 use super::panel_question::LONGEST_ANSWER;
-use crate::refuse_unknown_channel;
-use base_writing::format::is_discord_id;
-use form_shared::{once_each, refuse};
+use crate::{picked_ids, refuse_unknown_channel};
+use form_shared::refuse;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -137,10 +136,7 @@ impl PanelButton {
             }
         }
         for (name, most) in LISTS {
-            let ids = self.cleaned_enums::<String>(name);
-            let mut ids = once_each(ids.into_iter().filter(|id| is_discord_id(id)));
-            ids.truncate(most);
-            body[name] = ids.into();
+            body[name] = picked_ids(self, name, most).into();
         }
         body
     }

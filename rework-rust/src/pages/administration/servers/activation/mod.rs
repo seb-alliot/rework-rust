@@ -10,7 +10,10 @@ use codes::{Code, Row, State};
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     forms::form_choices::SelectOption,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/administration/activation.html";
@@ -77,7 +80,7 @@ struct CodesPage {
     presets: Vec<Presets>,
     tools: ListTools,
     rows: Vec<Row>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// The usual lengths, shown for their unit.
@@ -130,7 +133,7 @@ impl CodesPage {
                 ],
             ),
             rows: codes.into_iter().map(Row::of).collect(),
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }

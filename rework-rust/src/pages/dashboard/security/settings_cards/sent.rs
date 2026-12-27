@@ -54,7 +54,7 @@ fn add_row(settings: &mut Vec<Setting>, row: &Row, sent: &StrMap) {
             boxes,
             when,
             ..
-        } if is_shown(when, sent) => {
+        } if is_shown(when.as_ref(), sent) => {
             if unlisted.is_empty() {
                 for tick in boxes {
                     add(settings, &tick.name, Kind::Switch);
@@ -72,7 +72,7 @@ fn add_row(settings: &mut Vec<Setting>, row: &Row, sent: &StrMap) {
         } => {
             let is_with =
                 with_any.is_empty() || with_any.split(' ').any(|switch| sent.contains_key(switch));
-            if is_with && is_shown(when, sent) {
+            if is_with && is_shown(when.as_ref(), sent) {
                 for field in fields {
                     add_field(settings, field, sent);
                 }
@@ -88,7 +88,7 @@ fn add_row(settings: &mut Vec<Setting>, row: &Row, sent: &StrMap) {
 
 fn add_field(settings: &mut Vec<Setting>, field: &Field, sent: &StrMap) {
     if let Field::Number { when, .. } | Field::Choice { when, .. } = field
-        && !is_shown(when, sent)
+        && !is_shown(when.as_ref(), sent)
     {
         return;
     }
@@ -154,8 +154,8 @@ fn add(settings: &mut Vec<Setting>, name: &str, kind: Kind) {
 }
 
 /// Whether the part `when` hides was shown, by what the form says.
-fn is_shown(when: &Option<When>, sent: &StrMap) -> bool {
-    when.as_ref().is_none_or(|when| {
+fn is_shown(when: Option<&When>, sent: &StrMap) -> bool {
+    when.is_none_or(|when| {
         let value = sent.get(when.field).map_or("", String::as_str);
         when.holds(value)
     })

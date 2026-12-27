@@ -29,22 +29,14 @@ async fn unfollow<E: EntityTrait>(
     let db = &engine.db;
     enter(db, member, |rights| rights.can_delete).await?;
     let [(id, follow_id), (server, guild_id)] = ours;
-    let details = E::find()
+    let removed = E::delete_many()
         .filter(id.eq(follow_id))
         .filter(server.eq(guild_id))
-        .one(db)
-        .await?
-        .map(|follow| told(&follow));
-    if let Some(details) = details {
-        let removed = E::delete_many()
-            .filter(id.eq(follow_id))
-            .filter(server.eq(guild_id))
-            .exec(db)
-            .await?;
-        // Nothing when someone else removed it in between.
-        if removed.rows_affected > 0 {
-            record_write(engine, member, service, "Unfollow", &details).await;
-        }
+        .exec_with_returning(db)
+        .await?;
+    // Nothing when someone else removed it before.
+    if let Some(follow) = removed.first() {
+        record_write(engine, member, service, "Unfollow", &told(follow)).await;
     }
     Ok(Json(json!({ "success": true })).into_response())
 }

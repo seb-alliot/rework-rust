@@ -50,7 +50,7 @@ pub async fn discord_changes(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbE
             let kind = kind.to_lowercase();
             Event::new(
                 CHANGES,
-                &format!("audit.{kind}"),
+                format!("audit.{kind}"),
                 format!("audit:{id}"),
                 changed_at,
                 change_title(&kind, fields.as_deref().unwrap_or_default()),
@@ -60,7 +60,7 @@ pub async fn discord_changes(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbE
                 executor_id.filter(|id| !id.is_empty()),
                 executor_name,
             ))
-            .linked("/activity".to_string())
+            .linked("/activity")
         },
     );
     Ok(events.collect())
@@ -125,10 +125,10 @@ pub async fn identity(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
         };
         Event::new(
             CHANGES,
-            &format!("member.identity.{}", change.field),
+            format!("member.identity.{}", change.field),
             format!("identity:{}", change.id),
             change.recorded_at,
-            t(title).into_owned(),
+            t(title),
         )
         .described(description)
         .toned("info")

@@ -1,11 +1,31 @@
 //! The signals the staff should look at.
 use chrono::TimeDelta;
 use runique::{
-    prelude::serde_json::{Value, json},
-    translation::t,
+    prelude::Serialize,
+    translation::{t, tf},
 };
 
-use super::{Identity, counted, moderation_record::Moderation};
+use super::{Identity, moderation_record::Moderation};
+
+/// What the staff should look at.
+#[derive(Serialize)]
+pub(super) struct Signal {
+    key: &'static str,
+    label: String,
+    tone: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    count: Option<u64>,
+}
+
+/// A signal whose text tells a number.
+fn counted(key: &'static str, tone: &'static str, count: u64) -> Signal {
+    Signal {
+        key,
+        label: tf(&format!("api.member_signal_{key}"), &[count]),
+        tone,
+        count: Some(count),
+    }
+}
 
 /// What the signals are drawn from.
 pub(super) struct Seen {
@@ -32,7 +52,7 @@ const INVITED_NOTICED: usize = 5;
 /// What deserves attention, the most serious first. Each signal reads alone:
 /// the dashboard translates it from `key` and `count`, `label` is for the
 /// other readers of the route.
-pub(super) fn signals(seen: &Seen) -> Vec<Value> {
+pub(super) fn signals(seen: &Seen) -> Vec<Signal> {
     let Moderation {
         active_sanctions,
         recent_warns,
@@ -44,11 +64,12 @@ pub(super) fn signals(seen: &Seen) -> Vec<Value> {
         signals.push(counted("active_sanction", "danger", active_sanctions));
     }
     if seen.identity.is_some_and(|(.., is_suspected)| is_suspected) {
-        signals.push(json!({
-            "key": "suspected_alt",
-            "label": t("api.member_signal_suspected_alt"),
-            "tone": "danger",
-        }));
+        signals.push(Signal {
+            key: "suspected_alt",
+            label: t("api.member_signal_suspected_alt").into_owned(),
+            tone: "danger",
+            count: None,
+        });
     }
     if pending_reports > 0 {
         signals.push(counted("reports", "warning", pending_reports));
@@ -71,11 +92,12 @@ pub(super) fn signals(seen: &Seen) -> Vec<Value> {
         signals.push(counted("rejoins", "info", seen.joins));
     }
     if seen.invited >= INVITED_NOTICED && seen.invited_left_within_week * 2 >= seen.invited {
-        signals.push(json!({
-            "key": "invite_churn",
-            "label": t("api.member_signal_invite_churn"),
-            "tone": "warning",
-        }));
+        signals.push(Signal {
+            key: "invite_churn",
+            label: t("api.member_signal_invite_churn").into_owned(),
+            tone: "warning",
+            count: None,
+        });
     }
     signals
 }

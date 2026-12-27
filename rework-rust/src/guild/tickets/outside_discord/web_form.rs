@@ -21,7 +21,7 @@ use base_writing::{
     sent_values::{cut_text, text},
 };
 use entities_servers::guild;
-use entities_support::ticket;
+use entities_support::ticket::{self, TicketStatus};
 use guild_core::network::data_server;
 
 const WEB: &str = "WEB";
@@ -195,27 +195,31 @@ pub async fn answer(
         return Err(refused(StatusCode::BAD_REQUEST, "api.ticket_message_empty"));
     }
     let db = &engine.db;
-    let Some(ticket) = ticket::Entity::find()
-        .filter(ticket::Column::WebAccessToken.eq(token))
-        .one(db)
-        .await?
-    else {
+    let ticket: Option<(String, String, String, Option<String>, TicketStatus)> =
+        ticket::Entity::find()
+            .select_only()
+            .columns([
+                ticket::Column::Id,
+                ticket::Column::UserId,
+                ticket::Column::Username,
+                ticket::Column::RequesterEmail,
+                ticket::Column::Status,
+            ])
+            .filter(ticket::Column::WebAccessToken.eq(token))
+            .into_tuple()
+            .one(db)
+            .await?;
+    let Some((ticket_id, user_id, username, email, status)) = ticket else {
         return Err(refused(StatusCode::NOT_FOUND, "api.ticket_not_found"));
     };
 
-    let mut said = said_by_asker(
-        &ticket.id,
-        &ticket.username,
-        ticket.requester_email.as_deref(),
-        WEB,
-        content,
-    );
+    let mut said = said_by_asker(&ticket_id, &username, email.as_deref(), WEB, content);
     // A ticket opened from the web has no Discord account behind it.
-    if !ticket.user_id.starts_with("web:") {
-        said.author_id = Set(Some(ticket.user_id.clone()));
+    if !user_id.starts_with("web:") {
+        said.author_id = Set(Some(user_id));
     }
     let said = said.insert(db).await?;
-    waits_for_staff(db, &ticket).await?;
+    waits_for_staff(db, &ticket_id, status).await?;
 
     let answer = json!({
         "ok": true,

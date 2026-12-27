@@ -26,7 +26,10 @@ use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
     forms::htmx_forms::{is_from_htmx, moved_to, saved_form},
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 /// What `pages/dashboard/configuration/management_center.html` shows: one
@@ -49,7 +52,89 @@ struct ManagementCenterPage {
     member_file: Option<MemberFileTabs>,
     /// The bot keeps its rules for the administrators.
     is_member_file_closed: bool,
-    text: Texts,
+    text: &'static Texts,
+}
+
+impl ManagementCenterPage {
+    /// Reads what `section` shows; `None` for a server the database doesn't know.
+    async fn fill(
+        &mut self,
+        engine: &AEngine,
+        visit: &Visit,
+        state: &page_frame::Overview,
+        section: Section,
+        asked: &Asked,
+    ) -> Result<Option<()>, Failure> {
+        let id = visit.guild_id();
+        match section {
+            Section::Apercu | Section::Salons => {
+                let (settings, features) = tokio::join!(
+                    saved_settings::read(engine, id),
+                    read_answer::<Features>(feature_settings::read(
+                        visit.engine(),
+                        visit.member.clone()
+                    )),
+                );
+                let Some(settings) = settings? else {
+                    return Ok(None);
+                };
+                // What the bot doesn't answer leaves the server's own settings.
+                self.is_unavailable = features.is_none();
+                let features = features.map_or_else(Vec::new, |answer| answer.features);
+                if section == Section::Apercu {
+                    self.overview = Some(Overview::of(id, &features, &state.modules, &settings));
+                } else {
+                    self.channels = Some(
+                        Box::pin(ChannelsAndRoles::of(
+                            visit, state, &features, settings, asked,
+                        ))
+                        .await,
+                    );
+                }
+            }
+            Section::Acces => {
+                let (features, roles, keys) = tokio::join!(
+                    read_answer::<Features>(feature_settings::read(
+                        visit.engine(),
+                        visit.member.clone()
+                    )),
+                    read_state::<Roles>(visit),
+                    read_answer::<Vec<McpKey>>(mcp_keys::read(
+                        visit.engine(),
+                        visit.member.clone()
+                    )),
+                );
+                match features.zip(roles) {
+                    Some((answer, roles)) => {
+                        self.presets =
+                            presets("mgmt_preset_confirm_title", "mgmt_preset_confirm_desc");
+                        self.access = Some(AccessRights::of(
+                            id,
+                            &answer.features,
+                            &state.modules,
+                            roles,
+                            keys.unwrap_or_default(),
+                            asked,
+                        ));
+                    }
+                    None => self.is_unavailable = true,
+                }
+            }
+            Section::FicheMembre => match read_answer::<Layouts>(sheet_layout::read(
+                visit.engine(),
+                Own(visit.member.clone()),
+            ))
+            .await
+            {
+                Some(layouts) => {
+                    self.member_file = MemberFileTabs::of(visit, layouts, asked).await;
+                    self.is_member_file_closed = self.member_file.is_none();
+                }
+                None => self.is_unavailable = true,
+            },
+        }
+        Ok(Some(()))
+    }
 }
 
 /// The forms of all the sections, and where they are sent.
@@ -104,7 +189,7 @@ pub(super) async fn show_page_again(
         success!(request.notices => text(SAVED));
         return Ok(Redirect::to(&address).into_response());
     }
-    let part = show(engine, visit, request, section, asked).await?;
+    let part = Box::pin(show(engine, visit, request, section, asked)).await?;
     Ok(saved_form(moved_to(part, &address)))
 }
 
@@ -142,7 +227,7 @@ pub(super) async fn show(
         presets: Vec::new(),
         member_file: None,
         is_member_file_closed: false,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     if !page.may_manage {
         return Ok(render_page(
@@ -154,64 +239,9 @@ pub(super) async fn show(
         ));
     }
 
-    match section {
-        Section::Apercu | Section::Salons => {
-            let (settings, features) = tokio::join!(
-                saved_settings::read(engine, id),
-                read_answer::<Features>(feature_settings::read(
-                    visit.engine(),
-                    visit.member.clone()
-                )),
-            );
-            let Some(settings) = settings? else {
-                return Ok(StatusCode::NOT_FOUND.into_response());
-            };
-            // What the bot doesn't answer leaves the server's own settings.
-            page.is_unavailable = features.is_none();
-            let features = features.map_or_else(Vec::new, |answer| answer.features);
-            if section == Section::Apercu {
-                page.overview = Some(Overview::of(id, &features, &state.modules, &settings));
-            } else {
-                page.channels =
-                    Some(ChannelsAndRoles::of(visit, &state, &features, settings, asked).await);
-            }
-        }
-        Section::Acces => {
-            let (features, roles, keys) = tokio::join!(
-                read_answer::<Features>(feature_settings::read(
-                    visit.engine(),
-                    visit.member.clone()
-                )),
-                read_state::<Roles>(visit),
-                read_answer::<Vec<McpKey>>(mcp_keys::read(visit.engine(), visit.member.clone())),
-            );
-            match features.zip(roles) {
-                Some((answer, roles)) => {
-                    page.presets = presets("mgmt_preset_confirm_title", "mgmt_preset_confirm_desc");
-                    page.access = Some(AccessRights::of(
-                        id,
-                        &answer.features,
-                        &state.modules,
-                        roles,
-                        keys.unwrap_or_default(),
-                        asked,
-                    ));
-                }
-                None => page.is_unavailable = true,
-            }
-        }
-        Section::FicheMembre => match read_answer::<Layouts>(sheet_layout::read(
-            visit.engine(),
-            Own(visit.member.clone()),
-        ))
-        .await
-        {
-            Some(layouts) => {
-                page.member_file = MemberFileTabs::of(visit, layouts, asked).await;
-                page.is_member_file_closed = page.member_file.is_none();
-            }
-            None => page.is_unavailable = true,
-        },
+    let filled = Box::pin(page.fill(engine, visit, &state, section, asked)).await?;
+    if filled.is_none() {
+        return Ok(StatusCode::NOT_FOUND.into_response());
     }
     if is_from_htmx(&request.headers) {
         return Ok(render_page(request, PART, None, "management", &page));

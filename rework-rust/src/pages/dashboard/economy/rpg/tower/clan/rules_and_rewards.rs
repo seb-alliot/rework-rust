@@ -2,10 +2,9 @@
 use runique::prelude::*;
 
 use super::saved::ClanTower;
-use crate::{Known, figures::Figure, tower::rules::Way};
-use dashboard_frame::visit::server_choices;
+use crate::{figures::Figure, tower::rules::Way};
 use tools::{
-    forms::form_choices::{Choice, SelectOption, with_missing_choices},
+    forms::form_choices::{Choice, SelectOption, with_missing_ids},
     writing::translated_texts::{text, text_with},
 };
 
@@ -26,11 +25,11 @@ const PODIUM: (i64, i64) = (0, 100_000);
 const MILESTONE: (i64, i64) = (1, 10_000);
 
 #[derive(Serialize)]
-pub struct ClanRules {
+pub struct ClanRules<'a> {
     is_missing_clans: bool,
-    pub(super) name: String,
+    name: &'a str,
     channels: Vec<Choice>,
-    channel: String,
+    channel: &'a str,
     days: Vec<SelectOption>,
     hour: [Figure; 1],
     durations: Vec<SelectOption>,
@@ -43,19 +42,18 @@ pub struct ClanRewards {
     is_missing_clans: bool,
     per_floor: [Figure; 1],
     podium: Vec<Figure>,
-    pub(super) milestones: Vec<Figure>,
+    milestones: Vec<Figure>,
 }
 
-impl ClanRules {
-    pub async fn of(clan: &ClanTower, known: &Known<'_>) -> Self {
+impl<'a> ClanRules<'a> {
+    pub fn of(clan: &'a ClanTower, channels: &[Choice]) -> Self {
         let settings = &clan.settings;
-        let channels = server_choices::writable_channels(known.visit).await;
-        let channel = &settings.announce_channel_id;
+        let channel = settings.announce_channel_id.as_deref();
         Self {
             is_missing_clans: !clan.clans_enabled,
-            name: settings.name.clone(),
-            channels: with_missing_choices(channels.unwrap_or_default(), &[channel], "#"),
-            channel: channel.clone().unwrap_or_default(),
+            name: &settings.name,
+            channels: with_missing_ids(channels.to_vec(), channel.into_iter(), "#"),
+            channel: channel.unwrap_or_default(),
             days: (0..DAYS)
                 .map(|day| {
                     SelectOption::of(

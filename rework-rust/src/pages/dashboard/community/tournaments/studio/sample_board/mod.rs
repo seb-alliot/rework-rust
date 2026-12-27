@@ -33,11 +33,11 @@ const PENDING: Slot = Slot {
 };
 
 impl Slot {
-    fn of(entrant: &Entrant) -> Self {
+    fn of(entrant: Entrant) -> Self {
         Self {
             // A place kept for who will qualify is shown, not played.
             is_known: !entrant.placeholder,
-            entrant: Some(entrant.clone()),
+            entrant: Some(entrant),
         }
     }
 }
@@ -50,8 +50,7 @@ pub struct SampleBoard {
 }
 
 impl SampleBoard {
-    pub fn of(phases: &[Phase], entrants: &[Entrant], flow: &Flow) -> Self {
-        let mut registered = entrants.to_vec();
+    pub fn of(phases: &[Phase], mut registered: Vec<Entrant>, flow: &Flow) -> Self {
         registered.sort_by_key(|entrant| entrant.seed);
         let mut drawer = Drawer { number: 0 };
         let mut views: Vec<PhaseView> = Vec::new();

@@ -4,6 +4,7 @@
 mod case_part;
 mod cases;
 mod cell_answers;
+mod cell_door;
 mod cell_home;
 mod cell_review;
 mod confidential_lists;
@@ -18,24 +19,27 @@ mod tabs;
 mod texts;
 mod writes;
 
-use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
 
 use base_web::response::Failure;
 use case_part::opened_case;
 use cases::case_board::Board;
-use cell_home::{Cell, cell_figures};
-use confidential_lists::{list, read_bin, show_bin, signals_of};
+use cell_answers::read_answers;
+use cell_home::{Cell, Known, mentioned};
+use confidential_lists::{list, show_bin, show_signals};
 use dashboard_frame::{
     layout::page_frame::{self, Shell},
     people::shown_members::MemberFiles,
-    visit::member_visit::Visit,
+    visit::member_visit::{Visit, render_page},
 };
 use guild_wellbeing as wellbeing;
 use person_part::person_file;
 use review_part::review;
-use saved::{DistressSignals, EntrustedCases, Status, Team};
+use saved::Status;
 use tools::{
-    answers::route_answers::{read_answer, read_answer_or_why},
+    answers::route_answers::read_answer_or_why,
     page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
@@ -89,13 +93,13 @@ pub struct Asked {
 
 /// What `pages/dashboard/staff/wellbeing.html` shows.
 #[derive(Serialize)]
-struct WellbeingPage {
+struct WellbeingPage<'a> {
     is_off: bool,
     modules: String,
     /// The bot didn't say where the cell stands.
     has_failed: bool,
     /// `None` too for who the bot keeps out of it.
-    cell: Option<Cell>,
+    cell: Option<Cell<'a>>,
     text: Texts,
 }
 
@@ -103,34 +107,36 @@ pub async fn wellbeing(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let asked = asked.map_or_else(|_| Asked::default(), |Query(asked)| asked);
-    match (asked.part.as_deref(), asked.open.as_deref()) {
-        (Some("case"), Some(id)) => return opened_case(&engine, visit, id).await,
-        (Some("bin"), _) => return show_bin(&engine, visit).await,
-        (Some("review"), _) => return review(visit).await,
-        (Some("list"), _) => return list(&engine, visit).await,
-        (Some("signals"), _) => {
-            let part = signals_of(&engine, &visit).await?;
-            return Ok(visit.show_part(SIGNALS, PART, &part).await);
+    let part = asked.part.as_deref();
+    match (part, asked.open.as_deref(), asked.subject.as_deref()) {
+        (Some("case"), Some(id), _) => return opened_case(&engine, &visit, request, id).await,
+        (Some("bin"), ..) => return show_bin(&engine, &visit, request).await,
+        (Some("review"), ..) => return review(&visit, request).await,
+        (Some("list"), ..) => return list(&engine, &visit, request).await,
+        (Some("signals"), ..) => return show_signals(&engine, &visit, request).await,
+        (Some("profile"), _, Some(subject)) => {
+            return person_file(&engine, &visit, request, subject).await;
         }
         _ => {}
     }
-    if let (Some("profile"), Some(subject)) = (asked.part.as_deref(), asked.subject.as_deref()) {
-        return person_file(&engine, visit, subject).await;
-    }
-    let Some((shell, page)) = page_of(&engine, &visit, &asked).await? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    Ok(visit.show(TEMPLATE, &shell, NAME, &page).await)
+    let shown = show(&engine, &visit, &asked, |shell, page| {
+        render_page(request, TEMPLATE, Some(shell), NAME, page)
+    });
+    let shown = shown.await?;
+    Ok(shown.unwrap_or_else(|| StatusCode::NOT_FOUND.into_response()))
 }
 
-/// The page, with what surrounds it; `None` for a server that isn't there.
-async fn page_of(
+/// Has `draw` answer with the page and what surrounds it; `None` for a server that
+/// isn't there.
+async fn show(
     engine: &AEngine,
     visit: &Visit,
     asked: &Asked,
-) -> Result<Option<(Shell, WellbeingPage)>, Failure> {
+    draw: impl FnOnce(&Shell, &WellbeingPage) -> Response,
+) -> Result<Option<Response>, Failure> {
     let (shell, zone, status) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         visit.timezone(engine),
@@ -148,13 +154,30 @@ async fn page_of(
         && status
             .as_ref()
             .is_err_and(|refusal| refusal.status != StatusCode::FORBIDDEN);
-    let cell = match status {
-        Ok(status) if !is_off => {
-            let files = MemberFiles::of(visit, &state);
-            Some(cell_figures(visit, &files, &zone, status, asked).await)
-        }
-        _ => None,
+    let status = status.ok().filter(|_| !is_off);
+    let answers = match &status {
+        Some(status) => Some(read_answers(visit, status).await),
+        None => None,
     };
+    let named = match &answers {
+        Some(answers) => named_members::members(visit, &mentioned(answers)).await,
+        None => HashMap::new(),
+    };
+    let files = MemberFiles::of(visit, &state);
+    let cell = status
+        .as_ref()
+        .zip(answers.as_ref())
+        .map(|(status, answers)| {
+            let known = Known {
+                status,
+                answers,
+                named: &named,
+                files: &files,
+                zone: &zone,
+                viewer: visit.member.session.user_id.as_str(),
+            };
+            Cell::of(visit.guild_id(), &known, asked)
+        });
     let page = WellbeingPage {
         is_off,
         modules: link_to(visit.guild_id(), "/modules"),
@@ -162,46 +185,5 @@ async fn page_of(
         cell,
         text: texts(texts::TEXTS),
     };
-    Ok(Some((shell, page)))
-}
-
-/// What the page offers to who writes in the cases: the members of the cell a
-/// new case may be given to, and what waits above the cases. The bot answers
-/// the last two only once the cases are open to the member.
-async fn written_from(
-    visit: &Visit,
-    status: &Status,
-) -> (
-    Option<Team>,
-    Option<DistressSignals>,
-    Option<EntrustedCases>,
-) {
-    if !(status.enabled && status.can_write_cases) {
-        return (None, None, None);
-    }
-    let waiting = async {
-        if status.has_case_access {
-            tokio::join!(
-                read_answer::<DistressSignals>(wellbeing::setup::help::read_signals(
-                    visit.engine(),
-                    visit.member.clone()
-                )),
-                read_answer::<EntrustedCases>(wellbeing::cases::network_cases::read(
-                    visit.engine(),
-                    visit.member.clone()
-                )),
-            )
-        } else {
-            (None, None)
-        }
-    };
-    let (team, (signals, entrusted)) = tokio::join!(
-        read_answer::<Team>(wellbeing::people::team::read(
-            visit.engine(),
-            visit.member.clone(),
-            visit.request_to("/wellbeing/team")
-        )),
-        waiting
-    );
-    (team, signals, entrusted)
+    Ok(Some(draw(&shell, &page)))
 }

@@ -163,7 +163,7 @@ impl Known<'_> {
                     upcoming_title: text_with("bdy_upcoming_heading", &[("days", DAYS_AHEAD)]),
                     total: text_with("bdy_total", &[("count", &number(answer.total))]),
                     upcoming: answer.upcoming.into_iter().map(Celebrated::of).collect(),
-                    signups: chart_of(&answer.stats.signups),
+                    signups: chart_of(answer.stats.signups),
                     announcement: link(Tab::Announcement),
                     rewards: link(Tab::Rewards),
                     members: link(Tab::Members),

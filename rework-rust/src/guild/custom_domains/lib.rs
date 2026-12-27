@@ -6,12 +6,16 @@ mod routes;
 use reqwest::Url;
 pub use routes::routes;
 use runique::prelude::serde_json::{Map, Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{
+    axum::http::{HeaderMap, header},
+    prelude::*,
+    utils::aliases::ADb,
+};
 use sea_orm::{JoinType, RelationDef};
 
 use base_cache::custom_domains::{Domain, last_read, remember};
 use base_security::crypto::sha256_hex;
-use base_settings::text;
+use base_settings::{SETTINGS, text};
 use base_web::response::Failure;
 use entities_servers::{guild, white_label_instance as instance};
 use entities_settings::custom_bot_config::{Column, Entity};
@@ -55,7 +59,7 @@ fn checked() -> Select<Entity> {
 }
 
 /// Whose domain `host` is; `None` for one that isn't served.
-pub async fn owner_of(db: &ADb, host: &str) -> Result<Option<Owner>, DbErr> {
+async fn owner_of(db: &ADb, host: &str) -> Result<Option<Owner>, DbErr> {
     type Row = (String, String, Option<String>, Option<String>);
     let found: Option<Row> = checked()
         .columns([Column::GuildId, Column::BotName, Column::BotAvatarUrl])
@@ -70,6 +74,28 @@ pub async fn owner_of(db: &ADb, host: &str) -> Result<Option<Owner>, DbErr> {
             bot_avatar_url,
         },
     ))
+}
+
+/// Whose domain a request came to; `None` on Kotbo's own address, the usual one,
+/// which asks the database nothing.
+pub async fn owner_visited(db: &ADb, headers: &HeaderMap) -> Result<Option<Owner>, DbErr> {
+    let host = asked_host(headers).filter(|host| host != without_port(SETTINGS.dashboard_host()));
+    match host {
+        Some(host) => owner_of(db, &host).await,
+        None => Ok(None),
+    }
+}
+
+/// The host a visitor asked, without its port.
+fn asked_host(headers: &HeaderMap) -> Option<String> {
+    let host = headers.get(header::HOST)?.to_str().ok()?;
+    Some(without_port(host.trim()).to_lowercase())
+}
+
+fn without_port(host: &str) -> &str {
+    host.rsplit_once(':')
+        .filter(|(_, port)| !port.is_empty() && port.bytes().all(|byte| byte.is_ascii_digit()))
+        .map_or(host, |(host, _)| host)
 }
 
 /// Every domain served.

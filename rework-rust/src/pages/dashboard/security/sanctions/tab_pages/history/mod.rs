@@ -16,7 +16,7 @@ use crate::{
 use asked::{FILTERED, SORTED};
 use dashboard_frame::people::shown_members::MemberFiles;
 use rows::{Column, Row, compare, options_of, report_action, value_of};
-use tools::writing::translated_texts::{date_and_time, text, text_with};
+use tools::writing::translated_texts::{text, text_with};
 
 pub use asked::Asked;
 
@@ -24,7 +24,7 @@ pub use asked::Asked;
 pub const DOSSIER: [&str; 2] = ["sanction", "edit"];
 
 #[derive(Serialize)]
-pub struct History {
+pub struct History<'a> {
     search: String,
     /// The sorts, kept by the form of the filters: `date.desc`.
     sorts: Vec<String>,
@@ -33,31 +33,140 @@ pub struct History {
     /// The address without filters, when some are on.
     reset: Option<String>,
     columns: Vec<Column>,
-    rows: Vec<Row>,
+    rows: Vec<Row<'a>>,
     /// None at all, or none that the filters keep.
     empty: Option<String>,
     /// The rows, as the export writes them: the columns in a sheet, the
     /// sanctions themselves in JSON.
-    export: Vec<Exported>,
-    raw: Vec<Sanction>,
+    export: Vec<Exported<'a>>,
+    raw: Vec<&'a Sanction>,
 }
 
 #[derive(Serialize)]
-struct Exported {
-    id: String,
+struct Exported<'a> {
+    id: &'a str,
     date: String,
     kind: String,
     status: String,
-    target: String,
-    target_id: String,
-    moderator: String,
-    reason: String,
+    target: &'a str,
+    target_id: &'a str,
+    moderator: &'a str,
+    reason: &'a str,
     duration: String,
 }
 
-impl History {
-    pub fn of(
+impl<'a> Exported<'a> {
+    fn of(sanction: &'a Sanction) -> Self {
+        Self {
+            id: &sanction.id,
+            date: sanction
+                .created_at
+                .to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+            kind: type_label(&sanction.kind, sanction.weight),
+            status: status_label(&sanction.status),
+            target: &sanction.target_tag,
+            target_id: &sanction.target_user_id,
+            moderator: &sanction.moderator_tag,
+            reason: &sanction.reason,
+            duration: duration_label(sanction.duration_seconds),
+        }
+    }
+}
+
+/// The values picked in each column that filters.
+type Picks<'a> = Vec<(&'static str, Vec<&'a str>)>;
+
+/// Those `search` and `picks` keep, in the order of `sorts`.
+fn kept<'a>(
+    sanctions: &'a [Sanction],
+    search: &str,
+    picks: &Picks<'_>,
+    sorts: &[(String, bool)],
+) -> Vec<&'a Sanction> {
+    let is_found = |sanction: &Sanction| {
+        let holds = |value: &str| value.to_lowercase().contains(search);
+        search.is_empty()
+            || holds(&sanction.kind)
+            || holds(&sanction.target_tag)
+            || holds(&sanction.moderator_tag)
+            || holds(&sanction.reason)
+            || holds(&status_label(&sanction.status))
+    };
+    let is_picked = |sanction: &Sanction| {
+        picks
+            .iter()
+            .all(|(key, values)| values.is_empty() || values.contains(&value_of(sanction, key)))
+    };
+    let mut kept: Vec<&Sanction> = sanctions
+        .iter()
+        .filter(|sanction| is_found(sanction) && is_picked(sanction))
+        .collect();
+    kept.sort_by(|left, right| {
+        sorts
+            .iter()
+            .map(|(field, rises)| {
+                let order = compare(left, right, field);
+                if *rises { order } else { order.reverse() }
+            })
+            .find(|order| *order != Ordering::Equal)
+            .unwrap_or(Ordering::Equal)
+    });
+    kept
+}
+
+impl Column {
+    fn of(
+        (field, label): (&'static str, &str),
         sanctions: &[Sanction],
+        picks: &Picks<'_>,
+        sorts: &[(String, bool)],
+        asked: &Asked,
+        here: &str,
+    ) -> Self {
+        let at = sorts.iter().position(|(sorted, _)| sorted == field);
+        let mut next = sorts.to_vec();
+        match at {
+            Some(at) => next[at].1 = !next[at].1,
+            None => next.push((String::from(field), true)),
+        }
+        let direction = at.map_or("", |at| if sorts[at].1 { "asc" } else { "desc" });
+        // A column filters under the key that is its name.
+        let options = picks
+            .iter()
+            .find(|(key, _)| *key == field)
+            .map(|(key, picked)| options_of(sanctions, key, picked))
+            .unwrap_or_default();
+        let picked_count = options.iter().filter(|option| option.picked).count();
+        let shown_label = text(label);
+        Self {
+            field,
+            filter_label: text_with(
+                "csf_filter_label",
+                &[("label", &shown_label.to_lowercase())],
+            ),
+            label: shown_label,
+            direction,
+            sorts: asked.with_sorts(here, &next),
+            sort_title: text(match direction {
+                "asc" => "mb_sort_asc",
+                "desc" => "mb_sort_desc",
+                _ => "csf_enable_sort",
+            }),
+            searchable: matches!(field, "target" | "moderator") || options.len() >= 8,
+            filter_title: match picked_count {
+                0 => text("csf_filter_column"),
+                1 => text_with("csf_active_one", &[("count", "1")]),
+                count => text_with("csf_active_other", &[("count", &count.to_string())]),
+            },
+            picked: picked_count,
+            options,
+        }
+    }
+}
+
+impl<'a> History<'a> {
+    pub fn of(
+        sanctions: &'a [Sanction],
         reports: &[Report],
         asked: &Asked,
         here: &str,
@@ -65,132 +174,32 @@ impl History {
         members: &MemberFiles,
         zone: &Tz,
     ) -> Self {
-        let search = asked.one("q").unwrap_or_default().trim().to_lowercase();
-        let picked = |key: &str| asked.all(key);
-        let kept: Vec<&Sanction> = sanctions
+        let search = asked.one("q").unwrap_or_default();
+        let searched = search.trim().to_lowercase();
+        let picks: Picks<'_> = FILTERED
             .iter()
-            .filter(|sanction| {
-                search.is_empty()
-                    || [
-                        sanction.kind.as_str(),
-                        &sanction.target_tag,
-                        &sanction.moderator_tag,
-                        &sanction.reason,
-                        &status_label(&sanction.status),
-                    ]
-                    .iter()
-                    .any(|value| value.to_lowercase().contains(&search))
-            })
-            .filter(|sanction| {
-                FILTERED.iter().all(|(key, _)| {
-                    let values = picked(key);
-                    values.is_empty() || values.contains(&value_of(sanction, key))
-                })
-            })
+            .map(|(key, _)| (*key, asked.all(key)))
             .collect();
         let sorts = asked.sorts();
-        let mut sorted = kept;
-        sorted.sort_by(|left, right| {
-            sorts
-                .iter()
-                .map(|(field, rises)| {
-                    let order = compare(left, right, field);
-                    if *rises { order } else { order.reverse() }
-                })
-                .find(|order| *order != Ordering::Equal)
-                .unwrap_or(Ordering::Equal)
-        });
+        let sorted = kept(sanctions, &searched, &picks, &sorts);
         let is_default_sort = sorts.len() == 1 && sorts[0].0 == "date" && !sorts[0].1;
-        let has_filters = !search.is_empty()
-            || FILTERED.iter().any(|(key, _)| !picked(key).is_empty())
+        let has_filters = !searched.is_empty()
+            || picks.iter().any(|(_, values)| !values.is_empty())
             || !is_default_sort;
-        let columns = SORTED
-            .iter()
-            .map(|(field, label)| {
-                let at = sorts.iter().position(|(sorted, _)| sorted == field);
-                let mut next = sorts.clone();
-                match at {
-                    Some(at) => next[at].1 = !next[at].1,
-                    None => next.push((String::from(*field), true)),
-                }
-                let direction = at
-                    .map(|at| if sorts[at].1 { "asc" } else { "desc" })
-                    .unwrap_or("");
-                let filter = FILTERED
-                    .iter()
-                    .find(|(_, column)| column == field)
-                    .map(|(key, _)| *key);
-                let options = filter
-                    .map(|key| options_of(sanctions, key, &picked(key)))
-                    .unwrap_or_default();
-                let picked_count = options.iter().filter(|option| option.picked).count();
-                let shown_label = text(label);
-                Column {
-                    field,
-                    filter_label: text_with(
-                        "csf_filter_label",
-                        &[("label", &shown_label.to_lowercase())],
-                    ),
-                    label: shown_label,
-                    direction,
-                    sorts: asked.with_sorts(here, &next),
-                    sort_title: text(match direction {
-                        "asc" => "mb_sort_asc",
-                        "desc" => "mb_sort_desc",
-                        _ => "csf_enable_sort",
-                    }),
-                    searchable: matches!(*field, "target" | "moderator") || options.len() >= 8,
-                    filter_title: match picked_count {
-                        0 => text("csf_filter_column"),
-                        1 => text_with("csf_active_one", &[("count", "1")]),
-                        count => text_with("csf_active_other", &[("count", &count.to_string())]),
-                    },
-                    picked: picked_count,
-                    options,
-                }
-            })
-            .collect();
+        // The first report of a sanction is the one shown.
+        let mut report_of: HashMap<&str, &Report> = HashMap::with_capacity(reports.len());
+        for report in reports {
+            if let Some(id) = &report.sanction_id {
+                report_of.entry(id).or_insert(report);
+            }
+        }
         let rows: Vec<Row> = sorted
             .iter()
             .map(|sanction| {
-                let report = reports
-                    .iter()
-                    .find(|report| report.sanction_id.as_deref() == Some(&sanction.id));
-                Row {
-                    id: sanction.id.clone(),
-                    date: date_and_time(&sanction.created_at, zone),
-                    kind: type_label(&sanction.kind, sanction.weight),
-                    archived: sanction
-                        .archived_at
-                        .is_some()
-                        .then(|| sanction.archive_reason.clone().unwrap_or_default()),
-                    locked: (!sanction.appealable)
-                        .then(|| sanction.appeal_lock_reason.clone().unwrap_or_default()),
-                    target: members.show(
-                        &sanction.target_user_id,
-                        Some(&format!("@{}", sanction.target_tag)),
-                        None,
-                    ),
-                    moderator: members.show(
-                        &sanction.moderator_user_id,
-                        Some(&format!("@{}", sanction.moderator_tag)),
-                        None,
-                    ),
-                    duration: duration_label(sanction.duration_seconds),
-                    status: status_label(&sanction.status),
-                    status_tone: match sanction.status.as_str() {
-                        "ACTIVE" => "warning",
-                        "RESOLVED" => "success",
-                        _ => "error",
-                    },
-                    report: report_action(
-                        sanction,
-                        report,
-                        viewer,
-                        asked.with(here, "sanction", &sanction.id),
-                    ),
-                    is_archived: sanction.archived_at.is_some(),
-                }
+                let report = report_of.get(sanction.id.as_str()).copied();
+                let dossier = asked.with(here, "sanction", &sanction.id);
+                let action = report_action(sanction, report, viewer, dossier);
+                Row::of(sanction, action, members, zone)
             })
             .collect();
         let empty = if sanctions.is_empty() {
@@ -201,7 +210,7 @@ impl History {
             None
         };
         Self {
-            search: asked.one("q").unwrap_or_default().to_string(),
+            search: search.to_string(),
             sorts: asked.all("sort").into_iter().map(str::to_string).collect(),
             count: text_with(
                 "sc_entries_count",
@@ -211,24 +220,15 @@ impl History {
                 ],
             ),
             reset: has_filters.then(|| here.to_string()),
-            columns,
+            columns: SORTED
+                .into_iter()
+                .map(|column| Column::of(column, sanctions, &picks, &sorts, asked, here))
+                .collect(),
             export: sorted
                 .iter()
-                .map(|sanction| Exported {
-                    id: sanction.id.clone(),
-                    date: sanction
-                        .created_at
-                        .to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-                    kind: type_label(&sanction.kind, sanction.weight),
-                    status: status_label(&sanction.status),
-                    target: sanction.target_tag.clone(),
-                    target_id: sanction.target_user_id.clone(),
-                    moderator: sanction.moderator_tag.clone(),
-                    reason: sanction.reason.clone(),
-                    duration: duration_label(sanction.duration_seconds),
-                })
+                .map(|sanction| Exported::of(sanction))
                 .collect(),
-            raw: sorted.iter().map(|sanction| (*sanction).clone()).collect(),
+            raw: sorted,
             rows,
             empty,
         }

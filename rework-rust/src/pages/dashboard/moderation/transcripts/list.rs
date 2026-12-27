@@ -89,8 +89,13 @@ impl Filters {
         asked
             .into_iter()
             .filter_map(|(name, value)| Some((name, value.filter(|value| !value.is_empty())?)))
-            .map(|(name, value)| format!("&{name}={}", encode(&value)))
-            .collect()
+            .fold(String::new(), |mut query, (name, value)| {
+                query.push('&');
+                query.push_str(name);
+                query.push('=');
+                query.push_str(&encode(&value));
+                query
+            })
     }
 }
 

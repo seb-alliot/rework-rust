@@ -18,7 +18,7 @@ use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 use window::{StepFields, WINDOW_TEXTS, show_window};
 
@@ -66,7 +66,7 @@ struct CampaignsPage {
     address: String,
     /// `None` when the bot doesn't answer.
     campaigns: Option<Vec<Card>>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn campaigns(
@@ -113,7 +113,7 @@ async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response
         may_manage: visit.member.access.can_manage_settings(),
         address: link_to(visit.guild_id(), PATH),
         campaigns: None,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     if let Some(Answer { campaigns }) = answer {
         let joins = joins_of(engine, visit, &campaigns).await;

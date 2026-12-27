@@ -74,7 +74,7 @@ pub async fn keep_layout(
         .await
     };
     let written = written.await.map(|_| text("home_preset_saved"));
-    let written = written.map_err(|failure| failure_with_text("home_preset_save_error", failure));
+    let written = written.map_err(|failure| failure_with_text("home_preset_save_error", &failure));
     layouts_again(&engine, &visit, request, written).await
 }
 
@@ -95,7 +95,7 @@ pub async fn import_layout(
         .await
     };
     let written = written.await.map(|_| text("home_preset_imported"));
-    let written = written.map_err(|failure| failure_with_text("home_json_import_error", failure));
+    let written = written.map_err(|failure| failure_with_text("home_json_import_error", &failure));
     layouts_again(&engine, &visit, request, written).await
 }
 
@@ -168,7 +168,7 @@ pub async fn act_on_layout(
     let written = match written.await {
         Ok(_) if said.is_empty() => Ok(String::new()),
         Ok(_) => Ok(text(said)),
-        Err(failure) => Err(failure_with_text(failed, failure)),
+        Err(failure) => Err(failure_with_text(failed, &failure)),
     };
     layouts_again(&engine, &visit, request, written).await
 }

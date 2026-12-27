@@ -22,15 +22,18 @@ pub async fn read(
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
 
-    let signature = Entity::find()
+    let signature: Option<(String, bool)> = Entity::find()
+        .select_only()
+        .columns([Column::Content, Column::SendAsMe])
         .filter(Column::GuildId.eq(data_id))
         .filter(Column::UserId.eq(member.session.user_id.as_str()))
+        .into_tuple()
         .one(db)
         .await?;
 
     Ok(signature.map_or_else(
         || signature_answer("", true),
-        |signature| signature_answer(&signature.content, signature.send_as_me),
+        |(content, is_sent_as_me)| signature_answer(&content, is_sent_as_me),
     ))
 }
 

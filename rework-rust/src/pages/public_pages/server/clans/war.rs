@@ -11,10 +11,13 @@ use super::{
     season::Season,
     tabs,
 };
-use crate::server::{GuildInPath, Notice, Server, open_public_page, rendered, texts_with_frame};
+use crate::server::{FRAME_TEXTS, GuildInPath, Notice, Server, open_public_page, rendered};
 use tools::{
     figures::measures::PageTab,
-    writing::translated_texts::{Texts, text, text_with},
+    writing::{
+        kept_texts::kept_lists,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/public_server/clans.html";
@@ -41,7 +44,7 @@ struct ClansPage {
     scores: Vec<ScoreRow>,
     bets: Option<Bets>,
     debts: Option<DebtsTab>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn clan(
@@ -119,7 +122,7 @@ impl ClansPage {
             scores: rows(&answer, found, asked),
             bets: (active == BETS).then(|| Bets::of(&answer, found)),
             debts: debts.map(|debts| DebtsTab::of(debts, found)),
-            text: texts_with_frame(LIST_TEXTS),
+            text: kept_lists(&[LIST_TEXTS, FRAME_TEXTS]),
             server,
         }
     }

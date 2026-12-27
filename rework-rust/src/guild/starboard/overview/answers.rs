@@ -1,8 +1,7 @@
 //! What this page answers, as sent in JSON.
 
-use crate::ShownEntry;
+use crate::{ShownEntry, settings::ShownSettings};
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
 use std::borrow::Cow;
 
 #[derive(Serialize)]
@@ -17,12 +16,12 @@ pub struct ShownMessageLabels<'a> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OverviewAnswer<'a> {
-    pub config: Value,
+    pub config: ShownSettings<'a>,
     pub stats: OverviewStats,
-    pub top_entries: Vec<ShownEntry>,
+    pub top_entries: Vec<ShownEntry<'a>>,
     pub channel_stats: Vec<ListedChannel<'a>>,
     pub top_authors: Vec<RankedAuthor<'a>>,
-    pub health: Value,
+    pub health: Health,
     pub message_labels: ShownMessageLabels<'a>,
     pub unmanageable_tier_role_ids: Vec<&'a str>,
     pub blocked_members: Vec<BlockedMember<'a>>,
@@ -61,4 +60,12 @@ pub struct RankedAuthor<'a> {
 pub struct ListedChannel<'a> {
     pub channel_id: &'a str,
     pub count: i64,
+}
+
+/// Whether the channel is there, and what the bot lacks in it.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Health {
+    pub channel_found: Option<bool>,
+    pub missing_permissions: Vec<&'static str>,
 }

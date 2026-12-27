@@ -33,7 +33,14 @@ pub async fn read(
         backup.channels_count,
         backup.members_count
     );
-    note(db, &member, "Export sauvegarde", &backup, &details).await;
+    note(
+        db,
+        &member,
+        "Export sauvegarde",
+        backup.name.clone(),
+        &details,
+    )
+    .await;
     let headers = [
         (header::CONTENT_TYPE, "application/json".to_string()),
         (

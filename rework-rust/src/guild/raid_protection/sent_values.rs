@@ -1,5 +1,8 @@
 //! How the settings of the protection read what they are sent, as the bot does.
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::{
+    HashSet,
+    serde_json::{Map, Value},
+};
 
 use base_writing::format::{is_discord_id, strings_in};
 
@@ -17,6 +20,14 @@ fn number(value: &Value) -> Option<f64> {
     number.is_finite().then(|| number.floor())
 }
 
+/// The settings sent; none when it isn't an object.
+pub fn fields_of(sent: Value) -> Map<String, Value> {
+    match sent {
+        Value::Object(fields) => fields,
+        _ => Map::new(),
+    }
+}
+
 /// Changes the setting `name` of `settings` when it is sent.
 pub fn change(settings: &mut Map<String, Value>, name: &str, read: impl FnOnce(&Value) -> Value) {
     if let Some(value) = settings.get_mut(name) {
@@ -27,39 +38,34 @@ pub fn change(settings: &mut Map<String, Value>, name: &str, read: impl FnOnce(&
 /// One of `known`, else `usual`.
 pub fn known_or_usual(value: &Value, known: &[&str], usual: &str) -> Value {
     let known = value.as_str().filter(|value| known.contains(value));
-    json!(known.unwrap_or(usual))
+    known.unwrap_or(usual).into()
 }
 
 /// The length of a sanction in minutes; null when it doesn't end.
 pub fn sanction_length(value: &Value) -> Value {
     let minutes = number(value).filter(|minutes| *minutes > 0.0);
-    json!(minutes.map(|minutes| minutes.min(LONGEST_SANCTION) as i64))
+    minutes
+        .map(|minutes| minutes.min(LONGEST_SANCTION) as i64)
+        .into()
 }
 
 /// Changes the number `name` between `least` and `most`; what isn't one isn't
 /// changed.
 pub fn clamp(settings: &mut Map<String, Value>, name: &str, least: f64, most: f64) {
-    let Some(value) = settings.get(name) else {
+    let Some(value) = settings.get_mut(name) else {
         return;
     };
-    match number(value) {
-        Some(number) => {
-            let kept = number.clamp(least, most) as i64;
-            settings.insert(name.to_string(), json!(kept));
-        }
-        None => {
-            settings.remove(name);
-        }
+    if let Some(number) = number(value) {
+        *value = (number.clamp(least, most) as i64).into();
+    } else {
+        settings.remove(name);
     }
 }
 
 /// The Discord ids of a list, each once.
 pub fn ids(value: &Value) -> Value {
-    let mut ids: Vec<&str> = Vec::new();
-    for id in strings_in(value).map(str::trim) {
-        if is_discord_id(id) && !ids.contains(&id) {
-            ids.push(id);
-        }
-    }
-    json!(ids)
+    let mut seen = HashSet::new();
+    let ids = strings_in(value).map(str::trim);
+    ids.filter(|id| is_discord_id(id) && seen.insert(*id))
+        .collect()
 }

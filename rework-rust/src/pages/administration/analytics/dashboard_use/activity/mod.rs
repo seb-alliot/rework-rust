@@ -19,7 +19,10 @@ use measures::{drawn, metrics};
 use tools::{
     figures::measures::{MetricTab, PageTab},
     page::page_links::query_of,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/administration/activity.html";
@@ -102,7 +105,7 @@ struct ActivityPage {
     /// How many messages the mix is of.
     content_about: String,
     content: Option<Mix>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn activity(Query(asked): Query<Asked>, visit: Visit) -> Response {
@@ -182,7 +185,7 @@ impl ActivityPage {
                 })
                 .unwrap_or_default(),
             content: content.map(Mix::of),
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }

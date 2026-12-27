@@ -39,7 +39,7 @@ pub async fn save_settings(
         form,
         places: before,
         ..
-    } = SettingsForm::of(&request, &visit).await?;
+    } = Box::pin(SettingsForm::of(&request, &visit)).await?;
     let (form, is_saved) = match ValidationForm::try_form(form, &request).await {
         Ok(form) => {
             let mut form = form.into_form();
@@ -97,7 +97,7 @@ pub async fn reset_settings(
     if !is_from_htmx(&request.headers) {
         return Ok(say_saved(&request, &visit).await);
     }
-    let shown = SettingsForm::of(&request, &visit).await?;
+    let shown = Box::pin(SettingsForm::of(&request, &visit)).await?;
     Ok(saved_form(render_page(
         request, FRAGMENT, None, ALERT_FORM, &shown,
     )))

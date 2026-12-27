@@ -4,29 +4,31 @@ use std::collections::HashSet;
 use chrono::NaiveDate;
 use runique::prelude::*;
 
-use super::windows::{Poster, Windows};
+use super::{
+    Answers,
+    windows::{Poster, Windows},
+};
 use crate::{
     HIDDEN_AT_FIRST, REQUESTS,
     address::{Address, Asked, View},
-    answer::{Calendar, Extras, Grades, Person, Superiors, Task},
+    answer::{Grades, Person},
     clock::Clock,
-    details::{self, Details},
+    details::Details,
     forms::{Choices, Edited, New},
-    items::{self, Item, Layer},
+    items::{self, DayBounds, Item, Layer},
     rights::Rights,
     side::{Invite, Side, Today},
     toolbar::{Display, Share, Toolbar},
     views::{List, Month, Scene, StripDay, Team, Week},
 };
 use dashboard_frame::layout::page_frame::Overview;
-use list_pins::PinLists;
-use tools::{forms::form_choices::Choice, writing::translated_texts::text_with};
+use tools::writing::translated_texts::text_with;
 
 #[derive(Serialize)]
-pub(crate) struct Content {
-    toolbar: Toolbar,
-    display: Display,
-    invite: Option<Invite>,
+pub(crate) struct Content<'a> {
+    toolbar: Toolbar<'a>,
+    display: Display<'a>,
+    invite: Option<Invite<'a>>,
     /// How many items the search found.
     found: Option<String>,
     /// The days of the week, on phones.
@@ -34,59 +36,49 @@ pub(crate) struct Content {
     /// Whether the week is only a day.
     is_day: bool,
     /// One of these is shown.
-    week: Option<Week>,
-    team: Option<Team>,
-    list: Option<List>,
-    month: Option<Month>,
-    pub(crate) side: Side,
-    pub(crate) open: Option<Details>,
-    pub(crate) new: Option<New>,
-    edited: Option<Edited>,
-    pub(crate) share: Option<Share>,
+    week: Option<Week<'a>>,
+    team: Option<Team<'a>>,
+    list: Option<List<'a>>,
+    month: Option<Month<'a>>,
+    side: Side<'a>,
+    open: Option<Details<'a>>,
+    new: Option<New<'a>>,
+    edited: Option<Edited<'a>>,
+    share: Option<Share<'a>>,
     #[serde(flatten)]
-    windows: Windows,
+    windows: Windows<'a>,
     poster: Option<Poster>,
+}
+
+/// What `planning_part.html` reads of it.
+#[derive(Serialize)]
+pub(crate) struct Bubble<'a> {
+    open: Option<Details<'a>>,
+    new: Option<New<'a>>,
 }
 
 /// What the page is made from.
 pub(crate) struct Planning<'a> {
-    pub(crate) rights: Rights,
-    pub(super) state: &'a Overview,
+    pub(crate) rights: &'a Rights<'a>,
+    pub(crate) state: &'a Overview,
     pub(crate) asked: &'a Asked,
-    pub(crate) address: &'a Address,
+    pub(crate) address: &'a Address<'a>,
     pub(crate) clock: Clock,
-    pub(super) api: &'a str,
+    pub(crate) api: &'a str,
     pub(crate) guild_id: &'a str,
     pub(crate) days: &'a [NaiveDate],
     pub(crate) staff: &'a [&'a Person],
     pub(crate) grades: &'a Grades,
     pub(crate) me: Option<&'a Person>,
-    pub(crate) chosen: &'a [String],
-    pub(super) calendar: &'a Calendar,
-    /// The same for everyone, far enough to find the absences to decide.
-    pub(super) around: &'a Calendar,
-    pub(super) extras: &'a Extras,
-    pub(super) today_extras: &'a Extras,
-    /// The member's own.
-    pub(crate) tasks: &'a [Task],
-    pub(crate) requires_approval: bool,
-    pub(crate) channels: Vec<Choice>,
-    pub(super) link: Option<String>,
-    pub(crate) lists: Option<PinLists>,
+    pub(crate) chosen: &'a [&'a str],
+    pub(crate) answers: &'a Answers,
 }
 
 impl<'a> Planning<'a> {
-    pub(super) fn content(mut self, superiors: Superiors, windows: Windows) -> Content {
-        let channels = std::mem::take(&mut self.channels);
-        let hidden: HashSet<&str> = self
-            .asked
-            .hide
-            .as_deref()
-            .unwrap_or(HIDDEN_AT_FIRST)
-            .split(',')
-            .collect();
-        let my_id = self.me.map(|me| me.id.as_str());
+    /// The absences the member may decide, by start.
+    fn requests(&self) -> Vec<Item<'a>> {
         let mut requests: Vec<_> = self
+            .answers
             .around
             .absences
             .iter()
@@ -94,66 +86,81 @@ impl<'a> Planning<'a> {
             .map(Item::of_absence)
             .collect();
         requests.sort_by_key(|item| item.start);
+        requests
+    }
 
-        let every = items::all_items(
-            self.calendar,
-            self.extras,
-            self.staff,
-            self.days,
-            &self.clock,
-        );
-        let display = self.display(&every, &hidden, requests.len());
+    /// Those of `every` the page draws: neither hidden, nor left to decide, and with
+    /// what is searched in them.
+    fn items_kept(
+        &self,
+        every: Vec<Item<'a>>,
+        hidden: &HashSet<&str>,
+        requests: &[Item],
+    ) -> Vec<Item<'a>> {
         let words = self.asked.words().to_lowercase();
-        let items: Vec<_> = every
+        let asked: HashSet<&str> = requests.iter().map(|request| &*request.id).collect();
+        let is_searched = |item: &Item| {
+            let who = item.who.as_deref().unwrap_or_default();
+            words.is_empty()
+                || format!("{} {who}", item.title)
+                    .to_lowercase()
+                    .contains(&words)
+        };
+        every
             .into_iter()
             .filter(|item| self.may_see(item.layer))
             .filter(|item| !hidden.contains(item.layer.about().key))
-            .filter(|item| !requests.iter().any(|request| request.key() == item.key()))
-            .filter(|item| {
-                let who = item.who.as_deref().unwrap_or_default();
-                words.is_empty()
-                    || format!("{} {who}", item.title)
-                        .to_lowercase()
-                        .contains(&words)
-            })
-            .collect();
-        let found = (!words.is_empty()).then(|| {
+            .filter(|item| item.layer != Layer::Absence || !asked.contains(&*item.id))
+            .filter(is_searched)
+            .collect()
+    }
+
+    pub(crate) fn content(&'a self, windows: Windows<'a>) -> Content<'a> {
+        let hidden = self.asked.hide.as_deref().unwrap_or(HIDDEN_AT_FIRST);
+        let hidden: HashSet<&str> = hidden.split(',').collect();
+        let my_id = self.me.map(|me| me.id.as_str());
+        let requests = self.requests();
+        let (calendar, extras) = (&self.answers.calendar, &self.answers.extras);
+        let every: Vec<_> =
+            items::all_items(calendar, extras, self.staff, self.days, &self.clock).collect();
+        let display = self.display(&every, &hidden, requests.len());
+        let items = self.items_kept(every, &hidden, &requests);
+        let found = Some(self.asked.words()).filter(|words| !words.is_empty());
+        let found = found.map(|words| {
+            let count = items.len().to_string();
             text_with(
                 "planning_search_results",
-                &[
-                    ("count", &items.len().to_string()),
-                    ("q", self.asked.words()),
-                ],
+                &[("count", &count), ("q", words)],
             )
         });
         let scene = Scene {
             clock: self.clock,
             address: self.address,
             items,
-            requests: &requests,
+            requests,
             shows_requests: !hidden.contains(REQUESTS),
             staff: self.staff,
             chosen: self.chosen,
             me: my_id,
-            rights: &self.rights,
+            rights: self.rights,
             by_person: Asked::is(&self.asked.colors, "person"),
             keeps_weekend: Asked::is(&self.asked.weekend, "always"),
             only: self.asked.only.as_deref().and_then(Layer::named),
         };
         let view = self.address.view;
-        let today = self.today();
         let shows_day = Asked::is(&self.asked.side, "day");
-        let invite = Invite::among(
-            self.around.meetings.iter(),
-            my_id,
-            self.address,
-            &self.clock,
-        );
-        let edited = self.edited();
+        let is_shared = self.asked.share.is_some();
+        let today = (shows_day || is_shared).then(|| self.today());
+        let asks = scene.requests.iter();
         Content {
             toolbar: self.toolbar(),
             display,
-            invite,
+            invite: Invite::among(
+                self.answers.around.meetings.iter(),
+                my_id,
+                self.address,
+                &self.clock,
+            ),
             found,
             strip: scene.strip(),
             is_day: view == View::Day,
@@ -163,43 +170,55 @@ impl<'a> Planning<'a> {
             month: (view == View::Month).then(|| scene.month()),
             side: Side::of(
                 self.address,
-                self.tasks,
-                requests
-                    .iter()
-                    .filter_map(|item| scene.request(item))
-                    .collect(),
+                &self.answers.tasks,
+                asks.filter_map(|item| scene.request(item)).collect(),
                 my_id,
-                shows_day.then_some(&today),
+                today.as_ref().filter(|_| shows_day),
             ),
-            open: self.open(&channels),
-            edited,
-            share: self.asked.share.is_some().then(|| Share {
-                period: self.period(),
-                preview: scene.week(),
-                is_empty: scene.items.is_empty(),
-                link: self.link.clone(),
-                recap: today.recap(),
-                exports: format!("{}/absences/export", self.api),
-            }),
+            open: self.open(),
+            edited: self.edited(),
+            share: today
+                .as_ref()
+                .filter(|_| is_shared)
+                .map(|today| self.share(&scene, today)),
             windows,
             poster: self.may_see(Layer::ServerEvent).then(|| Poster {
                 month: self.address.day.format("%Y-%m").to_string(),
                 reads: format!("{}/absences/planning-extras", self.api),
                 has_giveaways: self.may_see(Layer::Giveaway),
             }),
-            new: New::asked(
-                self.asked,
-                self.address,
-                &self.clock,
-                &self.rights,
-                Choices {
-                    staff: self.staff,
-                    me: self.me,
-                    superiors,
-                    channels,
-                },
-            ),
+            new: self.new_item(),
         }
+    }
+
+    /// What a bubble over the page shows, without the page.
+    pub(crate) fn bubble(&'a self) -> Bubble<'a> {
+        let new = self.new_item();
+        Bubble {
+            open: if new.is_none() { self.open() } else { None },
+            new,
+        }
+    }
+
+    fn share(&self, scene: &Scene<'a>, today: &Today) -> Share<'a> {
+        Share {
+            period: self.period(),
+            preview: scene.week(),
+            is_empty: scene.items.is_empty(),
+            link: self.answers.link.as_ref().map(|link| link.path.as_str()),
+            recap: today.recap(),
+            exports: format!("{}/absences/export", self.api),
+        }
+    }
+
+    fn new_item(&self) -> Option<New<'a>> {
+        let choices = Choices {
+            staff: self.staff,
+            me: self.me,
+            superiors: &self.answers.superiors.superiors,
+            channels: &self.answers.channels,
+        };
+        New::asked(self.asked, self.address, &self.clock, self.rights, choices)
     }
 
     /// The same rights as the page each layer comes from.
@@ -210,16 +229,23 @@ impl<'a> Planning<'a> {
         }
     }
 
-    pub(crate) fn today(&self) -> Today<'a> {
+    fn today(&self) -> Today<'a> {
         let (clock, day) = (self.clock, self.clock.today());
-        let around = self.around;
+        let around = &self.answers.around;
+        let whole = DayBounds::of(day, &clock);
         let mut agenda: Vec<_> = around
             .meetings
             .iter()
             .map(|meeting| Item::of_meeting(meeting, self.staff))
             .chain(around.calls.iter().map(Item::of_call))
-            .filter(|item| item.covers(day, &clock))
-            .chain(self.today_extras.items.iter().filter_map(Item::of_extra))
+            .filter(|item| item.covers(&whole))
+            .chain(
+                self.answers
+                    .today_extras
+                    .items
+                    .iter()
+                    .filter_map(Item::of_extra),
+            )
             .collect();
         agenda.sort_by_key(|item| item.start);
         Today {
@@ -230,69 +256,9 @@ impl<'a> Planning<'a> {
                 .absences
                 .iter()
                 .filter(|absence| absence.status != "REJECTED")
-                .filter(|absence| Item::of_absence(absence).covers(day, &clock))
+                .filter(|absence| Item::of_absence(absence).covers(&whole))
                 .collect(),
-            tasks: self.tasks,
+            tasks: &self.answers.tasks,
         }
-    }
-
-    pub(crate) fn open(&self, channels: &[Choice]) -> Option<Details> {
-        let key = self.asked.open.as_deref()?;
-        let (layer, id) = key.split_once(':')?;
-        let layer = Layer::named(layer)?;
-        let mut details = self.read(layer, id, channels)?;
-        details.sheet = matches!(
-            layer,
-            Layer::Meeting | Layer::Call | Layer::Absence | Layer::Task
-        )
-        .then(|| self.address.opening(key));
-        Some(details)
-    }
-
-    pub(crate) fn read(&self, layer: Layer, id: &str, channels: &[Choice]) -> Option<Details> {
-        let reader = details::Reader {
-            clock: self.clock,
-            rights: &self.rights,
-            me: self.me.map(|me| me.id.as_str()),
-            staff: self.staff,
-            step: self.asked.step(),
-            channels,
-            sees_members: self.rights.settings || self.state.may_view("members"),
-            lists: self.lists.as_ref(),
-            guild_id: self.guild_id,
-            address: self.address,
-        };
-        // A task with no day isn't on the planning.
-        let mut tasks = self
-            .calendar
-            .tasks
-            .iter()
-            .chain(self.tasks)
-            .chain(&self.around.tasks);
-        if let Some(task) = tasks.find(|task| layer == Layer::Task && task.id == id) {
-            let at = task.due_date.unwrap_or(self.clock.now);
-            return Some(reader.read(&Item::of_task(task, at)));
-        }
-        let read = |calendar: &Calendar, extras: &Extras| {
-            items::all_items(calendar, extras, self.staff, self.days, &self.clock)
-                .iter()
-                .find(|item| item.layer == layer && item.id == id && self.may_see(layer))
-                .map(|item| reader.read(item))
-        };
-        read(self.calendar, self.extras).or_else(|| read(self.around, self.today_extras))
-    }
-
-    fn edited(&self) -> Option<Edited> {
-        let id = self.asked.edit.as_deref()?;
-        let meetings = self.calendar.meetings.iter();
-        let meeting = meetings
-            .chain(&self.around.meetings)
-            .find(|meeting| self.rights.manages_meetings && meeting.id == id)?;
-        Some(Edited::of(
-            meeting,
-            self.address,
-            self.guild_id,
-            &self.clock,
-        ))
     }
 }

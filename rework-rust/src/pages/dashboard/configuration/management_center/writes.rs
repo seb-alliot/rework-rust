@@ -60,7 +60,7 @@ pub async fn save_timezone(
         let form = accepted::<TimeZone>(&request, TimeZone::NAME).await?;
         let body = json!({ "timezone": form.cleaned::<String>("timezone") });
         let write = timezone::save_timezone(visit.engine(), visit.member.clone(), JsonBody(body));
-        result_of_write(write).await
+        result_of_write(Box::pin(write)).await
     };
     let written = written.await;
     answer(&engine, &visit, request, Section::Apercu, asked, written).await
@@ -76,12 +76,8 @@ pub async fn save_settings(
     let written = async {
         let form = accepted::<GeneralSettings>(&request, GeneralSettings::NAME).await?;
         let body = JsonBody(form.changes());
-        result_of_write(settings::save_settings(
-            visit.engine(),
-            visit.member.clone(),
-            body,
-        ))
-        .await
+        let write = settings::save_settings(visit.engine(), visit.member.clone(), body);
+        result_of_write(Box::pin(write)).await
     };
     let written = written.await;
     answer(&engine, &visit, request, Section::Salons, asked, written).await

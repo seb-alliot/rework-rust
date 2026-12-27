@@ -7,6 +7,8 @@ mod page_parts;
 mod shown_parts;
 mod statuses;
 
+use std::fmt::Write as _;
+
 use runique::prelude::*;
 
 use bot_answers::{MembersAnswer, OverviewAnswer, RunsAnswer};
@@ -50,10 +52,10 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
         .max(1);
     let mut list_path = format!("/ghost-members/members?page={page}&pageSize={PAGE_SIZE}");
     if let Some(status) = status {
-        list_path.push_str(&format!("&status={}", status.id));
+        let _ = write!(list_path, "&status={}", status.id);
     }
     if !search.is_empty() {
-        list_path.push_str(&format!("&search={}", urlencoding::encode(search)));
+        let _ = write!(list_path, "&search={}", urlencoding::encode(search));
     }
     let may_manage = ask.visit.member.access.can_manage_settings();
     let (overview, list, done, roles) = tokio::join!(
@@ -99,7 +101,10 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
         computed: match &distribution.last_computed_at {
             Some(_) => text_with(
                 "ghost_last_computed",
-                &[("date", &day_or_never(&distribution.last_computed_at, zone))],
+                &[(
+                    "date",
+                    &day_or_never(distribution.last_computed_at.as_deref(), zone),
+                )],
             ),
             None => text("ghost_never_computed"),
         },

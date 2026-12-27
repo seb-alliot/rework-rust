@@ -38,7 +38,7 @@ pub fn channel_name(id: &str, channels: &[Choice]) -> String {
 }
 
 impl Card {
-    pub fn of(contest: &Contest, channels: &[Choice], files: &MemberFiles<'_>, zone: &Tz) -> Self {
+    pub fn of(contest: Contest, channels: &[Choice], files: &MemberFiles<'_>, zone: &Tz) -> Self {
         let waits = contest.validation_status == "PENDING";
         // Those the announcement names at the same moment: the validated ones,
         // or the drawn ones while the staff hasn't validated them.
@@ -48,9 +48,6 @@ impl Card {
             &contest.winner_profiles
         };
         Self {
-            id: contest.id.clone(),
-            prize: contest.prize.clone(),
-            description: contest.description.clone().filter(|text| !text.is_empty()),
             is_over: contest.ended,
             ignores_bonuses: contest.ignore_bonuses,
             channel: channel_name(&contest.channel_id, channels),
@@ -81,6 +78,9 @@ impl Card {
                 "giv_ends_at",
                 &[("date", &date_and_time(&contest.ends_at, zone))],
             ),
+            id: contest.id,
+            prize: contest.prize,
+            description: contest.description.filter(|text| !text.is_empty()),
         }
     }
 }

@@ -5,6 +5,7 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    serde::de::IgnoredAny,
 };
 
 use super::{
@@ -128,7 +129,7 @@ pub async fn remove_saved(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let id = request.get_path("preset_id").unwrap_or_default();
-    let written = read_answer_or_why::<Value>(async {
+    let written = read_answer_or_why::<IgnoredAny>(async {
         let named = path_with("preset_id", id)?;
         saved_settings::remove(visit.engine(), Own(visit.member.clone()), named).await
     })
@@ -168,10 +169,11 @@ async fn settings_in_form(
         Ok(form) => form.into_form(),
         Err(form) => return Err(why_refused(form.forms())),
     };
-    let sent = request.prisme.checked_data().cloned().unwrap_or_default();
+    let nothing = StrMap::new();
+    let sent = request.prisme.checked_data().unwrap_or(&nothing);
     let saved = read_settings(visit).await;
     let saved = saved.as_ref().map(settings_in).unwrap_or_default();
-    let settings = form.over(&saved, &sent);
+    let settings = form.over(&saved, sent);
     Ok((form, settings))
 }
 

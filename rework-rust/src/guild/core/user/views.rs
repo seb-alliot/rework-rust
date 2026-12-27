@@ -22,13 +22,27 @@ pub async fn read_own_account(
     SignedIn(session): SignedIn,
 ) -> Result<Response, Failure> {
     let is_bot_admin = access::is_bot_admin(&engine.db, &session.user_id).await?;
-    Ok(Json(serde_json::json!({
-        "id": session.user_id,
-        "username": session.username,
-        "avatar": session.avatar,
-        "isBotAdmin": is_bot_admin,
-    }))
+    Ok(Json(OwnAccount {
+        id: &session.user_id,
+        username: &session.username,
+        avatar: session.avatar.as_deref(),
+        is_bot_admin,
+    })
     .into_response())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OwnAccount<'a> {
+    id: &'a str,
+    username: &'a str,
+    avatar: Option<&'a str>,
+    is_bot_admin: bool,
+}
+
+#[derive(Serialize)]
+struct OpenGuilds<'a> {
+    guilds: Vec<OpenGuild<'a>>,
 }
 
 #[derive(Serialize)]
@@ -39,7 +53,7 @@ pub struct OpenGuild<'a> {
     pub icon: Option<&'a str>,
     owner: bool,
     bot_present: bool,
-    access_level: &'static str,
+    pub access_level: &'static str,
     pub is_staff_server: bool,
     pub paired_guild_id: Option<String>,
     pub billing_access: bool,
@@ -70,7 +84,7 @@ pub async fn guilds(
     }
     let reachable = Reachable::ask(&engine.db, &session, asked.is_asked()).await?;
     let guilds = reachable.open_guilds(&engine.db, &session).await?;
-    Ok(Json(serde_json::json!({ "guilds": guilds })).into_response())
+    Ok(Json(OpenGuilds { guilds }).into_response())
 }
 
 /// What tells which dashboards a member may open.
@@ -151,7 +165,6 @@ async fn open_guilds<'a>(
         );
     }
     let others: Vec<&str> = ids.iter().copied().filter(|id| !is_admin(id)).collect();
-    let opened = access::opened_to(db, &session.user_id, &others, &rules).await?;
 
     let mut links = staff_server_link::Entity::find()
         .select_only()
@@ -168,7 +181,10 @@ async fn open_guilds<'a>(
                 .add(staff_server_link::Column::StaffGuildId.is_in(ids.iter().copied())),
         );
     }
-    let links: Vec<(String, String)> = links.into_tuple().all(db).await?;
+    let (opened, links) = tokio::try_join!(
+        access::opened_to(db, &session.user_id, &others, &rules),
+        links.into_tuple::<(String, String)>().all(db),
+    )?;
     let main_of: HashMap<&str, &str> = links
         .iter()
         .map(|(main, staff)| (staff.as_str(), main.as_str()))
@@ -248,13 +264,22 @@ pub async fn servers(
     Ok(managed(&guilds, false))
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ManagedGuilds<'a> {
+    guilds: &'a [ManagedGuild<'a>],
+    client_id: &'static str,
+    invite_permissions: &'static str,
+    oauth_unavailable: bool,
+}
+
 fn managed(guilds: &[ManagedGuild], oauth_unavailable: bool) -> Response {
-    Json(serde_json::json!({
-        "guilds": guilds,
-        "clientId": SETTINGS.discord_client_id,
-        "invitePermissions": INVITE_PERMISSIONS,
-        "oauthUnavailable": oauth_unavailable,
-    }))
+    Json(ManagedGuilds {
+        guilds,
+        client_id: &SETTINGS.discord_client_id,
+        invite_permissions: INVITE_PERMISSIONS,
+        oauth_unavailable,
+    })
     .into_response()
 }
 

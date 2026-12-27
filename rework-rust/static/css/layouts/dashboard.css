@@ -1,14 +1,42 @@
 /* The frame of the dashboard's pages (`layouts/dashboard.html`). */
 .dashboard { --sidebar-width: 16rem; }
-.dashboard__content { min-width: 0; margin-left: var(--sidebar-width); }
-.dashboard__main { max-width: 100rem; margin: 0 auto; padding: 1.5rem 2rem 5rem; }
+/* What the bars of the pages stick under, and stay above. Here, for `kotbo.js` to change
+   the first one: the top bar of a phone goes away on the way down. */
+:root:has(> .dashboard) { --app-navbar-height: 3.5rem; }
+.dashboard__content { min-width: 0; }
+.dashboard__main {
+  --side: 0.75rem;
+  max-width: 100rem;
+  margin: 0 auto;
+  padding: 1rem max(var(--side), env(safe-area-inset-right)) calc(var(--mobile-tabbar-clearance, 2.5rem) + 1.5rem) max(var(--side), env(safe-area-inset-left));
+}
 .dashboard__main:focus { outline: none; }
+/* Without weight: a component that decides otherwise keeps it. */
+:where(.dashboard__main > *) { min-width: 0; }
+:where(.dashboard__main) :where(p, h1, h2, h3, h4, dd, li) { overflow-wrap: anywhere; }
+:where(.dashboard__main) :where(pre) { max-width: 100%; overflow-x: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip-link { position: fixed; top: 0.5rem; left: 0.5rem; z-index: 60; padding: 0.5rem 1rem; border-radius: 0.5rem; background: var(--primary-color); color: var(--on-primary-color); transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
-@media (max-width: 1023px) {
-  .dashboard__content { margin-left: 0; }
-  .dashboard__main { padding: 1rem 1rem 4rem; }
+@media (min-width: 768px) and (max-width: 1023px) {
+  :root:has(> .dashboard) { --app-navbar-height: calc(3.5rem + env(safe-area-inset-top, 0px)); }
+}
+@media (min-width: 480px) { .dashboard__main { --side: 1rem; } }
+@media (min-width: 1024px) {
+  .dashboard__content { margin-left: var(--sidebar-width); }
+  .dashboard__main { padding: 1.5rem 2rem 5rem; }
+}
+@media (max-width: 767px) {
+  :root:has(> .dashboard) {
+    --app-navbar-height: calc(3.25rem + env(safe-area-inset-top, 0px));
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --mobile-tabbar-clearance: calc(3.1875rem + var(--safe-bottom));
+  }
+  :root.android:has(> .dashboard) { --safe-bottom: min(env(safe-area-inset-bottom, 0px), 0.5rem); }
+  :root.android .kotbo-tabbar { padding-bottom: var(--safe-bottom); }
+  .dashboard > .sidebar, .dashboard > .sidebar-backdrop, .dashboard__content > .topbar { display: none; }
+  /* The arrow of its top bar leads there. */
+  .dashboard__main > .kotbo-breadcrumbs { display: none; }
 }
 .stack { display: grid; gap: 1rem; }
 .stack > * { min-width: 0; }

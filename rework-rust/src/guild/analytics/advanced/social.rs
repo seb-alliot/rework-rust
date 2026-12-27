@@ -1,13 +1,12 @@
 //! Who the others answer and call, and how fast someone called comes.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
 use sea_orm::{ExprTrait, QueryTrait};
 use sea_query::{Asterisk, Func, JoinType, Order, Query as Statement};
 
 use super::{Reading, days_ago, median, profiles};
-use crate::{reading::periods::days_long, rounded};
+use crate::{Found, reading::periods::days_long, rounded, to_keep};
 use base_database::db::read_column;
+use base_web::response::Failure;
 use entities_measures::message_log as message;
 use entities_servers::guild;
 
@@ -26,7 +25,22 @@ pub struct ListedSocialMember<'a> {
     pub mentions_received: i64,
 }
 
-pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSocial<'a> {
+    pub available: bool,
+    pub centrality: Vec<ListedSocialMember<'a>>,
+    pub ping_reaction: PingReaction,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PingReaction {
+    pub median_seconds: Option<i64>,
+    pub samples: usize,
+}
+
+pub(super) async fn read(reading: &Reading<'_>) -> Result<Found, Failure> {
     let recording: Option<bool> = read_column::<guild::Entity, _>(
         reading.db,
         guild::Column::MessageLoggingEnabled,
@@ -34,7 +48,7 @@ pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
     )
     .await?;
     if !recording.unwrap_or(false) {
-        return Ok(json!({ "available": false }));
+        return to_keep(&json!({ "available": false }));
     }
     let (central, delays) = tokio::try_join!(most_central(reading), answer_delays(reading))?;
     let ids: Vec<&str> = central.iter().map(|(id, ..)| id.as_str()).collect();
@@ -55,11 +69,14 @@ pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
         })
         .collect();
     let samples = delays.len();
-    Ok(json!({
-        "available": true,
-        "centrality": central,
-        "pingReaction": { "medianSeconds": median(delays), "samples": samples },
-    }))
+    to_keep(&ShownSocial {
+        available: true,
+        centrality: central,
+        ping_reaction: PingReaction {
+            median_seconds: median(delays),
+            samples,
+        },
+    })
 }
 
 /// The messages people wrote over the last thirty days.

@@ -4,7 +4,7 @@ use std::{sync::LazyLock, time::Duration};
 use reqwest::{Client, Method, RequestBuilder, Response};
 use runique::{
     axum::http::{StatusCode, header::RETRY_AFTER},
-    prelude::serde_json::Value,
+    prelude::Serialize,
     serde::de::DeserializeOwned,
     tokio::time::sleep,
 };
@@ -39,6 +39,9 @@ pub static HTTP: LazyLock<Client> = LazyLock::new(|| {
         .expect("the HTTP client can be built")
 });
 
+static BOT_AUTHORIZATION: LazyLock<String> =
+    LazyLock::new(|| format!("Bot {}", SETTINGS.discord_token));
+
 /// What Discord tells the holder of `authorization` at `path`.
 pub async fn get<T: DeserializeOwned>(path: &str, authorization: &str) -> Result<T, DiscordError> {
     let request = HTTP.get(format!("{API}{path}"));
@@ -47,22 +50,22 @@ pub async fn get<T: DeserializeOwned>(path: &str, authorization: &str) -> Result
 
 /// What Discord tells the bot at `path`.
 pub async fn as_bot<T: DeserializeOwned>(path: &str) -> Result<T, DiscordError> {
-    get(path, &bot_authorization()).await
+    get(path, &BOT_AUTHORIZATION).await
 }
 
 /// Changes something on Discord as the bot. The server's own journal keeps the
 /// `reason`.
-pub async fn change(
+pub async fn change<B: Serialize + ?Sized>(
     method: Method,
     path: &str,
-    body: &Value,
+    body: &B,
     reason: &str,
 ) -> Result<Response, DiscordError> {
     let request = HTTP
         .request(method, format!("{API}{path}"))
         .header("x-audit-log-reason", urlencoding::encode(reason).as_ref())
         .json(body);
-    accepted(send(request, &bot_authorization(), CHANGING).await?)
+    accepted(send(request, &BOT_AUTHORIZATION, CHANGING).await?)
 }
 
 /// Removes something from Discord as the bot, with the `reason` for the server's
@@ -71,12 +74,12 @@ pub async fn remove(path: &str, reason: &str) -> Result<(), DiscordError> {
     let request = HTTP
         .delete(format!("{API}{path}"))
         .header("x-audit-log-reason", urlencoding::encode(reason).as_ref());
-    accepted(send(request, &bot_authorization(), CHANGING).await?)?;
+    accepted(send(request, &BOT_AUTHORIZATION, CHANGING).await?)?;
     Ok(())
 }
 
 pub fn bot_authorization() -> String {
-    format!("Bot {}", SETTINGS.discord_token)
+    BOT_AUTHORIZATION.clone()
 }
 
 /// The JSON Discord answered with.

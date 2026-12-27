@@ -26,7 +26,10 @@ use dashboard_frame::{
 use form_shared::{settings_parts::field_text, why_refused};
 use tools::{
     forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 const SCAN: &str = "pages/dashboard/security/_tag_scan.html";
@@ -58,7 +61,7 @@ struct Scan {
     more: String,
     /// The button that applies the settings to them: `None` in the assistant.
     applies: Option<Applies>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -104,7 +107,7 @@ impl Scan {
             members: found.matches.iter().map(touched).collect(),
             more: String::new(),
             applies: None,
-            text: texts(&[
+            text: kept_texts(&[
                 "tam_wiz_prev_failed",
                 "tam_scan_test_note",
                 "tam_scan_apply",

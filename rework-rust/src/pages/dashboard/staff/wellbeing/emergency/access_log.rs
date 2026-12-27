@@ -2,7 +2,9 @@
 //! was answered, and who may cut one short.
 use chrono_tz::Tz;
 use runique::prelude::*;
+use std::borrow::Cow;
 
+use super::subject_of;
 use crate::saved::{EmergencyAccess, Status};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use named_members::Identity;
@@ -10,18 +12,18 @@ use tools::writing::translated_texts::{date_and_time, text, text_with};
 
 /// As `wb_access_log` of `components/wellbeing/access_log.html` takes it.
 #[derive(Serialize)]
-pub struct AccessLog {
-    accesses: Vec<Access>,
+pub struct AccessLog<'a> {
+    accesses: Vec<Access<'a>>,
 }
 
 #[derive(Serialize)]
-struct Access {
-    id: String,
-    actor: String,
-    reason: String,
+struct Access<'a> {
+    id: &'a str,
+    actor: &'a str,
+    reason: &'a str,
     /// The only member whose cases it opens.
     subject: Option<ShownMember>,
-    status: String,
+    status: Cow<'a, str>,
     /// The tone of the `badge` of the status.
     tone: &'static str,
     asked: String,
@@ -31,10 +33,10 @@ struct Access {
     ended: Option<String>,
 }
 
-impl AccessLog {
+impl<'a> AccessLog<'a> {
     /// `named`: the members the accesses are limited to, as the bot knows them.
     pub fn of(
-        accesses: &[EmergencyAccess],
+        accesses: &'a [EmergencyAccess],
         status: &Status,
         viewer: &str,
         files: &MemberFiles<'_>,
@@ -45,28 +47,21 @@ impl AccessLog {
         // The cell and the owner also end the access of someone else.
         let ends_others = status.is_team_member || status.can_configure;
         let access =
-            |access: &EmergencyAccess| {
+            |access: &'a EmergencyAccess| {
                 let is_own = access.actor_id == viewer;
                 let is_running = access.status == "APPROVED" && access.expires_at > *now;
                 let (status, tone) = match access.status.as_str() {
-                    "PENDING" => (text("wb_log_status_PENDING"), "warning"),
-                    "APPROVED" => (text("wb_log_status_APPROVED"), "success"),
-                    "REJECTED" => (text("wb_log_status_REJECTED"), "danger"),
-                    "ENDED" => (text("wb_log_status_ENDED"), "neutral"),
-                    other => (other.to_string(), "neutral"),
+                    "PENDING" => (text("wb_log_status_PENDING").into(), "warning"),
+                    "APPROVED" => (text("wb_log_status_APPROVED").into(), "success"),
+                    "REJECTED" => (text("wb_log_status_REJECTED").into(), "danger"),
+                    "ENDED" => (text("wb_log_status_ENDED").into(), "neutral"),
+                    other => (Cow::Borrowed(other), "neutral"),
                 };
                 Access {
-                    id: access.id.clone(),
-                    actor: access.actor_name.clone(),
-                    reason: access.reason.clone(),
-                    subject: access.subject_user_id.as_deref().map(|id| {
-                        let known = named.get(id);
-                        files.show(
-                            id,
-                            known.map(|member| member.display_name.as_str()),
-                            known.and_then(|member| member.avatar_url.as_deref()),
-                        )
-                    }),
+                    id: &access.id,
+                    actor: &access.actor_name,
+                    reason: &access.reason,
+                    subject: subject_of(access, files, named),
                     status,
                     tone,
                     asked: date_and_time(&access.created_at, zone),

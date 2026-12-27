@@ -14,8 +14,9 @@ use super::{
 };
 use administration_frame::{figures::day, searched_list::ListTools};
 use tools::writing::{
+    kept_texts::kept_texts,
     local_dates::LocalDate,
-    translated_texts::{Texts, counted, text, text_with, texts},
+    translated_texts::{Texts, counted, text, text_with},
 };
 
 /// What a page may lack in a language, as the route that saves it says it.
@@ -42,7 +43,7 @@ pub(super) struct FeaturePages {
     imported: String,
     all_there: String,
     opens_new: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -122,7 +123,7 @@ impl FeaturePages {
             all_there: text("afp_all_have_page"),
             opens_new: address(NEW),
             failure,
-            text: texts(TEXTS),
+            text: kept_texts(TEXTS),
         }
     }
 }

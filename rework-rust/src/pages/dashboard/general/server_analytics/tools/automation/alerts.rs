@@ -1,4 +1,5 @@
 //! The alerts on a threshold.
+use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
@@ -101,7 +102,7 @@ pub(super) fn told(
     channels: &[Choice],
     channel: Option<&str>,
     members: usize,
-    then: String,
+    then: &str,
 ) -> String {
     let mut parts = Vec::new();
     if let Some(channel) = channel.filter(|id| !id.is_empty()) {
@@ -129,80 +130,15 @@ pub async fn alerts(ask: &Ask<'_>, options: &Options) -> Option<Alerts> {
     let answer = answer?;
     let address = format!("{}/alerts", ask.here);
     let channels = &recipients.channels;
-    let rules: Vec<RuleShown> = answer
-        .rules
-        .iter()
-        .map(|rule| {
-            let id = urlencoding::encode(&rule.id);
-            let last = rule
-                .last_triggered_at
-                .as_deref()
-                .and_then(instant)
-                .map_or_else(
-                    || text("anx_alert_never"),
-                    |at| {
-                        text_with(
-                            "anx_alert_last",
-                            &[("when", &written_moment(&at, ask.zone))],
-                        )
-                    },
-                );
-            RuleShown {
-                name: rule.name.clone(),
-                sentence: sentence(rule, channels),
-                meta: told(
-                    channels,
-                    rule.notify_channel_id.as_deref(),
-                    rule.notify_user_ids.len(),
-                    last,
-                ),
-                is_on: rule.enabled,
-                switches: format!("{address}/{id}/{}", switched(rule.enabled)),
-                removes: format!("{address}/{id}/delete"),
-                form: alert_form(
-                    format!("alert-edit-{}", rule.id),
-                    "anx_alert_edit",
-                    format!("{address}/save/{id}"),
-                    rule,
-                ),
-            }
-        })
-        .collect();
-    // A preset a rule already covers, same measure and condition, isn't offered.
-    let presets = ALERT_PRESETS
-        .iter()
-        .enumerate()
-        .filter(|(_, (_, metric, condition, _, _))| {
-            !answer
-                .rules
-                .iter()
-                .any(|rule| rule.metric == *metric && rule.condition == *condition)
-        })
-        .map(|(at, (name, metric, condition, threshold, window))| {
-            let rule = Rule {
-                name: text(name),
-                metric: String::from(*metric),
-                condition: String::from(*condition),
-                threshold: *threshold,
-                window: String::from(*window),
-                ..blank_rule()
-            };
-            AlertPreset {
-                name: rule.name.clone(),
-                sentence: sentence(&rule, channels),
-                form: alert_form(
-                    format!("alert-preset-{at}"),
-                    "anx_alert_new",
-                    format!("{address}/save/new"),
-                    &rule,
-                ),
-            }
-        })
-        .collect();
     let tenth = |value: f64| written_number((value * 10.0).round() / 10.0);
     Some(Alerts {
         may_edit: ask.visit.member.access.can_manage_settings(),
-        presets,
+        presets: presets(&answer.rules, &address, channels),
+        rules: answer
+            .rules
+            .iter()
+            .map(|rule| rule_shown(rule, &address, channels, ask.zone))
+            .collect(),
         events: answer
             .events
             .iter()
@@ -220,7 +156,6 @@ pub async fn alerts(ask: &Ask<'_>, options: &Options) -> Option<Alerts> {
                 is_undelivered: !event.delivered,
             })
             .collect(),
-        rules,
         blank: alert_form(
             "alert-new".to_string(),
             "anx_alert_new",
@@ -232,4 +167,69 @@ pub async fn alerts(ask: &Ask<'_>, options: &Options) -> Option<Alerts> {
         windows: named(&WINDOWS),
         recipients,
     })
+}
+
+fn rule_shown(rule: &Rule, address: &str, channels: &[Choice], zone: &Tz) -> RuleShown {
+    let id = urlencoding::encode(&rule.id);
+    let last = rule
+        .last_triggered_at
+        .as_deref()
+        .and_then(instant)
+        .map_or_else(
+            || text("anx_alert_never"),
+            |at| text_with("anx_alert_last", &[("when", &written_moment(&at, zone))]),
+        );
+    RuleShown {
+        name: rule.name.clone(),
+        sentence: sentence(rule, channels),
+        meta: told(
+            channels,
+            rule.notify_channel_id.as_deref(),
+            rule.notify_user_ids.len(),
+            &last,
+        ),
+        is_on: rule.enabled,
+        switches: format!("{address}/{id}/{}", switched(rule.enabled)),
+        removes: format!("{address}/{id}/delete"),
+        form: alert_form(
+            format!("alert-edit-{}", rule.id),
+            "anx_alert_edit",
+            format!("{address}/save/{id}"),
+            rule,
+        ),
+    }
+}
+
+/// The rules ready to add. One already covered, same measure and condition, isn't
+/// offered.
+fn presets(rules: &[Rule], address: &str, channels: &[Choice]) -> Vec<AlertPreset> {
+    ALERT_PRESETS
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, metric, condition, _, _))| {
+            !rules
+                .iter()
+                .any(|rule| rule.metric == *metric && rule.condition == *condition)
+        })
+        .map(|(at, (name, metric, condition, threshold, window))| {
+            let rule = Rule {
+                name: text(name),
+                metric: String::from(*metric),
+                condition: String::from(*condition),
+                threshold: *threshold,
+                window: String::from(*window),
+                ..blank_rule()
+            };
+            AlertPreset {
+                sentence: sentence(&rule, channels),
+                form: alert_form(
+                    format!("alert-preset-{at}"),
+                    "anx_alert_new",
+                    format!("{address}/save/new"),
+                    &rule,
+                ),
+                name: rule.name,
+            }
+        })
+        .collect()
 }

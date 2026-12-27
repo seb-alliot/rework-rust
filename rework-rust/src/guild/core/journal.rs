@@ -1,19 +1,66 @@
 //! The journals of a server: what happens on Discord, and on its dashboard.
 use std::cmp::Reverse;
 
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::access::InGuild;
 use base_discord::server_content::server;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_settings::dashboard_audit_log::{self, Column};
 
 /// What the bot writes as the module of what happens on Discord itself.
 const DISCORD_EVENT: &str = "Discord";
 
+/// An entry of either journal, as the dashboard lists it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Written {
+    id: String,
+    user: String,
+    action: String,
+    context: String,
+    module: String,
+    event_type: String,
+    source: &'static str,
+    details: String,
+    date_iso: IsoDate,
+    channel_id: Option<String>,
+}
+
+impl Written {
+    /// The section of the dashboard the entry belongs to.
+    pub fn section(&self) -> &'static str {
+        if self.event_type == DISCORD_EVENT {
+            "logs"
+        } else {
+            "activity"
+        }
+    }
+}
+
+impl From<dashboard_audit_log::Model> for Written {
+    fn from(entry: dashboard_audit_log::Model) -> Self {
+        Self {
+            source: if entry.event_type == DISCORD_EVENT {
+                "discord"
+            } else {
+                "dashboard"
+            },
+            id: entry.id,
+            user: entry.user,
+            action: entry.action,
+            context: entry.context,
+            module: entry.module,
+            event_type: entry.event_type,
+            details: entry.details,
+            date_iso: IsoDate(entry.date_iso),
+            channel_id: entry.channel_id,
+        }
+    }
+}
+
 /// The latest entries of both journals, Discord's and the dashboard's.
-pub async fn latest(db: &ADb, guild_id: &str, overview: bool) -> Result<Vec<Value>, DbErr> {
+pub async fn latest(db: &ADb, guild_id: &str, overview: bool) -> Result<Vec<Written>, DbErr> {
     let journal = |of_discord: bool, limit: u64| {
         search!(dashboard_audit_log::Entity => GuildId eq guild_id, desc DateIso)
             .filter(if of_discord {
@@ -29,37 +76,7 @@ pub async fn latest(db: &ADb, guild_id: &str, overview: bool) -> Result<Vec<Valu
         tokio::try_join!(journal(false, dashboard), journal(true, discord))?;
     entries.extend(discord);
     entries.sort_by_key(|entry| Reverse(entry.date_iso));
-    Ok(entries
-        .into_iter()
-        .map(|entry| {
-            let source = if entry.event_type == DISCORD_EVENT {
-                "discord"
-            } else {
-                "dashboard"
-            };
-            json!({
-                "id": entry.id,
-                "user": entry.user,
-                "action": entry.action,
-                "context": entry.context,
-                "module": entry.module,
-                "eventType": entry.event_type,
-                "source": source,
-                "details": entry.details,
-                "dateIso": iso_date(&entry.date_iso),
-                "channelId": entry.channel_id,
-            })
-        })
-        .collect())
-}
-
-/// The section of the dashboard an entry belongs to.
-pub fn section_of(entry: &Value) -> &'static str {
-    if entry["source"] == "discord" {
-        "logs"
-    } else {
-        "activity"
-    }
+    Ok(entries.into_iter().map(Written::from).collect())
 }
 
 /// What a member did from the dashboard.

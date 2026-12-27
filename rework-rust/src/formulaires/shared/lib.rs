@@ -49,6 +49,11 @@ pub fn refuse_saying(form: &mut Forms, name: &str, why: String) -> bool {
     false
 }
 
+/// The text `name` of the dashboard, in the member's language.
+pub fn dashboard_text(name: &str) -> String {
+    t(&format!("dashboard.{name}")).into_owned()
+}
+
 /// Why `form` is refused, for a button: nothing shows the errors of its fields.
 pub fn why_refused(form: &Forms) -> Failure {
     let why = form.errors().into_values().next().unwrap_or_default();

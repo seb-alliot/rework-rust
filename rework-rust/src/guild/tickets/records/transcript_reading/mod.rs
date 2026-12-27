@@ -13,18 +13,18 @@ use runique::{
     prelude::{serde_json::Value, *},
     translation::t,
 };
-use sea_orm::Condition;
+use sea_orm::{Condition, DerivePartialModel};
 
 use super::transcripts::{TranscriptInPath, is_transcript_id};
 use crate::enter;
 use base_web::response::Failure;
 use base_writing::{
-    format::iso_date,
+    format::{IsoDate, iso_date},
     sent_values::{date_in, leading_number},
 };
 use entities_support::transcript::{Column, Entity};
 use guild_core::access::InGuild;
-use message_search::{SHORTEST_SEARCH_IN_MESSAGES, found_in_messages};
+use message_search::{Hits, SHORTEST_SEARCH_IN_MESSAGES, found_in_messages};
 
 pub(crate) use kept_conversation::conversation;
 
@@ -54,16 +54,74 @@ pub struct TranscriptReadingAnswer<'a> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FoundTranscript<'a> {
-    pub hits: Option<&'a Value>,
+    pub hits: Option<&'a Hits>,
     pub id: String,
     pub guild_id: String,
     pub channel_id: String,
     pub channel_name: String,
     pub start_message_id: Option<String>,
     pub end_message_id: Option<String>,
-    pub start_time: Option<String>,
-    pub end_time: Option<String>,
-    pub created_at: String,
+    pub start_time: Option<IsoDate>,
+    pub end_time: Option<IsoDate>,
+    pub created_at: IsoDate,
+}
+
+/// The transcripts asked for: by name, by identifier or by what `found` holds, between
+/// two dates.
+fn wanted(
+    data_id: &str,
+    searched: &str,
+    found: &HashMap<String, Hits>,
+    asked: &Asked,
+) -> Condition {
+    let mut wanted = Condition::all().add(Column::GuildId.eq(data_id));
+    if !searched.is_empty() {
+        let like = like_pattern("%", searched, "%");
+        let mut named = Condition::any()
+            .add(Column::ChannelName.ilike(like.clone()))
+            .add(Column::ChannelId.like(like.clone()))
+            .add(Column::Id.like(like));
+        if !found.is_empty() {
+            named = named.add(Column::Id.is_in(found.keys().map(String::as_str)));
+        }
+        wanted = wanted.add(named);
+    }
+    if let Some(from) = date_in(&asked.from) {
+        wanted = wanted.add(Column::CreatedAt.gte(from));
+    }
+    if let Some(to) = date_in(&asked.to) {
+        wanted = wanted.add(Column::CreatedAt.lte(to));
+    }
+    wanted
+}
+
+/// The columns of [`FoundTranscript`], in the order they are read.
+type Row = (
+    String,
+    String,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<NaiveDateTime>,
+    Option<NaiveDateTime>,
+    NaiveDateTime,
+);
+
+fn shown_row(row: Row, found: &HashMap<String, Hits>) -> FoundTranscript<'_> {
+    let (id, guild_id, channel_id, channel_name, first, last, started, ended, created) = row;
+    FoundTranscript {
+        hits: found.get(&id),
+        id,
+        guild_id,
+        channel_id,
+        channel_name,
+        start_message_id: first,
+        end_message_id: last,
+        start_time: started.map(IsoDate),
+        end_time: ended.map(IsoDate),
+        created_at: IsoDate(created),
+    }
 }
 
 /// `GET /tickets/transcripts`: `?q=`, `?from=`, `?to=`, `?limit=`, `?offset=`
@@ -89,36 +147,7 @@ pub async fn read(
         HashMap::new()
     };
 
-    let mut wanted = Condition::all().add(Column::GuildId.eq(data_id.as_str()));
-    if !searched.is_empty() {
-        let like = like_pattern("%", searched, "%");
-        let mut named = Condition::any()
-            .add(Column::ChannelName.ilike(like.clone()))
-            .add(Column::ChannelId.like(like.clone()))
-            .add(Column::Id.like(like));
-        if !found.is_empty() {
-            named = named.add(Column::Id.is_in(found.keys().map(String::as_str)));
-        }
-        wanted = wanted.add(named);
-    }
-    if let Some(from) = date_in(&asked.from) {
-        wanted = wanted.add(Column::CreatedAt.gte(from));
-    }
-    if let Some(to) = date_in(&asked.to) {
-        wanted = wanted.add(Column::CreatedAt.lte(to));
-    }
-
-    type Row = (
-        String,
-        String,
-        String,
-        String,
-        Option<String>,
-        Option<String>,
-        Option<NaiveDateTime>,
-        Option<NaiveDateTime>,
-        NaiveDateTime,
-    );
+    let wanted = wanted(&data_id, searched, &found, &asked);
     let page = Entity::find()
         .select_only()
         .columns([
@@ -147,25 +176,7 @@ pub async fn read(
     };
     let (page, total) = tokio::try_join!(page, total)?;
 
-    let transcripts: Vec<_> = page
-        .into_iter()
-        .map(|row| {
-            let (id, guild_id, channel_id, channel_name, first, last, started, ended, created) =
-                row;
-            FoundTranscript {
-                hits: found.get(&id),
-                id,
-                guild_id,
-                channel_id,
-                channel_name,
-                start_message_id: first,
-                end_message_id: last,
-                start_time: started.as_ref().map(iso_date),
-                end_time: ended.as_ref().map(iso_date),
-                created_at: iso_date(&created),
-            }
-        })
-        .collect();
+    let transcripts = page.into_iter().map(|row| shown_row(row, &found)).collect();
     Ok(Json(TranscriptReadingAnswer {
         transcripts,
         total,
@@ -173,6 +184,20 @@ pub async fn read(
         offset,
     })
     .into_response())
+}
+
+/// What the reader needs of a transcript.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+struct Kept {
+    id: String,
+    channel_name: String,
+    format: String,
+    html: Option<String>,
+    data: Option<Value>,
+    start_time: Option<NaiveDateTime>,
+    end_time: Option<NaiveDateTime>,
+    created_at: NaiveDateTime,
 }
 
 #[derive(Serialize)]
@@ -186,9 +211,9 @@ pub struct TranscriptAnswer<'a> {
 pub struct ShownTranscript<'a> {
     pub id: &'a str,
     pub channel_name: &'a str,
-    pub start_time: Option<String>,
-    pub end_time: Option<String>,
-    pub created_at: String,
+    pub start_time: Option<IsoDate>,
+    pub end_time: Option<IsoDate>,
+    pub created_at: IsoDate,
 }
 
 /// `GET /tickets/transcripts/{transcript_id}`: one transcript as the reader
@@ -207,6 +232,7 @@ pub async fn read_one(
 
     let transcript = Entity::find_by_id(transcript_id.as_str())
         .filter(Column::GuildId.eq(data_id))
+        .into_partial_model::<Kept>()
         .one(db)
         .await?;
     let Some(transcript) = transcript else {
@@ -223,16 +249,16 @@ pub async fn read_one(
     let conversation = conversation(
         &transcript.format,
         transcript.html.as_deref(),
-        transcript.data.as_ref(),
+        transcript.data,
         &closed,
     );
     Ok(Json(TranscriptAnswer {
         transcript: ShownTranscript {
             id: &transcript.id,
             channel_name: &transcript.channel_name,
-            start_time: transcript.start_time.as_ref().map(iso_date),
-            end_time: transcript.end_time.as_ref().map(iso_date),
-            created_at: iso_date(&transcript.created_at),
+            start_time: transcript.start_time.map(IsoDate),
+            end_time: transcript.end_time.map(IsoDate),
+            created_at: IsoDate(transcript.created_at),
         },
         conversation,
     })

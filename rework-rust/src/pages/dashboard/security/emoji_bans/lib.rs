@@ -66,9 +66,11 @@ impl Asked {
 fn address(guild_id: &str, query: &str, source: Option<&str>) -> String {
     let mut here = filter_page(guild_id, TAB);
     if !query.is_empty() {
-        here.push_str(&format!("?q={}", urlencoding::encode(query)));
+        here.push_str("?q=");
+        here.push_str(&urlencoding::encode(query));
         if let Some(source) = source {
-            here.push_str(&format!("&source={source}"));
+            here.push_str("&source=");
+            here.push_str(source);
         }
     }
     here

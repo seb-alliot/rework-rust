@@ -125,6 +125,16 @@ async fn extend_access(
     Ok(Some((kind.to_string(), ends_at)))
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AccessAnswer {
+    ok: bool,
+    access_type: String,
+    access_expires_at: Option<String>,
+    minutes_left: Option<i64>,
+    message: String,
+}
+
 /// `POST /api/admin/guilds/{guild_id}/access/extend`: `{ minutes,
 /// accessType? }`.
 pub async fn extend(
@@ -164,12 +174,12 @@ pub async fn extend(
         }
         None => t("api.access_already_permanent").into_owned(),
     };
-    Ok(Json(json!({
-        "ok": true,
-        "accessType": kind,
-        "accessExpiresAt": end,
-        "minutesLeft": ends_at.map(|ends_at| minutes_between(now(), ends_at)),
-        "message": message,
-    }))
+    Ok(Json(AccessAnswer {
+        ok: true,
+        access_type: kind,
+        access_expires_at: end,
+        minutes_left: ends_at.map(|ends_at| minutes_between(now(), ends_at)),
+        message,
+    })
     .into_response())
 }

@@ -9,7 +9,7 @@ use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
-    format::{iso_date, strings_in},
+    format::{IsoDate, strings_in},
     sent_values::{number, text},
 };
 use entities_support::ticket_macro::{ActiveModel, Column, Entity, Model};
@@ -98,9 +98,9 @@ pub struct ShownMacro<'a> {
     pub request_satisfaction: bool,
     pub close_ticket: bool,
     pub usage_count: i32,
-    pub last_used_at: Option<String>,
-    pub created_at: String,
-    pub updated_at: String,
+    pub last_used_at: Option<IsoDate>,
+    pub created_at: IsoDate,
+    pub updated_at: IsoDate,
 }
 
 fn macro_as_json(saved: &Model) -> ShownMacro<'_> {
@@ -123,9 +123,9 @@ fn macro_as_json(saved: &Model) -> ShownMacro<'_> {
         request_satisfaction: saved.request_satisfaction,
         close_ticket: saved.close_ticket,
         usage_count: saved.usage_count,
-        last_used_at: saved.last_used_at.as_ref().map(iso_date),
-        created_at: iso_date(&saved.created_at),
-        updated_at: iso_date(&saved.updated_at),
+        last_used_at: saved.last_used_at.map(IsoDate),
+        created_at: IsoDate(saved.created_at),
+        updated_at: IsoDate(saved.updated_at),
     }
 }
 
@@ -217,13 +217,6 @@ pub async fn add(
         .into_response())
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ChangeMacroAnswer<'a> {
-    #[serde(rename = "macro")]
-    pub saved_macro: ShownMacro<'a>,
-}
-
 /// `PATCH /tickets/macros/{macro_id}`. The macro of another server isn't
 /// changed by guessing its id.
 pub async fn change(
@@ -236,24 +229,18 @@ pub async fn change(
     let data_id = enter(db, &member).await?;
     let changes = read_macro(&sent)?;
 
-    let own = || {
-        Entity::find()
-            .filter(Column::Id.eq(macro_id.as_str()))
-            .filter(Column::GuildId.eq(data_id.as_str()))
-    };
     let changed = Entity::update_many()
         .set(changes)
-        .filter(Column::Id.eq(macro_id.as_str()))
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .exec(db)
+        .filter(Column::Id.eq(macro_id))
+        .filter(Column::GuildId.eq(data_id))
+        .exec_with_returning(db)
         .await?;
-    let saved = match own().one(db).await? {
-        Some(saved) if changed.rows_affected > 0 => saved,
-        _ => return Err(refused(StatusCode::NOT_FOUND, "api.ticket_macro_not_found")),
+    let Some(saved) = changed.first() else {
+        return Err(refused(StatusCode::NOT_FOUND, "api.ticket_macro_not_found"));
     };
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(ChangeMacroAnswer {
-        saved_macro: macro_as_json(&saved),
+    Ok(Json(MacroAnswer {
+        saved_macro: macro_as_json(saved),
     })
     .into_response())
 }

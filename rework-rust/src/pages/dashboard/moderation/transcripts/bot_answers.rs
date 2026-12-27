@@ -139,7 +139,7 @@ struct Author {
 impl Meta {
     /// An original stays as it is.
     pub fn is_copy(&self) -> bool {
-        self.is_copy.unwrap_or(self.copy_of_id.is_some())
+        self.is_copy.unwrap_or_else(|| self.copy_of_id.is_some())
     }
 
     pub fn is_of_logs(&self) -> bool {

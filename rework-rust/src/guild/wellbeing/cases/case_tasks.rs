@@ -1,22 +1,20 @@
 //! `/wellbeing/cases/{case_id}/tasks` and `/plan`: what the cell plans to do
 //! about a case.
 use chrono::TimeDelta;
-use runique::prelude::serde_json::json;
 use runique::{http::request::Request as Page, prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::{DatabaseTransaction, TransactionTrait};
 
-use super::case_record::{Done, add_events, complete_case, context, locked, mark_case_active};
-use crate::{Cell, formulaires::CaseTask, refused, sealed, setup::customization::Customization};
+use super::case_record::{
+    Done, LockedCase, add_events, case_answer, context, locked, mark_case_active,
+};
+use crate::{Cell, formulaires::CaseTask, refused, sealed, setup::customization::steps_of_plan};
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::is_discord_id,
     sent_values::{cut_text, text},
 };
-use entities_support::{
-    wellbeing_case::Model as Case,
-    wellbeing_case_task::{ActiveModel, Column, Entity},
-};
+use entities_support::wellbeing_case_task::{ActiveModel, Column, Entity};
 use form_shared::sent_columns::checked;
 use guild_core::access::{InGuild, Own};
 
@@ -116,7 +114,7 @@ async fn with_room(
     transaction: &DatabaseTransaction,
     cell: &Cell,
     case_id: &str,
-) -> Result<Case, Failure> {
+) -> Result<LockedCase, Failure> {
     let case = locked(transaction, cell, case_id).await?;
     if room(transaction, case_id).await? == 0 {
         return Err(too_many());
@@ -143,8 +141,7 @@ async fn plan(
     add_events(&transaction, cell, &case_id, &[("TASK_ADDED", None)]).await?;
     transaction.commit().await?;
 
-    let item = complete_case(db, &case_id).await?;
-    Ok((StatusCode::CREATED, Json(json!({ "item": item }))).into_response())
+    case_answer(db, &case_id, StatusCode::CREATED, None).await
 }
 
 /// `POST /wellbeing/cases/{case_id}/plan`: `{ planId }`. The tasks of one of
@@ -161,19 +158,18 @@ pub async fn apply_plan(
     let transaction = db.begin().await?;
     locked(&transaction, &cell, &case_id).await?;
     let plan = cut_text(text(sent.get("planId")), 32);
-    let steps = Customization::of(cell.config.as_ref())
-        .plan(plan)
+    let steps = steps_of_plan(cell.config.as_ref(), plan)
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.wellbeing_plan_not_found"))?;
     let room = room(&transaction, &case_id).await?;
     let (at, sealed_with) = (now(), context(&case_id));
     let mut tasks = Vec::new();
-    for (label, due_days) in steps.into_iter().take(room as usize) {
+    for step in steps.into_iter().take(room as usize) {
         tasks.push(ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
             case_id: Set(case_id.clone()),
-            label: Set(sealed(&label, &sealed_with)?),
+            label: Set(sealed(step.label, &sealed_with)?),
             assignee_id: Set(None),
-            due_at: Set(due_days.map(|days| at + TimeDelta::days(days))),
+            due_at: Set(step.due_days.map(|days| at + TimeDelta::days(days))),
             done_at: Set(None),
             done_by_id: Set(None),
             created_by_id: Set(cell.user_id().to_owned()),
@@ -193,9 +189,7 @@ pub async fn apply_plan(
     add_events(&transaction, &cell, &case_id, &events).await?;
     transaction.commit().await?;
 
-    let item = complete_case(db, &case_id).await?;
-    let answer = Json(json!({ "item": item, "added": added }));
-    Ok((StatusCode::CREATED, answer).into_response())
+    case_answer(db, &case_id, StatusCode::CREATED, Some(added)).await
 }
 
 fn task_not_found() -> Failure {
@@ -217,14 +211,17 @@ pub async fn change(
     locked(&transaction, &cell, &case_id)
         .await
         .map_err(as_unknown_task)?;
-    let task = Entity::find_by_id(task_id.as_str())
+    let done_at = Entity::find_by_id(task_id.as_str())
+        .select_only()
+        .column(Column::DoneAt)
         .filter(Column::CaseId.eq(case_id.as_str()))
+        .into_tuple::<Option<NaiveDateTime>>()
         .one(&transaction)
         .await?
         .ok_or_else(task_not_found)?;
     let done = sent.get("done").and_then(|done| done.as_bool());
     let done = done.ok_or_else(|| bad_request("api.wellbeing_task_state_required"))?;
-    if done != task.done_at.is_some() {
+    if done != done_at.is_some() {
         let task = ActiveModel {
             id: Set(task_id),
             done_at: Set(done.then(now)),
@@ -237,7 +234,7 @@ pub async fn change(
         add_events(&transaction, &cell, &case_id, &[(kind, None)]).await?;
     }
     transaction.commit().await?;
-    Ok(Json(json!({ "item": complete_case(db, &case_id).await? })).into_response())
+    case_answer(db, &case_id, StatusCode::OK, None).await
 }
 
 fn as_unknown_task(failure: Failure) -> Failure {
@@ -270,5 +267,5 @@ pub async fn remove(
     }
     add_events(&transaction, &cell, &case_id, &[("TASK_REMOVED", None)]).await?;
     transaction.commit().await?;
-    Ok(Json(json!({ "item": complete_case(db, &case_id).await? })).into_response())
+    case_answer(db, &case_id, StatusCode::OK, None).await
 }

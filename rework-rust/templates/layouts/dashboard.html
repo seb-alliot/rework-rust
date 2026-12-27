@@ -4,7 +4,7 @@
 <html lang="{{ lang }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <title>
             {% block title %}
                 {{ shell.guild.name }}
@@ -26,6 +26,8 @@
               href='{% static "components/dashboard/sidebar.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/dashboard/topbar.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/dashboard/server_switcher.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/dashboard/page_header.css" %}'>
         <link rel="stylesheet"
@@ -53,12 +55,22 @@
         {% if messages or shell.payment_alert %}
             <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
         {% endif %}
+        <link rel="stylesheet" href="/kotbo-ui/kotbo.css">
+        <link rel="stylesheet"
+              href='{% static "components/dashboard/phone/phone.css" %}'>
         {% if shell.payment_alert %}
             <link rel="stylesheet"
                   href='{% static "components/feedback/payment_alert.css" %}'>
         {% endif %}
         {% block styles %}
         {% endblock styles %}
+        {# After those of the page: what a phone changes in them. #}
+        <link rel="stylesheet"
+              media="(max-width: 767px)"
+              href='{% static "css/layouts/dashboard_phone.css" %}'>
+        <link rel="stylesheet"
+              media="(max-width: 767px)"
+              href='{% static "components/dashboard/phone/phone_tables.css" %}'>
     </head>
     <body class="dashboard"
           data-guild="{{ shell.guild_id }}"
@@ -75,6 +87,7 @@
         {{ <sidebar shell={shell} /> }}
         <div class="dashboard__content">
             {{ <topbar shell={shell} lang={lang} has_palette={true} /> }}
+            {{ <phone_top_bar shell={shell} /> }}
             <div class="bot-state"
                  data-bot-state
                  hx-get="/dashboard/bot-state"
@@ -82,9 +95,12 @@
                  hx-swap="innerHTML">{% include "includes/bot_state.html" %}</div>
             <main class="dashboard__main" id="main-content" tabindex="-1">
                 {% if shell.payment_alert %}
-                    <div hx-get="{{ shell.payment_alert }}"
+                    <div hx-get="/dashboard/{{ shell.guild_id }}/billing/alert"
                          hx-trigger="load"
                          hx-swap="outerHTML"></div>
+                {% endif %}
+                {% if shell.parent_page %}
+                    {{ <kotbo.breadcrumbs back={shell.parent_page} aria_label={shell.text.a11y_breadcrumbs} /> }}
                 {% endif %}
                 {# Those of `success!`: a form sent without htmx. #}
                 {% if messages %}
@@ -98,6 +114,7 @@
                 {% endblock content %}
             </main>
         </div>
+        {{ <phone_tab_bar shell={shell} /> }}
         {{ <channel_select_parts text={shell.text} /> }}
         {{ <notices text={shell.text} /> }}
         {{ <command_palette text={shell.text} /> }}
@@ -114,7 +131,19 @@
                 src='{% static "components/dashboard/topbar.js" %}'></script>
         <script {% csp %}
                 type="module"
+                src='{% static "components/dashboard/server_switcher.js" %}'></script>
+        <script {% csp %}
+                type="module"
                 src='{% static "components/dashboard/wrapped_invite.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/dashboard/phone/phone_servers.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/dashboard/phone/phone.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/dashboard/phone/phone_tables.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "js/shared/computed_styles.js" %}'></script>

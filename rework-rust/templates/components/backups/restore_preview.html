@@ -17,7 +17,7 @@
    what changes name; `modules`: a list of `{name, summary}`; `members` and `messages`:
    `backups_preview_members` and `backups_preview_messages` filled, or empty. Nothing at all
    when it failed. #}
-{% component restore_preview(address: string, text, preview = "") %}
+{% component restore_preview(address: string, text, preview = none) %}
 <div class="restore-preview">
     {% if not preview %}
         {% <callout text={text.backups_preview_error} level="warning"> %}

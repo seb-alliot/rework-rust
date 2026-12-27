@@ -125,24 +125,9 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<ServerTags
         .iter()
         .map(|server| server.count)
         .fold(1.0, f64::max);
-    let mut tagged = Figure::new("anx_tags_kpi_tagged", written_number(answer.tagged_members));
-    if answer.total_members > 0.0 {
-        tagged = tagged.hint(percent(
-            share_of(answer.tagged_members, answer.total_members),
-            1,
-        ));
-    }
+    let guild_id = ask.visit.guild_id();
     Some(ServerTags {
-        figures: vec![
-            tagged,
-            Figure::new("anx_tags_kpi_own", written_number(answer.own_guild_tagged))
-                .hint(answer.own_guild.tag.clone().unwrap_or_default()),
-            Figure::new(
-                "anx_tags_kpi_external",
-                written_number(answer.external_tagged),
-            ),
-            Figure::new("anx_tags_kpi_servers", written_number(answer.server_count)),
-        ],
+        figures: figures(&answer),
         shares: Shares::of(vec![
             (
                 text("anx_tags_share_own"),
@@ -160,35 +145,6 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<ServerTags
                 answer.untagged_members,
             ),
         ]),
-        servers: answer
-            .servers
-            .iter()
-            .map(|server| {
-                let label = server.name.clone().unwrap_or_else(|| {
-                    text_with("anx_tags_private_server", &[("id", &server.guild_id)])
-                });
-                let share = format!("{}%", server.share);
-                Server {
-                    sheet: server_sheet(ask.visit.guild_id(), &server.guild_id),
-                    initials: initials(&label),
-                    label,
-                    icon: discord_image(server.icon_url.as_deref()),
-                    sub: match &server.tag {
-                        Some(tag) if !tag.is_empty() => format!("{tag} · {share}"),
-                        _ => share,
-                    },
-                    value: written_number(server.count),
-                    percent: (server.count / most * 100.0).clamp(1.5, 100.0),
-                    color: if server.is_own_guild {
-                        SERIES[0]
-                    } else {
-                        SERIES[1]
-                    },
-                    tag: server.tag.clone().filter(|tag| !tag.is_empty()),
-                    badge: discord_image(server.badge_url.as_deref()).unwrap_or_default(),
-                }
-            })
-            .collect(),
         members_description: text_with(
             "anx_tags_members_desc",
             &[("count", &written_number(answer.tagged_members))],
@@ -205,42 +161,94 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<ServerTags
                 id: server.guild_id.clone(),
             })
             .collect(),
+        servers: answer
+            .servers
+            .into_iter()
+            .map(|server| server_shown(server, most, guild_id))
+            .collect(),
         members: answer
             .members
-            .iter()
-            .map(|wearer| {
-                let server = wearer
-                    .server_name
-                    .clone()
-                    .unwrap_or_else(|| wearer.server_id.clone());
-                Wearer {
-                    sheet: server_sheet(ask.visit.guild_id(), &wearer.server_id),
-                    member: members.show(
-                        &wearer.user_id,
-                        Some(&wearer.name),
-                        wearer.avatar_url.as_deref(),
-                    ),
-                    searched: [
-                        wearer.name.as_str(),
-                        wearer.username.as_deref().unwrap_or_default(),
-                        wearer.tag.as_str(),
-                        wearer.server_name.as_deref().unwrap_or_default(),
-                    ]
-                    .join("\n")
-                    .to_lowercase(),
-                    server,
-                    server_id: wearer.server_id.clone(),
-                    tag: wearer.tag.clone(),
-                    badge: discord_image(wearer.badge_url.as_deref()).unwrap_or_default(),
-                }
-            })
+            .into_iter()
+            .map(|wearer| wearer_shown(wearer, members, guild_id))
             .collect(),
     })
 }
 
-fn discord_image(url: Option<&str>) -> Option<String> {
+fn figures(answer: &Answer) -> Vec<Figure> {
+    let mut tagged = Figure::new("anx_tags_kpi_tagged", written_number(answer.tagged_members));
+    if answer.total_members > 0.0 {
+        tagged = tagged.hint(percent(
+            share_of(answer.tagged_members, answer.total_members),
+            1,
+        ));
+    }
+    vec![
+        tagged,
+        Figure::new("anx_tags_kpi_own", written_number(answer.own_guild_tagged))
+            .hint(answer.own_guild.tag.clone().unwrap_or_default()),
+        Figure::new(
+            "anx_tags_kpi_external",
+            written_number(answer.external_tagged),
+        ),
+        Figure::new("anx_tags_kpi_servers", written_number(answer.server_count)),
+    ]
+}
+
+/// `most`: how many members wear the tag of the first server.
+fn server_shown(server: ServerAnswer, most: f64, guild_id: &str) -> Server {
+    let label = server
+        .name
+        .unwrap_or_else(|| text_with("anx_tags_private_server", &[("id", &server.guild_id)]));
+    let share = format!("{}%", server.share);
+    let tag = server.tag.filter(|tag| !tag.is_empty());
+    Server {
+        sheet: server_sheet(guild_id, &server.guild_id),
+        initials: initials(&label),
+        label,
+        icon: discord_image(server.icon_url),
+        sub: match &tag {
+            Some(tag) => format!("{tag} · {share}"),
+            None => share,
+        },
+        value: written_number(server.count),
+        percent: (server.count / most * 100.0).clamp(1.5, 100.0),
+        color: if server.is_own_guild {
+            SERIES[0]
+        } else {
+            SERIES[1]
+        },
+        tag,
+        badge: discord_image(server.badge_url).unwrap_or_default(),
+    }
+}
+
+fn wearer_shown(wearer: MemberAnswer, members: &MemberFiles<'_>, guild_id: &str) -> Wearer {
+    Wearer {
+        sheet: server_sheet(guild_id, &wearer.server_id),
+        member: members.show(
+            &wearer.user_id,
+            Some(&wearer.name),
+            wearer.avatar_url.as_deref(),
+        ),
+        searched: [
+            wearer.name.as_str(),
+            wearer.username.as_deref().unwrap_or_default(),
+            &wearer.tag,
+            wearer.server_name.as_deref().unwrap_or_default(),
+        ]
+        .join("\n")
+        .to_lowercase(),
+        server: wearer
+            .server_name
+            .unwrap_or_else(|| wearer.server_id.clone()),
+        server_id: wearer.server_id,
+        tag: wearer.tag,
+        badge: discord_image(wearer.badge_url).unwrap_or_default(),
+    }
+}
+
+fn discord_image(url: Option<String>) -> Option<String> {
     url.filter(|url| url.starts_with(DISCORD_IMAGES))
-        .map(str::to_string)
 }
 
 /// The first letters of the two first words, or the two first letters.

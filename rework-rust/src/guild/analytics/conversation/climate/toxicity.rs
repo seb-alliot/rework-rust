@@ -1,11 +1,7 @@
 //! The most toxic channels and members, and their curves.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    utils::aliases::ADb,
-};
+use std::collections::BTreeMap;
+
+use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     MOST_MEMBERS,
@@ -69,8 +65,13 @@ pub(super) async fn toxic_curves(
         .into_tuple()
         .all(db)
         .await?;
+    let place_of: HashMap<&str, usize> = channels
+        .iter()
+        .enumerate()
+        .map(|(place, (id, _))| (id.as_str(), place))
+        .collect();
     for (channel_id, day, toxic) in rows {
-        let channel = channels.iter().position(|(id, _)| *id == channel_id);
+        let channel = place_of.get(channel_id.as_str()).copied();
         let day = day_of_key(&day)
             .and_then(|day| usize::try_from(days_between(range.start, day) - 1).ok());
         if let (Some(channel), Some(day)) = (channel, day)
@@ -84,9 +85,18 @@ pub(super) async fn toxic_curves(
 
 /// The messages reported, by kind and by what was decided, and the share
 /// that were reported wrongly.
-pub(super) fn of_detections(detections: Vec<(String, String, i64)>) -> Value {
-    let mut by_kind: HashMap<String, i64> = HashMap::new();
-    let mut by_status: HashMap<String, i64> = HashMap::new();
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownDetections {
+    pub false_positive_rate: Option<f64>,
+    pub by_kind: BTreeMap<String, i64>,
+    pub by_status: BTreeMap<String, i64>,
+    pub total: i64,
+}
+
+pub(super) fn of_detections(detections: Vec<(String, String, i64)>) -> ShownDetections {
+    let mut by_kind: BTreeMap<String, i64> = BTreeMap::new();
+    let mut by_status: BTreeMap<String, i64> = BTreeMap::new();
     let mut total = 0;
     for (kind, status, found) in detections {
         *by_kind.entry(kind).or_default() += found;
@@ -95,10 +105,10 @@ pub(super) fn of_detections(detections: Vec<(String, String, i64)>) -> Value {
     }
     let of = |status: &str| by_status.get(status).copied().unwrap_or(0);
     let decided = of("CONFIRMED") + of("DISMISSED") + of("AUTO");
-    json!({
-        "falsePositiveRate": share(of("DISMISSED"), decided),
-        "byKind": by_kind,
-        "byStatus": by_status,
-        "total": total,
-    })
+    ShownDetections {
+        false_positive_rate: share(of("DISMISSED"), decided),
+        by_kind,
+        by_status,
+        total,
+    }
 }

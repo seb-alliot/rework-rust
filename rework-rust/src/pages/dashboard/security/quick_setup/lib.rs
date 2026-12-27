@@ -30,9 +30,13 @@ use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::{is_from_htmx, refused, saved_form, saying_failed, why_refused},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
+use levels::LEVELS;
 pub use levels::levels;
 pub use routes::routes;
 
@@ -89,7 +93,7 @@ struct QuickSetupPage {
     may_manage: bool,
     /// `None` when the bot doesn't answer.
     setup: Option<Setup>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn quick_setup(
@@ -131,15 +135,14 @@ pub async fn save_level(
 /// Writes the level picked: the bot saves the filters, which it copies to
 /// Discord's AutoMod, and answers them.
 async fn apply_level(engine: &AEngine, visit: &Visit, request: &Page) -> Result<Value, Failure> {
-    let levels = levels();
     let mut form = request.form::<ProtectionLevel>(ProtectionLevel::NAME);
-    form.offer(&levels.each_ref().map(|level| level.id));
+    form.offer(&LEVELS.each_ref().map(|level| level.id));
     let form = match ValidationForm::try_form(form, request).await {
         Ok(form) => form,
         Err(form) => return Err(why_refused(form.forms())),
     };
     let picked = form.level();
-    let Some(level) = levels.into_iter().find(|level| level.id == picked) else {
+    let Some(level) = LEVELS.iter().find(|level| level.id == picked) else {
         return Err(Failure::refused(
             StatusCode::BAD_REQUEST,
             &text("save_failed"),
@@ -188,7 +191,7 @@ async fn show(engine: &AEngine, visit: &Visit, mut request: Page) -> Result<Resp
         here: link_to(id, PATH),
         may_manage,
         setup,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     let form = blank::<ProtectionLevel>(&request, ProtectionLevel::NAME);
     request.context.insert("level_form", &form);

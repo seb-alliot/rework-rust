@@ -3,9 +3,9 @@ use runique::prelude::*;
 
 use super::{BETS, DEBTS, OWN_TEXTS, RAID, RANKING, SOLO};
 use crate::server::{
-    Notice, Server,
+    FRAME_TEXTS, Notice, Server,
     clans::{
-        Asked, LIST_TEXTS,
+        Asked, CLOCK_TEXTS, LIST_TEXTS,
         adventures::{
             self, QuestBar, QuestShown, RaidBar, RaidShown, RecapShown, SoloShown, Summary,
             quest_bars,
@@ -13,20 +13,20 @@ use crate::server::{
         amount,
         answer::{Clans, Debts, Found, RaidStatus, Rpg},
         bets::Bets,
-        clock_texts,
         debts::{DebtorRow, DebtsTab},
         percent,
         scores::{ClanCard, ScoreRow, cards, rows},
         season::Season,
         tabs,
     },
-    moment, texts_with_frame,
+    moment,
 };
 use tools::{
     figures::measures::PageTab,
     writing::{
+        kept_texts::{kept_as, kept_lists},
         local_dates::LocalDate,
-        translated_texts::{Texts, text, text_with, texts},
+        translated_texts::{Texts, text, text_with},
     },
 };
 
@@ -53,8 +53,8 @@ pub(super) struct BoardPage {
     /// The cards of the clans tell theirs.
     has_debts: bool,
     solo: Option<SoloShown>,
-    clock_texts: Texts,
-    text: Texts,
+    clock_texts: &'static Texts,
+    text: &'static Texts,
 }
 
 /// The raid, above everything: the only thing here with a deadline.
@@ -238,9 +238,6 @@ impl BoardPage {
         let has_clans = board.clans.enabled;
         let named = [("guildName", server.said())];
         let is_ranking = active == RANKING && is_open(RANKING);
-        let mut said = texts_with_frame(LIST_TEXTS);
-        said.extend(texts(adventures::TEXTS));
-        said.extend(texts(OWN_TEXTS));
         Self {
             title: text_with("clan_board_page_title", &named),
             description: text_with("clan_public_meta_desc", &named),
@@ -283,8 +280,8 @@ impl BoardPage {
                 .map(|debts| DebtsTab::of(debts, found)),
             has_debts: board.debts().is_some(),
             solo: (active == SOLO).then(|| SoloShown::of(&board.rpg, Some(asked))),
-            clock_texts: clock_texts(),
-            text: said,
+            clock_texts: kept_as(CLOCK_TEXTS),
+            text: kept_lists(&[LIST_TEXTS, FRAME_TEXTS, adventures::TEXTS, OWN_TEXTS]),
             server,
         }
     }

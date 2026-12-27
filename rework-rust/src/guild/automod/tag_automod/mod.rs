@@ -10,6 +10,7 @@ pub mod overview;
 pub mod rules;
 pub mod servers;
 pub mod settings;
+mod shown_settings;
 
 use runique::utils::aliases::ADb;
 

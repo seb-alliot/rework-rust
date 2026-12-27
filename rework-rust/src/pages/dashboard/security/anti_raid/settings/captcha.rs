@@ -26,6 +26,48 @@ const CAPTCHA_TRIGGERS: Labels = &[
 
 /// `CaptchaFields.svelte`, then the trigger and the server's icon.
 pub fn captcha(config: &Config, places: &Places) -> Vec<Card> {
+    let days = config.get("captchaReminderDays").and_then(Value::as_array);
+    let days = days.into_iter().flatten().filter_map(Value::as_i64);
+    let days: Vec<i64> = days.collect();
+    let mut rows = vec![
+        switch(config, "captchaEnabled", "cap_title", "cap_desc"),
+        fields(
+            1,
+            vec![choice(
+                config,
+                "captchaMode",
+                "sff_mode",
+                CAPTCHA_MODES,
+                "cap_voice_hint",
+            )],
+        ),
+        places_of(config, places),
+        voice(config, places),
+        fields(
+            3,
+            vec![
+                number(config, "captchaTimeoutMinutes", "cap_timeout", 1, 1440, ""),
+                number(config, "captchaMaxAttempts", "cap_attempts", 1, 10, ""),
+                choice(config, "captchaFailAction", "cap_fail", FAIL_ACTIONS, ""),
+            ],
+        ),
+    ];
+    if !is_on(config, "dmLockEnabled") {
+        let timeout = whole_number_in(config, "captchaTimeoutMinutes");
+        rows.push(open_messages_warning(timeout.unwrap_or_default()));
+    }
+    rows.push(captcha_reminder_days(&days));
+    rows.push(fields(2, vec![trigger(config)]));
+    rows.push(server_icon(config));
+    vec![Card::new(
+        text("arx_captcha_title"),
+        "arx_captcha_desc",
+        "user-check",
+        rows,
+    )]
+}
+
+fn trigger(config: &Config) -> Field {
     let mut trigger = choice(
         config,
         "captchaTrigger",
@@ -49,6 +91,11 @@ pub fn captcha(config: &Config, places: &Places) -> Vec<Card> {
             },
         ];
     }
+    trigger
+}
+
+/// On unless it was turned off.
+fn server_icon(config: &Config) -> Row {
     let mut icon = switch(
         config,
         "captchaUseServerIcon",
@@ -61,104 +108,75 @@ pub fn captcha(config: &Config, places: &Places) -> Vec<Card> {
             .and_then(|value| value.as_bool())
             != Some(false);
     }
-    let days = config.get("captchaReminderDays").and_then(Value::as_array);
-    let days = days.into_iter().flatten().filter_map(Value::as_i64);
-    let days: Vec<i64> = days.collect();
-    let mut rows = vec![
-        switch(config, "captchaEnabled", "cap_title", "cap_desc"),
-        fields(
-            1,
-            vec![choice(
+    icon
+}
+
+/// Its channels and its roles.
+fn places_of(config: &Config, places: &Places) -> Row {
+    fields(
+        2,
+        vec![
+            single_choice_field(
                 config,
-                "captchaMode",
-                "sff_mode",
-                CAPTCHA_MODES,
-                "cap_voice_hint",
-            )],
-        ),
-        fields(
-            2,
-            vec![
-                single_choice_field(
-                    config,
-                    "captchaChannelId",
-                    "arx_vision_review_channel",
-                    places.channels,
-                    "",
-                ),
-                single_choice_field(
-                    config,
-                    "captchaUnverifiedRoleId",
-                    "cap_unverified_role",
-                    places.roles,
-                    "cap_unverified_help",
-                ),
-                single_choice_field(
-                    config,
-                    "captchaVerifiedRoleId",
-                    "cap_verified_role",
-                    places.roles,
-                    "cap_verified_help",
-                ),
-                single_choice_field(
-                    config,
-                    "captchaLogChannelId",
-                    "cap_log_channel",
-                    places.channels,
-                    "",
-                ),
-            ],
-        ),
-        Row::Fields {
-            columns: 3,
-            boxed: true,
-            with_any: "",
-            when: shown_when("captchaMode", "VOICE"),
-            fields: vec![
-                single_choice_field(
-                    config,
-                    "captchaVoiceChannelId",
-                    "cap_voice_channel",
-                    places.voice_channels,
-                    "",
-                ),
-                choice(
-                    config,
-                    "captchaVoiceLocale",
-                    "cap_voice_lang",
-                    VOICE_LOCALES,
-                    "",
-                ),
-                number(
-                    config,
-                    "captchaVoiceQueueLimit",
-                    "cap_queue",
-                    1,
-                    200,
-                    "cap_queue_help",
-                ),
-            ],
-        },
-        fields(
-            3,
-            vec![
-                number(config, "captchaTimeoutMinutes", "cap_timeout", 1, 1440, ""),
-                number(config, "captchaMaxAttempts", "cap_attempts", 1, 10, ""),
-                choice(config, "captchaFailAction", "cap_fail", FAIL_ACTIONS, ""),
-            ],
-        ),
-    ];
-    if !is_on(config, "dmLockEnabled") {
-        let timeout = whole_number_in(config, "captchaTimeoutMinutes");
-        rows.push(open_messages_warning(timeout.unwrap_or_default()));
+                "captchaChannelId",
+                "arx_vision_review_channel",
+                places.channels,
+                "",
+            ),
+            single_choice_field(
+                config,
+                "captchaUnverifiedRoleId",
+                "cap_unverified_role",
+                places.roles,
+                "cap_unverified_help",
+            ),
+            single_choice_field(
+                config,
+                "captchaVerifiedRoleId",
+                "cap_verified_role",
+                places.roles,
+                "cap_verified_help",
+            ),
+            single_choice_field(
+                config,
+                "captchaLogChannelId",
+                "cap_log_channel",
+                places.channels,
+                "",
+            ),
+        ],
+    )
+}
+
+fn voice(config: &Config, places: &Places) -> Row {
+    Row::Fields {
+        columns: 3,
+        boxed: true,
+        with_any: "",
+        when: shown_when("captchaMode", "VOICE"),
+        fields: vec![
+            single_choice_field(
+                config,
+                "captchaVoiceChannelId",
+                "cap_voice_channel",
+                places.voice_channels,
+                "",
+            ),
+            choice(
+                config,
+                "captchaVoiceLocale",
+                "cap_voice_lang",
+                VOICE_LOCALES,
+                "",
+            ),
+            number(
+                config,
+                "captchaVoiceQueueLimit",
+                "cap_queue",
+                1,
+                200,
+                "cap_queue_help",
+            ),
+        ],
     }
-    rows.push(captcha_reminder_days(&days));
-    rows.push(fields(2, vec![trigger]));
-    rows.push(icon);
-    vec![Card::new(
-        text("arx_captcha_title"),
-        "arx_captcha_desc",
-        "user-check",
-        rows,
-    )]
 }

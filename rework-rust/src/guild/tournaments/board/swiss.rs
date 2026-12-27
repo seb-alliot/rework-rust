@@ -3,7 +3,7 @@
 use runique::prelude::{HashMap, HashSet};
 
 use super::{
-    Entrant, Match, Row, Stage, StageKind, Status,
+    Entrant, Match, Row, SharedText, Stage, StageKind, Status,
     play::{EMPTY, Input, Keys, Outcome, PENDING, Play, Slot, picked_pairs},
     tally::{self, Tallies},
 };
@@ -41,18 +41,14 @@ fn first_round(entrants: &[Entrant]) -> Pairs {
     pairs
 }
 
-fn pair_key(one: &str, two: &str) -> (String, String) {
-    if one < two {
-        (one.to_string(), two.to_string())
-    } else {
-        (two.to_string(), one.to_string())
-    }
+fn pair_key<'a>(one: &'a str, two: &'a str) -> (&'a str, &'a str) {
+    if one < two { (one, two) } else { (two, one) }
 }
 
 /// The search of pairs who never met, in the order of the ranking.
 struct Pairing<'a> {
     order: &'a [Entrant],
-    met: &'a HashSet<(String, String)>,
+    met: &'a HashSet<(&'a str, &'a str)>,
     tries: usize,
     is_taken: Vec<bool>,
     pairs: Vec<(usize, usize)>,
@@ -68,8 +64,8 @@ impl Pairing<'_> {
             if self.tries == 0 {
                 break;
             }
-            let key = pair_key(&self.order[one].id, &self.order[two].id);
-            if self.is_taken[two] || self.met.contains(&key) {
+            let key = || pair_key(&self.order[one].id, &self.order[two].id);
+            if self.is_taken[two] || self.met.contains(&key()) {
                 continue;
             }
             self.tries -= 1;
@@ -87,7 +83,7 @@ impl Pairing<'_> {
 }
 
 /// The wins, a free pass being one, and who had one.
-fn totals<'a>(matches: impl Iterator<Item = &'a Match> + Clone) -> (Tallies, HashSet<String>) {
+fn totals<'a>(matches: impl Iterator<Item = &'a Match> + Clone) -> (Tallies, HashSet<SharedText>) {
     let mut totals = tally::duels(matches.clone());
     let mut passed = HashSet::new();
     for pass in matches.filter(|one| one.status == Status::Bye) {
@@ -103,7 +99,7 @@ fn totals<'a>(matches: impl Iterator<Item = &'a Match> + Clone) -> (Tallies, Has
 fn next_round(entrants: &[Entrant], earlier: &[Vec<Match>]) -> Pairs {
     let earlier = earlier.iter().flatten();
     let (totals, passed) = totals(earlier.clone());
-    let met: HashSet<(String, String)> = earlier
+    let met: HashSet<(&str, &str)> = earlier
         .filter(|one| one.status == Status::Done)
         .filter_map(Match::players)
         .map(|(one, two)| pair_key(&one.id, &two.id))
@@ -147,8 +143,8 @@ fn next_round(entrants: &[Entrant], earlier: &[Vec<Match>]) -> Pairs {
 }
 
 /// The wins of the opponents each one met.
-fn opponents_wins(rounds: &[Vec<Match>], totals: &Tallies) -> HashMap<String, i64> {
-    let mut wins: HashMap<String, i64> = HashMap::new();
+fn opponents_wins(rounds: &[Vec<Match>], totals: &Tallies) -> HashMap<SharedText, i64> {
+    let mut wins: HashMap<SharedText, i64> = HashMap::new();
     let done = rounds.iter().flatten();
     for (one, two) in done
         .filter(|one| one.status == Status::Done)

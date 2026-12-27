@@ -1,6 +1,7 @@
 //! What the form starts from: nothing, a copy or a saved lottery.
 use chrono::TimeDelta;
 use runique::prelude::*;
+use std::borrow::Cow;
 
 use super::limits::LIMITS;
 use crate::answer::{LONGEST, Lottery, SHORTEST};
@@ -31,14 +32,15 @@ impl<'a> Start<'a> {
         }
     }
 
-    pub(super) fn title(self) -> String {
+    pub(super) fn title(self) -> Cow<'a, str> {
         match self {
-            Self::Blank => String::new(),
-            Self::Edit(lottery) => lottery.title.clone(),
+            Self::Blank => "".into(),
+            Self::Edit(lottery) => lottery.title.as_str().into(),
             Self::Copy(lottery) => text_with("lot_copy_title", &[("title", &lottery.title)])
                 .chars()
                 .take(LIMITS.title as usize)
-                .collect(),
+                .collect::<String>()
+                .into(),
         }
     }
 

@@ -4,7 +4,8 @@ use runique::prelude::*;
 use super::{
     Asked,
     bot_answers::{Riddles, Settings},
-    games::{GAMES, channel_of},
+    game_list::GAMES,
+    games::channel_of,
 };
 use tools::{
     discord::discord_text::{Piece, pieces},
@@ -100,7 +101,6 @@ impl RiddlesTab {
             .as_deref()
             .and_then(|edited| answer.riddles.iter().find(|riddle| riddle.id == edited));
         let writes = may_manage && (edited.is_some() || asked.new.is_some());
-        let edited_id = edited.map(|riddle| riddle.id.clone());
         let given_count = answer.defaults.len().to_string();
         Self {
             address,
@@ -137,12 +137,13 @@ impl RiddlesTab {
                 .riddles
                 .into_iter()
                 .map(|riddle| {
+                    let is_edited = asked.edit.as_ref() == Some(&riddle.id);
                     let labelled = |name: &str| text_with(name, &[("emojis", &riddle.emojis)]);
                     ShownRiddle {
                         edit_label: labelled("fun_riddles_edit_aria"),
                         delete_label: labelled("fun_riddles_delete_aria"),
                         clue: pieces(&riddle.emojis),
-                        is_edited: may_manage && edited_id.as_ref() == Some(&riddle.id),
+                        is_edited: may_manage && is_edited,
                         id: riddle.id,
                         answers: riddle.answers,
                     }

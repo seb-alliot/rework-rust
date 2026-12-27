@@ -118,7 +118,6 @@ pub fn towers(place: &Place, clan: Option<&ClanTower>, address: &str) -> Vec<Pag
 pub fn sections(
     place: &Place,
     tower: &Tower,
-    floors: usize,
     clan: Option<&ClanTower>,
     address: &str,
 ) -> Vec<Links> {
@@ -131,7 +130,7 @@ pub fn sections(
             href: section.at(address, place.is_clan),
             count: match (section, clan) {
                 (Section::Rewards, None) => tower.settings.upgrades.len() + tower.rewards.len(),
-                (Section::Map, None) => floors,
+                (Section::Map, None) => tower.settings.floors.len(),
                 (Section::Map, Some(clan)) => clan.settings.floors.len(),
                 _ => 0,
             },

@@ -1,20 +1,33 @@
 //! `GET /wellbeing/profiles`: the people the cell keeps notes on, without the
 //! notes. Reading one is the bot's: it warns when many are opened.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::QueryTrait;
 
-use crate::{Cell, UNREADABLE, check_session, listed};
-use base_security::secret_box::open_wellbeing;
+use crate::{Cell, check_session, listed, readable_text};
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_support::{wellbeing_profile as profile, wellbeing_profile_note as note};
 use guild_core::access::InGuild;
 
 #[derive(Serialize)]
-pub struct ProfilesAnswer {
-    pub profiles: Vec<Value>,
+pub struct ProfilesAnswer<'a> {
+    pub profiles: Vec<ListedProfile<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedProfile<'a> {
+    id: &'a str,
+    guild_id: &'a str,
+    subject_user_id: &'a str,
+    subject_name: String,
+    subject_left_at: Option<IsoDate>,
+    tag_ids: &'a [String],
+    created_at: IsoDate,
+    updated_at: IsoDate,
+    note_count: i64,
+    next_expiry: Option<IsoDate>,
 }
 
 pub async fn read(
@@ -28,29 +41,25 @@ pub async fn read(
         .order_by_desc(profile::Column::UpdatedAt)
         .all(db);
     let (profiles, notes) = tokio::try_join!(profiles, notes(db, &cell))?;
-    let profiles: Vec<_> = profiles
+    let profiles = profiles
         .iter()
         .map(|profile| {
             let (count, next) = notes.get(&profile.id).copied().unwrap_or_default();
-            let name = open_wellbeing(&profile.subject_name, &profile.guild_id);
-            json!({
-                "id": profile.id,
-                "guildId": profile.guild_id,
-                "subjectUserId": profile.subject_user_id,
-                "subjectName": name.as_deref().unwrap_or(UNREADABLE),
-                "subjectLeftAt": profile.subject_left_at.as_ref().map(iso_date),
-                "tagIds": listed(&profile.tag_ids),
-                "createdAt": iso_date(&profile.created_at),
-                "updatedAt": iso_date(&profile.updated_at),
-                "noteCount": count,
-                "nextExpiry": next.as_ref().map(iso_date),
-            })
+            ListedProfile {
+                id: &profile.id,
+                guild_id: &profile.guild_id,
+                subject_user_id: &profile.subject_user_id,
+                subject_name: readable_text(&profile.subject_name, &profile.guild_id),
+                subject_left_at: profile.subject_left_at.map(IsoDate),
+                tag_ids: listed(&profile.tag_ids),
+                created_at: IsoDate(profile.created_at),
+                updated_at: IsoDate(profile.updated_at),
+                note_count: count,
+                next_expiry: next.map(IsoDate),
+            }
         })
         .collect();
-    Ok(Json(ProfilesAnswer {
-        profiles: profiles.clone(),
-    })
-    .into_response())
+    Ok(Json(ProfilesAnswer { profiles }).into_response())
 }
 
 /// The files of the server, but the member's own.

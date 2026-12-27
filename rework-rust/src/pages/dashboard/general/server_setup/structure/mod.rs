@@ -18,8 +18,9 @@ use page_channels_management::choice_cards::cards;
 use page_management_center::saved_settings;
 use planned_rows::{Category, Existing, Row};
 use tools::writing::{
+    kept_texts::kept_texts,
     local_dates::{DatedText, LocalDate, Written},
-    translated_texts::{Texts, text, text_with, texts},
+    translated_texts::{Texts, text, text_with},
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/server_structure.html";
@@ -68,7 +69,7 @@ struct StructurePart {
     /// `None` when the bot refused.
     panel: Option<Panel>,
     refusal: Option<String>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -154,7 +155,7 @@ pub async fn show_structure(engine: &AEngine, visit: Visit) -> Result<Response, 
     let part = StructurePart {
         panel,
         refusal,
-        text: texts(super::texts::TEXTS),
+        text: kept_texts(super::texts::TEXTS),
     };
     Ok(visit.show_part(TEMPLATE, "structure", &part).await)
 }
@@ -253,7 +254,7 @@ impl Panel {
                 usual: json(usual),
                 full: json(&answer.full_selection),
                 module_names: json(&names_by_module(modules)),
-                says: json(&texts(&SAID)),
+                says: json(&kept_texts(&SAID)),
                 can_apply: !is_applied && answer.can_create_channels,
             },
             applied,

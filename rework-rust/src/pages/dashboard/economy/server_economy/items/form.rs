@@ -21,14 +21,14 @@ use tools::{
 pub(super) const COMMON: &str = "COMMON";
 
 #[derive(Serialize)]
-pub(super) struct ItemForm {
+pub(super) struct ItemForm<'a> {
     title: String,
     /// Where it is sent.
     saves: String,
-    pub(super) name: String,
-    pub(super) description: String,
-    pub(super) emoji: String,
-    pub(super) kind: String,
+    pub(super) name: &'a str,
+    pub(super) description: &'a str,
+    pub(super) emoji: &'a str,
+    pub(super) kind: &'a str,
     kinds: Vec<SelectOption>,
     price_label: String,
     pub(super) price: i64,
@@ -89,8 +89,8 @@ pub(super) fn difficulties(known: &Known) -> Difficulties {
     )
 }
 
-impl ItemForm {
-    pub(super) fn of(edited: Option<&Item>, known: &Known) -> Self {
+impl<'a> ItemForm<'a> {
+    pub(super) fn of(edited: Option<&'a Item>, known: &Known) -> Self {
         let config = known.config;
         let kind = edited.map_or("POTION", |item| &item.kind);
         let rarity = edited.map_or(COMMON, |item| &item.rarity);
@@ -108,11 +108,9 @@ impl ItemForm {
                 known.home,
                 edited.map_or("new", |item| &item.id)
             ),
-            name: edited.map(|item| item.name.clone()).unwrap_or_default(),
-            description: edited
-                .map(|item| item.description.clone())
-                .unwrap_or_default(),
-            emoji: edited.map_or_else(|| "📦".to_owned(), |item| item.emoji.clone()),
+            name: edited.map_or("", |item| &item.name),
+            description: edited.map_or("", |item| &item.description),
+            emoji: edited.map_or("📦", |item| &item.emoji),
             kinds: KINDS
                 .into_iter()
                 .map(|(id, emoji, _, name)| SelectOption {
@@ -121,7 +119,7 @@ impl ItemForm {
                     picked: id == kind,
                 })
                 .collect(),
-            kind: kind.to_owned(),
+            kind,
             price_label: text_with("eco_item_price", &[("currency", &config.currency_name)]),
             price: edited.map_or(10, |item| item.price),
             rarities: RARITIES

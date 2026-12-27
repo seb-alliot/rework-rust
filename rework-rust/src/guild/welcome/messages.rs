@@ -2,6 +2,7 @@
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
+use sea_orm::sea_query::OnConflict;
 
 use super::enter;
 use base_database::db::read_column;
@@ -26,8 +27,9 @@ pub async fn read(
         read_column::<guild::Entity, _>(db, guild::Column::Language, (guild::Column::Id, guild_id))
             .await?;
     let lang = language::spoken(guild_id, chosen.flatten().as_deref()).await;
-    // Two requests may write the line at once: the second one changes nothing.
-    settings::Entity::insert_many([settings::ActiveModel {
+    // Two requests may write the line at once: the second one changes nothing, and
+    // gets the line of the first.
+    let saved = settings::Entity::insert(settings::ActiveModel {
         guild_id: Set(guild_id.to_string()),
         welcome_enabled: Set(false),
         welcome_message: Set(lang.get("bot.x6_welcome_default_welcome").into_owned()),
@@ -39,14 +41,14 @@ pub async fn read(
         boost_image_enabled: Set(false),
         tag_auto_role_enabled: Set(false),
         ..Default::default()
-    }])
-    .on_conflict_do_nothing()
-    .exec_without_returning(db)
+    })
+    .on_conflict(
+        OnConflict::column(settings::Column::GuildId)
+            .update_column(settings::Column::GuildId)
+            .to_owned(),
+    )
+    .exec_with_returning(db)
     .await?;
-    let saved = settings::Entity::find_by_id(guild_id)
-        .one(db)
-        .await?
-        .ok_or_else(|| DbErr::RecordNotFound(format!("welcome_configs {guild_id}")))?;
     Ok(Json(json!({ "config": shown_settings(&saved) })).into_response())
 }
 

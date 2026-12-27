@@ -16,16 +16,18 @@ pub struct Saved {
 }
 
 impl Saved {
-    pub async fn of(engine: &AEngine, visit: &Visit) -> Result<Self, Failure> {
-        let (settings, places, server) = tokio::join!(
-            settings_of(engine, visit),
-            publication_settings::places(&engine.db, visit.guild_id()),
-            ServerChannels::ask(visit),
-        );
-        Ok(Self {
-            settings,
-            places: places?,
-            server,
+    pub fn of(engine: &AEngine, visit: &Visit) -> impl Future<Output = Result<Self, Failure>> {
+        Box::pin(async move {
+            let (settings, places, server) = tokio::join!(
+                settings_of(engine, visit),
+                publication_settings::places(&engine.db, visit.guild_id()),
+                ServerChannels::ask(visit),
+            );
+            Ok(Self {
+                settings,
+                places: places?,
+                server,
+            })
         })
     }
 

@@ -1,7 +1,6 @@
 //! `GET /api/admin/analytics/risks`: the servers Kotbo may lose: a payment
 //! failed, an end asked, a trial ending, or nobody using it anymore.
 use chrono::TimeDelta;
-use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::QueryTrait;
 
@@ -37,6 +36,50 @@ pub struct Risks {
     pub paid_inactive: Vec<AtRisk>,
 }
 
+/// A server whose trial ends within hours, and one nobody uses: its id, its
+/// plan and what it pays, then when the trial ends.
+type Trial = (String, String, i32, NaiveDateTime);
+type Unused = (String, String, i32);
+
+async fn ending_trials(db: &ADb, now: NaiveDateTime) -> Result<Vec<Trial>, DbErr> {
+    lifecycle::Entity::find()
+        .select_only()
+        .columns([
+            lifecycle::Column::GuildId,
+            lifecycle::Column::Plan,
+            lifecycle::Column::MrrCents,
+            lifecycle::Column::TrialEndsAt,
+        ])
+        .filter(lifecycle::Column::TrialEndsAt.between(now, now + TimeDelta::hours(TRIAL_HOURS)))
+        .filter(lifecycle::Column::TrialConvertedAt.is_null())
+        .filter(lifecycle::Column::ChurnedAt.is_null())
+        .into_tuple()
+        .all(db)
+        .await
+}
+
+async fn unused_servers(db: &ADb, now: NaiveDateTime) -> Result<Vec<Unused>, DbErr> {
+    let in_use = activation::Entity::find()
+        .select_only()
+        .column(activation::Column::GuildId)
+        .filter(activation::Column::GuildId.is_not_null())
+        .filter(activation::Column::LastUsedAt.gte(now - TimeDelta::days(UNUSED_DAYS)))
+        .into_query();
+    lifecycle::Entity::find()
+        .select_only()
+        .columns([
+            lifecycle::Column::GuildId,
+            lifecycle::Column::Plan,
+            lifecycle::Column::MrrCents,
+        ])
+        .filter(lifecycle::Column::Plan.ne(FREE))
+        .filter(lifecycle::Column::ChurnedAt.is_null())
+        .filter(lifecycle::Column::GuildId.not_in_subquery(in_use))
+        .into_tuple()
+        .all(db)
+        .await
+}
+
 pub(super) async fn find(db: &ADb) -> Result<Risks, DbErr> {
     let now = now();
     let past_due = guild::Entity::find()
@@ -56,38 +99,12 @@ pub(super) async fn find(db: &ADb) -> Result<Risks, DbErr> {
         .filter(guild::Column::Plan.ne(FREE))
         .into_tuple::<(String, String, Option<NaiveDateTime>)>()
         .all(db);
-    let trials = lifecycle::Entity::find()
-        .select_only()
-        .columns([
-            lifecycle::Column::GuildId,
-            lifecycle::Column::Plan,
-            lifecycle::Column::MrrCents,
-            lifecycle::Column::TrialEndsAt,
-        ])
-        .filter(lifecycle::Column::TrialEndsAt.between(now, now + TimeDelta::hours(TRIAL_HOURS)))
-        .filter(lifecycle::Column::TrialConvertedAt.is_null())
-        .filter(lifecycle::Column::ChurnedAt.is_null())
-        .into_tuple::<(String, String, i32, NaiveDateTime)>()
-        .all(db);
-    let in_use = activation::Entity::find()
-        .select_only()
-        .column(activation::Column::GuildId)
-        .filter(activation::Column::GuildId.is_not_null())
-        .filter(activation::Column::LastUsedAt.gte(now - TimeDelta::days(UNUSED_DAYS)))
-        .into_query();
-    let unused = lifecycle::Entity::find()
-        .select_only()
-        .columns([
-            lifecycle::Column::GuildId,
-            lifecycle::Column::Plan,
-            lifecycle::Column::MrrCents,
-        ])
-        .filter(lifecycle::Column::Plan.ne(FREE))
-        .filter(lifecycle::Column::ChurnedAt.is_null())
-        .filter(lifecycle::Column::GuildId.not_in_subquery(in_use))
-        .into_tuple::<(String, String, i32)>()
-        .all(db);
-    let (past_due, ending, trials, unused) = tokio::try_join!(past_due, ending, trials, unused)?;
+    let (past_due, ending, trials, unused) = tokio::try_join!(
+        past_due,
+        ending,
+        ending_trials(db, now),
+        unused_servers(db, now)
+    )?;
 
     let billed: HashSet<&str> = past_due
         .iter()
@@ -107,44 +124,71 @@ pub(super) async fn find(db: &ADb) -> Result<Risks, DbErr> {
     let worth: HashMap<String, i32> = worth.into_iter().collect();
     let worth_of = |id: &str| worth.get(id).copied().unwrap_or(0);
 
-    let past_due = past_due.iter().map(|(id, plan)| AtRisk {
-        guild_id: id.clone(),
-        name: names.get(id),
-        plan: plan.clone(),
-        mrr_cents: worth_of(id),
+    let past_due = past_due.into_iter().map(|(guild_id, plan)| AtRisk {
+        name: names.get(&guild_id),
+        mrr_cents: worth_of(&guild_id),
+        guild_id,
+        plan,
         reason: "Défaut de paiement Stripe",
         due_at: None,
     });
-    let cancel_scheduled = ending.iter().map(|(id, plan, ends_at)| AtRisk {
-        guild_id: id.clone(),
-        name: names.get(id),
-        plan: plan.clone(),
-        mrr_cents: worth_of(id),
+    let cancel_scheduled = ending.into_iter().map(|(guild_id, plan, ends_at)| AtRisk {
+        name: names.get(&guild_id),
+        mrr_cents: worth_of(&guild_id),
+        guild_id,
+        plan,
         reason: "Résiliation programmée au terme",
         due_at: ends_at.as_ref().map(iso_date),
     });
-    let trial_expiring_soon = trials.iter().map(|(id, plan, cents, ends_at)| AtRisk {
-        guild_id: id.clone(),
-        name: names.get(id),
-        plan: plan.clone(),
-        mrr_cents: *cents,
-        reason: "Essai gratuit arrivant à échéance sous 48h",
-        due_at: Some(iso_date(ends_at)),
-    });
-    let paid_inactive = unused.iter().map(|(id, plan, cents)| AtRisk {
-        guild_id: id.clone(),
-        name: names.get(id),
-        plan: plan.clone(),
-        mrr_cents: *cents,
-        reason: "Aucune commande ni usage depuis 14 jours",
-        due_at: None,
-    });
+    let trial_expiring_soon = trials
+        .into_iter()
+        .map(|(guild_id, plan, mrr_cents, ends_at)| AtRisk {
+            name: names.get(&guild_id),
+            guild_id,
+            plan,
+            mrr_cents,
+            reason: "Essai gratuit arrivant à échéance sous 48h",
+            due_at: Some(iso_date(&ends_at)),
+        });
+    let paid_inactive = unused
+        .into_iter()
+        .map(|(guild_id, plan, mrr_cents)| AtRisk {
+            name: names.get(&guild_id),
+            guild_id,
+            plan,
+            mrr_cents,
+            reason: "Aucune commande ni usage depuis 14 jours",
+            due_at: None,
+        });
     Ok(Risks {
         past_due: past_due.collect(),
         cancel_scheduled: cancel_scheduled.collect(),
         trial_expiring_soon: trial_expiring_soon.collect(),
         paid_inactive: paid_inactive.collect(),
     })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Summary {
+    total_at_risk_count: usize,
+    total_at_risk_mrr_cents: i64,
+    past_due_count: usize,
+    cancel_scheduled_count: usize,
+    trial_expiring_count: usize,
+    paid_inactive_count: usize,
+    inactive_paying_count: usize,
+    declining_usage_count: usize,
+    #[serde(rename = "expiringTrials48hCount")]
+    expiring_trials_count: usize,
+    at_risk_mrr_cents: i64,
+}
+
+#[derive(Serialize)]
+struct RisksAnswer<'a> {
+    #[serde(flatten)]
+    risks: &'a Risks,
+    summary: Summary,
 }
 
 pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Response, Failure> {
@@ -165,18 +209,18 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
         .filter(|id| !paying.contains_key(id))
         .collect();
     let cents: i64 = paying.values().map(|cents| i64::from(*cents)).sum();
-    let mut answer = json!(risks);
-    answer["summary"] = json!({
-        "totalAtRiskCount": paying.len() + only_trials.len(),
-        "totalAtRiskMrrCents": cents,
-        "pastDueCount": risks.past_due.len(),
-        "cancelScheduledCount": risks.cancel_scheduled.len(),
-        "trialExpiringCount": risks.trial_expiring_soon.len(),
-        "paidInactiveCount": risks.paid_inactive.len(),
-        "inactivePayingCount": risks.paid_inactive.len(),
-        "decliningUsageCount": 0,
-        "expiringTrials48hCount": risks.trial_expiring_soon.len(),
-        "atRiskMrrCents": cents,
-    });
-    Ok(Json(answer).into_response())
+    let summary = Summary {
+        total_at_risk_count: paying.len() + only_trials.len(),
+        total_at_risk_mrr_cents: cents,
+        past_due_count: risks.past_due.len(),
+        cancel_scheduled_count: risks.cancel_scheduled.len(),
+        trial_expiring_count: risks.trial_expiring_soon.len(),
+        paid_inactive_count: risks.paid_inactive.len(),
+        inactive_paying_count: risks.paid_inactive.len(),
+        declining_usage_count: 0,
+        expiring_trials_count: risks.trial_expiring_soon.len(),
+        at_risk_mrr_cents: cents,
+    };
+    let risks = &risks;
+    Ok(Json(RisksAnswer { risks, summary }).into_response())
 }

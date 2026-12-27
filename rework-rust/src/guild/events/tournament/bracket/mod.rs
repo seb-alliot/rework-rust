@@ -11,7 +11,12 @@ mod groups;
 mod matches;
 mod settings;
 
-use runique::prelude::{Serialize, serde_json::Value};
+use std::{ops::Deref, sync::Arc};
+
+use runique::{
+    prelude::{Serialize, serde_json::Value},
+    serde::Serializer,
+};
 
 use elimination::{bracket_slots, double_elimination, knockout};
 use groups::{GroupRow, Tally, by_record, group_stage, tally};
@@ -21,8 +26,32 @@ use settings::Settings;
 pub(super) use matches::Match;
 pub(super) use settings::settings_in;
 
-#[derive(Clone, Serialize)]
-pub(super) struct Entrant {
+/// A player or a team, shared by all the places of the board it stands in.
+#[derive(Clone)]
+pub(super) struct Entrant(Arc<SignedUp>);
+
+impl Entrant {
+    pub(super) fn new(signed_up: SignedUp) -> Self {
+        Self(Arc::new(signed_up))
+    }
+}
+
+impl Deref for Entrant {
+    type Target = SignedUp;
+
+    fn deref(&self) -> &SignedUp {
+        &self.0
+    }
+}
+
+impl Serialize for Entrant {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.as_ref().serialize(serializer)
+    }
+}
+
+#[derive(Serialize)]
+pub(super) struct SignedUp {
     pub id: String,
     pub name: String,
     pub seed: i32,
@@ -30,15 +59,15 @@ pub(super) struct Entrant {
 }
 
 /// A score as the database holds it.
-pub(super) struct Stored {
-    pub stage: String,
+pub(super) struct Stored<'a> {
+    pub stage: &'a str,
     pub round: i32,
     pub position: i32,
-    pub player1_id: String,
-    pub player2_id: String,
+    pub player1_id: &'a str,
+    pub player2_id: &'a str,
     pub score1: i32,
     pub score2: i32,
-    pub sets: Option<Value>,
+    pub sets: Option<&'a Value>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
@@ -81,7 +110,11 @@ pub(super) struct Tournament {
 
 /// Works the whole tournament out again. `entrants` only holds those who have
 /// a seed.
-pub(super) fn build(settings: Settings, entrants: Vec<Entrant>, results: &[Stored]) -> Tournament {
+pub(super) fn build(
+    settings: Settings,
+    entrants: Vec<Entrant>,
+    results: &[Stored<'_>],
+) -> Tournament {
     let mut board = Board::new(results);
     let stages = if entrants.len() < 2 {
         Vec::new()
@@ -114,7 +147,7 @@ pub(super) fn build(settings: Settings, entrants: Vec<Entrant>, results: &[Store
         .map(|entrant| Standing {
             entrant: entrant.clone(),
             placement: placement(entrant),
-            tally: totals.get(&entrant.id).copied().unwrap_or_default(),
+            tally: totals.get(entrant.id.as_str()).copied().unwrap_or_default(),
         })
         .collect();
     standings.sort_by(|first, second| {

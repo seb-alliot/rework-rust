@@ -3,15 +3,14 @@
 use runique::prelude::Serialize;
 use std::cmp::Reverse;
 
-use runique::prelude::serde_json::{Value, json};
 use runique::{db::sql_dialect::like_pattern, prelude::*};
-use sea_orm::{Condition, QueryTrait};
+use sea_orm::{Condition, DerivePartialModel, QueryTrait};
 use sea_query::{NullOrdering, Order, SelectStatement};
 
 use super::{Doing, enter, fleet};
 use base_web::response::Failure;
 use base_writing::{format::is_discord_id, sent_values::cut_text};
-use entities_measures::discord_external_guild::{Column, Entity, Model};
+use entities_measures::discord_external_guild::{self as external, Column, Entity};
 use entities_servers::member_profile as profile;
 use guild_core::{access::Own, network::data_server};
 
@@ -23,6 +22,18 @@ const DISCORD_IMAGES: &str = "https://cdn.discordapp.com";
 pub struct Asked {
     #[serde(default)]
     q: String,
+}
+
+/// What the page shows of a server.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "external::Entity")]
+struct KnownServer {
+    guild_id: String,
+    name: String,
+    icon: Option<String>,
+    member_count: Option<i32>,
+    tag: Option<String>,
+    badge: Option<String>,
 }
 
 /// The members still on the server who display the tag of another one. The
@@ -57,8 +68,25 @@ fn listed(guild_id: &str, searched: &str) -> Select<Entity> {
 }
 
 #[derive(Serialize)]
-pub struct ServersAnswer {
-    pub servers: Vec<Value>,
+pub struct ServersAnswer<'a> {
+    pub servers: Vec<ListedServer<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedServer<'a> {
+    pub guild_id: &'a str,
+    pub name: &'a str,
+    pub icon_url: Option<String>,
+    pub tag: Option<&'a str>,
+    pub badge_url: Option<String>,
+    pub member_count: Option<i32>,
+    /// The members of this server who display its tag.
+    pub holders: i64,
+    /// How many other servers warn against it.
+    pub fleet_blocks: usize,
+    /// Kotbo never saw it.
+    pub unlisted: bool,
 }
 
 pub async fn read_found(
@@ -79,13 +107,14 @@ pub async fn read_found(
         .all(db);
     let worn = listed(guild_id, searched)
         .filter(Column::GuildId.in_subquery(servers_worn(&data_id)))
+        .into_partial_model::<KnownServer>()
         .all(db);
     let (wearers, mut servers) = tokio::try_join!(wearers, worn)?;
     let wearers: HashMap<String, i64> = wearers
         .into_iter()
         .filter_map(|(server, members)| Some((server?, members)))
         .collect();
-    let wearers_of = |server: &Model| wearers.get(&server.guild_id).copied().unwrap_or(0);
+    let wearers_of = |server: &KnownServer| wearers.get(&server.guild_id).copied().unwrap_or(0);
 
     // The tags worn here first, then the largest servers.
     servers.sort_by_key(|server| (Reverse(wearers_of(server)), Reverse(server.member_count)));
@@ -95,6 +124,7 @@ pub async fn read_found(
             .filter(Column::GuildId.not_in_subquery(servers_worn(&data_id)))
             .order_by_with_nulls(Column::MemberCount, Order::Desc, NullOrdering::Last)
             .limit((MOST_SERVERS - servers.len()) as u64)
+            .into_partial_model::<KnownServer>()
             .all(db)
             .await?;
         servers.extend(others);
@@ -115,38 +145,36 @@ pub async fn read_found(
 
     let mut shown: Vec<_> = servers
         .iter()
-        .map(|server| {
-            json!({
-                "guildId": server.guild_id,
-                "name": server.name,
-                "iconUrl": icon_address(server),
-                "tag": server.tag,
-                "badgeUrl": badge_address(server),
-                "memberCount": server.member_count,
-                "holders": wearers_of(server),
-                "fleetBlocks": warnings_about(&server.guild_id),
-                "unlisted": false,
-            })
+        .map(|server| ListedServer {
+            guild_id: &server.guild_id,
+            name: &server.name,
+            icon_url: icon_address(server),
+            tag: server.tag.as_deref(),
+            badge_url: badge_address(server),
+            member_count: server.member_count,
+            holders: wearers_of(server),
+            fleet_blocks: warnings_about(&server.guild_id),
+            unlisted: false,
         })
         .collect();
     if let Some(id) = unlisted {
-        shown.push(json!({
-            "guildId": id,
-            "name": id,
-            "iconUrl": null,
-            "tag": null,
-            "badgeUrl": null,
-            "memberCount": null,
-            "holders": 0,
-            "fleetBlocks": warnings_about(id),
-            "unlisted": true,
-        }));
+        shown.push(ListedServer {
+            guild_id: id,
+            name: id,
+            icon_url: None,
+            tag: None,
+            badge_url: None,
+            member_count: None,
+            holders: 0,
+            fleet_blocks: warnings_about(id),
+            unlisted: true,
+        });
     }
     Ok(Json(ServersAnswer { servers: shown }).into_response())
 }
 
 /// Where Discord serves the icon. Some are kept as a whole address already.
-fn icon_address(server: &Model) -> Option<String> {
+fn icon_address(server: &KnownServer) -> Option<String> {
     let icon = server.icon.as_deref().filter(|icon| !icon.is_empty())?;
     if icon.starts_with("http://") || icon.starts_with("https://") {
         return Some(icon.to_string());
@@ -158,7 +186,7 @@ fn icon_address(server: &Model) -> Option<String> {
     ))
 }
 
-fn badge_address(server: &Model) -> Option<String> {
+fn badge_address(server: &KnownServer) -> Option<String> {
     let badge = server.badge.as_deref().filter(|badge| !badge.is_empty())?;
     let id = &server.guild_id;
     Some(format!("{DISCORD_IMAGES}/clan-badges/{id}/{badge}.png"))

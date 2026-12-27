@@ -14,7 +14,10 @@ use page_content::{InstancesPage, Panel, Row};
 use page_texts::TEXTS;
 use tools::{
     answers::route_answers::{path_with, read_long_answer_or_say},
-    writing::translated_texts::{text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/administration/whitelabel.html";
@@ -56,7 +59,7 @@ pub async fn whitelabel(Query(asked): Query<Asked>, visit: Visit) -> Response {
         rows: list.instances.into_iter().map(Row::of).collect(),
         panel,
         created: text_with("awl_instance_created", &[("name", "{instance.name}")]),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "whitelabel", &page).await
 }

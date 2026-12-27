@@ -3,7 +3,11 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use super::{Doing, change_settings, enter, ladder};
+use super::{
+    Doing,
+    change_settings::{self, ListedRole},
+    enter, ladder,
+};
 use base_cache::{self as cache, shared_with_bot::forget_server_at_once};
 use base_database::db::create_or_change;
 use base_web::{request::JsonBody, response::Failure};
@@ -13,6 +17,11 @@ use guild_core::{access::Own, network::data_server};
 #[derive(Deserialize)]
 pub struct TierInPath {
     tier_key: String,
+}
+
+#[derive(Serialize)]
+pub struct LinkAnswer {
+    pub mapping: ListedRole,
 }
 
 /// `PUT`: the tier gives this role from now on. The tiers start giving theirs if
@@ -48,8 +57,11 @@ pub async fn link(
     } else {
         change_settings::apply(&engine, &member, &json!({ "tierRolesEnabled": true })).await?;
     }
-    let mapping = json!({ "tierKey": tier_key, "roleId": role });
-    Ok(Json(json!({ "mapping": mapping })).into_response())
+    let mapping = ListedRole {
+        tier_key,
+        role_id: role.to_string(),
+    };
+    Ok(Json(LinkAnswer { mapping }).into_response())
 }
 
 /// `DELETE`: also for a tier the ladder no longer has.

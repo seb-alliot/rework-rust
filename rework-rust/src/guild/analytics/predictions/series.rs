@@ -1,6 +1,5 @@
 //! What a series of days becomes over the next ones, and those of the last
 //! week that stand out.
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{
@@ -32,9 +31,33 @@ struct Odd {
     expected: f64,
 }
 
+/// A day of a curve. What tells a day to come is left out of a day seen.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Point {
+    date_key: String,
+    value: f64,
+    #[serde(flatten, skip_serializing_if = "Option::is_none")]
+    ahead: Option<Ahead>,
+}
+
+/// Between what bounds a day to come should fall.
+#[derive(Serialize)]
+struct Ahead {
+    predicted: bool,
+    lower: f64,
+    upper: f64,
+}
+
+#[derive(Serialize)]
+struct ExpectedRange {
+    min: f64,
+    max: f64,
+}
+
 pub(super) struct Projection {
     /// The days seen, then those to come.
-    pub points: Vec<Value>,
+    pub points: Vec<Point>,
     pub fit: Fit,
     odd: Vec<Odd>,
     gap: f64,
@@ -50,7 +73,7 @@ pub(super) struct Alert {
     severity: &'static str,
     date_key: String,
     value: f64,
-    expected_range: Value,
+    expected_range: ExpectedRange,
     /// In usual gaps.
     pub deviation: f64,
 }
@@ -69,7 +92,11 @@ impl Projection {
     fn of(days: &[Observation], follows_week: bool) -> Self {
         let mut points: Vec<_> = days
             .iter()
-            .map(|day| json!({ "dateKey": key(day.date), "value": day.y }))
+            .map(|day| Point {
+                date_key: key(day.date),
+                value: day.y,
+                ahead: None,
+            })
             .collect();
         let Some(last) = days.last().filter(|_| days.len() >= FEWEST_DAYS) else {
             return Self {
@@ -127,13 +154,15 @@ impl Projection {
             let value = expected(last.x + f64::from(ahead), date);
             // The further, the less sure.
             let margin = BOUNDS * gap * f64::from(ahead).sqrt();
-            json!({
-                "dateKey": key(date),
-                "value": rounded(value).max(0.0),
-                "predicted": true,
-                "lower": rounded(value - margin).max(0.0),
-                "upper": rounded(value + margin).max(0.0),
-            })
+            Point {
+                date_key: key(date),
+                value: rounded(value).max(0.0),
+                ahead: Some(Ahead {
+                    predicted: true,
+                    lower: rounded(value - margin).max(0.0),
+                    upper: rounded(value + margin).max(0.0),
+                }),
+            }
         }));
         Self {
             points,
@@ -169,10 +198,10 @@ impl Projection {
                     },
                     date_key,
                     value,
-                    expected_range: json!({
-                        "min": rounded(day.expected - ODD * self.gap).max(0.0),
-                        "max": rounded(day.expected + ODD * self.gap),
-                    }),
+                    expected_range: ExpectedRange {
+                        min: rounded(day.expected - ODD * self.gap).max(0.0),
+                        max: rounded(day.expected + ODD * self.gap),
+                    },
                     deviation: rounded(deviation * 10.0) / 10.0,
                 }
             })

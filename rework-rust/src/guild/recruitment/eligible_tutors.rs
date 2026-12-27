@@ -1,12 +1,11 @@
 //! `…/recruitment/tutors`: the members of the staff a newcomer can be
 //! entrusted to.
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use sea_orm::Condition;
+use sea_orm::{Condition, QueryTrait};
 
 use base_web::response::Failure;
 use entities_team::{staff_member, staff_role as grade};
-use guild_core::{access::InGuild, staff_rows as rows};
+use guild_core::{access::InGuild, staff_rows::StaffMember};
 use guild_recruitment_forms::{Doing, enter};
 
 /// The lowest level of a grade whose holders may tutor.
@@ -20,28 +19,29 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
-    let grades: Vec<String> = grade::Entity::find()
+    let high_enough = grade::Entity::find()
         .select_only()
         .column(grade::Column::Name)
         .filter(grade::Column::GuildId.eq(data_id.as_str()))
         .filter(grade::Column::Enabled.eq(true))
         .filter(grade::Column::Level.gte(LOWEST_TUTORING_LEVEL))
-        .into_tuple()
-        .all(db)
-        .await?;
-    if grades.is_empty() {
-        return Ok(Json(json!({ "tutors": [] })).into_response());
-    }
+        .into_query();
     let tutors = staff_member::Entity::find()
         .filter(staff_member::Column::GuildId.eq(data_id))
         .filter(
             Condition::any()
-                .add(staff_member::Column::Grade.is_in(grades))
+                .add(staff_member::Column::Grade.in_subquery(high_enough.clone()))
                 .add(staff_member::Column::IsTutor.eq(true)),
         )
+        .filter(Expr::exists(high_enough))
         .order_by_asc(staff_member::Column::Grade)
         .all(db)
         .await?;
-    let tutors: Vec<Value> = tutors.iter().map(rows::staff_member).collect();
-    Ok(Json(json!({ "tutors": tutors })).into_response())
+    let tutors = tutors.iter().map(StaffMember::from).collect();
+    Ok(Json(TutorsAnswer { tutors }).into_response())
+}
+
+#[derive(Serialize)]
+struct TutorsAnswer<'a> {
+    tutors: Vec<StaffMember<'a>>,
 }

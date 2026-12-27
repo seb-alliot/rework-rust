@@ -28,7 +28,7 @@ pub use voice::voice_generator::{MOST_ALLOWED_ROLES, MOST_USERS, VoiceGenerator}
 use runique::prelude::RuniqueForm;
 
 use base_writing::format::is_discord_id;
-use form_shared::refuse;
+use form_shared::{once_each, refuse};
 
 /// What Discord allows.
 const LONGEST_NAME: usize = 100;
@@ -43,4 +43,12 @@ fn refuse_unknown_channel(form: &mut impl RuniqueForm, name: &str) -> bool {
         ),
         _ => true,
     }
+}
+
+/// The Discord ids picked in the field `name`, each once: the first `most`.
+fn picked_ids(form: &impl RuniqueForm, name: &str, most: usize) -> Vec<String> {
+    let ids = form.cleaned_enums::<String>(name);
+    let mut ids = once_each(ids.into_iter().filter(|id| is_discord_id(id)));
+    ids.truncate(most);
+    ids
 }

@@ -14,7 +14,6 @@ use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_security::crypto::random_text;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::iso_date;
 use entities_settings::dashboard_layout_preset::{ActiveModel, Column, Entity, Model};
 use guild_core::access::Own;
 
@@ -37,7 +36,7 @@ pub async fn read(
     Own(member): Own,
 ) -> Result<Response, Failure> {
     let presets = kept_by(&engine.db, &member.guild_id, &member.session.user_id).await?;
-    let presets: Vec<_> = presets.iter().map(preset_as_json).collect();
+    let presets = presets.iter().map(ShownPreset::from).collect();
     Ok(Json(PresetsAnswer { presets }).into_response())
 }
 
@@ -117,27 +116,33 @@ pub async fn share(
     Path(PresetInPath { preset_id }): Path<PresetInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let preset = Entity::find_by_id(preset_id.as_str())
+    let shared_before = Entity::find_by_id(preset_id.as_str())
+        .select_only()
+        .column(Column::ShareToken)
         .filter(Column::GuildId.eq(member.guild_id.as_str()))
         .filter(Column::CreatorId.eq(member.session.user_id.as_str()))
+        .into_tuple::<Option<String>>()
         .one(db)
         .await?
         .ok_or_else(not_found)?;
-    let token = match preset.share_token.clone() {
+    let token = match shared_before {
         Some(token) => token,
         None => random_text::<TOKEN_BYTES>().ok_or_else(|| {
             let why = t("api.preset_share_unavailable");
             Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &why)
         })?,
     };
-    let mut shared: ActiveModel = preset.into();
-    shared.share_token = Set(Some(token.clone()));
-    shared.is_public = Set(true);
+    let shared = ActiveModel {
+        id: Set(preset_id),
+        share_token: Set(Some(token.clone())),
+        is_public: Set(true),
+        ..Default::default()
+    };
     shared.update(db).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(ShareTokenAnswer {
-        share_token: token.clone(),
         share_url: format!("/?importPreset={token}"),
+        share_token: token,
     })
     .into_response())
 }
@@ -151,22 +156,26 @@ pub async fn apply(
     Path(PresetInPath { preset_id }): Path<PresetInPath>,
 ) -> Result<Response, Failure> {
     let (guild_id, user_id) = (member.guild_id.as_str(), member.session.user_id.as_str());
-    let preset = Entity::find_by_id(preset_id.as_str())
+    let layout = Entity::find_by_id(preset_id.as_str())
+        .select_only()
+        .column(Column::Layout)
         .filter(Column::GuildId.eq(guild_id))
         .filter(
             Condition::any()
                 .add(Column::CreatorId.eq(user_id))
                 .add(Column::IsPublic.eq(true)),
         )
+        .into_tuple::<Value>()
         .one(&engine.db)
         .await?
         .ok_or_else(not_found)?;
 
+    let answer = Json(json!({ "ok": true, "layout": layout })).into_response();
     let transaction = engine.db.begin().await?;
     super::start_line(&transaction, guild_id, user_id).await?;
     Settings::update_many()
         .set(SettingsChange {
-            bento_layout: Set(Some(preset.layout.clone())),
+            bento_layout: Set(Some(layout)),
             updated_at: Set(now()),
             ..Default::default()
         })
@@ -176,7 +185,7 @@ pub async fn apply(
         .await?;
     transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true, "layout": preset.layout })).into_response())
+    Ok(answer)
 }
 
 /// `GET /api/dashboard/presets/shared/{share_token}`: the preset a share link
@@ -196,7 +205,7 @@ pub async fn read_shared(
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
     Ok(Json(PresetAnswer {
-        preset: preset_as_json(&preset),
+        preset: (&preset).into(),
     })
     .into_response())
 }
@@ -249,26 +258,11 @@ fn is_empty(value: &Value) -> bool {
 
 fn created(preset: Model) -> Result<Response, Failure> {
     let answer = CreatedPreset {
-        preset: preset_as_json(&preset),
+        preset: (&preset).into(),
     };
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
 
 fn not_found() -> Failure {
     Failure::refused(StatusCode::NOT_FOUND, &t("api.preset_not_found"))
-}
-
-fn preset_as_json(preset: &Model) -> ShownPreset<'_> {
-    ShownPreset {
-        id: &preset.id,
-        guild_id: &preset.guild_id,
-        creator_id: &preset.creator_id,
-        name: &preset.name,
-        description: preset.description.as_deref(),
-        layout: &preset.layout,
-        is_public: preset.is_public,
-        share_token: preset.share_token.as_deref(),
-        created_at: iso_date(&preset.created_at),
-        updated_at: iso_date(&preset.updated_at),
-    }
 }

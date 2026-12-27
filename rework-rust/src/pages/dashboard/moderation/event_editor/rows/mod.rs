@@ -12,7 +12,7 @@ use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use tools::{
     forms::htmx_forms::{is_from_htmx, refused},
-    writing::translated_texts::{Texts, texts as read_texts},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 pub use challenges::{ChallengeRow, delete_challenge, new_challenge, save_challenge};
@@ -61,13 +61,13 @@ impl Place {
 #[derive(Serialize)]
 struct Shown<Row: Serialize> {
     row: Row,
-    text: Texts,
+    text: &'static Texts,
 }
 
 fn draw<Row: Serialize>(request: Page, template: &str, row: Row) -> Response {
     let shown = Shown {
         row,
-        text: read_texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     render_page(request, template, None, "shown", &shown)
 }

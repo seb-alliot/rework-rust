@@ -1,7 +1,9 @@
 //! `/dashboard/{guild_id}/security`: the audit of the server, its score and
 //! what it found, as `SecurityAudit.svelte`. The filters are those of the
 //! address: `?severity=`, `?category=`, `?resolved=1`; its fixes send them too.
+mod finding_tile;
 mod report;
+mod report_filters;
 mod role_hierarchy;
 mod routes;
 mod shown_report;
@@ -33,7 +35,10 @@ use tools::{
         check_action, is_from_htmx, leaving_for, refused, saying_partly, with_failure_message,
     },
     page::page_links::{link_to, query_of},
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 pub use routes::routes;
@@ -93,15 +98,15 @@ fn address(
 }
 
 #[derive(Serialize)]
-struct OverviewPage {
+struct OverviewPage<'a> {
     is_off: bool,
     modules: String,
     /// The page, where its fixes are sent.
     here: String,
     asked: Asked,
     /// `None` when the bot doesn't answer.
-    shown: Option<Shown>,
-    text: Texts,
+    shown: Option<Shown<'a>>,
+    text: &'static Texts,
 }
 
 pub async fn overview(
@@ -241,8 +246,9 @@ async fn show(
     let zone = zone?;
     let id = visit.guild_id();
     let is_off = state.is_off(MODULE);
-    let shown = answer
-        .and_then(|answer| answer.report)
+    let report = answer.and_then(|answer| answer.report);
+    let shown = report
+        .as_ref()
         .filter(|_| !is_off)
         .map(|report| shown_report(id, report, &asked, &zone));
     let page = OverviewPage {
@@ -251,7 +257,7 @@ async fn show(
         here: link_to(id, PATH),
         asked,
         shown,
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PARTS, None)

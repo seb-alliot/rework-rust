@@ -3,6 +3,7 @@
 //! (`guild::economy::fish_changes::save_fish`).
 use runique::prelude::{serde_json::Value, *};
 
+use super::RARITIES;
 use crate::formulaires::{BotRefusal, general::role_playing::KEPT};
 use base_writing::sent_values::{clamped, length, text};
 use entities_games::rpg_fish::{self, ActiveModel};
@@ -14,7 +15,6 @@ use form_shared::page_form::{
 
 const LONGEST_NAME: usize = 40;
 const USUAL_EMOJI: &str = "🐟";
-const RARITIES: [&str; 5] = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"];
 const HIGHEST_VALUE: i32 = 100_000;
 const MOST_XP: i32 = 10_000;
 

@@ -120,7 +120,8 @@ fn allowed(origin: &str) -> Option<Allowed> {
     }
     let host = origin.host_str()?;
     let has_the_shape = matches!(host, "localhost" | "127.0.0.1")
-        || host == KOTBO
-        || host.ends_with(&format!(".{KOTBO}"));
+        || host
+            .strip_suffix(KOTBO)
+            .is_some_and(|under| under.is_empty() || under.ends_with('.'));
     has_the_shape.then_some(Allowed::ByShape)
 }

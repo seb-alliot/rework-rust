@@ -1,17 +1,14 @@
 //! A member opening a page of a server: who they are, what the bot answers them,
 //! and the page sent back.
-use std::time::Duration;
-
 use chrono_tz::Tz;
 use runique::{
     axum::{
         body::Body,
         extract::{FromRequest, FromRequestParts, Request},
-        http::{Method, header, request::Parts},
+        http::{HeaderMap, Method, header, request::Parts},
     },
     http::request::Request as Page,
     prelude::{serde_json::Value, *},
-    serde::de::DeserializeOwned,
     translation::current_lang,
 };
 
@@ -19,26 +16,21 @@ use crate::{
     entrance::turned_away,
     layout::{bot_state::BotState, page_frame::Shell},
 };
-use base_bot::relay::{Refusal, read_from_bot, read_from_bot_or_why, send_to_bot};
 use base_database::db::read_column;
 use entities_servers::guild;
 use form_shared::ActionForm;
 use guild_core::access::{InGuild, Own};
-use tools::{answers::refusal_texts, forms::htmx_forms::is_from_htmx};
+use tools::forms::htmx_forms::is_from_htmx;
 
 /// A page holds its member's data and their CSRF token.
 const CACHE: &str = "private, no-store";
-/// What the bot is slower to answer is shown as unavailable.
-const BOT_PATIENCE: Duration = Duration::from_secs(4);
-/// For what the bot works out on demand.
-const LONG_PATIENCE: Duration = Duration::from_secs(30);
 const DEFAULT_TIMEZONE: Tz = Tz::Europe__Paris;
 
 /// Whoever can't open the page is sent elsewhere by the extractor.
 pub struct Visit {
     pub member: InGuild,
     engine: AEngine,
-    parts: Parts,
+    pub(super) parts: Parts,
 }
 
 /// The same for a form some members may send without the right to change the
@@ -101,6 +93,10 @@ impl Visit {
         &self.member.guild_id
     }
 
+    pub fn headers(&self) -> &HeaderMap {
+        &self.parts.headers
+    }
+
     /// What our routes take first, for the pages that call one
     /// (`route_answers.rs`).
     pub fn engine(&self) -> Extension<AEngine> {
@@ -112,8 +108,7 @@ impl Visit {
     pub fn request_to(&self, path: &str) -> Request {
         let mut parts = self.parts.clone();
         parts.method = Method::GET;
-        let address = format!("/api/dashboard/guilds/{}{path}", self.guild_id());
-        if let Ok(address) = address.parse() {
+        if let Ok(address) = self.own_api(path).parse() {
             parts.uri = address;
         }
         // Read here, not by the browser: neither compressed nor "not modified".
@@ -139,111 +134,6 @@ impl Visit {
         request.headers_mut().insert(header::CONTENT_TYPE, json);
         *request.body_mut() = Body::from(body.to_string());
         request
-    }
-
-    /// What the bot answers at `path` of the server's API; `None` when it
-    /// refuses, fails or takes too long: the page doesn't wait for it.
-    pub async fn ask_bot<T: DeserializeOwned>(&self, path: &str) -> Option<T> {
-        self.ask_bot_at(&format!("/api/dashboard/guilds/{}{path}", self.guild_id()))
-            .await
-    }
-
-    /// The same for what the member asked the bot to work out: the page waits
-    /// longer.
-    pub async fn ask_bot_to_work<T: DeserializeOwned>(&self, path: &str) -> Option<T> {
-        let path = format!("/api/dashboard/guilds/{}{path}", self.guild_id());
-        self.ask_within(LONG_PATIENCE, &path).await
-    }
-
-    /// The same for an API that isn't a server's.
-    pub async fn ask_bot_at<T: DeserializeOwned>(&self, path: &str) -> Option<T> {
-        self.ask_within(BOT_PATIENCE, path).await
-    }
-
-    /// Has the bot do what only it does, at `path` of the server's API. The form
-    /// that asks for it has `data-asks-bot` (`swapped_forms.js`).
-    pub async fn send_to_bot(
-        &self,
-        method: Method,
-        path: &str,
-        body: &Value,
-    ) -> Result<Value, Refusal> {
-        let path = format!("/api/dashboard/guilds/{}{path}", self.guild_id());
-        self.send_to_bot_at(method, &path, body).await
-    }
-
-    /// The same for an API that isn't a server's.
-    pub async fn send_to_bot_at(
-        &self,
-        method: Method,
-        path: &str,
-        body: &Value,
-    ) -> Result<Value, Refusal> {
-        send_to_bot(&self.parts, method, path, body).await
-    }
-
-    /// The same for a page that tells the bot's refusals apart: the error says
-    /// why, 504 when the bot takes too long.
-    pub async fn ask_bot_or_why<T: DeserializeOwned>(&self, path: &str) -> Result<T, Refusal> {
-        self.ask_bot_of_or_why(self.guild_id(), path).await
-    }
-
-    /// The same of another server, whose bot checks what the member may read there.
-    pub async fn ask_bot_of_or_why<T: DeserializeOwned>(
-        &self,
-        guild_id: &str,
-        path: &str,
-    ) -> Result<T, Refusal> {
-        let path = format!("/api/dashboard/guilds/{guild_id}{path}");
-        match tokio::time::timeout(BOT_PATIENCE, read_from_bot_or_why(&self.parts, &path)).await {
-            Ok(Ok(answer)) => Ok(answer),
-            Ok(Err(refusal)) => {
-                if refusal.status != StatusCode::FORBIDDEN {
-                    tracing::warn!(status = %refusal.status, path, "réponse du bot illisible pour une page");
-                }
-                Err(refusal)
-            }
-            Err(_) => {
-                tracing::warn!(path, "réponse du bot trop longue pour une page");
-                Err(StatusCode::GATEWAY_TIMEOUT.into())
-            }
-        }
-    }
-
-    /// The same as `ask_bot_to_work` for a page that shows why it has nothing: the
-    /// error is what to tell the member.
-    pub async fn ask_bot_to_work_or_say<T: DeserializeOwned>(
-        &self,
-        path: &str,
-    ) -> Result<T, String> {
-        let path = format!("/api/dashboard/guilds/{}{path}", self.guild_id());
-        match tokio::time::timeout(LONG_PATIENCE, read_from_bot_or_why(&self.parts, &path)).await {
-            Ok(Ok(answer)) => Ok(answer),
-            Ok(Err(refusal)) => {
-                tracing::warn!(status = %refusal.status, path, "refus du bot affiché par une page");
-                Err(refusal_texts::refusal_text(refusal))
-            }
-            Err(_) => {
-                tracing::warn!(path, "réponse du bot trop longue pour une page");
-                Err(refusal_texts::too_long())
-            }
-        }
-    }
-
-    async fn ask_within<T: DeserializeOwned>(&self, patience: Duration, path: &str) -> Option<T> {
-        match tokio::time::timeout(patience, read_from_bot(&self.parts, path)).await {
-            Ok(Ok(answer)) => Some(answer),
-            // A section closed to the member isn't a failure.
-            Ok(Err(StatusCode::FORBIDDEN)) => None,
-            Ok(Err(status)) => {
-                tracing::warn!(%status, path, "réponse du bot illisible pour une page");
-                None
-            }
-            Err(_) => {
-                tracing::warn!(path, "réponse du bot trop longue pour une page");
-                None
-            }
-        }
     }
 
     pub async fn timezone(&self, engine: &AEngine) -> Result<Tz, DbErr> {

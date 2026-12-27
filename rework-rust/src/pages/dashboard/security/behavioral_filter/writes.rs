@@ -40,14 +40,20 @@ pub async fn save_settings(
     Ok(show_page_again(&request, Some("ba_config_saved"), &page).await)
 }
 
-async fn store_settings(engine: &AEngine, visit: &Visit, request: &Page) -> Result<(), Failure> {
-    // Any day will do: only the settings are read there.
-    let Some(content) = Content::of(visit, true, false).await else {
-        let why = text("asp_config_unavailable");
-        return Err(Failure::refused(StatusCode::BAD_GATEWAY, &why));
-    };
-    let sent = read_sent(request, [], content.panel.settings()).await?;
-    spam_settings::change(engine, &visit.member, sent).await
+fn store_settings(
+    engine: &AEngine,
+    visit: &Visit,
+    request: &Page,
+) -> impl Future<Output = Result<(), Failure>> {
+    Box::pin(async move {
+        // Any day will do: only the settings are read there.
+        let Some(content) = Content::of(visit, true, false).await else {
+            let why = text("asp_config_unavailable");
+            return Err(Failure::refused(StatusCode::BAD_GATEWAY, &why));
+        };
+        let sent = read_sent(request, [], content.panel.settings()).await?;
+        spam_settings::change(engine, &visit.member, sent).await
+    })
 }
 
 /// `POST /security/filters/behavioral/detections/{sample_id}`: spam or not. The

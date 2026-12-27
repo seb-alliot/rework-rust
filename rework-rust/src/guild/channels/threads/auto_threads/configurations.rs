@@ -65,12 +65,12 @@ pub(super) async fn find_configuration(
         .filter(Column::GuildId.eq(guild_id))
         .one(db)
         .await?;
-    found.ok_or_else(|| {
-        Failure::refused(
-            StatusCode::NOT_FOUND,
-            &t("api.auto_thread_config_not_found"),
-        )
-    })
+    found.ok_or_else(not_found)
+}
+
+pub(super) fn not_found() -> Failure {
+    let why = t("api.auto_thread_config_not_found");
+    Failure::refused(StatusCode::NOT_FOUND, &why)
 }
 
 pub(super) async fn all_configurations(
@@ -84,7 +84,7 @@ pub(super) async fn all_configurations(
         .order_by_asc(Column::CreatedAt)
         .all(db)
         .await?;
-    Ok(configs.iter().map(config_as_json).collect())
+    Ok(configs.into_iter().map(ShownConfig::from).collect())
 }
 
 #[derive(Serialize)]
@@ -111,26 +111,28 @@ pub struct ShownConfig {
     pub updated_at: String,
 }
 
-pub(super) fn config_as_json(config: &Model) -> ShownConfig {
-    ShownConfig {
-        id: config.id.clone(),
-        guild_id: config.guild_id.clone(),
-        channel_id: config.channel_id.clone(),
-        name: config.name.clone(),
-        enabled: config.enabled,
-        position: config.position,
-        trigger: config.trigger.clone(),
-        conditions: config.conditions.clone(),
-        naming_mode: config.naming_mode.clone(),
-        naming_rules: config.naming_rules.clone(),
-        archive_minutes: config.archive_minutes,
-        rename_permission: config.rename_permission.clone(),
-        allow_bots: config.allow_bots,
-        thread_count: config.thread_count,
-        reject_action: config.reject_action.clone(),
-        reject_delay_seconds: config.reject_delay_seconds,
-        reject_message: config.reject_message.clone(),
-        created_at: iso_date(&config.created_at),
-        updated_at: iso_date(&config.updated_at),
+impl From<Model> for ShownConfig {
+    fn from(config: Model) -> Self {
+        Self {
+            id: config.id,
+            guild_id: config.guild_id,
+            channel_id: config.channel_id,
+            name: config.name,
+            enabled: config.enabled,
+            position: config.position,
+            trigger: config.trigger,
+            conditions: config.conditions,
+            naming_mode: config.naming_mode,
+            naming_rules: config.naming_rules,
+            archive_minutes: config.archive_minutes,
+            rename_permission: config.rename_permission,
+            allow_bots: config.allow_bots,
+            thread_count: config.thread_count,
+            reject_action: config.reject_action,
+            reject_delay_seconds: config.reject_delay_seconds,
+            reject_message: config.reject_message,
+            created_at: iso_date(&config.created_at),
+            updated_at: iso_date(&config.updated_at),
+        }
     }
 }

@@ -1,4 +1,6 @@
 //! An item in the list, with what it does.
+use std::borrow::Cow;
+
 use runique::prelude::*;
 
 use super::{RARITIES, form::COMMON};
@@ -10,12 +12,12 @@ use tools::{
 };
 
 #[derive(Serialize)]
-pub(super) struct Card {
-    pub(super) name: String,
+pub(super) struct Card<'a> {
+    pub(super) name: &'a str,
     pub(super) emoji: Vec<Piece>,
-    pub(super) kind: String,
-    pub(super) description: String,
-    marks: Vec<Mark>,
+    pub(super) kind: &'a str,
+    pub(super) description: &'a str,
+    marks: Vec<Mark<'a>>,
     /// The module that gives its reward is off: it isn't sold.
     is_locked: bool,
     pub(super) price: String,
@@ -30,27 +32,27 @@ struct Own {
 }
 
 #[derive(Serialize)]
-struct Mark {
+struct Mark<'a> {
     icon: &'static str,
-    label: String,
+    label: Cow<'a, str>,
     tone: &'static str,
 }
 
-fn rarity_name(rarity: &str) -> String {
+fn rarity_name(rarity: &str) -> Cow<'_, str> {
     RARITIES
         .iter()
         .find(|(id, _)| *id == rarity)
-        .map_or_else(|| rarity.to_owned(), |(_, name)| text(name))
+        .map_or(Cow::Borrowed(rarity), |(_, name)| text(name).into())
 }
 
-impl Card {
-    pub(super) fn of(item: &Item, known: &Known) -> Self {
+impl<'a> Card<'a> {
+    pub(super) fn of(item: &'a Item, known: &Known) -> Self {
         let config = known.config;
         Self {
-            name: item.name.clone(),
+            name: &item.name,
             emoji: pieces(&item.emoji),
-            kind: item.kind.clone(),
-            description: item.description.clone(),
+            kind: &item.kind,
+            description: &item.description,
             marks: item_marks(item),
             is_locked: (item.level_xp_reward > 0 && !config.leveling_enabled)
                 || (item.clan_points_reward > 0
@@ -69,9 +71,9 @@ impl Card {
     }
 }
 
-fn item_marks(item: &Item) -> Vec<Mark> {
+fn item_marks<'a>(item: &'a Item) -> Vec<Mark<'a>> {
     let mut marks = Vec::new();
-    let mut mark = |icon, label, tone| marks.push(Mark { icon, label, tone });
+    let mut mark = |icon, label: Cow<'a, str>, tone| marks.push(Mark { icon, label, tone });
     let with = |name: &str, key: &str, value: i64| text_with(name, &[(key, &number(value))]);
     // Those of an accessory may take away.
     for (value, icon, name, tone) in [
@@ -80,33 +82,37 @@ fn item_marks(item: &Item) -> Vec<Mark> {
         (item.spd_bonus, "activity", "SPD", "warning"),
     ] {
         if value != 0 {
-            mark(icon, format!("{name} {value:+}"), tone);
+            mark(icon, format!("{name} {value:+}").into(), tone);
         }
     }
     if item.hp_bonus != 0 {
         let label = with("eco_item_hp_bonus_badge", "hp", item.hp_bonus);
-        mark("heart", label, "success");
+        mark("heart", label.into(), "success");
     }
     if item.level_required > 0 {
         let label = with("eco_item_level_badge", "level", item.level_required);
-        mark("", label, "neutral");
+        mark("", label.into(), "neutral");
     }
     if !matches!(item.rarity.as_str(), "" | COMMON) {
         mark("", rarity_name(&item.rarity), "primary");
     }
     if !item.purchasable {
-        mark("", text("eco_item_not_sold_badge"), "neutral");
+        mark("", text("eco_item_not_sold_badge").into(), "neutral");
     }
     if item.hp_restore != 0 {
-        mark("heart", format!("HP {:+}", item.hp_restore), "success");
+        mark(
+            "heart",
+            format!("HP {:+}", item.hp_restore).into(),
+            "success",
+        );
     }
     if item.energy_restore != 0 {
         let label = with("eco_item_energy_bonus_badge", "energy", item.energy_restore);
-        mark("zap", label, "warning");
+        mark("zap", label.into(), "warning");
     }
     if item.level_xp_reward != 0 {
         let label = format!("XP +{}", number(item.level_xp_reward));
-        mark("star", label, "primary");
+        mark("star", label.into(), "primary");
     }
     if item.clan_points_reward != 0 {
         let label = with(
@@ -114,7 +120,7 @@ fn item_marks(item: &Item) -> Vec<Mark> {
             "points",
             item.clan_points_reward,
         );
-        mark("flag", label, "primary");
+        mark("flag", label.into(), "primary");
     }
     if item.raid_assault_bonus != 0 {
         let label = with(
@@ -122,7 +128,7 @@ fn item_marks(item: &Item) -> Vec<Mark> {
             "assaults",
             item.raid_assault_bonus,
         );
-        mark("crown", label, "warning");
+        mark("crown", label.into(), "warning");
     }
     marks
 }

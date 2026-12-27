@@ -208,7 +208,7 @@ a.case-person:hover { text-decoration: underline; }
 /* On a phone, the main actions stay at the bottom of the screen. */
 .case-bar-actions { display: none; }
 @media (max-width: 767px) {
-  .case-bar-actions { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.625rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--outline-variant); background: var(--surface-container-lowest); }
+  .case-bar-actions { position: fixed; right: 0; bottom: var(--mobile-tabbar-clearance, 0px); left: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.625rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--outline-variant); background: var(--surface-container-lowest); }
   .case-bar-actions > .btn { flex: 1 1 40%; min-width: 0; min-height: 2.75rem; justify-content: center; white-space: normal; }
   .member-sheet:has(+ .case-bar-actions) { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
   /* The bar already has this button. */

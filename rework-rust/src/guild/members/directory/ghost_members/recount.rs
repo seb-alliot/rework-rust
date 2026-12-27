@@ -1,9 +1,9 @@
 //! Counting the active members again.
 use chrono::TimeDelta;
-use runique::prelude::{serde_json::json, *};
+use runique::prelude::*;
 
 use super::{
-    Doing, JOURNAL, STATUSES, counted, enter, present,
+    Counts, Doing, JOURNAL, STATUSES, enter, present,
     settings::{Settings, save},
 };
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -110,9 +110,14 @@ pub async fn recompute(
         channel_id: None,
     };
     journal::note(db, &member, entry).await;
-    let counts = counted([active, spectators, inactive, new]);
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "counts": counts })).into_response())
+    let counts = Counts::from([active, spectators, inactive, new]);
+    Ok(Json(Recounted { counts }).into_response())
+}
+
+#[derive(Serialize)]
+struct Recounted {
+    counts: Counts,
 }
 
 /// The days, and parts of a day, from `since` to `at`.

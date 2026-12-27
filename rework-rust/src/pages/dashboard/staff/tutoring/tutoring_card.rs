@@ -13,10 +13,10 @@ use tools::{
 
 /// A tutoring at a glance, as `TutoringCard.svelte`.
 #[derive(Serialize)]
-pub struct Card {
+pub struct Card<'a> {
     href: String,
-    pub(super) name: String,
-    avatar_url: Option<String>,
+    pub(super) name: &'a str,
+    avatar_url: Option<&'a str>,
     initial: String,
     /// The grade aimed at, and the tutor.
     about: String,
@@ -39,8 +39,8 @@ pub struct Badge {
     pub(super) tone: &'static str,
 }
 
-impl Card {
-    pub(super) fn of(visit: &Visit, summary: &Summary, zone: &Tz, shows_mentor: bool) -> Self {
+impl<'a> Card<'a> {
+    pub(super) fn of(visit: &Visit, summary: &'a Summary, zone: &Tz, shows_mentor: bool) -> Self {
         let name = summary.apprentice.name();
         let target = summary
             .target_grade
@@ -54,20 +54,16 @@ impl Card {
             about = format!("{about} · {}", mentor_text(summary.mentor.as_ref()));
         }
         let words = [
-            name.clone(),
-            summary
-                .mentor
-                .as_ref()
-                .map(Person::name)
-                .unwrap_or_default(),
-            target.unwrap_or_default().to_string(),
+            name,
+            summary.mentor.as_ref().map_or("", Person::name),
+            target.unwrap_or_default(),
         ]
         .join(" ")
         .to_lowercase();
         Self {
             href: format!("{}/{}", link_to(visit.guild_id(), PATH), summary.id),
-            initial: initial(&name),
-            avatar_url: summary.apprentice.avatar_url.clone(),
+            initial: initial(name),
+            avatar_url: summary.apprentice.avatar_url.as_deref(),
             name,
             about,
             status: (summary.status != Status::Ongoing).then(|| status_badge(summary.status)),
@@ -85,7 +81,7 @@ impl Card {
 pub(super) fn mentor_text(mentor: Option<&Person>) -> String {
     mentor.map_or_else(
         || text("tu_no_mentor"),
-        |mentor| text_with("tu_card_mentor", &[("name", &mentor.name())]),
+        |mentor| text_with("tu_card_mentor", &[("name", mentor.name())]),
     )
 }
 

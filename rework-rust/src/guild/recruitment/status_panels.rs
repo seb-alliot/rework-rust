@@ -4,7 +4,7 @@ use runique::prelude::Serialize;
 use runique::prelude::*;
 
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::IsoDate;
 use entities_questionnaires::recruitment_panel as panel;
 use guild_core::access::InGuild;
 use guild_recruitment_forms::{Doing, enter};
@@ -27,10 +27,11 @@ pub async fn read(
         .order_by_asc(panel::Column::CreatedAt)
         .all(db)
         .await?;
-    let panels: Vec<_> = panels.iter().map(panel_as_json).collect();
+    let panels: Vec<_> = panels.iter().map(ShownPanel::from).collect();
     Ok(Json(PanelsAnswer { panels }).into_response())
 }
 
+/// A Discord message listing the open positions.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownPanel<'a> {
@@ -40,19 +41,21 @@ pub struct ShownPanel<'a> {
     pub message_id: Option<&'a str>,
     pub title: &'a str,
     pub form_ids: &'a [String],
-    pub created_at: String,
-    pub updated_at: String,
+    pub created_at: IsoDate,
+    pub updated_at: IsoDate,
 }
 
-fn panel_as_json(panel: &panel::Model) -> ShownPanel<'_> {
-    ShownPanel {
-        id: &panel.id,
-        guild_id: &panel.guild_id,
-        channel_id: &panel.channel_id,
-        message_id: panel.message_id.as_deref(),
-        title: &panel.title,
-        form_ids: panel.form_ids.as_deref().unwrap_or_default(),
-        created_at: iso_date(&panel.created_at),
-        updated_at: iso_date(&panel.updated_at),
+impl<'a> From<&'a panel::Model> for ShownPanel<'a> {
+    fn from(panel: &'a panel::Model) -> Self {
+        Self {
+            id: &panel.id,
+            guild_id: &panel.guild_id,
+            channel_id: &panel.channel_id,
+            message_id: panel.message_id.as_deref(),
+            title: &panel.title,
+            form_ids: panel.form_ids.as_deref().unwrap_or_default(),
+            created_at: IsoDate(panel.created_at),
+            updated_at: IsoDate(panel.updated_at),
+        }
     }
 }

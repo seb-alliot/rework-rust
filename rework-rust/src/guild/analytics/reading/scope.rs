@@ -200,6 +200,7 @@ fn channels_of_type(server: &Server, kinds: &[u8; 2]) -> Vec<String> {
 /// The messages of a thread are counted under its own identifier: the
 /// threads follow their channel.
 fn with_threads(server: &Server, mut ids: Vec<String>) -> Vec<String> {
+    let kept: HashSet<&str> = ids.iter().map(String::as_str).collect();
     let threads: Vec<String> = server
         .channels
         .iter()
@@ -207,7 +208,7 @@ fn with_threads(server: &Server, mut ids: Vec<String>) -> Vec<String> {
         .filter(|channel| {
             channel
                 .parent_id()
-                .is_some_and(|parent| ids.iter().any(|id| id == parent))
+                .is_some_and(|parent| kept.contains(parent))
         })
         .map(|channel| channel.id.clone())
         .collect();

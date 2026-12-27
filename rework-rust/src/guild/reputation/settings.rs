@@ -1,10 +1,12 @@
 //! `PATCH /reputation/config`: how many thanks a day, what they earn, who may
 //! give them and the roles the points bring.
-use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 use sea_orm::{ActiveValue, TransactionTrait};
 
-use super::{REPUTATION, overview::settings as shown};
+use super::{
+    REPUTATION,
+    overview::{ShownSettings, settings as shown},
+};
 use crate::formulaires::{ReputationSettings, TierEditor};
 use base_bot::told::live_updates::{self, tell_pages};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -70,6 +72,11 @@ fn told(saved: &config::Model, tiers: usize) -> String {
     )
 }
 
+#[derive(Serialize)]
+pub struct ConfigAnswer<'a> {
+    pub config: ShownSettings<'a>,
+}
+
 /// `PATCH /reputation/config`: only what is sent changes. The tiers sent
 /// replace all of those in place.
 pub async fn change(
@@ -108,9 +115,17 @@ pub async fn change(
         _ => None,
     };
     if is_reaction_on == Some(true) || emojis.as_ref().is_some_and(Vec::is_empty) {
-        let current = config::Entity::find_by_id(data_id.as_str()).one(db).await?;
-        let was_on = current.as_ref().is_some_and(|saved| saved.reaction_enabled);
-        let current = current.and_then(|saved| saved.reaction_emojis);
+        let current: Option<(bool, Option<Vec<String>>)> =
+            config::Entity::find_by_id(data_id.as_str())
+                .select_only()
+                .columns([
+                    config::Column::ReactionEnabled,
+                    config::Column::ReactionEmojis,
+                ])
+                .into_tuple()
+                .one(db)
+                .await?;
+        let (was_on, current) = current.unwrap_or_default();
         let has_emoji = emojis.or(current).is_some_and(|emojis| !emojis.is_empty());
         if is_reaction_on.unwrap_or(was_on) && !has_emoji {
             return Err(bad_request(&t("api.reputation_reaction_without_emoji")));
@@ -120,7 +135,7 @@ pub async fn change(
     let transaction = db.begin().await?;
     row.guild_id = Set(data_id.clone());
     let saved = create_or_change(&transaction, row, &[config::Column::GuildId]).await?;
-    if let Some(tiers) = &tiers {
+    let tiers = if let Some(tiers) = tiers {
         tier::Entity::delete_many()
             .filter(tier::Column::GuildId.eq(data_id.as_str()))
             .exec(&transaction)
@@ -136,15 +151,18 @@ pub async fn change(
                 .exec_without_returning(&transaction)
                 .await?;
         }
-    }
-    let tiers = tier::Entity::find()
-        .select_only()
-        .columns([tier::Column::Threshold, tier::Column::RoleId])
-        .filter(tier::Column::GuildId.eq(data_id.as_str()))
-        .order_by_asc(tier::Column::Threshold)
-        .into_tuple::<(i32, String)>()
-        .all(&transaction)
-        .await?;
+        // Those just written, already from the lowest.
+        tiers
+    } else {
+        tier::Entity::find()
+            .select_only()
+            .columns([tier::Column::Threshold, tier::Column::RoleId])
+            .filter(tier::Column::GuildId.eq(data_id.as_str()))
+            .order_by_asc(tier::Column::Threshold)
+            .into_tuple::<(i32, String)>()
+            .all(&transaction)
+            .await?
+    };
     transaction.commit().await?;
 
     let details = told(&saved, tiers.len());
@@ -158,5 +176,6 @@ pub async fn change(
     journal::note(db, &member, entry).await;
     forget_server_at_once(&engine, guild_id).await;
     tell_pages(guild_id, live_updates::REPUTATION);
-    Ok(Json(json!({ "config": shown(Some(&saved), &tiers) })).into_response())
+    let config = shown(Some(&saved), &tiers);
+    Ok(Json(ConfigAnswer { config }).into_response())
 }

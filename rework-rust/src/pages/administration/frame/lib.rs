@@ -14,6 +14,7 @@ pub mod no_access;
 pub mod not_found;
 mod routes;
 pub mod searched_list;
+mod still_figures;
 pub mod visit;
 
 pub use routes::routes;

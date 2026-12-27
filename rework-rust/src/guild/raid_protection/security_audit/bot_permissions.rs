@@ -44,7 +44,7 @@ pub fn check(read: &Read, report: &mut Report) {
             Severity::Warning
         };
         report.flag(
-            (Category::BotPerms, &identifier(need.name)),
+            (Category::BotPerms, identifier(need.name)),
             severity,
             need.weight,
             "missing_perm",

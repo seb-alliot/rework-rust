@@ -1,4 +1,5 @@
 //! Discord's permissions, one bit each.
+use runique::prelude::{Deserialize, Deserializer};
 
 pub const KICK_MEMBERS: u128 = 1 << 1;
 pub const BAN_MEMBERS: u128 = 1 << 2;
@@ -90,6 +91,11 @@ const NAMES: [(u32, &str); 53] = [
 /// 128 bits leave room for them.
 pub fn parse(permissions: &str) -> u128 {
     permissions.parse().unwrap_or(0)
+}
+
+/// The same in a field of what Discord answers: read once, not at each question.
+pub fn written<'de, D: Deserializer<'de>>(field: D) -> Result<u128, D::Error> {
+    String::deserialize(field).map(|permissions| parse(&permissions))
 }
 
 /// Whether they include `needed`. An administrator has every permission.

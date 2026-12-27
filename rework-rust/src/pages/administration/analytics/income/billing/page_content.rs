@@ -30,7 +30,7 @@ pub(super) struct Billing {
     pub(super) gone: String,
     pub(super) rows: Vec<Row>,
     pub(super) panel: Option<Panel>,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
 }
 
 #[derive(Serialize)]

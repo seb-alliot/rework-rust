@@ -1,7 +1,7 @@
 //! The articles of the rules a report names, as `lib/sanctions/reportRules.ts`.
 //! A report keeps them as JSON in `brokenRules`, so that it still reads them
 //! once an article is changed; the oldest wrote their ids one by line.
-use runique::prelude::serde_json::{self, Value, json};
+use runique::prelude::serde_json::{self, Value};
 use runique::prelude::*;
 
 use super::saved::Rule;
@@ -31,16 +31,27 @@ pub struct ShownRule {
     pub kept: String,
 }
 
+/// An article, as `brokenRules` keeps it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Kept<'a> {
+    description: &'a str,
+    emoji: Option<&'a str>,
+    id: &'a str,
+    sort_order: i64,
+    title: &'a str,
+}
+
 impl ShownRule {
     fn new(id: &str, label: &str, details: &str, emoji: Option<&str>, sort_order: i64) -> Self {
         let emoji = emoji.map(str::trim).filter(|emoji| !emoji.is_empty());
-        let kept = json!({
-            "id": id,
-            "title": label,
-            "description": details,
-            "emoji": emoji,
-            "sortOrder": sort_order,
-        });
+        let kept = Kept {
+            description: details,
+            emoji,
+            id,
+            sort_order,
+            title: label,
+        };
         Self {
             id: id.to_string(),
             label: label.to_string(),
@@ -97,47 +108,11 @@ pub fn enabled_rules(rules: &[Rule]) -> Vec<ShownRule> {
 
 /// The articles a report names.
 pub fn named(broken_rules: &str, offered: &[ShownRule]) -> Vec<ShownRule> {
-    let kept: Vec<Value> = serde_json::from_str::<Value>(broken_rules.trim())
-        .ok()
-        .and_then(|value| value.as_array().cloned())
-        .unwrap_or_default()
-        .into_iter()
-        .filter(Value::is_object)
-        .collect();
-    if !kept.is_empty() {
-        return kept
-            .iter()
-            .filter_map(|entry| {
-                let id = entry["id"]
-                    .as_str()
-                    .map(str::trim)
-                    .filter(|id| !id.is_empty())?;
-                let known = offered.iter().find(|rule| rule.id == id);
-                let written = |field: &str| {
-                    entry[field]
-                        .as_str()
-                        .map(str::trim)
-                        .filter(|value| !value.is_empty())
-                };
-                let label = written("title")
-                    .map(str::to_string)
-                    .or_else(|| known.map(|rule| rule.label.clone()))
-                    .unwrap_or_else(|| id.to_string());
-                let details = written("description")
-                    .map(str::to_string)
-                    .or_else(|| known.map(|rule| rule.details.clone()))
-                    .unwrap_or_default();
-                let emoji = entry["emoji"].as_str().map(str::to_string);
-                let sort_order = entry["sortOrder"].as_i64().unwrap_or(0);
-                Some(ShownRule::new(
-                    id,
-                    &label,
-                    &details,
-                    emoji.as_deref(),
-                    sort_order,
-                ))
-            })
-            .collect();
+    if let Ok(Value::Array(kept)) = serde_json::from_str(broken_rules.trim())
+        && kept.iter().any(Value::is_object)
+    {
+        let kept = kept.iter().filter(|entry| entry.is_object());
+        return kept.filter_map(|entry| kept_rule(entry, offered)).collect();
     }
     broken_rules
         .lines()
@@ -154,4 +129,23 @@ pub fn named(broken_rules: &str, offered: &[ShownRule]) -> Vec<ShownRule> {
                 })
         })
         .collect()
+}
+
+/// An article kept by a report, completed by the one offered today; `None` without an id.
+fn kept_rule(entry: &Value, offered: &[ShownRule]) -> Option<ShownRule> {
+    let written = |field: &str| {
+        let value = entry[field].as_str().map(str::trim);
+        value.filter(|value| !value.is_empty())
+    };
+    let id = written("id")?;
+    let known = offered.iter().find(|rule| rule.id == id);
+    let label = written("title").or_else(|| known.map(|rule| rule.label.as_str()));
+    let details = written("description").or_else(|| known.map(|rule| rule.details.as_str()));
+    Some(ShownRule::new(
+        id,
+        label.unwrap_or(id),
+        details.unwrap_or_default(),
+        entry["emoji"].as_str(),
+        entry["sortOrder"].as_i64().unwrap_or(0),
+    ))
 }

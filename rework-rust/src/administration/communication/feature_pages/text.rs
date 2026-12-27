@@ -6,6 +6,7 @@ use runique::translation::{t, tf};
 
 use base_writing::sent_values::{cut_text, text};
 
+const LONGEST_NAME: usize = 60;
 const MOST_SECTIONS: usize = 12;
 const MOST_POINTS: usize = 15;
 const MOST_QUESTIONS: usize = 15;
@@ -46,6 +47,11 @@ fn field(source: &Value, field: &str, longest: usize) -> String {
     cut_text(text(source.get(field)), longest).to_string()
 }
 
+/// A page's name, as [`Content::read`] reads it.
+pub fn name_in(sent: Option<&Value>) -> String {
+    cut_text(text(sent), LONGEST_NAME).to_string()
+}
+
 /// The first `most` elements under `field` that `read` makes something of.
 fn list<T>(source: &Value, field: &str, most: usize, read: impl Fn(&Value) -> Option<T>) -> Vec<T> {
     let sent = source.get(field).and_then(Value::as_array);
@@ -64,7 +70,7 @@ pub fn texts(source: &Value, field: &str, most: usize, longest: usize) -> Vec<St
 impl Text {
     fn read(source: &Value) -> Self {
         Self {
-            name: field(source, "name", 60),
+            name: name_in(source.get("name")),
             title: field(source, "title", 90),
             description: field(source, "description", 220),
             h1: field(source, "h1", 140),

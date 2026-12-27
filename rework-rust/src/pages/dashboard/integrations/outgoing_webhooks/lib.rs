@@ -2,12 +2,14 @@
 //! what became of each delivery; `…/webhooks/{webhook_id}`: one of them. Htmx asks the
 //! same addresses for a window: a form (`?new=1`, `?edit=1`) or a delivery
 //! (`?delivery=`). A secret is only in the window its button asked for.
+mod asked;
 mod bot_answers;
 mod deliveries;
 mod form;
 mod opened_webhook;
 mod page_texts;
 mod routes;
+mod window;
 mod writes;
 
 use runique::{
@@ -15,22 +17,26 @@ use runique::{
     prelude::{serde_json, *},
 };
 
+use asked::{Asked, address_with, filtered};
 use base_web::response::Failure;
 use bot_answers::Answer;
 use dashboard_frame::{
     layout::page_frame::{self, Shell},
     visit::member_visit::{Visit, render_page},
 };
-use deliveries::{OUTCOMES, Sent};
 use form::Form;
 use guild_outgoing_webhooks as hooks;
 use opened_webhook::{CHECK_OF_SIGNATURE, Open, Row};
-use page_texts::{TEXTS, WINDOW_TEXTS};
+use page_texts::TEXTS;
 use tools::{
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
+use window::{Shown, Window};
 
 pub use routes::routes;
 pub use writes::{create, remove, reveal, rotate, save, send_again, switch, test};
@@ -57,71 +63,6 @@ const PATH: &str = "/webhooks";
 /// Listens to every event, those added later too.
 const EVERY_EVENT: &str = "*";
 
-/// What the address asks for.
-#[derive(Default)]
-struct Asked {
-    id: Option<String>,
-    new: bool,
-    edit: bool,
-    /// One of `OUTCOMES`.
-    status: Option<String>,
-    cursor: Option<String>,
-    delivery: Option<String>,
-}
-
-impl Asked {
-    fn by(request: &Page) -> Self {
-        let named = |name: &str| request.get_query(name).map(str::to_string);
-        let is_known = |status: &String| OUTCOMES.iter().any(|(name, ..)| name == status);
-        Self {
-            // The buttons of a webhook name it in their own address.
-            id: request
-                .get_path("webhook_id")
-                .map(str::to_string)
-                .or_else(|| named("id")),
-            new: named("new").is_some(),
-            edit: named("edit").is_some(),
-            status: named("status").filter(is_known),
-            cursor: named("cursor"),
-            delivery: named("delivery"),
-        }
-    }
-
-    /// The address of the webhook, its log filtered as it is.
-    fn address(&self, page: &str) -> String {
-        let Some(id) = &self.id else {
-            return page.to_string();
-        };
-        let here = format!("{page}/{}", urlencoding::encode(id));
-        filtered(&here, self.status.as_deref())
-    }
-
-    fn is_window(&self) -> bool {
-        self.new || self.edit || self.delivery.is_some()
-    }
-}
-
-/// The address of a webhook, its log showing the deliveries of `status`.
-fn filtered(hook: &str, status: Option<&str>) -> String {
-    match status {
-        Some(status) => address_with(hook, "status", status),
-        None => hook.to_string(),
-    }
-}
-
-/// `address`, which also asks for `name`.
-fn address_with(address: &str, name: &str, value: &str) -> String {
-    let sign = if address.contains('?') { '&' } else { '?' };
-    format!("{address}{sign}{name}={value}")
-}
-
-/// The secret of a webhook, for the one who asked to see it.
-#[derive(Serialize)]
-struct Shown {
-    secret: String,
-    is_new: bool,
-}
-
 /// What `pages/dashboard/integrations/_outgoing_webhooks_content.html` shows: a webhook
 /// or the list.
 #[derive(Serialize)]
@@ -140,16 +81,7 @@ struct WebhooksPage {
     count: String,
     schedule: String,
     signature_check: &'static str,
-    text: Texts,
-}
-
-/// What `pages/dashboard/integrations/_webhook_window.html` shows: one of the three.
-#[derive(Serialize)]
-struct Window {
-    form: Option<Form>,
-    secret: Option<Shown>,
-    delivery: Option<Sent>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn webhooks(
@@ -240,8 +172,11 @@ async fn more_deliveries(
     request: Page,
     asked: &Asked,
 ) -> Result<Response, Failure> {
-    let answer: Answer =
-        serde_json::from_value(hooks::all_webhooks(&engine.db, visit.guild_id()).await?)?;
+    let (answer, zone) = tokio::join!(
+        hooks::all_webhooks(&engine.db, visit.guild_id()),
+        visit.timezone(engine)
+    );
+    let answer: Answer = serde_json::from_value(answer?)?;
     let hook = answer
         .webhooks
         .iter()
@@ -249,7 +184,7 @@ async fn more_deliveries(
     let Some(hook) = hook else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let zone = visit.timezone(engine).await?;
+    let zone = zone?;
     let address = asked.address(&link_to(visit.guild_id(), PATH));
     let log = hook.log(engine, asked, &address, &zone).await?;
     Ok(render_page(request, MORE, None, "log", &log))
@@ -291,7 +226,7 @@ async fn load(
         count: String::new(),
         schedule: String::new(),
         signature_check: CHECK_OF_SIGNATURE,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
         address: link_to(id, PATH),
     };
     if let Some(answer) = answer {
@@ -329,36 +264,4 @@ async fn load(
         }
     }
     Ok(Some((shell, page)))
-}
-
-impl Window {
-    fn empty() -> Self {
-        Self {
-            form: None,
-            secret: None,
-            delivery: None,
-            text: texts(WINDOW_TEXTS),
-        }
-    }
-
-    fn of_form(form: Form) -> Self {
-        Self {
-            form: Some(form),
-            ..Self::empty()
-        }
-    }
-
-    fn of_secret(secret: Shown) -> Self {
-        Self {
-            secret: Some(secret),
-            ..Self::empty()
-        }
-    }
-
-    fn of_delivery(delivery: Sent) -> Self {
-        Self {
-            delivery: Some(delivery),
-            ..Self::empty()
-        }
-    }
 }

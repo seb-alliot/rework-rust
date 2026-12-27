@@ -96,7 +96,7 @@ pub(super) struct Answer {
     pub(super) closes_window: bool,
     /// To this server, made with a new link.
     pub(super) server_invite: Option<String>,
-    pub(super) text: Texts,
+    pub(super) text: Option<&'static Texts>,
 }
 
 /// The only ones the list tells.

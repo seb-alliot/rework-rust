@@ -1,8 +1,10 @@
 //! `/api/admin/wrapped-announce`: the message that tells a server its Wrapped
 //! is out. Sending it stays with the bot.
+use std::collections::BTreeMap;
+
 use chrono::TimeDelta;
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{TARGET, server_in};
@@ -55,7 +57,7 @@ fn announcement_as_json(row: &Model) -> ShownAnnouncement<'_> {
 pub struct AnnouncementAnswer<'a> {
     pub announce_at: String,
     pub window_open: bool,
-    pub counts: Map<String, Value>,
+    pub counts: BTreeMap<&'a str, u32>,
     pub entries: Vec<ShownAnnouncement<'a>>,
 }
 
@@ -71,14 +73,10 @@ pub async fn read_status(
         .limit(MOST_SHOWN)
         .all(&engine.db)
         .await?;
-    let mut counts: HashMap<&str, u32> = HashMap::new();
+    let mut counts: BTreeMap<&str, u32> = BTreeMap::new();
     for row in &rows {
         *counts.entry(row.status.as_str()).or_default() += 1;
     }
-    let counts: Map<String, Value> = counts
-        .into_iter()
-        .map(|(status, count)| (status.to_string(), json!(count)))
-        .collect();
 
     let moment = Utc::now();
     let is_open = moment >= *ANNOUNCE_AT && moment < *ANNOUNCE_AT + WINDOW;

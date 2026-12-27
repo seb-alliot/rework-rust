@@ -84,7 +84,7 @@ pub async fn change_counter(
 }
 
 async fn show(visit: &Visit, request: Page, which: Which) -> Result<Response, Failure> {
-    let drawn = counters::own_counter(visit, which)
+    let drawn = Box::pin(counters::own_counter(visit, which))
         .await
         .ok_or_else(unread)?;
     let form: OwnCounter = request.form(OwnCounter::NAME);

@@ -4,25 +4,20 @@ mod mood;
 mod toxicity;
 
 use chrono::Datelike;
-use runique::prelude::Serialize;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
     Asked, discord_server, enter_paid_analysis, identities_still_there, kept_if, kept_or_read,
-    reading::periods::{Range, day_of_key, each_day, key},
+    reading::periods::{Range, ShownRange, day_of_key, each_day, key},
     share,
 };
 use base_web::response::Failure;
-use base_writing::format::merged;
 use entities_protection::{
     aegis_config as config, aegis_detection as detection, aegis_hourly_stat as stat,
 };
 use guild_core::{access::InGuild, network::data_server};
-use mood::{Mood, Row, average, counted, summed};
-use toxicity::{most_toxic, of_detections, toxic_curves};
+use mood::{Mood, MoodOfDay, Row, ShownMood, average, counted, summed};
+use toxicity::{ShownDetections, most_toxic, of_detections, toxic_curves};
 
 const KEPT_SECONDS: u64 = 300;
 
@@ -34,16 +29,33 @@ const MOST_MEMBERS: u64 = 15;
 #[serde(rename_all = "camelCase")]
 pub struct ShownClimate<'a> {
     pub enabled: bool,
-    pub thresholds: Option<Value>,
-    pub range: Value,
-    pub current: Value,
-    pub previous: Value,
-    pub daily: Vec<Value>,
-    pub previous_daily: Vec<Value>,
-    pub heatmap: Vec<Vec<ClimateGridCell>>,
-    pub channels: Vec<Value>,
+    pub thresholds: Option<ShownThresholds>,
+    pub range: ShownRange,
+    pub current: ShownMood,
+    pub previous: ShownMood,
+    pub daily: Vec<MoodOfDay>,
+    pub previous_daily: Vec<MoodOfDay>,
+    pub heatmap: ClimateGrid,
+    pub channels: Vec<ChannelClimate<'a>>,
     pub members: Vec<ListedClimateMember<'a>>,
-    pub detections: Value,
+    pub detections: ShownDetections,
+}
+
+#[derive(Serialize)]
+pub struct ShownThresholds {
+    pub review: i32,
+    pub auto: i32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelClimate<'a> {
+    pub channel_id: &'a str,
+    pub name: Option<&'a str>,
+    /// The toxic messages, day by day.
+    pub spark: Vec<i64>,
+    #[serde(flatten)]
+    pub mood: ShownMood,
 }
 
 #[derive(Serialize)]
@@ -58,12 +70,15 @@ pub struct ListedClimateMember<'a> {
     pub avg_toxicity: Option<f64>,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Copy, Default, Serialize)]
 pub struct ClimateGridCell {
     pub analyzed: i64,
     pub toxic: i64,
     pub anger: i64,
 }
+
+/// By day of the week, Monday first, then by UTC hour.
+type ClimateGrid = [[ClimateGridCell; 24]; 7];
 
 /// `GET /analytics/climate`, over the period asked.
 pub async fn read(
@@ -79,6 +94,102 @@ pub async fn read(
     let cache_key = format!("guild:{guild_id}:analytics:climate:{start}:{end}");
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
         let data_id = data_server(db, guild_id).await;
+        let Counted {
+            settings,
+            by_day,
+            by_hour,
+            channels,
+            members,
+            detections,
+        } = Counted::read(db, guild_id, &data_id, &range).await?;
+
+        let days: HashMap<String, Mood> = by_day.into_iter().map(Mood::of).collect();
+        let period = |first, last| {
+            let mut total = Mood::default();
+            let daily: Vec<_> = each_day(first, last)
+                .into_iter()
+                .map(|day| {
+                    let day = key(day);
+                    let mood = days.get(&day).copied().unwrap_or_default();
+                    total += mood;
+                    mood.of_day(day)
+                })
+                .collect();
+            (total, daily)
+        };
+        let (total, daily) = period(range.start, range.end);
+        let (total_before, daily_before) = period(range.previous_start, range.previous_end);
+
+        let channels: Vec<(String, Mood)> = channels.into_iter().map(Mood::of).collect();
+        let curves = toxic_curves(db, guild_id, &range, &channels).await?;
+        let (server, answered) = discord_server(guild_id).await;
+        let server = (*server).as_ref();
+        let channels: Vec<_> = channels
+            .iter()
+            .zip(curves)
+            .map(|((channel_id, mood), curve)| {
+                let channel = server.and_then(|server| server.channel(channel_id));
+                ChannelClimate {
+                    channel_id,
+                    name: channel.map(|channel| channel.name.as_str()),
+                    spark: curve,
+                    mood: mood.shown(),
+                }
+            })
+            .collect();
+
+        let ids: Vec<&str> = members.iter().map(|(id, ..)| id.as_str()).collect();
+        let names = identities_still_there(db, guild_id, &ids).await?;
+        let members: Vec<_> = members
+            .iter()
+            .map(|(user_id, analyzed, toxic, toxicity)| {
+                let known = names.get(user_id);
+                ListedClimateMember {
+                    user_id,
+                    name: known.map(|known| &known.name),
+                    avatar: known.and_then(|known| known.avatar_url.as_ref()),
+                    analyzed: *analyzed,
+                    toxic: *toxic,
+                    toxic_rate: share(*toxic, *analyzed),
+                    avg_toxicity: average(*toxicity, *analyzed),
+                }
+            })
+            .collect();
+        let read = ShownClimate {
+            enabled: settings.is_some_and(|(enabled, ..)| enabled),
+            thresholds: settings.map(|(_, review, auto)| ShownThresholds { review, auto }),
+            range: range.shown(),
+            current: total.shown(),
+            previous: total_before.shown(),
+            daily,
+            previous_daily: daily_before,
+            heatmap: grid_of(by_hour),
+            channels,
+            members,
+            detections: of_detections(detections),
+        };
+        kept_if(&read, answered)
+    })
+    .await
+}
+
+/// What the counters of AegisAI hold for a period.
+struct Counted {
+    /// Whether it reads the messages, and its two thresholds.
+    settings: Option<(bool, i32, i32)>,
+    /// Those of the period before too.
+    by_day: Vec<Row>,
+    /// The day, the hour, then the messages read, the toxic ones, the angry
+    /// ones.
+    by_hour: Vec<(String, i32, i64, i64, i64)>,
+    channels: Vec<Row>,
+    members: Vec<(String, i64, i64, i64)>,
+    detections: Vec<(String, String, i64)>,
+}
+
+impl Counted {
+    async fn read(db: &ADb, guild_id: &str, data_id: &str, range: &Range) -> Result<Self, DbErr> {
+        let (start, end) = range.keys();
         let settings = config::Entity::find()
             .select_only()
             .columns([
@@ -127,100 +238,29 @@ pub async fn read(
             .all(db);
         let (settings, by_day, by_hour, channels, members, detections) =
             tokio::try_join!(settings, by_day, by_hour, channels, members, detections)?;
-
-        let days: HashMap<String, Mood> = by_day.into_iter().map(Mood::of).collect();
-        let period = |first, last| {
-            let mut total = Mood::default();
-            let daily: Vec<Value> = each_day(first, last)
-                .into_iter()
-                .map(|day| {
-                    let day = key(day);
-                    let mood = days.get(&day).copied().unwrap_or_default();
-                    total += mood;
-                    mood.of_day(&day)
-                })
-                .collect();
-            (total, daily)
-        };
-        let (total, daily) = period(range.start, range.end);
-        let (total_before, daily_before) = period(range.previous_start, range.previous_end);
-
-        // Monday first, by UTC hour.
-        let mut grid = [[(0_i64, 0_i64, 0_i64); 24]; 7];
-        for (day, hour, analyzed, toxic, anger) in by_hour {
-            let (Some(day), Ok(hour)) = (day_of_key(&day), usize::try_from(hour)) else {
-                continue;
-            };
-            let weekday = day.weekday().num_days_from_monday() as usize;
-            if let Some(slot) = grid[weekday].get_mut(hour) {
-                slot.0 += analyzed;
-                slot.1 += toxic;
-                slot.2 += anger;
-            }
-        }
-        let grid: Vec<_> = grid
-            .iter()
-            .map(|hours| {
-                hours
-                    .iter()
-                    .map(|(analyzed, toxic, anger)| ClimateGridCell {
-                        analyzed: *analyzed,
-                        toxic: *toxic,
-                        anger: *anger,
-                    })
-                    .collect()
-            })
-            .collect();
-
-        let channels: Vec<(String, Mood)> = channels.into_iter().map(Mood::of).collect();
-        let curves = toxic_curves(db, guild_id, &range, &channels).await?;
-        let (server, answered) = discord_server(guild_id).await;
-        let server = (*server).as_ref();
-        let channels: Vec<Value> = channels
-            .iter()
-            .zip(curves)
-            .map(|((channel_id, mood), curve)| {
-                let channel = server.and_then(|server| server.channel(channel_id));
-                let named = json!({
-                    "channelId": channel_id,
-                    "name": channel.map(|channel| &channel.name),
-                    "spark": curve,
-                });
-                merged([named, mood.shown()])
-            })
-            .collect();
-
-        let ids: Vec<&str> = members.iter().map(|(id, ..)| id.as_str()).collect();
-        let names = identities_still_there(db, guild_id, &ids).await?;
-        let members: Vec<_> = members
-            .iter()
-            .map(|(user_id, analyzed, toxic, toxicity)| {
-                let known = names.get(user_id);
-                ListedClimateMember {
-                    user_id,
-                    name: known.map(|known| &known.name),
-                    avatar: known.and_then(|known| known.avatar_url.as_ref()),
-                    analyzed: *analyzed,
-                    toxic: *toxic,
-                    toxic_rate: share(*toxic, *analyzed),
-                    avg_toxicity: average(*toxicity, *analyzed),
-                }
-            })
-            .collect();
-        let read = ShownClimate {
-            enabled: settings.is_some_and(|(enabled, ..)| enabled),
-            thresholds: settings.map(|(_, review, auto)| json!({ "review": review, "auto": auto })),
-            range: range.shown(),
-            current: total.shown(),
-            previous: total_before.shown(),
-            daily,
-            previous_daily: daily_before,
-            heatmap: grid,
+        Ok(Self {
+            settings,
+            by_day,
+            by_hour,
             channels,
             members,
-            detections: of_detections(detections),
+            detections,
+        })
+    }
+}
+
+fn grid_of(by_hour: Vec<(String, i32, i64, i64, i64)>) -> ClimateGrid {
+    let mut grid = ClimateGrid::default();
+    for (day, hour, analyzed, toxic, anger) in by_hour {
+        let (Some(day), Ok(hour)) = (day_of_key(&day), usize::try_from(hour)) else {
+            continue;
         };
-        kept_if(&read, answered)
-    })
-    .await
+        let weekday = day.weekday().num_days_from_monday() as usize;
+        if let Some(cell) = grid[weekday].get_mut(hour) {
+            cell.analyzed += analyzed;
+            cell.toxic += toxic;
+            cell.anger += anger;
+        }
+    }
+    grid
 }

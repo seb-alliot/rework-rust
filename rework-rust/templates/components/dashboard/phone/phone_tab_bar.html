@@ -1,0 +1,54 @@
+{# The bar below the pages on a phone: the member's shortcuts, kept by their browser
+   under the key of the Svelte dashboard, then the menu. Every page is there, hidden:
+   `phone_tabs.js` shows the chosen ones before anything is painted, `kotbo.js` the ones
+   chosen since. Holding it opens their choice.
+   `shell`: a `Shell` of `pages/dashboard_frame/layout/page_frame/mod.rs`. #}
+{% component phone_tab_bar(shell, @csp_nonce: string) %}
+<div class="kotbo-phone" data-kotbo-look="phone-colors">
+    <nav class="kotbo-tabbar"
+         aria-label="{{ shell.text.a11y_main_nav }}"
+         data-kotbo-tabbar
+         data-slots="4"
+         data-storage="mobile_tabbar"
+         data-defaults='["/","/notifications","/members","/tickets","/security/sanctions","/analytics"]'
+         data-editable="true"
+         data-page="{{ shell.phone.path }}">
+        {% for page in shell.menu.general %}{{ <phone_tab page={page} count={shell.inbox.count or ""} /> }}{% endfor %}
+        {% for space in shell.menu.spaces %}
+            {% for page in space.pages %}{{ <phone_tab page={page} /> }}{% endfor %}
+            {% for page in space.hidden %}{{ <phone_tab page={page} /> }}{% endfor %}
+        {% endfor %}
+        <button class="kotbo-tabbar__tab"
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                data-kotbo-open="kotbo-nav-sheet"
+                data-kotbo-more>
+            <span class="kotbo-tabbar__glyph phone-more">{{ <icon name="menu" size={20} /> }}{{ <icon name="x" size={20} /> }}</span>
+            <span class="kotbo-tabbar__label">{{ shell.text.nav_more }}</span>
+        </button>
+    </nav>
+    <script {% csp %}
+            src='{% static "components/dashboard/phone/phone_tabs.js" %}'></script>
+</div>
+{% endcomponent phone_tab_bar %}
+{# `page`: a `MenuPage` of `pages/dashboard_frame/layout/side_menu/mod.rs`. `count`: the unread
+   notifications, for their page. #}
+{% component phone_tab(page, count: string = "") %}
+<a class="kotbo-tabbar__tab{% if page.current %} kotbo-tabbar__tab--active{% endif %}"
+   href="{{ page.href }}"
+   data-kotbo-nav="{{ page.path }}"
+   data-kotbo-look="plain-link"
+   data-kotbo-style="display: none"
+   {% if page.current %}aria-current="page"{% endif %}>
+    <span class="kotbo-tabbar__glyph">
+        {{ <icon name={page.icon} size={20} /> }}
+        {% if page.path == "/notifications" %}
+            <span class="kotbo-tabbar__badge"
+                  data-phone-unread="9"
+                  {% if not count %}hidden{% endif %}>{{ "9+" if count | length > 1 else count }}</span>
+        {% endif %}
+    </span>
+    <span class="kotbo-tabbar__label">{{ page.name }}</span>
+</a>
+{% endcomponent phone_tab %}

@@ -12,7 +12,10 @@ use page_content::{GroupLine, LinkedAccounts, More};
 use tools::{
     figures::measures::PageTab,
     page::page_links::query_of,
-    writing::translated_texts::{number, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{number, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/administration/linked_accounts.html";
@@ -125,7 +128,7 @@ pub async fn linked_accounts(Query(asked): Query<Asked>, visit: Visit) -> Respon
         }),
         failure,
         groups: answer.groups.into_iter().map(GroupLine::of).collect(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "linked", &page).await
 }

@@ -11,11 +11,19 @@ pub fn number(value: Option<&Value>) -> Option<f64> {
         Value::Null => 0.0,
         Value::Bool(value) => f64::from(u8::from(*value)),
         Value::Number(number) => number.as_f64()?,
-        Value::String(text) if text.trim().is_empty() => 0.0,
-        Value::String(text) => text.trim().parse().ok()?,
+        Value::String(text) => return number_in(text),
         Value::Array(_) | Value::Object(_) => return None,
     };
     number.is_finite().then_some(number)
+}
+
+/// The number written in `text`, 0 for an empty one.
+pub fn number_in(text: &str) -> Option<f64> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Some(0.0);
+    }
+    text.parse().ok().filter(|number: &f64| number.is_finite())
 }
 
 /// A whole number brought back within `limits`, `usual` when there is none.

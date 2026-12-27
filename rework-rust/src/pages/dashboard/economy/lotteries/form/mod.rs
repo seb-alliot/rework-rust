@@ -1,24 +1,27 @@
 //! The form of a lottery: new, copied from another, or saved. Once it is open,
 //! only its texts, its date and its look change. The bot checks what it is sent.
+mod choices;
 mod limits;
 mod rows;
 mod start;
 
 use chrono_tz::Tz;
 use runique::prelude::*;
+use std::borrow::Cow;
 
 use super::{
-    answer::{Answer, ButtonLook, Offer, Price, Prize, Status},
+    answer::{Answer, Appearance, Offer, Price, Prize, Status},
     labels::Labels,
 };
-use limits::{LIMITS, Limits, Rules};
-use rows::{items, offer_kinds, prize_kinds};
+use choices::{Named, keeping};
+use limits::Rules;
+use rows::Button;
 use tools::{
-    discord::emojis::Emojis,
-    forms::form_choices::{Choice, Color, with_missing_choices},
+    forms::form_choices::{Choice, Color, with_missing_ids},
     writing::translated_texts::{text, text_with},
 };
 
+pub use choices::{Around, LineChoices};
 pub use rows::{Kind, OfferRow, PrizeRow};
 pub use start::Start;
 
@@ -35,19 +38,18 @@ const QUICK_DAYS: [i64; 3] = [1, 3, 7];
 /// What Discord shows when the staff picks none.
 const USUAL_COLOR: &str = "#5865f2";
 
-const BUTTON_STYLES: [(&str, &str); 5] = [
-    ("", "reaction_roles_embed_color_reset"),
-    ("secondary", "reaction_roles_style_secondary_label"),
-    ("primary", "reaction_roles_style_primary_label"),
-    ("success", "reaction_roles_style_success_label"),
-    ("danger", "reaction_roles_style_danger_label"),
-];
+/// The offer a new lottery starts with.
+static USUAL_OFFERS: [Offer; 1] = [Offer {
+    price: Price::Coins { coins: USUAL_PRICE },
+    tickets: 1,
+    button: None,
+}];
 
 /// What the choices of the form are made from.
 pub struct Known<'a> {
     pub answer: &'a Answer,
     pub labels: &'a Labels<'a>,
-    pub channels: Vec<Choice>,
+    pub channels: &'a [Choice],
     /// Every role of the server, for who may take part.
     pub roles: Vec<Choice>,
     pub address: &'a str,
@@ -57,48 +59,36 @@ pub struct Known<'a> {
 }
 
 #[derive(Serialize)]
-pub struct Form {
+pub struct Form<'a> {
     title: String,
-    subtitle: String,
+    subtitle: Cow<'a, str>,
     save: String,
     /// Where it is sent.
     saves: String,
-    /// Where a new line of its lists is asked for: `{adds}/offers/line`.
-    adds: String,
     is_edited: bool,
-    is_open: bool,
-
-    name: String,
-    description: String,
+    name: Cow<'a, str>,
+    description: &'a str,
     /// `2026-12-24T18:30`, in `zone`.
     ends_at: String,
     zone: &'static str,
-    quick_dates: Vec<QuickDate>,
+    quick_dates: [QuickDate; 3],
     max_per_member: i64,
     max_in_total: Option<i64>,
-    channels: Vec<Choice>,
-    channel_id: String,
-    request_channels: Vec<Choice>,
-    request_channel_id: String,
+    channels: Vec<Named<'a>>,
+    channel_id: &'a str,
+    request_channels: Vec<Named<'a>>,
+    request_channel_id: &'a str,
     has_wheel: bool,
     roles: Vec<Choice>,
-    required_roles: Vec<String>,
-
-    offers: Vec<OfferRow>,
-    offer_kinds: Vec<Kind>,
-    prizes: Vec<PrizeRow>,
-    prize_kinds: Vec<Kind>,
-    items: Vec<Choice>,
-    prize_roles: Vec<Choice>,
+    required_roles: &'a [String],
+    offers: Vec<OfferRow<'a>>,
+    prizes: Vec<PrizeRow<'a>>,
+    #[serde(flatten)]
+    lines: LineChoices<'a>,
     advice: Option<Advice>,
-    places: Places,
-
     color: Color,
-    image_url: String,
-    mine_button: ButtonLook,
-    button_styles: Vec<Choice>,
-    emojis: Emojis,
-    limits: Limits,
+    image_url: &'a str,
+    mine_button: Button<'a>,
     rules: Rules,
 }
 
@@ -109,210 +99,118 @@ struct Advice {
     kinds: &'static str,
 }
 
-/// What names a line of a list, `{n}` being its place.
-#[derive(Serialize)]
-struct Places {
-    offer_remove: String,
-    prize: String,
-    prize_up: String,
-    prize_down: String,
-    prize_remove: String,
-}
-
-impl Places {
-    fn written() -> Self {
-        Self {
-            offer_remove: text_with("lot_offer_remove", &[("index", "{n}")]),
-            prize: text_with("lot_prize_rank", &[("rank", "{n}")]),
-            prize_up: text_with("lot_prize_up", &[("rank", "{n}")]),
-            prize_down: text_with("lot_prize_down", &[("rank", "{n}")]),
-            prize_remove: text_with("lot_prize_remove", &[("rank", "{n}")]),
-        }
-    }
-}
-
 #[derive(Serialize)]
 struct QuickDate {
     days: i64,
     label: String,
 }
 
-impl Form {
-    pub fn of(start: Start, known: Known) -> Self {
+impl<'a> Form<'a> {
+    pub fn of(start: Start<'a>, known: Known<'a>) -> Self {
         let labels = known.labels;
         let source = start.lottery();
         let edited = start.edited();
         let is_open = edited.is_some_and(|lottery| lottery.status == Status::Open);
-        let offers = source.map_or_else(
-            || {
-                vec![Offer {
-                    price: Price::Coins { coins: USUAL_PRICE },
-                    tickets: 1,
-                    button: None,
-                }]
-            },
-            |lottery| lottery.offers.clone(),
-        );
+        let offers = source.map_or(&USUAL_OFFERS[..], |lottery| &lottery.offers);
         let prizes = source.map_or(&[][..], |lottery| &lottery.prizes);
-        let channel_id = source.and_then(|lottery| lottery.channel_id.clone());
-        let request_channel_id = source.and_then(|lottery| lottery.request_channel_id.clone());
-        let required_roles = source
-            .map(|lottery| lottery.required_role_ids.clone())
-            .unwrap_or_default();
-        let given: Vec<_> = prizes
-            .iter()
-            .filter_map(|prize| match prize {
-                Prize::Role { role_id } => Some(role_id.as_str()),
-                _ => None,
-            })
-            .collect();
-        let prize_roles = role_choices(labels, &given);
-        let refused_roles = prize_roles
+        let channel_id = source.and_then(|lottery| lottery.channel_id.as_deref());
+        let request_channel_id = source.and_then(|lottery| lottery.request_channel_id.as_deref());
+        let required_roles = source.map_or(&[][..], |lottery| &lottery.required_role_ids);
+        let look = source.and_then(|lottery| lottery.appearance.as_ref());
+        let around = Around {
+            items: &known.answer.items,
+            labels,
+            address: known.address,
+            guild_id: known.guild_id,
+        };
+        let items_held = offers.iter().filter_map(Offer::item);
+        let items_held = items_held.chain(prizes.iter().filter_map(Prize::item));
+        let roles_held: Vec<_> = prizes.iter().filter_map(Prize::role).collect();
+        let lines = LineChoices::of(&around, is_open, items_held, &roles_held);
+        let refused_roles = lines
+            .prize_roles
             .iter()
             .filter_map(|role| Some((role.id.clone(), labels.roles.refusal(&role.id)?.reason())))
             .collect();
-        let look = source
-            .and_then(|lottery| lottery.appearance.clone())
-            .unwrap_or_default();
+        let (title, save) = if edited.is_some() {
+            ("lot_edit_title", "lot_btn_save")
+        } else {
+            ("lot_create_title", "lot_btn_create_draft")
+        };
         Self {
-            title: text(if edited.is_some() {
-                "lot_edit_title"
-            } else {
-                "lot_create_title"
-            }),
+            title: text(title),
             subtitle: edited.map_or_else(
-                || text("lot_create_subtitle"),
-                |lottery| lottery.title.clone(),
+                || text("lot_create_subtitle").into(),
+                |lottery| Cow::Borrowed(lottery.title.as_str()),
             ),
-            save: text(if edited.is_some() {
-                "lot_btn_save"
-            } else {
-                "lot_btn_create_draft"
-            }),
+            save: text(save),
             saves: format!(
                 "{}/save/{}",
                 known.address,
                 edited.map_or("new", |lottery| &lottery.id)
             ),
-            adds: known.address.to_owned(),
             is_edited: edited.is_some(),
-            is_open,
-
             name: start.title(),
-            description: source
-                .map(|lottery| lottery.description.clone())
-                .unwrap_or_default(),
+            description: source.map_or("", |lottery| &lottery.description),
             ends_at: start
                 .ends_at(Utc::now())
                 .with_timezone(&known.zone)
                 .format(FIELD_TIME)
                 .to_string(),
             zone: known.zone.name(),
-            quick_dates: QUICK_DAYS
-                .iter()
-                .map(|days| QuickDate {
-                    days: *days,
-                    label: text_with("lot_quick_days", &[("count", &days.to_string())]),
-                })
-                .collect(),
+            quick_dates: QUICK_DAYS.map(|days| QuickDate {
+                days,
+                label: text_with("lot_quick_days", &[("count", &days.to_string())]),
+            }),
             max_per_member: source.map_or(USUAL_TICKETS_PER_MEMBER, |lottery| {
                 lottery.max_tickets_per_member
             }),
             max_in_total: source.and_then(|lottery| lottery.max_tickets),
-            channels: with_missing_choices(known.channels.clone(), &[&channel_id], ""),
+            channels: keeping(known.channels, channel_id),
             channel_id: channel_id.unwrap_or_default(),
-            request_channels: with_missing_choices(known.channels, &[&request_channel_id], ""),
+            request_channels: keeping(known.channels, request_channel_id),
             request_channel_id: request_channel_id.unwrap_or_default(),
             has_wheel: source.is_none_or(|lottery| lottery.wheel_animation),
-            roles: {
-                let saved: Vec<_> = required_roles.iter().cloned().map(Some).collect();
-                with_missing_choices(known.roles, &saved.iter().collect::<Vec<_>>(), "")
-            },
+            roles: with_missing_ids(known.roles, required_roles.iter().map(String::as_str), ""),
             required_roles,
-
-            items: items(&known.answer.items, &offers, prizes),
             offers: offers
                 .iter()
                 .enumerate()
                 .map(|(at, offer)| OfferRow::of(at, offer, labels))
                 .collect(),
-            offer_kinds: offer_kinds(labels),
             prizes: prizes
                 .iter()
                 .enumerate()
                 .map(|(at, prize)| PrizeRow::of(at, prize, labels))
                 .collect(),
-            prize_kinds: prize_kinds(labels),
-            prize_roles,
-            advice: if !known.answer.economy_enabled {
-                Some(Advice {
-                    text: text("lot_advice_economy_off_desc"),
-                    kinds: "COINS ITEM",
-                })
-            } else if !known.answer.rpg_enabled {
-                Some(Advice {
-                    text: text("lot_advice_rpg_off_desc"),
-                    kinds: "ITEM",
-                })
-            } else {
-                None
-            },
-            places: Places::written(),
-
+            lines,
+            advice: Advice::of(known.answer),
             color: Color {
                 name: "appearance.embedColor",
                 label: text("lot_field_embed_color"),
-                value: look.embed_color,
+                value: look.map_or_else(String::new, |look| look.embed_color.clone()),
                 usual: USUAL_COLOR,
             },
-            image_url: look.image_url,
-            mine_button: look.mine_button,
-            button_styles: BUTTON_STYLES
-                .iter()
-                .map(|(id, name)| Choice {
-                    id: String::from(*id),
-                    name: text(name),
-                })
-                .collect(),
-            emojis: Emojis::of(known.guild_id),
-            limits: LIMITS,
+            image_url: look.map_or("", |look: &Appearance| &look.image_url),
+            mine_button: Button::of(look.map(|look| &look.mine_button)),
             rules: Rules::written(refused_roles),
         }
     }
 }
 
-impl Form {
-    /// The kind of offer or of prize `id`.
-    pub fn kind(&self, is_offer: bool, id: &str) -> Option<Kind> {
-        let kinds = if is_offer {
-            &self.offer_kinds
+impl Advice {
+    /// `None` when the lines may be of any kind.
+    fn of(answer: &Answer) -> Option<Self> {
+        let (name, kinds) = if !answer.economy_enabled {
+            ("lot_advice_economy_off_desc", "COINS ITEM")
+        } else if !answer.rpg_enabled {
+            ("lot_advice_rpg_off_desc", "ITEM")
         } else {
-            &self.prize_kinds
+            return None;
         };
-        kinds.iter().find(|kind| kind.id == id).cloned()
+        Some(Self {
+            text: text(name),
+            kinds,
+        })
     }
-
-    /// Offers what a line already holds too, even if it is gone. Empty for nothing.
-    pub fn keep(&mut self, item_id: &str, role_id: &str, labels: &Labels) {
-        if !item_id.is_empty() && !self.items.iter().any(|item| item.id == item_id) {
-            self.items.push(Choice {
-                id: item_id.to_owned(),
-                name: text("lot_item_deleted"),
-            });
-        }
-        if !role_id.is_empty() {
-            self.prize_roles = role_choices(labels, &[role_id]);
-        }
-    }
-}
-
-/// Without the mark of those the bot can't give: the form says why under the one picked.
-fn role_choices(labels: &Labels, saved: &[&str]) -> Vec<Choice> {
-    let mut choices = labels.roles.choices(saved);
-    for choice in &mut choices {
-        if let Some(name) = choice.name.strip_prefix("⚠ ") {
-            choice.name = name.to_owned();
-        }
-    }
-    choices
 }

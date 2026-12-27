@@ -1,6 +1,6 @@
 //! What the bot changes on a server.
 use reqwest::Method;
-use runique::prelude::{Deserialize, serde_json::json};
+use runique::prelude::{Deserialize, Serialize};
 
 use super::api::{change, read};
 use crate::{DiscordError, rights::permissions::VIEW_CHANNEL, server_content::server::Channel};
@@ -20,12 +20,38 @@ impl<'a> Target<'a> {
     }
 
     /// As Discord numbers them.
-    pub(crate) fn kind(self) -> u8 {
+    fn kind(self) -> u8 {
         match self {
             Self::Role(_) => 0,
             Self::Member(_) => 1,
         }
     }
+}
+
+/// A rule of a channel, as Discord takes one.
+#[derive(Serialize)]
+struct Rule {
+    #[serde(rename = "type")]
+    kind: u8,
+    allow: String,
+    deny: String,
+}
+
+/// Writes what a channel allows and denies to `target`, over what it did.
+pub(crate) async fn write_rule(
+    channel_id: &str,
+    target: Target<'_>,
+    (allow, deny): (u128, u128),
+    reason: &str,
+) -> Result<(), DiscordError> {
+    let path = format!("/channels/{channel_id}/permissions/{}", target.id());
+    let rule = Rule {
+        kind: target.kind(),
+        allow: allow.to_string(),
+        deny: deny.to_string(),
+    };
+    change(Method::PUT, &path, &rule, reason).await?;
+    Ok(())
 }
 
 /// Shows a channel to `target`, hides it, or with `None` lets the server's own
@@ -44,24 +70,26 @@ pub async fn show_channel(
         Some(false) => deny |= VIEW_CHANNEL,
         None => {}
     }
-    let path = format!("/channels/{}/permissions/{}", channel.id, target.id());
-    let rule = json!({
-        "type": target.kind(),
-        "allow": allow.to_string(),
-        "deny": deny.to_string(),
-    });
-    change(Method::PUT, &path, &rule, reason).await?;
-    Ok(())
+    write_rule(&channel.id, target, (allow, deny), reason).await
 }
 
 /// Adds a role without any permission; gives its identifier.
 pub async fn create_role(guild_id: &str, name: &str, reason: &str) -> Result<String, DiscordError> {
+    #[derive(Serialize)]
+    struct NewRole<'a> {
+        name: &'a str,
+        permissions: &'static str,
+    }
+
     #[derive(Deserialize)]
     struct Created {
         id: String,
     }
 
-    let role = json!({ "name": name, "permissions": "0" });
+    let role = NewRole {
+        name,
+        permissions: "0",
+    };
     let answer = change(
         Method::POST,
         &format!("/guilds/{guild_id}/roles"),

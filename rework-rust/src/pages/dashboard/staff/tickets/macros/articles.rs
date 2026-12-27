@@ -1,5 +1,7 @@
 //! The knowledge base of the support: what the staff posts with `/kb`, and the bot offers
 //! before a ticket opens. Laid out as the prepared answers.
+use std::collections::BTreeSet;
+
 use runique::prelude::{
     serde_json::{Value, json, to_value},
     *,
@@ -24,9 +26,9 @@ struct Answer {
     articles: Vec<Article>,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Article {
+pub struct Article {
     #[serde(skip_serializing)]
     id: String,
     title: String,
@@ -53,22 +55,22 @@ impl Article {
 
 /// As `components/tickets/articles.html` takes it.
 #[derive(Serialize)]
-pub(super) struct Articles {
-    cards: Vec<Card>,
-    categories: Vec<String>,
+pub(super) struct Articles<'a> {
+    cards: Vec<Card<'a>>,
+    categories: BTreeSet<&'a str>,
     new: String,
-    editor: Option<Editor>,
+    editor: Option<Editor<'a>>,
 }
 
 #[derive(Serialize)]
-struct Card {
-    id: String,
-    title: String,
-    category: Option<String>,
-    content: String,
+struct Card<'a> {
+    id: &'a str,
+    title: &'a str,
+    category: Option<&'a str>,
+    content: &'a str,
     /// What the search looks in.
     words: String,
-    chips: Vec<String>,
+    chips: &'a [String],
     uses: String,
     /// Against the most useful one, out of 100.
     bar: f64,
@@ -80,21 +82,21 @@ struct Card {
 }
 
 #[derive(Serialize)]
-struct Editor {
+struct Editor<'a> {
     title: String,
     /// Which one is changed, `new` for one more.
-    id: String,
+    id: &'a str,
     closes_to: String,
-    article: Option<Article>,
+    article: Option<&'a Article>,
     keywords: String,
-    picked_types: Vec<String>,
-    types: Vec<Choice>,
+    picked_types: &'a [String],
+    types: &'a [Choice],
     enabled: bool,
     longest: usize,
     too_long: String,
 }
 
-async fn all(visit: &Visit) -> Option<Vec<Article>> {
+pub(super) async fn all(visit: &Visit) -> Option<Vec<Article>> {
     let read = tickets::setup::articles::read(visit.engine(), visit.member.clone());
     Some(read_answer::<Answer>(read).await?.articles)
 }
@@ -113,49 +115,50 @@ pub fn switched(is_on: bool) -> Value {
     json!({ "enabled": is_on })
 }
 
-/// `None` when the bot doesn't answer.
-pub(super) async fn load(
-    visit: &Visit,
-    edited: Option<&str>,
-    types: Vec<Choice>,
-    deletes: bool,
-) -> Option<Articles> {
-    let articles = all(visit).await?;
-    let tab = link_to(visit.guild_id(), &format!("{PATH}/macros?section=articles"));
-    let named = articles.iter().filter_map(|each| each.category.clone());
-    let mut categories: Vec<String> = named.collect();
-    categories.sort();
-    categories.dedup();
-    let most = articles.iter().map(Article::score).max();
-    let most = most.unwrap_or_default().max(1) as f64;
-    let editor = edited.and_then(|edited| {
-        let opened = articles.iter().find(|each| each.id == edited);
-        (edited == "new" || opened.is_some()).then(|| Editor::of(opened, &tab, types))
-    });
-    let cards = articles.iter();
-    Some(Articles {
-        cards: cards
-            .map(|each| Card::of(each, &tab, most, deletes))
-            .collect(),
-        categories,
-        new: format!("{tab}&article=new"),
-        editor,
-    })
+impl<'a> Articles<'a> {
+    /// `edited`: the one written, `new` for one more.
+    pub(super) fn of(
+        articles: &'a [Article],
+        guild_id: &str,
+        edited: Option<&str>,
+        types: &'a [Choice],
+        deletes: bool,
+    ) -> Self {
+        let tab = link_to(guild_id, &format!("{PATH}/macros?section=articles"));
+        let categories = articles.iter().filter_map(|each| each.category.as_deref());
+        let most = articles.iter().map(Article::score).max();
+        let most = most.unwrap_or_default().max(1) as f64;
+        let editor = edited.and_then(|edited| {
+            let opened = articles.iter().find(|each| each.id == edited);
+            (edited == "new" || opened.is_some()).then(|| Editor::of(opened, &tab, types))
+        });
+        let cards = articles.iter();
+        Self {
+            cards: cards
+                .map(|each| Card::of(each, &tab, most, deletes))
+                .collect(),
+            categories: categories.collect(),
+            new: format!("{tab}&article=new"),
+            editor,
+        }
+    }
 }
 
-impl Card {
-    fn of(each: &Article, tab: &str, most: f64, deletes: bool) -> Self {
-        let category = each.category.clone().unwrap_or_default();
-        let words = [&each.title, &category, &each.content];
-        let words = words.into_iter().chain(&each.keywords).map(String::as_str);
+impl<'a> Card<'a> {
+    fn of(each: &'a Article, tab: &str, most: f64, deletes: bool) -> Self {
+        let category = each.category.as_deref();
+        let words = [&each.title, category.unwrap_or_default(), &each.content];
+        let words = words
+            .into_iter()
+            .chain(each.keywords.iter().map(String::as_str));
         let name = [("name", each.title.as_str())];
         Self {
-            id: each.id.clone(),
-            title: each.title.clone(),
-            category: each.category.clone(),
-            content: each.content.clone(),
+            id: &each.id,
+            title: &each.title,
+            category,
+            content: &each.content,
             words: words.collect::<Vec<_>>().join("\n").to_lowercase(),
-            chips: each.keywords.iter().take(SHOWN_KEYWORDS).cloned().collect(),
+            chips: &each.keywords[..each.keywords.len().min(SHOWN_KEYWORDS)],
             uses: text_with(
                 "kbl_stats",
                 &[
@@ -173,21 +176,19 @@ impl Card {
     }
 }
 
-impl Editor {
-    fn of(opened: Option<&Article>, tab: &str, types: Vec<Choice>) -> Self {
+impl<'a> Editor<'a> {
+    fn of(opened: Option<&'a Article>, tab: &str, types: &'a [Choice]) -> Self {
         let longest = ArticleDetails::LONGEST_CONTENT;
         let title = opened.map_or("kbl_new", |_| "kbl_edit_title");
         Self {
             title: text(title),
-            id: opened.map_or_else(|| "new".to_string(), |each| each.id.clone()),
+            id: opened.map_or("new", |each| &each.id),
             closes_to: tab.to_string(),
             keywords: opened
                 .map(|each| each.keywords.join(", "))
                 .unwrap_or_default(),
-            picked_types: opened
-                .map(|each| each.ticket_type_ids.clone())
-                .unwrap_or_default(),
-            article: opened.cloned(),
+            picked_types: opened.map_or(&[], |each| &each.ticket_type_ids),
+            article: opened,
             types,
             enabled: opened.is_none_or(|each| each.enabled),
             longest,

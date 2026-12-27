@@ -23,7 +23,10 @@ use page_texts::TEXTS;
 use tools::{
     discord::emojis::Emojis,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/studio/maker.html";
@@ -67,7 +70,7 @@ struct ShownTool<'a> {
     tool: &'a StudioTool,
     emojis_address: String,
     role_icon_address: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What `maker.html` shows around it.
@@ -116,6 +119,20 @@ impl StudioTool {
             Some("library") => Self::Library(Library::ask(visit).await),
             _ => Self::Badge(Room::ask(visit).await),
         }
+    }
+
+    /// The same, with the places taken by the emojis, which some of the tools know.
+    async fn ask_with_slots(visit: &Visit, name: Option<&str>) -> (Self, Option<Slots>) {
+        if !matches!(name, Some("role" | "gif" | "emojis" | "library")) {
+            let tool = Self::ask(visit, name).await;
+            let slots = match &tool {
+                Self::Badge(room) | Self::Text(room) => room.slots,
+                _ => None,
+            };
+            return (tool, slots);
+        }
+        let (tool, room) = tokio::join!(Self::ask(visit, name), Room::ask(visit));
+        (tool, room.slots)
     }
 }
 
@@ -169,7 +186,7 @@ fn shown_tool<'a>(guild_id: &str, tool: &'a StudioTool) -> ShownTool<'a> {
         tool,
         emojis_address: format!("/api/dashboard/guilds/{guild_id}/emojis"),
         role_icon_address: role_icon_address(guild_id),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     }
 }
 
@@ -191,16 +208,12 @@ pub async fn studio(
         let tool = StudioTool::ask(&visit, asked).await;
         return Ok(show_tool(request, guild_id, &tool));
     }
-    let (shell, tool) = tokio::join!(
+    let (shell, (tool, slots)) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        StudioTool::ask(&visit, asked),
+        StudioTool::ask_with_slots(&visit, asked),
     );
     let Some((shell, _)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let slots = match &tool {
-        StudioTool::Badge(room) | StudioTool::Text(room) => room.slots,
-        _ => Room::ask(&visit).await.slots,
     };
     let page = StudioPage {
         shown: shown_tool(guild_id, &tool),

@@ -7,7 +7,7 @@ use super::{
 };
 use base_settings::SETTINGS;
 use tools::{
-    forms::form_choices::{Choice, SelectOption, with_missing_choices},
+    forms::form_choices::{Choice, SelectOption, with_missing_choices, with_missing_ids},
     writing::translated_texts::{text, text_with},
 };
 
@@ -19,7 +19,7 @@ const USUAL_XP: i64 = 500;
 const USUAL_COLOR: &str = "#818cf8";
 
 #[derive(Serialize)]
-pub(super) struct SettingsForm {
+pub(super) struct SettingsForm<'a> {
     saves: String,
     is_open: bool,
     channels: Vec<SelectOption>,
@@ -28,52 +28,52 @@ pub(super) struct SettingsForm {
     has_page: bool,
     page_hint: String,
     page_address: String,
-    title: String,
-    description: String,
-    color: String,
-    banner: String,
-    css: String,
+    title: &'a str,
+    description: &'a str,
+    color: &'a str,
+    banner: &'a str,
+    css: &'a str,
 }
 
 #[derive(Serialize)]
-pub(super) struct OfferForm {
+pub(super) struct OfferForm<'a> {
     title: String,
     saves: String,
-    closes_to: String,
+    closes_to: &'a str,
     pub(super) kind: &'static str,
     kinds: Vec<SelectOption>,
     hints: Vec<KindHint>,
-    pub(super) name: String,
+    pub(super) name: &'a str,
     price_label: String,
     pub(super) price: i64,
-    description: String,
+    description: &'a str,
     pub(super) roles: Vec<Choice>,
-    pub(super) role_id: String,
+    pub(super) role_id: &'a str,
     /// Empty for a role kept forever.
     duration: String,
     period: i64,
     pub(super) items: Vec<Choice>,
-    pub(super) item_id: String,
+    pub(super) item_id: &'a str,
     pub(super) quantity: i64,
     xp: i64,
-    pub(super) category: String,
-    image: String,
+    pub(super) category: &'a str,
+    image: &'a str,
     pub(super) stock: String,
     per_member: String,
     min_level: i64,
-    all_roles: Vec<RoleBox>,
-    required_roles: Vec<String>,
+    all_roles: Vec<RoleBox<'a>>,
+    required_roles: &'a [String],
     needs_approval: bool,
     is_giftable: bool,
 }
 
 /// A box to check.
 #[derive(Serialize)]
-struct RoleBox {
+struct RoleBox<'a> {
     id: String,
     name: String,
     /// `None` for a role without its own.
-    color: Option<String>,
+    color: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -83,18 +83,18 @@ struct KindHint {
 }
 
 #[derive(Serialize)]
-pub(super) struct CodeForm {
+pub(super) struct CodeForm<'a> {
     title: String,
     saves: String,
-    closes_to: String,
-    pub(super) code: String,
+    closes_to: &'a str,
+    pub(super) code: &'a str,
     modes: Vec<SelectOption>,
     value: String,
     pub(super) max_uses: String,
     /// Its last day, as a field reads it; empty without one.
     pub(super) expires_at: String,
     pub(super) offers: Vec<Choice>,
-    picked: Vec<String>,
+    picked: &'a [String],
 }
 
 /// What a switch leads to.
@@ -106,8 +106,8 @@ fn or_empty(value: Option<i64>) -> String {
     value.map(|value| value.to_string()).unwrap_or_default()
 }
 
-impl Reader<'_> {
-    pub(super) fn settings(&self, guild_id: &str) -> SettingsForm {
+impl<'a> Reader<'a> {
+    pub(super) fn settings(&self, guild_id: &str) -> SettingsForm<'a> {
         let settings = &self.answer.settings;
         let channels = |saved: &Option<String>| {
             let channels = self.answer.channels.iter().map(|channel| Choice {
@@ -124,7 +124,7 @@ impl Reader<'_> {
                 }))
                 .collect()
         };
-        let written = |value: &Option<String>| value.clone().unwrap_or_default();
+        let written = |value: &'a Option<String>| value.as_deref().unwrap_or_default();
         SettingsForm {
             saves: format!("{}/settings", self.address),
             is_open: settings.enabled,
@@ -138,20 +138,20 @@ impl Reader<'_> {
             description: written(&settings.web_shop_description),
             color: settings
                 .web_shop_accent_color
-                .clone()
-                .unwrap_or_else(|| USUAL_COLOR.to_owned()),
+                .as_deref()
+                .unwrap_or(USUAL_COLOR),
             banner: written(&settings.web_shop_banner_url),
             css: written(&settings.web_shop_custom_css),
         }
     }
 
-    pub(super) fn offer_form(&self, edited: Option<&Offer>) -> OfferForm {
+    pub(super) fn offer_form(&self, edited: Option<&'a Offer>) -> OfferForm<'a> {
         let kind = edited.map_or(Kind::Role, |offer| offer.kind);
         let (kind_id, ..) = kind.texts();
         let of_kind = |asked: Kind| edited.filter(|_| kind == asked);
         let written = |read: fn(&Offer) -> &Option<String>| {
             edited
-                .and_then(|offer| read(offer).clone())
+                .and_then(|offer| read(offer).as_deref())
                 .unwrap_or_default()
         };
         let named = |role: &Role| Choice {
@@ -160,10 +160,8 @@ impl Reader<'_> {
         };
         let roles = &self.answer.roles;
         let given = roles.iter().filter(|role| role.assignable).map(named);
-        let role_id = edited.and_then(|offer| offer.role_id.clone());
-        let required: Vec<_> = edited.map_or_else(Vec::new, |offer| {
-            offer.required_role_ids.iter().cloned().map(Some).collect()
-        });
+        let role_id = edited.and_then(|offer| offer.role_id.as_deref());
+        let required = edited.map_or(&[][..], |offer| &offer.required_role_ids);
         OfferForm {
             title: text(if edited.is_some() {
                 "ste_shop_offer_edit"
@@ -175,7 +173,7 @@ impl Reader<'_> {
                 self.address,
                 edited.map_or("new", |offer| &offer.id)
             ),
-            closes_to: self.address.to_owned(),
+            closes_to: self.address,
             kind: kind_id,
             kinds: Kind::ALL
                 .into_iter()
@@ -194,19 +192,17 @@ impl Reader<'_> {
                     }
                 })
                 .collect(),
-            name: edited.map(|offer| offer.name.clone()).unwrap_or_default(),
+            name: edited.map_or("", |offer| &offer.name),
             price_label: text_with(
                 "ste_shop_price",
                 &[("currency", &self.answer.currency.name)],
             ),
             price: edited.map_or(100, |offer| offer.price),
-            description: edited
-                .map(|offer| offer.description.clone())
-                .unwrap_or_default(),
-            roles: with_missing_choices(
+            description: edited.map_or("", |offer| &offer.description),
+            roles: with_missing_ids(
                 given.collect(),
-                &[&role_id],
-                &format!("⚠ @{}", self.role_name(&role_id)),
+                role_id.into_iter(),
+                &format!("⚠ @{}", self.role_name(role_id)),
             ),
             role_id: role_id.unwrap_or_default(),
             duration: or_empty(of_kind(Kind::Role).and_then(|offer| offer.duration_days)),
@@ -230,28 +226,28 @@ impl Reader<'_> {
             stock: or_empty(edited.and_then(|offer| offer.stock)),
             per_member: or_empty(edited.and_then(|offer| offer.per_member_limit)),
             min_level: edited.map_or(0, |offer| offer.min_level),
-            all_roles: with_missing_choices(
+            all_roles: with_missing_ids(
                 roles.iter().map(named).collect(),
-                &required.iter().collect::<Vec<_>>(),
+                required.iter().map(String::as_str),
                 "@",
             )
             .into_iter()
             .map(|Choice { id, name }| RoleBox {
-                color: roles
-                    .iter()
-                    .find(|role| role.id == id && role.color != "#000000")
-                    .map(|role| role.color.clone()),
+                color: self
+                    .role(Some(&id))
+                    .map(|role| role.color.as_str())
+                    .filter(|color| *color != "#000000"),
                 id,
                 name,
             })
             .collect(),
-            required_roles: required.into_iter().flatten().collect(),
+            required_roles: required,
             needs_approval: edited.is_some_and(|offer| offer.requires_approval),
             is_giftable: edited.is_none_or(|offer| offer.giftable),
         }
     }
 
-    pub(super) fn code_form(&self, edited: Option<&Code>) -> CodeForm {
+    pub(super) fn code_form(&self, edited: Option<&'a Code>) -> CodeForm<'a> {
         let is_amount = edited.is_some_and(|code| code.percent_off.is_none());
         let currency = &self.answer.currency.name;
         CodeForm {
@@ -265,8 +261,8 @@ impl Reader<'_> {
                 self.address,
                 edited.map_or("new", |code| &code.id)
             ),
-            closes_to: self.address.to_owned(),
-            code: edited.map(|code| code.code.clone()).unwrap_or_default(),
+            closes_to: self.address,
+            code: edited.map_or("", |code| &code.code),
             modes: vec![
                 SelectOption::of("percent", "ste_shop_code_percent", !is_amount),
                 SelectOption {
@@ -290,9 +286,7 @@ impl Reader<'_> {
                     name: offer.name.clone(),
                 })
                 .collect(),
-            picked: edited
-                .map(|code| code.offer_ids.clone())
-                .unwrap_or_default(),
+            picked: edited.map_or(&[], |code| &code.offer_ids),
         }
     }
 }

@@ -11,18 +11,18 @@ use tools::{
 const CATEGORY_TONES: [&str; 6] = ["primary", "sky", "purple", "warning", "success", "error"];
 
 #[derive(Serialize)]
-pub(super) struct Card {
-    pub(super) id: String,
-    pub(super) name: String,
+pub(super) struct Card<'a> {
+    pub(super) id: &'a str,
+    pub(super) name: &'a str,
     pub(super) emoji: Option<Vec<Piece>>,
-    pub(super) category: Option<String>,
+    pub(super) category: Option<&'a str>,
     tone: &'static str,
     /// What the search looks in.
     words: String,
     is_auto: bool,
     pub(super) enabled: bool,
     switch_label: String,
-    pub(super) content: String,
+    pub(super) content: &'a str,
     chips: Vec<String>,
     uses: String,
     /// Against the most used one, out of 100.
@@ -32,9 +32,9 @@ pub(super) struct Card {
     deletion: Option<String>,
 }
 
-impl Card {
-    pub(super) fn of(each: &Macro, tab: &str, most: f64, deletes: bool) -> Self {
-        let category = each.category.clone().filter(|name| !name.is_empty());
+impl<'a> Card<'a> {
+    pub(super) fn of(each: &'a Macro, tab: &str, most: f64, deletes: bool) -> Self {
+        let category = each.category.as_deref().filter(|name| !name.is_empty());
         let chips = [
             (each.set_ticket_type_id.is_some(), "tmac_sum_retype"),
             (each.add_role_id.is_some(), "tmac_sum_add_role"),
@@ -42,31 +42,27 @@ impl Card {
             (each.request_satisfaction, "tmac_sum_survey"),
             (each.close_ticket, "tmac_sum_close"),
         ];
-        let words = [
-            &each.name,
-            category.as_deref().unwrap_or_default(),
-            &each.content,
-        ]
-        .into_iter()
-        .chain(each.keywords.iter().map(String::as_str))
-        .collect::<Vec<_>>()
-        .join("\n")
-        .to_lowercase();
+        let words = [&each.name, category.unwrap_or_default(), &each.content]
+            .into_iter()
+            .chain(each.keywords.iter().map(String::as_str))
+            .collect::<Vec<_>>()
+            .join("\n")
+            .to_lowercase();
         Self {
-            id: each.id.clone(),
-            name: each.name.clone(),
+            id: &each.id,
+            name: &each.name,
             emoji: each
                 .emoji
                 .as_deref()
                 .filter(|emoji| !emoji.is_empty())
                 .map(pieces),
-            tone: category.as_deref().map_or("primary", tone_of),
+            tone: category.map_or("primary", tone_of),
             category,
             words,
             is_auto: each.auto_send_on_open,
             enabled: each.enabled,
             switch_label: text_with("tkm2_toggle", &[("name", &each.name)]),
-            content: each.content.clone(),
+            content: &each.content,
             chips: chips
                 .into_iter()
                 .filter(|(is_on, _)| *is_on)

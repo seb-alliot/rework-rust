@@ -1,15 +1,13 @@
 //! `PUT` and `DELETE /economy/fish/rewards/{tier}`: what filling a step of
 //! the fish book gives on a server.
-use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use sea_orm::ActiveValue;
 
 use super::fish::BOOK;
 use crate::{
-    enter,
+    answer_of, enter,
     formulaires::FishBookReward,
     record_write, refused,
-    rewards::reward_checks::{check_items, check_role, check_titles},
+    rewards::reward_checks::{check_items, check_role, check_titles, named},
 };
 use base_database::db::create_or_change;
 use base_web::{request::JsonBody, response::Failure};
@@ -31,6 +29,17 @@ fn check_known(tier: &str) -> Result<(), Failure> {
     }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WrittenReward<'a> {
+    pub coin_reward: i32,
+    pub xp_reward: i32,
+    pub clan_points: i32,
+    pub item_name: Option<&'a str>,
+    pub role_id: Option<&'a str>,
+    pub title_id: Option<&'a str>,
+}
+
 /// `PUT /economy/fish/rewards/{tier}`.
 pub async fn write(
     Extension(engine): Extension<AEngine>,
@@ -46,11 +55,9 @@ pub async fn write(
     }
     let data_id = data_server(db, &member.guild_id).await;
     let columns = FishBookReward::read(&body);
-    let named = |column: &ActiveValue<Option<String>>| column.try_as_ref().cloned().flatten();
-    let (item, title_id) = (named(&columns.item_name), named(&columns.title_id));
-    check_items(db, &member, &data_id, item.as_deref().as_slice()).await?;
-    check_titles(db, &data_id, title_id.as_deref().as_slice()).await?;
-    if let Some(role_id) = named(&columns.role_id).as_deref() {
+    check_items(db, &member, &data_id, named(&columns.item_name).as_slice()).await?;
+    check_titles(db, &data_id, named(&columns.title_id).as_slice()).await?;
+    if let Some(role_id) = named(&columns.role_id) {
         check_role(db, &member, role_id).await?;
     }
 
@@ -65,17 +72,15 @@ pub async fn write(
     let details = format!("{tier} : {coins} pièces, {xp} XP");
     let action = "Récompense carnet de pêche";
     record_write(&engine, &member, "Manuel", action, &details).await;
-    Ok(Json(json!({
-        "reward": {
-            "coinReward": coins,
-            "xpReward": xp,
-            "clanPoints": reward.clan_points,
-            "itemName": reward.item_name,
-            "roleId": reward.role_id,
-            "titleId": reward.title_id,
-        },
-    }))
-    .into_response())
+    let written = WrittenReward {
+        coin_reward: coins,
+        xp_reward: xp,
+        clan_points: reward.clan_points,
+        item_name: reward.item_name.as_deref(),
+        role_id: reward.role_id.as_deref(),
+        title_id: reward.title_id.as_deref(),
+    };
+    Ok(answer_of("reward", written))
 }
 
 /// `DELETE /economy/fish/rewards/{tier}`: gives the step its usual reward
@@ -97,5 +102,5 @@ pub async fn reset(
 
     let action = "Réinitialisation récompense carnet de pêche";
     record_write(&engine, &member, "Manuel", action, &tier).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(answer_of("success", true))
 }

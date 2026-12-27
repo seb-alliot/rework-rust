@@ -1,6 +1,8 @@
 //! Why the bot refused a write on the site, as `siteErrors.ts`: its codes and
 //! what to say for each.
-use runique::prelude::serde_json::{Map, Value};
+use std::collections::BTreeMap;
+
+use runique::prelude::serde_json;
 
 use base_bot::relay::Refusal;
 use tools::{
@@ -67,14 +69,14 @@ const REASONS: [(&str, &str); 54] = [
 
 /// The object `data-reasons` reads: a code of the bot and what to say for it.
 pub fn reasons() -> String {
-    let mut said: Map<String, Value> = REASONS
+    let mut said: BTreeMap<&str, String> = REASONS
         .iter()
-        .map(|(code, name)| ((*code).to_string(), Value::String(text(name))))
+        .map(|(code, name)| (*code, text(name)))
         .collect();
     // `{detail}`: the domain the bot names beside its code.
     let scam = text_with("ste_err_scam_link", &[("domain", "{detail}")]);
-    said.insert("scam_link".to_string(), Value::String(scam));
-    Value::Object(said).to_string()
+    said.insert("scam_link", scam);
+    serde_json::to_string(&said).unwrap_or_default()
 }
 
 /// Why the bot, or a route of the site, refused: its code, else what it said.

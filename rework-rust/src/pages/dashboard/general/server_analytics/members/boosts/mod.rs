@@ -19,7 +19,7 @@ use server_analytics_frame::{
     },
     overview::Ask,
 };
-use tiers::{PERKS, Perk, TIER_THRESHOLDS, Tier, missing_boosts, reached_tier};
+use tiers::{Tier, margin, next_level, tiers_shown};
 use tools::{
     figures::{
         charts::{Chart, Layer, lines},
@@ -27,9 +27,6 @@ use tools::{
     },
     writing::translated_texts::{short_day, text, text_with},
 };
-
-/// The boosts a Nitro subscription holds.
-const BOOSTS_PER_NITRO: f64 = 2.0;
 
 /// The members the bot names at once.
 const NAMED_AT_ONCE: usize = 100;
@@ -248,69 +245,6 @@ fn chart(answer: &Answer) -> Chart {
         ],
         &written_number,
     )
-}
-
-/// What is missing for the next level.
-fn next_level(answer: &Answer, tier: usize) -> String {
-    if tier < 3 {
-        let missing = missing_boosts(answer.boost_count, tier + 1);
-        text_with(
-            "boost_calc_next",
-            &[
-                ("tier", &(tier + 1).to_string()),
-                ("boosts", &written_number(missing)),
-                (
-                    "people",
-                    &written_number((missing / BOOSTS_PER_NITRO).ceil()),
-                ),
-            ],
-        )
-    } else {
-        text("boost_calc_max")
-    }
-}
-
-/// How many boosts may stop before a level is lost.
-fn margin(answer: &Answer, tier: usize) -> String {
-    match reached_tier(answer.boost_count) {
-        0 => String::new(),
-        reached => text_with(
-            "boost_margin",
-            &[
-                (
-                    "count",
-                    &written_number(answer.boost_count - TIER_THRESHOLDS[reached]),
-                ),
-                ("tier", &(tier as i64 - 1).to_string()),
-            ],
-        ),
-    }
-}
-
-fn tiers_shown(tier: usize) -> Vec<Tier> {
-    (1..=3u8)
-        .map(|level| Tier {
-            tier: level,
-            needs: TIER_THRESHOLDS[level as usize],
-            legend: format!(
-                "{} · {}",
-                text_with("boost_tier_label", &[("tier", &level.to_string())]),
-                text_with(
-                    "boost_tier_needs",
-                    &[("boosts", &TIER_THRESHOLDS[level as usize].to_string())]
-                ),
-            ),
-            reached: tier >= level as usize,
-            perks: PERKS
-                .iter()
-                .filter(|(_, perk_tier, _)| *perk_tier == level)
-                .map(|(id, _, label)| Perk {
-                    id,
-                    label: text(label),
-                })
-                .collect(),
-        })
-        .collect()
 }
 
 fn filters(answer: &Answer) -> Vec<Filter> {

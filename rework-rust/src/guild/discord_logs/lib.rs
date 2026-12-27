@@ -9,7 +9,6 @@ mod routes;
 pub mod structural_changes;
 
 pub use routes::routes;
-use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 
 pub use crate::formulaires::EVENT_TYPES;
@@ -61,16 +60,12 @@ pub async fn read(
     }
     let guild_id = member.guild_id.as_str();
 
-    let known: Vec<String> = event_setting::Entity::find()
-        .select_only()
-        .column(event_setting::Column::EventType)
-        .filter(event_setting::Column::GuildId.eq(guild_id))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let (mut settings, module_channels) =
+        tokio::try_join!(event_settings(db, guild_id), module_channels(db, guild_id),)?;
+    let known: HashSet<&str> = settings.iter().map(|(kind, ..)| kind.as_str()).collect();
     let missing: Vec<event_setting::ActiveModel> = EVENT_TYPES
         .iter()
-        .filter(|kind| !known.iter().any(|known| known == *kind))
+        .filter(|kind| !known.contains(*kind))
         .map(|kind| event_setting::ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
             guild_id: Set(guild_id.to_owned()),
@@ -86,24 +81,9 @@ pub async fn read(
             .on_conflict_do_nothing()
             .exec_without_returning(db)
             .await?;
+        settings = event_settings(db, guild_id).await?;
     }
-
-    let (settings, module_channels) = tokio::try_join!(
-        event_setting::Entity::find()
-            .select_only()
-            .columns([
-                event_setting::Column::EventType,
-                event_setting::Column::Enabled,
-                event_setting::Column::ChannelId,
-            ])
-            .filter(event_setting::Column::GuildId.eq(guild_id))
-            .filter(event_setting::Column::EventType.is_in(EVENT_TYPES))
-            .order_by_asc(event_setting::Column::EventType)
-            .into_tuple::<(String, bool, Option<String>)>()
-            .all(db),
-        module_channels(db, guild_id),
-    )?;
-    let settings: Vec<_> = settings
+    let configs = settings
         .into_iter()
         .map(|(kind, enabled, channel_id)| ListedSetting {
             event_type: kind,
@@ -112,32 +92,43 @@ pub async fn read(
         })
         .collect();
     Ok(Json(ConfigsAnswer {
-        configs: settings,
+        configs,
         module_channels,
     })
     .into_response())
 }
 
+/// The events the server has a line for: whether each is published, and where.
+async fn event_settings(
+    db: &ADb,
+    guild_id: &str,
+) -> Result<Vec<(String, bool, Option<String>)>, DbErr> {
+    event_setting::Entity::find()
+        .select_only()
+        .columns([
+            event_setting::Column::EventType,
+            event_setting::Column::Enabled,
+            event_setting::Column::ChannelId,
+        ])
+        .filter(event_setting::Column::GuildId.eq(guild_id))
+        .filter(event_setting::Column::EventType.is_in(EVENT_TYPES))
+        .order_by_asc(event_setting::Column::EventType)
+        .into_tuple()
+        .all(db)
+        .await
+}
+
+/// By kind of event, under its own name.
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct ShownModuleChannel {
-    #[serde(rename = "automod_spam")]
     pub automod_spam: Option<String>,
-    #[serde(rename = "vision_blocked")]
     pub vision_blocked: Option<String>,
-    #[serde(rename = "security_captcha")]
     pub security_captcha: Option<String>,
-    #[serde(rename = "automod_tag")]
     pub automod_tag: Option<String>,
-    #[serde(rename = "aegis_alert")]
     pub aegis_alert: Option<String>,
-    #[serde(rename = "security_admin_lock")]
     pub security_admin_lock: Option<String>,
-    #[serde(rename = "alt_detection")]
     pub alt_detection: Option<String>,
-    #[serde(rename = "alt_validation")]
     pub alt_validation: Option<String>,
-    #[serde(rename = "verification_warn_threshold")]
     pub verification_warn_threshold: Option<String>,
 }
 
@@ -147,7 +138,15 @@ pub struct ShownModuleChannel {
 async fn module_channels(db: &ADb, guild_id: &str) -> Result<ShownModuleChannel, DbErr> {
     // Aegis keeps its settings on the server whose data this one uses.
     let data_id = data_server(db, guild_id).await;
-    let (verification, spam, scam, captcha, tag, aegis, admin_lock) = tokio::try_join!(
+    let raids = raid_protection_config::Entity::find_by_id(guild_id)
+        .select_only()
+        .columns([
+            raid_protection_config::Column::ScamFilterAlertChannelId,
+            raid_protection_config::Column::CaptchaLogChannelId,
+        ])
+        .into_tuple::<(Option<String>, Option<String>)>()
+        .one(db);
+    let (verification, spam, raids, tag, aegis, admin_lock) = tokio::try_join!(
         channel::<guild::Entity>(
             db,
             guild::Column::VerificationLogChannelId,
@@ -158,16 +157,7 @@ async fn module_channels(db: &ADb, guild_id: &str) -> Result<ShownModuleChannel,
             spam_detection_config::Column::AlertChannelId,
             (spam_detection_config::Column::GuildId, guild_id),
         ),
-        channel::<raid_protection_config::Entity>(
-            db,
-            raid_protection_config::Column::ScamFilterAlertChannelId,
-            (raid_protection_config::Column::GuildId, guild_id),
-        ),
-        channel::<raid_protection_config::Entity>(
-            db,
-            raid_protection_config::Column::CaptchaLogChannelId,
-            (raid_protection_config::Column::GuildId, guild_id),
-        ),
+        raids,
         channel::<tag_automod_config::Entity>(
             db,
             tag_automod_config::Column::AlertChannelId,
@@ -184,16 +174,17 @@ async fn module_channels(db: &ADb, guild_id: &str) -> Result<ShownModuleChannel,
             (auto_mod_config::Column::GuildId, guild_id),
         ),
     )?;
+    let (scam, captcha) = raids.unwrap_or_default();
     Ok(ShownModuleChannel {
-        automod_spam: spam.clone(),
-        vision_blocked: scam.clone(),
-        security_captcha: captcha.clone(),
-        automod_tag: tag.clone(),
-        aegis_alert: aegis.clone(),
-        security_admin_lock: admin_lock.clone(),
+        automod_spam: spam,
+        vision_blocked: scam,
+        security_captcha: captcha,
+        automod_tag: tag,
+        aegis_alert: aegis,
+        security_admin_lock: admin_lock,
         alt_detection: verification.clone(),
         alt_validation: verification.clone(),
-        verification_warn_threshold: verification.clone(),
+        verification_warn_threshold: verification,
     })
 }
 

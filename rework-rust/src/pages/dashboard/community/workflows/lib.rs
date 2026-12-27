@@ -146,7 +146,7 @@ struct WorkflowsPage {
     may_delete: bool,
     here: String,
     /// The server's time zone, for the runs the journal shows more of.
-    zone: String,
+    zone: &'static str,
     /// The starting points are shown instead of the list.
     is_choosing: bool,
     list: Option<List>,
@@ -191,8 +191,8 @@ async fn editing(visit: &Visit, state: &page_frame::Overview) -> Editing {
 
 #[derive(Serialize)]
 struct Starting {
-    id: String,
-    icon: String,
+    id: &'static str,
+    icon: &'static str,
     name: String,
     description: String,
     href: String,
@@ -253,8 +253,8 @@ async fn show(
                     .iter()
                     .find(|(each, ..)| *each == template.id)?;
                 Some(Starting {
-                    id: template.id.clone(),
-                    icon: template.icon.clone(),
+                    id: &template.id,
+                    icon: &template.icon,
                     name: text(name),
                     description: text(description),
                     href: format!("{here}?template={}", urlencoding::encode(&template.id)),
@@ -262,7 +262,7 @@ async fn show(
             })
             .collect(),
         here,
-        zone: zone.name().to_string(),
+        zone: zone.name(),
         list,
         editing,
         text: texts(texts::TEXTS),

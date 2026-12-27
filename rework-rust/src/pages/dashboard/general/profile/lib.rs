@@ -13,6 +13,7 @@ pub mod rank_card;
 pub mod saved;
 mod staff_activity;
 mod staff_overview;
+mod staff_tab;
 mod texts;
 pub mod writes;
 
@@ -26,9 +27,10 @@ use self::{
     community::Community,
     identity::Identity,
     rank_card::RankCard,
-    saved::{CommunityProfile, RankCardAnswer, ResignationsAnswer, ScorecardAnswer, StaffAnswer},
+    saved::{CommunityProfile, RankCardAnswer, StaffAnswer},
     staff_activity::StaffActivity,
     staff_overview::StaffOverview,
+    staff_tab::staff_tab,
 };
 use base_auth::signed_in::SignedIn;
 use base_web::response::Failure;
@@ -37,16 +39,15 @@ use dashboard_frame::{
     visit::member_visit::{Visit, render_page},
 };
 use guild_core::user;
-use guild_staff::{
-    evaluation::weekly_scorecard::{self, MemberInPath},
-    team::resignations,
-};
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::{home_of, link_to},
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/general/profile.html";
@@ -92,7 +93,7 @@ struct ProfilePage {
     api_keys: Option<ApiKeys>,
     /// Where the forms are sent.
     here: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn profile(
@@ -166,85 +167,16 @@ async fn show(
         Some(member) => format!("{}{PATH}/{member}", home_of(id)),
         None => format!("{}{PATH}", home_of(id)),
     };
-    let tab = |name: &str, label: &str, icon| PageTab {
-        label: text(label),
-        icon,
-        href: if name == STAFF_OVERVIEW {
-            here.clone()
-        } else {
-            format!("{here}/{name}")
-        },
-        active: name == active,
-    };
-    let mut tabs = Vec::new();
-    if staff.is_some() {
-        tabs.push(tab(STAFF_OVERVIEW, "pf_tab_staff_overview", "grid"));
-        tabs.push(tab(STAFF_ACTIVITY, "pf_tab_staff_activity", "trending-up"));
-    }
-    if community.is_some() {
-        tabs.push(tab(COMMUNITY, "pf_tab_community", "user"));
-    }
-    if is_own {
-        tabs.push(tab(RANK_CARD, "pf_tab_rank_card", "sparkles"));
-    }
-    if has_keys {
-        tabs.push(tab(API_KEYS, "pf_tab_api_keys", "lock"));
-    }
+    let is_staff = staff.is_some();
+    let offered = [is_staff, is_staff, community.is_some(), is_own, has_keys];
+    let tabs = tabs(&here, active, offered);
 
-    // The staff file may be held by another server than the one shown.
-    let on_staff_server = match staff_member {
-        Some(staff) if active == STAFF_ACTIVITY || (active == STAFF_OVERVIEW && is_own) => {
-            if staff.guild_id == id {
-                Some(visit.member.clone())
-            } else {
-                let there = visit.member.on_other_server(engine, &staff.guild_id);
-                there.await.ok()
-            }
-        }
-        _ => None,
-    };
-    let staff_overview = match &staff {
-        Some(answer) if active == STAFF_OVERVIEW => {
-            let resignations = if is_own {
-                let answer = match on_staff_server.clone() {
-                    Some(member) => {
-                        let asked = resignations::read(visit.engine(), member);
-                        read_answer::<ResignationsAnswer>(asked).await
-                    }
-                    None => None,
-                };
-                Some(answer.map(|answer| answer.resignations).unwrap_or_default())
-            } else {
-                None
-            };
-            Some(StaffOverview::of(answer, resignations.as_deref(), &zone))
-        }
-        _ => None,
-    };
-    let staff_activity = match &staff {
-        Some(answer) if active == STAFF_ACTIVITY => {
-            let week = match on_staff_server {
-                Some(member) => {
-                    let of_member = Path(MemberInPath {
-                        user_id: member_id.to_string(),
-                    });
-                    let asked = weekly_scorecard::read(visit.engine(), member, of_member);
-                    read_answer::<ScorecardAnswer>(asked).await
-                }
-                None => None,
-            };
-            let week = week.and_then(|answer| answer.scorecard);
-            Some(StaffActivity::of(week.as_ref(), &answer.activities, &zone))
-        }
-        _ => None,
+    let (staff_overview, staff_activity) = match &staff {
+        Some(answer) => staff_tab(engine, visit, answer, active, member_id, &zone).await,
+        None => (None, None),
     };
     let rank_card = if active == RANK_CARD && is_own {
-        let answer = read_answer::<RankCardAnswer>(user::rank_card::read(
-            visit.engine(),
-            SignedIn(visit.member.session.clone()),
-        ))
-        .await;
-        Some(RankCard::of(answer))
+        Some(own_rank_card(visit).await)
     } else {
         None
     };
@@ -274,7 +206,7 @@ async fn show(
                 )
             }),
         here: link_to(id, PATH),
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PART, None)
@@ -282,6 +214,38 @@ async fn show(
         (TEMPLATE, Some(&shell))
     };
     Ok(render_page(request, template, shell, "profile", &page))
+}
+
+/// The tabs, `offered` telling in the order of `TABS` which the profile has.
+fn tabs(here: &str, active: &str, offered: [bool; TABS.len()]) -> Vec<PageTab> {
+    const SHOWN: [(&str, &str); TABS.len()] = [
+        ("pf_tab_staff_overview", "grid"),
+        ("pf_tab_staff_activity", "trending-up"),
+        ("pf_tab_community", "user"),
+        ("pf_tab_rank_card", "sparkles"),
+        ("pf_tab_api_keys", "lock"),
+    ];
+    TABS.into_iter()
+        .zip(SHOWN)
+        .zip(offered)
+        .filter(|(_, is_offered)| *is_offered)
+        .map(|((name, (label, icon)), _)| PageTab {
+            label: text(label),
+            icon,
+            href: if name == STAFF_OVERVIEW {
+                here.to_string()
+            } else {
+                format!("{here}/{name}")
+            },
+            active: name == active,
+        })
+        .collect()
+}
+
+async fn own_rank_card(visit: &Visit) -> RankCard {
+    let reader = SignedIn(visit.member.session.clone());
+    let asked = user::rank_card::read(visit.engine(), reader);
+    RankCard::of(read_answer::<RankCardAnswer>(asked).await)
 }
 
 /// A Discord id, as the Svelte dashboard tells it from a tab.

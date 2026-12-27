@@ -9,7 +9,9 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
 use super::fish::{SHIPPED, is_shipped};
-use crate::{enter, formulaires::Fish, record_write, refused, refused_by_bot, refused_by_form};
+use crate::{
+    answer_of, enter, formulaires::Fish, record_write, refused, refused_by_bot, refused_by_form,
+};
 use base_database::{db::create_or_change, whole_row::whole_row};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
@@ -132,14 +134,14 @@ pub async fn save_fish(
     let is_new = species.is_none();
     let fish = match species {
         None => {
-            check_free(db, &member, &data_id, name).await?;
             let shipped = SHIPPED.iter().map(|(name, ..)| *name);
             let created = Entity::find()
                 .filter(Column::GuildId.eq(data_id.as_str()))
                 .filter(Column::Name.is_not_in(shipped))
-                .count(db)
-                .await?;
-            if created >= MOST_CREATED {
+                .count(db);
+            let (free, created) = tokio::join!(check_free(db, &member, &data_id, name), created);
+            free?;
+            if created? >= MOST_CREATED {
                 let most = MOST_CREATED.to_string();
                 let values = [("max", most.as_str())];
                 let why = "x5_fish_max_created";
@@ -168,7 +170,7 @@ pub async fn save_fish(
     };
     let details = format!("{} ({})", fish.name, fish.rarity);
     record_write(&engine, &member, "Manuel", action, &details).await;
-    Ok(Json(json!({ "fish": whole_row(&fish) })).into_response())
+    Ok(answer_of("fish", whole_row(&fish)))
 }
 
 /// `PATCH /economy/fish/{key}`: `{ enabled }`.
@@ -218,7 +220,7 @@ pub async fn switch(
         "Désactivation poisson RPG"
     };
     record_write(&engine, &member, "Manuel", action, &fish.name).await;
-    Ok(Json(json!({ "fish": whole_row(&fish) })).into_response())
+    Ok(answer_of("fish", whole_row(&fish)))
 }
 
 /// `DELETE /economy/fish/{key}`: a row of the server. On a shipped species,

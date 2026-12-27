@@ -1,5 +1,5 @@
 //! The figures of a link: its uses, who stayed, its state.
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
@@ -28,6 +28,11 @@ pub fn counted(listed: &Listed) -> Vec<Counted<'_>> {
         .iter()
         .filter_map(|usage| Some((usage.invite_code.as_deref()?, usage)))
         .collect();
+    let suspended: HashSet<&str> = listed
+        .suspended_inviters
+        .iter()
+        .map(|suspended| suspended.user_id.as_str())
+        .collect();
     listed
         .invitations
         .iter()
@@ -41,12 +46,10 @@ pub fn counted(listed: &Listed) -> Vec<Counted<'_>> {
                 left,
                 retention: retention(joined, left),
                 last_joined: usage.and_then(|usage| usage.max.joined_at),
-                inviter_suspended: invite.inviter_id.as_ref().is_some_and(|id| {
-                    listed
-                        .suspended_inviters
-                        .iter()
-                        .any(|suspended| &suspended.user_id == id)
-                }),
+                inviter_suspended: invite
+                    .inviter_id
+                    .as_deref()
+                    .is_some_and(|id| suspended.contains(id)),
             }
         })
         .collect()

@@ -1,14 +1,13 @@
 //! `GET /ranked/decay/preview`: what the next pass would take from the
 //! members who stopped being active, without writing anything.
 use chrono::{NaiveDate, TimeDelta, Utc};
-use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use sea_orm::Condition;
+use sea_orm::{Condition, DerivePartialModel};
 
 use super::{Doing, enter, ladder};
 use base_cache as cache;
 use base_web::response::Failure;
-use entities_progression::ranked_member::{Column, Entity, Model};
+use entities_progression::ranked_member::{Column, Entity};
 use guild_core::{access::Own, network::data_server};
 
 /// The members read at most, those with the most points first.
@@ -19,6 +18,16 @@ const MOST_DAYS: i64 = 365;
 /// What a server that never opened the ranking follows.
 const USUAL_GRACE_DAYS: i64 = 3;
 const USUAL_POINTS_A_DAY: i64 = 25;
+
+/// What the pass looks at in a member.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "Entity")]
+struct Member {
+    user_id: String,
+    rp: i32,
+    last_active_date: Option<String>,
+    last_decay_date: Option<String>,
+}
 
 /// How inactivity costs points on a server.
 struct Rules {
@@ -56,7 +65,7 @@ fn after_inactivity(points: i64, days: i64, rules: &Rules) -> i64 {
 
 /// The points a member keeps after today's pass. Days already billed aren't
 /// billed again, and a first pass only bills one day.
-fn after_pass(member: &Model, today: NaiveDate, rules: &Rules) -> i64 {
+fn after_pass(member: &Member, today: NaiveDate, rules: &Rules) -> i64 {
     let points = Ord::max(0, i64::from(member.rp));
     let Some(last_active) = day_in(member.last_active_date.as_deref()) else {
         return points;
@@ -74,7 +83,25 @@ fn after_pass(member: &Model, today: NaiveDate, rules: &Rules) -> i64 {
     after_inactivity(points, billable + rules.grace_days, rules)
 }
 
-/// `GET /ranked/decay/preview`: `{ affected, rpLost, samples }`.
+/// What a member would lose.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Sample<'a> {
+    pub user_id: &'a str,
+    pub rp: i32,
+    pub new_rp: i64,
+    pub lost: i64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DecayAnswer<'a> {
+    pub affected: usize,
+    pub rp_lost: i64,
+    pub samples: Vec<Sample<'a>>,
+}
+
+/// `GET /ranked/decay/preview`.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -114,12 +141,13 @@ pub async fn read(
         .filter(inactive)
         .order_by_desc(Column::Rp)
         .limit(MOST_READ)
+        .into_partial_model::<Member>()
         .all(db)
         .await?;
 
     let mut affected = 0;
     let mut points_lost = 0;
-    let mut samples: Vec<Value> = Vec::new();
+    let mut samples: Vec<Sample> = Vec::new();
     // Nothing to take when both the flat loss and the share are 0.
     let takes_points = rules.points_a_day > 0 || rules.share_a_day > 0.0;
     for member in members.iter().filter(|_| takes_points) {
@@ -131,17 +159,19 @@ pub async fn read(
         affected += 1;
         points_lost += lost;
         if samples.len() < MOST_SHOWN {
-            samples.push(json!({
-                "userId": member.user_id,
-                "rp": member.rp,
-                "newRp": kept,
-                "lost": lost,
-            }));
+            samples.push(Sample {
+                user_id: &member.user_id,
+                rp: member.rp,
+                new_rp: kept,
+                lost,
+            });
         }
     }
 
-    Ok(
-        Json(json!({ "affected": affected, "rpLost": points_lost, "samples": samples }))
-            .into_response(),
-    )
+    Ok(Json(DecayAnswer {
+        affected,
+        rp_lost: points_lost,
+        samples,
+    })
+    .into_response())
 }

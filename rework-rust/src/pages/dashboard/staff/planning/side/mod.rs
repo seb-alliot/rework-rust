@@ -18,28 +18,28 @@ use tools::{figures::measures::PageTab, writing::translated_texts::text};
 pub use member_day::Today;
 
 #[derive(Serialize)]
-pub struct Side {
+pub struct Side<'a> {
     tabs: Vec<PageTab>,
     /// Where a task is added, and who has it; `None` outside the staff.
-    adds: Option<Adds>,
-    todos: Vec<Todo>,
-    requests: Vec<Request>,
+    adds: Option<Adds<'a>>,
+    todos: Vec<Todo<'a>>,
+    requests: Vec<Request<'a>>,
     /// Instead of the two others.
-    day: Option<MyDay>,
+    day: Option<MyDay<'a>>,
 }
 
 #[derive(Serialize)]
-struct Adds {
+struct Adds<'a> {
     sends: String,
-    assignee: String,
+    assignee: &'a str,
 }
 
 #[derive(Serialize)]
-struct Todo {
-    id: String,
+struct Todo<'a> {
+    id: &'a str,
     /// Where its day is written.
     sends: String,
-    title: String,
+    title: &'a str,
     priority: String,
     href: String,
 }
@@ -49,9 +49,9 @@ const INVITES_WITHIN: TimeDelta = TimeDelta::days(14);
 
 /// The next meeting the member didn't answer yet.
 #[derive(Serialize)]
-pub struct Invite {
-    id: String,
-    title: String,
+pub struct Invite<'a> {
+    id: &'a str,
+    title: &'a str,
     when: String,
     href: String,
     starts_at: String,
@@ -70,8 +70,8 @@ fn moment(at: &DateTime<Utc>, clock: &Clock) -> String {
     }
 }
 
-impl Invite {
-    pub fn among<'a>(
+impl<'a> Invite<'a> {
+    pub fn among(
         meetings: impl Iterator<Item = &'a Meeting>,
         me: Option<&str>,
         address: &Address,
@@ -86,8 +86,8 @@ impl Invite {
             })
             .min_by_key(|(meeting, _)| meeting.scheduled_at)?;
         Some(Self {
-            id: meeting.id.clone(),
-            title: meeting.title.clone(),
+            id: &meeting.id,
+            title: &meeting.title,
             when: format!(
                 "{} · {}",
                 countdown(&meeting.scheduled_at, clock),
@@ -101,14 +101,14 @@ impl Invite {
     }
 }
 
-impl Side {
+impl<'a> Side<'a> {
     /// `me`: the member's record. `today`: when their day is what is shown.
     pub fn of(
         address: &Address,
-        tasks: &[Task],
-        requests: Vec<Request>,
-        me: Option<&str>,
-        today: Option<&Today>,
+        tasks: &'a [Task],
+        requests: Vec<Request<'a>>,
+        me: Option<&'a str>,
+        today: Option<&Today<'a>>,
     ) -> Self {
         let tab = |label: &str, side: &str, active: bool| PageTab {
             label: text(label),
@@ -123,15 +123,15 @@ impl Side {
             ],
             adds: me.map(|me| Adds {
                 sends: address.to("/tasks"),
-                assignee: me.to_owned(),
+                assignee: me,
             }),
             todos: tasks
                 .iter()
                 .filter(|task| task.status != COMPLETED && task.due_date.is_none())
                 .map(|task| Todo {
-                    id: task.id.clone(),
+                    id: &task.id,
                     sends: address.to(&format!("/tasks/{}/move", task.id)),
-                    title: task.title.clone(),
+                    title: &task.title,
                     priority: text(priority(&task.priority).0),
                     href: address.opening(&format!("task:{}", task.id)),
                 })

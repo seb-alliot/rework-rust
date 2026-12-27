@@ -5,7 +5,10 @@ use runique::prelude::*;
 use crate::screen_frame::Frame;
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
-use tools::writing::translated_texts::{Texts, text, texts};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, text},
+};
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/theme.html";
 
@@ -48,7 +51,7 @@ pub(super) const THEMES: [(&str, &str, &str, &str); 4] = [
 struct ThemeScreen {
     frame: Frame,
     themes: Vec<ThemeCard>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -71,7 +74,7 @@ pub async fn show_theme(visit: Visit) -> Result<Response, Failure> {
                 icon,
             })
             .collect(),
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     Ok(visit.show_part(TEMPLATE, "screen", &screen).await)
 }

@@ -1,7 +1,6 @@
 //! Who stays: the arrivals of each week, those who come back after a long
 //! silence, and what each invitation leaves.
 use chrono::TimeDelta;
-use runique::prelude::Serialize;
 use runique::prelude::*;
 use sea_orm::{Condition, ExprTrait, QueryTrait};
 use sea_query::{
@@ -170,7 +169,7 @@ async fn sources(reading: &Reading<'_>) -> Result<Vec<ListedSource>, DbErr> {
     Ok(rows
         .into_iter()
         .map(|(code, inviter, joined, stayed)| ListedSource {
-            invite_code: code.as_deref().unwrap_or("inconnu").to_string(),
+            invite_code: code.unwrap_or_else(|| "inconnu".to_string()),
             inviter_tag: inviter,
             joined,
             retention_rate: percent(stayed, joined),

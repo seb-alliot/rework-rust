@@ -200,7 +200,7 @@ pub struct Team {
     pub members: Vec<TeamMember>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 pub struct TeamMember {
     pub id: String,
     pub name: String,

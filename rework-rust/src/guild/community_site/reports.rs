@@ -51,11 +51,16 @@ pub async fn add(
     let db = &engine.db;
     let lang = language(asked.lang.as_deref(), &headers);
     let found = if is_row_id(&site_id) {
-        site::Entity::find_by_id(site_id.as_str()).one(db).await?
+        site::Entity::find_by_id(site_id.as_str())
+            .select_only()
+            .columns([site::Column::GuildId, site::Column::Slug])
+            .into_tuple::<(String, String)>()
+            .one(db)
+            .await?
     } else {
         None
     };
-    let Some(found) = found else {
+    let Some((guild_id, slug)) = found else {
         let why = lang.get("api.site_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
@@ -80,7 +85,7 @@ pub async fn add(
     let mut reporter = sha256_hex(&format!("site-report:{day}:{}", visitor.key()));
     reporter.truncate(DIGEST_LENGTH);
     let already = Entity::find()
-        .filter(Column::SiteId.eq(found.id.as_str()))
+        .filter(Column::SiteId.eq(site_id.as_str()))
         .filter(Column::ReporterHash.eq(reporter.as_str()))
         .count(db)
         .await?;
@@ -90,12 +95,12 @@ pub async fn add(
     }
 
     // The reports are stored under the server whose data this one uses.
-    let data_id = data_server(db, &found.guild_id).await;
+    let data_id = data_server(db, &guild_id).await;
     ActiveModel {
-        site_id: Set(found.id.clone()),
+        site_id: Set(site_id),
         guild_id: Set(data_id),
         page_id: Set(page_id.map(str::to_string)),
-        path: Set(path.map_or_else(|| format!("/s/{}", found.slug), str::to_string)),
+        path: Set(path.map_or_else(|| format!("/s/{}", slug), str::to_string)),
         reason: Set(reason.to_string()),
         details: Set(details.map(str::to_string)),
         reporter_hash: Set(reporter),
@@ -103,7 +108,7 @@ pub async fn add(
     }
     .insert(db)
     .await?;
-    tracing::warn!(reason, site = %found.slug, guild_id = %found.guild_id, "site signalé");
+    tracing::warn!(reason, site = %slug, %guild_id, "site signalé");
     Ok((StatusCode::CREATED, Json(json!({ "ok": true }))).into_response())
 }
 

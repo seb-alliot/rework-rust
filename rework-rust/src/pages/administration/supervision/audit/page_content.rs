@@ -33,7 +33,7 @@ pub(super) struct AuditPage {
     pub(super) days: Vec<Day>,
     /// The next lines, if any.
     pub(super) more: Option<String>,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
 }
 
 #[derive(Serialize)]

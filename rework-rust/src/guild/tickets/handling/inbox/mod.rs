@@ -3,21 +3,26 @@
 mod listed_ticket;
 mod views;
 
-use runique::prelude::{
-    serde_json::{Map, Value, json},
-    *,
+use std::collections::BTreeMap;
+
+use runique::{
+    prelude::{Serialize, *},
+    utils::aliases::ADb,
 };
 use sea_orm::Condition;
 
-use crate::{enter, quality::statistics::Objectives, setup::settings};
+use crate::{
+    enter,
+    quality::statistics::Objectives,
+    setup::settings::{ShownSettings, TicketSettings, shown_settings},
+};
 use base_database::db::now;
 use base_discord_people::{identities::once_each, present_members::written_accounts};
 use base_web::{request::non_empty, response::Failure};
 use base_writing::sent_values::{cut_text, leading_number};
-use entities_servers::guild;
 use entities_support::ticket::{Column, Entity, TicketStatus};
 use guild_core::access::InGuild;
-use listed_ticket::{Listed, PICTURE, status_named};
+use listed_ticket::{Listed, PICTURE, ShownListedTicket, status_named};
 use sea_query::{Asterisk, Func, Order};
 use views::{View, search_condition};
 
@@ -43,6 +48,25 @@ pub struct Asked {
 /// How many tickets each view holds, in the order of `View::COUNTED`.
 type Counts = (i64, i64, i64, i64, i64, i64);
 
+#[derive(Serialize)]
+struct InboxAnswer<'a> {
+    tickets: Vec<ShownListedTicket<'a>>,
+    config: ShownSettings<'a>,
+    pagination: Pagination,
+    /// Only for a call that names its view.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    views: Option<BTreeMap<&'static str, i64>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Pagination {
+    limit: i64,
+    offset: i64,
+    has_more: bool,
+    next_offset: Option<i64>,
+}
+
 /// `GET /tickets`: `?view=` or `?status=`, `?q=`, `?sort=oldest`, `?limit=`
 /// and `?offset=`.
 pub async fn read(
@@ -62,9 +86,7 @@ pub async fn read(
     let now = now();
 
     // The delays are the server's own, even inside a network.
-    let server = guild::Entity::find_by_id(member.guild_id.as_str())
-        .one(db)
-        .await?;
+    let server = TicketSettings::of(db, &member.guild_id).await?;
     let objectives = Objectives::of(
         server
             .as_ref()
@@ -99,30 +121,14 @@ pub async fn read(
         .into_partial_model::<Listed>()
         .all(db);
     let counts = async {
-        if asked.view.is_none() {
-            return Ok(None);
+        match asked.view {
+            Some(_) => counts_of(db, &data_id, my_id, &objectives, now)
+                .await
+                .map(Some),
+            None => Ok(None),
         }
-        // The bot counts each view apart.
-        let mut counting = Entity::find().select_only();
-        for (name, view) in View::COUNTED {
-            let held = view.tickets(my_id, &objectives, now);
-            let count = Func::count(Expr::col(Asterisk)).filter(held);
-            counting = counting.expr_as(count, name);
-        }
-        let counted = [
-            TicketStatus::Open,
-            TicketStatus::Claimed,
-            TicketStatus::Pending,
-        ];
-        let counts: Option<Counts> = counting
-            .filter(Column::GuildId.eq(data_id.as_str()))
-            .filter(Column::Status.is_in(counted))
-            .into_tuple()
-            .one(db)
-            .await?;
-        Ok::<_, DbErr>(Some(counts.unwrap_or_default()))
     };
-    let (mut page, counts) = tokio::try_join!(page, counts)?;
+    let (mut page, views) = tokio::try_join!(page, counts)?;
 
     let largest = limit.unsigned_abs() as usize;
     let has_more = page.len() > largest;
@@ -143,24 +149,48 @@ pub async fn read(
         .iter()
         .map(|ticket| ticket.shown(&accounts, &objectives, now))
         .collect();
-    let mut answer = json!({
-        "tickets": tickets,
-        "config": server.as_ref().map_or_else(|| json!({}), |server| settings::settings_as_json(server, &member)),
-        "pagination": {
-            "limit": limit,
-            "offset": offset,
-            "hasMore": has_more,
-            "nextOffset": has_more.then_some(offset + limit),
+    let answer = InboxAnswer {
+        tickets,
+        config: shown_settings(server.as_ref(), &member),
+        pagination: Pagination {
+            limit,
+            offset,
+            has_more,
+            next_offset: has_more.then_some(offset + limit),
         },
-    });
-    if let Some((open, unassigned, mine, waiting, breached, pending)) = counts {
-        let counts = [open, unassigned, mine, waiting, breached, pending];
-        let views: Map<String, Value> = View::COUNTED
-            .iter()
-            .zip(counts)
-            .map(|((name, _), count)| (ToString::to_string(name), json!(count)))
-            .collect();
-        answer["views"] = Value::Object(views);
-    }
+        views,
+    };
     Ok(Json(answer).into_response())
+}
+
+/// How many tickets each view holds.
+// The bot counts each view apart.
+async fn counts_of(
+    db: &ADb,
+    data_id: &str,
+    my_id: &str,
+    objectives: &Objectives,
+    now: NaiveDateTime,
+) -> Result<BTreeMap<&'static str, i64>, DbErr> {
+    let mut counting = Entity::find().select_only();
+    for (name, view) in View::COUNTED {
+        let held = view.tickets(my_id, objectives, now);
+        let count = Func::count(Expr::col(Asterisk)).filter(held);
+        counting = counting.expr_as(count, name);
+    }
+    let counted = [
+        TicketStatus::Open,
+        TicketStatus::Claimed,
+        TicketStatus::Pending,
+    ];
+    let counts: Option<Counts> = counting
+        .filter(Column::GuildId.eq(data_id))
+        .filter(Column::Status.is_in(counted))
+        .into_tuple()
+        .one(db)
+        .await?;
+    let (open, unassigned, mine, waiting, breached, pending) = counts.unwrap_or_default();
+    let counts = [open, unassigned, mine, waiting, breached, pending];
+    let names = View::COUNTED.iter().map(|(name, _)| *name);
+    Ok(names.zip(counts).collect())
 }

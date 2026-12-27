@@ -2,19 +2,13 @@
 //! saved, without rewriting anything: how many members change level, how
 //! many lose one, where they stand and which reward roles change hands
 //! (`countCurveImpact` of the bot's `levelingService.ts`).
-use runique::prelude::Serialize;
-use std::collections::HashMap;
-
-use runique::{
-    prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use super::curve::Curve;
 use crate::{LEVELING, enter_to_read};
 use base_cache as cache;
 use base_web::response::Failure;
-use base_writing::sent_values::number;
+use base_writing::sent_values::number_in;
 use entities_progression::{level_role_reward as reward, member_level};
 use guild_core::{access::InGuild, network::data_server};
 use sea_query::{ExprTrait, Func};
@@ -37,7 +31,7 @@ pub struct Asked {
 /// A setting of the address, read as JavaScript's `Number`: 0 when missing,
 /// `None` for what isn't a number.
 fn sent_number(text: Option<String>) -> Option<f64> {
-    text.map_or(Some(0.0), |text| number(Some(&Value::String(text))))
+    text.map_or(Some(0.0), |text| number_in(&text))
 }
 
 /// The roles a member at `level` wears: every reward up to it when they stack,
@@ -104,6 +98,49 @@ pub struct ListedRewardMove<'a> {
     pub lost: i64,
 }
 
+/// The members who gain and lose each role, by role.
+#[derive(Default)]
+struct RoleMoves<'a> {
+    gained: HashMap<&'a str, i64>,
+    lost: HashMap<&'a str, i64>,
+}
+
+impl<'a> RoleMoves<'a> {
+    /// `members` more go from the roles `before` to the roles `after`.
+    fn count(&mut self, members: i64, before: &[&'a str], after: &[&'a str]) {
+        for role in after.iter().filter(|role| !before.contains(role)) {
+            *self.gained.entry(role).or_default() += members;
+        }
+        for role in before.iter().filter(|role| !after.contains(role)) {
+            *self.lost.entry(role).or_default() += members;
+        }
+    }
+
+    /// The busiest role first.
+    fn listed(mut self) -> Vec<ListedRewardMove<'a>> {
+        let mut moves: Vec<_> = self
+            .gained
+            .into_iter()
+            .map(|(role_id, gained)| ListedRewardMove {
+                role_id,
+                gained,
+                lost: self.lost.remove(role_id).unwrap_or(0),
+            })
+            .collect();
+        moves.extend(
+            self.lost
+                .into_iter()
+                .map(|(role_id, lost)| ListedRewardMove {
+                    role_id,
+                    gained: 0,
+                    lost,
+                }),
+        );
+        moves.sort_by_key(|moved| std::cmp::Reverse(moved.gained + moved.lost));
+        moves
+    }
+}
+
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
@@ -129,30 +166,28 @@ pub async fn read(
     let mut distribution = vec![0_i64; usize::try_from(columns).unwrap_or(0)];
     let (mut total, mut changed, mut lowered, mut beyond) = (0_i64, 0_i64, 0_i64, 0_i64);
 
-    let top: Option<i32> = member_level::Entity::find()
+    let top = member_level::Entity::find()
         .select_only()
         .column(member_level::Column::Xp)
         .filter(member_level::Column::GuildId.eq(data_id.as_str()))
         .order_by_desc(member_level::Column::Xp)
-        .into_tuple()
-        .one(db)
-        .await?;
-    let highest = top.map_or(0, |top| curve.level_of(i64::from(top)));
+        .into_tuple::<i32>()
+        .one(db);
     // The roles belong to the server itself, even inside a network.
-    let rewards: Vec<(i32, String)> = reward::Entity::find()
+    let rewards = reward::Entity::find()
         .select_only()
         .columns([reward::Column::Level, reward::Column::RoleId])
         .filter(reward::Column::GuildId.eq(guild_id))
         .order_by_asc(reward::Column::Level)
-        .into_tuple()
-        .all(db)
-        .await?;
+        .into_tuple::<(i32, String)>()
+        .all(db);
+    let (top, rewards, stacks) =
+        tokio::join!(top, rewards, cache::leveling::stacks_rewards(db, guild_id));
+    let (top, rewards) = (top?, rewards?);
+    let highest = top.map_or(0, |top| curve.level_of(i64::from(top)));
     // Settings that can't be read count as roles that don't stack.
-    let stacks = cache::leveling::stacks_rewards(db, guild_id)
-        .await
-        .unwrap_or(false);
-    let mut gained: HashMap<&str, i64> = HashMap::new();
-    let mut lost: HashMap<&str, i64> = HashMap::new();
+    let stacks = stacks.unwrap_or(false);
+    let mut moves = RoleMoves::default();
 
     // One band of XP for each level: the levels written down inside it tell
     // who moves, without reading a single member.
@@ -176,32 +211,9 @@ pub async fn read(
         if !rewards.is_empty() {
             let before = roles_at(&rewards, stacks, written);
             let after = roles_at(&rewards, stacks, level);
-            for role in after.iter().filter(|role| !before.contains(role)) {
-                *gained.entry(*role).or_default() += members;
-            }
-            for role in before.iter().filter(|role| !after.contains(role)) {
-                *lost.entry(*role).or_default() += members;
-            }
+            moves.count(members, &before, &after);
         }
     }
-
-    // The busiest role first.
-    let mut moved: Vec<&str> = gained.keys().copied().collect();
-    for role in lost.keys() {
-        if !gained.contains_key(role) {
-            moved.push(*role);
-        }
-    }
-    let count = |counts: &HashMap<&str, i64>, role: &str| counts.get(role).copied().unwrap_or(0);
-    moved.sort_by_key(|role| std::cmp::Reverse(count(&gained, role) + count(&lost, role)));
-    let reward_moves: Vec<_> = moved
-        .into_iter()
-        .map(|role| ListedRewardMove {
-            role_id: role,
-            gained: count(&gained, role),
-            lost: count(&lost, role),
-        })
-        .collect();
 
     Ok(Json(CurveImpactAnswer {
         total,
@@ -209,7 +221,7 @@ pub async fn read(
         lowered,
         distribution,
         beyond,
-        reward_moves,
+        reward_moves: moves.listed(),
     })
     .into_response())
 }

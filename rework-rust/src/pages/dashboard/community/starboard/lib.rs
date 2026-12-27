@@ -172,7 +172,7 @@ async fn show(
         emojis: (is_whole && may_manage && answer.is_some()).then(|| Emojis::of(id)),
         text: texts(texts::TEXTS),
     };
-    if let Some(answer) = answer {
+    if let Some(mut answer) = answer {
         if tab == Tab::Settings {
             page.settings = Some(settings::load(visit, &state, answer, channels).await);
         } else {
@@ -182,7 +182,7 @@ async fn show(
                 files: MemberFiles::of(visit, &state),
                 settles: state.may_settle(MODULE, access),
                 may_manage,
-                excluded: answer.config.blocked_user_ids.clone(),
+                excluded: std::mem::take(&mut answer.config.blocked_user_ids),
                 channels,
             };
             if tab == Tab::Overview {

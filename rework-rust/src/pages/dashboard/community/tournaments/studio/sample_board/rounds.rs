@@ -113,16 +113,15 @@ pub(super) fn shared_out(players: &[Entrant], count: usize) -> Vec<Vec<Entrant>>
 
 /// The first round of a bracket: a power of two of places.
 pub(super) fn first_slots(players: &[Entrant], picked: Option<Rooms>) -> Vec<Slot> {
-    let slot = |entrant: Option<&Entrant>| entrant.map_or(EMPTY, Slot::of);
-    let mut slots: Vec<Slot> = match &picked {
+    let mut slots: Vec<Slot> = match picked {
         Some(rooms) => rooms
-            .iter()
+            .into_iter()
             .flatten()
-            .map(|entrant| slot(entrant.as_ref()))
+            .map(|entrant| entrant.map_or(EMPTY, Slot::of))
             .collect(),
         None => seed_order(next_power_of_two(players.len() as i64) as usize)
             .into_iter()
-            .map(|seed| slot(players.get(seed - 1)))
+            .map(|seed| players.get(seed - 1).cloned().map_or(EMPTY, Slot::of))
             .collect(),
     };
     let size = next_power_of_two(slots.len() as i64) as usize;
@@ -130,11 +129,9 @@ pub(super) fn first_slots(players: &[Entrant], picked: Option<Rooms>) -> Vec<Slo
     slots
 }
 
-pub(super) fn in_pairs(slots: &[Slot]) -> Vec<(Slot, Slot)> {
-    slots
-        .chunks_exact(2)
-        .map(|pair| (pair[0].clone(), pair[1].clone()))
-        .collect()
+pub(super) fn in_pairs(slots: Vec<Slot>) -> impl Iterator<Item = (Slot, Slot)> {
+    let mut slots = slots.into_iter();
+    std::iter::from_fn(move || Some((slots.next()?, slots.next()?)))
 }
 
 /// Every meeting of a group, day by day: the first one stays, the others turn.

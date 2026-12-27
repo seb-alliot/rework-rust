@@ -41,8 +41,8 @@ pub fn state(
 /// Hides the names not out yet: they don't leave the server.
 pub fn hide_undrawn_names(entrants: Vec<Entrant>, revealed: usize) -> Vec<Entrant> {
     let hidden = |entrant: Entrant| Entrant {
-        id: format!("?draw-{}", entrant.seed),
-        name: "?".to_string(),
+        id: format!("?draw-{}", entrant.seed).into(),
+        name: "?".into(),
         seed: entrant.seed,
         placeholder: true,
         withdrawn: false,

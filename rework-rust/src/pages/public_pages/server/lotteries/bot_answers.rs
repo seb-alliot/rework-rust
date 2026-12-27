@@ -85,13 +85,14 @@ impl Winner {
 }
 
 impl Lottery {
-    pub(super) fn shown(&self, list: &str, labels: &Labels) -> Shown {
+    pub(super) fn shown(self, list: &str, labels: &Labels) -> Shown {
         let prizes: Vec<_> = self
             .prizes
             .iter()
             .map(|prize| labels.prize(prize))
             .collect();
-        let places = (1..).zip(&prizes).map(|(rank, prize)| {
+        let prizes_line = prizes.join(" · ");
+        let places = (1..).zip(prizes).map(|(rank, prize)| {
             let winner = self
                 .winners
                 .iter()
@@ -100,27 +101,29 @@ impl Lottery {
             Place {
                 rank,
                 winner: winner.map(Winner::shown),
-                prize: given.map_or_else(|| prize.clone(), |given| labels.prize(given)),
+                prize: given.map_or(prize, |given| labels.prize(given)),
             }
         });
+        let places = places.collect();
+        let (tickets, limits) = (self.tickets(), self.limits(labels));
         let is_open = self.status == Status::Open;
         let participants = number(self.participants);
         let sentence = text("lot_draw_on_countdown");
         let (draw, draw_end) = sentence.split_once("{when}").unwrap_or((&sentence, ""));
         Shown {
             href: format!("{list}/{}", self.id),
-            title: self.title.clone(),
-            description: self.description.clone().filter(|about| !about.is_empty()),
-            image: self.image_url.clone().filter(|image| !image.is_empty()),
-            message_url: self.message_url.clone(),
+            title: self.title,
+            description: self.description.filter(|about| !about.is_empty()),
+            image: self.image_url.filter(|image| !image.is_empty()),
+            message_url: self.message_url,
             is_open,
             status: text(if is_open {
                 "lot_status_open"
             } else {
                 "lot_status_drawn"
             }),
-            prizes_line: prizes.join(" · "),
-            tickets: self.tickets(),
+            prizes_line,
+            tickets,
             participants: text_with("lot_public_participants", &[("count", &participants)]),
             participant_count: participants,
             until: self.ends_at.to_rfc3339(),
@@ -133,13 +136,13 @@ impl Lottery {
                 .take(WINNERS_ON_A_CARD)
                 .map(Winner::shown)
                 .collect(),
-            prizes: places.collect(),
+            prizes: places,
             offers: self
                 .offers
                 .iter()
                 .map(|offer| labels.offer(offer))
                 .collect(),
-            limits: self.limits(labels),
+            limits,
         }
     }
 

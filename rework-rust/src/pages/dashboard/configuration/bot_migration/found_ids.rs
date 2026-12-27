@@ -18,7 +18,10 @@ use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{refused, saying_for_information, why_refused, with_failure_message},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 /// What `_bot_migration_found_ids.html` shows.
@@ -28,7 +31,7 @@ struct FoundPage {
     candidates: Vec<Candidate>,
     settings: Vec<Setting>,
     form: Assignments,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// A channel or a role an export names.
@@ -95,7 +98,7 @@ pub async fn show_found_ids(visit: Visit, request: Page) -> Result<Response, Fai
             })
             .collect(),
         form: request.form::<Assignments>(Assignments::NAME),
-        text: texts(FOUND_TEXTS),
+        text: kept_texts(FOUND_TEXTS),
     };
     let is_empty = page.candidates.is_empty();
     let part = render_page(request, FOUND_PART, None, "found", &page);

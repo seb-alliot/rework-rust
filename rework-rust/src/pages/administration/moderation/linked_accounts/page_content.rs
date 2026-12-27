@@ -25,7 +25,7 @@ pub(super) struct LinkedAccounts {
     pub(super) is_truncated: bool,
     pub(super) groups: Vec<GroupLine>,
     pub(super) more: Option<More>,
-    pub(super) text: Texts,
+    pub(super) text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -78,12 +78,16 @@ impl GroupLine {
     pub(super) fn of(group: Group) -> Self {
         let links = group.links.len();
         let accounts: Vec<AccountLine> = group.accounts.into_iter().map(AccountLine::of).collect();
+        let names: HashMap<&str, &str> = accounts
+            .iter()
+            .map(|account| (account.id.as_str(), account.name.as_str()))
+            .collect();
         Self {
             links_title: text_with("cns_lnk_links", &[("n", &number(links as i64))]),
             links: group
                 .links
                 .into_iter()
-                .map(|link| LinkLine::of(link, &accounts))
+                .map(|link| LinkLine::of(link, &names))
                 .collect(),
             count: text_with("cns_lnk_count", &[("n", &number(accounts.len() as i64))]),
             accounts,
@@ -109,10 +113,10 @@ impl AccountLine {
 }
 
 impl LinkLine {
-    pub(super) fn of(link: Link, accounts: &[AccountLine]) -> Self {
+    pub(super) fn of(link: Link, names: &HashMap<&str, &str>) -> Self {
         let name_of = |id: String| {
-            let known = accounts.iter().find(|account| account.id == id);
-            known.map_or(id, |account| account.name.clone())
+            let known = names.get(id.as_str()).map(|name| (*name).to_string());
+            known.unwrap_or(id)
         };
         Self {
             one: name_of(link.user1_id),

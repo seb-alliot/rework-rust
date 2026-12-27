@@ -1,5 +1,6 @@
 //! `/dashboard/{guild_id}/message-search`: the messages the bot recorded, and
 //! what it records. The search is in the address.
+mod asked;
 mod bot_answers;
 mod page_texts;
 mod recording;
@@ -13,8 +14,8 @@ use runique::{
     success,
 };
 
+use asked::Asked;
 use base_web::response::Failure;
-use base_writing::format::is_discord_id;
 use dashboard_frame::{
     layout::page_frame,
     visit::{
@@ -22,20 +23,22 @@ use dashboard_frame::{
         server_choices,
     },
 };
-use guild_message_logs::{self as message_logs, Search, formulaires::RecordingSettings};
+use guild_message_logs::{self as message_logs, formulaires::RecordingSettings};
 use page_texts::TEXTS;
 use recording::{
     Progress, SETTINGS, Settings, recording, save_settings, settings_address, settings_form,
     switch_recording,
 };
-use search_form::{FEW_MESSAGES, Form, PAGE_SIZE, address_of, search};
+use search_form::{FEW_MESSAGES, Form, address_of, search};
 use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
-use urlencoding::encode;
 
 pub use routes::routes;
 
@@ -49,20 +52,6 @@ const PATH: &str = "/message-search";
 #[derive(Default, Deserialize)]
 pub struct AskedTab {
     tab: Option<String>,
-}
-
-/// Under the names the API gives them.
-#[derive(Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Asked {
-    q: String,
-    channel_id: String,
-    author_id: String,
-    is_bot: String,
-    order: String,
-    has_attachment: Option<String>,
-    include_deleted: Option<String>,
-    offset: Option<u32>,
 }
 
 /// What `pages/dashboard/moderation/message_search.html` shows.
@@ -83,7 +72,7 @@ struct SearchPage {
     failure: Option<String>,
     form: Option<Form>,
     settings: Option<Settings>,
-    text: Texts,
+    text: &'static Texts,
 }
 
 pub async fn message_search(
@@ -147,155 +136,88 @@ async fn show_page_again(
 }
 
 /// The page, or its part for htmx. `sent`: the settings as they were sent.
-async fn show(
+fn show(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
     in_settings: bool,
     asked: Asked,
     sent: Option<RecordingSettings>,
-) -> Result<Response, Failure> {
-    let may_manage = visit.member.access.can_manage_settings();
-    let (shell, recording, zone, places) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
-        recording(engine, visit),
-        visit.timezone(engine),
-        async {
-            server_choices::writable_channels(visit)
-                .await
-                .unwrap_or_default()
-        },
-    );
-    let Some((shell, _)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let (zone, recording) = (zone?, recording?);
-    let id = visit.guild_id();
-    let mut page = SearchPage {
-        may_manage,
-        address: link_to(id, PATH),
-        here: address_of(id, in_settings, &asked),
-        query: asked.here(),
-        tabs: Vec::new(),
-        is_answered: recording.is_some(),
-        is_on: false,
-        is_empty: false,
-        has_few: false,
-        indexing: None,
-        failure: None,
-        form: None,
-        settings: None,
-        text: texts(TEXTS),
-    };
-    if may_manage {
-        let tab = |href, label, active| PageTab {
-            label: text(label),
-            icon: "",
-            href,
-            active,
+) -> impl Future<Output = Result<Response, Failure>> {
+    Box::pin(async move {
+        let may_manage = visit.member.access.can_manage_settings();
+        let (shell, recording, zone, places) = tokio::join!(
+            page_frame::load(engine, &visit.member, PATH),
+            recording(engine, visit),
+            visit.timezone(engine),
+            async {
+                server_choices::writable_channels(visit)
+                    .await
+                    .unwrap_or_default()
+            },
+        );
+        let Some((shell, _)) = shell? else {
+            return Ok(StatusCode::NOT_FOUND.into_response());
         };
-        page.tabs = vec![
-            tab(link_to(id, PATH), "ms_tab_search", !in_settings),
-            tab(settings_address(id), "ms_tab_settings", in_settings),
-        ];
-    }
-    if let Some(recording) = recording {
-        page.is_on = recording.enabled;
-        page.is_empty = recording.total == 0;
-        page.has_few = recording.total < FEW_MESSAGES;
-        page.indexing = recording.progress();
-        page.failure = recording
-            .status
-            .as_ref()
-            .filter(|status| status.status == "FAILED")
-            .map(|status| {
-                let error = status.error.as_deref().unwrap_or_default();
-                text_with("ms_indexing_error", &[("error", error)])
-            });
-        if in_settings {
-            let form = match sent {
-                Some(form) => form,
-                None => settings_form(&request, visit).await?,
+        let (zone, recording) = (zone?, recording?);
+        let id = visit.guild_id();
+        let mut page = SearchPage {
+            may_manage,
+            address: link_to(id, PATH),
+            here: address_of(id, in_settings, &asked),
+            query: asked.here(),
+            tabs: Vec::new(),
+            is_answered: recording.is_some(),
+            is_on: false,
+            is_empty: false,
+            has_few: false,
+            indexing: None,
+            failure: None,
+            form: None,
+            settings: None,
+            text: kept_texts(TEXTS),
+        };
+        if may_manage {
+            let tab = |href, label, active| PageTab {
+                label: text(label),
+                icon: "",
+                href,
+                active,
             };
-            page.settings = Some(recording.settings(form, settings_address(id)));
-        } else {
-            let form = search(engine, visit, asked, &places, &page.address, &zone);
-            page.form = Some(form.await?);
+            page.tabs = vec![
+                tab(link_to(id, PATH), "ms_tab_search", !in_settings),
+                tab(settings_address(id), "ms_tab_settings", in_settings),
+            ];
         }
-    }
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "search", &page))
-}
-
-impl Asked {
-    fn search(&self, offset: u32) -> Search {
-        let id = |id: &str| {
-            let id = Some(id.trim()).filter(|id| is_discord_id(id));
-            id.unwrap_or_default().to_string()
-        };
-        let checked = |box_: &Option<String>| box_.as_ref().map_or("", |_| "true").to_string();
-        Search {
-            q: self.q.clone(),
-            channel_id: id(&self.channel_id),
-            author_id: id(&self.author_id),
-            is_bot: self.is_bot.clone(),
-            has_attachment: checked(&self.has_attachment),
-            include_deleted: checked(&self.include_deleted),
-            order: self.order.clone(),
-            limit: PAGE_SIZE.to_string(),
-            offset: offset.to_string(),
-            ..Default::default()
-        }
-    }
-
-    /// The page's own address, after its `?`: the search, and how far it is.
-    fn here(&self) -> String {
-        let offset = self.offset.filter(|offset| *offset > 0);
-        let offset = offset.map(|offset| format!("offset={offset}"));
-        format!("{}{}", self.query(), offset.unwrap_or_default())
-    }
-
-    /// The search in the page's own address: `q=…&`.
-    fn query(&self) -> String {
-        let mut query = String::new();
-        let mut add = |name: &str, value: &str| {
-            if !value.is_empty() {
-                query.push_str(&format!("{name}={}&", encode(value)));
+        if let Some(recording) = recording {
+            page.is_on = recording.enabled;
+            page.is_empty = recording.total == 0;
+            page.has_few = recording.total < FEW_MESSAGES;
+            page.indexing = recording.progress();
+            page.failure = recording
+                .status
+                .as_ref()
+                .filter(|status| status.status == "FAILED")
+                .map(|status| {
+                    let error = status.error.as_deref().unwrap_or_default();
+                    text_with("ms_indexing_error", &[("error", error)])
+                });
+            if in_settings {
+                let form = match sent {
+                    Some(form) => form,
+                    None => settings_form(&request, visit).await?,
+                };
+                page.settings = Some(recording.settings(form, settings_address(id)));
+            } else {
+                let form = search(engine, visit, asked, &places, &page.address, &zone);
+                page.form = Some(form.await?);
             }
+        }
+        let (template, shell) = if is_from_htmx(&request.headers) {
+            (PART, None)
+        } else {
+            (TEMPLATE, Some(&shell))
         };
-        add("q", self.q.trim());
-        for (name, id) in [
-            ("channelId", self.channel_id.trim()),
-            ("authorId", self.author_id.trim()),
-        ] {
-            add(name, if is_discord_id(id) { id } else { "" });
-        }
-        add("isBot", &self.is_bot);
-        add("order", &self.order);
-        for (name, box_) in [
-            ("hasAttachment", &self.has_attachment),
-            ("includeDeleted", &self.include_deleted),
-        ] {
-            add(name, box_.as_ref().map_or("", |_| "true"));
-        }
-        query
-    }
-
-    fn filters(&self) -> usize {
-        [
-            !self.channel_id.is_empty(),
-            !self.author_id.trim().is_empty(),
-            !self.is_bot.is_empty(),
-            !self.order.is_empty(),
-            self.has_attachment.is_some(),
-            self.include_deleted.is_some(),
-        ]
-        .into_iter()
-        .filter(|used| *used)
-        .count()
-    }
+        Ok(render_page(request, template, shell, "search", &page))
+    })
 }

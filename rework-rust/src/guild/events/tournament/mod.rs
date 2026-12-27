@@ -14,11 +14,11 @@ use runique::{
     translation::Lang,
 };
 
-use super::{EventInPath, kind_of};
+use super::EventInPath;
 use base_bot::told::live_updates::{self, tell_pages};
 use base_cache::{self as cache, shared_with_bot::forget_server_at_once};
 use base_web::response::Failure;
-use computed_board::tournament_as_json;
+use computed_board::{own_tournament, shown_board, tournament_board};
 use guild_core::access::InGuild;
 
 pub use seeds_and_scores::{clear, generate, report, reset, swap};
@@ -39,7 +39,7 @@ async fn language(engine: &AEngine, guild_id: &str) -> Lang {
 async fn changed(engine: &AEngine, member: &InGuild, event_id: &str) -> Result<Response, Failure> {
     forget_server_at_once(engine, &member.guild_id).await;
     tell_pages(&member.guild_id, live_updates::EVENTS);
-    let tournament = tournament_as_json(engine, event_id).await?;
+    let tournament = tournament_board(engine, event_id).await?;
     Ok(Json(json!({ "tournament": tournament })).into_response())
 }
 
@@ -49,7 +49,7 @@ pub async fn read(
     member: InGuild,
     Path(EventInPath { event_id }): Path<EventInPath>,
 ) -> Result<Response, Failure> {
-    kind_of(&engine.db, &member, &event_id).await?;
-    let tournament = tournament_as_json(&engine, &event_id).await?;
+    let loaded = own_tournament(&engine.db, &member, &event_id).await?;
+    let tournament = shown_board(&engine, loaded).await?;
     Ok(Json(json!({ "tournament": tournament })).into_response())
 }

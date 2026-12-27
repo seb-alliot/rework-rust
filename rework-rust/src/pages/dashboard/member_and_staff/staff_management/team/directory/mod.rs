@@ -27,7 +27,7 @@ const NO_POLE: &str = "none";
 
 /// What the list is asked for: its address keeps it.
 pub struct View<'a> {
-    guild_id: &'a str,
+    pub guild_id: &'a str,
     query: &'a str,
     filter: &'static str,
     sort: &'static str,
@@ -68,8 +68,8 @@ impl<'a> View<'a> {
         address(self.guild_id, Tab::Members, &asked)
     }
 
-    fn holds(&self, member: &Member) -> bool {
-        let searched = self.query.to_lowercase();
+    /// `searched`: the query in lower case.
+    fn holds(&self, member: &Member, searched: &str) -> bool {
         let says = [
             Some(&member.name()),
             member.username.as_ref(),
@@ -79,7 +79,7 @@ impl<'a> View<'a> {
         ]
         .into_iter()
         .flatten()
-        .any(|written| written.to_lowercase().contains(&searched));
+        .any(|written| written.to_lowercase().contains(searched));
         says && is_in(member, self.filter)
     }
 
@@ -142,10 +142,11 @@ impl Directory {
     pub fn of(people: &People) -> Self {
         let view = people.view;
         let all: Vec<_> = people.staff.active().collect();
+        let searched = view.query.to_lowercase();
         let mut shown: Vec<_> = all
             .iter()
             .copied()
-            .filter(|member| view.holds(member))
+            .filter(|member| view.holds(member, &searched))
             .collect();
         view.sort(&mut shown, people);
         let filters = [

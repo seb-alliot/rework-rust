@@ -21,7 +21,10 @@ use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, text_with, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text, text_with},
+    },
 };
 
 pub use routes::routes;
@@ -130,7 +133,7 @@ struct StaffServerPage {
     count: String,
     /// Drawn beside what the form asked for, in place of the one of the page.
     is_beside: bool,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// What `pages/dashboard/integrations/_staff_server_window.html` shows: one of both.
@@ -138,7 +141,7 @@ struct StaffServerPage {
 struct Window {
     form: Option<Form>,
     mapping: Option<MappingForm>,
-    text: Texts,
+    text: Option<&'static Texts>,
 }
 
 pub async fn staff_server(
@@ -178,7 +181,7 @@ async fn asked_window(
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     }
     let mut window = Window {
-        text: texts(WINDOW_TEXTS),
+        text: Some(kept_texts(WINDOW_TEXTS)),
         ..Window::default()
     };
     let page = link_to(visit.guild_id(), PATH);
@@ -221,7 +224,7 @@ async fn load(
         ),
         links: None,
         is_beside: false,
-        text: texts(TEXTS),
+        text: kept_texts(TEXTS),
     };
     if let Some(links) = links {
         let mut cards = Vec::with_capacity(links.len());

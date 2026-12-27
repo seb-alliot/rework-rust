@@ -23,7 +23,10 @@ use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 use widget::Widget;
 
@@ -49,7 +52,7 @@ struct UserSettingsPage {
     here: String,
     /// Where the script saves the looks.
     api: String,
-    text: Texts,
+    text: &'static Texts,
 }
 
 /// Any other tab than the widget opens the preferences.
@@ -84,7 +87,7 @@ async fn show(
         widget,
         here: link_to(visit.guild_id(), PATH),
         api: format!("/api/dashboard/guilds/{}", visit.guild_id()),
-        text: texts(texts::TEXTS),
+        text: kept_texts(texts::TEXTS),
     };
     let (template, shell) = if is_from_htmx(&request.headers) {
         (PART, None)

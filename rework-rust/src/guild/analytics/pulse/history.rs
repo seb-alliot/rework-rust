@@ -1,18 +1,17 @@
 //! The scores of the past days, and the rank among the servers of the same size.
 use chrono::NaiveDate;
-use runique::prelude::Serialize;
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     utils::aliases::ADb,
 };
 use sea_orm::Condition;
 
-use super::score_of_day::Scored;
+use super::score_of_day::{Metrics, Scored};
 use crate::{
-    pulse::scoring::{MODEL_VERSION, Scores},
+    pulse::{
+        alerts::Alert,
+        scoring::{Factor, MODEL_VERSION, Scores},
+    },
     reading::periods::key,
     rounded,
 };
@@ -25,30 +24,69 @@ use sea_query::{Asterisk, Func};
 /// Below, a rank among the others means nothing.
 const FEWEST_PEERS: i64 = 8;
 
-/// A full day as the page shows it.
-pub(super) fn day_as_json(day: &Scored) -> Value {
-    let mut shown = json!(day.verdict.scores);
-    shown["dateKey"] = json!(key(day.date));
-    shown["trend"] = json!(day.trend);
-    shown["trendDelta"] = json!(day.trend_delta);
-    shown["alerts"] = json!(day.alerts);
-    shown["partial"] = json!(false);
-    shown["confidence"] = json!(day.verdict.confidence);
-    shown["factors"] = json!(day.verdict.factors);
-    shown
+/// A day as the page shows it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct ShownDay {
+    #[serde(flatten)]
+    scores: Scores,
+    date_key: String,
+    trend: &'static str,
+    trend_delta: i32,
+    alerts: Vec<Alert>,
+    /// Whether the day is still under way.
+    partial: bool,
+    confidence: Option<i32>,
+    factors: Vec<Factor>,
+    /// Told of the day under way only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    metrics: Option<Metrics>,
 }
 
-/// A day of a server that has no score yet.
-pub(super) fn day_without_score(date: NaiveDate) -> Value {
-    let mut shown = json!(Scores::default());
-    shown["dateKey"] = json!(key(date));
-    shown["trend"] = json!("STABLE");
-    shown["trendDelta"] = json!(0);
-    shown["alerts"] = json!([]);
-    shown["partial"] = json!(false);
-    shown["confidence"] = Value::Null;
-    shown["factors"] = json!([]);
-    shown
+impl ShownDay {
+    /// A full day.
+    pub(super) fn over(day: Scored) -> Self {
+        Self {
+            scores: day.verdict.scores,
+            date_key: key(day.date),
+            trend: day.trend,
+            trend_delta: day.trend_delta,
+            alerts: day.alerts,
+            partial: false,
+            confidence: Some(day.verdict.confidence),
+            factors: day.verdict.factors,
+            metrics: None,
+        }
+    }
+
+    /// The day under way: its trend and its alerts would only tell what time it
+    /// is.
+    pub(super) fn under_way(day: Scored) -> Self {
+        let metrics = Some(day.metrics);
+        Self {
+            trend: "STABLE",
+            trend_delta: 0,
+            alerts: Vec::new(),
+            partial: true,
+            metrics,
+            ..Self::over(day)
+        }
+    }
+
+    /// A day of a server that has no score yet.
+    pub(super) fn without_score(date: NaiveDate) -> Self {
+        Self {
+            scores: Scores::default(),
+            date_key: key(date),
+            trend: "STABLE",
+            trend_delta: 0,
+            alerts: Vec::new(),
+            partial: false,
+            confidence: None,
+            factors: Vec::new(),
+            metrics: None,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -75,9 +113,9 @@ pub struct ShownDayOfHistory {
     pub channels_unhealthy: i32,
 }
 
-pub(super) fn day_of_history(day: &Model) -> ShownDayOfHistory {
+pub(super) fn day_of_history(day: Model) -> ShownDayOfHistory {
     ShownDayOfHistory {
-        date_key: day.date_key.clone(),
+        date_key: day.date_key,
         score: day.score,
         activity_score: day.activity_score,
         moderation_score: day.moderation_score,
@@ -86,10 +124,8 @@ pub(super) fn day_of_history(day: &Model) -> ShownDayOfHistory {
         health_score: day.health_score,
         alerts: day
             .alerts
-            .as_ref()
-            .filter(|alerts| alerts.is_array())
-            .unwrap_or(&json!([]))
-            .clone(),
+            .filter(Value::is_array)
+            .unwrap_or_else(|| Value::Array(Vec::new())),
         total_messages: day.total_messages,
         total_voice_minutes: day.total_voice_minutes,
         active_members: day.active_members,

@@ -6,21 +6,21 @@ use runique::{
     },
     utils::aliases::ADb,
 };
-use sea_orm::{ConnectionTrait, TransactionTrait};
+use sea_orm::{ConnectionTrait, QueryTrait, TransactionTrait};
 
 use super::{
-    Doing, FOR_GOOGLE, FormInPath, MOST_ON_FREE_PLAN, NAMED_ON_FREE_PLAN, answer_ok, api_keys,
-    enter, form_as_json, refused, templates,
+    Doing, FOR_GOOGLE, FormInPath, MOST_ON_FREE_PLAN, NAMED_ON_FREE_PLAN, ShownForm, answer_ok,
+    api_keys, enter, form_of, refused, templates,
 };
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::now;
+use base_database::db::{now, read_column};
 use base_web::{request::JsonBody, response::Failure};
 use entities_questionnaires::{custom_form, recruitment_form as form};
 use entities_servers::guild;
 use guild_core::{
     access::Own,
     language,
-    modules::plan::{FREE, plan_of},
+    modules::plan::{FREE, opened_plan},
 };
 
 /// `POST /recruitment/forms`: the key of a form for Google Forms is given
@@ -44,13 +44,14 @@ pub async fn create(
         )
     })?;
     let description = body.get("description").and_then(Value::as_str);
-    let author = api_keys::author(db, &data_id, &member.session.user_id)
-        .await?
-        .ok_or_else(|| refused(StatusCode::FORBIDDEN, "api.recruitment_form_no_staff"))?;
-    let on_free_plan = guild::Entity::find_by_id(member.guild_id.as_str())
-        .one(db)
-        .await?
-        .is_none_or(|guild| plan_of(&guild) == FREE);
+    let key = (guild::Column::Id, member.guild_id.as_str());
+    let (author, plan) = tokio::try_join!(
+        api_keys::author(db, &data_id, &member.session.user_id),
+        read_column::<guild::Entity, String>(db, guild::Column::Plan, key),
+    )?;
+    let author =
+        author.ok_or_else(|| refused(StatusCode::FORBIDDEN, "api.recruitment_form_no_staff"))?;
+    let on_free_plan = plan.is_none_or(|plan| opened_plan(&plan) == FREE);
 
     let transaction = db.begin().await?;
     // The server is held meanwhile: two requests at once could pass the limit
@@ -86,12 +87,20 @@ pub async fn create(
     .await?;
     transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    let answer = json!({
-        "form": form_as_json(&form),
-        "apiKey": key.as_ref().map(|key| key.secret.as_str()),
-        "displayKey": key.as_ref().map(|key| key.shown.as_str()),
-    });
+    let answer = CreatedForm {
+        form: (&form).into(),
+        api_key: key.as_ref().map(|key| key.secret.as_str()),
+        display_key: key.as_ref().map(|key| key.shown.as_str()),
+    };
     Ok((StatusCode::CREATED, Json(answer)).into_response())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CreatedForm<'a> {
+    form: ShownForm<'a>,
+    api_key: Option<&'a str>,
+    display_key: Option<&'a str>,
 }
 
 /// `PATCH /recruitment/forms/{form_id}`: its name, its description, its
@@ -150,18 +159,20 @@ pub async fn remove(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Removing).await?;
     let transaction = db.begin().await?;
-    let form = form::Entity::find_by_id(form_id)
-        .filter(form::Column::GuildId.eq(data_id))
+    let key_id = form_of(&data_id, &form_id)
+        .select_only()
+        .column(form::Column::ApiKeyId)
         .lock(sea_query::LockType::NoKeyUpdate)
+        .into_tuple::<Option<String>>()
         .one(&transaction)
         .await?;
-    if let Some(form) = form {
+    if let Some(key_id) = key_id {
         // A key already gone with the staff member who made it doesn't keep
         // the form from being removed.
-        if let Some(key_id) = form.api_key_id.as_deref() {
-            api_keys::forget(&transaction, key_id).await?;
+        if let Some(key_id) = key_id {
+            api_keys::forget(&transaction, &key_id).await?;
         }
-        form::Entity::delete_by_id(form.id)
+        form::Entity::delete_by_id(form_id)
             .exec(&transaction)
             .await?;
     }
@@ -177,11 +188,9 @@ fn structure_in(body: &Value) -> Option<Value> {
     let mut structure = match template {
         Some("default") => templates::usual_form(),
         Some("simple") => templates::short(),
-        _ => body
-            .get("structure")
-            .filter(|sent| sent.is_object())?
-            .clone(),
-    };
+        _ => body.get("structure").filter(|sent| sent.is_object())?,
+    }
+    .clone();
     if let Some(kind @ ("default" | "simple" | "google" | "custom")) = template {
         structure["type"] = json!(kind);
     }
@@ -191,16 +200,25 @@ fn structure_in(body: &Value) -> Option<Value> {
 /// The recruitment forms of the server whose data is `data_id`: its own, and
 /// the custom forms marked as recruitment.
 pub async fn how_many<C: ConnectionTrait>(db: &C, data_id: &str) -> Result<u64, DbErr> {
-    let custom = custom_form::Entity::find()
+    let dedicated = form::Entity::find()
+        .select_only()
+        .column_as(form::Column::Id.count(), "forms")
+        .filter(form::Column::GuildId.eq(data_id))
+        .into_query();
+    let (custom, dedicated) = custom_form::Entity::find()
+        .select_only()
+        .column_as(custom_form::Column::Id.count(), "custom")
+        .expr_as(
+            Expr::SubQuery(None, Box::new(dedicated.into())),
+            "dedicated",
+        )
         .filter(custom_form::Column::GuildId.eq(data_id))
         .filter(custom_form::Column::IsRecruitment.eq(true))
-        .count(db)
-        .await?;
-    let dedicated = form::Entity::find()
-        .filter(form::Column::GuildId.eq(data_id))
-        .count(db)
-        .await?;
-    Ok(custom + dedicated)
+        .into_tuple::<(i64, i64)>()
+        .one(db)
+        .await?
+        .unwrap_or_default();
+    Ok(u64::try_from(custom + dedicated).unwrap_or(0))
 }
 
 /// The refusal of one form more on the free plan, in the server's language.

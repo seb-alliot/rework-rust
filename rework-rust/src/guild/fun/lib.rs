@@ -11,8 +11,8 @@ pub mod settings_changes;
 
 pub use routes::routes;
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::DerivePartialModel;
 
 use base_web::response::Failure;
 use entities_community_life::fun_game_state::{ActiveModel, Entity, Model};
@@ -90,8 +90,38 @@ pub struct ShownSettings<'a> {
     pub fun_emoji_riddle_use_defaults: bool,
 }
 
+/// What a server's row says of its games, without its other columns.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "guild::Entity")]
+struct ServerGames {
+    fun_enabled: bool,
+    fun_counting_channel_id: Option<String>,
+    fun_one_word_story_channel_id: Option<String>,
+    fun_guess_number_channel_id: Option<String>,
+    fun_word_chain_channel_id: Option<String>,
+    fun_emoji_riddle_channel_id: Option<String>,
+    fun_never_say_channel_id: Option<String>,
+    fun_emoji_only_channel_id: Option<String>,
+    fun_image_of_day_channel_id: Option<String>,
+    fun_confession_channel_id: Option<String>,
+    fun_confession_log_channel_id: Option<String>,
+    fun_confession_cooldown_seconds: i32,
+    fun_punitive_mode: bool,
+    fun_emoji_riddle_use_defaults: bool,
+}
+
+impl ServerGames {
+    /// Reads them; `None` for a server the database doesn't know.
+    async fn read<C: ConnectionTrait>(db: &C, guild_id: &str) -> Result<Option<Self>, DbErr> {
+        guild::Entity::find_by_id(guild_id)
+            .into_partial_model()
+            .one(db)
+            .await
+    }
+}
+
 /// The channels and the rules of the games, set on the server itself.
-fn settings(server: &guild::Model) -> ShownSettings<'_> {
+fn settings(server: &ServerGames) -> ShownSettings<'_> {
     ShownSettings {
         fun_enabled: server.fun_enabled,
         fun_counting_channel_id: server.fun_counting_channel_id.as_deref(),
@@ -111,16 +141,43 @@ fn settings(server: &guild::Model) -> ShownSettings<'_> {
 }
 
 /// Where each game stands, as the page shows it.
-fn progress(games: &Model) -> Value {
-    json!({
-        "countingCurrent": games.counting_current,
-        "countingLastUserId": games.counting_last_user_id,
-        "oneWordStoryLastUserId": games.one_word_story_last_user_id,
-        "guessNumberTarget": games.guess_number_target,
-        "wordChainLastWord": games.word_chain_last_word,
-        "wordChainLastUserId": games.word_chain_last_user_id,
-        "emojiRiddleEmojis": games.emoji_riddle_emojis,
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameState<'a> {
+    pub counting_current: i32,
+    pub counting_last_user_id: Option<&'a str>,
+    pub one_word_story_last_user_id: Option<&'a str>,
+    pub guess_number_target: i32,
+    pub word_chain_last_word: Option<&'a str>,
+    pub word_chain_last_user_id: Option<&'a str>,
+    pub emoji_riddle_emojis: Option<&'a str>,
+}
+
+fn progress(games: &Model) -> GameState<'_> {
+    GameState {
+        counting_current: games.counting_current,
+        counting_last_user_id: games.counting_last_user_id.as_deref(),
+        one_word_story_last_user_id: games.one_word_story_last_user_id.as_deref(),
+        guess_number_target: games.guess_number_target,
+        word_chain_last_word: games.word_chain_last_word.as_deref(),
+        word_chain_last_user_id: games.word_chain_last_user_id.as_deref(),
+        emoji_riddle_emojis: games.emoji_riddle_emojis.as_deref(),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FunAnswer<'a> {
+    pub config: ShownSettings<'a>,
+    pub game_state: GameState<'a>,
+}
+
+fn answer(server: &ServerGames, games: &Model) -> Response {
+    let answer = FunAnswer {
+        config: settings(server),
+        game_state: progress(games),
+    };
+    Json(answer).into_response()
 }
 
 async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {
@@ -142,19 +199,12 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let Some(server) = guild::Entity::find_by_id(member.guild_id.clone())
-        .one(db)
-        .await?
-    else {
+    let Some(server) = ServerGames::read(db, &member.guild_id).await? else {
         let why = t("api.guild_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
     let data_id = data_server(db, &member.guild_id).await;
     let games = games(db, &data_id).await?;
 
-    Ok(Json(json!({
-        "config": settings(&server),
-        "gameState": progress(&games),
-    }))
-    .into_response())
+    Ok(answer(&server, &games))
 }

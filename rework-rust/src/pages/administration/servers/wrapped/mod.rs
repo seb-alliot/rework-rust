@@ -18,8 +18,9 @@ use tools::{
     answers::route_answers::{query_in, read_long_answer_or_say},
     forms::form_choices::{Choice, SelectOption},
     writing::{
+        kept_texts::{kept_lists, kept_texts},
         local_dates::{LocalDate, Written},
-        translated_texts::{Texts, decimal, number, text, text_with, texts},
+        translated_texts::{Texts, decimal, number, text, text_with},
     },
 };
 
@@ -93,9 +94,9 @@ struct WrappedPage {
     /// `None` without a server.
     announcement: Option<Announcement>,
     /// For the modules that play a Wrapped.
-    said: Texts,
-    words: Texts,
-    text: Texts,
+    said: &'static Texts,
+    words: &'static Texts,
+    text: &'static Texts,
 }
 
 #[derive(Serialize)]
@@ -148,12 +149,6 @@ pub async fn wrapped(Query(asked): Query<Asked>, visit: Visit) -> Response {
         Err(why) => (None, Some(why)),
     };
     let console = Console::of(&visit.session, PATH).described(text("cns_wrp_desc"));
-    let mut said = texts(stories::SAID);
-    said.extend(texts(OWN_SAID));
-    let mut shown = texts(stories::TEXTS);
-    shown.extend(texts(OWN_TEXTS));
-    shown.extend(texts(TEXTS));
-
     let page = WrappedPage {
         has_server,
         servers: with_asked_server(servers, &guild),
@@ -170,9 +165,9 @@ pub async fn wrapped(Query(asked): Query<Asked>, visit: Visit) -> Response {
             .map(|status| status.generations.into_iter().map(Row::of).collect())
             .unwrap_or_default(),
         announcement,
-        said,
-        words: texts(WORDS),
-        text: shown,
+        said: kept_lists(&[stories::SAID, OWN_SAID]),
+        words: kept_texts(WORDS),
+        text: kept_lists(&[stories::TEXTS, OWN_TEXTS, TEXTS]),
     };
     visit.show(TEMPLATE, &console, "wrapped", &page).await
 }
@@ -221,7 +216,7 @@ impl Row {
     fn of(made: Generation) -> Self {
         let name = KINDS.iter().find(|(kind, _)| *kind == made.kind);
         Self {
-            kind: name.map_or(made.kind.clone(), |(_, name)| text(name)),
+            kind: name.map_or(made.kind, |(_, name)| text(name)),
             user_id: made.user_id,
             is_small: made.route == "small",
             computed: moment(&made.computed_at),

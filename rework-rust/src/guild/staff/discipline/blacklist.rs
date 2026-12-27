@@ -13,6 +13,9 @@ use guild_members::member_file::member_profile::linked_accounts::of_member_or_al
 /// The grade of who is only in the staff to be kept out of it.
 const KEPT_OUT: &str = "Blacklisted";
 
+/// A line of the staff, its grade, then the name and the account of the member.
+type StaffLine = (String, String, Option<String>, String);
+
 #[derive(Deserialize)]
 pub struct AccountInPath {
     user_id: String,
@@ -30,9 +33,17 @@ pub async fn remove(
     let data_id = data_server(db, &member.guild_id).await;
 
     let accounts = of_member_or_alone(db, &data_id, &user_id).await;
-    let staff = staff_member::Entity::find()
+    let staff: Vec<StaffLine> = staff_member::Entity::find()
+        .select_only()
+        .columns([
+            staff_member::Column::Id,
+            staff_member::Column::Grade,
+            staff_member::Column::Username,
+            staff_member::Column::UserId,
+        ])
         .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
         .filter(staff_member::Column::UserId.is_in(accounts))
+        .into_tuple()
         .all(db)
         .await?;
     if staff.is_empty() {
@@ -46,26 +57,30 @@ pub async fn remove(
             ..Default::default()
         })
         .filter(blacklist::Column::GuildId.eq(data_id))
-        .filter(blacklist::Column::StaffUserId.is_in(staff.iter().map(|line| line.id.as_str())))
+        .filter(blacklist::Column::StaffUserId.is_in(staff.iter().map(|(line, ..)| line.as_str())))
         .filter(blacklist::Column::IsActive.eq(true))
         .exec(db)
         .await?;
-    for line in staff.iter().filter(|line| line.grade == KEPT_OUT) {
-        let removed = staff_member::Entity::delete_by_id(line.id.as_str())
+    let kept_out: Vec<&str> = staff
+        .iter()
+        .filter(|(_, grade, ..)| grade == KEPT_OUT)
+        .map(|(line, ..)| line.as_str())
+        .collect();
+    if !kept_out.is_empty() {
+        let removed = staff_member::Entity::delete_many()
+            .filter(staff_member::Column::Id.is_in(kept_out))
             .exec(db)
             .await;
         if let Err(error) = removed {
-            tracing::warn!(%error, "ligne de staff d'un compte blacklisté non supprimée");
+            tracing::warn!(%error, "lignes de staff des comptes blacklistés non supprimées");
         }
     }
 
     let names: Vec<&str> = staff
         .iter()
-        .map(|line| {
-            let username = line.username.as_deref();
-            username
-                .filter(|name| !name.is_empty())
-                .unwrap_or(&line.user_id)
+        .map(|(_, _, username, user_id)| {
+            let username = username.as_deref();
+            username.filter(|name| !name.is_empty()).unwrap_or(user_id)
         })
         .collect();
     let details = format!("Blacklist retirée pour {}", names.join(", "));

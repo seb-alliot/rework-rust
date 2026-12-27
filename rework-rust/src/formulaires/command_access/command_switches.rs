@@ -1,5 +1,7 @@
 //! `POST /dashboard/{guild_id}/command-access`: the commands shown, turned on or
 //! off together.
+use std::collections::HashSet;
+
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::rules;
@@ -23,9 +25,9 @@ impl CommandSwitches {
     /// Writes them, and answers how many rules the server has.
     pub async fn write(&self, db: &ADb, guild_id: &str) -> Result<usize, DbErr> {
         let [shown, on] = [SHOWN, ON].map(|name| self.cleaned::<String>(name).unwrap_or_default());
-        let on: Vec<_> = names(&on).collect();
+        let on: HashSet<_> = names(&on).collect();
         let switched: Vec<_> = names(&shown)
-            .map(|name| (name, on.contains(&name)))
+            .map(|name| (name, on.contains(name)))
             .collect();
         let mut rules = rules::of_server(db, guild_id).await?;
         rules::switch(&mut rules, &switched);

@@ -64,8 +64,11 @@
   .sidebar__wrapped { order: -1; margin-bottom: 0.75rem; }
   .sidebar__wrapped span { width: auto; }
   .sidebar__wrapped svg { width: auto; height: 28px; }
-  .sidebar { width: 18rem; max-width: 85vw; visibility: hidden; transform: translateX(-100%); transition: transform 200ms ease, visibility 200ms; }
-  .sidebar--open { visibility: visible; transform: none; }
+  .sidebar { width: min(88vw, 22rem); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); border-right-color: color-mix(in srgb, var(--primary-color) 18%, var(--outline-variant)); visibility: hidden; transform: translateX(-100%); transition: transform 200ms ease, visibility 200ms; }
+  .sidebar--open { visibility: visible; box-shadow: 24px 0 70px rgb(0 0 0 / 0.24); transform: none; }
+  .sidebar :is(button, .menu-page__link, .space__title, .sidebar__footer a) { min-height: 2.75rem; }
+  .sidebar :is(.sidebar__close, .menu-page__pin) { width: 2.75rem; }
+  .menu-page__pin { opacity: 1; }
   .sidebar__close { display: inline-flex; }
   .sidebar-backdrop:has(+ .sidebar--open) { display: block; position: fixed; inset: 0; z-index: 39; background: rgba(0, 0, 0, 0.3); }
 }
