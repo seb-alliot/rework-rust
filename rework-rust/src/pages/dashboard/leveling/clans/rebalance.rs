@@ -17,7 +17,10 @@ use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_clans::formulaires::Rebalancing;
 use tools::{
     answers::refusal_texts,
-    forms::htmx_forms::{is_from_htmx, refused, why_refused},
+    forms::{
+        htmx_forms::{is_from_htmx, refused, why_refused},
+        htmx_places::placed_in,
+    },
     writing::{
         kept_texts::kept_texts,
         translated_texts::{Texts, number, text, text_with},
@@ -192,7 +195,7 @@ pub async fn launch(
         Err(refusal) if is_from_htmx(&request.headers) => {
             let error = refusal_texts::refusal_text(refusal);
             let part = render_page(request, ERROR, None, "rebalance", &ErrorPart { error });
-            return Ok(place_part_in(part, "#clan-rebalance-error"));
+            return Ok(placed_in("#clan-rebalance-error", part));
         }
         Err(refusal) => {
             let failure = refusal_texts::refused_by_bot(refusal);
@@ -202,14 +205,7 @@ pub async fn launch(
     let said = answer["message"].as_str().unwrap_or_default().to_string();
     let parts =
         show_page_again(&engine, &visit, request, Tab::Clans, LIVE_PARTS, Some(said)).await?;
-    Ok(place_part_in(parts, "#clan-list"))
-}
-
-/// `part` goes there, instead of in the place of the plan.
-fn place_part_in(mut part: Response, place: &'static str) -> Response {
-    part.headers_mut()
-        .insert("hx-retarget", HeaderValue::from_static(place));
-    part
+    Ok(placed_in("#clan-list", parts))
 }
 
 /// The same draw gives the same list again; drawn by the system.

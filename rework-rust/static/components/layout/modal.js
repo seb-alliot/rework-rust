@@ -23,6 +23,7 @@ function openThoseOf(part) {
 }
 openThoseOf(document);
 document.addEventListener('htmx:afterSettle', ({ target }) => openThoseOf(target));
+document.addEventListener('kotbo:shown', () => openThoseOf(document));
 
 /** The dialog's own area counts as around it when the click is outside its box. */
 function isAround(dialog, { clientX, clientY }) {

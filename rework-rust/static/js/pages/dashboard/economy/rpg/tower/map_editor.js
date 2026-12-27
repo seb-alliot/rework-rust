@@ -7,6 +7,7 @@
 //   data-shows="depth"   a line written here
 import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
+import { showPart } from 'kotbo/show';
 import {
   OFFERS, cellsOf, cloneOf, copyOf, corridors, depthOfExit, distances, example, holdsFoe, isEntry, isExit, isFought,
   isWarp, keyOf, levels, newFloor, newRoom, numbered, occupied, patrolled, read, turned, within, wrongs,
@@ -353,7 +354,7 @@ function edit(editor, signal) {
       await send(...editor.dataset.writes.split(' '), { floors: isEmpty() ? [] : floors });
       isEdited = false;
       notices.success(editor.dataset.saved);
-      await window.htmx.ajax('GET', location.pathname + location.search, { source: '#rpg', target: '#rpg', swap: 'outerHTML show:none' });
+      await showPart(location.pathname + location.search, '#rpg');
     }),
   };
 

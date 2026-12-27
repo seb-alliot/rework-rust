@@ -14,5 +14,5 @@ function fill(select) {
 
 const fillAll = (within) => within.querySelectorAll('[data-options-from]').forEach(fill);
 fillAll(document);
-// A row added by `repeated_rows.js`.
-document.addEventListener('kotbo:added', ({ target }) => fillAll(target));
+// A row added by `repeated_rows.js`, or a page. Before the scripts that read the fields.
+document.addEventListener('kotbo:added', ({ target }) => fillAll(target), { capture: true });

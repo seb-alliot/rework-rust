@@ -104,3 +104,4 @@ export function runLater({ text, seconds = USUAL_SECONDS, apply, commit, revert 
 }
 
 addEventListener('beforeunload', flush);
+document.addEventListener('kotbo:leaves', flush);

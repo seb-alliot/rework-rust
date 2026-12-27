@@ -159,7 +159,8 @@ async fn show(
     request: Page,
     asked: &Asked,
 ) -> Result<Response, Failure> {
-    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let asked_page = page_frame::load_asked(engine, &visit.member, PATH, &request.headers);
+    let Some((shell, state)) = asked_page.await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
@@ -186,16 +187,9 @@ async fn show(
         structure: link_to(id, "/setup#structure"),
         text: kept_texts(TEXTS),
     };
-    if is_from_htmx(&request.headers) {
-        return Ok(render_page(request, PART, None, "modules", &page));
-    }
-    Ok(render_page(
-        request,
-        TEMPLATE,
-        Some(&shell),
-        "modules",
-        &page,
-    ))
+    let shell = shell.as_ref();
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(request, template, shell, "modules", &page))
 }
 
 impl Asked {

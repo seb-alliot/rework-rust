@@ -2,13 +2,13 @@
 // training are read again as they move, without the images; how many servers were
 // sent is said.
 import { notices } from 'kotbo/notices';
-import { applyComputedStyles } from 'kotbo/styles';
+import { every, onPage } from 'kotbo/page';
+import { dress } from 'kotbo/show';
 
 const PARTS = [
   { only: 'figures', ids: ['ai-aegis', 'ai-vision'], every: 30_000 },
   { only: 'training', ids: ['ai-training'], every: 8_000 },
 ];
-const said = document.querySelector('[data-supervision]').dataset;
 const written = new Intl.NumberFormat(document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-GB');
 
 /** Being answered, or opened further than the server draws it. */
@@ -29,19 +29,19 @@ async function refresh({ only, ids }) {
     const fresh = page.getElementById(id);
     if (!fresh || isInUse(part)) continue;
     part.replaceWith(fresh);
-    applyComputedStyles(fresh);
-    fresh.dispatchEvent(new Event('kotbo:replaced', { bubbles: true }));
+    dress(fresh);
   }
 }
 
-for (const part of PARTS) {
+onPage('[data-supervision]', (supervision, signal) => {
+  const said = supervision.dataset;
   // What can't be read now is read the next time.
-  setInterval(() => refresh(part).catch(() => {}), part.every);
-}
+  for (const part of PARTS) every(part.every, () => refresh(part).catch(() => {}), signal);
 
-document.addEventListener('kotbo:written', ({ target, detail }) => {
-  const started = target.closest?.('#ai-training') && detail.answer?.started;
-  if (!started) return;
-  if (started.length) notices.success(said.started.replace('{n}', written.format(started.length)));
-  else notices.success(said.running);
+  document.addEventListener('kotbo:written', ({ target, detail }) => {
+    const started = target.closest?.('#ai-training') && detail.answer?.started;
+    if (!started) return;
+    if (started.length) notices.success(said.started.replace('{n}', written.format(started.length)));
+    else notices.success(said.running);
+  }, { signal });
 });

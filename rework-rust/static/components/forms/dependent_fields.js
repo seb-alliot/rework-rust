@@ -73,7 +73,7 @@ document.addEventListener('input', ({ target }) => {
   if (target.type !== 'number' || !target.form) return;
   for (const part of partsOf(target.form)) part.querySelectorAll(`[data-when="${nameOf(target)}"][data-over]`).forEach(follow);
 });
-// A row added by `repeated_rows.js`.
-document.addEventListener('kotbo:added', ({ target }) => followAll(target));
+// A row added by `repeated_rows.js`, or a page. Before the scripts that read the fields.
+document.addEventListener('kotbo:added', ({ target }) => followAll(target), { capture: true });
 document.querySelectorAll('[data-stays-sent][data-when]').forEach(follow);
 release(document);

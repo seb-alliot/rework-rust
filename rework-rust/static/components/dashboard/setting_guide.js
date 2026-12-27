@@ -5,6 +5,7 @@
 //                          for a module the plan doesn't have, `module-off` otherwise
 // The first click in the page ends it: an open list is never left in the dark.
 import { notices } from 'kotbo/notices';
+import { openPage } from 'kotbo/show';
 
 /** The setting of each step, and the part of its page that holds it. */
 const SETTINGS = {
@@ -124,7 +125,7 @@ document.addEventListener('click', (event) => {
   event.preventDefault();
   const { guides: step, guideTitle: title, guideBody: body } = link.dataset;
   keep({ step, title, body, path: link.pathname, askedAt: Date.now(), waits: false });
-  location.assign(link.pathname + (setting.part ?? link.search));
+  openPage(link.pathname + (setting.part ?? link.search));
 });
 
 addEventListener('pointerdown', ({ target }) => {
@@ -138,6 +139,8 @@ addEventListener('pointerdown', ({ target }) => {
 }, { capture: true });
 addEventListener('keydown', ({ key }) => { if (found && key === 'Escape') stop(); });
 addEventListener('pagehide', stop);
+document.addEventListener('kotbo:leaves', stop);
+document.addEventListener('kotbo:shown', resume);
 bubble.querySelector('[data-ends-guide]').addEventListener('click', stop);
 
 resume();

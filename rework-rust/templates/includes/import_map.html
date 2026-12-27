@@ -13,6 +13,9 @@
 {% set parts = "js/shared/live_parts.js" %}
 {% set marks = "js/shared/discord_markdown.js" %}
 {% set actions = "js/shared/declared_actions.js" %}
+{% set show = "js/shared/show_part.js" %}
+{% set page_visits = "js/shared/page_visits.js" %}
+{% set page_files = "js/shared/page_files.js" %}
 {% set thread_rules = "js/pages/dashboard/configuration/channels_management/auto_thread_rules.js" %}
 {% set conditions = "js/pages/dashboard/configuration/channels_management/conditions.js" %}
 {% set plan_times = "js/pages/dashboard/staff/planning/times.js" %}
@@ -102,6 +105,9 @@
     "kotbo/live-parts": "{{ parts | static | safe }}",
     "kotbo/markdown": "{{ marks | static | safe }}",
     "kotbo/actions": "{{ actions | static | safe }}",
+    "kotbo/show": "{{ show | static | safe }}",
+    "kotbo/page": "{{ page_visits | static | safe }}",
+    "kotbo/page-files": "{{ page_files | static | safe }}",
     "kotbo/auto-thread-rules": "{{ thread_rules | static | safe }}",
     "kotbo/auto-thread-conditions": "{{ conditions | static | safe }}",
     "kotbo/planning-times": "{{ plan_times | static | safe }}",
@@ -155,6 +161,9 @@
     "{{ parts | static | safe }}": "{{ parts | static_integrity | safe }}",
     "{{ marks | static | safe }}": "{{ marks | static_integrity | safe }}",
     "{{ actions | static | safe }}": "{{ actions | static_integrity | safe }}",
+    "{{ show | static | safe }}": "{{ show | static_integrity | safe }}",
+    "{{ page_visits | static | safe }}": "{{ page_visits | static_integrity | safe }}",
+    "{{ page_files | static | safe }}": "{{ page_files | static_integrity | safe }}",
     "{{ thread_rules | static | safe }}": "{{ thread_rules | static_integrity | safe }}",
     "{{ conditions | static | safe }}": "{{ conditions | static_integrity | safe }}",
     "{{ plan_times | static | safe }}": "{{ plan_times | static_integrity | safe }}",

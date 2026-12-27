@@ -42,9 +42,22 @@ function press(opener) {
   if (isGone) opener.remove();
 }
 
+// They name the page they were read for.
+let isOfAnotherPage = false;
+document.addEventListener('kotbo:leaves', () => {
+  for (const close of document.querySelectorAll('[data-kotbo-sheet]:not([hidden]) .kotbo-sheet__close')) close.click();
+});
+document.addEventListener('kotbo:shown', () => { isOfAnotherPage = true; });
+function forgetSheets() {
+  for (const id of SHEETS) document.getElementById(id)?.remove();
+  loading = undefined;
+  isOfAnotherPage = false;
+}
+
 const openerIn = ({ target }) => {
   const opener = target.closest?.('[data-kotbo-open]');
   const isOurs = opener && SHEETS.includes(opener.dataset.kotboOpen);
+  if (isOurs && isOfAnotherPage) forgetSheets();
   return isOurs && !document.getElementById(opener.dataset.kotboOpen) ? opener : null;
 };
 

@@ -22,7 +22,7 @@ const LONGEST_DIMENSION = 48;
 /** Asked by the page itself, over and over. */
 const ASKED_ALONE = /\/(bot-state|notifications\/bell|palette)(\?|$)/;
 
-const counted = JSON.parse(document.body.dataset.countedPage ?? 'null');
+let counted = JSON.parse(document.body.dataset.countedPage ?? 'null');
 const guildId = document.body.dataset.guild ?? '';
 const counters = new Map();
 let activeMs = 0;
@@ -69,9 +69,7 @@ function tick() {
 }
 
 function sendCounters() {
-  tick();
-  if (activeMs) count('page_time', '', activeMs);
-  activeMs = 0;
+  countTime();
   const entries = [...counters.values()];
   counters.clear();
   for (let at = 0; at < entries.length; at += MOST_SENT) {
@@ -110,6 +108,23 @@ function sourceOfVisit(isNew, navigation) {
   if (navigation?.type === 'reload') return 'reload';
   if (navigation?.type === 'back_forward') return 'history';
   return kept && Date.now() - kept.at < SOURCE_LASTS ? kept.source : 'link';
+}
+
+/** The page shown in the place of the one before (`show_part.js`). */
+function countShown({ how, ms }) {
+  counted = JSON.parse(document.body.dataset.countedPage ?? 'null') ?? counted;
+  const type = { history: 'back_forward', reload: 'reload' }[how];
+  count('page_view', sourceOfVisit(false, { type }));
+  tab = openTab();
+  if (tab) count('tab_view');
+  count('route_load', bucketOf(ms), ms);
+}
+
+/** The time spent on a page is counted before it goes. */
+function countTime() {
+  tick();
+  if (activeMs) count('page_time', '', activeMs);
+  activeMs = 0;
 }
 
 function countSession() {
@@ -169,7 +184,7 @@ function follow() {
   }, { capture: true });
   // Leaving for another of our pages isn't leaving the dashboard.
   window.navigation?.addEventListener('navigate', ({ destination, navigationType }) => {
-    staysHere = navigationType !== 'reload' && new URL(destination.url).origin === location.origin;
+    staysHere = !destination.sameDocument && navigationType !== 'reload' && new URL(destination.url).origin === location.origin;
   });
   document.addEventListener('htmx:pushedIntoHistory', () => {
     const now = openTab();
@@ -177,6 +192,9 @@ function follow() {
     tab = now;
     if (tab) count('tab_view');
   });
+
+  document.addEventListener('kotbo:leaves', countTime);
+  document.addEventListener('kotbo:shown', ({ detail }) => countShown(detail));
 
   onAnswers(countAnswer);
   document.addEventListener('kotbo:counts', ({ detail: { event, dimension } }) => {

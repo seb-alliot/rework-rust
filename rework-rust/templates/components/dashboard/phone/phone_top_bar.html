@@ -5,7 +5,7 @@
 {% component phone_top_bar(shell) %}
 {% set has_servers = shell.has_other_servers %}
 <div class="kotbo-phone" data-kotbo-look="phone-colors">
-    <header class="kotbo-topbar">
+    <header class="kotbo-topbar" data-follows-page="phone-top-bar">
         {% if shell.phone.path == "/" %}
             {# The tabs already say it is the home page: the server is the subject. #}
             <button class="phone-server"

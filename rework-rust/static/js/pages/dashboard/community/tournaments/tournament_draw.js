@@ -1,5 +1,6 @@
 // A live draw: the page is read again at each name (`data-follows`, in
 // milliseconds) and its content replaced; the whole part once the draw is over.
+import { showPart } from 'kotbo/show';
 import { applyComputedStyles } from 'kotbo/styles';
 
 /** After a reading that failed. */
@@ -20,7 +21,7 @@ async function read() {
   if (part() !== shown) return;
   if (html === null) return wait(RETRY);
   const next = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-follows]');
-  if (!next) return window.htmx.ajax('GET', location.href, { target: '#tournaments', swap: 'outerHTML show:none' });
+  if (!next) return showPart(location.href, '#tournaments');
   const { follows } = next.dataset;
   // What the member is writing stays.
   const isWriting = shown.contains(document.activeElement) && document.activeElement.matches('input, select, textarea');

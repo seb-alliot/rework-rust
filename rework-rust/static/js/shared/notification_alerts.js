@@ -6,6 +6,7 @@
 import { followChanges } from 'kotbo/live';
 import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
+import { openPage } from 'kotbo/show';
 
 const ICON = '/icons/icon-192.png';
 const SEVERITY = ['INFO', 'SUCCESS', 'WARNING', 'ERROR'];
@@ -60,7 +61,7 @@ async function claim(items) {
 async function open(id, href) {
   focus();
   if (id) await read(id);
-  if (href) location.assign(href);
+  if (href) openPage(href);
 }
 
 /** Through the service worker when there is one: the only way on Android. */

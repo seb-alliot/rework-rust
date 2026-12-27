@@ -4,6 +4,7 @@
 // And the images dropped on Kotbo Vision, made smaller here, then sent one by one.
 import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
+import { showPart } from 'kotbo/show';
 
 const MOST_SIDE = 1280;
 const DAYS_IN_MONTH = 30;
@@ -72,8 +73,7 @@ async function upload(drop, files) {
     done += 1;
   }
   notices.success(filled(summary, total));
-  const part = '#raid-vision';
-  window.htmx.ajax('GET', location.href, { target: part, select: part, swap: 'outerHTML show:none' });
+  showPart(location.href, '#raid-vision');
 }
 
 const dropIn = ({ target }) => target.closest?.('[data-vision-drop]');

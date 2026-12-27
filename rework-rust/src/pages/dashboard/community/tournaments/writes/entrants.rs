@@ -18,8 +18,9 @@ use dashboard_frame::{
     },
 };
 use guild_tournaments::formulaires::{EntrantChange, PastedNames};
-use tools::forms::htmx_forms::{
-    check_action, check_token, is_from_htmx, refused, saying_failed, why_refused,
+use tools::forms::{
+    htmx_forms::{check_action, check_token, is_from_htmx, refused, saying_failed, why_refused},
+    htmx_places::placed_in,
 };
 
 /// `POST /tournaments/{tournament_id}/entrants/add`: a member or a name.
@@ -83,11 +84,9 @@ pub async fn order_entrants(
     let Some(why) = why.filter(|_| is_from_htmx(&request.headers)) else {
         return Ok(refused(&request, failure, &opened.address()).await);
     };
-    let mut page = show(&engine, &visit, request, opened.asked()).await?;
+    let page = show(&engine, &visit, request, opened.asked()).await?;
     // The form targets itself, for a move to dim nothing.
-    let whole_page = HeaderValue::from_static("#tournaments");
-    page.headers_mut().insert("hx-retarget", whole_page);
-    Ok(saying_failed(page, &why))
+    Ok(saying_failed(placed_in("#tournaments", page), &why))
 }
 
 /// `POST /tournaments/{tournament_id}/entrants/waiting/{user_id}`: lets in one who

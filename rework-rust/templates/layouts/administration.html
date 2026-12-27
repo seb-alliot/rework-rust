@@ -29,13 +29,20 @@
               href='{% static "components/forms/field.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/feedback/feedback_dialog.css" %}'>
+        {# What `page_files.js` changes with the page is between the two. #}
+        <meta name="page-styles" content="start">
         {% block styles %}
         {% endblock styles %}
+        <meta name="page-styles" content="end">
         {# Last: it rounds what the components draw. #}
         <link rel="stylesheet"
               href='{% static "css/layouts/administration.css" %}'>
     </head>
+    {# Every page of the console opens without the browser loading it (`show_part.js`):
+       `/*` is any of them, then those under one. #}
     <body class="console"
+          data-page-root="/admin"
+          data-in-place='["/", "/*", "/servers/*", "/analytics/*"]'
           data-save-failed="{{ console.text.save_failed }}"
           data-health-said="{{ console.said | json_encode }}">
         <a class="skip-link" href="#main-content">{{ console.text.mlx_skip }}</a>
@@ -43,7 +50,7 @@
         <aside class="console-side" aria-label="{{ console.text.cns_nav_label }}">
             <div class="console-side__top">
                 <a class="console-brand" href="/admin"><b>Kotbo</b><span>{{ console.text.cns_admin }}</span></a>
-                <nav class="console-side__spaces" aria-label="{{ console.text.cns_spaces_label }}">
+                <nav class="console-side__spaces" data-follows-page="spaces" aria-label="{{ console.text.cns_spaces_label }}">
                     {% for space in console.spaces %}
                         <a class="console-link"
                            href="{{ space.href }}"
@@ -109,7 +116,7 @@
                             {{ <icon name="x" size={18} /> }}
                         </a>
                     </div>
-                    <div id="console-heading" data-live-part="">
+                    <div id="console-heading" data-live-part="" data-follows-page="heading">
                         {% if console.back %}
                             <a class="console-back" href="{{ console.back.href }}">
                                 {{ <icon name="arrow-left" size={14} /> }}
@@ -131,14 +138,16 @@
                             </div>
                         </header>
                     </div>
-                    {% if console.views %}
-                        <nav class="console-views" aria-label="{{ console.views_label }}">
-                            {% for view in console.views %}
-                                <a href="{{ view.href }}"
-                                   {% if view.active %}aria-current="page"{% endif %}>{{ view.label }}</a>
-                            {% endfor %}
-                        </nav>
-                    {% endif %}
+                    <div data-follows-page="views">
+                        {% if console.views %}
+                            <nav class="console-views" aria-label="{{ console.views_label }}">
+                                {% for view in console.views %}
+                                    <a href="{{ view.href }}"
+                                       {% if view.active %}aria-current="page"{% endif %}>{{ view.label }}</a>
+                                {% endfor %}
+                            </nav>
+                        {% endif %}
+                    </div>
                 </div>
             </div>
             <main class="console__main" id="main-content" tabindex="-1">
@@ -146,7 +155,7 @@
                 {% endblock content %}
             </main>
         </div>
-        <nav class="console-tabs" aria-label="{{ console.text.cns_spaces_label }}">
+        <nav class="console-tabs" data-follows-page="tabs" aria-label="{{ console.text.cns_spaces_label }}">
             {% for space in console.spaces %}
                 <a href="{{ space.href }}"
                    {% if space.active %}aria-current="page"{% endif %}>

@@ -5,6 +5,7 @@
 import { bodyOf, forgetParked, isEdited, markSaved, parkedForms } from 'kotbo/actions';
 import { asks } from 'kotbo/notices';
 import { send } from 'kotbo/send';
+import { showPart } from 'kotbo/show';
 
 const written = (value) => value.toLocaleString(document.documentElement.lang);
 const filled = (text, values) => text.replace(/\{(\w+)\}/g, (whole, key) => values[key] ?? whole);
@@ -20,7 +21,7 @@ function keepPlace({ dataset: { towerPlace } }) {
     }
     const address = `${location.pathname}?${new URLSearchParams(last)}`;
     history.replaceState(history.state, '', address);
-    window.htmx.ajax('GET', address, { source: '#rpg', target: '#rpg', swap: 'outerHTML show:none' });
+    showPart(address, '#rpg');
   } catch {
     // Nothing can be kept: it starts from the first section.
   }
@@ -288,7 +289,7 @@ document.addEventListener('htmx:beforeOnLoad', ({ target, detail: { xhr, request
 document.addEventListener('click', ({ target }) => {
   if (!target.closest('[data-discards]')) return;
   forget(drafts());
-  window.htmx.ajax('GET', location.pathname + location.search, { source: '#rpg', target: '#rpg', swap: 'outerHTML show:none' });
+  showPart(location.pathname + location.search, '#rpg');
 });
 
 /** What has no place left: a deleted reward, or the whole draft once another tab of the

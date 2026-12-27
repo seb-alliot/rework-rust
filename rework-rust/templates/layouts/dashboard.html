@@ -66,8 +66,11 @@
             <link rel="stylesheet"
                   href='{% static "components/feedback/payment_alert.css" %}'>
         {% endif %}
+        {# What `page_files.js` changes with the page is between the two. #}
+        <meta name="page-styles" content="start">
         {% block styles %}
         {% endblock styles %}
+        <meta name="page-styles" content="end">
         {# After those of the page: what a phone changes in them. #}
         <link rel="stylesheet"
               media="(max-width: 767px)"
@@ -78,6 +81,8 @@
     </head>
     <body class="dashboard"
           data-guild="{{ shell.guild_id }}"
+          data-page-root="/dashboard/{{ shell.guild_id }}"
+          data-in-place="{{ shell.in_place | json_encode }}"
           {% if shell.counted_page %}data-counted-page="{{ shell.counted_page | json_encode }}"{% endif %}
           data-save-failed="{{ shell.text.save_failed }}"
           data-undo-label="{{ shell.text.d7_cancel }}"
@@ -160,6 +165,9 @@
                 type="module"
                 src='{% static "components/forms/server_channels.js" %}'></script>
         <script {% csp %} src='{% runique_static "js/htmx.min.js" %}' defer></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/show_part.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "js/shared/swapped_forms.js" %}'></script>

@@ -27,7 +27,6 @@ use server_analytics_tools::{export, questions, saved_views};
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -64,7 +63,8 @@ pub(super) async fn draw(
     tab: &str,
     address: &str,
 ) -> Result<Response, Failure> {
-    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let asked = page_frame::load_asked(engine, &visit.member, PATH, &request.headers);
+    let Some((shell, state)) = asked.await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let is_free = state.plan == FREE;
@@ -139,11 +139,8 @@ pub(super) async fn draw(
         is_free,
     };
     load_opened(&mut page.views, &opened).await;
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
+    let shell = shell.as_ref();
+    let template = if shell.is_some() { TEMPLATE } else { PART };
     Ok(render_page(request, template, shell, "analytics", &page))
 }
 

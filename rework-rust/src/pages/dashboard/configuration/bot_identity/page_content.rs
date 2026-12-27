@@ -14,7 +14,10 @@ use dashboard_frame::{
 };
 use forms_custom_bot::{ACTIVITIES, BIO_MAX, BotProfile, BotToken, STATUSES};
 use tools::{
-    forms::htmx_forms::is_from_htmx,
+    forms::{
+        htmx_forms::is_from_htmx,
+        htmx_places::{all_of, asked_part},
+    },
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -108,20 +111,11 @@ pub(super) async fn show(
         .unwrap_or_else(|| request.form::<BotProfile>(BotProfile::NAME));
     let page = page_of(visit.guild_id(), answer, just, token_form, profile_form);
     if is_from_htmx(&request.headers) {
-        let asks_own_bot = request
-            .headers
-            .get("hx-target")
-            .is_some_and(|target| target.as_bytes() == OWN_BOT.as_bytes());
+        let asks_own_bot = asked_part(&request.headers) == Some(OWN_BOT);
         // That part isn't in the page any more: all of it is replaced.
         let is_gone = asks_own_bot && (page.is_missing || !page.allowed);
-        let mut part = render_page(request, PART, None, "identity", &page);
-        if is_gone {
-            for name in ["hx-retarget", "hx-reselect"] {
-                let whole = HeaderValue::from_static(WHOLE);
-                part.headers_mut().insert(name, whole);
-            }
-        }
-        return Ok(part);
+        let part = render_page(request, PART, None, "identity", &page);
+        return Ok(if is_gone { all_of(WHOLE, part) } else { part });
     }
     let Some((shell, _)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

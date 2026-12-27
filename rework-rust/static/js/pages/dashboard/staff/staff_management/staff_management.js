@@ -1,6 +1,8 @@
 // The dialogs of `pages/dashboard/staff/_staff_management_content.html`: what one more
 // warning leads to, what is still missing, and the page behind the settings. Also in the
 // file of a member, for its tab of the staff.
+import { showPart } from 'kotbo/show';
+
 const PARTS = '#staff, #member-case';
 
 function dress(part) {
@@ -41,7 +43,7 @@ function dress(part) {
     let isChanged = false;
     settings.addEventListener('htmx:afterRequest', ({ detail }) => { isChanged ||= detail.successful; });
     settings.addEventListener('close', () => {
-      if (isChanged) window.htmx.ajax('GET', location.href, { source: part, target: part, swap: 'outerHTML show:none' });
+      if (isChanged) showPart(location.href, part);
     });
   }
 }

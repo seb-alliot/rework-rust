@@ -23,7 +23,10 @@ use tools::{
         refusal_texts,
         route_answers::{path_with, read_answer_or_why},
     },
-    forms::htmx_forms::{check_token, is_from_htmx, refused, with_failure_message},
+    forms::{
+        htmx_forms::{check_token, is_from_htmx, refused, with_failure_message},
+        htmx_places::filling,
+    },
     writing::{
         kept_texts::kept_texts,
         translated_texts::{Texts, text},
@@ -74,14 +77,7 @@ fn sign_in_again(request: Page, here: String) -> Response {
         must_sign_in: true,
         ..Default::default()
     };
-    let mut response = draw(request, here, part);
-    let headers = response.headers_mut();
-    headers.insert(
-        "hx-retarget",
-        HeaderValue::from_static("#wellbeing-sign-in"),
-    );
-    headers.insert("hx-reswap", HeaderValue::from_static("innerHTML"));
-    response
+    filling("#wellbeing-sign-in", draw(request, here, part))
 }
 
 /// The part made from what was `read`, or why there is none.

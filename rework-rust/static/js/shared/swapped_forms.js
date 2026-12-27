@@ -19,9 +19,9 @@
 // these name a form of the part (`form="…"`), one for all of them.
 //   <div data-page-part>    dimmed meanwhile
 // Their other half is `pages/tools/forms/htmx_forms.rs`.
-import { forgetParked, guardInstead, guardNew, isEdited, markSaved, park, unpark } from 'kotbo/actions';
+import { forgetParked, guardInstead, isEdited, markSaved, park, unpark } from 'kotbo/actions';
 import { asks, notices } from 'kotbo/notices';
-import { applyComputedStyles } from 'kotbo/styles';
+import { dress } from 'kotbo/show';
 import { runLater } from 'kotbo/undo';
 
 // Before the form is replaced: what it holds is what the server has.
@@ -80,10 +80,7 @@ document.addEventListener('htmx:afterSettle', () => {
 // Not on `htmx:afterSwap`: htmx still writes the classes and the styles then.
 document.addEventListener('htmx:afterSettle', ({ target, detail }) => {
   guardInstead(detail.requestConfig.elt, target);
-  guardNew(target);
-  applyComputedStyles(target);
-  target.dispatchEvent(new Event('kotbo:replaced', { bubbles: true }));
-  target.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
+  dress(target);
   for (const form of unedited) if (form.isConnected) markSaved(form);
   unedited.clear();
 });

@@ -3,6 +3,7 @@
 // then imported by batches.
 import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
+import { showPart } from 'kotbo/show';
 
 const box = document.querySelector('[data-import]');
 const dialog = box.closest('dialog');
@@ -115,7 +116,7 @@ async function apply() {
     reset();
     progress('');
     setBusy(false);
-    if (imported > 0) window.htmx.ajax('GET', location.href, { source: '#tickets', target: '#tickets', swap: 'outerHTML show:none' });
+    if (imported > 0) showPart(location.href, '#tickets');
   }
 }
 

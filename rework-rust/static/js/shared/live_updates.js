@@ -12,6 +12,7 @@ const STALE_AFTER = 20_000;
 
 /** Those who follow the server: `{ reasons, soon }`. One connection serves them all. */
 const followers = [];
+let isConnected = false;
 
 function connect(tries = 0) {
   const { guild } = document.body.dataset;
@@ -43,9 +44,9 @@ function connect(tries = 0) {
 
 /**
  * Calls `update` when the server of the page changes for one of `reasons`, and every
- * `anywayEvery` milliseconds while the page is looked at.
+ * `anywayEvery` milliseconds while the page is looked at; until `signal`, if any.
  */
-export function followChanges(reasons, update, { anywayEvery = ANYWAY_EVERY } = {}) {
+export function followChanges(reasons, update, { anywayEvery = ANYWAY_EVERY, signal } = {}) {
   let last = Date.now();
   let timer;
 
@@ -57,11 +58,18 @@ export function followChanges(reasons, update, { anywayEvery = ANYWAY_EVERY } = 
     }, Math.max(0, BETWEEN_UPDATES - (Date.now() - last)));
   };
 
-  followers.push({ reasons, soon });
-  if (followers.length === 1) connect();
+  const follower = { reasons, soon };
+  followers.push(follower);
+  if (!isConnected) connect();
+  isConnected = true;
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && Date.now() - last > STALE_AFTER) soon();
-  });
-  setInterval(() => document.hidden || soon(), anywayEvery);
+  }, { signal });
+  const anyway = setInterval(() => document.hidden || soon(), anywayEvery);
+  signal?.addEventListener('abort', () => {
+    followers.splice(followers.indexOf(follower), 1);
+    clearTimeout(timer);
+    clearInterval(anyway);
+  }, { once: true });
 }

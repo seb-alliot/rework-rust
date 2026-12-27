@@ -9,6 +9,7 @@ use runique::prelude::{serde_json, *};
 
 use crate::layout::{
     counted_page::CountedPage,
+    in_place_pages::in_place_pages,
     parent_page::ParentPage,
     phone::PhoneBar,
     side_menu::{Menu, Reader, page_over},
@@ -25,6 +26,7 @@ use guild_state as state;
 use page_texts::TEXTS;
 use servers::{Paired, Servers};
 use tools::{
+    forms::htmx_forms::is_from_htmx,
     page::page_links::{home_of, link_to},
     writing::{
         kept_texts::kept_texts,
@@ -68,6 +70,8 @@ pub struct Shell {
     phone: PhoneBar,
     /// What the statistics of use count the page as; `None` for one they leave out.
     counted_page: Option<CountedPage>,
+    /// The pages opened in the place of this one.
+    in_place: &'static [String],
     account: Account,
     text: &'static Texts,
     /// The notifications left to read, by server.
@@ -129,6 +133,23 @@ pub async fn load(
     path: &str,
 ) -> Result<Option<(Shell, Overview)>, Failure> {
     Box::pin(read_shell(engine, member, path)).await
+}
+
+/// What the bot knows of the server, and the shell of the page `path` for a browser: a
+/// part of it, which htmx asks for, does without, and none of it is read.
+pub async fn load_asked(
+    engine: &AEngine,
+    member: &InGuild,
+    path: &str,
+    headers: &HeaderMap,
+) -> Result<Option<(Option<Shell>, Overview)>, Failure> {
+    if !is_from_htmx(headers) {
+        let loaded = load(engine, member, path).await?;
+        return Ok(loaded.map(|(shell, state)| (Some(shell), state)));
+    }
+    let state = state::overview(&engine.db, member).await?;
+    let state = state.map(serde_json::from_value::<Overview>).transpose()?;
+    Ok(state.map(|state| (None, state)))
 }
 
 async fn read_shell(
@@ -205,6 +226,7 @@ async fn read_shell(
         payment_alert: servers.sees_billing,
         parent_page,
         counted_page: page.map(CountedPage::of),
+        in_place: in_place_pages(),
         inbox: Inbox::of(id, unread.values().sum()),
         text: kept_texts(TEXTS),
         unread,

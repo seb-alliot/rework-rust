@@ -102,7 +102,7 @@ async fn show(
     network: &'static Network,
 ) -> Result<Response, Failure> {
     let (shell, follows, known) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         follows_of(visit, network),
         Known::of(visit, network),
     );
@@ -132,10 +132,7 @@ async fn show(
         list: follows.as_deref().map(|follows| known.list(follows)),
         text: kept_texts(TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
+    let shell = shell.as_ref();
+    let template = if shell.is_some() { TEMPLATE } else { PART };
     Ok(render_page(request, template, shell, "social", &page))
 }

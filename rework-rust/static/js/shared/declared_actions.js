@@ -22,7 +22,7 @@
 // `data-confirms-word`, by writing that word. `data-confirms-label`: what its button says.
 // `data-confirms-tone`: `warning` or `danger`, which a `DELETE` is by itself.
 // `data-goes-to`: the address to open after, `{event.id}` read in the answer.
-// The page reloads after a write: what it shows comes from the server.
+// The page is read again after a write: what it shows comes from the server.
 //   <form data-lists="…" data-numbers="…" data-nulls="…">
 //                                              the fields sent as a list, as a
 //                                              number, or as null when empty
@@ -90,7 +90,9 @@
 //   <form data-submits-on-change>              filters, applied as they are picked; its
 //                                              fields may be elsewhere (`form="…"`)
 import { asks, notices, offer } from 'kotbo/notices';
+import { visitSignal } from 'kotbo/page';
 import { send } from 'kotbo/send';
+import { openAgain, openPage } from 'kotbo/show';
 import { runLater } from 'kotbo/undo';
 import { instantIn } from 'kotbo/zoned-time';
 
@@ -123,6 +125,7 @@ async function run(element, body) {
   for (const button of buttons) button.disabled = true;
   const event = new CustomEvent('kotbo:write', { detail: { bodies: [body] } });
   element.dispatchEvent(event);
+  const page = visitSignal();
   let done = 0;
   try {
     let answer;
@@ -145,9 +148,9 @@ async function run(element, body) {
     if (form && (form === element || saved.has(form))) saved.set(form, contentOf(form));
     const next = goesTo && filled(goesTo, answer, encodeURIComponent);
     // Its bubble may have been closed or filled again meanwhile.
-    const isShown = isLeaving || !(element.isConnected ? element : document).dispatchEvent(new CustomEvent('kotbo:written', { bubbles: true, cancelable: true, detail: { goesTo: next, answer } }));
-    if (!isShown && next) location.assign(next);
-    else if (!isShown && stays === undefined) location.reload();
+    const isShown = isLeaving || page.aborted || !(element.isConnected ? element : document).dispatchEvent(new CustomEvent('kotbo:written', { bubbles: true, cancelable: true, detail: { goesTo: next, answer } }));
+    if (!isShown && next) openPage(next);
+    else if (!isShown && stays === undefined) openAgain();
     else {
       for (const button of buttons) button.disabled = false;
       if (form) showEdits(form);
@@ -157,8 +160,9 @@ async function run(element, body) {
     showEdits(element.form ?? element);
     if (stopped && done) {
       notices.error(stopped.replace('{done}', done));
-      if (goesTo) location.assign(goesTo);
-      else location.reload();
+      if (page.aborted) return;
+      if (goesTo) openPage(goesTo);
+      else openAgain();
       return;
     }
     const reasons = JSON.parse(element.closest('[data-reasons]')?.dataset.reasons ?? '{}');
@@ -174,6 +178,7 @@ addEventListener('beforeunload', () => {
   // The member may choose to stay.
   setTimeout(() => { isLeaving = false; }, 3000);
 });
+document.addEventListener('kotbo:shown', () => { isLeaving = false; });
 
 function later(button, body) {
   runLater({
@@ -377,11 +382,15 @@ const isThere = (form) => form.isConnected || parked.get(keyOf(form)) === form;
 
 /** Guards the forms `part` came with, and forgets those that left the page. */
 export function guardNew(part) {
+  fillInstants(part);
   for (const form of [...saved.keys()]) if (!isThere(form)) saved.delete(form);
   for (const form of [part, ...part.querySelectorAll('form')]) {
     if (form.matches('form[data-guards]') && !saved.has(form)) markSaved(form);
   }
+  for (const own of [...opened.keys()]) if (!own.isConnected) opened.delete(own);
+  for (const own of part.querySelectorAll('[data-also-writes]')) if (!opened.has(own)) opened.set(own, writtenIn(own));
 }
+document.addEventListener('kotbo:leaves', () => forgetParked());
 
 saved.forEach((_, form) => showEdits(form));
 for (const type of ['input', 'change']) document.addEventListener(type, ({ target }) => showEdits(target.form ?? target.closest('form')));
@@ -395,7 +404,7 @@ document.addEventListener('click', ({ target }) => {
   const reverts = target.closest('button[data-reverts]');
   if (reverts) {
     saved.delete(reverts.form);
-    location.reload();
+    openAgain();
   }
   const button = target.closest('button[data-writes]');
   if (!button || (button.dataset.sendsForm !== undefined && !button.formNoValidate && !button.form.reportValidity())) return;

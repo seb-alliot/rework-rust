@@ -261,3 +261,4 @@ if (/Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent)) {
   for (const key of document.querySelectorAll('[data-mod-key]')) key.textContent = '⌘';
 }
 noteVisit();
+document.addEventListener('kotbo:shown', noteVisit);

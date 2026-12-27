@@ -21,7 +21,10 @@ use guild_outgoing_webhooks::{
 };
 use tools::{
     answers::route_answers::path_with,
-    forms::htmx_forms::{check_action, is_from_htmx, saved_form, why_refused},
+    forms::{
+        htmx_forms::{check_action, is_from_htmx, saved_form, why_refused},
+        htmx_places::{in_place_of, opened_at},
+    },
     writing::translated_texts::text,
 };
 
@@ -56,12 +59,8 @@ pub async fn create(
     }
     let shown = shown_secret(created["secret"].take(), true);
     let page = show(&engine, &visit, request, &asked, shown).await?;
-    let mut page = over_page(saved_form(page));
     // The list stays behind it, for the browser too.
-    if let Ok(here) = HeaderValue::from_str(&here) {
-        page.headers_mut().insert("hx-push-url", here);
-    }
-    Ok(page)
+    Ok(opened_at(&here, over_page(saved_form(page))))
 }
 
 /// `POST /webhooks/{webhook_id}`: its name, its address and what it hears.
@@ -200,11 +199,8 @@ fn show_secret(
 }
 
 /// `fragment` in the place of the part of the page, where the form asked for its refusal.
-fn over_page(mut fragment: Response) -> Response {
-    let headers = fragment.headers_mut();
-    headers.insert("hx-retarget", HeaderValue::from_static(PAGE_PART));
-    headers.insert("hx-reswap", HeaderValue::from_static("outerHTML show:none"));
-    fragment
+fn over_page(fragment: Response) -> Response {
+    in_place_of(PAGE_PART, fragment)
 }
 
 /// Why the form is refused, said in its window, which stays as it is.

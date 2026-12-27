@@ -26,6 +26,7 @@ use desk::Desk;
 use list::{Filters, ShownList};
 use page_texts::TEXTS;
 use tools::{
+    forms::htmx_places::opened_at,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -129,7 +130,9 @@ pub async fn transcripts(
     };
     let target = request.headers.get("hx-target");
     if target.is_some_and(|target| target.as_bytes() == CONTENT_ID.as_bytes()) {
-        return Ok(as_source(show_part(request, "page", list), guild_id));
+        // The switch of the sources: not the address that led to this page.
+        let part = show_part(request, "page", list);
+        return Ok(opened_at(&link_to(guild_id, PATH), part));
     }
     let may_configure = visit.member.access.can_manage_settings()
         || overview.may_configure(MODULE)
@@ -151,13 +154,4 @@ pub async fn transcripts(
         "transcripts",
         &page,
     ))
-}
-
-/// `content` for the switch of the sources: the browser shows the address of this page
-/// rather than the one that led to it.
-fn as_source(mut content: Response, guild_id: &str) -> Response {
-    if let Ok(address) = HeaderValue::from_str(&link_to(guild_id, PATH)) {
-        content.headers_mut().insert("hx-push-url", address);
-    }
-    content
 }

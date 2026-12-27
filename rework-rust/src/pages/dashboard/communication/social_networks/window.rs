@@ -93,7 +93,8 @@ pub(super) async fn show_window(
     network: &'static Network,
     edited: Option<&str>,
 ) -> Result<Response, Failure> {
-    let Some((_, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let asked = page_frame::load_asked(engine, &visit.member, PATH, &request.headers);
+    let Some((_, state)) = asked.await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     if !may_manage(visit, &state) {

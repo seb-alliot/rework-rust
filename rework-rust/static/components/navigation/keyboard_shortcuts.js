@@ -3,6 +3,8 @@
 //   Ctrl G                                              the servers
 //   Ctrl Shift N, or `open-keyboard-shortcuts`          the window
 // Ctrl K and `/` are those of `command_palette.js`.
+import { openPage } from 'kotbo/show';
+
 const PAGES = { d: '', m: '/members', c: '/management', l: '/activity' };
 const NEXT_KEY_MS = 1000;
 
@@ -15,7 +17,7 @@ const isTyping = () => document.activeElement?.matches('input, textarea, select,
 /** Whether `key` leads somewhere. */
 function goTo(key) {
   if (!Object.hasOwn(PAGES, key)) return false;
-  location.assign(`/dashboard/${document.body.dataset.guild}${PAGES[key]}`);
+  openPage(`/dashboard/${document.body.dataset.guild}${PAGES[key]}`);
   return true;
 }
 

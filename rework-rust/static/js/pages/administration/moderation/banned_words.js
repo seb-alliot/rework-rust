@@ -1,6 +1,8 @@
 // `/admin/content` (`pages/administration/banned_words.html`): a word is saved
 // a moment after its last change, and a list pasted or read in a file is shown
 // before it is sent.
+import { onPage } from 'kotbo/page';
+
 const PAUSE = 650;
 const LONGEST = 100;
 const OFF = /^(false|0|off|no|non)$/i;
@@ -14,17 +16,6 @@ document.addEventListener('input', ({ target }) => {
 });
 // What is removed must not be saved again.
 document.addEventListener('kotbo:write', ({ target }) => clearTimeout(pauses.get(target.closest('[data-saves-itself]'))), { capture: true });
-
-const form = document.getElementById('word-import');
-const written = form.querySelector('textarea');
-const picker = form.querySelector('[type="file"]');
-const reset = form.querySelector('[data-resets]');
-const loaded = form.querySelector('[data-loaded]');
-const nothing = form.querySelector('[data-nothing]');
-const preview = form.querySelector('[data-preview]');
-const drafts = preview.querySelector('[data-drafts]');
-const title = preview.querySelector('[data-said]');
-const model = preview.querySelector('template');
 
 function rowsOfJson(read) {
   const rows = Array.isArray(read) ? read : Array.isArray(read.words) ? read.words : [];
@@ -49,48 +40,60 @@ function rowsIn(text) {
   return rowsOfLines(text);
 }
 
-function draw(isAsked) {
-  const count = drafts.children.length;
-  title.textContent = title.dataset.said.replace('{n}', count);
-  preview.hidden = !count;
-  nothing.hidden = !isAsked || count > 0;
-  reset.hidden = !written.value && !count;
-}
+onPage('#word-import', (form) => {
+  const written = form.querySelector('textarea');
+  const picker = form.querySelector('[type="file"]');
+  const reset = form.querySelector('[data-resets]');
+  const loaded = form.querySelector('[data-loaded]');
+  const nothing = form.querySelector('[data-nothing]');
+  const preview = form.querySelector('[data-preview]');
+  const drafts = preview.querySelector('[data-drafts]');
+  const title = preview.querySelector('[data-said]');
+  const model = preview.querySelector('template');
 
-function analyse() {
-  const rows = rowsIn(written.value.trim()).map((row) => ({ ...row, word: row.word.trim().toLowerCase().slice(0, LONGEST) })).filter(({ word }) => word);
-  drafts.replaceChildren(...rows.map(({ word, category, enabled = true }) => {
-    const line = model.content.firstElementChild.cloneNode(true);
-    const [field, categories, isOn] = line.querySelectorAll('input, select');
-    field.value = word;
-    if ([...categories.options].some(({ value }) => value === category)) categories.value = category;
-    isOn.checked = enabled;
-    return line;
-  }));
-  draw(true);
-}
+  function draw(isAsked) {
+    const count = drafts.children.length;
+    title.textContent = title.dataset.said.replace('{n}', count);
+    preview.hidden = !count;
+    nothing.hidden = !isAsked || count > 0;
+    reset.hidden = !written.value && !count;
+  }
 
-function forget() {
-  written.value = '';
-  loaded.textContent = '';
-  drafts.replaceChildren();
-  draw(false);
-}
+  function analyse() {
+    const rows = rowsIn(written.value.trim()).map((row) => ({ ...row, word: row.word.trim().toLowerCase().slice(0, LONGEST) })).filter(({ word }) => word);
+    drafts.replaceChildren(...rows.map(({ word, category, enabled = true }) => {
+      const line = model.content.firstElementChild.cloneNode(true);
+      const [field, categories, isOn] = line.querySelectorAll('input, select');
+      field.value = word;
+      if ([...categories.options].some(({ value }) => value === category)) categories.value = category;
+      isOn.checked = enabled;
+      return line;
+    }));
+    draw(true);
+  }
 
-form.querySelector('[data-analyses]').addEventListener('click', analyse);
-reset.addEventListener('click', forget);
-form.addEventListener('kotbo:written', forget);
-written.addEventListener('input', () => { reset.hidden = !written.value && !drafts.children.length; });
-drafts.addEventListener('click', ({ target }) => {
-  if (!target.closest('[data-drops]')) return;
-  target.closest('fieldset').remove();
-  draw(true);
-});
-picker.addEventListener('change', async () => {
-  const [file] = picker.files;
-  if (!file) return;
-  written.value = await file.text();
-  loaded.textContent = loaded.dataset.loaded.replace('{name}', file.name);
-  picker.value = '';
-  analyse();
+  function forget() {
+    written.value = '';
+    loaded.textContent = '';
+    drafts.replaceChildren();
+    draw(false);
+  }
+
+  form.querySelector('[data-analyses]').addEventListener('click', analyse);
+  reset.addEventListener('click', forget);
+  form.addEventListener('kotbo:written', forget);
+  written.addEventListener('input', () => { reset.hidden = !written.value && !drafts.children.length; });
+  drafts.addEventListener('click', ({ target }) => {
+    if (!target.closest('[data-drops]')) return;
+    target.closest('fieldset').remove();
+    draw(true);
+  });
+  picker.addEventListener('change', async () => {
+    const [file] = picker.files;
+    if (!file) return;
+    written.value = await file.text();
+    loaded.textContent = loaded.dataset.loaded.replace('{name}', file.name);
+    picker.value = '';
+    analyse();
+  });
 });

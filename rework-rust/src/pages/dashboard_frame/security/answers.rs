@@ -4,7 +4,10 @@ use runique::{http::request::Request as Page, prelude::*, success};
 
 /// What the bot refused, in its own words.
 pub use tools::answers::refusal_texts::refused_by_bot as from_bot;
-pub use tools::forms::htmx_forms::{check_action, check_token};
+pub use tools::forms::{
+    htmx_forms::{check_action, check_token},
+    htmx_places::in_place_of,
+};
 use tools::writing::translated_texts::text;
 
 /// Opens `page` again for a browser without htmx, which says there the text
@@ -21,13 +24,4 @@ pub fn blank<F: RuniqueForm>(request: &Page, name: &'static str) -> F {
     let mut form = request.form::<F>(name);
     form.clear();
     form
-}
-
-/// `fragment`, put by htmx in place of `target` instead of the part its form
-/// names.
-pub fn in_place_of(target: &'static str, mut fragment: Response) -> Response {
-    let headers = fragment.headers_mut();
-    headers.insert("hx-retarget", HeaderValue::from_static(target));
-    headers.insert("hx-reswap", HeaderValue::from_static("outerHTML show:none"));
-    fragment
 }

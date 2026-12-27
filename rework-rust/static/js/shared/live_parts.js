@@ -14,6 +14,8 @@
 import { isEdited } from 'kotbo/actions';
 import { followChanges } from 'kotbo/live';
 import { notices } from 'kotbo/notices';
+import { onPage } from 'kotbo/page';
+import { dress, openAgain, openPage } from 'kotbo/show';
 import { applyComputedStyles } from 'kotbo/styles';
 
 const RETRY = 5000;
@@ -43,10 +45,8 @@ function put(content) {
     written.set(fresh, fresh.innerHTML);
     const { id } = document.activeElement?.closest(PARTS) === part ? document.activeElement : {};
     part.replaceWith(fresh);
-    applyComputedStyles(fresh);
+    dress(fresh);
     if (id) document.getElementById(id)?.focus();
-    fresh.dispatchEvent(new Event('kotbo:replaced', { bubbles: true }));
-    fresh.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
   }
 }
 
@@ -67,12 +67,12 @@ export async function show(address = location.href, { isAsked = true, keepsAddre
     if (now !== turn) return;
     const settings = document.querySelector('form[data-version]');
     const version = settings && content.querySelector('form[data-version]')?.dataset.version;
-    if (version && version !== settings.dataset.version && !isEdited(settings) && !isBusy()) return location.reload();
+    if (version && version !== settings.dataset.version && !isEdited(settings) && !isBusy()) return openAgain();
     if (!keepsAddress && new URL(address, location.href).href !== location.href) history.replaceState(null, '', address);
     put(content);
   } catch {
     // What the member asked for opens the usual way; the rest can wait.
-    if (isAsked && now === turn) location.assign(address);
+    if (isAsked && now === turn) openPage(address);
   } finally {
     if (now === turn) setBusy(false);
   }
@@ -133,5 +133,11 @@ document.addEventListener('kotbo:written', (event) => {
   show(location.href, { isAsked: false });
 });
 
-const reasons = new Set([...document.querySelectorAll(PARTS)].flatMap(({ dataset }) => dataset.livePart.split(' ')).filter(Boolean));
-if (reasons.size) followChanges([...reasons], follow);
+onPage(PARTS, (_, signal) => {
+  const reasons = new Set([...document.querySelectorAll(PARTS)].flatMap(({ dataset }) => dataset.livePart.split(' ')).filter(Boolean));
+  if (reasons.size) followChanges([...reasons], follow, { signal });
+  signal.addEventListener('abort', () => {
+    clearTimeout(retry);
+    turn += 1;
+  }, { once: true });
+});

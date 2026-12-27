@@ -30,3 +30,4 @@ export function monthOf(date) {
 }
 
 writeDates();
+document.addEventListener('kotbo:added', ({ target }) => writeDates(target));

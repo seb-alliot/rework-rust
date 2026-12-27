@@ -261,6 +261,7 @@
                 {% endif %}
                 {% if alerts.archives %}
                     {# Of all the buttons of the list: `form` in each. #}
+                    {% set archive_form = alerts.archive_form %}
                     <form id="health-archive-form"
                           method="post"
                           action="{{ alerts.restore }}"
@@ -269,7 +270,7 @@
                           hx-swap="outerHTML show:none"
                           hx-disabled-elt="#channel-health button:not([disabled])"
                           data-asks-bot
-                          hidden>{% form.alerts.archive_form.runique_form %}{% form.alerts.archive_form.csrf_token %}</form>
+                          hidden>{% form.archive_form.runique_form %}{% form.archive_form.csrf_token %}</form>
                     {% <section_card
                         title={text.channel_health_archives_heading}
                         description={text.channel_health_archives_desc}

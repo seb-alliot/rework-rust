@@ -1,5 +1,7 @@
 // The Wrapped of the server, once it is open: its links in the menu and in the top
 // bar, the banner above the page, and the portal every link to it goes through.
+import { wouldAsk } from 'kotbo/show';
+
 const PORTAL_KEY = 'kotbo_wrapped_portal';
 
 const invite = document.querySelector('[data-wrapped-invite]');
@@ -57,13 +59,6 @@ function scallops(width, height, radius = 30, depth = 5, wave = 24) {
   return `polygon(${points.join(', ')})`;
 }
 
-/** Whether leaving now would ask the member first: the portal would hide the question. */
-function wouldAsk() {
-  const leaving = new Event('beforeunload', { cancelable: true });
-  dispatchEvent(leaving);
-  return leaving.defaultPrevented;
-}
-
 const loaded = (link) => new Promise((resolve) => {
   link.addEventListener('load', resolve, { once: true });
   link.addEventListener('error', resolve, { once: true });
@@ -97,10 +92,13 @@ async function show() {
     banner.querySelector('[data-opens-wrapped]').addEventListener('click', () => {
       localStorage.setItem(SEEN_KEY, '1');
       const address = `/wrapped?guild=${guild}`;
+      // The portal would hide the question.
       if (wouldAsk()) location.assign(address);
       else enter(sticker, address);
     });
-    document.getElementById('main-content').prepend(banner);
+    const main = document.getElementById('main-content');
+    main.prepend(banner);
+    document.addEventListener('kotbo:shown', () => { if (localStorage.getItem(SEEN_KEY) !== '1') main.prepend(banner); });
     new ResizeObserver(() => {
       if (sticker.offsetWidth) sticker.style.clipPath = scallops(sticker.offsetWidth, sticker.offsetHeight);
     }).observe(sticker);
@@ -112,6 +110,8 @@ async function show() {
   showLinks();
   // Those of the menu of a phone come later.
   document.addEventListener('kotbo:phone-sheets', showLinks);
+  // Drawn again with the page.
+  document.addEventListener('kotbo:shown', showLinks);
   shineUnderPointer();
 
   addEventListener('click', (event) => {

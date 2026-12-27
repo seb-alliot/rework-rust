@@ -25,7 +25,10 @@ use tools::{
         refusal_texts,
         route_answers::{path_with, read_answer_or_why},
     },
-    forms::htmx_forms::{check_action, is_from_htmx, refused, saying_failed, with_failure_message},
+    forms::{
+        htmx_forms::{check_action, is_from_htmx, refused, saying_failed, with_failure_message},
+        htmx_places::placed_in,
+    },
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -219,9 +222,8 @@ pub async fn read_sync(
         };
         return Ok(render_page(request, ROLE_SYNC, None, "prestige", &part));
     }
-    let mut part = show_roles(&engine, &visit, request, true, None).await?;
-    let headers = part.headers_mut();
-    headers.insert("hx-retarget", HeaderValue::from_static("#tier-roles"));
+    let part = show_roles(&engine, &visit, request, true, None).await?;
+    let part = placed_in("#tier-roles", part);
     // Stopped on the way: there is nothing to sum up.
     if sync.pending == 0 || sync.done < sync.pending {
         return Ok(part);

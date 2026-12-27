@@ -16,7 +16,10 @@ use dashboard_frame::{
     },
 };
 use tools::{
-    forms::htmx_forms::{check_action, refused, with_failure_message},
+    forms::{
+        htmx_forms::{check_action, refused, with_failure_message},
+        htmx_places::page_again,
+    },
     writing::translated_texts::text,
 };
 
@@ -29,10 +32,7 @@ pub async fn delete_review(visit: Visit, request: Page) -> Result<Response, Fail
         return Ok(refused_from(&visit, &request, failure).await);
     }
     success!(request.notices => text("tks2_review_deleted"));
-    let mut response = StatusCode::NO_CONTENT.into_response();
-    let headers = response.headers_mut();
-    headers.insert("hx-refresh", HeaderValue::from_static("true"));
-    Ok(response)
+    Ok(page_again())
 }
 
 /// `POST /ticket-reviews/{review_id}/ask-deletion`: the bot checks who sees the reviews.

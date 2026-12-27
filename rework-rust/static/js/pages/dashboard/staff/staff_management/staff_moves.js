@@ -1,6 +1,8 @@
 // The moves of the staff: a grade to another weight or pole, a pole to another place,
 // a member to another grade. The server writes them (`moves.rs`), then draws the page
 // again. Used by `roles_tab.js`, `org_chart.js` and `org_canvas.js`.
+import { showPart } from 'kotbo/show';
+
 
 /**
  * Asks for a move. `what`: `grades`, `poles` or `members`. `to`: `before`, the one it
@@ -18,7 +20,7 @@ export function move(what, id, to) {
 document.addEventListener('htmx:afterRequest', ({ target, detail }) => {
   if (target.id !== 'staff-move' || detail.successful) return;
   const part = document.getElementById('staff');
-  window.htmx.ajax('GET', location.href, { source: part, target: part, swap: 'outerHTML show:none' });
+  showPart(location.href, part);
 });
 
 const byOrder = (left, right) => left.sort - right.sort || left.name.localeCompare(right.name);

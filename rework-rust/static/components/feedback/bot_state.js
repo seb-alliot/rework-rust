@@ -1,6 +1,8 @@
 // The banner saying the bot doesn't answer or is blocked (`includes/bot_state.html`). htmx asks for
 // it from time to time; also at once when an answer of the server says otherwise than
 // the page (`X-Kotbo-Bot`, `src/base/bot/presence.rs`).
+import { openAgain } from 'kotbo/show';
+
 const place = document.querySelector('[data-bot-state]');
 
 if (place) {
@@ -26,5 +28,5 @@ if (place) {
   document.addEventListener('kotbo:bot-silent', () => { if (!shown()) ask(); });
 
   // As the Svelte page: each part that failed meanwhile is read again.
-  place.addEventListener('click', ({ target }) => { if (target.closest('[data-opens-page-again]')) location.reload(); });
+  place.addEventListener('click', ({ target }) => { if (target.closest('[data-opens-page-again]')) openAgain(); });
 }

@@ -16,7 +16,7 @@ use guild_leveling::formulaires::{Deed, RankingImport, read_captures};
 use tools::{
     answers::refusal_texts,
     figures::measures::CountedTab,
-    forms::htmx_forms::is_from_htmx,
+    forms::{htmx_forms::is_from_htmx, htmx_places::placed_in},
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -226,10 +226,10 @@ async fn show(
         tabs,
         text: kept_texts(TEXTS),
     };
-    let mut answer = render_page(request, OUTCOME, None, "imported", &drawn);
+    let answer = render_page(request, OUTCOME, None, "imported", &drawn);
     if is_form {
-        let form = HeaderValue::from_static("#import");
-        answer.headers_mut().insert("hx-retarget", form);
+        placed_in("#import", answer)
+    } else {
+        answer
     }
-    answer
 }
