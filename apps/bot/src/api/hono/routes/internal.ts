@@ -14,6 +14,8 @@ import { invalidateTagAutomod } from '../../../services/moderation/tagAutomod/ta
 import { invalidateVisionCache } from '../../../services/moderation/visionService.js';
 import { invalidateNetworkScope } from '../../../services/network/networkScope.js';
 import { sendDmNow } from '../../../services/notifications/notifyService.js';
+import { retireCustomBotIfIneligible } from '../../../services/system/customBotRetire.js';
+import { invalidatePlan } from '../../../services/system/planService.js';
 import { cache } from '../../../utils/cache.js';
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
@@ -100,7 +102,14 @@ const AFTER_WRITE: Record<string, (client: Client, guildId: string, about: Recor
   vision_catalogue: async (_client, guildId) => invalidateVisionCache(guildId),
   // Un serveur a rejoint ou quitté un réseau : les portées gardées en mémoire sont relues.
   network_scope: async () => invalidateNetworkScope(),
+  plan: afterPlanChanged,
 };
+
+/** L'offre d'un serveur a changé : modules et commandes suivent, le bot perso s'arrête s'il n'est plus compris. */
+async function afterPlanChanged(_client: Client, guildId: string): Promise<void> {
+  await invalidatePlan(guildId);
+  await retireCustomBotIfIneligible(guildId);
+}
 
 /** Deux comptes reliés partagent le même clan : seul ce processus touche aux rôles Discord. */
 async function afterAccountsLinked(_client: Client, guildId: string, about: Record<string, unknown>): Promise<void> {

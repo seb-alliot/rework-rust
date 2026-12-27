@@ -35,6 +35,12 @@ export async function catchUpReplayableMigrations(): Promise<void> {
   let applied: Set<string>;
   let files: MigrationFile[];
   try {
+    // Schéma posé par le serveur Rust (`runique migration up`) : Prisma n'y a pas d'historique, rien à rattraper.
+    const [history] = await prisma.$queryRawUnsafe<Array<{ present: boolean }>>(
+      "SELECT to_regclass('_prisma_migrations') IS NOT NULL AS present",
+    );
+    if (!history?.present) return;
+
     const rows = await prisma.$queryRawUnsafe<Array<{ migration_name: string }>>(
       'SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL',
     );

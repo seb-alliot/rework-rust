@@ -14,10 +14,10 @@ const said = JSON.parse(document.body.dataset.healthSaid);
 const filled = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
 
 /** `tone`: `ok`, `warn` or `bad`. */
-function judged({ online, count, ping, memory }) {
+function judged({ online, count, ping, heap }) {
   const off = count - online;
   if (off > 0) return { tone: 'bad', label: filled(off === 1 ? said.cns_health_shard_off : said.cns_health_shards_off, { n: off }) };
-  if (memory > FULL_MEMORY) return { tone: 'warn', label: filled(said.cns_health_memory, { n: memory }) };
+  if (heap > FULL_MEMORY) return { tone: 'warn', label: filled(said.cns_health_memory, { n: heap }) };
   if (ping > SLOW_PING) return { tone: 'warn', label: filled(said.cns_health_latency, { n: ping }) };
   return { tone: 'ok', label: said.cns_health_ok };
 }
@@ -38,8 +38,11 @@ async function readHealth() {
     const response = await fetch('/api/admin/stats');
     if (!response.ok) throw new Error(`/api/admin/stats: ${response.status}`);
     const { onlineShardCount: online = 0, shardCount: count = 0, averageShardPing: ping = 0, memoryUsage = {} } = await response.json();
-    const { heapUsed = 0, heapTotal } = memoryUsage;
-    const health = { online, count, ping, memory: heapTotal ? Math.round((heapUsed / heapTotal) * 100) : 0 };
+    const { heapUsed = 0, heapTotal = 0, rss = 0 } = memoryUsage;
+    // Bun counts in `heapUsed` memory that isn't in `heapTotal`: above it, the share means nothing.
+    const heap = heapTotal > 0 && heapUsed <= heapTotal ? Math.round((heapUsed / heapTotal) * 100) : 0;
+    // A bot Discord hasn't answered yet says -1.
+    const health = { online, count, ping: ping < 0 ? '–' : ping, heap, memory: Math.round(rss / 1024 / 1024) };
     sessionStorage.setItem(KEPT_KEY, JSON.stringify({ at: Date.now(), health }));
     tell(judged(health), health);
   } catch {

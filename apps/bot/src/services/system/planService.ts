@@ -87,6 +87,23 @@ export async function invalidatePlan(guildId: string): Promise<void> {
   await cache.delete(cacheKeyFor(guildId));
   // L'offre décide des modules ouverts : leur état calculé n'est plus valable.
   await invalidateModuleStates(guildId);
+  // Leurs commandes doivent apparaître ou disparaître dans Discord, sans attendre un redémarrage.
+  scheduleCommandSync(guildId);
+}
+
+/** Republication différée ; sans client Discord (script, test), rien à republier. */
+function scheduleCommandSync(guildId: string): void {
+  void (async () => {
+    try {
+      const [{ getClient }, { scheduleGuildCommandSync }] = await Promise.all([
+        import('../../utils/client.js'),
+        import('../core/commandDeployment.js'),
+      ]);
+      scheduleGuildCommandSync(getClient(), guildId);
+    } catch {
+      /* la réconciliation au démarrage rattrapera */
+    }
+  })();
 }
 
 /**

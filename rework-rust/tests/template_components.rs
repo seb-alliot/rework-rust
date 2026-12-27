@@ -1,6 +1,13 @@
-use std::{fs, path::Path};
+use std::{fs, path::Path, sync::Arc};
 
-use runique::tera::{Context, Kwargs, State, Tera};
+use runique::{
+    templates::{
+        constants::{ERROR_CORPS, SIMPLE_TEMPLATES},
+        loader::preprocess,
+        static_tera::register_asset_filters,
+    },
+    tera::{Context, Tera},
+};
 use serde::Serialize;
 
 fn collect_templates(directory: &Path, templates: &mut Vec<(String, String)>) {
@@ -19,9 +26,35 @@ fn collect_templates(directory: &Path, templates: &mut Vec<(String, String)>) {
                 .to_string_lossy()
                 .replace('\\', "/");
             let source = fs::read_to_string(path).expect("component template is readable");
-            templates.push((name, source));
+            // `{% csrf %}` and the like are Runique's, rewritten before Tera reads them.
+            templates.push((name, preprocess(&source)));
         }
     }
+}
+
+/// Runique's own templates, which ours include (`csrf.html`).
+fn runique_templates() -> Vec<(String, String)> {
+    SIMPLE_TEMPLATES
+        .iter()
+        .chain(ERROR_CORPS)
+        .map(|(name, source)| (name.to_string(), preprocess(source)))
+        .collect()
+}
+
+/// Tera with the filters Runique gives the templates.
+fn runique_tera() -> Tera {
+    let mut tera = Tera::default();
+    let none = String::new;
+    register_asset_filters(&mut tera, none(), none(), none(), none(), Arc::default());
+    tera
+}
+
+/// The HTML of a component, its attributes on one line however they are laid out.
+fn rendered(tera: &Tera, component: &str, context: &Context, expected: &str) -> String {
+    let html = tera
+        .render_component(component, context, None, true)
+        .expect(expected);
+    html.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 #[derive(Serialize)]
@@ -148,14 +181,11 @@ struct ThumbSection {
 
 #[test]
 fn nested_component_templates_parse_and_render() {
-    let mut templates = Vec::new();
+    let mut templates = runique_templates();
     collect_templates(Path::new("templates/components"), &mut templates);
     assert!(!templates.is_empty());
 
-    let mut tera = Tera::default();
-    tera.register_filter("static", |path: &str, _: Kwargs, _: &State| {
-        path.to_string()
-    });
+    let mut tera = runique_tera();
     tera.add_raw_templates(templates)
         .expect("all nested component templates parse and resolve their component calls");
     assert!(tera.contains_component("user"));
@@ -218,9 +248,7 @@ fn nested_component_templates_parse_and_render() {
             },
         ],
     );
-    let html = tera
-        .render_component("multi_select", &context, None, true)
-        .expect("multi-select renders");
+    let html = rendered(&tera, "multi_select", &context, "multi-select renders");
     assert!(html.contains("value=\"staff\" selected"));
     assert!(html.contains("value=\"member\""));
 
@@ -243,9 +271,7 @@ fn nested_component_templates_parse_and_render() {
             },
         ],
     );
-    let html = tera
-        .render_component("breadcrumbs", &context, None, true)
-        .expect("breadcrumbs render");
+    let html = rendered(&tera, "breadcrumbs", &context, "breadcrumbs render");
     assert!(html.contains("href=\"/servers\">Servers</a>"));
     assert!(html.contains("<span aria-current=\"page\">Kotbo</span>"));
 
@@ -254,17 +280,18 @@ fn nested_component_templates_parse_and_render() {
     context.insert("value", "248");
     context.insert("icon", "users");
     context.insert("note", "Last 30 days");
-    let html = tera
-        .render_component("metric_card", &context, None, true)
-        .expect("metric card renders");
+    let html = rendered(&tera, "metric_card", &context, "metric card renders");
     assert!(html.contains("Last 30 days"));
     assert!(html.contains(">248</span>"));
 
     let mut context = Context::new();
     context.insert("message", "The saved value is between preset steps.");
-    let html = tera
-        .render_component("simple_mode_notice", &context, None, true)
-        .expect("simple-mode notice renders");
+    let html = rendered(
+        &tera,
+        "simple_mode_notice",
+        &context,
+        "simple-mode notice renders",
+    );
     assert!(html.contains("role=\"status\""));
     assert!(html.contains("between preset steps"));
 
@@ -274,9 +301,7 @@ fn nested_component_templates_parse_and_render() {
     context.insert("cookies_label", "Cookies");
     context.insert("show_dpa", &true);
     context.insert("dpa_label", "Data processing agreement");
-    let html = tera
-        .render_component("privacy_notice", &context, None, true)
-        .expect("privacy notice renders");
+    let html = rendered(&tera, "privacy_notice", &context, "privacy notice renders");
     assert!(html.contains("/dpa"));
     assert!(html.contains("Data processing agreement"));
 
@@ -284,35 +309,45 @@ fn nested_component_templates_parse_and_render() {
     context.insert("can_create_events", &false);
     context.insert("title", "Events unavailable");
     context.insert("description", "The bot cannot create events.");
-    let html = tera
-        .render_component("discord_events_notice", &context, None, true)
-        .expect("Discord event notice renders");
+    let html = rendered(
+        &tera,
+        "discord_events_notice",
+        &context,
+        "Discord event notice renders",
+    );
     assert!(html.contains("Events unavailable"));
     context.insert("can_create_events", &true);
-    let html = tera
-        .render_component("discord_events_notice", &context, None, true)
-        .expect("hidden Discord event notice renders");
+    let html = rendered(
+        &tera,
+        "discord_events_notice",
+        &context,
+        "hidden Discord event notice renders",
+    );
     assert!(html.trim().is_empty());
     let mut context = Context::new();
     context.insert("title", "Events unavailable");
     context.insert("description", "The bot cannot create events.");
-    let html = tera
-        .render_component("discord_events_notice", &context, None, true)
-        .expect("unknown Discord event capability stays hidden");
+    let html = rendered(
+        &tera,
+        "discord_events_notice",
+        &context,
+        "unknown Discord event capability stays hidden",
+    );
     assert!(html.trim().is_empty());
 
     let mut context = Context::new();
     context.insert("message", "Saved");
-    let html = tera
-        .render_component("inline_feedback", &context, None, true)
-        .expect("success feedback renders");
+    let html = rendered(
+        &tera,
+        "inline_feedback",
+        &context,
+        "success feedback renders",
+    );
     assert!(html.contains("inline-feedback--success"));
     assert!(html.contains("Saved"));
     context.insert("message", "");
     context.insert("error", "Could not save");
-    let html = tera
-        .render_component("inline_feedback", &context, None, true)
-        .expect("error feedback renders");
+    let html = rendered(&tera, "inline_feedback", &context, "error feedback renders");
     assert!(html.contains("role=\"alert\""));
     assert!(html.contains("Could not save"));
 
@@ -323,9 +358,7 @@ fn nested_component_templates_parse_and_render() {
     context.insert("direction", "up");
     context.insert("verdict", "up");
     context.insert("delta_label", "+2.1%");
-    let html = tera
-        .render_component("kpi_tile", &context, None, true)
-        .expect("KPI tile renders");
+    let html = rendered(&tera, "kpi_tile", &context, "KPI tile renders");
     assert!(html.contains("kpi-tile__delta--up"));
     assert!(html.contains("+2.1%"));
 
@@ -333,18 +366,19 @@ fn nested_component_templates_parse_and_render() {
     context.insert("icon", "cake");
     context.insert("title", "Birthdays");
     context.insert("description", "Upcoming member birthdays.");
-    let html = tera
-        .render_component("birthday_section_header", &context, None, true)
-        .expect("birthday section header renders");
+    let html = rendered(
+        &tera,
+        "birthday_section_header",
+        &context,
+        "birthday section header renders",
+    );
     assert!(html.contains("Upcoming member birthdays."));
 
     let mut context = Context::new();
     context.insert("name", "Moderation");
     context.insert("color", "#8b5cf6");
     context.insert("small", &true);
-    let html = tera
-        .render_component("grade_chip", &context, None, true)
-        .expect("staff grade chip renders");
+    let html = rendered(&tera, "grade_chip", &context, "staff grade chip renders");
     assert!(html.contains("grade-chip--small"));
     assert!(html.contains("Moderation"));
 
@@ -364,9 +398,7 @@ fn nested_component_templates_parse_and_render() {
             },
         ],
     );
-    let html = tera
-        .render_component("bar_list", &context, None, true)
-        .expect("analytics bar list renders");
+    let html = rendered(&tera, "bar_list", &context, "analytics bar list renders");
     assert!(html.contains("width: 75%;"));
     assert!(html.contains("Messages"));
 
@@ -385,9 +417,12 @@ fn nested_component_templates_parse_and_render() {
         "sparkline_area",
         "M0,22 L0,18 L18,13 L36,15 L54,7 L72,3 L72,22 Z",
     );
-    let html = tera
-        .render_component("admin_stat", &context, None, true)
-        .expect("admin stat renders prepared state");
+    let html = rendered(
+        &tera,
+        "admin_stat",
+        &context,
+        "admin stat renders prepared state",
+    );
     assert!(html.contains("admin-stat__delta--up"));
     assert!(html.contains("Last 30 days"));
     assert!(html.contains("points=\"0,18 18,13 36,15 54,7 72,3\""));
@@ -397,9 +432,7 @@ fn nested_component_templates_parse_and_render() {
     context.insert("badge_url", "/badge.svg");
     context.insert("title", "Server community tag");
     context.insert("href", "/server");
-    let html = tera
-        .render_component("server_tag", &context, None, true)
-        .expect("server tag renders");
+    let html = rendered(&tera, "server_tag", &context, "server tag renders");
     assert!(html.contains("href=\"/server\""));
     assert!(html.contains("src=\"/badge.svg\""));
     assert!(html.contains(">Community</span>"));
@@ -441,9 +474,12 @@ fn nested_component_templates_parse_and_render() {
             },
         ],
     );
-    let html = tera
-        .render_component("identity_card", &context, None, true)
-        .expect("identity card renders pictures and facts");
+    let html = rendered(
+        &tera,
+        "identity_card",
+        &context,
+        "identity card renders pictures and facts",
+    );
     assert!(html.contains("identity-card__pictures--lifted"));
     assert!(html.contains("href=\"/members\""));
     assert!(html.contains("Kotbo Community"));
@@ -455,9 +491,12 @@ fn nested_component_templates_parse_and_render() {
     context.insert("accent_color", "#5865f2");
     context.insert("button_label", "Join");
     context.insert("button_style", "success");
-    let html = tera
-        .render_component("giveaway_preview", &context, None, true)
-        .expect("static giveaway preview renders prepared content");
+    let html = rendered(
+        &tera,
+        "giveaway_preview",
+        &context,
+        "static giveaway preview renders prepared content",
+    );
     assert!(html.contains("giveaway-preview__button--success"));
     assert!(html.contains("Win a <strong>VIP</strong> role!"));
     assert!(html.contains("Ends in 2 days"));
@@ -490,9 +529,12 @@ fn nested_component_templates_parse_and_render() {
             },
         ],
     );
-    let html = tera
-        .render_component("tournament_match_card", &context, None, true)
-        .expect("static tournament match renders");
+    let html = rendered(
+        &tera,
+        "tournament_match_card",
+        &context,
+        "static tournament match renders",
+    );
     assert!(html.contains("tournament-match-card__name--winner"));
     assert!(html.contains("Camille"));
     assert!(html.contains("Saturday, 18:00"));
@@ -502,9 +544,12 @@ fn nested_component_templates_parse_and_render() {
     context.insert("title", "Two warnings, two before demotion");
     context.insert("tone", "warning");
     context.insert("steps", &[true, true, false, false]);
-    let html = tera
-        .render_component("warn_meter", &context, None, true)
-        .expect("warning meter renders prepared segments");
+    let html = rendered(
+        &tera,
+        "warn_meter",
+        &context,
+        "warning meter renders prepared segments",
+    );
     assert_eq!(html.matches("warn-meter__step--active").count(), 2);
 
     let mut context = Context::new();
@@ -512,9 +557,12 @@ fn nested_component_templates_parse_and_render() {
     context.insert("label_servers", "Servers");
     context.insert("label_analytics", "Analytics");
     context.insert("label_logs", "Logs");
-    let html = tera
-        .render_component("login_dashboard_sketch", &context, None, true)
-        .expect("login dashboard sketch renders");
+    let html = rendered(
+        &tera,
+        "login_dashboard_sketch",
+        &context,
+        "login dashboard sketch renders",
+    );
     assert!(html.contains("url(#sketch-pencil-login-sketch-test)"));
     assert!(html.contains(">Analytics</text>"));
 
@@ -551,9 +599,12 @@ fn nested_component_templates_parse_and_render() {
             ],
         }],
     );
-    let html = tera
-        .render_component("site_template_thumb", &context, None, true)
-        .expect("site template thumbnail renders prepared theme and layout");
+    let html = rendered(
+        &tera,
+        "site_template_thumb",
+        &context,
+        "site template thumbnail renders prepared theme and layout",
+    );
     assert!(html.contains("site-template-thumb__gradient--ocean"));
     assert!(html.contains("site-template-thumb__part--button"));
     assert!(html.contains("--site-radius: 8px"));
@@ -565,9 +616,12 @@ fn nested_component_templates_parse_and_render() {
     context.insert("number_path", "M 28 20 H 80 V 72");
     context.insert("word_path", "M 18 115 H 30");
     context.insert("id", "sticker-test");
-    let html = tera
-        .render_component("wrapped_sticker", &context, None, true)
-        .expect("wrapped sticker renders prepared outline and logo");
+    let html = rendered(
+        &tera,
+        "wrapped_sticker",
+        &context,
+        "wrapped sticker renders prepared outline and logo",
+    );
     assert!(html.contains("clip-path: polygon(50% 3.5%"));
     assert!(html.contains("id=\"sticker-test\""));
 
@@ -595,9 +649,7 @@ fn nested_component_templates_parse_and_render() {
             },
         ],
     );
-    let html = tera
-        .render_component("share_bar", &context, None, true)
-        .expect("share bar renders");
+    let html = rendered(&tera, "share_bar", &context, "share bar renders");
     assert!(html.contains("width: 72%;"));
     assert!(html.contains("72%"));
     assert!(html.contains(">28</span>"));
@@ -606,32 +658,39 @@ fn nested_component_templates_parse_and_render() {
     context.insert("id", "sparkline-test");
     context.insert("points", "1.5,20 18,13 35,16");
     context.insert("area", "M1.5,22 L1.5,20 L18,13 L35,16 Z");
-    let html = tera
-        .render_component("sparkline", &context, None, true)
-        .expect("sparkline renders");
+    let html = rendered(&tera, "sparkline", &context, "sparkline renders");
     assert!(html.contains("points=\"1.5,20 18,13 35,16\""));
     assert!(html.contains("spark-gradient-sparkline-test"));
 
     let mut context = Context::new();
     context.insert("compact", &true);
     context.insert("compact_rows", &[1, 2, 3]);
-    let html = tera
-        .render_component("analytics_skeleton", &context, None, true)
-        .expect("compact analytics skeleton renders");
+    let html = rendered(
+        &tera,
+        "analytics_skeleton",
+        &context,
+        "compact analytics skeleton renders",
+    );
     assert!(html.contains("aria-busy=\"true\""));
     assert_eq!(html.matches("analytics-skeleton__compact-row").count(), 3);
-    let html = tera
-        .render_component("analytics_skeleton", &Context::new(), None, true)
-        .expect("full analytics skeleton renders");
+    let html = rendered(
+        &tera,
+        "analytics_skeleton",
+        &Context::new(),
+        "full analytics skeleton renders",
+    );
     assert_eq!(html.matches("analytics-skeleton__card").count(), 5);
     assert!(html.contains("analytics-skeleton__chart-area"));
 
     let mut context = Context::new();
     context.insert("name", "Camille wins the tournament");
     context.insert("avatar_url", "/avatar.png");
-    let html = tera
-        .render_component("tournament_champion", &context, None, true)
-        .expect("tournament champion renders");
+    let html = rendered(
+        &tera,
+        "tournament_champion",
+        &context,
+        "tournament champion renders",
+    );
     assert!(html.contains("Camille wins the tournament"));
     assert!(html.contains("src=\"/avatar.png\""));
 
@@ -640,9 +699,12 @@ fn nested_component_templates_parse_and_render() {
     context.insert("initial", "N");
     context.insert("withdrawn", &true);
     context.insert("withdrawn_label", "Withdrawn");
-    let html = tera
-        .render_component("tournament_entrant_label", &context, None, true)
-        .expect("tournament entrant renders");
+    let html = rendered(
+        &tera,
+        "tournament_entrant_label",
+        &context,
+        "tournament entrant renders",
+    );
     assert!(html.contains("tournament-entrant__name--withdrawn"));
     assert!(html.contains("(Withdrawn)"));
 
@@ -660,9 +722,12 @@ fn nested_component_templates_parse_and_render() {
             },
         ],
     );
-    let html = tera
-        .render_component("selected_rule_chips", &context, None, true)
-        .expect("selected rule chips render");
+    let html = rendered(
+        &tera,
+        "selected_rule_chips",
+        &context,
+        "selected rule chips render",
+    );
     assert!(html.contains("Blocked links"));
     assert!(html.contains("#message-square-warning"));
 
@@ -671,18 +736,14 @@ fn nested_component_templates_parse_and_render() {
     context.insert("tone", "success");
     context.insert("dot", &true);
     context.insert("pulse", &true);
-    let html = tera
-        .render_component("admin_badge", &context, None, true)
-        .expect("admin badge renders");
+    let html = rendered(&tera, "admin_badge", &context, "admin badge renders");
     assert!(html.contains("admin-badge__dot--pulse"));
     assert!(html.contains("Online"));
 
     let mut context = Context::new();
     context.insert("size", &48);
     context.insert("halo", &true);
-    let html = tera
-        .render_component("kotbo_mark", &context, None, true)
-        .expect("Kotbo mark renders");
+    let html = rendered(&tera, "kotbo_mark", &context, "Kotbo mark renders");
     assert!(html.contains("--mark-size: 48px"));
     assert!(html.contains("kotbo-mark__halo"));
 
@@ -703,21 +764,16 @@ fn nested_component_templates_parse_and_render() {
             days_text: "Measured over 30 days",
         },
     );
-    let html = tera
-        .render_component("tag_joins_card", &context, None, true)
-        .expect("tag joins card renders");
+    let html = rendered(&tera, "tag_joins_card", &context, "tag joins card renders");
     assert!(html.contains("8 joins are not attributed."));
     assert!(html.contains("Measured over 30 days"));
 }
 
 #[test]
 fn newly_added_presentational_components_render_prepared_data() {
-    let mut templates = Vec::new();
+    let mut templates = runique_templates();
     collect_templates(Path::new("templates/components"), &mut templates);
-    let mut tera = Tera::default();
-    tera.register_filter("static", |path: &str, _: Kwargs, _: &State| {
-        path.to_string()
-    });
+    let mut tera = runique_tera();
     tera.add_raw_templates(templates)
         .expect("all component templates parse");
 
@@ -733,18 +789,24 @@ fn newly_added_presentational_components_render_prepared_data() {
             rotation: 0,
         }],
     );
-    let html = tera
-        .render_component("wrapped_global_slide", &context, None, true)
-        .expect("wrapped global slide renders");
+    let html = rendered(
+        &tera,
+        "wrapped_global_slide",
+        &context,
+        "wrapped global slide renders",
+    );
     assert!(html.contains("Your year in Kotbo"));
     assert!(html.contains("Messages"));
 
     let mut context = Context::new();
     context.insert("channel", "welcome");
     context.insert("sanitized_content_html", "<p>Welcome!</p>");
-    let html = tera
-        .render_component("discord_message_preview", &context, None, true)
-        .expect("Discord preview renders prepared message HTML");
+    let html = rendered(
+        &tera,
+        "discord_message_preview",
+        &context,
+        "Discord preview renders prepared message HTML",
+    );
     assert!(html.contains("<p>Welcome!</p>"));
     assert!(html.contains("discord-message-preview__bot"));
 
@@ -761,9 +823,7 @@ fn newly_added_presentational_components_render_prepared_data() {
         }],
     );
     context.insert("zone_labels", &["None", "Review", "Automatic action"]);
-    let html = tera
-        .render_component("aegis_scale", &context, None, true)
-        .expect("moderation scale renders");
+    let html = rendered(&tera, "aegis_scale", &context, "moderation scale renders");
     assert!(html.contains("width: 25%;"));
     assert!(html.contains("left: 67%;"));
 
@@ -772,9 +832,12 @@ fn newly_added_presentational_components_render_prepared_data() {
     context.insert("word_path", "M 18 115 H 30");
     context.insert("id", "wrapped-test");
     context.insert("size", &64);
-    let html = tera
-        .render_component("wrapped_logo", &context, None, true)
-        .expect("wrapped logo renders fixed path data");
+    let html = rendered(
+        &tera,
+        "wrapped_logo",
+        &context,
+        "wrapped logo renders fixed path data",
+    );
     assert!(html.contains("width=\"81."));
     assert!(html.contains("url(#wrapped-test)"));
 
@@ -792,9 +855,7 @@ fn newly_added_presentational_components_render_prepared_data() {
             hint: "",
         }],
     );
-    let html = tera
-        .render_component("site_funnel_card", &context, None, true)
-        .expect("site funnel renders");
+    let html = rendered(&tera, "site_funnel_card", &context, "site funnel renders");
     assert!(html.contains("Visitors"));
     assert!(html.contains("width: 100%;"));
 }

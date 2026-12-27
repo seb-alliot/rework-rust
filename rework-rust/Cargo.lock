@@ -93,6 +93,7 @@ dependencies = [
 name = "administration_servers"
 version = "0.1.0"
 dependencies = [
+ "base_bot",
  "base_cache",
  "base_database",
  "base_security",

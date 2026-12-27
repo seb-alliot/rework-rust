@@ -25,6 +25,9 @@ pub const LINKED_ACCOUNTS: &str = "linked_accounts";
 /// A server joined or left a network: the bot keeps in memory which servers
 /// share their data.
 pub const NETWORK_SCOPE: &str = "network_scope";
+/// A server's plan changed: the bot publishes the commands of the modules it
+/// opens, and stops a custom bot the plan no longer covers.
+pub const PLAN: &str = "plan";
 
 const LONGEST_WAIT: Duration = Duration::from_secs(5);
 

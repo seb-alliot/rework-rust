@@ -16,6 +16,8 @@
 
 # Files the users upload
 /media/*
+# Kotbo's own emojis, sent once to the Discord application (scripts/upload_emojis.ts)
+!/media/emojis/
 
 # What the server logs, one file a day
 /logs/

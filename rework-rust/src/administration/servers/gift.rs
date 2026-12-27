@@ -13,6 +13,7 @@ use sea_orm::TransactionTrait;
 
 use super::{access, log, name_of, server_in, unknown};
 use crate::activation_codes::PERMANENT;
+use base_bot::told::after_write::{PLAN, tell_bot};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_web::{
@@ -190,6 +191,7 @@ pub async fn give(
     let reason = format!("geste commercial de {actor_id}");
     gift_redeemed(db, &guild_id, plan, months, reason);
     forget_server_at_once(&engine, &guild_id).await;
+    tell_bot(&guild_id, PLAN);
     if let Err(error) = inherited_plan::follow_all(&engine, &guild_id).await {
         tracing::error!(%error, guild_id, "serveurs staff du cadeau illisibles");
     }

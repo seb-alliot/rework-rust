@@ -8,6 +8,8 @@ use administration_supervision::{audit_log, bot_errors};
 use base_web::response::Failure;
 use tools::answers::route_answers::{query_in, read_answer};
 
+const BYTES_PER_MEGABYTE: f64 = 1024.0 * 1024.0;
+
 /// The bot as it is now.
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -17,7 +19,7 @@ pub struct Stats {
     /// In seconds.
     pub uptime: i64,
     memory_usage: Memory,
-    pub average_shard_ping: i64,
+    average_shard_ping: i64,
     pub online_shard_count: i64,
     pub shard_count: i64,
 }
@@ -25,22 +27,33 @@ pub struct Stats {
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct Memory {
+    /// All the process holds, in bytes.
+    rss: f64,
     heap_used: f64,
     heap_total: f64,
 }
 
 impl Stats {
-    /// What is used of its memory, in percent.
-    pub fn memory_percent(&self) -> i64 {
+    /// What is used of its heap, in percent. Bun counts in `heapUsed` memory that
+    /// isn't in `heapTotal`: above it, the share means nothing.
+    pub fn heap_percent(&self) -> Option<i64> {
         let Memory {
             heap_used,
             heap_total,
+            ..
         } = self.memory_usage;
-        if heap_total > 0.0 {
-            (heap_used / heap_total * 100.0).round() as i64
-        } else {
-            0
-        }
+        let is_share = heap_total > 0.0 && heap_used <= heap_total;
+        is_share.then(|| (heap_used / heap_total * 100.0).round() as i64)
+    }
+
+    /// All the bot holds, in megabytes.
+    pub fn memory_megabytes(&self) -> i64 {
+        (self.memory_usage.rss / BYTES_PER_MEGABYTE).round() as i64
+    }
+
+    /// `None` until Discord answered once: the bot says `-1` then.
+    pub fn ping(&self) -> Option<i64> {
+        Some(self.average_shard_ping).filter(|ping| *ping >= 0)
     }
 
     pub fn shards_off(&self) -> i64 {

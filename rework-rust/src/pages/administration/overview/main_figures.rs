@@ -41,7 +41,7 @@ pub(super) fn tiles(answers: &Answers) -> Vec<Tile> {
     let health_tone = match stats {
         Some(stats) if stats.shards_off() != 0 || stats.shard_count == 0 => "danger",
         Some(stats) if is_memory_full(stats) => "danger",
-        Some(stats) if stats.average_shard_ping > SLOW_PING => "warning",
+        Some(stats) if stats.ping() > Some(SLOW_PING) => "warning",
         _ => "success",
     };
     vec![
@@ -86,12 +86,11 @@ pub(super) fn tiles(answers: &Answers) -> Vec<Tile> {
         },
         Tile {
             label: text("cns_tile_health"),
-            value: or_nothing(stats.map(|stats| {
-                text_with(
-                    "cns_milliseconds",
-                    &[("n", &number(stats.average_shard_ping))],
-                )
-            })),
+            value: or_nothing(
+                stats
+                    .and_then(Stats::ping)
+                    .map(|ping| text_with("cns_milliseconds", &[("n", &number(ping))])),
+            ),
             hint: stats.map(health_hint).unwrap_or_default(),
             icon: "activity",
             tone: health_tone,
@@ -107,7 +106,7 @@ fn health_hint(stats: &Stats) -> String {
         &[
             ("online", &number(stats.online_shard_count)),
             ("count", &number(stats.shard_count)),
-            ("memory", &number(stats.memory_percent())),
+            ("memory", &number(stats.memory_megabytes())),
         ],
     )
 }

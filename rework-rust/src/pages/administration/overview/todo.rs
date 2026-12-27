@@ -54,7 +54,7 @@ fn one_or_many(count: usize, one: &str, many: &str) -> String {
 }
 
 pub fn is_memory_full(stats: &Stats) -> bool {
-    stats.memory_percent() > FULL_MEMORY
+    stats.heap_percent() > Some(FULL_MEMORY)
 }
 
 pub fn todos(answers: &Answers) -> Vec<Todo> {
@@ -104,7 +104,7 @@ fn of_bot(stats: Option<&Stats>, health: Option<&Health>) -> Vec<Todo> {
     }
     let growth = health.and_then(memory_growth);
     if let Some(stats) = stats.filter(|stats| is_memory_full(stats)) {
-        let percent = number(stats.memory_percent());
+        let percent = number(stats.heap_percent().unwrap_or_default());
         todos.push(Todo::danger(
             "cpu",
             text_with("cns_todo_memory", &[("n", &percent)]),
@@ -120,8 +120,9 @@ fn of_bot(stats: Option<&Stats>, health: Option<&Health>) -> Vec<Todo> {
             "/admin/shards",
         ));
     }
-    if let Some(stats) = stats.filter(|stats| stats.average_shard_ping > SLOW_PING) {
-        let ping = number(stats.average_shard_ping);
+    let ping = stats.and_then(Stats::ping);
+    if let Some(ping) = ping.filter(|ping| *ping > SLOW_PING) {
+        let ping = number(ping);
         todos.push(Todo::warning(
             "activity",
             text_with("cns_todo_ping", &[("n", &ping)]),

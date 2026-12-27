@@ -2,6 +2,7 @@
 //! to: nobody pays twice for the same team.
 use runique::{prelude::*, utils::aliases::ADb};
 
+use base_bot::told::after_write::{PLAN, tell_bot};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
 use entities_games::economy_config;
@@ -113,6 +114,7 @@ pub async fn follow(engine: &AEngine, staff_guild_id: &str) -> Result<Followed, 
     }
     // The plan decides which modules run: the bot works both out again.
     forget_server_at_once(engine, staff_guild_id).await;
+    tell_bot(staff_guild_id, PLAN);
     Ok(followed)
 }
 

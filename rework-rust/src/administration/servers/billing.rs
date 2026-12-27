@@ -7,6 +7,7 @@ use runique::{
 };
 
 use super::{log, name_of, server_in, unknown};
+use base_bot::told::after_write::{PLAN, tell_bot};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
 use base_web::{
@@ -18,6 +19,7 @@ use bot_administrators::Admin;
 use entities_kotbo_admin::billing_trial as trial;
 use entities_servers::guild;
 use guild_core::{modules::plan::PLANS, save};
+use guild_staff_server::inherited_plan;
 
 /// `PUT /api/admin/guilds/{guild_id}/plan`: `{ plan, reason? }`. A server the
 /// database doesn't know yet may get a plan before its first visit.
@@ -50,6 +52,10 @@ pub async fn set_plan(
     };
     create_or_change(db, row, &[guild::Column::Id]).await?;
     forget_server_at_once(&engine, &guild_id).await;
+    tell_bot(&guild_id, PLAN);
+    if let Err(error) = inherited_plan::follow_all(&engine, &guild_id).await {
+        tracing::error!(%error, guild_id, "serveurs staff de l'offre illisibles");
+    }
 
     let name = name_of(db, &guild_id).await;
     let summary = format!("Offre de {name} posée à {plan} ({reason})");

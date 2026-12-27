@@ -142,7 +142,15 @@ pub async fn shards(visit: Visit) -> Response {
     visit.show(TEMPLATE, &console, "shards", &page).await
 }
 
-fn ping_tone(ping: i64) -> &'static str {
+/// Before its first answer from Discord, a shard says `-1`.
+fn measured(ping: i64) -> Option<i64> {
+    Some(ping).filter(|ping| *ping >= 0)
+}
+
+fn ping_tone(ping: Option<i64>) -> &'static str {
+    let Some(ping) = ping else {
+        return "info";
+    };
     if ping > TOO_SLOW {
         "danger"
     } else if ping > SLOW {
@@ -152,8 +160,11 @@ fn ping_tone(ping: i64) -> &'static str {
     }
 }
 
-fn milliseconds(ping: i64) -> String {
-    text_with("cns_ms", &[("n", &number(ping))])
+fn milliseconds(ping: Option<i64>) -> String {
+    ping.map_or_else(
+        || NOTHING.to_string(),
+        |ping| text_with("cns_ms", &[("n", &number(ping))]),
+    )
 }
 
 fn tiles(answer: &Answer, is_read: bool) -> Vec<Tile> {
@@ -162,8 +173,13 @@ fn tiles(answer: &Answer, is_read: bool) -> Vec<Tile> {
     let wanted = answer.config.shard_count.filter(|_| is_fixed);
     let wanted = wanted.unwrap_or(known);
     let online = answer.online_shard_count;
-    let total: i64 = answer.shards.iter().map(|shard| shard.ping).sum();
-    let ping = (total as f64 / known.max(1) as f64).round() as i64;
+    let pings: Vec<i64> = answer
+        .shards
+        .iter()
+        .filter_map(|shard| measured(shard.ping))
+        .collect();
+    let total: i64 = pings.iter().sum();
+    let ping = (!pings.is_empty()).then(|| (total as f64 / pings.len() as f64).round() as i64);
     let tile = |label: &str, value: String, hint: String, icon, tone| Tile {
         label: text(label),
         value: if is_read { value } else { NOTHING.to_string() },
@@ -230,8 +246,8 @@ impl Row {
                 None => LocalDate::said(NOTHING.to_string()),
             },
             members: number(shard.member_count),
-            ping: milliseconds(shard.ping),
-            ping_tone: ping_tone(shard.ping),
+            ping: milliseconds(measured(shard.ping)),
+            ping_tone: ping_tone(measured(shard.ping)),
             uptime: uptime(shard.uptime as i64),
             height: (shard.guild_count as f64 / fullest.max(1) as f64 * 100.0).max(LOWEST),
             said: text_with("cns_shd_bar", &[("id", &id), ("n", &servers)]),
