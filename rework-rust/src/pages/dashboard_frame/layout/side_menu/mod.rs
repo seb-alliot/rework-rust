@@ -24,6 +24,8 @@ pub struct Declared {
     /// The key of its text.
     pub name: &'static str,
     pub feature: Option<&'static str>,
+    /// Still tried out: its title says so.
+    pub is_beta: bool,
 }
 
 /// Every page of the menu, for the statistics to name them.
@@ -48,6 +50,7 @@ pub fn declared() -> impl Iterator<Item = Declared> {
         path: page.path,
         name: page.name,
         feature: page.feature,
+        is_beta: page.is_beta,
     })
 }
 
@@ -57,11 +60,13 @@ const BESIDE_MENU: [Declared; 2] = [
         path: "/profile",
         name: "bc_profile",
         feature: None,
+        is_beta: false,
     },
     Declared {
         path: "/userSettings",
         name: "nav_user_settings",
         feature: None,
+        is_beta: false,
     },
 ];
 

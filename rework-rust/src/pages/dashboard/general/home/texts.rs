@@ -56,6 +56,8 @@ pub const TEXTS: &[&str] = &[
     "home_save_current_layout",
     "home_setup_block_menu",
     "home_setup_continue",
+    "home_setup_guide",
+    "home_setup_intro",
     "home_setup_title",
     "home_share_link",
     "home_shortcuts",

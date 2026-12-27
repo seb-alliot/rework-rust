@@ -20,7 +20,7 @@ use crate::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::shown_members::MemberFiles,
     visit::member_visit::{Visit, render_page},
 };
@@ -62,7 +62,7 @@ struct PageForms {
 struct ChannelsPage {
     is_off: bool,
     may_manage: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     /// The page, before the name of a tab, and the tab as it is shown.
     home: String,
@@ -104,7 +104,7 @@ pub(super) async fn show(
     let mut page = ChannelsPage {
         is_off: state.is_off(MODULE),
         may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         tabs: Tab::ALL
             .into_iter()
             .map(|(each, _, label, icon)| PageTab {

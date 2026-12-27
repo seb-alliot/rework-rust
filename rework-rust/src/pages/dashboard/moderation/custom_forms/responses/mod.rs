@@ -13,7 +13,7 @@ use runique::{
 use super::{MODULE, PATH, is_form_id, responses_of, texts};
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::shown_members::MemberFiles,
     visit::{
         member_visit::{Visit, render_page},
@@ -69,7 +69,7 @@ pub struct Asked {
 #[derive(Serialize)]
 struct ResponsesPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     title: String,
     forms: String,
     /// The tab as it is shown.
@@ -161,7 +161,7 @@ pub async fn responses(
     }
     let page = ResponsesPage {
         is_off,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         title,
         forms: link_to(id, PATH),
         here,

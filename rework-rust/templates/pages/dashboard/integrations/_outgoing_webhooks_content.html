@@ -7,7 +7,7 @@
     {% set text = webhooks.text %}
     {% set address = webhooks.address %}
     {% set may_add = webhooks.may_manage and not webhooks.open %}
-    {% <page_header title={text.nav_outgoing_webhooks} description={text.owh_page_desc}> %}
+    {% <page_header title={text.nav_outgoing_webhooks} description={text.owh_page_desc} module={webhooks.module}> %}
     {% if may_add and webhooks.full %}
         <button class="btn btn-primary"
                 type="button"

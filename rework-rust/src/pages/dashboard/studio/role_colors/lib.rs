@@ -11,7 +11,7 @@ use base_discord::server_content::server::{self, Server};
 use base_web::response::Failure;
 use dashboard_frame::{
     communication::answers::ask_bot,
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::{
         member_visit::{OwnVisit, Visit},
         server_choices::roles_to_give,
@@ -32,6 +32,8 @@ use tools::{
 
 const TEMPLATE: &str = "pages/dashboard/studio/role_colors.html";
 const PATH: &str = "/role-colors";
+/// It has no module of its own.
+const SETTINGS: &str = "settings";
 
 const PALETTE: [&str; 12] = [
     "#f87171", "#fb923c", "#fbbf24", "#a3e635", "#34d399", "#22d3ee", "#60a5fa", "#818cf8",
@@ -79,6 +81,7 @@ struct Ground {
 /// What `pages/dashboard/studio/role_colors.html` shows.
 #[derive(Serialize)]
 struct RoleColorsPage {
+    module: PageModule,
     address: String,
     roles: Vec<Choice>,
     palette: [&'static str; 12],
@@ -95,12 +98,13 @@ pub async fn role_colors(
         page_frame::load(&engine, &visit.member, PATH),
         server::server(visit.guild_id()),
     );
-    let Some((shell, _)) = shell? else {
+    let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let server = server.ok();
     let server = server.as_ref().and_then(|server| server.as_ref().as_ref());
     let page = RoleColorsPage {
+        module: PageModule::of(&state, visit.guild_id(), SETTINGS, PATH),
         address: link_to(visit.guild_id(), PATH),
         roles: server.map(roles).unwrap_or_default(),
         palette: PALETTE,

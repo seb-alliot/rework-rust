@@ -1,11 +1,14 @@
 //! The bot's own variables, read from the same names: both servers must run
 //! with the same values to share their sessions.
+pub mod error_tracking;
 pub mod repository;
 
 use std::{env, sync::LazyLock};
 
 use reqwest::Url;
 use runique::prelude::is_dev;
+
+use error_tracking::ErrorTracking;
 
 /// The instance the bot runs as unless it is a white-label one.
 pub const DEFAULT_INSTANCE: &str = "__default__";
@@ -50,6 +53,8 @@ pub struct Settings {
     /// Opens the modules of the paid plans to every server, for whoever works on
     /// Kotbo: `OPEN_ALL=true`.
     pub open_all: bool,
+    /// Sentry in the browser, when it is set.
+    pub error_tracking: Option<ErrorTracking>,
 }
 
 impl Settings {
@@ -86,6 +91,7 @@ impl Settings {
                 && text("STRIPE_PRICE_PLUS_MONTHLY").is_some()
                 && text("STRIPE_PRICE_PLUS_YEARLY").is_some(),
             open_all: text("OPEN_ALL").as_deref() == Some("true"),
+            error_tracking: ErrorTracking::from_env(),
         }
     }
 

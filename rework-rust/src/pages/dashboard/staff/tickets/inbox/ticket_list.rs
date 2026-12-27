@@ -7,6 +7,7 @@ use super::{
     bot_answers::Row,
     wording::{age, initial, status_label, tone_of},
 };
+use dashboard_frame::visit::network_origins::NetworkOrigins;
 use tools::writing::translated_texts::{date_and_time, text};
 
 pub(super) const VIEWS: [&str; 8] = [
@@ -53,13 +54,21 @@ pub(super) struct ShownRow {
     pub(super) created: String,
     pub(super) is_breached: bool,
     pub(super) subject: String,
+    /// The server of the network it comes from; empty when there is nothing to say.
+    pub(super) origin: String,
     pub(super) status: String,
     pub(super) priority: Option<String>,
 }
 
 impl ShownRow {
     /// `is_on`: the one opened.
-    pub(super) fn of(row: Row, is_on: bool, is_breached: bool, link: String, zone: &Tz) -> Self {
+    pub(super) fn of(
+        row: Row,
+        is_on: bool,
+        is_breached: bool,
+        link: String,
+        (zone, origins): (&Tz, &NetworkOrigins),
+    ) -> Self {
         let subject = [row.ticket_type_label.as_deref(), row.reason.as_deref()];
         let subject = subject.into_iter().flatten();
         Self {
@@ -78,6 +87,7 @@ impl ShownRow {
                 .filter(|part| !part.is_empty())
                 .collect::<Vec<_>>()
                 .join(" · "),
+            origin: origins.name_of(row.origin_guild_id.as_deref()),
             status: status_label(&row.status),
             priority: match row.priority.as_deref() {
                 Some("URGENT") => Some(text("th_priority_urgent")),

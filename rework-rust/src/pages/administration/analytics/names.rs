@@ -16,16 +16,19 @@ const BESIDE_MENU: [Declared; 3] = [
         path: "/profile",
         name: "nav_my_profile",
         feature: None,
+        is_beta: false,
     },
     Declared {
         path: "/userSettings",
         name: "nav_user_settings",
         feature: None,
+        is_beta: false,
     },
     Declared {
         path: "/servers",
         name: "cns_an_use_my_servers",
         feature: Some("servers"),
+        is_beta: false,
     },
 ];
 

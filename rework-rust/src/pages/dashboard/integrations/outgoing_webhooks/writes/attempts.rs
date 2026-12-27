@@ -102,6 +102,5 @@ pub(super) async fn read(
     answer: impl Future<Output = Result<Response, Failure>>,
 ) -> Result<Value, Failure> {
     let answer = read_answer_or_why::<Value>(answer).await;
-    answer
-        .map_err(|refusal| Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal)))
+    answer.map_err(refusal_texts::refused_by_bot)
 }

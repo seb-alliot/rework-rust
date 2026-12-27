@@ -15,7 +15,10 @@ use base_web::response::Failure;
 use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
 use guild_setup::{Progress, Step};
 use tools::{
-    page::{page_links::link_to, setup_steps::step_texts},
+    page::{
+        page_links::link_to,
+        setup_steps::{step_guide, step_texts},
+    },
     writing::{
         kept_texts::kept_texts,
         translated_texts::{Texts, text, text_with},
@@ -81,11 +84,14 @@ struct Group {
 
 #[derive(Clone, Serialize)]
 struct StepLine {
+    key: &'static str,
     title: String,
     why: Option<String>,
     /// What is missing, or the value of a step already done.
     detail: Option<String>,
     is_done: bool,
+    /// What to do on its page, shown beside the setting; `None` once it is done.
+    guide: Option<String>,
     href: String,
 }
 
@@ -188,8 +194,10 @@ impl StepLine {
             Some(step.why.into_owned()),
         );
         Self {
+            key: step.key,
             title,
             why,
+            guide: (!step.done).then(|| step_guide(step.key)).flatten(),
             detail: step.detail.map(|detail| {
                 if step.done {
                     detail.into_owned()

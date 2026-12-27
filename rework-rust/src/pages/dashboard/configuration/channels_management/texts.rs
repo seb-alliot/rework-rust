@@ -332,8 +332,6 @@ pub const TEXTS: &[&str] = &[
     "fcp_presets",
     "fcp_preview",
     "fcp_title",
-    "mp_module_off_title",
-    "nav_modules",
     "nset_saved",
     "ppan_apply",
     "tp_add_button",

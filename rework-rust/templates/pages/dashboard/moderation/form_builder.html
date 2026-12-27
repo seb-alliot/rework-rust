@@ -16,7 +16,7 @@
 {% block content %}
 {% set text = builder.text %}
 {% set content = builder.content %}
-{% if builder.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={builder.modules} /> }}
+{% if builder.is_off %}{{ <module_off module={builder.module} title={text.cf_page_title} /> }}
 {% elif content %}
 {# Shown first to who may only see the form. #}
 {{ <form_preview may_manage={content.may_manage} forms={builder.forms} text={text} /> }}

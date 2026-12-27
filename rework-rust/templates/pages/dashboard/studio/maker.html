@@ -39,6 +39,7 @@
                 <i data-style="--used: {{ studio.meter.percent }}%" aria-hidden="true"></i>
             </div>
         {% endif %}
+        {{ <module_menu module={studio.module} title={text.studio_title} /> }}
     </div>
     <div id="studio-tool" data-page-part>{% include "pages/dashboard/studio/_maker_tool.html" %}</div>
     <div data-studio-catalog {% if studio.tool.name != "emojis" %}hidden{% endif %}>

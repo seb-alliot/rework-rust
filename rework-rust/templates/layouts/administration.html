@@ -178,6 +178,7 @@
         <script {% csp %}
                 type="module"
                 src='{% static "components/seasonal/seasonal_skin.js" %}'></script>
+        {% include "includes/error_tracking.html" %}
         {% block scripts %}
         {% endblock scripts %}
         <script {% csp %}

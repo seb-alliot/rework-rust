@@ -19,7 +19,10 @@ use runique::prelude::*;
 use base_discord::server_content::channel_lists as channels;
 use base_discord::server_content::server::{self, Server};
 use base_web::response::Failure;
-use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
+use dashboard_frame::{
+    layout::{page_frame, page_module::PageModule},
+    visit::member_visit::Visit,
+};
 use tools::{
     forms::form_choices::{self, Choice},
     page::page_links::link_to,
@@ -39,7 +42,7 @@ const MOST_MODELS: u32 = 30;
 #[derive(Serialize)]
 struct EmbedBuilderPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     may_manage: bool,
     address: String,
     /// The message to change: none until the member names one or sends one.
@@ -71,7 +74,7 @@ pub async fn embed_builder(
     let channels = server.map(channels::writable).unwrap_or_default();
     let page = EmbedBuilderPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
         address: link_to(id, PATH),
         message_id: "",

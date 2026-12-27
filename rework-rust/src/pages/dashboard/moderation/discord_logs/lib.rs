@@ -19,7 +19,7 @@ use self::feed::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::Shell,
+    layout::{page_frame::Shell, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use guild_discord_logs::journal::saved_views;
@@ -49,9 +49,9 @@ const SETTINGS_PATH: &str = "/logs/settings";
 
 /// What `pages/dashboard/moderation/discord_logs.html` shows.
 #[derive(Serialize)]
-struct DiscordLogsPage {
+struct DiscordLogsPage<'a> {
     is_off: bool,
-    modules: String,
+    module: &'a PageModule,
     address: String,
     sources: Vec<SourceChoice>,
     source: &'static str,
@@ -161,7 +161,7 @@ async fn show(
     }
     let page = DiscordLogsPage {
         is_off: desk.is_off,
-        modules: link_to(guild_id, "/modules"),
+        module: &desk.module,
         address: link_to(guild_id, PATH),
         sources: source_choices(),
         source,

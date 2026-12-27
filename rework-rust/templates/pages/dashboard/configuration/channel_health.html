@@ -24,7 +24,7 @@
 {% endblock styles %}
 {% block content %}
     {% set page = channel_health %}{% set text = page.text %}
-    {% <page_header title={text.channel_health_page_title} description={text.channel_health_page_desc}> %}
+    {% <page_header title={text.channel_health_page_title} description={text.channel_health_page_desc} module={page.module}> %}
     {% if not page.is_off and page.is_answered %}
         <div hx-boost="true" hx-target="#channel-health" hx-swap="outerHTML show:none">{{ <button label={text.channel_health_run_analysis_btn} href={page.analyse} icon="refresh-cw" /> }}</div>
     {% endif %}

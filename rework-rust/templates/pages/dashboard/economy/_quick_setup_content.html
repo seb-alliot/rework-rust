@@ -6,9 +6,9 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
     {% set text = quick_setup.text %}
-    {{ <page_header title={text.eco_quick_setup_title} description={text.eco_quick_setup_desc} /> }}
+    {{ <page_header title={text.eco_quick_setup_title} description={text.eco_quick_setup_desc} module={quick_setup.module} /> }}
     {% if quick_setup.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={quick_setup.modules} /> }}
+        {{ <module_off module={quick_setup.module} title={text.eco_quick_setup_title} /> }}
     {% elif not quick_setup.setup %}
         <p class="paces-note paces-note--large">{{ text.eco_config_load_failed }}</p>
     {% else %}

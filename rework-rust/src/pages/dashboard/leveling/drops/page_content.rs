@@ -15,7 +15,10 @@ use crate::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::{
+        page_frame::{self, Shell},
+        page_module::PageModule,
+    },
     visit::{
         member_visit::{Visit, render_page},
         server_choices::{roles, text_channels},
@@ -75,7 +78,7 @@ struct Settings {
 #[derive(Serialize)]
 pub(super) struct DropsPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     may_manage: bool,
     here: String,
     /// The same with the kind the history shows.
@@ -201,7 +204,7 @@ pub(super) async fn load(
     });
     let page = DropsPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_manage: state.may_configure(MODULE) || visit.member.access.can_manage_settings(),
         address: asked.address(id),
         here,

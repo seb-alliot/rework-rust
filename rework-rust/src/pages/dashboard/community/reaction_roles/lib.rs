@@ -30,7 +30,7 @@ use base_discord::server_content::channel_lists as channels;
 use base_discord::server_content::server::{self, Server};
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use guild_reaction_roles::{menus, presets};
@@ -84,7 +84,7 @@ pub struct Asked {
 #[derive(Serialize)]
 struct ReactionRolesPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     may_manage: bool,
     here: String,
     /// None while the module is off.
@@ -193,7 +193,7 @@ async fn show(
     let page = ReactionRolesPage {
         is_off,
         activity,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_manage,
         heading: text_with(
             "reaction_roles_deployed_panels",

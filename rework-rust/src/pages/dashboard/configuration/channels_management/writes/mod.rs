@@ -19,6 +19,7 @@ use dashboard_frame::visit::member_visit::Visit;
 use forms_channels_management::SentSettings;
 use guild_channels::threads::thread_drafts::{self, Making};
 use tools::{
+    answers::refusal_texts::refused_saying,
     forms::htmx_forms::{is_from_htmx, moved_to, refused, why_refused, with_failure_message},
     writing::translated_texts::text,
 };
@@ -91,9 +92,7 @@ pub(super) async fn ask(
     body: Value,
 ) -> Result<Value, Failure> {
     let answer = visit.send_to_bot(method, path, &body).await;
-    answer.map_err(|refusal| {
-        Failure::refused(refusal.status, &said_by_the_bot::refusal_text(refusal))
-    })
+    answer.map_err(|refusal| refused_saying(refusal, said_by_the_bot::refusal_text))
 }
 
 /// `name`, a text, without drawing anything again.

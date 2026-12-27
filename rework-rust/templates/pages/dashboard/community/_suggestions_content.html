@@ -8,9 +8,9 @@
      hx-swap="outerHTML show:none">
     {% set text = suggestions.text %}
     {% set address = suggestions.address %}
-    {{ <page_header title={text.suggestions_page_title} description={text.suggestions_page_desc} /> }}
+    {{ <page_header title={text.suggestions_page_title} description={text.suggestions_page_desc} module={suggestions.module} /> }}
     {% if suggestions.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={suggestions.modules} /> }}
+        {{ <module_off module={suggestions.module} title={text.suggestions_page_title} /> }}
     {% elif not suggestions.status %}
         {% <section_card flush={true}> %}{% <empty_state
             title={text.suggestions_load_error}

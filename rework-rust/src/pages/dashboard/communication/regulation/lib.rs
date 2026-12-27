@@ -16,7 +16,7 @@ use arrival::Arrival;
 use articles::{Published, Rules};
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::role_rights::RoleRights,
     visit::{
         member_visit::{Visit, render_page},
@@ -73,7 +73,7 @@ struct RegulationPage {
     /// The page, where its forms are sent.
     address: String,
     is_off: bool,
-    modules: String,
+    module: PageModule,
     may_manage: bool,
     /// Empty for who only reads the rules.
     tabs: Vec<PageTab>,
@@ -155,7 +155,7 @@ async fn show(
     let page = RegulationPage {
         address: link_to(id, PATH),
         is_off,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_manage,
         tabs,
         // Their dialog stays there from one tab to another.

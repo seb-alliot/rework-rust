@@ -17,7 +17,7 @@ use crate::{
 use base_discord::server_content::server;
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::{role_rights::RoleRights, shown_members::MemberFiles},
     security::answers::blank,
     visit::{
@@ -47,7 +47,7 @@ struct SanctionsPage<'a> {
     /// The name of the server, for the title of the page htmx puts in place.
     server: Option<String>,
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<CountedTab>,
     tab: &'static str,
     /// The page, where its buttons are sent.
@@ -100,7 +100,7 @@ pub(super) fn show(
             server,
             // Each part has the switch of its module, as each Svelte page had.
             is_off: state.is_off(module_of(tab)),
-            modules: link_to(id, "/modules"),
+            module: PageModule::of(&state, id, module_of(tab), PATH),
             tabs: tabs_of(tab, may_configure, id),
             tab,
             page: link_to(id, PATH),
@@ -141,14 +141,7 @@ pub(super) fn show(
                         may_transcribe: state.may_transcribe(access),
                     };
                     page.history = Some(History::of(
-                        &saved.sanctions,
-                        &saved.sanction_reports,
-                        &asked,
-                        &here,
-                        reader.id,
-                        &members,
-                        &origins,
-                        &zone,
+                        saved, &asked, &here, reader.id, &members, &origins, &zone,
                     ));
                     page.dossier =
                         opened_dossier(visit, &members, saved, &asked, &here, &reader, &zone).await;

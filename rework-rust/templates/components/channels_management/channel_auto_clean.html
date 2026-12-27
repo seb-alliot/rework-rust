@@ -1,10 +1,12 @@
 {# A channel emptied at a fixed pace: a scheduled task `CHANNEL_RESET` on it. `clean`:
    `task`, `{is_on, last_run}` (`chd_clean_last_run` filled, or `chd_clean_never`) or
-   nothing; `paces`: a list of `{value, label, selected}`, the pace of the task included
-   when it is none of the usual ones. `address`: it takes the `cron`, and `/switch`
-   (`enabled`) and `/remove` under it; each answers with this component. `token`: what
-   `set token` captured of the csrf tag. #}
-{% component channel_auto_clean(clean, address: string, may_manage: bool, text, token = "") %}
+   nothing; `paces`: a list of `{value, label, picked}`, the pace of the task included
+   when it is none of the usual ones; `address`: it takes the `cron`, and `/switch`
+   (`enabled`) and `/remove` under it; each answers with this component; its `text`.
+   Only the administrators have it. `token`: what `set token` captured of the csrf tag. #}
+{% component channel_auto_clean(clean, token = "") %}
+{% set text = clean.text %}
+{% set address = clean.address %}
 <div id="channel-auto-clean"
      hx-target="this"
      hx-swap="outerHTML show:none"
@@ -14,17 +16,17 @@
           method="post"
           action="{{ address }}"
           hx-post="{{ address }}"
-          hx-disabled-elt="find button[type=submit]">
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot>
         {{ token }}
         {{ <callout text={text.chd_clean_warning} level="warning" /> }}
         <label class="auto-clean__pace">
             <span>{{ text.chd_clean_frequency }}</span>
             <select class="input"
                     name="cron"
-                    {% if clean.task %}hx-post="{{ address }}" hx-trigger="change"{% endif %}
-                    {% if not may_manage %}disabled{% endif %}>
+                    {% if clean.task %}hx-post="{{ address }}" hx-trigger="change" data-asks-bot{% endif %}>
                 {% for pace in clean.paces %}
-                    <option value="{{ pace.value }}"{% if pace.selected %} selected{% endif %}>{{ pace.label }}</option>
+                    <option value="{{ pace.value }}"{% if pace.picked %} selected{% endif %}>{{ pace.label }}</option>
                 {% endfor %}
             </select>
         </label>
@@ -35,12 +37,12 @@
                         type="submit"
                         formaction="{{ address }}/switch"
                         hx-post="{{ address }}/switch"
+                        data-asks-bot
                         name="enabled"
                         value="{{ not clean.task.is_on }}"
                         role="switch"
                         aria-checked="{{ clean.task.is_on }}"
-                        aria-label="{{ text.chd_clean_enabled }}"
-                        {% if not may_manage %}disabled{% endif %}></button>
+                        aria-label="{{ text.chd_clean_enabled }}"></button>
             </div>
             <p class="auto-clean__last">{{ clean.task.last_run }}</p>
             <div>
@@ -48,13 +50,13 @@
                         type="submit"
                         formaction="{{ address }}/remove"
                         hx-post="{{ address }}/remove"
-                        {% if not may_manage %}disabled{% endif %}>
+                        data-asks-bot>
                     {{ <icon name="trash" size={14} /> }}{{ text.chd_clean_remove }}
                 </button>
             </div>
         {% else %}
             <div>
-                {{ <button label={text.chd_clean_enable} kind="submit" variant="primary" icon="plus" disabled={not may_manage} /> }}
+                {{ <button label={text.chd_clean_enable} kind="submit" variant="primary" icon="plus" /> }}
             </div>
         {% endif %}
     </form>

@@ -111,7 +111,7 @@ async fn drawn_again(
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
     let may_manage = state.may_configure(MODULE) || manages(visit);
-    let mut page = ArchipelagoPage::of(visit, answer, Vec::new(), &zone?);
+    let mut page = ArchipelagoPage::of(visit, &state, answer, Vec::new(), &zone?);
     page.may_manage = may_manage;
     page.chart = chart.map(|chart| chart.liftable(may_manage));
     page.is_part = true;

@@ -12,7 +12,7 @@ use runique::{
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::shown_members::MemberFiles,
     security::{
         answers::blank,
@@ -28,7 +28,6 @@ use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
-    page::page_links::link_to,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 use word_lists::{Language, Words};
@@ -54,7 +53,7 @@ pub struct InPath {
 #[derive(Serialize)]
 struct NicknamesPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     may_manage: bool,
     /// Where the page writes, after what follows it.
@@ -130,7 +129,7 @@ async fn show(
     };
     let page = NicknamesPage {
         is_off,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, FILTERS),
         tabs: filter_tabs(id, TAB),
         may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
         here: filter_page(id, TAB),

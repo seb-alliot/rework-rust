@@ -11,7 +11,7 @@ use crate::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::{role_rights::RoleRights, shown_members::MemberFiles},
     security::answers::blank,
     visit::{
@@ -57,7 +57,7 @@ struct Telemetry {
 struct DoubleAccountsPage<'a> {
     guild_id: String,
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<CountedTab>,
     tab: &'static str,
     /// The page, where its buttons are sent.
@@ -121,7 +121,7 @@ pub(super) fn show(
         let mut page = DoubleAccountsPage {
             guild_id: id.to_string(),
             is_off: state.is_off(MODULE),
-            modules: link_to(id, "/modules"),
+            module: PageModule::of(&state, id, MODULE, PATH),
             tabs: tabs_of(&tab, id, count.as_deref()),
             tab: tab.0,
             page: link_to(id, PATH),

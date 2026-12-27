@@ -3,7 +3,7 @@
 {% set page = channel_health %}{% set text = page.text %}
 <div class="stack" id="channel-health" data-page-part>
     {% if page.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={page.modules} /> }}
+        {{ <module_off module={page.module} title={text.channel_health_page_title} /> }}
     {% elif not page.is_answered %}
         {% <section_card flush={true}> %}{{ <empty_state title={text.channel_health_err_load} icon="activity" /> }}{% </section_card> %}
     {% else %}

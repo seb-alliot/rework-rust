@@ -17,5 +17,5 @@ pub use channel_and_rewards::{
 pub use tab::{resume, save};
 
 fn told(refusal: Refusal) -> Failure {
-    Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
+    refusal_texts::refused_by_bot(refusal)
 }

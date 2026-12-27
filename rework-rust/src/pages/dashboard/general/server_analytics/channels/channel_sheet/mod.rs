@@ -2,6 +2,7 @@
 //! channel, as `ChannelDetailsModal.svelte`. It has an address of its own in place
 //! of a window over the page; the names of the channels lead to it.
 mod answer;
+pub mod auto_clean;
 mod days;
 mod messages;
 mod opened_channel;

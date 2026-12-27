@@ -37,7 +37,7 @@ fn path_of(request: &Page, end: &str) -> String {
 }
 
 fn told(refusal: Refusal) -> Failure {
-    Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
+    refusal_texts::refused_by_bot(refusal)
 }
 
 fn here(visit: &Visit) -> String {

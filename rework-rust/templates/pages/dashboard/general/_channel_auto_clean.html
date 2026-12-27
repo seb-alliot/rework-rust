@@ -1,0 +1,5 @@
+{# `clean`: an `AutoClean` of
+   `pages/dashboard/general/server_analytics/channels/channel_sheet/auto_clean.rs`,
+   alone when htmx asks. #}
+{% set token %}{% csrf %}{% endset %}
+{{ <channel_auto_clean clean={clean} token={token} /> }}

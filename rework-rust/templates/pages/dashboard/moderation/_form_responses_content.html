@@ -4,10 +4,10 @@
     {% set text = responses.text %}
     {% set content = responses.content %}
     <div id="form-responses" data-page-part hx-target="this" hx-swap="outerHTML show:none">
-    {{ <page_header title={responses.title} description={text.cfr_desc} /> }}
+    {{ <page_header title={responses.title} description={text.cfr_desc} module={responses.module} /> }}
     <div class="stack">
         {% if responses.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={responses.modules} /> }}
+            {{ <module_off module={responses.module} title={responses.title} /> }}
         {% else %}
             <div class="responses-bar">
                 <a class="btn btn-ghost btn-sm" href="{{ responses.forms }}">{{ <icon name="arrow-left" size={15} /> }}{{ text.cfr_back }}</a>

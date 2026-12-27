@@ -8,7 +8,7 @@
          hx-target="#anti-raid"
          hx-swap="outerHTML show:none">{{ <page_tabs label={text.nav_security_antiraid} tabs={raid.tabs} /> }}</div>
     {% if raid.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={raid.modules} /> }}
+        {{ <module_off module={raid.module} title={text.nav_security_antiraid} /> }}
     {% elif not content %}
         {% <section_card> %}{% <empty_state
             title={text.arx_config_unavailable}

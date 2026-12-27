@@ -25,6 +25,4 @@ pub const TEXTS: &[&str] = &[
     "eb_server_title",
     "eb_unban",
     "eb_unicode_title",
-    "mp_module_off_title",
-    "nav_modules",
 ];

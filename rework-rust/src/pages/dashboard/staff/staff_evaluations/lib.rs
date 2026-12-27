@@ -10,7 +10,7 @@ use runique::{http::request::Request as Page, prelude::*, success};
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use guild_core::access::Own;
@@ -29,6 +29,7 @@ const PART: &str = "pages/dashboard/staff/_staff_evaluations_content.html";
 /// What the template calls the page.
 const NAME: &str = "evaluations";
 const PATH: &str = "/evaluations";
+const MODULE: &str = "evaluations";
 /// The days an evaluation looks at.
 const PERIOD_DAYS: i64 = 30;
 const MINUTES_PER_HOUR: f64 = 60.0;
@@ -94,6 +95,8 @@ struct StaffMember {
 /// What `pages/dashboard/staff/_staff_evaluations_content.html` shows.
 #[derive(Serialize)]
 struct EvaluationsPage<'a> {
+    is_off: bool,
+    module: PageModule,
     address: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content<'a>>,
@@ -182,10 +185,14 @@ async fn show(
         read_answer::<Answer>(evaluations::read(visit.engine(), visit.member.clone())),
         visit.timezone(engine),
     );
-    let (Some((shell, _)), zone) = (shell?, zone?) else {
+    let (Some((shell, state)), zone) = (shell?, zone?) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
+    let is_off = state.is_off(MODULE);
+    let answer = answer.filter(|_| !is_off);
     let page = EvaluationsPage {
+        is_off,
+        module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         address: link_to(visit.guild_id(), PATH),
         content: answer.as_ref().map(|answer| Content::of(answer, &zone)),
         text: texts(TEXTS),

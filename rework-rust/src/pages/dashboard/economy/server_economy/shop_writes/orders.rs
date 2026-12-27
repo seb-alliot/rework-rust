@@ -60,7 +60,8 @@ async fn decide(
     let body = json!({ "approve": approves, "reason": reason });
     let decided = visit.send_to_bot_at(Method::POST, &path, &body).await;
     decided.map(drop).map_err(|refusal| {
-        let status = refusal.status;
-        Failure::refused(status, &explained(&refusal_texts::refusal_text(refusal)))
+        refusal_texts::refused_saying(refusal, |refusal| {
+            explained(&refusal_texts::refusal_text(refusal))
+        })
     })
 }

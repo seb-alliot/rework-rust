@@ -34,6 +34,7 @@ const PART: &str = "pages/dashboard/moderation/_event_control_content.html";
 
 /// Its place in the menu: the page of the events.
 const PATH: &str = "/events";
+const MODULE: &str = "events";
 
 #[derive(Default, Deserialize)]
 pub struct Asked {

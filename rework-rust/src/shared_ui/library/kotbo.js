@@ -343,7 +343,7 @@
 
   function msSet(m, values, silent) {
     const changed = JSON.stringify(values) !== JSON.stringify(msValues(m));
-    m.store.replaceChildren(...values.map((v) => h('input', { type: 'hidden', name: m.root.dataset.kotboName, value: v })));
+    m.store.replaceChildren(...values.map((v) => h('input', { type: 'hidden', name: m.root.dataset.kotboName, value: v, form: m.root.dataset.kotboForm })));
     for (const pill of m.box.querySelectorAll('.kotbo-mselect__pill')) pill.remove();
     const done = new Set();
     for (const option of m.options) {
@@ -366,6 +366,13 @@
 
   function msToggle(m, id) {
     const values = msValues(m);
+    const most = Number(m.root.dataset.kotboMost);
+    if (most && values.length >= most && !values.includes(id)) {
+      show(m.list, false);
+      show(m.empty, true);
+      m.empty.textContent = m.root.dataset.kotboFull;
+      return;
+    }
     m.input.value = '';
     msSet(m, values.includes(id) ? values.filter((v) => v !== id) : [...values, id]);
     m.input.focus();
@@ -630,14 +637,6 @@
 
   /* ── Plage de dates ───────────────────────────────────── */
 
-  const DRP_LABELS = {
-    title: 'Choisir une période', presets: 'Raccourcis', today: "Aujourd'hui", yesterday: 'Hier', last_7: '7 derniers jours',
-    last_30: '30 derniers jours', this_month: 'Ce mois-ci', last_month: 'Mois dernier', start: 'Début', end: 'Fin',
-    pick_range: 'Choisis un début et une fin', day: '{count} jour', days: '{count} jours', prev_month: 'Mois précédent',
-    next_month: 'Mois suivant', prev_year: 'Année précédente', next_year: 'Année suivante', prev_years: 'Années précédentes',
-    next_years: 'Années suivantes', choose_month: 'Choisir un mois', choose_year: 'Choisir une année', cancel: 'Annuler', apply: 'Appliquer',
-  };
-
   const dayDiff = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
   const orderRange = (a, b) => (dayDiff(a, b) < 0 ? [startOfDay(b), startOfDay(a)] : [startOfDay(a), startOfDay(b)]);
 
@@ -654,7 +653,7 @@
 
   function initDrp(root) {
     const config = JSON.parse(root.dataset.kotboDrp);
-    const t = { ...DRP_LABELS, ...config.labels };
+    const t = { ...config.texts, ...config.labels };
     const weekStart = config.weekStartsOn;
     const min = parseDate(config.min);
     const max = parseDate(config.max);
@@ -2786,11 +2785,11 @@
     return ((last - first) / first) * 100;
   }
 
-  function fmtDelta(delta) {
-    if (delta === null) return 'nouveau';
+  function fmtDelta(delta, unknown) {
+    if (delta === null) return unknown;
     const rounded = round(delta);
     if (rounded === 0) return '=';
-    return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded).toLocaleString(locale(), { maximumFractionDigits: 1 })} %`;
+    return `${rounded > 0 ? '+' : '−'}${(Math.abs(rounded) / 100).toLocaleString(locale(), { 'data-kotbo-style': 'percent', maximumFractionDigits: 1 })}`;
   }
 
   const canForecast = (metric) => metric.can_forecast !== false && (Boolean(metric.forecast) || metric.values.filter(isNumber).length >= 2);
@@ -2804,6 +2803,7 @@
 
   // Même composition que `AnalyticsChartCard.svelte`.
   function seriesOf({ spec, state }, metric) {
+    const { texts } = spec;
     const projection = state.forecast && state.view !== 'bar' && canForecast(metric) ? projectionOf(metric) : null;
     const extend = (values) => (projection ? [...values, ...pad(projection.values.length)] : values);
     const series = {
@@ -2817,19 +2817,19 @@
       markers: spec.markers,
       unit: metric.unit || '',
     };
-    if (state.compare && metric.previous_values?.length) series.previous = { label: 'Période précédente', values: extend(metric.previous_values) };
-    if (state.smooth && state.view !== 'bar') series.smoothed = { label: 'Moyenne mobile', values: extend(movingAverage(metric.values, spec.window)) };
+    if (state.compare && metric.previous_values?.length) series.previous = { label: texts.previous, values: extend(metric.previous_values) };
+    if (state.smooth && state.view !== 'bar') series.smoothed = { label: texts.smoothed, values: extend(movingAverage(metric.values, spec.window)) };
     if (projection) {
       const last = metric.values.at(-1) ?? 0;
       const lead = pad(metric.values.length - 1);
       const join = (values) => (values ? [...lead, last, ...values] : undefined);
-      series.projection = { label: 'Prévision', values: join(projection.values), low: join(projection.low), high: join(projection.high) };
+      series.projection = { label: texts.forecast, values: join(projection.values), low: join(projection.low), high: join(projection.high) };
     }
     return series;
   }
 
   function table(columns, labels, format, props = {}) {
-    const head = el('tr', {}, el('th', { scope: 'col' }, 'Période'), ...columns.map((c) => el('th', { scope: 'col', class: 'kotbo-num' }, c.label)));
+    const head = el('tr', {}, el('th', { scope: 'col' }, props.period), ...columns.map((c) => el('th', { scope: 'col', class: 'kotbo-num' }, c.label)));
     const rows = labels.map((label, i) =>
       el('tr', {}, el('th', { scope: 'row' }, label), ...columns.map((c) => el('td', { class: c.muted ? 'kotbo-num kotbo-chart-card__muted' : 'kotbo-num' }, isNumber(c.values[i]) ? format(c.values[i]) : props.missing ?? ''))),
     );
@@ -2848,21 +2848,22 @@
 
     if (state.view === 'table') {
       const columns = [{ label: metric.label, values: metric.values }];
-      if (state.compare && metric.previous_values) columns.push({ label: 'Période préc.', values: metric.previous_values, muted: true });
-      return plot.replaceChildren(el('div', { class: 'kotbo-table-wrap kotbo-chart-card__table-wrap' }, table(columns, spec.labels, formatter(metric), { class: 'kotbo-data-table', missing: 'N/A' })));
+      if (state.compare && metric.previous_values) columns.push({ label: spec.texts.previous, values: metric.previous_values, muted: true });
+      return plot.replaceChildren(el('div', { class: 'kotbo-table-wrap kotbo-chart-card__table-wrap' }, table(columns, spec.labels, formatter(metric), { class: 'kotbo-data-table', missing: 'N/A', period: spec.texts.period })));
     }
     const series = seriesOf(data, metric);
     const canvas = el('canvas', { 'aria-hidden': 'true', 'data-kotbo-series': JSON.stringify(series) });
     const columns = [series.main, series.previous, series.smoothed, series.projection].filter((c) => c.values);
     plot.replaceChildren(
       el('div', { class: 'kotbo-chart-container', 'data-kotbo-style': `height: ${spec.height}px` }, canvas),
-      el('div', { class: 'kotbo-sr-only' }, table(columns, series.labels, formatter(metric), { caption: metric.label })),
+      el('div', { class: 'kotbo-sr-only' }, table(columns, series.labels, formatter(metric), { caption: metric.label, period: spec.texts.period })),
     );
     window.kotboCharts?.(plot);
   }
 
   function drawFacts(card, { spec }, metric) {
     if (spec.facts) return;
+    const { texts } = spec;
     const list = card.querySelector('.kotbo-facts');
     const format = formatter(metric);
     const valid = metric.values.map((v, i) => ({ v, i })).filter((x) => isNumber(x.v));
@@ -2874,12 +2875,12 @@
     const low = valid.reduce((a, b) => (b.v < a.v ? b : a));
     const sum = (metric.aggregate ?? 'sum') === 'sum';
     const trend = trendPct(valid.map((x) => x.v));
-    const facts = [{ label: sum ? 'Total' : 'Moyenne', value: format(sum ? total : average) }];
-    if (sum) facts.push({ label: 'Moyenne', value: format(average) });
-    facts.push({ label: 'Pic', value: format(peak.v), sub: spec.labels[peak.i] });
-    if (!sum) facts.push({ label: 'Minimum', value: format(low.v), sub: spec.labels[low.i] });
+    const facts = [{ label: sum ? texts.total : texts.average, value: format(sum ? total : average) }];
+    if (sum) facts.push({ label: texts.average, value: format(average) });
+    facts.push({ label: texts.peak, value: format(peak.v), sub: spec.labels[peak.i] });
+    if (!sum) facts.push({ label: texts.lowest, value: format(low.v), sub: spec.labels[low.i] });
     const tone = trend === null || Math.abs(trend) < 0.05 ? null : (trend > 0) !== Boolean(metric.invert) ? 'success' : 'error';
-    facts.push({ label: 'Tendance', value: fmtDelta(trend), sub: 'vs début', tone, title: 'vs début' });
+    facts.push({ label: texts.trend, value: fmtDelta(trend, texts.new), sub: texts.since_start, tone, title: texts.since_start });
     list.replaceChildren(
       ...facts.map((fact) =>
         el('div', { class: 'kotbo-facts__item' },
@@ -2904,7 +2905,7 @@
       if (layer === 'forecast') {
         button.hidden = metric.can_forecast === false;
         button.disabled = custom || state.view !== 'line' || !allowed;
-        button.title = allowed ? '' : 'Prévision indisponible sur cette période';
+        button.title = allowed ? '' : spec.texts.no_forecast;
         press(button, state.forecast && allowed);
       } else {
         button.disabled = layer === 'smooth' ? custom || state.view !== 'line' : custom;

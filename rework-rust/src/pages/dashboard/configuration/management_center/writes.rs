@@ -43,7 +43,7 @@ pub async fn save_language(
         // None is that of the Discord server.
         let body = json!({ "language": form.cleaned::<String>("language") });
         let answer = visit.send_to_bot(Method::PATCH, "/language", &body).await;
-        answer.map_err(|why| Failure::refused(why.status, &refusal_texts::refusal_text(why)))
+        answer.map_err(refusal_texts::refused_by_bot)
     };
     let written = written.await.map(|_| ());
     answer(&engine, &visit, request, Section::Apercu, asked, written).await

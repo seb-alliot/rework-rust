@@ -6,8 +6,6 @@ pub const TEXTS: &[&str] = &[
     "common_delete",
     "common_retry",
     "common_save",
-    "mp_module_off_title",
-    "nav_modules",
     "nav_site",
     "ste_accent",
     "ste_agent_allow",

@@ -6,14 +6,14 @@
      hx-target="#security-overview"
      hx-swap="outerHTML show:none"
      data-page-part>
-    {% <page_header title={text.sax_title} description={text.sax_desc}> %}
+    {% <page_header title={text.sax_title} description={text.sax_desc} module={overview.module}> %}
     {% if shown and shown.safe_fixes %}
         {{ <button label={text.sax_enable_all} variant="primary" size="sm" icon="sparkles" opens="sax-bulk" /> }}
     {% endif %}
     <a class="btn btn-ghost btn-sm" href="" hx-get="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_refresh }}</a>
     {% </page_header> %}
     {% if overview.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={overview.modules} /> }}
+        {{ <module_off module={overview.module} title={text.sax_title} /> }}
     {% elif not shown %}
         {% <section_card> %}{% <empty_state
             title={text.sax_unavailable}

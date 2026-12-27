@@ -1,72 +1,78 @@
-{% component kotbo.button(variant: string = "secondary", size: string = "md", type: string = "button", href: string = "", full_width: bool = false, class: string = "", icon: string = "", icon_right: string = "", ...attrs) -%}
+{% component kotbo.button(variant: string = "secondary", size: string = "md", type: string = "button", href: string = "", full_width: bool = false, class: string = "", icon: string = "", icon_right: string = "", icon_only: bool = false, ...attrs) -%}
 {%- set variant_class = {"primary": "kotbo-btn-primary", "secondary": "kotbo-btn-tonal", "ghost": "kotbo-btn-ghost", "danger": "kotbo-btn-danger"} -%}
-{%- if href %}<a href="{{ href }}"{% else %}<button type="{{ type }}"{% endif %} class="kotbo-btn {{ variant_class[variant] }}{% if size == "sm" %} kotbo-btn-sm{% endif %}{% if full_width %} kotbo-btn-full{% endif %}{% if class %} {{ class }}{% endif %}"
-{%- for key, value in attrs %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endfor %}>{% if icon %}{{ kotbo_icon(name=icon, size=size == "sm" and 13 or 15) }}{% endif %}{{ body }}{% if icon_right %}{{ kotbo_icon(name=icon_right, size=size == "sm" and 13 or 15) }}{% endif %}{% if href %}</a>{% else %}</button>{% endif -%}
+{%- if href %}<a href="{{ href }}"{% else %}<button type="{{ type }}"{% endif %} class="kotbo-btn {{ variant_class[variant] }}{% if size == "sm" %} kotbo-btn-sm{% endif %}{% if icon_only %} kotbo-btn-icon{% endif %}{% if full_width %} kotbo-btn-full{% endif %}{% if class %} {{ class }}{% endif %}"
+{%- for key, value in attrs %}{% if not (key in ["autofocus", "checked", "disabled", "formnovalidate", "hidden", "multiple", "readonly", "required"] and value == false) %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endif %}{% endfor %}>{% if icon %}{{ kotbo_icon(name=icon, size=size == "sm" and 13 or 15) }}{% endif %}{% if body is defined %}{{ body }}{% endif %}{% if icon_right %}{{ kotbo_icon(name=icon_right, size=size == "sm" and 13 or 15) }}{% endif %}{% if href %}</a>{% else %}</button>{% endif -%}
 {%- endcomponent kotbo.button %}
 
-{% component kotbo.section_card(title: string = "", description: string = "", flush: bool = false, class: string = "", icon: string = "") -%}
-<section class="kotbo-section-card{% if flush %} kotbo-section-card--flush{% endif %}{% if class %} {{ class }}{% endif %}">
-{%- if title %}
+{% component kotbo.section_card(title: string = "", description: string = "", flush: bool = false, class: string = "", icon: string = "", id: string = "", actions: string = "", level: integer = 3) -%}
+<section{% if id %} id="{{ id }}"{% endif %} class="kotbo-section-card{% if flush %} kotbo-section-card--flush{% endif %}{% if class %} {{ class }}{% endif %}">
+{%- if title or actions | trim %}
   <header class="kotbo-section-card__header{% if flush %} kotbo-section-card__header--flush{% endif %}">
     <div class="kotbo-section-card__lead">{% if icon %}<div class="kotbo-section-card__icon">{{ kotbo_icon(name=icon, size=16) }}</div>{% endif %}<div class="kotbo-section-card__titles">
-      <h3 class="kotbo-section-card__title">{{ title }}</h3>
+      <h{{ level }} class="kotbo-section-card__title">{{ title }}</h{{ level }}>
       {%- if description %}<p class="kotbo-section-card__desc">{{ description }}</p>{% endif %}
-    </div></div>
+    </div></div>{% if actions | trim %}<div class="kotbo-section-card__actions">{{ actions }}</div>{% endif %}
   </header>
 {%- endif %}
   <div class="kotbo-section-card__body{% if flush %} kotbo-section-card__body--flush{% endif %}">{{ body }}</div>
 </section>
 {%- endcomponent kotbo.section_card %}
 
-{% component kotbo.input(name: string, label: string = "", type: string = "text", value = "", hint: string = "", error: string = "", required: bool = false, ...attrs) -%}
+{% component kotbo.input(name: string, label: string = "", type: string = "text", value = "", hint: string = "", error: string = "", required: bool = false, id: string = "", ...attrs) -%}
+{%- set uid = id or name -%}
 <div class="kotbo-field{% if error %} kotbo-field--invalid{% endif %}">
-  {%- if label %}<label for="{{ name }}" class="kotbo-field-label">{{ label }}{% if required %}<span class="kotbo-field-required" aria-hidden="true"> *</span>{% endif %}</label>{% endif %}
-  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value }}" class="kotbo-input"{% if required %} required{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if error or hint %} aria-describedby="{{ name }}-desc"{% endif %}{% for key, val in attrs %} {{ key | replace(from="_", to="-") }}="{{ val }}"{% endfor %}>
-  {%- if error %}<p id="{{ name }}-desc" class="kotbo-field-error">{{ error }}</p>{% elif hint %}<p id="{{ name }}-desc" class="kotbo-field-hint">{{ hint }}</p>{% endif %}
+  {%- if label %}<label for="{{ uid }}" class="kotbo-field-label">{{ label }}{% if required %}<span class="kotbo-field-required" aria-hidden="true"> *</span>{% endif %}</label>{% endif %}
+  <input id="{{ uid }}" name="{{ name }}" type="{{ type }}" value="{{ value }}" class="kotbo-input"{% if required %} required{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if error or hint %} aria-describedby="{{ uid }}-desc"{% endif %}{% for key, val in attrs %}{% if not (key in ["autofocus", "checked", "disabled", "formnovalidate", "hidden", "multiple", "readonly", "required"] and val == false) %} {{ key | replace(from="_", to="-") }}="{{ val }}"{% endif %}{% endfor %}>
+  {%- if error %}<p id="{{ uid }}-desc" class="kotbo-field-error">{{ error }}</p>{% elif hint %}<p id="{{ uid }}-desc" class="kotbo-field-hint">{{ hint }}</p>{% endif %}
 </div>
 {%- endcomponent kotbo.input %}
 
-{% component kotbo.textarea(name: string, label: string = "", value: string = "", rows: integer = 4) -%}
-<div class="kotbo-field">
-  {%- if label %}<label for="{{ name }}" class="kotbo-field-label">{{ label }}</label>{% endif %}
-  <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}" class="kotbo-input">{{ value }}</textarea>
+{% component kotbo.textarea(name: string, label: string = "", value: string = "", rows: integer = 4, id: string = "", hint: string = "", error: string = "", required: bool = false, ...attrs) -%}
+{%- set uid = id or name -%}
+<div class="kotbo-field{% if error %} kotbo-field--invalid{% endif %}">
+  {%- if label %}<label for="{{ uid }}" class="kotbo-field-label">{{ label }}{% if required %}<span class="kotbo-field-required" aria-hidden="true"> *</span>{% endif %}</label>{% endif %}
+  <textarea id="{{ uid }}" name="{{ name }}" rows="{{ rows }}" class="kotbo-input"{% if required %} required{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if error or hint %} aria-describedby="{{ uid }}-desc"{% endif %}{% for key, val in attrs %}{% if not (key in ["autofocus", "checked", "disabled", "formnovalidate", "hidden", "multiple", "readonly", "required"] and val == false) %} {{ key | replace(from="_", to="-") }}="{{ val }}"{% endif %}{% endfor %}>{{ value }}</textarea>
+  {%- if error %}<p id="{{ uid }}-desc" class="kotbo-field-error">{{ error }}</p>{% elif hint %}<p id="{{ uid }}-desc" class="kotbo-field-hint">{{ hint }}</p>{% endif %}
 </div>
 {%- endcomponent kotbo.textarea %}
 
-{% component kotbo.select(name: string, options: array, label: string = "", value = "") -%}
-<div class="kotbo-field">
-  {%- if label %}<label for="{{ name }}" class="kotbo-field-label">{{ label }}</label>{% endif %}
-  <select id="{{ name }}" name="{{ name }}" class="kotbo-input kotbo-custom-select">
+{% component kotbo.select(name: string, options: array, label: string = "", value = "", id: string = "", hint: string = "", error: string = "", required: bool = false, ...attrs) -%}
+{%- set uid = id or name -%}
+<div class="kotbo-field{% if error %} kotbo-field--invalid{% endif %}">
+  {%- if label %}<label for="{{ uid }}" class="kotbo-field-label">{{ label }}{% if required %}<span class="kotbo-field-required" aria-hidden="true"> *</span>{% endif %}</label>{% endif %}
+  <select id="{{ uid }}" name="{{ name }}" class="kotbo-input kotbo-custom-select"{% if required %} required{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if error or hint %} aria-describedby="{{ uid }}-desc"{% endif %}{% for key, val in attrs %}{% if not (key in ["autofocus", "checked", "disabled", "formnovalidate", "hidden", "multiple", "readonly", "required"] and val == false) %} {{ key | replace(from="_", to="-") }}="{{ val }}"{% endif %}{% endfor %}>
   {%- for option in options %}
     <option value="{{ option.value }}"{% if option.value == value %} selected{% endif %}>{{ option.label }}</option>
   {%- endfor %}
   </select>
+  {%- if error %}<p id="{{ uid }}-desc" class="kotbo-field-error">{{ error }}</p>{% elif hint %}<p id="{{ uid }}-desc" class="kotbo-field-hint">{{ hint }}</p>{% endif %}
 </div>
 {%- endcomponent kotbo.select %}
 
-{% component kotbo.toggle(label: string, name: string = "", checked: bool = false, disabled: bool = false) -%}
-<button type="button" role="switch" aria-checked="{{ checked }}" aria-label="{{ label }}"{% if disabled %} disabled{% endif %} class="kotbo-switch kotbo-switch--md{% if checked %} kotbo-switch--checked{% endif %}{% if disabled %} kotbo-switch--disabled{% endif %}" data-kotbo-toggle><span class="kotbo-switch__knob"></span></button>
-{%- if name %}<input type="hidden" name="{{ name }}" value="{{ checked }}">{% endif %}
+{% component kotbo.toggle(label: string, name: string = "", checked: bool = false, disabled: bool = false, id: string = "", form: string = "", described_by: string = "") -%}
+<button type="button"{% if id %} id="{{ id }}"{% endif %}{% if described_by %} aria-describedby="{{ described_by }}"{% endif %} role="switch" aria-checked="{{ checked }}" aria-label="{{ label }}"{% if disabled %} disabled{% endif %} class="kotbo-switch kotbo-switch--md{% if checked %} kotbo-switch--checked{% endif %}{% if disabled %} kotbo-switch--disabled{% endif %}" data-kotbo-toggle><span class="kotbo-switch__knob"></span></button>
+{%- if name %}<input type="hidden" name="{{ name }}" value="{{ checked }}"{% if form %} form="{{ form }}"{% endif %}{% if disabled %} disabled{% endif %}>{% endif %}
 {%- endcomponent kotbo.toggle %}
 
-{% component kotbo.badge(label: string, variant: string = "neutral") -%}
-<span class="kotbo-badge kotbo-badge-{{ variant }}">{{ label }}</span>
+{% component kotbo.badge(label: string, variant: string = "neutral", icon: string = "") -%}
+<span class="kotbo-badge kotbo-badge-{{ variant }}">{% if icon %}{{ kotbo_icon(name=icon, size=12) }}{% endif %}{{ label }}</span>
 {%- endcomponent kotbo.badge %}
 
-{% component kotbo.callout(variant: string = "info", title: string = "", icon: string = "") -%}
+{% component kotbo.callout(variant: string = "info", title: string = "", icon: string = "", actions: string = "") -%}
 {%- set default_icons = {"info": "info", "success": "check", "warning": "warning", "danger": "error"} -%}
 <div class="kotbo-callout kotbo-callout--{{ variant }}" role="{% if variant == "danger" or variant == "warning" %}alert{% else %}status{% endif %}">
   <span class="kotbo-callout__icon" aria-hidden="true">{% if icon %}{{ kotbo_icon(name=icon, size=16) }}{% else %}{{ kotbo_icon(name=default_icons[variant], size=16) }}{% endif %}</span>
   <div class="kotbo-callout__body">
     {%- if title %}<p class="kotbo-callout__title">{{ title }}</p>{% endif %}
     <div class="kotbo-callout__text">{{ body }}</div>
+    {%- if actions | trim %}<div class="kotbo-callout__actions">{{ actions }}</div>{% endif %}
   </div>
 </div>
 {%- endcomponent kotbo.callout %}
 
-{% component kotbo.stat_tile(label: string, value, icon: string = "") -%}
+{% component kotbo.stat_tile(label: string, value, icon: string = "", tone: string = "neutral") -%}
 <div class="kotbo-stat-tile">
-  {%- if icon %}<div class="kotbo-stat-tile__icon">{{ kotbo_icon(name=icon, size=20) }}</div>{% endif %}
+  {%- if icon %}<div class="kotbo-stat-tile__icon kotbo-stat-tile__icon--{{ tone }}">{{ kotbo_icon(name=icon, size=20) }}</div>{% endif %}
   <div class="kotbo-stat-tile__body">
     <span class="kotbo-stat-tile__value">{{ value }}</span>
     <span class="kotbo-stat-tile__label">{{ label }}</span>
@@ -79,6 +85,7 @@
   {%- if icon %}<div class="kotbo-empty__icon">{{ kotbo_icon(name=icon, size=22) }}</div>{% endif %}
   <p class="kotbo-empty__title">{{ title }}</p>
   {%- if description %}<p class="kotbo-empty__desc">{{ description }}</p>{% endif %}
+  {%- if body is defined and body | trim %}<div class="kotbo-empty__action">{{ body }}</div>{% endif %}
 </div>
 {%- endcomponent kotbo.empty_state %}
 
@@ -92,15 +99,17 @@
 {%- endcomponent kotbo.tabs %}
 
 {# Ouverture : <button data-kotbo-open="id"> #}
-{% component kotbo.modal(id: string, title: string, size: string = "md", close_label: string = "Fermer") -%}
-<div class="kotbo-modal" id="{{ id }}" role="presentation" hidden>
+{% component kotbo.modal(id: string, title: string, size: string = "md", close_label: string = "", description: string = "", footer: string = "", closes_to: string = "") -%}
+{%- set close_label = close_label or kotbo_text(key="common_close") -%}
+<div class="kotbo-modal" id="{{ id }}" role="presentation"{% if closes_to %} data-kotbo-closes-to="{{ closes_to }}"{% endif %} hidden>
   <div class="kotbo-modal__backdrop" data-kotbo-close aria-hidden="true"></div>
-  <div role="dialog" aria-modal="true" aria-labelledby="{{ id }}-title" tabindex="-1" class="kotbo-modal__panel kotbo-modal__panel--{{ size }}">
+  <div role="dialog" aria-modal="true" aria-labelledby="{{ id }}-title" {% if description %} aria-describedby="{{ id }}-description"{% endif %} tabindex="-1" class="kotbo-modal__panel kotbo-modal__panel--{{ size }}">
     <header class="kotbo-modal__header">
-      <div class="kotbo-modal__titles"><h3 id="{{ id }}-title" class="kotbo-modal__title">{{ title }}</h3></div>
+      <div class="kotbo-modal__titles"><h3 id="{{ id }}-title" class="kotbo-modal__title">{{ title }}</h3>{% if description %}<p id="{{ id }}-description" class="kotbo-modal__subtitle">{{ description }}</p>{% endif %}</div>
       <button type="button" class="kotbo-modal__close" aria-label="{{ close_label }}" data-kotbo-close>{{ kotbo_icon(name="x", size=14) }}</button>
     </header>
     <div class="kotbo-modal__body">{{ body }}</div>
+    {%- if footer | trim %}<footer class="kotbo-modal__footer">{{ footer }}</footer>{% endif %}
   </div>
 </div>
 {%- endcomponent kotbo.modal %}
@@ -208,7 +217,7 @@
 <div class="kotbo-chart-container" data-kotbo-style="height: {{ height }}px"><canvas aria-hidden="true" data-kotbo-chart="{{ {"type": type, "data": data, "options": options} | kotbo_json }}"></canvas></div>
 <div class="kotbo-sr-only"><table>
   <caption>{{ label }}</caption>
-  <thead><tr><th scope="col">Libellé</th>{% for set in data.datasets %}<th scope="col">{{ set.label | default(value=loop.index) }}</th>{% endfor %}</tr></thead>
+  <thead><tr><th scope="col">{{ kotbo_text(key="ste_cfg_stat_label") }}</th>{% for set in data.datasets %}<th scope="col">{{ set.label | default(value=loop.index) }}</th>{% endfor %}</tr></thead>
   <tbody>
   {%- for row in data.labels %}
     {%- set index = loop.index0 %}
@@ -230,7 +239,7 @@
 {%- set extras = [previous, smoothed, projection] %}
 <div class="kotbo-sr-only"><table>
   <caption>{{ label }}</caption>
-  <thead><tr><th scope="col">Libellé</th>{% for set in columns %}<th scope="col">{{ set.label }}</th>{% endfor %}{% for set in extras %}{% if set.values is defined %}<th scope="col">{{ set.label }}</th>{% endif %}{% endfor %}{% if markers | length > 0 %}<th scope="col">Repères</th>{% endif %}</tr></thead>
+  <thead><tr><th scope="col">{{ kotbo_text(key="ste_cfg_stat_label") }}</th>{% for set in columns %}<th scope="col">{{ set.label }}</th>{% endfor %}{% for set in extras %}{% if set.values is defined %}<th scope="col">{{ set.label }}</th>{% endif %}{% endfor %}{% if markers | length > 0 %}<th scope="col">{{ kotbo_text(key="anx_markers_title") }}</th>{% endif %}</tr></thead>
   <tbody>
   {%- for row in labels %}
     {%- set index = loop.index0 %}
@@ -273,7 +282,7 @@
   </div>
   <ul class="kotbo-share-legend" data-kotbo-style="--cols: {{ columns }};">
   {%- for segment in segments %}
-    <li class="kotbo-share-legend__item"><span class="kotbo-share-legend__dot" data-kotbo-style="background: {{ segment.color }};"></span><span class="kotbo-share-legend__label">{{ segment.label }}</span><span class="kotbo-share-legend__pct">{% if total == 0 %}0{% else %}{{ (segment.value * 100 / total) | round | int }}{% endif %} %</span>{% if show_counts %}<span class="kotbo-share-legend__count">{{ segment.value }}</span>{% endif %}</li>
+    <li class="kotbo-share-legend__item"><span class="kotbo-share-legend__dot" data-kotbo-style="background: {{ segment.color }};"></span><span class="kotbo-share-legend__label">{{ segment.label }}</span><span class="kotbo-share-legend__pct">{% set share = 0 %}{% if total != 0 %}{% set share = segment.value * 100 / total %}{% endif %}{% set written = kotbo_number(value=share, digits=0) %}{{ kotbo_text(key="percent", n=written) }}</span>{% if show_counts %}<span class="kotbo-share-legend__count">{{ segment.value }}</span>{% endif %}</li>
   {%- endfor %}
   </ul>
 </div>

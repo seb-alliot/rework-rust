@@ -25,7 +25,10 @@ use bets::BetsTab;
 use clan_list::ClanList;
 use danger_zone::DangerZone;
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::{
+        page_frame::{self, Shell},
+        page_module::PageModule,
+    },
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -111,7 +114,7 @@ struct ClansPage {
     tab: &'static str,
     is_off: bool,
     may_manage: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     /// The module is on, but a full reset stopped the clans.
     is_paused: bool,
@@ -184,7 +187,7 @@ async fn load(
         tab: tab.name(),
         is_off,
         may_manage,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         tabs: Tab::ALL
             .into_iter()
             .map(|(each, _, label, icon)| PageTab {

@@ -6,7 +6,7 @@ use dashboard_frame::visit::member_visit::Visit;
 use guild_giveaways::templates as giveaway_templates;
 use guild_scheduled_tasks::{
     self as scheduled_tasks,
-    formulaires::{ChannelUse, GIVEAWAY, KINDS, MESSAGE, TaskDetails, XP_BOOST},
+    formulaires::{ChannelUse, GIVEAWAY, KINDS, MESSAGE, PACES, TaskDetails, XP_BOOST},
 };
 use tools::{
     answers::route_answers::read_answer,
@@ -15,16 +15,6 @@ use tools::{
 };
 
 const DISCORD_BLUE: &str = "#5865f2";
-
-pub(super) const DAILY: &str = "0 0 * * *";
-
-/// The usual times, by the cron expression that means them.
-const FREQUENCIES: [(&str, &str); 4] = [
-    ("0 * * * *", "schedules_freq_hourly"),
-    (DAILY, "schedules_freq_daily"),
-    ("0 0 * * 0", "schedules_freq_weekly"),
-    ("0 0 1 * *", "schedules_freq_monthly"),
-];
 
 /// A task, as the bot answers it.
 #[derive(Deserialize)]
@@ -116,7 +106,7 @@ pub(super) fn offered(
 impl Task {
     pub(super) fn row(&self, channels: &[Choice], templates: &[Choice], zone: &Tz) -> Row {
         let kind = KINDS.iter().find(|(kind, ..)| *kind == self.kind);
-        let frequency = FREQUENCIES.iter().find(|(cron, _)| *cron == self.cron);
+        let frequency = PACES.iter().find(|(cron, _)| *cron == self.cron);
         let frequency = frequency.map_or_else(|| self.cron.clone(), |(_, name)| text(name));
         let last_run = self.last_run.as_ref().map_or_else(
             || text("schedules_never"),
@@ -185,8 +175,8 @@ impl Task {
 impl Editor {
     pub(super) fn around(form: TaskDetails, is_edited: bool, action: String) -> Self {
         let (kind, cron) = (form.kind(), form.cron());
-        let is_own_cron = !FREQUENCIES.iter().any(|(usual, _)| *usual == cron);
-        let mut frequencies: Vec<_> = FREQUENCIES
+        let is_own_cron = !PACES.iter().any(|(usual, _)| *usual == cron);
+        let mut frequencies: Vec<_> = PACES
             .iter()
             .map(|(usual, name)| SelectOption::of(usual, name, *usual == cron))
             .collect();

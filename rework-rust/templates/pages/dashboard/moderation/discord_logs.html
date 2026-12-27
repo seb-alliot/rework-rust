@@ -24,10 +24,10 @@
     {% set text = logs.text %}
     {% set token %}{% csrf %}{% endset %}
     {% if logs.is_off %}
-        {{ <page_header title={text.lg_page_title} /> }}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={logs.modules} /> }}
+        {{ <page_header title={text.lg_page_title} module={logs.module} /> }}
+        {{ <module_off module={logs.module} title={text.lg_page_title} /> }}
     {% else %}
-        {% <page_header title={text.lg_page_title}> %}
+        {% <page_header title={text.lg_page_title} module={logs.module}> %}
             {{ <logs_source_switch address={logs.address} sources={logs.sources} source={logs.source} target="#logs-content" text={text} /> }}
             <div class="logs-tools" data-logs-tools-slot></div>
             {% if logs.settings %}

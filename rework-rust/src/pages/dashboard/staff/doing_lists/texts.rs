@@ -89,6 +89,4 @@ pub const TEXTS: &[&str] = &[
     "dl_priority_none",
     "dl_save_error",
     "dl_search_ph",
-    "mp_module_off_title",
-    "nav_modules",
 ];

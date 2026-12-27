@@ -7,7 +7,7 @@
     {% set text = lists.text %}
     {% set open = lists.open %}
     {% set edits = lists.may_edit and not lists.is_off and not lists.has_failed %}
-    {% <page_header title={lists.title} description={lists.description}> %}
+    {% <page_header title={lists.title} description={lists.description} module={lists.module}> %}
     {% if open or lists.is_missing %}
         <a class="btn btn-ghost" href="{{ lists.lists }}">{{ <icon name="arrow-left" size={15} /> }}{{ text.dl_all_lists }}</a>
         {% if open and edits %}
@@ -28,7 +28,7 @@
     {% endif %}
     {% </page_header> %}
     {% if lists.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={lists.modules} /> }}
+        {{ <module_off module={lists.module} title={lists.title} /> }}
     {% elif lists.has_failed %}
         {{ <callout text={text.dl_load_error} level="danger" /> }}
     {% elif lists.is_missing %}

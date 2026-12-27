@@ -17,8 +17,8 @@
 {% block content %}
 {% set text = builder.text %}
 {% set locked = not builder.may_manage %}
-{{ <page_header title={text.embed_builder_title} description={text.embed_builder_desc} /> }}
-{% if builder.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={builder.modules} /> }}
+{{ <page_header title={text.embed_builder_title} description={text.embed_builder_desc} module={builder.module} /> }}
+{% if builder.is_off %}{{ <module_off module={builder.module} title={text.embed_builder_title} /> }}
 {% else %}
 <div data-feedback="eb-form" hidden></div>
 <div class="inline-feedback inline-feedback--success" role="status" data-model-said></div>

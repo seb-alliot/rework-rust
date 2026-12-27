@@ -23,7 +23,7 @@
 {% block content %}
     {% set text = editor.text %}
     {% set event = editor.event %}
-    {% <page_header title={editor.title} description={editor.description}> %}
+    {% <page_header title={editor.title} description={editor.description} module={editor.module}> %}
     {{ <button label={text.eve_btn_back} href={editor.back} icon="arrow-left" variant="ghost" /> }}
     {% if event %}
         <button class="btn btn-secondary btn-md" type="submit" form="event-form">{{ text.eve_btn_save }}</button>
@@ -34,7 +34,9 @@
                 formaction="{{ event.address }}/publish">{{ <icon name="send" size={15} /> }}{{ event.publish }}</button>
     {% endif %}
     {% </page_header> %}
-    {% if not event %}
+    {% if editor.is_off %}
+        {{ <module_off module={editor.module} title={editor.title} /> }}
+    {% elif not event %}
         {% <section_card flush={true}> %}{{ <empty_state title={text.eve_load_error} icon="zap" /> }}{% </section_card> %}
     {% else %}
         <div class="stack event-editor">

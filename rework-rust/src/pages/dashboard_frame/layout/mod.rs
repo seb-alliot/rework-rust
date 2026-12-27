@@ -3,6 +3,7 @@ pub mod bot_state;
 pub mod command_palette;
 pub mod counted_page;
 pub mod page_frame;
+pub mod page_module;
 pub mod page_tabs;
 mod page_words;
 mod parent_page;

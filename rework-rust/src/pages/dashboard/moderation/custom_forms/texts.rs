@@ -45,8 +45,6 @@ pub const FORMS: &[&str] = &[
     "common_save",
     "member_search_clear",
     "member_search_no_results",
-    "mp_module_off_title",
-    "nav_modules",
     "rf_add_step",
     "rf_grade",
     "rf_hint",
@@ -96,8 +94,6 @@ pub const RESPONSES: &[&str] = &[
     "cfr_submitted",
     "cfr_tag",
     "common_close",
-    "mp_module_off_title",
-    "nav_modules",
     "sea_retry",
 ];
 
@@ -170,8 +166,6 @@ pub const BUILDER: &[&str] = &[
     "fb_url_copied_toast",
     "fb_welcome_text",
     "fb_welcome_text_ph",
-    "mp_module_off_title",
-    "nav_modules",
     "sea_load_error",
     "sea_retry",
     "tutoring_cat_tools",

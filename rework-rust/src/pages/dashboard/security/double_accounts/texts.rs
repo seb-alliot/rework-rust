@@ -184,7 +184,5 @@ pub const TEXTS: &[&str] = &[
     "dam_top_users",
     "member_search_clear",
     "member_search_no_results",
-    "mp_module_off_title",
-    "nav_modules",
     "sff_mode",
 ];

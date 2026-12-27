@@ -21,7 +21,10 @@ use asked::{Asked, address_with, filtered};
 use base_web::response::Failure;
 use bot_answers::Answer;
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::{
+        page_frame::{self, Shell},
+        page_module::PageModule,
+    },
     visit::member_visit::{Visit, render_page},
 };
 use form::Form;
@@ -59,6 +62,8 @@ const NAME: &str = "webhooks";
 const WINDOW_NAME: &str = "window";
 
 const PATH: &str = "/webhooks";
+/// It has no module of its own.
+const SETTINGS: &str = "settings";
 
 /// Listens to every event, those added later too.
 const EVERY_EVENT: &str = "*";
@@ -67,6 +72,7 @@ const EVERY_EVENT: &str = "*";
 /// or the list.
 #[derive(Serialize)]
 struct WebhooksPage {
+    module: PageModule,
     may_manage: bool,
     address: String,
     is_missing: bool,
@@ -211,11 +217,12 @@ async fn load(
         },
         visit.timezone(engine),
     );
-    let Some((shell, _)) = shell? else {
+    let Some((shell, state)) = shell? else {
         return Ok(None);
     };
     let (answer, zone) = (answer?, zone?);
     let mut page = WebhooksPage {
+        module: PageModule::of(&state, id, SETTINGS, PATH),
         may_manage,
         is_missing: false,
         full: None,

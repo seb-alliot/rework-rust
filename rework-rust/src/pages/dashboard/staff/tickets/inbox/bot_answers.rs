@@ -52,6 +52,7 @@ pub(super) struct ReplyProfile {
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct Row {
     pub(super) id: String,
+    pub(super) origin_guild_id: Option<String>,
     pub(super) user_id: String,
     pub(super) username: String,
     pub(super) reason: Option<String>,

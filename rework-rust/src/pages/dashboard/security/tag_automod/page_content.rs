@@ -10,7 +10,7 @@ use super::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     security::{
         answers::blank,
         filter_tabs::{FILTERS, filter_page, filter_tabs},
@@ -29,7 +29,6 @@ use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
-    page::page_links::link_to,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
@@ -42,7 +41,7 @@ pub(super) const MOST_EVENTS: u32 = 100;
 #[derive(Serialize)]
 struct TagsPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     /// The page, under which its forms are sent.
     here: String,
@@ -108,7 +107,7 @@ pub(super) fn show(
         });
         let page = TagsPage {
             is_off: state.is_off(MODULE),
-            modules: link_to(id, "/modules"),
+            module: PageModule::of(&state, id, MODULE, FILTERS),
             tabs: filter_tabs(id, TAB),
             here,
             content,

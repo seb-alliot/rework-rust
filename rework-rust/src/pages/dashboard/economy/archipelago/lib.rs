@@ -16,7 +16,10 @@ use runique::{http::request::Request as Page, prelude::*};
 use base_web::response::Failure;
 use chart::Chart;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{
+        page_frame::{self, Overview},
+        page_module::PageModule,
+    },
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -72,7 +75,7 @@ struct SettingsForm {
 #[derive(Serialize)]
 struct ArchipelagoPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     address: String,
     may_manage: bool,
     /// `None` when the bot doesn't answer.
@@ -105,8 +108,8 @@ pub async fn archipelago(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let may_manage = state.may_configure(MODULE) || manages(&visit);
-    let mut page = ArchipelagoPage::of(&visit, answer, channels.unwrap_or_default(), &zone?);
-    page.is_off = state.is_off(MODULE);
+    let mut page =
+        ArchipelagoPage::of(&visit, &state, answer, channels.unwrap_or_default(), &zone?);
     page.may_manage = may_manage;
     page.chart = Some(chart.liftable(may_manage));
     Ok(render_page(request, TEMPLATE, Some(&shell), MODULE, &page))
@@ -117,11 +120,17 @@ fn manages(visit: &Visit) -> bool {
 }
 
 impl ArchipelagoPage {
-    fn of(visit: &Visit, answer: Option<Answer>, channels: Vec<Choice>, zone: &Tz) -> Self {
+    fn of(
+        visit: &Visit,
+        state: &Overview,
+        answer: Option<Answer>,
+        channels: Vec<Choice>,
+        zone: &Tz,
+    ) -> Self {
         let id = visit.guild_id();
         let mut page = Self {
-            is_off: false,
-            modules: link_to(id, "/modules"),
+            is_off: state.is_off(MODULE),
+            module: PageModule::of(state, id, MODULE, PATH),
             address: link_to(id, PATH),
             may_manage: false,
             settings: None,

@@ -14,6 +14,7 @@ pub(super) struct Page {
     pub(super) is_hidden: bool,
     /// For an administrator only, whatever `feature` lets others do.
     pub(super) is_admin_only: bool,
+    pub(super) is_beta: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
@@ -34,6 +35,7 @@ pub(super) const fn page(name: &'static str, icon: &'static str, path: &'static 
         plan: None,
         is_hidden: false,
         is_admin_only: false,
+        is_beta: false,
     }
 }
 
@@ -55,6 +57,13 @@ impl Page {
     const fn admin_only(self) -> Self {
         Self {
             is_admin_only: true,
+            ..self
+        }
+    }
+
+    const fn beta(self) -> Self {
+        Self {
+            is_beta: true,
             ..self
         }
     }
@@ -142,7 +151,9 @@ pub(super) const ECONOMY: &[Page] = &[
         .of("economy")
         .hidden(),
     page("nav_rpg", "swords", "/rpg").of("economy"),
-    page("nav_archipelago", "sailboat", "/archipelago").of("archipelago"),
+    page("nav_archipelago", "sailboat", "/archipelago")
+        .of("archipelago")
+        .beta(),
     page("nav_marketplace", "shopping-bag", "/marketplace").of("marketplace"),
     page("nav_quests", "compass", "/quests").of("quests"),
 ];
@@ -150,22 +161,30 @@ pub(super) const ECONOMY: &[Page] = &[
 pub(super) const COMMUNITY: &[Page] = &[
     page("nav_giveaways", "sparkles", "/giveaways").of("giveaways"),
     page("nav_lottery", "ticket", "/lotteries").of("lottery"),
-    page("nav_tournaments", "trophy", "/tournaments").of("tournaments"),
-    page("nav_birthdays", "gift", "/birthdays").of("birthdays"),
+    page("nav_tournaments", "trophy", "/tournaments")
+        .of("tournaments")
+        .beta(),
+    page("nav_birthdays", "gift", "/birthdays")
+        .of("birthdays")
+        .beta(),
     page("nav_suggestions", "thumbs-up", "/suggestions").of("suggestions"),
     page("nav_reaction_roles", "mouse-pointer", "/reaction-roles").of("reaction_roles"),
-    page("nav_starboard", "star", "/starboard").of("starboard"),
+    page("nav_starboard", "star", "/starboard")
+        .of("starboard")
+        .beta(),
     page("nav_fun_channels", "smile", "/fun").of("fun"),
     page("nav_triggers", "git-branch", "/triggers").of("workflows"),
 ];
 
 pub(super) const COMMUNICATION: &[Page] = &[
     page("nav_announcements", "megaphone", "/announcement").of("welcome_goodbye"),
-    page("nav_campaigns", "send", "/campaigns").of("campaigns"),
+    page("nav_campaigns", "send", "/campaigns")
+        .of("campaigns")
+        .beta(),
     page("nav_regulation", "book", "/regulation").of("regulation"),
     page("nav_news", "rss", "/news").of("news"),
     page("nav_social_networks", "share-2", "/social-networks").of("social_networks"),
-    page("nav_site", "globe", "/site").of("site"),
+    page("nav_site", "globe", "/site").of("site").beta(),
 ];
 
 pub(super) const STAFF: &[Page] = &[
@@ -174,9 +193,13 @@ pub(super) const STAFF: &[Page] = &[
     page("nav_recruitment", "user-plus", "/recruitment").of("recruitment"),
     page("nav_tickets", "message-square", "/tickets").of("tickets"),
     page("nav_tutoring", "book-open", TUTORING).of("tutoring"),
-    page("wb_title", "heart", "/wellbeing").of("wellbeing"),
+    page("wb_title", "heart", "/wellbeing")
+        .of("wellbeing")
+        .beta(),
     page("nav_planning", "calendar", "/planning").of("absences"),
-    page("nav_doing_lists", "list-checks", "/doing-lists").of("doing_lists"),
+    page("nav_doing_lists", "list-checks", "/doing-lists")
+        .of("doing_lists")
+        .beta(),
     page("nav_polls", "bar-chart", "/staff-management/polls")
         .of("polls")
         .hidden(),
@@ -192,7 +215,9 @@ pub(super) const STAFF: &[Page] = &[
 pub(super) const CONFIG: &[Page] = &[
     page("nav_management_center", "shield", "/management").of("centralized_config"),
     page("nav_modules", "package", "/modules").of("modules"),
-    page("nav_channel_health", "activity", "/channel-health").of("channel_health"),
+    page("nav_channel_health", "activity", "/channel-health")
+        .of("channel_health")
+        .beta(),
     page("nav_channels", "hash", "/channels-management").of("auto_thread"),
     page("nav_commands", "terminal", "/command-access").of("commands"),
     page("nav_backups", "archive", "/backups").of("settings"),
@@ -204,7 +229,9 @@ pub(super) const INTEGRATIONS: &[Page] = &[
     page("nav_mcp_api", "cpu", "/mcp-settings")
         .of("mcp_integrations")
         .with_plan(Plan::Plus),
-    page("nav_outgoing_webhooks", "send", "/webhooks").of("settings"),
+    page("nav_outgoing_webhooks", "send", "/webhooks")
+        .of("settings")
+        .beta(),
     page("nav_network", "network", "/network")
         .of("settings")
         .with_plan(Plan::Plus),
@@ -216,19 +243,27 @@ pub(super) const INTEGRATIONS: &[Page] = &[
 pub(super) const STUDIO: &[Page] = &[
     page("nav_studio", "palette", "/studio")
         .of("settings")
+        .beta()
         .admin_only(),
     page("nav_stickers", "sticker", "/stickers")
         .of("settings")
+        .beta()
         .admin_only(),
-    page("nav_posters", "camera", "/posters").of("absences"),
+    page("nav_posters", "camera", "/posters")
+        .of("absences")
+        .beta(),
     page("nav_role_colors", "pipette", "/role-colors")
         .of("settings")
+        .beta()
         .admin_only(),
     page("nav_channel_names", "type", "/channel-names")
         .of("settings")
+        .beta()
         .admin_only(),
     page("nav_embeds", "file-plus", "/embed-builder").of("embed_builder"),
-    page("nav_banners", "image", "/banners").of("embed_builder"),
+    page("nav_banners", "image", "/banners")
+        .of("embed_builder")
+        .beta(),
 ];
 
 pub(super) const BILLING: Page = page("nav_billing", "credit-card", "/billing");

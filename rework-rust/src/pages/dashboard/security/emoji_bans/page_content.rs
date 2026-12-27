@@ -11,7 +11,7 @@ use super::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     security::filter_tabs::{FILTERS, filter_page, filter_tabs},
     visit::member_visit::{Visit, render_page},
 };
@@ -21,7 +21,6 @@ use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
-    page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
         translated_texts::{Texts, text, text_with},
@@ -32,7 +31,7 @@ use tools::{
 #[derive(Serialize)]
 struct EmojiBansPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     /// This page with its search, where its forms are sent.
     here: String,
@@ -148,7 +147,7 @@ pub(super) async fn show(
     });
     let page = EmojiBansPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, FILTERS),
         tabs: filter_tabs(id, TAB),
         here: address(id, &query, source.as_deref()),
         rules: filter_page(id, TAB),

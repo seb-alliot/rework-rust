@@ -29,7 +29,7 @@
 {% endblock styles %}
 {% block content %}
     {% set text = aegis.text %}
-    {{ <page_header title={text.aegis_title} description={text.aegis_subtitle} /> }}
+    {{ <page_header title={text.aegis_title} description={text.aegis_subtitle} module={aegis.module} /> }}
     {% include "pages/dashboard/security/_aegis.html" %}
 {% endblock content %}
 {% block scripts %}

@@ -13,7 +13,7 @@ use runique::{
 use super::{MODULE, answer::Saved};
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use guild_economy as economy;
@@ -62,14 +62,12 @@ const TEXTS: &[&str] = &[
     "eco_presets_title",
     "eco_quick_setup_desc",
     "eco_quick_setup_title",
-    "mp_module_off_title",
-    "nav_modules",
 ];
 
 #[derive(Serialize)]
 struct QuickSetupPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     address: String,
     may_manage: bool,
     /// `None` when the bot doesn't answer.
@@ -111,7 +109,7 @@ pub async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Resp
         .map(|Saved { config }| setup_of(&config, link_to(id, "/economy")));
     let page = QuickSetupPage {
         is_off,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         address: link_to(id, PATH),
         may_manage,
         setup,

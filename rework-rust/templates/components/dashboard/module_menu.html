@@ -1,0 +1,35 @@
+{# The menu of a page that sets a module: « Désactiver », « Signaler un problème » on one
+   still tried out. `module`: a `PageModule` of
+   `pages/dashboard_frame/layout/page_module.rs`; `title`: the page's. `page_header`
+   shows it; a page without one puts it beside its tabs. #}
+{% component module_menu(module, title: string) %}
+{% if module.is_beta or module.turns_off %}
+    {% set text = module.text %}
+    {% set label = text.mp_page_menu | replace(from="{page}", to=title) %}
+    {% if module.turns_off %}
+        {{ <action_form id="module-off-form" address={module.turns_off} disables="[form=module-off-form]" hidden={true} /> }}
+    {% endif %}
+    <button class="btn btn-ghost btn-md btn-icon"
+            type="button"
+            popovertarget="module-menu"
+            aria-label="{{ label }}">{{ <icon name="ellipsis" size={15} /> }}</button>
+    <nav class="menu" id="module-menu" popover aria-label="{{ label }}">
+        {% if module.is_beta %}
+            <button class="menu__item" type="button" data-opens-feedback>
+                {{ <icon name="message-square" size={15} /> }}<span>{{ text.banner_report_issue }}</span>
+            </button>
+        {% endif %}
+        {% if module.turns_off %}
+            <button class="menu__item"
+                    type="submit"
+                    form="module-off-form"
+                    data-confirms="{{ text.mp_disable_confirm_title | replace(from="{module}", to=title) }}&#10;&#10;{{ text.mp_disable_confirm_desc }}"
+                    data-confirms-label="{{ text.mp_disable_confirm_action }}"
+                    data-confirms-tone="warning">
+                {{ <icon name="power" size={15} /> }}
+                <span>{{ text.mp_disable_action }}<span class="menu__description">{{ text.mp_disable_action_desc }}</span></span>
+            </button>
+        {% endif %}
+    </nav>
+{% endif %}
+{% endcomponent module_menu %}

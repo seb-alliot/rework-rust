@@ -20,7 +20,10 @@ use runique::prelude::*;
 
 use super::PATH;
 use bot_answers::{DetailAnswer, Row, list_at};
-use dashboard_frame::{layout::page_frame::Overview, visit::member_visit::Visit};
+use dashboard_frame::{
+    layout::page_frame::Overview,
+    visit::{member_visit::Visit, network_origins::NetworkOrigins},
+};
 use guild_tickets as tickets;
 use opened_ticket::{Around, Opened, open};
 use ticket_list::{ShownRow, VIEWS, ViewEntry, ViewGroup, WORK_VIEWS, is_breached};
@@ -169,6 +172,12 @@ pub async fn load(visit: &Visit, state: &Overview, zone: &Tz, asked: Asked) -> I
     let mut rows = None;
     let (mut config, mut next) = (None, None);
     if let Some(answer) = answer {
+        let is_shared = |row: &Row| row.origin_guild_id.is_some();
+        let origins = if answer.tickets.iter().any(is_shared) {
+            NetworkOrigins::read(visit).await
+        } else {
+            NetworkOrigins::default()
+        };
         let shown_row = |mut row: Row| {
             known_tags.append(&mut std::mem::take(&mut row.tags).into_iter().collect());
             let is_on = row.id == wanted;
@@ -177,7 +186,7 @@ pub async fn load(visit: &Visit, state: &Overview, zone: &Tz, asked: Asked) -> I
                 sla = row.sla.take();
             }
             let link = shown.address(&[("ticket", &row.id)]);
-            ShownRow::of(row, is_on, is_breached, link, zone)
+            ShownRow::of(row, is_on, is_breached, link, (zone, &origins))
         };
         rows = Some(
             answer

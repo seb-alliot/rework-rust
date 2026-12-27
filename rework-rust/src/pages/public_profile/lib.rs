@@ -98,6 +98,7 @@ pub async fn public_profile(
         Err(refused) => return refused,
     };
     page.context.insert("public", &shown);
+    dashboard_frame::track_errors(&mut page);
     match page.render(TEMPLATE) {
         Ok(response) => response,
         Err(failure) => failure.into_response(),

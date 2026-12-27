@@ -1,0 +1,10 @@
+{# `error_tracking`: an `ErrorTracking` of `base/settings/error_tracking.rs`, missing without
+   a DSN. After the import map, whose `kotbo/sentry` is there under the same condition. #}
+{% if error_tracking is defined %}
+    <div id="error-tracking"
+         data-settings="{{ error_tracking | json_encode }}"
+         hidden></div>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/error_tracking.js" %}'></script>
+{% endif %}

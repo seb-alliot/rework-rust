@@ -21,7 +21,7 @@ use runique::{
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     security::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
@@ -100,7 +100,7 @@ fn address(
 #[derive(Serialize)]
 struct OverviewPage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// The page, where its fixes are sent.
     here: String,
     asked: Asked,
@@ -253,7 +253,7 @@ async fn show(
         .map(|report| shown_report(id, report, &asked, &zone));
     let page = OverviewPage {
         is_off,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         here: link_to(id, PATH),
         asked,
         shown,

@@ -5,14 +5,14 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
     {% set text = quests.text %}
-    {% <page_header title={text.que_page_title} description={text.que_page_desc}> %}
+    {% <page_header title={text.que_page_title} description={text.que_page_desc} module={quests.module}> %}
     {% if quests.may_write and not quests.is_off %}
         <div hx-boost="true">{{ <button label={text.que_btn_new} href={quests.address ~ "?new"} variant="primary" icon="plus" /> }}</div>
     {% endif %}
     {% </page_header> %}
     <div class="stack">
         {% if quests.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={quests.modules} /> }}
+            {{ <module_off module={quests.module} title={text.que_page_title} /> }}
         {% elif not quests.list %}
             {% <section_card flush={true}> %}{{ <empty_state title={text.que_load_error} icon="compass" /> }}{% </section_card> %}
         {% else %}

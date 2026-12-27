@@ -15,7 +15,7 @@ use runique::{http::request::Request as Page, prelude::*};
 use answer::{Answer, Event};
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use edition::{Edition, Questions, named, with_choices};
@@ -52,10 +52,13 @@ const SETTINGS: &str = "pages/dashboard/moderation/_event_editor_settings.html";
 
 /// Its place in the menu: the page of the events.
 const PATH: &str = "/events";
+const MODULE: &str = "events";
 
 /// What `pages/dashboard/moderation/event_editor.html` shows.
 #[derive(Serialize)]
 struct EditorPage {
+    is_off: bool,
+    module: PageModule,
     title: String,
     description: String,
     back: String,
@@ -179,11 +182,15 @@ fn show(
     Box::pin(async move {
         let shell = page_frame::load(engine, &visit.member, PATH);
         let (shell, zone) = tokio::join!(shell, visit.timezone(engine));
-        let (Some((shell, _)), zone) = (shell?, zone?) else {
+        let (Some((shell, state)), zone) = (shell?, zone?) else {
             return Ok(StatusCode::NOT_FOUND.into_response());
         };
         let is_htmx = is_from_htmx(&request.headers);
+        let is_off = state.is_off(MODULE);
+        let event = event.filter(|_| !is_off);
         let mut page = EditorPage {
+            is_off,
+            module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
             title: event.as_ref().map_or_else(
                 || text("eve_custom_editor_title"),
                 |event| event.title.clone(),

@@ -24,7 +24,7 @@ use base_discord::server_content::server;
 use base_settings::SETTINGS;
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use guild_news as news;
@@ -65,6 +65,8 @@ struct Asked {
 /// What `pages/dashboard/communication/news.html` shows, and its part.
 #[derive(Serialize)]
 struct NewsPage {
+    is_off: bool,
+    module: PageModule,
     may_edit: bool,
     tabs: Vec<PageTab>,
     /// The list, where the editor leads back.
@@ -114,7 +116,9 @@ async fn show(
     };
     let zone = zone?;
     let id = visit.guild_id();
-    let may_edit = state.may_moderate(MODULE) || visit.member.access.can_moderate();
+    let is_off = state.is_off(MODULE);
+    let articles = articles.filter(|_| !is_off);
+    let may_edit = !is_off && (state.may_moderate(MODULE) || visit.member.access.can_moderate());
     let here = link_to(id, PATH);
     // The news of a network are those of its main server.
     let first = articles.as_ref().and_then(|articles| articles.first());
@@ -128,7 +132,7 @@ async fn show(
     });
     let writes = may_edit && (asked.is_new || edited.is_some());
     let editor = writes.then(|| Editor::of(edited, &here));
-    let category_channels = if shows_channels && editor.is_none() {
+    let category_channels = if shows_channels && editor.is_none() && !is_off {
         let (saved, server) = tokio::join!(
             read_answer::<Vec<CategoryChannel>>(news::read_category_channels(
                 visit.engine(),
@@ -151,6 +155,8 @@ async fn show(
         active,
     };
     let page = NewsPage {
+        is_off,
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_edit,
         tabs: vec![
             tab("news_tab_articles", "rss", PATH, !shows_channels),

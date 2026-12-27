@@ -8,9 +8,9 @@
     {% set text = tournaments.text %}
     {% set shown = tournaments.content %}
     {% set new = tournaments.address ~ "?new=1" %}
-    {{ <page_header title={text.trn_page_title} description={text.trn_page_desc} /> }}
+    {{ <page_header title={text.trn_page_title} description={text.trn_page_desc} module={tournaments.module} /> }}
     {% if tournaments.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={tournaments.modules} /> }}
+        {{ <module_off module={tournaments.module} title={text.trn_page_title} /> }}
     {% elif shown.kind == "studio" %}
         {{ <tournament_studio studio={shown.content} text={text} /> }}
     {% elif shown.kind == "sheet" %}

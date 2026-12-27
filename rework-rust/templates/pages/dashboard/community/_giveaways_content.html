@@ -5,9 +5,9 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
     {% set text = giveaways.text %}{% set address = giveaways.address %}{% set shown = giveaways.shown %}
-    {{ <page_header title={text.giv_page_title} description={text.giv_page_desc} /> }}
+    {{ <page_header title={text.giv_page_title} description={text.giv_page_desc} module={giveaways.module} /> }}
     {% if giveaways.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={giveaways.modules} /> }}
+        {{ <module_off module={giveaways.module} title={text.giv_page_title} /> }}
     {% else %}
         <div class="stack giveaways">
             <div id="giveaway-known"

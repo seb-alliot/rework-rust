@@ -21,7 +21,7 @@
 {% component restore_preview(address: string, text, preview = none) %}
 <div class="restore-preview">
     {% if not preview %}
-        {% <callout text={text.backups_preview_error} level="warning"> %}
+        {% set retry %}
         <button class="btn btn-ghost btn-sm"
                 type="button"
                 hx-get="{{ address }}"
@@ -29,7 +29,8 @@
                 hx-swap="outerHTML">
             {{ <icon name="refresh-cw" size={14} /> }}{{ text.backups_preview_retry }}
         </button>
-        {% </callout> %}
+        {% endset %}
+        {% <kotbo.callout variant="warning" actions={retry}> %}{{ text.backups_preview_error }}{% </kotbo.callout> %}
     {% elif not preview.sections and not preview.modules and not preview.members and not preview.messages %}
         <p class="restore-preview__none">{{ text.backups_preview_none }}</p>
     {% else %}

@@ -20,7 +20,7 @@ use self::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     security::{
         answers::blank,
         filter_tabs::{FILTERS, filter_page, filter_tabs},
@@ -38,7 +38,6 @@ use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,
     forms::{form_choices::with_missing_ids, htmx_forms::is_from_htmx},
-    page::page_links::link_to,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 use writes::{judge_detection, save_settings};
@@ -118,7 +117,7 @@ struct Samples {
 #[derive(Serialize)]
 struct BehavioralPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     /// This page, where its forms are sent.
     here: String,
@@ -166,7 +165,7 @@ fn show(
         }
         let page = BehavioralPage {
             is_off: state.is_off(MODULE),
-            modules: link_to(id, "/modules"),
+            module: PageModule::of(&state, id, MODULE, FILTERS),
             tabs: filter_tabs(id, TAB),
             here: filter_page(id, TAB),
             may_manage,

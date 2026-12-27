@@ -9,13 +9,13 @@
     {% set address = economy.address %}
     {% set home = economy.home %}
     {% set may_manage = economy.may_manage %}
-    {% <page_header title={text.eco_page_title} description={text.eco_page_desc}> %}
+    {% <page_header title={text.eco_page_title} description={text.eco_page_desc} module={economy.module}> %}
     {% if may_manage and not economy.is_off %}
         {{ <button label={text.eco_quick_setup_title} href={economy.quick_setup} icon="sparkles" /> }}
     {% endif %}
     {% </page_header> %}
     {% if economy.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={economy.modules} /> }}
+        {{ <module_off module={economy.module} title={text.eco_page_title} /> }}
     {% else %}
         <div data-feedback="economy-action economy-settings black-market difficulty item-form player-form reset-form-profiles reset-form-items reset-form-bestiary reset-form-guilds reset-form-titles reset-form-config reset-form-all"
              hidden></div>

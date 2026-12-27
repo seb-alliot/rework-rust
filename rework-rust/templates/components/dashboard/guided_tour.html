@@ -1,0 +1,31 @@
+{# The welcome of the dashboard: `guided_tour.js` opens it on the first visit of a
+   server, and from « Revoir la visite » in the account menus. #}
+{% component tour_row(icon: string, label: string, description: string) %}
+<li class="tour__row">
+    <span class="tour__icon" aria-hidden="true">{{ <icon name={icon} size={16} /> }}</span>
+    <span class="tour__text">
+        <span class="tour__label">{{ label }}</span>
+        <span class="tour__description">{{ description }}</span>
+    </span>
+</li>
+{% endcomponent tour_row %}
+{% component guided_tour(text, setup: string) %}
+<dialog class="tour" id="guided-tour" aria-labelledby="guided-tour-title">
+    <div class="tour__panel">
+        <header class="tour__head">
+            <img src="/favicon.svg" alt="" width="56" height="56" data-tour-logo>
+            <h2 class="tour__title" id="guided-tour-title">{{ text.d1_tw_welcome_title }}</h2>
+            <p>{{ text.d1_tw_welcome_desc }}</p>
+        </header>
+        <ul class="tour__rows">
+            {{ <tour_row icon="file-text" label={text.d1_tw_item_rules} description={text.d1_tw_item_rules_desc} /> }}
+            {{ <tour_row icon="hash" label={text.d1_tw_item_channels} description={text.d1_tw_item_channels_desc} /> }}
+            {{ <tour_row icon="users" label={text.d1_tw_item_staff} description={text.d1_tw_item_staff_desc} /> }}
+        </ul>
+        <div class="tour__answers">
+            <a class="btn btn-primary btn-md btn-full" href="{{ setup }}" data-ends-tour>{{ text.d1_tw_continue }}{{ <icon name="arrow-right" size={15} /> }}</a>
+            <button class="btn btn-ghost btn-md btn-full" type="button" data-ends-tour>{{ text.d1_tw_skip }}</button>
+        </div>
+    </div>
+</dialog>
+{% endcomponent guided_tour %}

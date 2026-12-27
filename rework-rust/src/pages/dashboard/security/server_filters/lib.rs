@@ -10,7 +10,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     security::{
         answers::blank,
         filter_tabs::{FILTERS, filter_page, filter_tabs},
@@ -26,7 +26,6 @@ use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
     forms::htmx_forms::is_from_htmx,
-    page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
         translated_texts::{Texts, text, text_with},
@@ -55,8 +54,6 @@ const TEXTS: &[&str] = &[
     "common_save",
     "dfb_activate",
     "dfb_desc",
-    "mp_module_off_title",
-    "nav_modules",
     "sff_add",
     "sff_disguised",
     "sff_disguised_help",
@@ -110,7 +107,7 @@ struct SavedRule {
 #[derive(Serialize)]
 struct FiltersPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     /// This page, where its forms are sent.
     here: String,
@@ -230,7 +227,7 @@ fn show(
         });
         let page = FiltersPage {
             is_off: state.is_off(MODULE),
-            modules: link_to(id, "/modules"),
+            module: PageModule::of(&state, id, MODULE, FILTERS),
             tabs: filter_tabs(id, TAB),
             here: filter_page(id, TAB),
             may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),

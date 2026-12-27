@@ -7,13 +7,13 @@
     {% set text = staff.text %}
     {% set content = staff.content %}
     {% set here = staff.here %}
-    {% <page_header title={text.sm_header_title} description={text.sm_header_desc}> %}
+    {% <page_header title={text.sm_header_title} description={text.sm_header_desc} module={staff.module}> %}
     {% if content and content.settings %}
         {{ <button label={text.sm_header_settings} icon="settings" opens="staff-settings" /> }}
     {% endif %}
     {% </page_header> %}
     {% if staff.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={staff.modules} /> }}
+        {{ <module_off module={staff.module} title={text.sm_header_title} /> }}
     {% elif staff.is_closed %}
         {{ <callout text={text.sm_err_insufficient_access} level="warning" /> }}
     {% elif content %}

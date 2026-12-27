@@ -2567,6 +2567,7 @@ dependencies = [
 name = "forms_welcome_messages"
 version = "0.1.0"
 dependencies = [
+ "entities_servers",
  "form_shared",
  "runique",
  "serde",
@@ -7549,6 +7550,8 @@ dependencies = [
 name = "page_welcome_messages"
 version = "0.1.0"
 dependencies = [
+ "base_cache",
+ "base_database",
  "base_web",
  "chrono",
  "chrono-tz",
@@ -9205,6 +9208,7 @@ dependencies = [
 name = "server_analytics_channels"
 version = "0.1.0"
 dependencies = [
+ "base_discord",
  "base_web",
  "base_writing",
  "chrono",
@@ -9212,6 +9216,7 @@ dependencies = [
  "dashboard_frame",
  "guild_analytics",
  "guild_core",
+ "guild_scheduled_tasks",
  "named_members",
  "runique",
  "serde",
@@ -9354,6 +9359,7 @@ name = "shared_ui"
 version = "0.1.0"
 dependencies = [
  "runique",
+ "tools",
 ]
 
 [[package]]

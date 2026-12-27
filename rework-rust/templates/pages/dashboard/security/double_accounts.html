@@ -66,7 +66,7 @@
            aria-label="{{ text.da_refresh }}"
            title="{{ text.da_refresh }}">{{ <icon name="refresh-cw" size={15} /> }}</a>
     {%- endset %}
-    {% <page_header title={text.da_page_title} description={text.da_page_desc}> %}
+    {% <page_header title={text.da_page_title} description={text.da_page_desc} module={accounts.module}> %}
     {% if not accounts.is_off %}<div class="da-actions">{{ scan }}</div>{% endif %}
     {% </page_header> %}
     {% include "pages/dashboard/security/_double_accounts.html" %}

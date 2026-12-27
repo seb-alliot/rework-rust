@@ -101,6 +101,4 @@ pub(super) const TEXTS: &[&str] = &[
     "bdy_wish_label",
     "common_reason_no_permission",
     "common_save",
-    "mp_module_off_title",
-    "nav_modules",
 ];

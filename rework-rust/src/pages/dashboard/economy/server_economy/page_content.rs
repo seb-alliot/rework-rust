@@ -16,7 +16,7 @@ use crate::{
 use base_web::response::Failure;
 use dashboard_frame::{
     economy::{currency::Currency, game_items::Items},
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -39,7 +39,7 @@ use tools::{
 #[derive(Serialize)]
 struct EconomyPage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     quick_setup: String,
     /// Of the open tab.
     address: &'a str,
@@ -139,7 +139,7 @@ pub(super) async fn show(
     let page = EconomyPage {
         emojis: (is_whole && may_manage).then(|| Emojis::of(id)),
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         quick_setup: link_to(id, "/economy-setup"),
         may_manage,
         tabs: tabs(id, tab),

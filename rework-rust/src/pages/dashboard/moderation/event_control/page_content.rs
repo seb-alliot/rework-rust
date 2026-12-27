@@ -1,14 +1,16 @@
 //! What the page shows of what is asked.
 use runique::{http::request::Request as Page, prelude::*};
 
-use super::{Asked, PART, PATH, TEMPLATE, address_of, answer, event_in, query_of, texts::TEXTS};
+use super::{
+    Asked, MODULE, PART, PATH, TEMPLATE, address_of, answer, event_in, query_of, texts::TEXTS,
+};
 use crate::{
     answer::{Answer, TournamentAnswer},
     followed_event::{At, Followed, Known},
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::shown_members::MemberFiles,
     visit::member_visit::{Visit, render_page},
 };
@@ -26,6 +28,8 @@ use tools::{
 /// What `pages/dashboard/moderation/event_control.html` shows.
 #[derive(Serialize)]
 struct ControlPage {
+    is_off: bool,
+    module: PageModule,
     title: String,
     description: String,
     back: String,
@@ -95,7 +99,8 @@ pub(super) async fn show(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let guild_id = visit.guild_id();
-    let event = answer.and_then(|answer| answer.event);
+    let is_off = state.is_off(MODULE);
+    let event = answer.and_then(|answer| answer.event).filter(|_| !is_off);
     let label = event.as_ref().map(|event| text(kind_of(&event.kind).0));
     let own = address_of(guild_id, &event_id);
 
@@ -118,6 +123,8 @@ pub(super) async fn show(
     };
 
     let page = ControlPage {
+        is_off,
+        module: PageModule::of(&state, guild_id, MODULE, PATH),
         title: event.map_or_else(|| text("evc_pilot_title"), |event| event.title),
         description: label
             .map(|label| text_with("evc_page_desc", &[("type", &label)]))

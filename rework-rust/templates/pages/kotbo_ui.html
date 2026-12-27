@@ -5,7 +5,7 @@
     kotbo-ui
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href="/kotbo-ui/kotbo.css">
+    <link rel="stylesheet" href='{{ kotbo_file(name="kotbo.css") }}'>
     <link rel="stylesheet" href='{% static "css/pages/kotbo_ui.css" %}'>
 {% endblock styles %}
 {% block content %}
@@ -52,7 +52,7 @@
     </main>
 {% endblock content %}
 {% block scripts %}
-    <script {% csp %} src="/kotbo-ui/kotbo.js"></script>
+    <script {% csp %} src='{{ kotbo_file(name="kotbo.js") }}'></script>
     <script {% csp %} src='{% static "js/vendor/chart.js" %}'></script>
-    <script {% csp %} src="/kotbo-ui/charts.js"></script>
+    <script {% csp %} src='{{ kotbo_file(name="charts.js") }}'></script>
 {% endblock scripts %}

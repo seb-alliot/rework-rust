@@ -16,9 +16,9 @@
 {% endblock styles %}
 {% block content %}
     {% set text = studio.text %}
-    {{ <page_header title={text.banner_title} description={text.banner_desc} /> }}
+    {{ <page_header title={text.banner_title} description={text.banner_desc} module={studio.module} /> }}
     {% if studio.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={studio.modules} /> }}
+        {{ <module_off module={studio.module} title={text.banner_title} /> }}
     {% else %}
         <div class="studio-sides banners"
              data-banners

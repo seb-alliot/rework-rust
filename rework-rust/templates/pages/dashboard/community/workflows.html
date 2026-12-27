@@ -30,12 +30,13 @@
             {% <page_header
                 title={text.wf_page_title}
                 description={text.wf_page_desc}
+                module={workflows.module}
             > %}<a class="btn btn-secondary btn-sm" href="{{ workflows.here }}">{{ text.wf_back }}</a>{% </page_header> %}
         {% elif workflows.may_configure and list %}
-            {% <page_header title={text.wf_page_title} description={text.wf_page_desc}> %}<a class="btn btn-primary btn-sm"
+            {% <page_header title={text.wf_page_title} description={text.wf_page_desc} module={workflows.module}> %}<a class="btn btn-primary btn-sm"
    href="{{ workflows.here }}?view=templates">{{ <icon name="plus" size={14} /> }}{{ text.wf_new_automation }}</a>{% </page_header> %}
         {% else %}
-            {{ <page_header title={text.wf_page_title} description={text.wf_page_desc} /> }}
+            {{ <page_header title={text.wf_page_title} description={text.wf_page_desc} module={workflows.module} /> }}
         {% endif %}
         {% if list %}
             {# ── The editor and the replay, drawn by the scripts ── #}

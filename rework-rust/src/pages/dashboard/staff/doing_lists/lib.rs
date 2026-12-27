@@ -28,7 +28,10 @@ use self::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Overview},
+    layout::{
+        page_frame::{self, Overview},
+        page_module::PageModule,
+    },
     visit::member_visit::{Visit, render_page},
 };
 use guild_doing_lists as doing_lists;
@@ -109,7 +112,7 @@ struct Open<'a> {
 #[derive(Serialize)]
 struct DoingListsPage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     may_edit: bool,
     title: Cow<'a, str>,
     description: Cow<'a, str>,
@@ -182,7 +185,7 @@ async fn show(
     };
     let page = DoingListsPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(visit.guild_id(), "/modules"),
+        module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         may_edit: held.rights.may_edit,
         title: list.map_or_else(|| text("dl_page_title").into(), |list| (&list.name).into()),
         description: match list {

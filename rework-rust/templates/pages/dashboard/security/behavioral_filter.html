@@ -28,11 +28,11 @@
 {% block content %}
     {% set text = behavioral.text %}
     {% set content = behavioral.content %}
-    {{ <page_header title={text.am_page_title} description={text.am_page_description} /> }}
+    {{ <page_header title={text.am_page_title} description={text.am_page_description} module={behavioral.module} /> }}
     <div class="stack">
         {{ <page_tabs label={text.am_page_title} tabs={behavioral.tabs} /> }}
         {% if behavioral.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={behavioral.modules} /> }}
+            {{ <module_off module={behavioral.module} title={text.am_page_title} /> }}
         {% elif not content %}
             {% <section_card> %}{% <empty_state
                 title={text.asp_config_unavailable}

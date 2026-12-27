@@ -209,6 +209,8 @@ function start(palette, dialog, signal) {
       keep(RECENT_KEY, recent);
     }
     palette.close();
+    // Whether the question was understood is counted, never its text.
+    document.dispatchEvent(new CustomEvent('kotbo:counts', { detail: { event: 'palette', dimension: viewId !== null ? 'ask_hit' : 'ask_empty' } }));
     const hasChannel = /#|\b(dans|sur|in|on|salon|channel)\b/i.test(question);
     const [channel, member] = await Promise.all([hasChannel ? channelIn(question) : null, memberIn(question)]);
     const parsed = parseStatQuery(question, titles);

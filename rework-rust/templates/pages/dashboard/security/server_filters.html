@@ -25,11 +25,11 @@
 {% endblock styles %}
 {% block content %}
     {% set text = filters.text %}
-    {{ <page_header title={text.am_page_title} description={text.sff_page_desc} /> }}
+    {{ <page_header title={text.am_page_title} description={text.sff_page_desc} module={filters.module} /> }}
     <div class="stack">
         {{ <page_tabs label={text.am_page_title} tabs={filters.tabs} /> }}
         {% if filters.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={filters.modules} /> }}
+            {{ <module_off module={filters.module} title={text.am_page_title} /> }}
         {% elif not filters.content %}
             {% <section_card flush={true}> %}{{ <empty_state title={text.sff_load_error} icon="filter" /> }}{% </section_card> %}
         {% else %}

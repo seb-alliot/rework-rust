@@ -161,5 +161,5 @@ async fn show_page_again(
 }
 
 fn told(refusal: Refusal) -> Failure {
-    Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
+    refusal_texts::refused_by_bot(refusal)
 }

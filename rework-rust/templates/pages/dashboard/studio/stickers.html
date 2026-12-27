@@ -14,7 +14,7 @@
     {% set text = studio.text %}
     {% set said = {"created": text.sticker_created, "too_heavy": text.sticker_too_big, "failed": text.studio_failed, "unrendered": text.studio_render_failed} %}
     {% csrf %}
-    {{ <page_header title={text.sticker_title} description={text.sticker_desc} /> }}
+    {{ <page_header title={text.sticker_title} description={text.sticker_desc} module={studio.module} /> }}
     <div class="stickers"
          data-stickers="{{ studio.address }}"
          {% if studio.places %}data-places="{{ studio.places | json_encode }}"{% endif %}

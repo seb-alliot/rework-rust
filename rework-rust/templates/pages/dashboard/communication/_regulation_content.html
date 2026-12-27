@@ -10,7 +10,7 @@
     {% set may_manage = regulation.may_manage %}
     {% set address = regulation.address %}
     {% if regulation.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={regulation.modules} /> }}
+        {{ <module_off module={regulation.module} title={text.regulation_page_title} /> }}
     {% else %}
         {% if regulation.tabs %}
             <div hx-boost="true">{{ <page_tabs label={text.regulation_page_title} tabs={regulation.tabs} /> }}</div>

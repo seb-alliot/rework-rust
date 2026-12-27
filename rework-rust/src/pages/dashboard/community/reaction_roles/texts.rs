@@ -3,8 +3,6 @@ pub const TEXTS: &[&str] = &[
     "announcements_select_channel_placeholder",
     "common_error_occurred",
     "common_reason_pick_channel",
-    "mp_module_off_title",
-    "nav_modules",
     "reaction_roles_add_button",
     "reaction_roles_all_buttons_required_error",
     "reaction_roles_blocked_missing",

@@ -39,7 +39,9 @@
             {% if setup.next %}
                 <div class="setup-page__next">
                     {% for step in setup.next %}
-                        <a class="section-card setup-page__action" href="{{ step.href }}">
+                        <a class="section-card setup-page__action"
+                           href="{{ step.href }}"
+                           {% if step.guide %}data-guides="{{ step.key }}" data-guide-title="{{ step.title }}" data-guide-body="{{ step.guide }}"{% endif %}>
                             <span class="setup-page__action-top">{{ <icon name="arrow-right" size={15} /> }}
                                 {% if loop.first %}{{ <badge label={setup.text.setup_do_now} tone="primary" /> }}{% endif %}
                             </span>
@@ -119,7 +121,8 @@
                     {% for step in group.steps %}
                         <li>
                             <a class="setup-page__step{% if step.is_done %} setup-page__step--done{% endif %}"
-                               href="{{ step.href }}">
+                               href="{{ step.href }}"
+                               {% if step.guide %}data-guides="{{ step.key }}" data-guide-title="{{ step.title }}" data-guide-body="{{ step.guide }}"{% endif %}>
                                 <span class="setup-page__state">
                                     {% if step.is_done %}
                                         {{ <icon name="check" size={13} /> }}

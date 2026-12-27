@@ -21,7 +21,7 @@ use answer::Answer;
 use base_web::response::Failure;
 use cards::Reader;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::shown_members::MemberFiles,
     visit::{
         member_visit::{Visit, render_page},
@@ -98,7 +98,7 @@ struct SuggestionsPage {
     /// Where the forms go.
     address: String,
     is_off: bool,
-    modules: String,
+    module: PageModule,
     may_manage: bool,
     tabs: Vec<CountedTab>,
     /// Empty when it can't be read.
@@ -161,7 +161,7 @@ async fn show(
     let mut page = SuggestionsPage {
         address: link_to(id, PATH),
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_manage: is_admin || state.may_configure(MODULE),
         tabs: Tab::ALL
             .into_iter()

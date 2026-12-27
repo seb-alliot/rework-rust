@@ -14,7 +14,7 @@
 {% endblock styles %}
 {% block content %}
     {% set text = studio.text %}
-    {{ <page_header title={text.rolecolor_title} description={text.rolecolor_desc} /> }}
+    {{ <page_header title={text.rolecolor_title} description={text.rolecolor_desc} module={studio.module} /> }}
     <form class="studio-sides"
           method="post"
           action="{{ studio.address }}/apply"

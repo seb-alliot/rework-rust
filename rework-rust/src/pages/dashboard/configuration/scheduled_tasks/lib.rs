@@ -20,8 +20,8 @@ use dashboard_frame::{
         server_choices,
     },
 };
-use guild_scheduled_tasks::formulaires::{KINDS, TaskDetails};
-use tasks::{DAILY, Editor, Row, Task, offered, tasks_of, templates_of};
+use guild_scheduled_tasks::formulaires::{DAILY, KINDS, TaskDetails};
+use tasks::{Editor, Row, Task, offered, tasks_of, templates_of};
 use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused},
@@ -179,7 +179,7 @@ pub async fn change_task(
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     if let Err(refusal) = visit.send_to_bot(method, &path, &body).await {
-        let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
+        let failure = refusal_texts::refused_by_bot(refusal);
         return Ok(refused(&request, failure, &asked.address(visit.guild_id())).await);
     }
     show_page_again(&engine, &visit, request, &asked).await

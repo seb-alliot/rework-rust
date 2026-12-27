@@ -5,11 +5,11 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
     {% set text = social.text %}
-    {{ <page_header title={text.social_page_title} description={text.social_page_desc} /> }}
+    {{ <page_header title={text.social_page_title} description={text.social_page_desc} module={social.module} /> }}
     <div class="stack">
         <div hx-boost="true">{{ <page_tabs label={text.social_page_title} tabs={social.tabs} /> }}</div>
         {% if social.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={social.modules} /> }}
+            {{ <module_off module={social.module} title={text.social_page_title} /> }}
         {% elif not social.list %}
             {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="share-2" /> }}{% </section_card> %}
         {% else %}
@@ -21,7 +21,7 @@
                     level="warning"
                 > %}{{ <button
                     label={text.social_banner_link_text}
-                    href={social.modules}
+                    href={social.module.modules}
                     variant="primary"
                     size="sm"
                 /> }}{% </callout> %}

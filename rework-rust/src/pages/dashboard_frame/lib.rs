@@ -31,11 +31,20 @@ pub mod staff;
 pub mod visit;
 
 pub use routes::routes;
+
+use base_settings::SETTINGS;
 use runique::{
     axum::extract::{FromRequest, Request},
     http::request::Request as Page,
     prelude::*,
 };
+
+/// What `includes/error_tracking.html` of every layout reads, when Sentry is set.
+pub fn track_errors(page: &mut Page) {
+    if let Some(tracking) = &SETTINGS.error_tracking {
+        page.context.insert("error_tracking", tracking);
+    }
+}
 
 /// `template` with `shown` under `name`.
 pub async fn rendered<T: Serialize>(
@@ -49,6 +58,7 @@ pub async fn rendered<T: Serialize>(
         Err(refused) => return refused,
     };
     page.context.insert(name, shown);
+    track_errors(&mut page);
     match page.render(template) {
         Ok(response) => response,
         Err(failure) => failure.into_response(),

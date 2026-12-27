@@ -18,7 +18,7 @@
 {% endblock styles %}
 {% block content %}
     {% set text = linked_channels.text %}
-    {% <page_header title={text.channel_links_page_title} description={text.channel_links_page_desc}> %}
+    {% <page_header title={text.channel_links_page_title} description={text.channel_links_page_desc} module={linked_channels.module}> %}
     <a class="btn btn-ghost btn-sm btn-icon"
        href="{{ linked_channels.address }}"
        hx-get="{{ linked_channels.address }}"

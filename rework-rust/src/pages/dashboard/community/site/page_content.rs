@@ -22,7 +22,7 @@ use crate::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use guild_community_site::{SiteMember, state as site_state};
@@ -38,7 +38,7 @@ use tools::{
 #[derive(Serialize)]
 struct SitePage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// `missing`: the site can't be read; `composing`: the page asks the bot
     /// for a site made from the server; `wizard`: the member makes it; `none`:
     /// no site, and the member can't make one; `shown`.
@@ -110,7 +110,7 @@ pub(super) async fn show(
     let state = read_answer::<SiteState>(site_state::read(visit.engine(), member.clone())).await;
     let mut page = SitePage {
         is_off: false,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&frame, id, MODULE, PATH),
         state: "missing",
         api: &api,
         address: &page_address,

@@ -13,7 +13,10 @@ use runique::{http::request::Request as Page, prelude::*};
 use base_web::response::Failure;
 use bot_answers::{Answer, Invite, Link, Server};
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::{
+        page_frame::{self, Shell},
+        page_module::PageModule,
+    },
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -64,7 +67,7 @@ const MODULE: &str = "channel_links";
 struct LinkedChannelsPage {
     may_manage: bool,
     is_off: bool,
-    modules: String,
+    module: PageModule,
     address: String,
     count: String,
     /// `None` when it can't be read.
@@ -202,7 +205,7 @@ async fn load(
     let page = LinkedChannelsPage {
         may_manage: state.may_configure(MODULE),
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         address: link_to(id, PATH),
         count: text_with(
             "channel_links_configured_count",

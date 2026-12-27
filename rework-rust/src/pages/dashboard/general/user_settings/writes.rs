@@ -111,7 +111,7 @@ pub async fn act_on_widget(
                 Failure::Refused(status, _) => *status,
                 _ => StatusCode::INTERNAL_SERVER_ERROR,
             };
-            let failure = Failure::refused(status, &text(failed));
+            let failure = Failure::refused_with(status, &text(failed), failure.code());
             return Ok(refused(&request, failure, &opened.address()).await);
         }
     };

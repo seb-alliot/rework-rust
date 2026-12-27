@@ -12,7 +12,7 @@ use runique::{
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     moderation::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
@@ -38,6 +38,7 @@ const TEMPLATE: &str = "pages/dashboard/moderation/server_events.html";
 const PART: &str = "pages/dashboard/moderation/_server_events_content.html";
 
 const PATH: &str = "/events";
+const MODULE: &str = "events";
 
 const TEXTS: &[&str] = &[
     "ev_btn_delete",
@@ -71,6 +72,8 @@ pub struct Asked {
 /// What `pages/dashboard/moderation/server_events.html` shows.
 #[derive(Serialize)]
 struct EventsPage {
+    is_off: bool,
+    module: PageModule,
     address: String,
     /// The filter, as the buttons add it to their address.
     query: String,
@@ -158,13 +161,17 @@ async fn show(
     };
     let access = visit.member.access;
     let may_manage =
-        access.can_manage_settings() || access.can_moderate() || state.may_configure("events");
+        access.can_manage_settings() || access.can_moderate() || state.may_configure(MODULE);
     let id = visit.guild_id();
+    let is_off = state.is_off(MODULE);
+    let answer = answer.filter(|_| !is_off);
     let page = EventsPage {
+        is_off,
+        module: PageModule::of(&state, id, MODULE, PATH),
         content: answer.map(|answer| Content::of(&answer.events, shown, id, &zone)),
         kinds: KINDS
             .iter()
-            .filter(|_| may_manage)
+            .filter(|_| may_manage && !is_off)
             .map(KindCard::of)
             .collect(),
         address: link_to(id, PATH),

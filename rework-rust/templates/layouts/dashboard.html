@@ -52,10 +52,14 @@
               href='{% static "components/feedback/feedback_dialog.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/navigation/keyboard_shortcuts.css" %}'>
-        {% if messages or shell.payment_alert %}
-            <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-        {% endif %}
-        <link rel="stylesheet" href="/kotbo-ui/kotbo.css">
+        <link rel="stylesheet"
+              href='{% static "components/dashboard/guided_tour.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/dashboard/setting_guide.css" %}'>
+        <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/dashboard/page_module.css" %}'>
+        <link rel="stylesheet" href='{{ kotbo_file(name="kotbo.css") }}'>
         <link rel="stylesheet"
               href='{% static "components/dashboard/phone/phone.css" %}'>
         {% if shell.payment_alert %}
@@ -86,7 +90,7 @@
         {% csrf %}
         {{ <sidebar shell={shell} /> }}
         <div class="dashboard__content">
-            {{ <topbar shell={shell} lang={lang} has_palette={true} /> }}
+            {{ <topbar shell={shell} lang={lang} has_palette={true} has_tour={true} /> }}
             {{ <phone_top_bar shell={shell} /> }}
             <div class="bot-state"
                  data-bot-state
@@ -119,6 +123,8 @@
         {{ <notices text={shell.text} /> }}
         {{ <command_palette text={shell.text} /> }}
         {{ <keyboard_shortcuts text={shell.text} /> }}
+        {{ <guided_tour text={shell.text} setup={"/dashboard/" ~ shell.guild_id ~ "/setup"} /> }}
+        {{ <setting_guide text={shell.text} /> }}
         {{ <wrapped_invite text={shell.text} guild_name={shell.guild.name} /> }}
         <script {% csp %}
                 type="module"
@@ -177,10 +183,17 @@
                 src='{% static "components/navigation/keyboard_shortcuts.js" %}'></script>
         <script {% csp %}
                 type="module"
+                src='{% static "components/dashboard/guided_tour.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/dashboard/setting_guide.js" %}'></script>
+        <script {% csp %}
+                type="module"
                 src='{% static "components/seasonal/seasonal_skin.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "js/shared/page_usage.js" %}'></script>
+        {% include "includes/error_tracking.html" %}
         {% block scripts %}
         {% endblock scripts %}
         <script {% csp %}

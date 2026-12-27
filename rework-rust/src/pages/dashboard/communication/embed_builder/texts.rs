@@ -52,8 +52,6 @@ pub const TEXTS: &[&str] = &[
     "embed_builder_thumbnail_label",
     "embed_builder_timestamp_label",
     "embed_builder_title",
-    "mp_module_off_title",
-    "nav_modules",
     "reaction_roles_delete_tooltip",
     "reaction_roles_remove_button_title",
     "replace",

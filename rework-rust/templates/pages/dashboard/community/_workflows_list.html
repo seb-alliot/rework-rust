@@ -9,7 +9,7 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
     {% if workflows.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={workflows.modules} /> }}
+        {{ <module_off module={workflows.module} title={text.wf_page_title} /> }}
     {% elif not list %}
         <div class="wf-error" role="alert">
             {{ <icon name="alert-triangle" size={20} /> }}<span>{{ text.wf_error }}</span>

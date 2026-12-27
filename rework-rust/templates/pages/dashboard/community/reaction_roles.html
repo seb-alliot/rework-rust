@@ -46,6 +46,9 @@
     {% if roles.may_manage and not roles.is_off %}
         <script {% csp %}
                 type="module"
+                src='{% static "components/forms/dependent_fields.js" %}'></script>
+        <script {% csp %}
+                type="module"
                 src='{% static "components/forms/search_select.js" %}'></script>
     {% endif %}
     {% if not roles.is_off and roles.cards is not none %}

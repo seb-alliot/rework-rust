@@ -11,7 +11,10 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Overview},
+    layout::{
+        page_frame::{self, Overview},
+        page_module::PageModule,
+    },
     visit::member_visit::{Visit, render_page},
 };
 use follows::{Known, List, follows_address, follows_of};
@@ -46,8 +49,6 @@ const TEXTS: &[&str] = &[
     "common_edit",
     "common_error_occurred",
     "common_reason_no_permission",
-    "mp_module_off_title",
-    "nav_modules",
     "social_announcer_off_desc",
     "social_banner_link_text",
     "social_empty_hint",
@@ -60,7 +61,7 @@ const TEXTS: &[&str] = &[
 #[derive(Serialize)]
 struct SocialPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     /// Said when the module that announces this network is off.
     announcer_off: Option<String>,
@@ -111,7 +112,7 @@ async fn show(
     let id = visit.guild_id();
     let page = SocialPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         tabs: NETWORKS
             .iter()
             .map(|each| PageTab {

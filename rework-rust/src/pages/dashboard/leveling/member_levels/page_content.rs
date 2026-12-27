@@ -15,7 +15,10 @@ use crate::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::{
+        page_frame::{self, Shell},
+        page_module::PageModule,
+    },
     visit::{
         member_visit::{Visit, render_page},
         server_clock::clock_of,
@@ -43,7 +46,7 @@ struct LevelsPage {
     api: String,
     is_off: bool,
     may_manage: bool,
-    modules: String,
+    module: PageModule,
     /// To the detailed settings, or back to the presets.
     other_side: String,
     is_home: bool,
@@ -65,6 +68,7 @@ struct LevelsPage {
 pub(super) struct Loaded {
     pub(super) shell: Shell,
     pub(super) is_off: bool,
+    pub(super) module: PageModule,
     pub(super) may_manage: bool,
     /// Whether the member may open the files of the others.
     pub(super) shows_files: bool,
@@ -89,6 +93,7 @@ pub(super) async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<Loade
         may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
         shows_files: state.may_view(MEMBERS),
         answer: if is_off { None } else { read(visit).await },
+        module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         is_off,
         shell,
     }))
@@ -116,6 +121,7 @@ pub(super) async fn show(
     let Loaded {
         shell,
         is_off,
+        module,
         may_manage,
         shows_files,
         answer,
@@ -128,7 +134,7 @@ pub(super) async fn show(
         api: format!("/api/dashboard/guilds/{id}/leveling"),
         is_off,
         may_manage,
-        modules: link_to(id, "/modules"),
+        module,
         other_side: if is_home { Tab::Gains } else { Tab::Presets }.address(id),
         is_home,
         is_paused: answer.as_ref().is_some_and(|answer| !answer.config.enabled),

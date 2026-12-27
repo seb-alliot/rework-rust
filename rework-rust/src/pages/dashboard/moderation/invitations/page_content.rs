@@ -12,7 +12,7 @@ use crate::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::shown_members::MemberFiles,
     visit::member_visit::{Visit, render_page},
 };
@@ -33,7 +33,7 @@ use tools::{
 #[derive(Serialize)]
 struct InvitationsPage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<CountedTab>,
     tab: &'static str,
     /// The tab, and the same as it is shown but for the sheet.
@@ -117,7 +117,7 @@ pub(super) async fn show(
     });
     let mut page = InvitationsPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         tabs: tabs_of(tab, id, counts.as_ref()),
         tab,
         refreshed: of_list.with(&here, &[]),

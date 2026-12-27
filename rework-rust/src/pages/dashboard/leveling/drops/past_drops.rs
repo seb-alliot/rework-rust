@@ -87,12 +87,11 @@ pub(super) async fn show_history(
     let answer = match answer {
         Ok(answer) => answer,
         Err(refusal) => {
-            let status = refusal.status;
-            let why = match status {
+            let failure = refusal_texts::refused_saying(refusal, |refusal| match refusal.status {
                 StatusCode::GATEWAY_TIMEOUT => refusal_texts::too_long(),
                 _ => refusal_texts::refusal_text(refusal),
-            };
-            return Err(Failure::refused(status, &why));
+            });
+            return Err(failure);
         }
     };
     let here = link_to(visit.guild_id(), PATH);

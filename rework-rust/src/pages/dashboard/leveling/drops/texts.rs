@@ -124,6 +124,4 @@ pub const TEXTS: &[&str] = &[
     "drop_tab_modified",
     "drop_tabs_label",
     "drop_type_enable_desc",
-    "mp_module_off_title",
-    "nav_modules",
 ];

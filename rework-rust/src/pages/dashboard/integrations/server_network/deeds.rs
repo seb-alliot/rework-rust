@@ -42,7 +42,8 @@ pub async fn create_network(
     let body = Bytes::from(json!({ "name": form.name() }).to_string());
     let founded = founding::save(visit.engine(), Own(visit.member.clone()), body);
     if let Err(refusal) = read_answer_or_why::<Value>(founded).await {
-        let failure = Failure::refused(refusal.status, &text("toast_network_create_failed"));
+        let failure =
+            refusal_texts::refused_saying(refusal, |_| text("toast_network_create_failed"));
         return Ok(refused(&request, failure, &here).await);
     }
     show_page_again(&engine, &visit, request, &text("toast_network_saved"), None).await
@@ -73,7 +74,7 @@ pub async fn attach(
     let mut answer = match visit.send_to_bot(Method::POST, path, &body).await {
         Ok(answer) => answer,
         Err(refusal) => {
-            let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
+            let failure = refusal_texts::refused_by_bot(refusal);
             return Ok(refused(&request, failure, &here).await);
         }
     };
@@ -111,7 +112,8 @@ pub async fn remove(
     })
     .await;
     if let Err(refusal) = removed {
-        let failure = Failure::refused(refusal.status, &text("toast_network_remove_failed"));
+        let failure =
+            refusal_texts::refused_saying(refusal, |_| text("toast_network_remove_failed"));
         let here = link_to(visit.guild_id(), PATH);
         return Ok(refused(&request, failure, &here).await);
     }

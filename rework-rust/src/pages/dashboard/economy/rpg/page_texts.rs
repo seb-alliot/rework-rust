@@ -273,8 +273,6 @@ pub(super) const TEXTS: &[&str] = &[
     "fcp_title",
     "lot_public_copied",
     "lot_public_copy",
-    "mp_module_off_title",
-    "nav_modules",
     "ppan_apply",
     "rpg_page_desc",
     "rpg_page_title",

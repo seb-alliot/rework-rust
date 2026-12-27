@@ -4,7 +4,9 @@
 // the bell follows the one of the top bar.
 import { notices } from 'kotbo/notices';
 
-const LIBRARY = '/kotbo-ui/kotbo.js';
+// Of the same version as the style of the page (`kotbo_file` in `src/shared_ui/lib.rs`).
+const { search: VERSION } = new URL(document.querySelector('link[href^="/kotbo-ui/kotbo.css"]').href);
+const LIBRARY = `/kotbo-ui/kotbo.js${VERSION}`;
 /** The key of the Svelte dashboard, written by `command_palette.js`. */
 const RECENTS_KEY = 'nav_recents';
 const SHEETS = ['kotbo-nav-sheet', 'kotbo-account-sheet', 'kotbo-tabs-sheet', 'phone-servers'];

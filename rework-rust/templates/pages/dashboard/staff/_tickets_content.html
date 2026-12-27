@@ -8,13 +8,16 @@
     {% set here = tickets.here %}
     <h1 class="sr-only">{{ text.e1_tickets_page_title }}</h1>
     {% if tickets.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={tickets.modules} /> }}
+        {{ <module_off module={tickets.module} title={text.e1_tickets_page_title} /> }}
     {% elif tickets.is_closed %}
         {{ <callout text={text.e1_tickets_err_load_system} level="warning" /> }}
     {% else %}
         {{ <action_form id="ticket-deeds" address={here} only_htmx={true} asks_bot={true} disables="[form=ticket-deeds]" hidden={true} /> }}
         <div class="stack">
-            {{ <page_tabs label={text.e1_tickets_page_title} tabs={tickets.tabs} /> }}
+            <div class="module-tabs">
+                {{ <page_tabs label={text.e1_tickets_page_title} tabs={tickets.tabs} /> }}
+                {{ <module_menu module={tickets.module} title={text.e1_tickets_page_title} /> }}
+            </div>
             {% if tickets.inbox %}
                 {{ <ticket_inbox inbox={tickets.inbox} text={text} /> }}
             {% elif tickets.performance %}

@@ -9,9 +9,9 @@
      data-page-part
      hx-target="this"
      hx-swap="outerHTML show:none">
-{{ <page_header title={text.cm_page_label} description={text.cm_page_description} /> }}
+{{ <page_header title={text.cm_page_label} description={text.cm_page_description} module={channels.module} /> }}
 {% if channels.is_off %}
-    {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={channels.modules} /> }}
+    {{ <module_off module={channels.module} title={text.cm_page_label} /> }}
 {% else %}
     <div class="stack channels"
          data-reasons="{{ channels.reasons | json_encode }}"

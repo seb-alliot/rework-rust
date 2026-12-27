@@ -7,8 +7,6 @@ pub const TEXTS: &[&str] = &[
     "common_save",
     "member_search_clear",
     "member_search_no_results",
-    "mp_module_off_title",
-    "nav_modules",
     "nav_recruitment",
     "recruit_action_accept_anyway",
     "recruit_action_done",

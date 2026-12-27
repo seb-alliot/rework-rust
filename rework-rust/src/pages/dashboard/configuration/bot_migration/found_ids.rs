@@ -67,7 +67,7 @@ pub async fn show_found_ids(visit: Visit, request: Page) -> Result<Response, Fai
     let answer = match visit.send_to_bot(Method::POST, &path, &body).await {
         Ok(answer) => answer,
         Err(refusal) => {
-            let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
+            let failure = refusal_texts::refused_by_bot(refusal);
             return Ok(refused(&request, failure, &back).await);
         }
     };

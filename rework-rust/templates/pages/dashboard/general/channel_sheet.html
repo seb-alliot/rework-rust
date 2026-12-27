@@ -13,6 +13,9 @@
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/channels_management/channel_auto_clean.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/analytics/metric_tabs.css" %}'>
     <link rel="stylesheet"
@@ -69,7 +72,8 @@
                 {% elif sheet.deleted %}
                     {{ <channel_deleted deleted={sheet.deleted} text={text} /> }}
                 {% elif sheet.settings %}
-                    {{ <channel_settings settings={sheet.settings} text={text} /> }}
+                    {% set token %}{% csrf %}{% endset %}
+                    {{ <channel_settings settings={sheet.settings} text={text} token={token} /> }}
                 {% endif %}
             </div>
         </div>

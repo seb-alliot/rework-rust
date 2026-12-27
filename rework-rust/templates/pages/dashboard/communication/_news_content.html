@@ -13,7 +13,9 @@
     {% endif %}
     {% </page_header> %}
     <div data-feedback="nw-form nw-deeds nw-link-form nw-link-deeds" hidden></div>
-    {% if news.editor %}
+    {% if news.is_off %}
+        {{ <module_off module={news.module} title={text.news_page_title} /> }}
+    {% elif news.editor %}
         {{ <news_editor editor={news.editor} categories={news.categories} here={news.here} text={text} /> }}
     {% else %}
         <div class="nw-tabs" hx-boost="true">

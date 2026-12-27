@@ -4,7 +4,10 @@ use runique::prelude::*;
 use super::put_aside::menu_item;
 use tools::{
     forms::menu_items::MenuItem,
-    page::{page_links::link_to, setup_steps::step_texts},
+    page::{
+        page_links::link_to,
+        setup_steps::{step_guide, step_texts},
+    },
     writing::translated_texts::text_with,
 };
 
@@ -39,9 +42,12 @@ pub(super) struct SetupCard {
 
 #[derive(Serialize)]
 struct StepLine {
+    key: String,
     title: String,
     why: Option<String>,
     missing: Option<String>,
+    /// What to do on its page, shown beside the setting.
+    guide: Option<String>,
     href: String,
     menu_id: String,
     menu_label: String,
@@ -93,7 +99,9 @@ impl StepLine {
             missing: step
                 .detail
                 .map(|detail| text_with("home_setup_missing_detail", &[("detail", &detail)])),
+            guide: step_guide(&step.key),
             href: link_to(guild_id, &step.href),
+            key: step.key,
         }
     }
 }

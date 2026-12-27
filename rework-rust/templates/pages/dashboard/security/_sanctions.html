@@ -29,9 +29,9 @@
         /> }}{{ text.common_refresh }}</a>{% </empty_state> %}{% </section_card> %}
     {%- endset %}
     {% if sanctions.tab == "admin-approval" %}
-        {{ <page_header title={text.e7_alr_page_title} description={text.e7_alr_page_description} /> }}
+        {{ <page_header title={text.e7_alr_page_title} description={text.e7_alr_page_description} module={sanctions.module} /> }}
     {% elif sanctions.tab == "appeals" %}
-        {% <page_header title={text.ba_page_title} description={text.ba_page_desc}> %}
+        {% <page_header title={text.ba_page_title} description={text.ba_page_desc} module={sanctions.module}> %}
         {% if sanctions.appeals %}
             <button class="btn btn-secondary btn-sm"
                     type="button"
@@ -54,7 +54,7 @@
                 "step": "export-json"
             }
         ] %}
-        {% <page_header title={text.sc_page_title} description={text.sc_page_desc}> %}
+        {% <page_header title={text.sc_page_title} description={text.sc_page_desc} module={sanctions.module}> %}
         {% if not sanctions.is_off %}
             <div class="sc-actions">
                 {% if sanctions.may_moderate %}
@@ -70,10 +70,20 @@
         {% endif %}
         {% </page_header> %}
     {% endif %}
+    {# The bot answers for the requests with AutoMod off: they stay readable under it. #}
+    {% set greyed = sanctions.is_off and sanctions.tab == "admin-approval" %}
     <div class="stack">
         {% if sanctions.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={sanctions.modules} /> }}
-        {% else %}
+            {% set title = text.sc_page_title %}
+            {% if sanctions.tab == "admin-approval" %}
+                {% set title = text.e7_alr_page_title %}
+            {% elif sanctions.tab == "appeals" %}
+                {% set title = text.ba_page_title %}
+            {% endif %}
+            {{ <module_off module={sanctions.module} title={title} above={greyed} /> }}
+        {% endif %}
+        {% if greyed or not sanctions.is_off %}
+            <div class="stack{% if greyed %} module-greyed{% endif %}" {% if greyed %}inert{% endif %}>
             {% if sanctions.tab != "admin-approval" %}
                 <div hx-boost="true">{{ <page_tabs label={text.sc_page_title} tabs={sanctions.tabs} /> }}</div>
             {% endif %}
@@ -1244,6 +1254,7 @@
                     {% endif %}
                 {% endif %}
             {% endif %}
+            </div>
         {% endif %}
     </div>
 </div>

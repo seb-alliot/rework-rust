@@ -17,7 +17,7 @@ use runique::{
 use base_web::response::Failure;
 use bot_answers::{Answer, Confessions, Riddles};
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -92,7 +92,7 @@ pub struct Asked {
 #[derive(Serialize)]
 struct FunPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: [PageTab; 4],
     /// Where the forms go.
     address: String,
@@ -162,7 +162,7 @@ async fn show(
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
     let mut page = FunPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         tabs: Tab::ALL.map(|(each, _, label, icon)| PageTab {
             label: text(label),
             icon,

@@ -25,7 +25,10 @@ use runique::{
 use base_web::response::Failure;
 use blacklist::{Bans, Blacklist};
 use dashboard_frame::{
-    layout::page_frame::{self, Overview, Shell},
+    layout::{
+        page_frame::{self, Overview, Shell},
+        page_module::PageModule,
+    },
     people::shown_members::MemberFiles,
     visit::member_visit::{Visit, render_page},
 };
@@ -90,7 +93,8 @@ pub struct InPath {
 #[derive(Default, Serialize)]
 struct TicketsPage<'a> {
     is_off: bool,
-    modules: String,
+    /// Always given.
+    module: Option<PageModule>,
     /// The member sees none of it.
     is_closed: bool,
     tabs: Vec<CountedTab>,
@@ -207,7 +211,12 @@ async fn show(
     };
     let mut page = TicketsPage {
         is_off,
-        modules: link_to(id, "/modules"),
+        module: Some(PageModule::of(
+            &state,
+            id,
+            MODULE,
+            path.trim_end_matches('/'),
+        )),
         is_closed: !rights.sees,
         tabs: tabs(id, tab),
         here: link_to(id, PATH),

@@ -7,9 +7,9 @@
 {% set text = clans.text %}
 {% set address = clans.address %}
 {% set may_manage = clans.may_manage %}
-{{ <page_header title={text.clan_page_title} description={text.clan_page_desc} /> }}
+{{ <page_header title={text.clan_page_title} description={text.clan_page_desc} module={clans.module} /> }}
 {% if clans.is_off %}
-    {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={clans.modules} /> }}
+    {{ <module_off module={clans.module} title={text.clan_page_title} /> }}
 {% else %}
     <div class="stack clans">
         {% if clans.is_paused %}

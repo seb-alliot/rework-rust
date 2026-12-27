@@ -55,6 +55,4 @@ pub(super) const TEXTS: &[&str] = &[
     "fun_status_title",
     "fun_tab_modified",
     "fun_tabs_label",
-    "mp_module_off_title",
-    "nav_modules",
 ];

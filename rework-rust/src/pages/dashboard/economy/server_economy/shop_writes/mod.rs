@@ -252,8 +252,8 @@ async fn changed(route: impl Future<Output = impl IntoResponse>) -> Result<Value
         .await
         .map_err(|failure| match failure {
             Failure::Refused(status, said) => {
-                let code = said["error"].as_str().unwrap_or_default();
-                Failure::refused(status, &explained(code))
+                let why = said["error"].as_str().unwrap_or_default();
+                Failure::refused_with(status, &explained(why), said["code"].as_str())
             }
             other => other,
         })

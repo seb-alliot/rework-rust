@@ -68,6 +68,7 @@ const TEXTS: &[&str] = &[
     "navbar_my_profile",
     "navbar_settings",
     "navbar_support_server",
+    "navbar_tutorial",
     "navbar_vote_topgg",
     "sidebar_no_results",
     "wr_nav",

@@ -6,8 +6,8 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
     {% set text = campaigns.text %}
-    {% <page_header title={text.camp_title} description={text.camp_desc}> %}
-    {% if campaigns.may_manage %}
+    {% <page_header title={text.camp_title} description={text.camp_desc} module={campaigns.module}> %}
+    {% if campaigns.may_manage and not campaigns.is_off %}
         <button class="btn btn-primary btn-sm"
                 type="button"
                 hx-get="{{ campaigns.address }}?new=1"
@@ -21,10 +21,12 @@
     {% endif %}
     {% </page_header> %}
     <div class="stack">
-        {% if not campaigns.may_manage %}
-            {% <section_card flush={true}> %}{{ <empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </section_card> %}
+        {% if campaigns.is_off %}
+            {{ <module_off module={campaigns.module} title={text.camp_title} /> }}
+        {% elif not campaigns.may_manage %}
+            {% <kotbo.section_card flush={true}> %}{{ <kotbo.empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </kotbo.section_card> %}
         {% elif campaigns.campaigns is none %}
-            {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="megaphone" /> }}{% </section_card> %}
+            {% <kotbo.section_card flush={true}> %}{{ <kotbo.empty_state title={text.common_error_occurred} icon="megaphone" /> }}{% </kotbo.section_card> %}
         {% elif campaigns.campaigns %}
             {{ <action_form id="campaign-deeds" address={campaigns.address ~ "/messages"} only_htmx={true} hidden={true} /> }}
             <ul class="campaigns">
@@ -32,7 +34,7 @@
                     <li>
                         <header>
                             <h2>{{ campaign.name }}</h2>
-                            {{ <badge label={campaign.state} tone={campaign.tone} /> }}
+                            {{ <kotbo.badge label={campaign.state} variant={campaign.tone} /> }}
                         </header>
                         {% if campaign.description %}<p>{{ campaign.description }}</p>{% endif %}
                         <p class="campaign__facts">
@@ -128,7 +130,7 @@
                 {% endfor %}
             </ul>
         {% else %}
-            {% <section_card flush={true}> %}{% <empty_state
+            {% <kotbo.section_card flush={true}> %}{% <kotbo.empty_state
                 title={text.camp_empty_title}
                 description={text.camp_empty_desc}
                 icon="megaphone"
@@ -136,7 +138,7 @@
                     type="button"
                     hx-get="{{ campaigns.address }}?new=1"
                     hx-target="#asked-dialog"
-                    hx-swap="innerHTML">{{ <icon name="plus" size={15} /> }}{{ text.camp_empty_action }}</button>{% </empty_state> %}{% </section_card> %}
+                    hx-swap="innerHTML">{{ <icon name="plus" size={15} /> }}{{ text.camp_empty_action }}</button>{% </kotbo.empty_state> %}{% </kotbo.section_card> %}
         {% endif %}
     </div>
 </div>

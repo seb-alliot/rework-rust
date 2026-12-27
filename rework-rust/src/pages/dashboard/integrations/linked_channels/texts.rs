@@ -13,8 +13,6 @@ pub(crate) const TEXTS: &[&str] = &[
     "common_delete",
     "common_reason_no_permission",
     "common_refresh",
-    "mp_module_off_title",
-    "nav_modules",
 ];
 
 /// Those of the windows.

@@ -21,7 +21,7 @@
 {% endblock styles %}
 {% block content %}
     {% set text = staff_server.text %}
-    {% <page_header title={text.staff_server_page_title} description={text.staff_server_page_desc}> %}
+    {% <page_header title={text.staff_server_page_title} description={text.staff_server_page_desc} module={staff_server.module}> %}
     {# The address says which one is open. #}
     <a class="btn btn-ghost btn-sm btn-icon"
        href=""

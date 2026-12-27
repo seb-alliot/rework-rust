@@ -11,8 +11,6 @@ pub const TEXTS: &[&str] = &[
     "member_search_loading",
     "member_search_no_results",
     "member_search_prompt",
-    "mp_module_off_title",
-    "nav_modules",
     "suggestions_advice_channel_action",
     "suggestions_advice_channel_desc",
     "suggestions_advice_channel_title",

@@ -5,7 +5,7 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
     {% set text = site.text %}
-    {% <page_header title={text.nav_site} description={text.ste_page_desc}> %}
+    {% <page_header title={text.nav_site} description={text.ste_page_desc} module={site.module}> %}
     {% if site.site_url %}
         <a class="btn btn-ghost btn-sm"
            id="st-open-site"
@@ -23,7 +23,7 @@
          data-failed="{{ text.ste_err_generic }}"
          data-copied="{{ text.ste_link_copied }}">
         {% if site.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={site.modules} /> }}
+            {{ <module_off module={site.module} title={text.nav_site} /> }}
         {% elif site.state == "missing" %}
             {% <section_card> %}{% <empty_state
                 title={text.ste_load_error}

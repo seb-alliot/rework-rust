@@ -8,8 +8,6 @@ pub(super) const TEXTS: &[&str] = &[
     "d6_hint_config_8s_1",
     "d6_hint_config_8s_2",
     "d6_hint_config_15s_1",
-    "mp_module_off_title",
-    "nav_modules",
     "rhx_desc",
     "rhx_title",
     "sax_all",

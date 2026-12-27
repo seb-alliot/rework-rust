@@ -1,0 +1,24 @@
+{# « Me guider »: `setting_guide.js` frames the setting a step of the setup is about,
+   and says beside it what to do. #}
+{% component setting_guide(text) %}
+<div class="setting-guide__ring" data-guide-ring aria-hidden="true" hidden></div>
+<div class="setting-guide"
+     role="status"
+     data-guide-bubble
+     data-first="{{ text.guide_eyebrow_first }}"
+     data-usual="{{ text.guide_eyebrow }}"
+     data-off-title="{{ text.guide_blocker_module_off_title }}"
+     data-off-body="{{ text.guide_blocker_module_off_body }}"
+     data-plan-title="{{ text.guide_blocker_plan_title }}"
+     data-plan-body="{{ text.guide_blocker_plan_body }}"
+     data-not-found="{{ text.guide_not_found }}"
+     hidden>
+    <p class="setting-guide__eyebrow" data-guide-eyebrow></p>
+    <p class="setting-guide__title" data-guide-title></p>
+    <p class="setting-guide__body" data-guide-body></p>
+    <div class="setting-guide__end">
+        <span>{{ text.guide_hint_escape }}</span>
+        <button class="btn btn-primary btn-sm" type="button" data-ends-guide>{{ text.guide_got_it }}</button>
+    </div>
+</div>
+{% endcomponent setting_guide %}

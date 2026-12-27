@@ -6,13 +6,13 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
     {% set text = roles.text %}
-    {{ <page_header title={text.reaction_roles_title} description={text.reaction_roles_desc} /> }}
+    {{ <page_header title={text.reaction_roles_title} description={text.reaction_roles_desc} module={roles.module} /> }}
     {% if roles.activity %}
         {% set token %}{% csrf %}{% endset %}
         {{ <activity_roles activity={roles.activity} token={token} /> }}
     {% endif %}
     {% if roles.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={roles.modules} /> }}
+        {{ <module_off module={roles.module} title={text.reaction_roles_title} /> }}
     {% elif roles.cards is none %}
         {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="mouse-pointer" /> }}{% </section_card> %}
     {% else %}

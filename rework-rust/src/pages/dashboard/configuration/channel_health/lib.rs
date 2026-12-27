@@ -18,7 +18,7 @@ use base_web::response::Failure;
 use bot_answers::{Alert, Analysis, Answer};
 use channels::{Alerts, Overview};
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use forms_channels_management::{AppliedPreset, JudgedChannel, ResolvedAlert};
@@ -105,7 +105,7 @@ pub struct Asked {
 #[derive(Serialize)]
 struct HealthPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     /// The address that starts an analysis.
     analyse: String,
@@ -172,7 +172,7 @@ async fn show(
     let id = visit.guild_id();
     let mut page = HealthPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         tabs: Tab::ALL
             .into_iter()
             .map(|(each, _, label, icon)| PageTab {

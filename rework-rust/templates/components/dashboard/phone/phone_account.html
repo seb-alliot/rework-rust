@@ -68,6 +68,12 @@
         </li>
         <li>{{ <phone_link label={text.navbar_my_activity} icon="history" href={sheets.activity} /> }}</li>
         <li>
+            <button class="kotbo-ac__row"
+                    type="button"
+                    data-kotbo-close
+                    data-replays-tour>{{ <phone_link_parts label={text.navbar_tutorial} icon="school" /> }}</button>
+        </li>
+        <li>
             {# Closed first: the window of the feedback goes over the page. #}
             <button class="kotbo-ac__row"
                     type="button"

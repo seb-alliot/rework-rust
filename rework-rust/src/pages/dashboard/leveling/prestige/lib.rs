@@ -19,7 +19,10 @@ use runique::{
 use answer::Overview;
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::{
+        page_frame::{self, Shell},
+        page_module::PageModule,
+    },
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -124,7 +127,7 @@ struct PrestigePage<'a> {
     api: String,
     is_off: bool,
     may_manage: bool,
-    modules: String,
+    module: PageModule,
     /// To the detailed settings, or back to the presets.
     other_side: String,
     is_home: bool,
@@ -143,6 +146,7 @@ struct PrestigePage<'a> {
 struct Loaded {
     shell: Shell,
     is_off: bool,
+    module: PageModule,
     may_manage: bool,
     /// `None` when the bot doesn't answer.
     overview: Option<Overview>,
@@ -181,6 +185,7 @@ async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<Loaded>, Failure
         } else {
             visit.ask_bot::<Overview>("/ranked").await
         },
+        module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         is_off,
         shell,
     }))
@@ -201,6 +206,7 @@ fn show(
         let Loaded {
             shell,
             is_off,
+            module,
             may_manage,
             overview,
         } = loaded;
@@ -216,7 +222,7 @@ fn show(
             api: format!("/api/dashboard/guilds/{id}/ranked"),
             is_off,
             may_manage,
-            modules: link_to(id, "/modules"),
+            module,
             other_side: if is_home { Tab::Gains } else { Tab::Home }.address(id),
             is_home,
             tabs: Tab::SHOWN

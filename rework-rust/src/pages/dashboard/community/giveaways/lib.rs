@@ -21,7 +21,7 @@ use base_settings::SETTINGS;
 use base_web::response::Failure;
 use contests::Card;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::shown_members::MemberFiles,
     visit::{
         member_visit::{Visit, render_page},
@@ -88,7 +88,7 @@ impl Tab {
 #[derive(Serialize)]
 struct GiveawaysPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// Empty for who doesn't run the contests.
     tabs: Vec<PageTab>,
     /// Runs the contests: an administrator of the dashboard, or a role the
@@ -236,7 +236,7 @@ async fn show(
     let shown = Shown::in_tab(tab, contests, &known, &files, &zone);
     let page = GiveawaysPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(visit.guild_id(), "/modules"),
+        module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         tabs: Tab::ALL
             .into_iter()
             .filter(|(each, ..)| may_manage && (*each != Tab::Settings || may_set))

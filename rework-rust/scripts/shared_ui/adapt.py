@@ -4,7 +4,8 @@
     python3 scripts/shared_ui/adapt.py <folder of a clone of Kotbo-Bot/kotbo-ui>
 
 To run again whenever the library changes; `library/` is never edited by hand. The copy
-only differs by what our pages need: no inline style (CSP), and its own class names.
+only differs by what our pages need: no inline style (CSP), its own class names, its texts
+in the language of the page (`texts.py`), and some more parameters (`parameters.py`).
 Stops, writing nothing, on anything it doesn't know how to adapt.
 """
 
@@ -16,6 +17,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import parameters
+import texts
 from looks import PHONE_FRAME, stylesheet
 from names import Renamer, class_names
 from scripts import adapt_script
@@ -61,20 +64,34 @@ def without_our_rules(css: str) -> str:
     return "\n".join(kept) + "\n" + rest
 
 
+def our_script(tera: Path, name: str, problems: list[str]) -> str:
+    """One of their scripts, with our parameters and the texts its template gives it."""
+    code = (tera / "static" / f"{name}.js").read_text()
+    changes = parameters.SCRIPTS.get(name, []) + texts.SCRIPTS.get(name, [])
+    code = parameters.replaced(code, changes, f"{name}.js", problems)
+    return re.sub(r"  const DRP_LABELS = \{.*?\n  \};\n\n", "", code, flags=re.S)
+
+
 def main() -> None:
     tera = Path(sys.argv[1]).resolve() / "tera"
     problems: list[str] = []
-    css = their_stylesheet(tera)
+    css = their_stylesheet(tera) + parameters.STYLES
     renamer = Renamer(class_names(css + PHONE_FRAME))
     files: dict[str, str] = {}
 
+    adapted: set[str] = set()
     for path in sorted((tera / "templates").glob("*.html")):
-        files[f"templates/{path.name}"] = adapt_template(path.read_text(), renamer, problems)
+        html = parameters.with_our_parameters(path.read_text(), adapted, problems)
+        html = adapt_template(html, renamer, problems)
+        files[f"templates/{path.name}"] = texts.with_our_texts(html, adapted, problems)
+    known = parameters.TEMPLATES.keys() | texts.SENTENCES.keys()
+    problems += [f"{name}: no longer in the library" for name in sorted(known - adapted)]
+    problems += texts.missing_keys(PROJECT / "locales")
     colors = re.search(r"kotbo\.mobile_vars\(\) -%\}\n(.*?)\n\{%-", files["templates/navigation.html"], re.S)
     css = without_our_rules(css) + "\n" + PHONE_FRAME
     files["kotbo.css"] = renamer.stylesheet(css) + stylesheet(colors[1])
 
-    sources = [(tera / "static" / f"{name}.js").read_text() for name in SCRIPTS]
+    sources = [our_script(tera, name, problems) for name in SCRIPTS]
     files["kotbo.js"] = "\n".join(adapt_script(source, renamer) for source in sources)
     files["charts.js"] = adapt_script((tera / "static/charts.js").read_text(), renamer)
 

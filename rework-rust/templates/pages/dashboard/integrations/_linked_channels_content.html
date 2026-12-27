@@ -10,7 +10,7 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
     {% if linked_channels.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={linked_channels.modules} /> }}
+        {{ <module_off module={linked_channels.module} title={text.channel_links_page_title} /> }}
     {% else %}
         <div class="stack">
             {% if linked_channels.links is none %}

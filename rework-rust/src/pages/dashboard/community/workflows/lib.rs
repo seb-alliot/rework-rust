@@ -17,7 +17,7 @@ use runique::{
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -151,7 +151,7 @@ pub struct InAddress {
 #[derive(Serialize)]
 struct WorkflowsPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     may_configure: bool,
     may_delete: bool,
     here: String,
@@ -251,7 +251,7 @@ async fn show(
     };
     let page = WorkflowsPage {
         is_off,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_configure,
         may_delete: access.can_manage_settings() || state.may_delete(MODULE),
         is_choosing: may_configure && asked.view.as_deref() == Some("templates"),

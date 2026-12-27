@@ -31,7 +31,7 @@ use self::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use guild_custom_forms as custom_forms;
@@ -69,7 +69,7 @@ pub struct Asked {
 #[derive(Serialize)]
 struct RecruitmentPage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     may_configure: bool,
     tabs: Vec<PageTab>,
     shows_forms: bool,
@@ -231,7 +231,7 @@ async fn show(
     };
     let page = RecruitmentPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_configure,
         tabs: vec![
             tab("recruit_tab_applications", "users", ""),

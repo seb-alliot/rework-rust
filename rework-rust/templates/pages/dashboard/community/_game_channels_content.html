@@ -6,9 +6,9 @@
      hx-swap="outerHTML show:none">
     {% set text = fun.text %}
     {% set address = fun.address %}
-    {{ <page_header title={text.fun_page_title} description={text.fun_page_desc} /> }}
+    {{ <page_header title={text.fun_page_title} description={text.fun_page_desc} module={fun.module} /> }}
     {% if fun.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={fun.modules} /> }}
+        {{ <module_off module={fun.module} title={text.fun_page_title} /> }}
     {% else %}
         <div class="stack">
             <div data-feedback="fun-settings fun-restarts fun-given-riddles" hidden></div>

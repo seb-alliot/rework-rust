@@ -80,11 +80,29 @@ impl Failure {
     /// `why`, unless the bot is the cause: a 502 is what a page gives when it couldn't
     /// read what it needs, and a silent bot then says more than its own words.
     pub fn refused(status: StatusCode, why: &str) -> Self {
-        if status == StatusCode::BAD_GATEWAY && presence::is_silent() {
-            let why = serde_json::json!({ "error": presence::why_refused() });
-            return Self::Refused(status, why);
+        Self::refused_with(status, why, None)
+    }
+
+    /// The same with the `code` that names the refusal, if any, for the scripts of the
+    /// page: `static/js/shared/api_answers.js`.
+    pub fn refused_with(status: StatusCode, why: &str, code: Option<&str>) -> Self {
+        let mut said = if status == StatusCode::BAD_GATEWAY && presence::is_silent() {
+            serde_json::json!({ "error": presence::why_refused() })
+        } else {
+            serde_json::json!({ "error": why })
+        };
+        if let Some(code) = code {
+            said["code"] = code.into();
         }
-        Self::Refused(status, serde_json::json!({ "error": why }))
+        Self::Refused(status, said)
+    }
+
+    /// What names the refusal, if anything.
+    pub fn code(&self) -> Option<&str> {
+        match self {
+            Self::Refused(_, said) => said.get("code")?.as_str(),
+            _ => None,
+        }
     }
 }
 

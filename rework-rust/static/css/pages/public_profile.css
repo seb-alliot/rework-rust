@@ -23,6 +23,8 @@
 .public-profile__stats dd { margin: 0; font-size: 1.125rem; font-variant-numeric: tabular-nums; font-weight: 700; }
 .public-profile__bio { margin: 0; padding: 1rem; font-size: 0.875rem; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
 .public-profile__value { font-size: 0.875rem; font-weight: 600; text-align: right; }
+/* A long value goes to the line instead of leaving a narrow screen. */
+.public-profile .kotbo-list-row__control { flex-shrink: 1; }
 .public-profile__roles { padding: 1rem; }
 .public-profile__roles ul { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
 .public-profile__roles li { padding: 0.25rem 0.75rem; border-radius: 999px; background: var(--surface-container); font-size: 0.75rem; font-weight: 600; }

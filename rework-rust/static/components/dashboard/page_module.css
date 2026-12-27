@@ -1,0 +1,14 @@
+/* What a page says of its module when it doesn't run, the page greyed under it, and its
+   menu beside the tabs of a page without a header. */
+.module-off { margin-bottom: 1.25rem; }
+.stack > .module-off { margin-bottom: 0; }
+.module-greyed { opacity: 0.4; filter: grayscale(0.5); pointer-events: none; }
+.module-tabs { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.module-tabs > .tabs { min-width: 0; }
+.module-tabs > .btn { flex: none; }
+@media (max-width: 767px) {
+  .module-off .callout { flex-wrap: wrap; }
+  .module-off .callout__actions { width: 100%; }
+  .module-off .callout__actions > *, .module-off .callout__actions form > .btn { flex: 1 1 auto; }
+  .module-off .callout__actions form { display: flex; }
+}

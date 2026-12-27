@@ -7,13 +7,13 @@
 {% set text = seasons.text %}
 {% set content = seasons.content %}
 {% set new = seasons.address ~ "?tab=all&new=1" %}
-{% <page_header title={text.sea_page_title} description={text.sea_page_desc}> %}
+{% <page_header title={text.sea_page_title} description={text.sea_page_desc} module={seasons.module}> %}
 {% if content and seasons.may_manage and not seasons.is_off and not content.editor %}
     <div hx-boost="true">{{ <button label={text.sea_btn_new_season} href={new} variant="primary" icon="plus" /> }}</div>
 {% endif %}
 {% </page_header> %}
 {% if seasons.is_off %}
-    {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={seasons.modules} /> }}
+    {{ <module_off module={seasons.module} title={text.sea_page_title} /> }}
 {% elif not content %}
     {% <section_card flush={true}> %}{% <empty_state
         title={text.sea_load_error}

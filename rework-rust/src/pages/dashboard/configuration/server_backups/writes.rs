@@ -87,7 +87,7 @@ pub async fn import_backup(
     let path = format!("{PATH}/import");
     if let Err(refusal) = visit.send_to_bot(Method::POST, &path, &form.body()).await {
         // The form stays as it is: the browser would forget the file it picked.
-        let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
+        let failure = refusal_texts::refused_by_bot(refusal);
         let page = format!("{}?import=1", link_to(visit.guild_id(), PATH));
         return Ok(refused(&request, failure, &page).await);
     }
@@ -107,9 +107,7 @@ pub async fn change_backup(
         Some("restore") => {
             let path = format!("{PATH}/{}/restore", urlencoding::encode(id));
             let answer = visit.send_to_bot(Method::POST, &path, &json!({})).await;
-            let changed = answer.map(|_| ()).map_err(|refusal| {
-                Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
-            });
+            let changed = answer.map(|_| ()).map_err(refusal_texts::refused_by_bot);
             (changed, Some(Said::Done(text("backups_restore_toast"))))
         }
         Some("delete") => {

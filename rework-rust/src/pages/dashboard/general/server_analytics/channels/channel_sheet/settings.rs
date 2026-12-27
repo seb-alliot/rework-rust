@@ -5,6 +5,7 @@ use runique::prelude::*;
 use super::{
     Opened,
     answer::{Channel, Overwrite},
+    auto_clean::{self, AutoClean},
 };
 use server_analytics_frame::drawing::sheet_parts::Fact;
 use tools::writing::{
@@ -19,6 +20,8 @@ pub struct SettingsTab {
     facts: Vec<Fact>,
     topic: Option<String>,
     roles: Vec<Role>,
+    /// For the administrators, on a channel still there that isn't a thread.
+    clean: Option<AutoClean>,
     changes: Vec<Change>,
 }
 
@@ -38,7 +41,7 @@ struct Change {
 }
 
 impl SettingsTab {
-    pub fn of(opened: &Opened<'_>) -> Self {
+    pub async fn of(opened: &Opened<'_>) -> Self {
         let channel = opened.answer.channel.as_ref();
         let or_none = |value: Option<String>| value.unwrap_or_else(|| "–".to_string());
         let is_nsfw = channel.is_some_and(|channel| channel.nsfw);
@@ -72,8 +75,15 @@ impl SettingsTab {
             .alerting(is_nsfw),
         ];
         facts.extend(channel.into_iter().flat_map(voice_facts));
+        let clean = match channel {
+            Some(channel) if channel.kind != "thread" => {
+                auto_clean::load(opened.visit, opened.id, opened.zone).await
+            }
+            _ => None,
+        };
         Self {
             facts,
+            clean,
             topic: channel
                 .and_then(|channel| channel.topic.clone())
                 .filter(|topic| !topic.is_empty()),

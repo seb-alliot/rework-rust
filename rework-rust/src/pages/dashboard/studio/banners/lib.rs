@@ -9,7 +9,10 @@ pub use routes::routes;
 use runique::prelude::*;
 
 use base_web::response::Failure;
-use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
+use dashboard_frame::{
+    layout::{page_frame, page_module::PageModule},
+    visit::member_visit::Visit,
+};
 use models::{Model, SegmentedChoice, alignments, models, sizes};
 use tools::{
     page::page_links::link_to,
@@ -51,8 +54,6 @@ const TEXTS: &[&str] = &[
     "imgp_too_large",
     "imgp_unreadable",
     "imgp_unsupported",
-    "mp_module_off_title",
-    "nav_modules",
     "ppan_apply",
     "studio_label_background",
     "studio_preview",
@@ -64,7 +65,7 @@ const TEXTS: &[&str] = &[
 #[derive(Serialize)]
 struct BannersPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// Where the banner goes once it is used in a message.
     embed_builder: String,
     models: Vec<Model>,
@@ -84,7 +85,7 @@ pub async fn banners(
     let id = visit.guild_id();
     let page = BannersPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         embed_builder: link_to(id, "/embed-builder"),
         models: models(),
         sizes: sizes(),

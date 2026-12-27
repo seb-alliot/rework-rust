@@ -140,6 +140,7 @@
                                   title="{{ row.created }}">{{ row.age }}</span>
                         </span>
                         <span class="inbox-row__subject">{{ row.subject }}</span>
+                        {{ <origin_badge name={row.origin} /> }}
                         <span class="inbox-pills">
                             <span class="inbox-pill inbox-pill--{{ row.tone }}">{{ row.status }}</span>
                             {% if row.is_breached %}<span class="inbox-pill inbox-pill--bad">{{ text.th_view_breached }}</span>{% endif %}

@@ -6,11 +6,11 @@
      hx-swap="outerHTML show:none">
     {% set text = tutoring.text %}
     {% if tutoring.is_off %}
-        {{ <page_header title={text.tu_page_title} description={text.tu_page_desc} /> }}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={tutoring.modules} /> }}
+        {{ <page_header title={text.tu_page_title} description={text.tu_page_desc} module={tutoring.module} /> }}
+        {{ <module_off module={tutoring.module} title={text.tu_page_title} /> }}
     {% elif tutoring.view == "home" %}
         {% set home = tutoring.home %}
-        {% <page_header title={text.tu_page_title} description={text.tu_page_desc}> %}
+        {% <page_header title={text.tu_page_title} description={text.tu_page_desc} module={tutoring.module}> %}
         {% if home and home.can_manage %}
             {{ <button
                 label={text.tu_programs}
@@ -31,7 +31,7 @@
             {{ <tutoring_failed text={text} /> }}
         {% endif %}
     {% elif tutoring.view == "programs" %}
-        {% <page_header title={text.tu_programs_title} description={text.tu_programs_desc}> %}
+        {% <page_header title={text.tu_programs_title} description={text.tu_programs_desc} module={tutoring.module}> %}
         {{ <button label={text.tu_back} variant="ghost" icon="arrow-left" href={tutoring.back} /> }}
         {% if tutoring.programs %}
             <div hx-boost="true">{{ <button label={text.tu_item_add} variant="primary" icon="plus" href={tutoring.programs.add} /> }}</div>
@@ -45,13 +45,13 @@
     {% else %}
         {% set shown = tutoring.period.shown %}
         {% if shown %}
-            {% <page_header title={shown.title} description={shown.description}> %}
+            {% <page_header title={shown.title} description={shown.description} module={tutoring.module}> %}
             {{ <button label={text.tu_back} variant="ghost" icon="arrow-left" href={tutoring.back} /> }}
             {% if shown.menu %}{{ <menu id="tu-options" label={text.tu_options} items={shown.menu} /> }}{% endif %}
             {% </page_header> %}
             {{ <tutoring_period shown={shown} text={text} /> }}
         {% else %}
-            {{ <page_header title={text.tu_page_title} /> }}
+            {{ <page_header title={text.tu_page_title} module={tutoring.module} /> }}
             {% <section_card> %}{% <empty_state
                 title={text.tu_not_found_title}
                 description={text.tu_not_found_desc}

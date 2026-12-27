@@ -12,14 +12,18 @@
 <ul class="setup__steps">
     {% for step in setup.steps %}
         <li class="todo__line">
-            <a class="setup__step" href="{{ step.href }}">
+            <div class="setup__step">
+                <span class="setup__dot" aria-hidden="true"></span>
                 <span class="setup__text">
                     <span class="todo__title">{{ step.title }}</span>
-                    {% if step.why %}<span class="setup__why">{{ step.why }}</span>{% endif %}
+                    {% if step.why %}<span class="setup__why" title="{{ step.why }}">{{ step.why }}</span>{% endif %}
                     {% if step.missing %}<span class="setup__missing">{{ step.missing }}</span>{% endif %}
                 </span>
-                {{ <icon name="chevron-right" /> }}
-            </a>
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ step.href }}"
+                   title="{{ text.home_setup_intro }}"
+                   {% if step.guide %}data-guides="{{ step.key }}" data-guide-title="{{ step.title }}" data-guide-body="{{ step.guide }}"{% endif %}>{{ <icon name="target" size={15} /> }}{{ text.home_setup_guide }}</a>
+            </div>
             {{ <menu id={step.menu_id} label={step.menu_label} items={step.menu} /> }}
         </li>
     {% endfor %}

@@ -3,8 +3,6 @@ pub const TEXTS: &[&str] = &[
     "common_cancel",
     "common_close",
     "common_save",
-    "mp_module_off_title",
-    "nav_modules",
     "sea_retry",
     "tu_all_title",
     "tu_any",

@@ -8,7 +8,10 @@ use base_settings::SETTINGS;
 use base_web::response::Failure;
 use dashboard_frame::{
     economy::currency::Currency,
-    layout::page_frame::{self, Overview},
+    layout::{
+        page_frame::{self, Overview},
+        page_module::PageModule,
+    },
     visit::member_visit::{Visit, render_page},
 };
 use guild_economy as economy;
@@ -28,7 +31,7 @@ use tools::{
 #[derive(Serialize)]
 struct RpgPage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// Of the open tab.
     address: &'a str,
     /// The same with what is listed, once a form is closed.
@@ -138,7 +141,7 @@ pub(super) async fn show(
     let is_whole = !is_from_htmx(&request.headers);
     let page = RpgPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_manage,
         tabs: tabs(id, tab),
         public_page: format!("{}/{id}/clan-rpg", SETTINGS.dashboard_url),

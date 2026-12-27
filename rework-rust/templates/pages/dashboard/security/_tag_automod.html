@@ -11,8 +11,10 @@
      hx-swap="outerHTML show:none"
      data-page-part>
     {% if tags.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={tags.modules} /> }}
-    {% elif not content %}
+        {# The bot answers with the module off: the page stays readable under it. #}
+        {{ <module_off module={tags.module} title={text.am_page_title} above={true} /> }}
+    {% endif %}
+    {% if not content %}
         {% <section_card> %}{% <empty_state
             title={text.tam_load_error}
             icon="alert-triangle"
@@ -21,6 +23,7 @@
             size={15}
         /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
     {% else %}
+        <div class="stack{% if tags.is_off %} module-greyed{% endif %}" {% if tags.is_off %}inert{% endif %}>
         {% set config = content.config %}
         {% set locked = not content.may_manage %}
         {# The state, and what the last 7 days counted. #}
@@ -638,5 +641,6 @@
                 {% if content.wizard %}{{ <tag_rule_wizard wizard={content.wizard} text={text} rule_form={rule_form} /> }}{% endif %}
             </div>
             <script {% csp %} type="application/json" data-tag-texts>{{ content.script_texts | safe }}</script>
+        </div>
         {% endif %}
 </div>

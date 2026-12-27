@@ -4,7 +4,7 @@
     {% set text = recruitment.text %}
     {% set board = recruitment.board %}
     {% set forms = recruitment.google_forms %}
-    {% <page_header title={text.recruit_page_title} description={text.recruit_page_desc}> %}
+    {% <page_header title={text.recruit_page_title} description={text.recruit_page_desc} module={recruitment.module}> %}
     {{ <page_tabs label={text.nav_recruitment} tabs={recruitment.tabs} /> }}
     <a class="btn btn-secondary" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.recruit_refresh }}</a>
     {% if recruitment.shows_forms and forms and recruitment.may_configure and not recruitment.is_off %}
@@ -22,7 +22,7 @@
     {% endif %}
     {% </page_header> %}
     {% if recruitment.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={recruitment.modules} /> }}
+        {{ <module_off module={recruitment.module} title={text.recruit_page_title} /> }}
     {% elif recruitment.shows_forms %}
         {% if forms %}
             <div id="rc-forms" data-live-part>

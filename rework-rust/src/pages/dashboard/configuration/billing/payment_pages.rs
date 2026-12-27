@@ -102,7 +102,7 @@ fn address_in(answer: Result<Value, Refusal>, failure: &str) -> Result<String, F
 }
 
 fn refusal_message(refusal: Refusal) -> Failure {
-    Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
+    refusal_texts::refused_by_bot(refusal)
 }
 
 async fn open_payment_page(

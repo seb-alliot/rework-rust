@@ -8,13 +8,10 @@ use runique::prelude::*;
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::{member_visit::Visit, server_clock::clock_of},
 };
-use tools::{
-    page::page_links::link_to,
-    writing::{kept_texts::kept_texts, translated_texts::Texts},
-};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/dashboard/studio/posters.html";
 const PATH: &str = "/posters";
@@ -41,8 +38,6 @@ const TEXTS: &[&str] = &[
     "event_poster_prev",
     "event_poster_preview",
     "event_poster_title",
-    "mp_module_off_title",
-    "nav_modules",
     "planning_load_error",
     "ste_cfg_image_choose",
     "studio_preview",
@@ -60,7 +55,7 @@ struct Poster {
 #[derive(Serialize)]
 struct PostersPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     poster: Poster,
     zone: &'static str,
     text: &'static Texts,
@@ -81,7 +76,7 @@ pub async fn posters(
     let id = visit.guild_id();
     let page = PostersPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         poster: Poster {
             month: clock.today().format("%Y-%m").to_string(),
             reads: format!("/api/dashboard/guilds/{id}/absences/planning-extras"),

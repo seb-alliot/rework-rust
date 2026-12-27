@@ -8,11 +8,16 @@ pub use routes::routes;
 use runique::prelude::*;
 
 use base_web::response::Failure;
-use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
+use dashboard_frame::{
+    layout::{page_frame, page_module::PageModule},
+    visit::member_visit::Visit,
+};
 use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 const TEMPLATE: &str = "pages/dashboard/studio/stickers.html";
 const PATH: &str = "/stickers";
+/// It has no module of its own.
+const SETTINGS: &str = "settings";
 
 const TEXTS: &[&str] = &[
     "banner_download",
@@ -83,6 +88,7 @@ struct Places {
 /// What `pages/dashboard/studio/stickers.html` shows.
 #[derive(Serialize)]
 struct StickersPage {
+    module: PageModule,
     /// Where the bot takes a new sticker.
     address: String,
     /// `None` when the bot doesn't answer.
@@ -98,10 +104,11 @@ pub async fn stickers(
         page_frame::load(&engine, &visit.member, PATH),
         visit.ask_bot::<Places>("/stickers"),
     );
-    let Some((shell, _)) = shell? else {
+    let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let page = StickersPage {
+        module: PageModule::of(&state, visit.guild_id(), SETTINGS, PATH),
         address: format!("/api/dashboard/guilds/{}/stickers", visit.guild_id()),
         places,
         text: kept_texts(TEXTS),

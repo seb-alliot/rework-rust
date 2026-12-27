@@ -17,7 +17,7 @@ use dashboard_frame::{
 };
 use forms_server_modules::{AppliedModules, ModuleSwitch};
 use opened_module::Opened;
-use switching::{apply_modules, switch_module};
+use switching::{apply_modules, switch_module, switch_module_in_place};
 use tools::{
     forms::htmx_forms::{is_from_htmx, with_failure_message},
     page::page_links::{home_of, link_to, query_of},

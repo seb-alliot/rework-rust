@@ -2,8 +2,6 @@
 pub const TEXTS: &[&str] = &[
     "am_page_title",
     "common_retry",
-    "mp_module_off_title",
-    "nav_modules",
     "tam_adopt_desc",
     "tam_adopt_threshold",
     "tam_adopt_title",

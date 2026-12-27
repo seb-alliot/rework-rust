@@ -31,10 +31,10 @@
 {% block content %}
     {% set text = transcripts.text %}
     {% if transcripts.is_off %}
-        {{ <page_header title={text.lg_page_title} /> }}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={transcripts.modules} /> }}
+        {{ <page_header title={text.lg_page_title} module={transcripts.module} /> }}
+        {{ <module_off module={transcripts.module} title={text.lg_page_title} /> }}
     {% else %}
-        {% <page_header title={text.lg_page_title}> %}
+        {% <page_header title={text.lg_page_title} module={transcripts.module}> %}
             {{ <logs_source_switch address={transcripts.address} sources={transcripts.sources} source={transcripts.source} target="#logs-content" text={text} /> }}
             <div class="logs-tools" data-logs-tools-slot></div>
             {% if transcripts.settings %}

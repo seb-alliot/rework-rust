@@ -8,7 +8,7 @@
 {% set address = levels.address %}
 {% set api = levels.api %}
 {% set may_manage = levels.may_manage %}
-{% <page_header title={text.nav_leveling} description={text.lv_page_description}> %}
+{% <page_header title={text.nav_leveling} description={text.lv_page_description} module={levels.module}> %}
 {% if not levels.is_off %}
     <div hx-boost="true">
         {% if levels.is_home %}
@@ -20,7 +20,7 @@
 {% endif %}
 {% </page_header> %}
 {% if levels.is_off %}
-    {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={levels.modules} /> }}
+    {{ <module_off module={levels.module} title={text.nav_leveling} /> }}
 {% else %}
     <div class="stack levels">
         {% if levels.is_paused %}

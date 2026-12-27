@@ -21,7 +21,7 @@ use runique::{
 use self::report::Report;
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     security::{
         answers::{blank, from_bot, in_place_of, show_page_again},
         filter_tabs::{FILTERS, filter_page, filter_tabs},
@@ -34,7 +34,6 @@ use saved_rule::{save_rule, saved_rule, saved_under};
 use tools::{
     figures::measures::PageTab,
     forms::htmx_forms::{is_from_htmx, refused, saying_failed, with_failure_message},
-    page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
         translated_texts::{Texts, text},
@@ -71,7 +70,7 @@ struct Answer {
 #[derive(Serialize)]
 struct SimulatorPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     content: Option<Content>,
     /// `None` until a rule is played.
@@ -254,7 +253,7 @@ async fn show(
     });
     let page = SimulatorPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, FILTERS),
         tabs: filter_tabs(id, TAB),
         content,
         report,

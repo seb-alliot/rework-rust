@@ -13,7 +13,7 @@
 {% block content %}
     {% set text = names.text %}
     {% set fonts = [{"value": "normal", "label": text.studio_weight_regular}, {"value": "bold", "label": text.studio_weight_bold}, {"value": "mono", "label": "Mono"}] %}
-    {{ <page_header title={text.channames_title} description={text.channames_desc} /> }}
+    {{ <page_header title={text.channames_title} description={text.channames_desc} module={names.module} /> }}
     <div class="studio-sides channel-names"
          data-channel-names
          data-most="{{ names.most }}"

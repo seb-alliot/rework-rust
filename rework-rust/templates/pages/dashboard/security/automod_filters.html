@@ -23,11 +23,11 @@
 {% block content %}
     {% set text = filters.text %}
     {% set content = filters.content %}
-    {{ <page_header title={text.am_page_title} description={text.am_page_description} /> }}
+    {{ <page_header title={text.am_page_title} description={text.am_page_description} module={filters.module} /> }}
     <div class="stack">
         {{ <page_tabs label={text.am_page_title} tabs={filters.tabs} /> }}
         {% if filters.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={filters.modules} /> }}
+            {{ <module_off module={filters.module} title={text.am_page_title} /> }}
         {% elif not content %}
             {% <section_card> %}{% <empty_state
                 title={text.arx_config_unavailable}

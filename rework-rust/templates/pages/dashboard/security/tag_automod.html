@@ -26,7 +26,7 @@
 {% endblock styles %}
 {% block content %}
     {% set text = tags.text %}
-    {{ <page_header title={text.am_page_title} description={text.tam_page_desc} /> }}
+    {{ <page_header title={text.am_page_title} description={text.tam_page_desc} module={tags.module} /> }}
     <div class="stack">
         {{ <page_tabs label={text.am_page_title} tabs={tags.tabs} /> }}
         {% include "pages/dashboard/security/_tag_automod.html" %}

@@ -181,8 +181,6 @@ pub(super) const TEXTS: &[&str] = &[
     "eco_work_min",
     "eco_work_title",
     "eco_work_xp",
-    "mp_module_off_title",
-    "nav_modules",
     "sea_load_error",
     "sea_retry",
     "ste_move_down",

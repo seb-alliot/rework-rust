@@ -21,7 +21,7 @@ use base_discord::server_content::{
 use base_web::response::Failure;
 use dashboard_frame::{
     communication::answers::ask_bot,
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use forms_studio::ChannelNames;
@@ -41,6 +41,8 @@ const TEMPLATE: &str = "pages/dashboard/studio/channel_names.html";
 /// The channels alone, once they are renamed.
 const PART: &str = "pages/dashboard/studio/_channel_names_list.html";
 const PATH: &str = "/channel-names";
+/// It has no module of its own.
+const SETTINGS: &str = "settings";
 /// What the bot renames at once.
 const MOST_AT_ONCE: usize = 50;
 const SEPARATORS: [&str; 5] = ["・", "┃", "︱", "｜", "-"];
@@ -70,6 +72,7 @@ const TEXTS: &[&str] = &[
 /// What `pages/dashboard/studio/channel_names.html` shows.
 #[derive(Serialize)]
 struct ChannelNamesPage {
+    module: PageModule,
     address: String,
     channels: Vec<Choice>,
     separators: [&'static str; 5],
@@ -91,12 +94,13 @@ pub async fn channel_names(
         page_frame::load(&engine, &visit.member, PATH),
         server::server(visit.guild_id()),
     );
-    let Some((shell, _)) = shell? else {
+    let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let server = server.ok();
     let server = server.as_ref().and_then(|server| server.as_ref().as_ref());
     let page = ChannelNamesPage {
+        module: PageModule::of(&state, visit.guild_id(), SETTINGS, PATH),
         address: link_to(visit.guild_id(), PATH),
         channels: server.map(channels).unwrap_or_default(),
         separators: SEPARATORS,

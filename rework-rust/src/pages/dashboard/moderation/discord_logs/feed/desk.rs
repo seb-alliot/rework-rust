@@ -7,7 +7,10 @@ use super::{
 use base_auth::cookies::cookie_value;
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Overview, Shell},
+    layout::{
+        page_frame::{self, Overview, Shell},
+        page_module::PageModule,
+    },
     people::shown_members::MemberFiles,
     visit::member_visit::Visit,
 };
@@ -23,6 +26,7 @@ pub struct Desk<'a> {
     pub db: &'a ADb,
     pub clock: Clock,
     pub is_off: bool,
+    pub module: PageModule,
     pub may_configure: bool,
     pub may_transcribe: bool,
     pub are_files_open: bool,
@@ -51,6 +55,7 @@ impl<'a> Desk<'a> {
                 now: Utc::now(),
             },
             is_off: overview.is_off(MODULE),
+            module: PageModule::of(&overview, visit.guild_id(), MODULE, PATH),
             may_configure: may_configure(visit, &overview),
             may_transcribe: overview.may_transcribe(visit.member.access),
             are_files_open: MemberFiles::of(visit, &overview).are_open(),

@@ -23,6 +23,7 @@
         <script {% csp %}
                 type="module"
                 src='{% static "js/shared/computed_styles.js" %}'></script>
+        {% include "includes/error_tracking.html" %}
         {% block scripts %}
         {% endblock scripts %}
     </body>

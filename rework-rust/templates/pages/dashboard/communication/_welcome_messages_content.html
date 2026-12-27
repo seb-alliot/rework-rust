@@ -6,9 +6,9 @@
      hx-swap="outerHTML show:none">
     {% set text = welcome.text %}
     {% set may_manage = welcome.may_manage %}
-    {{ <page_header title={text.announcements_page_title} description={text.announcements_page_desc} /> }}
+    {{ <page_header title={text.announcements_page_title} description={text.announcements_page_desc} module={welcome.module} /> }}
     {% if welcome.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={welcome.modules} /> }}
+        {{ <module_off module={welcome.module} title={text.announcements_page_title} /> }}
     {% else %}
         <div class="stack welcome">
             <div data-feedback="welcome-message-form welcome-auto-roles" hidden></div>

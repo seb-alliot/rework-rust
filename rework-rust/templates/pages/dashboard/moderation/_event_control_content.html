@@ -10,7 +10,7 @@
      hx-swap="outerHTML show:none">
     {# The buttons of the page send this one, each to its address. #}
     {{ <action_form id="event-changes" address={control.address ~ "/finish"} disables="[form='event-changes']:not([disabled])" asks_bot={true} hidden={true} /> }}
-    {% <page_header title={control.title} description={control.description}> %}
+    {% <page_header title={control.title} description={control.description} module={control.module}> %}
     <div class="event-steps">
         {{ <button label={text.evc_btn_back} href={control.back} icon="arrow-left" variant="ghost" /> }}
         {{ <button label={text.evc_btn_edit} href={control.edit} icon="pencil" /> }}
@@ -51,7 +51,9 @@
         {% endif %}
     </div>
     {% </page_header> %}
-    {% if not event %}
+    {% if control.is_off %}
+        {{ <module_off module={control.module} title={control.title} /> }}
+    {% elif not event %}
         {% <section_card flush={true}> %}{{ <empty_state title={text.eve_load_error} icon="zap" /> }}{% </section_card> %}
     {% else %}
         <div class="stack event-control">

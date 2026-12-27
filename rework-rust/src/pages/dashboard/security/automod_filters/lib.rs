@@ -15,7 +15,7 @@ use runique::{
 use self::cards::{Offered, Tab};
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     security::{
         answers::{blank, from_bot, show_page_again},
         filter_tabs::{FILTERS, filter_page, filter_tabs},
@@ -60,7 +60,7 @@ struct Answer {
 #[derive(Serialize)]
 struct FiltersPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     /// This tab, where its form is sent.
     here: String,
@@ -154,7 +154,7 @@ fn show(
         let id = visit.guild_id();
         let page = FiltersPage {
             is_off: state.is_off(MODULE),
-            modules: link_to(id, "/modules"),
+            module: PageModule::of(&state, id, MODULE, FILTERS),
             tabs: filter_tabs(id, tab),
             here: filter_page(id, tab),
             may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),

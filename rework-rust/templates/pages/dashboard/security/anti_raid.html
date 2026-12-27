@@ -25,7 +25,7 @@
 {% block content %}
     {% set text = raid.text %}
     {% set content = raid.content %}
-    {% <page_header title={text.nav_security_antiraid} description={text.arx_page_desc}> %}
+    {% <page_header title={text.nav_security_antiraid} description={text.arx_page_desc} module={raid.module}> %}
     {% if content and not content.may_manage %}
         <span class="raid-readonly" title="{{ text.spx_admin_only }}">{{ <icon name="eye" size={13} /> }}{{ text.eco_readonly }}</span>
     {% endif %}

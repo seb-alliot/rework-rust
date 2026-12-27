@@ -232,6 +232,4 @@ pub const TEXTS: &[&str] = &[
     "giv_unit_hours",
     "giv_unit_minutes",
     "macro_field_reset",
-    "mp_module_off_title",
-    "nav_modules",
 ];

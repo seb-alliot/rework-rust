@@ -5,7 +5,7 @@
         <button type="button"
                 hx-get="{{ line.href }}"
                 hx-target="#asked-dialog"
-                hx-swap="innerHTML">{{ <badge label={line.result} tone={line.tone} /> }}<code>{{ line.event }}</code><small>
+                hx-swap="innerHTML">{{ <kotbo.badge label={line.result} variant={line.tone} /> }}<code>{{ line.event }}</code><small>
             {% for fact in line.facts %}<span>{{ fact }}</span>{% endfor %}
         </small></button>
     </li>

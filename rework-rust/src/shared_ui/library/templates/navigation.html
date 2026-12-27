@@ -5,7 +5,7 @@
 <button type="button" class="kotbo-btn kotbo-btn-sm {% if text %}kotbo-btn-tonal{% else %}kotbo-btn-ghost kotbo-btn-icon{% endif %}" aria-label="{{ label }}" aria-haspopup="menu" aria-expanded="false" data-kotbo-actions-trigger>{{ kotbo_icon(name=icon, size=15) }}{% if text %} {{ text }}{% endif %}</button>
 <div role="menu" tabindex="-1" aria-label="{{ label }}" class="kotbo-menu" hidden>
 {%- for item in items %}
-  {% if item.href is defined and item.href %}<a href="{{ item.href }}" data-kotbo-look="plain-link"{% else %}<button type="button" data-kotbo-value="{% if item.value is defined %}{{ item.value }}{% else %}{{ item.label }}{% endif %}"{% endif %} role="menuitem" tabindex="-1" class="kotbo-menu__item">
+  {% if item.href is defined and item.href %}<a href="{{ item.href }}" data-kotbo-look="plain-link"{% else %}<button type="{{ item.type | default(value="button") }}" data-kotbo-value="{% if item.value is defined %}{{ item.value }}{% else %}{{ item.label }}{% endif %}"{% if item.attrs is defined %}{% for key, val in item.attrs %} {{ key }}="{{ val }}"{% endfor %}{% endif %}{% endif %} role="menuitem" tabindex="-1" class="kotbo-menu__item">
     {%- if item.icon is defined and item.icon %}<span class="kotbo-menu__icon">{{ kotbo_icon(name=item.icon, size=15) }}</span>{% endif -%}
     <span class="kotbo-menu__text"><span class="kotbo-menu__label">{{ item.label }}</span>{% if item.description is defined and item.description %}<span class="kotbo-menu__desc">{{ item.description }}</span>{% endif %}</span>
   {%- if item.href is defined and item.href %}</a>{% else %}</button>{% endif %}
@@ -26,7 +26,8 @@
 {%- endcomponent kotbo.adaptive_popover %}
 
 {# `items` = liste de {label, href?} ; `back` = {label, href} remplace la liste. #}
-{% component kotbo.breadcrumbs(items: array = [], back: map = {}, aria_label: string = "Fil d'Ariane") -%}
+{% component kotbo.breadcrumbs(items: array = [], back: map = {}, aria_label: string = "") -%}
+{%- set aria_label = aria_label or kotbo_text(key="a11y_breadcrumbs") -%}
 {%- if back.href is defined -%}
 <nav class="kotbo-breadcrumbs" aria-label="{{ aria_label }}"><a href="{{ back.href }}" class="kotbo-breadcrumbs__back">{{ kotbo_icon(name="chevron-left", size=14) }} {{ back.label }}</a></nav>
 {%- elif items | length > 0 -%}
@@ -43,7 +44,9 @@
 
 {# Feuille du bas. Ouverture : <button data-kotbo-open="id">. `header` et `footer` sont du HTML
    capturé avec {% set x %}…{% endset %}. Les styles en ligne neutralisent `.sheet` de DetailSheet. #}
-{% component kotbo.bottom_sheet(id: string, title: string, subtitle: string = "", start: string = "full", header: string = "", footer: string = "", close_label: string = "Fermer", resize_label: string = "Redimensionner la feuille") -%}
+{% component kotbo.bottom_sheet(id: string, title: string, subtitle: string = "", start: string = "full", header: string = "", footer: string = "", close_label: string = "", resize_label: string = "") -%}
+{%- set close_label = close_label or kotbo_text(key="common_close") -%}
+{%- set resize_label = resize_label or kotbo_text(key="fiche_resize") -%}
 <div id="{{ id }}" data-kotbo-sheet data-start="{{ start }}" hidden>
 <div class="kotbo-sheet" role="presentation" data-kotbo-look="bottom-sheet">
   <button type="button" class="kotbo-sheet__scrim" aria-label="{{ close_label }}" data-kotbo-close></button>
@@ -65,7 +68,8 @@
 
 {# Fiche plein écran. Le corps porte les panneaux id="panel-<id>" quand `tabs` est donné.
    `leading`, `badges`, `meta` et `actions` sont du HTML capturé. #}
-{% component kotbo.detail_sheet(id: string, title: string, subtitle: string = "", icon: string = "", banner_url: string = "", tabs: array = [], active: string = "", tabs_label: string = "", leading: string = "", badges: string = "", meta: string = "", actions: string = "", close_label: string = "Fermer") -%}
+{% component kotbo.detail_sheet(id: string, title: string, subtitle: string = "", icon: string = "", banner_url: string = "", tabs: array = [], active: string = "", tabs_label: string = "", leading: string = "", badges: string = "", meta: string = "", actions: string = "", close_label: string = "") -%}
+{%- set close_label = close_label or kotbo_text(key="common_close") -%}
 <div class="kotbo-modal kotbo-modal--screen" id="{{ id }}" role="presentation" hidden>
   <div class="kotbo-modal__backdrop" data-kotbo-close aria-hidden="true"></div>
   <div role="dialog" aria-modal="true" aria-label="{{ title }}" tabindex="-1" class="kotbo-modal__panel kotbo-modal__panel--screen">
@@ -106,7 +110,7 @@
 {% component kotbo.list_row(label: string, description: string = "", icon: string = "", href: string = "", button: bool = false, external: bool = false, danger: bool = false, stacked: bool = false, media: string = "", ...attrs) -%}
 {%- set pressable = href or button -%}
 {%- if href %}<a href="{{ href }}"{% elif button %}<button type="button"{% else %}<div{% endif %}{% if external %} target="_blank" rel="noopener noreferrer"{% endif %} class="kotbo-list-row{% if pressable %} kotbo-list-row--pressable{% endif %}{% if stacked %} kotbo-list-row--stacked{% endif %}{% if danger %} kotbo-list-row--danger{% endif %}"
-{%- for key, value in attrs %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endfor %}>
+{%- for key, value in attrs %}{% if not (key in ["autofocus", "checked", "disabled", "formnovalidate", "hidden", "multiple", "readonly", "required"] and value == false) %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endif %}{% endfor %}>
   <span class="kotbo-list-row__text">
     {%- if media | trim %}{{ media }}{% elif icon %}<span class="kotbo-icon-disc" aria-hidden="true">{{ kotbo_icon(name=icon, size=16) }}</span>{% endif %}
     <span class="kotbo-list-row__body"><span class="kotbo-list-row__label">{{ label }}</span>{% if description %}<span class="kotbo-list-row__desc">{{ description }}</span>{% endif %}</span>

@@ -40,7 +40,7 @@
               method="post"
               action="{{ address }}"
               hx-post="{{ address }}"
-              hx-disabled-elt="#activity-roles button[type=submit]"
+              hx-disabled-elt="#activity-roles button[type=submit]:not(:disabled)"
               data-asks-bot>
             {{ token }}
             <div class="activity-roles__fields">
@@ -83,10 +83,20 @@
             <div class="activity-roles__buttons">
                 {{ <toggle name="removes_inactive" label={text.activity_roles_remove} checked={draft.removes_inactive} /> }}
                 <span>{{ text.activity_roles_remove }}</span>
+                {# Nothing to ask for without a role. #}
                 <button class="btn"
                         type="submit"
-                        formaction="{{ address }}/preview">{{ text.activity_roles_preview }}</button>
-                <button class="btn btn-primary" type="submit">{{ text.activity_roles_add }}</button>
+                        formaction="{{ address }}/preview"
+                        data-when="role_id"
+                        data-is="*"
+                        data-stays-shown
+                        {% if not draft.role_id %}disabled{% endif %}>{{ text.activity_roles_preview }}</button>
+                <button class="btn btn-primary"
+                        type="submit"
+                        data-when="role_id"
+                        data-is="*"
+                        data-stays-shown
+                        {% if not draft.role_id %}disabled{% endif %}>{{ text.activity_roles_add }}</button>
             </div>
         </form>
     {% endif %}

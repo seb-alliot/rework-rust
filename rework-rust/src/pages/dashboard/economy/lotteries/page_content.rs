@@ -14,7 +14,7 @@ use crate::{
 use base_settings::SETTINGS;
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::assignable_roles::AssignableRoles,
     visit::{
         member_visit::{Visit, render_page},
@@ -35,7 +35,7 @@ use tools::{
 #[derive(Serialize)]
 struct LotteriesPage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// Of the page, under which its forms are sent.
     address: &'a str,
     /// Of the tab shown, before `new=1`, `edit={id}`…
@@ -140,7 +140,7 @@ pub(super) async fn show(
     let list = tab.address(&address);
     let page = LotteriesPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(visit.guild_id(), "/modules"),
+        module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         public_address: format!("{}/{}{PATH}", SETTINGS.dashboard_url, visit.guild_id()),
         address: &address,
         opens: format!("{list}{}", if list.contains('?') { '&' } else { '?' }),

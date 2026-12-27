@@ -35,7 +35,7 @@
 {% block content %}
     {% set text = wellbeing.text %}
     {% set cell = wellbeing.cell %}
-    {% <page_header title={text.wb_title} description={text.wb_desc}> %}
+    {% <page_header title={text.wb_title} description={text.wb_desc} module={wellbeing.module}> %}
     {% if cell and cell.new_case %}
         <button class="btn btn-primary" type="button" data-new-case>
             {{ <icon name="plus" size={15} /> }}{{ text.wb_new_case }}
@@ -43,7 +43,7 @@
     {% endif %}
     {% </page_header> %}
     {% if wellbeing.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={wellbeing.modules} /> }}
+        {{ <module_off module={wellbeing.module} title={text.wb_title} /> }}
     {% elif wellbeing.has_failed %}
         {{ <callout text={text.toast_wb_load_failed} level="danger" /> }}
     {% elif cell %}

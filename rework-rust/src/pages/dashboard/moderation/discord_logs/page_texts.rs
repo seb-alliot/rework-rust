@@ -107,7 +107,5 @@ pub(super) const TEXTS: &[&str] = &[
     "lgj_vis_private",
     "lgj_vis_team",
     "lgj_when",
-    "mp_module_off_title",
-    "nav_modules",
     "ppan_apply",
 ];

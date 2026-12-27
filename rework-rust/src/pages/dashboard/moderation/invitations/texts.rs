@@ -109,8 +109,6 @@ pub const TEXTS: &[&str] = &[
     "iv_total_joins",
     "iv_unattributed",
     "iv_unnamed_links",
-    "mp_module_off_title",
-    "nav_modules",
     "th_previous_period",
     "tjc_desc",
     "tjc_empty",

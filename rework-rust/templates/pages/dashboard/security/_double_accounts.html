@@ -17,7 +17,7 @@
      hx-swap="outerHTML show:none"
      data-page-part>
     {% if accounts.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={accounts.modules} /> }}
+        {{ <module_off module={accounts.module} title={text.da_page_title} /> }}
     {% else %}
         <div hx-boost="true">{{ <page_tabs label={text.da_page_title} tabs={accounts.tabs} /> }}</div>
         {# Of the buttons of the page: `form` in each. The bot is asked by some. #}

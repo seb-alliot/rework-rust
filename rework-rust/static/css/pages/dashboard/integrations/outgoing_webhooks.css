@@ -5,7 +5,7 @@
 .hook-rows li:not(.hook-more) > :is(a, button):hover { background: var(--surface-hover); }
 .hook-rows code { min-width: 0; overflow-wrap: anywhere; }
 .hook-rows small { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.25rem 0.75rem; margin-left: auto; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
-.hook-rows .badge { flex: none; }
+.hook-rows :is(.badge, .kotbo-badge) { flex: none; }
 .hook-rows__name { display: grid; min-width: 0; }
 .hook-rows__name b { font-weight: 600; }
 .hook-url { overflow-wrap: anywhere; color: var(--on-surface-variant); font-family: ui-monospace, monospace; font-size: 0.75rem; }

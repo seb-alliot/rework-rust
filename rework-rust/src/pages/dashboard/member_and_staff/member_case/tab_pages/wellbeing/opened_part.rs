@@ -94,10 +94,9 @@ pub(super) fn answer<T>(
     match read {
         Ok(read) => Ok(draw(request, here, part(read))),
         Err(refusal) if asks_to_sign_in(&refusal) => Ok(sign_in_again(request, here)),
-        Err(refusal) => Err(Failure::refused(
-            refusal.status,
-            &text("toast_wb_load_failed"),
-        )),
+        Err(refusal) => Err(refusal_texts::refused_saying(refusal, |_| {
+            text("toast_wb_load_failed")
+        })),
     }
 }
 
@@ -199,7 +198,7 @@ pub async fn add_note(
             return Ok(sign_in_again(request, here));
         }
         Err(refusal) => {
-            let why = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
+            let why = refusal_texts::refused_by_bot(refusal);
             return Ok(refused(&request, why, &here).await);
         }
     };

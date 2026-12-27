@@ -10,6 +10,8 @@ export async function send(method, url, body) {
   const content = isForm ? body : JSON.stringify(body ?? {});
   const token = document.querySelector('input[name="csrf_token"]')?.value ?? '';
   const startedAt = performance.now();
+  // Counted by `page_usage.js`, told to Sentry by `error_tracking.js`.
+  const tell = (detail) => document.dispatchEvent(new CustomEvent('kotbo:answered', { detail: { method, path: url, ms: performance.now() - startedAt, ...detail } }));
   const response = await fetch(url, {
     method,
     // Of a form, the browser writes the type itself, with its boundary.
@@ -18,14 +20,20 @@ export async function send(method, url, body) {
     // Goes through even when the page is left meanwhile; browsers refuse it for
     // a large body.
     keepalive: !isForm && new Blob([content]).size < LARGEST_KEPT,
+    // Read by `api_answers.js`, which follows the other calls: this one is told below.
+    isTold: true,
+  }).catch((error) => {
+    tell({ status: 0, kind: 'offline', error });
+    throw error;
   });
   // Said by the banner of the dashboard: `bot_state.js`.
   if (response.headers.has('X-Kotbo-Bot')) document.dispatchEvent(new Event('kotbo:bot-silent'));
   const answer = await response.json().catch(() => null);
-  // Counted by `page_usage.js`.
-  document.dispatchEvent(new CustomEvent('kotbo:answered', { detail: { method, status: response.status, ms: performance.now() - startedAt } }));
   if (!response.ok) {
-    throw Object.assign(new Error(`${method} ${url}: ${response.status}`), { reason: answer?.error, explained: answer?.message, code: answer?.code, params: answer?.params ?? (answer?.detail === undefined ? undefined : { detail: answer.detail }) });
+    const error = Object.assign(new Error(`${method} ${url}: ${response.status}`), { status: response.status, reason: answer?.error, explained: answer?.message, code: answer?.code, params: answer?.params ?? (answer?.detail === undefined ? undefined : { detail: answer.detail }) });
+    tell({ status: response.status, code: answer?.code, error });
+    throw error;
   }
+  tell({ status: response.status });
   return answer;
 }

@@ -7,7 +7,7 @@
 {% set text = prestige.text %}
 {% set address = prestige.address %}
 {% set may_manage = prestige.may_manage %}
-{% <page_header title={text.prg_page_title} description={text.prg_page_desc}> %}
+{% <page_header title={text.prg_page_title} description={text.prg_page_desc} module={prestige.module}> %}
 {% if not prestige.is_off %}
     <div hx-boost="true">
         {% if prestige.is_home %}
@@ -19,7 +19,7 @@
 {% endif %}
 {% </page_header> %}
 {% if prestige.is_off %}
-    {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={prestige.modules} /> }}
+    {{ <module_off module={prestige.module} title={text.prg_page_title} /> }}
 {% else %}
     <div class="stack levels prestige">
         {% if not prestige.is_home %}<div hx-boost="true">{{ <page_tabs label={text.prg_page_title} tabs={prestige.tabs} /> }}</div>{% endif %}

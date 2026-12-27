@@ -5,19 +5,23 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
     {% set text = evaluations.text %}
-    {% <page_header title={text.evx_title} description={text.evx_desc}> %}
-    <button class="btn btn-primary btn-sm" type="submit" form="evaluations-generation">
-        {{ <icon name="zap" size={15} /> }}{{ text.evx_generate_all }}
-    </button>
+    {% <page_header title={text.evx_title} description={text.evx_desc} module={evaluations.module}> %}
+    {% if not evaluations.is_off %}
+        <button class="btn btn-primary btn-sm" type="submit" form="evaluations-generation">
+            {{ <icon name="zap" size={15} /> }}{{ text.evx_generate_all }}
+        </button>
+    {% endif %}
     {% </page_header> %}
-    {% if not evaluations.content %}
-        {% <section_card flush={true}> %}{{ <empty_state title={text.home_no_data} icon="award" /> }}{% </section_card> %}
+    {% if evaluations.is_off %}
+        {{ <module_off module={evaluations.module} title={text.evx_title} /> }}
+    {% elif not evaluations.content %}
+        {% <kotbo.section_card flush={true}> %}{{ <kotbo.empty_state title={text.home_no_data} icon="award" /> }}{% </kotbo.section_card> %}
     {% elif not evaluations.content.latest %}
-        {% <section_card flush={true}> %}{{ <empty_state title={text.evx_empty} description={text.evx_empty_desc} icon="award" /> }}{% </section_card> %}
+        {% <kotbo.section_card flush={true}> %}{{ <kotbo.empty_state title={text.evx_empty} description={text.evx_empty_desc} icon="award" /> }}{% </kotbo.section_card> %}
     {% else %}
         {% set content = evaluations.content %}
         <div class="stack">
-            {% <section_card> %}
+            {% <kotbo.section_card> %}
             <dl class="score-totals">
                 <div>
                     <dt>{{ text.evx_avg }}</dt>
@@ -38,8 +42,8 @@
                     </dd>
                 </div>
             </dl>
-            {% </section_card> %}
-            {% <section_card title={text.evx_latest} icon="award" flush={true}> %}
+            {% </kotbo.section_card> %}
+            {% <kotbo.section_card level={2} title={text.evx_latest} icon="award" flush={true}> %}
             <div class="table-scroll"
                  tabindex="0"
                  role="region"
@@ -77,9 +81,9 @@
                     </tbody>
                 </table>
             </div>
-            {% </section_card> %}
+            {% </kotbo.section_card> %}
             {% if content.history %}
-                {% <section_card title={text.evx_history} icon="history" flush={true}> %}
+                {% <kotbo.section_card level={2} title={text.evx_history} icon="history" flush={true}> %}
                 <div class="table-scroll"
                      tabindex="0"
                      role="region"
@@ -99,7 +103,7 @@
                         </tbody>
                     </table>
                 </div>
-                {% </section_card> %}
+                {% </kotbo.section_card> %}
             {% endif %}
         </div>
     {% endif %}

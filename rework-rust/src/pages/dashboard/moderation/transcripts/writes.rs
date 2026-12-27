@@ -18,7 +18,7 @@ use base_bot::relay::Refusal;
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use tools::{
-    answers::refusal_texts::refusal_text,
+    answers::refusal_texts::{refused_by_bot, refused_saying},
     forms::htmx_forms::{check_token, refused, saved_form, sent_field, with_failure_message},
     page::page_links::link_to,
     writing::translated_texts::text,
@@ -28,8 +28,7 @@ const EXPIRIES: [&str; 4] = ["24h", "7d", "30d", "never"];
 const USUAL_EXPIRY: &str = "7d";
 
 pub fn failed(refusal: Refusal) -> Failure {
-    let status = refusal.status;
-    Failure::refused(status, &refusal_text(refusal))
+    refused_by_bot(refusal)
 }
 
 /// The same for what only a copy takes.
@@ -176,7 +175,7 @@ pub async fn share(
         Ok(answer) => serde_json::from_value(answer)?,
         Err(refusal) => {
             tracing::warn!(status = %refusal.status, "lien de partage refusé par le bot");
-            let why = Failure::refused(refusal.status, &text("tl_err_share"));
+            let why = refused_saying(refusal, |_| text("tl_err_share"));
             return Ok(say_why(&request, &visit, why).await);
         }
     };

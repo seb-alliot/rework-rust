@@ -23,19 +23,11 @@
     <link rel="stylesheet"
           href='{% static "components/analytics/kpi_tile.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/analytics/rising_words.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/analytics/share_bar.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/analytics/skeleton.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/analytics/sparkline.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/analytics/tag_joins_card.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/analytics/trend_chart.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/announcements/preview.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/birthdays/status_panel.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
@@ -229,7 +221,6 @@
                     segments={[{"label": "Membres", "value": 72, "percent": 72, "percent_label": "72 %", "count_label": "72", "color": "#818cf8"}, {"label": "Bots", "value": 28, "percent": 28, "percent_label": "28 %", "count_label": "28", "color": "#34d399"}]}
                 /> }}
                 {{ <sparkline id="demo-activity" points="1.5,20 18,13 35,16 52,7 70.5,3" area="M1.5,22 L1.5,20 L18,13 L35,16 L52,7 L70.5,3 L70.5,22 Z" /> }}
-                {{ <analytics_skeleton compact={true} compact_rows={[1, 2, 3]} /> }}
             </div>
             {% </section_card> %}
             {% set tag_metrics = {
@@ -308,14 +299,6 @@
                         sections={[{"background": "gradient", "gradient": "ocean", "tall": true, "centered": true, "columns": columns}]}
                     /> }}
                 </div>
-                {{ <trend_chart
-                    id="demo-trend"
-                    label="Cette période"
-                    previous_label="Période précédente"
-                    points="0,180 200,130 400,155 600,82 800,100 1000,30"
-                    previous_points="0,190 200,160 400,175 600,145 800,120 1000,115"
-                    compare={true}
-                /> }}
                 {{ <discord_message_preview channel="bienvenue" author="Kotbo" sanitized_content_html="<p>Bienvenue sur le serveur !</p>" /> }}
                 {{ <aegis_scale
                     review_width={55}

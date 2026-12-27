@@ -25,9 +25,9 @@
 {% endblock styles %}
 {% block content %}
     {% set text = log_settings.text %}
-    {% <page_header title={text.lgs_title} description={text.lgs_desc}> %}{{ <button label={text.lgs_back} href={log_settings.back} icon="arrow-left" /> }}{% </page_header> %}
+    {% <page_header title={text.lgs_title} description={text.lgs_desc} module={log_settings.module}> %}{{ <button label={text.lgs_back} href={log_settings.back} icon="arrow-left" /> }}{% </page_header> %}
     {% if log_settings.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={log_settings.modules} /> }}
+        {{ <module_off module={log_settings.module} title={text.lgs_title} /> }}
     {% elif not log_settings.may_configure %}
         {{ <callout text={text.lgs_no_access} level="warning" /> }}
     {% else %}

@@ -15,6 +15,7 @@ use runique::{
 use crate::{
     entrance::turned_away,
     layout::{bot_state::BotState, page_frame::Shell},
+    track_errors,
 };
 use base_database::db::read_column;
 use entities_servers::guild;
@@ -196,6 +197,7 @@ pub fn render_page<T: Serialize>(
     if let Some(shell) = shell {
         request.context.insert("shell", shell);
         request.context.insert("bot_state", &BotState::known());
+        track_errors(&mut request);
     }
     request.context.insert(name.to_string(), content);
     // Of the component `action_form`, which any page may hold.

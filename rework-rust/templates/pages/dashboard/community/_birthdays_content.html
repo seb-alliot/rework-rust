@@ -7,9 +7,9 @@
      hx-swap="outerHTML show:none">
     {% set text = birthdays.text %}
     {% set address = birthdays.address %}
-    {{ <page_header title={text.bdy_page_title} description={text.bdy_page_desc} /> }}
+    {{ <page_header title={text.bdy_page_title} description={text.bdy_page_desc} module={birthdays.module} /> }}
     {% if birthdays.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={birthdays.modules} /> }}
+        {{ <module_off module={birthdays.module} title={text.bdy_page_title} /> }}
     {% elif not birthdays.content %}
         {% <section_card flush={true}> %}{{ <empty_state title={text.bdy_load_error} icon="gift" /> }}{% </section_card> %}
     {% else %}

@@ -33,7 +33,7 @@ use guild_channels::threads::{
 };
 use guild_core::access::Own;
 use tools::{
-    answers::route_answers::read_long_answer_or_say,
+    answers::{refusal_texts::refused_saying, route_answers::read_long_answer_or_say},
     forms::htmx_forms::{check_action, refused, saved_form},
 };
 
@@ -246,11 +246,7 @@ async fn check_patterns(visit: &Visit, config_id: &str, rules: &[Value]) -> Resu
         match visit.send_to_bot(Method::PUT, &path, &sent).await {
             Err(refusal) if refusal.code.as_deref() == Some(VALUE_MISSING) => {}
             Err(refusal) => {
-                let status = refusal.status;
-                return Err(Failure::refused(
-                    status,
-                    &said_by_the_bot::refusal_text(refusal),
-                ));
+                return Err(refused_saying(refusal, said_by_the_bot::refusal_text));
             }
             Ok(_) => return Err(unread()),
         }

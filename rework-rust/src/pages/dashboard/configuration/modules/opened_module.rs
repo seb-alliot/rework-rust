@@ -76,19 +76,3 @@ pub(super) fn waits_for(module: &ModuleState) -> String {
     let names: Vec<_> = module.blocked_by.iter().map(|key| name_of(key)).collect();
     text_with("mc_state_blocked_desc", &[("list", &names.join(", "))])
 }
-
-/// The names of the plans aren't translated.
-pub(super) fn plan_name(module: &ModuleState) -> String {
-    match module.required_plan.as_deref() {
-        None | Some("") => text("mc_plan_paid"),
-        Some("CUSTOM") => text("mc_plan_custom"),
-        Some(plan) => {
-            let mut letters = plan.chars();
-            letters
-                .next()
-                .into_iter()
-                .chain(letters.flat_map(char::to_lowercase))
-                .collect()
-        }
-    }
-}

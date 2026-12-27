@@ -9,7 +9,10 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::{
+        page_frame::{self, Shell},
+        page_module::PageModule,
+    },
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -57,8 +60,6 @@ const TEXTS: &[&str] = &[
     "common_none",
     "common_reason_no_permission",
     "common_refresh",
-    "mp_module_off_title",
-    "nav_modules",
     "staff_server_cross_notifs_desc",
     "staff_server_cross_notifs_heading",
     "staff_server_details_tooltip",
@@ -124,7 +125,7 @@ impl Asked {
 struct StaffServerPage {
     may_manage: bool,
     is_off: bool,
-    modules: String,
+    module: PageModule,
     address: String,
     /// What the address asks of the open link: `?link=…`, or nothing.
     open: String,
@@ -215,7 +216,7 @@ async fn load(
     let mut page = StaffServerPage {
         may_manage: state.may_configure(MODULE),
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         address: link_to(id, PATH),
         open: asked.query(),
         count: text_with(

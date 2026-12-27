@@ -5,11 +5,11 @@
 {% set report = simulator.report %}
 <div class="stack sim-results" id="simulation-report" data-page-part>
     {% if not report %}
-        {% <section_card> %}{{ <empty_state
+        {% <kotbo.section_card> %}{{ <kotbo.empty_state
             title={text.sim_empty_title}
             description={text.sim_empty_desc}
             icon="history"
-        /> }}{% </section_card> %}
+        /> }}{% </kotbo.section_card> %}
     {% else %}
         <div class="sim-kpis">
             {% for figure in report.figures %}
@@ -21,14 +21,14 @@
             {% endfor %}
         </div>
         {% if report.compared and report.is_blocking_more %}
-            {{ <callout text={report.compared} level="warning" title={text.sim_diff_title} /> }}
+            {% <kotbo.callout variant="warning" title={text.sim_diff_title}> %}{{ report.compared }}{% </kotbo.callout> %}
         {% elif report.compared %}
-            {{ <callout text={report.compared} level="info" title={text.sim_diff_title} /> }}
+            {% <kotbo.callout title={text.sim_diff_title}> %}{{ report.compared }}{% </kotbo.callout> %}
         {% endif %}
-        {% if report.is_approximate %}{{ <callout text={text.sim_approximate} level="info" /> }}{% endif %}
-        {% if report.truncated %}{{ <callout text={report.truncated} level="warning" /> }}{% endif %}
-        {% if report.coverage %}{{ <callout text={report.coverage} level="info" /> }}{% endif %}
-        {% <section_card title={text.sim_by_day}> %}
+        {% if report.is_approximate %}{% <kotbo.callout> %}{{ text.sim_approximate }}{% </kotbo.callout> %}{% endif %}
+        {% if report.truncated %}{% <kotbo.callout variant="warning"> %}{{ report.truncated }}{% </kotbo.callout> %}{% endif %}
+        {% if report.coverage %}{% <kotbo.callout> %}{{ report.coverage }}{% </kotbo.callout> %}{% endif %}
+        {% <kotbo.section_card level={2} title={text.sim_by_day}> %}
         <p class="sim-hint">{{ report.duration }}</p>
         <div class="sim-bars" role="img" aria-label="{{ text.sim_by_day }}">
             {% for day in report.bars %}
@@ -40,16 +40,16 @@
         <div class="sim-days-ends">
             {% if report.bars %}<span>{{ report.first_day }}</span><span>{{ report.last_day }}</span>{% endif %}
         </div>
-        {% </section_card> %}
+        {% </kotbo.section_card> %}
         <div class="sim-tops">
-            {% <section_card title={text.sim_top_channels}> %}
+            {% <kotbo.section_card level={2} title={text.sim_top_channels}> %}
             {{ <bar_list items={report.channels} empty={text.sim_none} /> }}
-            {% </section_card> %}
-            {% <section_card title={text.sim_top_authors}> %}
+            {% </kotbo.section_card> %}
+            {% <kotbo.section_card level={2} title={text.sim_top_authors}> %}
             {{ <bar_list items={report.authors} empty={text.sim_none} /> }}
-            {% </section_card> %}
+            {% </kotbo.section_card> %}
         </div>
-        {% <section_card title={text.sim_samples_title} description={text.sim_samples_desc}> %}
+        {% <kotbo.section_card level={2} title={text.sim_samples_title} description={text.sim_samples_desc}> %}
         <div class="sim-lists">
             {% if report.lists | length > 1 %}
                 <fieldset class="sim-tabs">
@@ -114,6 +114,6 @@
                 </div>
             {% endfor %}
         </div>
-        {% </section_card> %}
+        {% </kotbo.section_card> %}
     {% endif %}
 </div>

@@ -27,3 +27,12 @@ pub fn step_texts(key: &str, label: String, reason: Option<String>) -> (String, 
         Some(text(&format!("{prefix}_{name}_why"))),
     )
 }
+
+/// What to do once on the page of the step `key`, said beside its setting by
+/// `components/dashboard/setting_guide.js`; `None` when there is nothing to show.
+pub fn step_guide(key: &str) -> Option<String> {
+    let name = key.replace('-', "_");
+    GUIDED_STEPS
+        .contains(&key)
+        .then(|| text(&format!("home_step_{name}_guide")))
+}

@@ -13,7 +13,13 @@ pub fn config(csp: CspConfig) -> CspConfig {
         .with_styles(|s| s.from("https://fonts.googleapis.com"))
         .with_images(|i| i.data(true).https(true))
         .with_fonts(|f| f.data(true).from("https://fonts.gstatic.com"))
-        .with_connect(|c| c.from(sockets).from("https://cdn.jsdelivr.net"))
+        .with_connect(|c| {
+            let connect = c.from(sockets).from("https://cdn.jsdelivr.net");
+            match &SETTINGS.error_tracking {
+                Some(tracking) => connect.from(tracking.origin()),
+                None => connect,
+            }
+        })
         .with_media(|m| m.https(true))
         .with_frames(|f| f.same_site(true))
 }

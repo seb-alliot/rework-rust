@@ -1,7 +1,43 @@
-{# In place of a page whose module is off: the bot closes its API. `modules`:
-   where to turn it on. #}
-{% component module_off(title: string, action: string, modules: string) %}
-{% <section_card flush={true}> %}
-{% <empty_state title={title} icon="power"> %}{{ <button label={action} href={modules} icon="package" size="sm" /> }}{% </empty_state> %}
-{% </section_card> %}
+{# What a page says of its module when it doesn't run: the plan that has it, before how
+   to turn it on. `module`: a `PageModule` of
+   `pages/dashboard_frame/layout/page_module.rs`; `title`: the page's. It is in place
+   of the page, whose API the bot closes. With `above`, the page is greyed under it:
+   only for what the bot answers with the module off. #}
+{% component module_off(module, title: string, above: bool = false) %}
+{% set text = module.text %}
+<div class="module-off"
+     data-guide-blocker="{% if module.locked %}plan{% else %}module-off{% endif %}"
+     hx-boost="false">
+    {% if module.locked %}
+        {% set locked = module.locked %}
+        {% set named = text.mpx_locked_title | replace(from="{plan}", to=locked.plan) | replace(from="{module}", to=title) %}
+        {% set said = locked.benefit %}
+        {% if above %}
+            {% set said = locked.benefit ~ " " ~ text.mpx_locked_desc %}
+        {% endif %}
+        {% <callout title={named} text={said} icon="lock"> %}
+            {% if locked.example %}
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ locked.example }}"
+                   target="_blank"
+                   rel="noopener">{{ <icon name="eye" size={14} /> }}{{ text.mpx_demo }}</a>
+            {% endif %}
+            <a class="btn btn-primary btn-sm" href="{{ locked.plans }}">{{ text.mpx_unlock | replace(from="{plan}", to=locked.plan) }}{{ <icon name="arrow-right" size={14} /> }}</a>
+        {% </callout> %}
+    {% elif module.is_paused %}
+        {% set named = text.mdn_paused_title | replace(from="{name}", to=title) %}
+        {% <callout title={named} text={text.mdn_paused_body} level="warning"> %}
+            <a class="btn btn-secondary btn-sm" href="{{ module.modules }}">{{ text.mdn_see_modules }}</a>
+        {% </callout> %}
+    {% else %}
+        {% <callout title={text.mp_module_off_title} text={text.mp_module_off_desc if above else text.mdn_off_body} level="warning"> %}
+            {% if not above %}<a class="btn btn-secondary btn-sm" href="{{ module.modules }}">{{ text.mdn_see_modules }}</a>{% endif %}
+            {% if module.turns_on %}
+                {% <action_form address={module.turns_on} disables="find button"> %}
+                    <button class="btn btn-primary btn-sm" type="submit">{{ <icon name="power" size={14} /> }}{{ text.mp_module_off_action }}</button>
+                {% </action_form> %}
+            {% endif %}
+        {% </callout> %}
+    {% endif %}
+</div>
 {% endcomponent module_off %}

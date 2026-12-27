@@ -5,8 +5,6 @@ pub const TEXTS: &[&str] = &[
     "common_mode_simple",
     "common_reason_no_changes",
     "common_reason_no_permission",
-    "mp_module_off_title",
-    "nav_modules",
     "prg_about_desc",
     "prg_about_earn_desc",
     "prg_about_earn_title",

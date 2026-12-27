@@ -4,20 +4,20 @@ use runique::prelude::*;
 use super::{Asked, DIRECTORY, PATH, Tab, here, staff::Rights, tab_content::Content, texts::TEXTS};
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::{
+        page_frame::{self, Shell},
+        page_module::PageModule,
+    },
     people::shown_members::MemberFiles,
     visit::member_visit::Visit,
 };
-use tools::{
-    page::page_links::link_to,
-    writing::{kept_texts::kept_texts, translated_texts::Texts},
-};
+use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
 
 /// What `pages/dashboard/staff/staff_management.html` shows.
 #[derive(Serialize)]
 pub(super) struct StaffPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// The member sees none of it.
     is_closed: bool,
     /// `None` when the bot doesn't answer.
@@ -55,7 +55,7 @@ pub(super) async fn page_of(
     };
     let page = StaffPage {
         is_off,
-        modules: link_to(visit.guild_id(), "/modules"),
+        module: PageModule::of(&state, visit.guild_id(), DIRECTORY, PATH),
         is_closed,
         content,
         here: here(visit.guild_id()),

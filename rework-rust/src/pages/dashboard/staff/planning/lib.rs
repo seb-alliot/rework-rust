@@ -29,7 +29,10 @@ use base_web::response::Failure;
 use clock::Clock;
 use content::{Asking, Bubble, Content, People, Planning};
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::{
+        page_frame::{self, Shell},
+        page_module::PageModule,
+    },
     visit::member_visit::{Visit, render_page},
 };
 use guild_absences as absences;
@@ -93,7 +96,7 @@ const REQUESTS_TO: TimeDelta = TimeDelta::days(180);
 #[derive(Serialize)]
 struct PlanningPage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// The page once what is over it closes.
     here: String,
     /// The address the writes are under.
@@ -255,7 +258,7 @@ async fn show(
     let content = planning.as_ref().zip(windows);
     let page = PlanningPage {
         is_off,
-        modules: link_to(visit.guild_id(), "/modules"),
+        module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         here: address.here(),
         writes: address.to(""),
         api: &api,

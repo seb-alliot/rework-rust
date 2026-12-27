@@ -14,8 +14,10 @@
         /> }}</a>{% </callout> %}
     {% endif %}
     {% if aegis.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={aegis.modules} /> }}
-    {% elif not content %}
+        {# The bot answers with the module off: the page stays readable under it. #}
+        {{ <module_off module={aegis.module} title={text.aegis_title} above={true} /> }}
+    {% endif %}
+    {% if not content %}
         {% <section_card> %}{% <empty_state
             title={text.aegis_title}
             icon="alert-triangle"
@@ -24,6 +26,7 @@
             size={15}
         /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
     {% else %}
+        <div class="stack{% if aegis.is_off %} module-greyed{% endif %}" {% if aegis.is_off %}inert{% endif %}>
         {# What its switch and the question on the training bring back. #}
         <div class="stack" id="aegis-state" data-page-part>
         {% if content.may_edit %}
@@ -437,5 +440,6 @@
             </form>
         {% endif %}
         <p class="aegis-powered">{{ text.aegis_powered }}</p>
+        </div>
     {% endif %}
 </div>

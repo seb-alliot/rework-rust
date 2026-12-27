@@ -54,8 +54,7 @@ pub async fn save_season(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let Some(answer) = loaded.answer.as_ref() else {
-        let why = refusal_texts::refusal_text(StatusCode::BAD_GATEWAY.into());
-        let failure = Failure::refused(StatusCode::BAD_GATEWAY, &why);
+        let failure = refusal_texts::refused_by_bot(StatusCode::BAD_GATEWAY.into());
         let here = asked.address(visit.guild_id());
         return Ok(refused(&request, failure, &here).await);
     };
@@ -146,7 +145,7 @@ pub async fn change_season(
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     if let Err(refusal) = changed {
-        let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
+        let failure = refusal_texts::refused_by_bot(refusal);
         return Ok(refused(&request, failure, &asked.address(visit.guild_id())).await);
     }
     show_page_again(&engine, &visit, request, &asked).await
@@ -225,7 +224,7 @@ fn all_of(visit: &Visit) -> String {
 fn known_refusal(code: &str) -> Failure {
     let mut refusal = Refusal::from(StatusCode::NOT_FOUND);
     refusal.code = Some(code.to_string());
-    Failure::refused(StatusCode::NOT_FOUND, &refusal_texts::refusal_text(refusal))
+    refusal_texts::refused_by_bot(refusal)
 }
 
 /// The instant of a time written on the clock of the server. One that the change

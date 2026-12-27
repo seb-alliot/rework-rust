@@ -17,7 +17,7 @@ use runique::{
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     security::answers::{blank, from_bot, show_page_again},
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
@@ -70,8 +70,6 @@ const TEXTS: &[&str] = &[
     "common_cancel",
     "common_reason_no_changes",
     "common_reason_no_permission",
-    "mp_module_off_title",
-    "nav_modules",
     "nav_security_quick_setup",
     "qsx_desc",
     "sec_quick_setup_title",
@@ -87,7 +85,7 @@ struct Answer {
 #[derive(Serialize)]
 struct QuickSetupPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// This page, where its form is sent.
     here: String,
     may_manage: bool,
@@ -187,7 +185,7 @@ async fn show(engine: &AEngine, visit: &Visit, mut request: Page) -> Result<Resp
         });
     let page = QuickSetupPage {
         is_off,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         here: link_to(id, PATH),
         may_manage,
         setup,

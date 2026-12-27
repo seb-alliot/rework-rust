@@ -51,8 +51,13 @@ fn of_status(status: StatusCode) -> String {
 
 /// The same, as a handler gives it back.
 pub fn refused_by_bot(refusal: Refusal) -> Failure {
-    let status = refusal.status;
-    Failure::refused(status, &refusal_text(refusal))
+    refused_saying(refusal, refusal_text)
+}
+
+/// The same in the words of the page: `text_of` the refusal.
+pub fn refused_saying(refusal: Refusal, text_of: impl FnOnce(Refusal) -> String) -> Failure {
+    let (status, code) = (refusal.status, refusal.code.clone());
+    Failure::refused_with(status, &text_of(refusal), code.as_deref())
 }
 
 /// The bot took too long.

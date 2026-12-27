@@ -10,7 +10,7 @@ use runique::{http::request::Request as Page, prelude::*};
 use base_web::response::Failure;
 use campaign::{Answer, Campaign, Card, Step};
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use guild_campaigns as campaigns;
@@ -34,6 +34,7 @@ const PART: &str = "pages/dashboard/communication/_message_campaigns_content.htm
 const WINDOW: &str = "pages/dashboard/communication/_message_campaigns_window.html";
 
 const PATH: &str = "/campaigns";
+const MODULE: &str = "campaigns";
 
 const TEXTS: &[&str] = &[
     "camp_back_to_draft",
@@ -62,6 +63,8 @@ const TEXTS: &[&str] = &[
 /// part.
 #[derive(Serialize)]
 struct CampaignsPage {
+    is_off: bool,
+    module: PageModule,
     may_manage: bool,
     address: String,
     /// `None` when the bot doesn't answer.
@@ -105,17 +108,20 @@ async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response
         read_answer::<Answer>(campaigns::read(visit.engine(), visit.member.clone())),
         visit.timezone(engine),
     );
-    let Some((shell, _)) = shell? else {
+    let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let zone = zone?;
+    let is_off = state.is_off(MODULE);
     let mut page = CampaignsPage {
+        is_off,
+        module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         may_manage: visit.member.access.can_manage_settings(),
         address: link_to(visit.guild_id(), PATH),
         campaigns: None,
         text: kept_texts(TEXTS),
     };
-    if let Some(Answer { campaigns }) = answer {
+    if let Some(Answer { campaigns }) = answer.filter(|_| !is_off) {
         let joins = joins_of(engine, visit, &campaigns).await;
         let cards = campaigns.into_iter().map(|campaign| {
             let joined = joins

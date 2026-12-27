@@ -17,7 +17,7 @@
             size={15}
         /> }}{{ text.iv_refresh }}</a>{% </empty_state> %}{% </section_card> %}
     {%- endset %}
-    {% <page_header title={text.iv_page_title} description={text.iv_page_desc}> %}
+    {% <page_header title={text.iv_page_title} description={text.iv_page_desc} module={invitations.module}> %}
     {% if not invitations.is_off %}
         <div class="iv-actions">
             <a class="btn btn-secondary btn-sm" href="{{ invitations.refreshed }}" hx-boost="true">{{ <icon name="refresh-cw" size={15} /> }}{{ text.iv_refresh }}</a>
@@ -34,7 +34,7 @@
          data-copy-failed="{{ text.iv_copy_failed }}"
          data-empty-export="{{ text.iv_nothing_to_export }}">
         {% if invitations.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={invitations.modules} /> }}
+            {{ <module_off module={invitations.module} title={text.iv_page_title} /> }}
         {% elif invitations.is_missing %}
             {{ failed }}
         {% else %}

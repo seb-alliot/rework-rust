@@ -1,8 +1,8 @@
 .todo, .setup__steps { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
 .todo > li + li { border-top: 1px solid var(--outline-variant); }
 .todo__task { display: flex; align-items: center; gap: 0.75rem; margin: 0.25rem -0.5rem; padding: 0.375rem 0.5rem; border-radius: 0.75rem; color: inherit; text-decoration: none; }
-a.todo__task:hover, .setup__step:hover { background: var(--surface-hover); }
-.todo__task > .icon, .setup__step > .icon { flex: none; color: var(--on-surface-variant); }
+a.todo__task:hover, .todo__line:has(> .setup__step):hover { background: var(--surface-hover); }
+.todo__task > .icon { flex: none; color: var(--on-surface-variant); }
 .todo__icon { position: relative; display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.75rem; background: color-mix(in srgb, currentColor 10%, transparent); }
 .todo__icon--primary { color: var(--primary-color); }
 .todo__icon--success { color: var(--success-color); }
@@ -26,7 +26,14 @@ a.todo__task:hover, .setup__step:hover { background: var(--surface-hover); }
 .setup__bar::-webkit-progress-bar { background: var(--surface-container-highest); }
 .setup__bar::-webkit-progress-value { border-radius: 999px; background: var(--primary-color); }
 .setup__bar::-moz-progress-bar { border-radius: 999px; background: var(--primary-color); }
-.setup__step { display: flex; align-items: center; gap: 0.75rem; margin: 0 -0.5rem; padding: 0.5rem; border-radius: 0.5rem; color: inherit; text-decoration: none; }
+/* On the narrowest phones, the button goes under the words. */
+.setup__step { display: flex; flex: 1; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; min-width: 0; padding: 0.5rem 0; }
+.setup__step > .setup__text { flex: 1 1 8rem; }
+.setup__step > .btn { flex: none; margin-left: auto; }
+.setup__step .setup__why { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.setup__steps > .todo__line { align-items: flex-start; margin: 0 -0.5rem; padding: 0 0.5rem; border-radius: 0.5rem; }
+.setup__steps > .todo__line > .btn { margin-top: 0.375rem; }
+.setup__dot { flex: none; width: 0.375rem; height: 0.375rem; margin-top: 0.4375rem; border-radius: 50%; background: var(--warning-color); }
 .setup__why { color: var(--on-surface-variant); font-size: 0.75rem; }
 .setup__missing { color: var(--warning-color); font-size: 0.75rem; }
 .setup__end { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }

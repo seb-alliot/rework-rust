@@ -1,8 +1,6 @@
 //! The texts the templates read.
 
 pub(super) const TEXTS: &[&str] = &[
-    "mp_module_off_title",
-    "nav_modules",
     "que_btn_cancel",
     "que_btn_delete",
     "que_btn_disable",

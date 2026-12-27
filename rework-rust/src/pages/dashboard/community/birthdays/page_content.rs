@@ -10,7 +10,10 @@ use super::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::{
+        page_frame::{self, Shell},
+        page_module::PageModule,
+    },
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -36,7 +39,7 @@ struct BirthdaysPage {
     /// Where the forms go.
     address: String,
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     /// `None` when it can't be read.
     content: Option<Content>,
@@ -85,7 +88,7 @@ pub(super) async fn show(
     let page = BirthdaysPage {
         address: link_to(id, PATH),
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         tabs: Tab::ALL
             .into_iter()
             .map(|(each, _, label, icon)| PageTab {

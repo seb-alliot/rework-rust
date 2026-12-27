@@ -50,8 +50,6 @@ pub const TEXTS: &[&str] = &[
     "da_verify_on_join_desc",
     "member_search_clear",
     "member_search_no_results",
-    "mp_module_off_title",
-    "nav_modules",
     "regulation_accept_republish_hint",
     "regulation_accept_role_desc",
     "regulation_accept_toggle",

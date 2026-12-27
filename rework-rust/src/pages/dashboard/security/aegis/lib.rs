@@ -22,7 +22,7 @@ use self::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::shown_members::MemberFiles,
     security::answers::blank,
     visit::member_visit::{Visit, render_page},
@@ -146,7 +146,7 @@ struct Queue {
 #[derive(Serialize)]
 struct AegisPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// Free servers: the AI reviews only, the page says what's missing.
     on_free_plan: bool,
     plans: String,
@@ -222,7 +222,7 @@ fn show(
         };
         let page = AegisPage {
             is_off: state.is_off(MODULE),
-            modules: link_to(id, "/modules"),
+            module: PageModule::of(&state, id, MODULE, PATH),
             on_free_plan: state.plan == FREE,
             plans: link_to(id, "/billing"),
             here: link_to(id, PATH),

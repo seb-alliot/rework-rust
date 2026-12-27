@@ -19,7 +19,7 @@ use self::form::{Form, Known, Offered, Opening};
 use base_web::response::Failure;
 use bot_answers::{Answer, Conditions, Quest, Reward};
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use guild_core::access::InGuild;
@@ -53,7 +53,7 @@ pub struct Asked {
 #[derive(Serialize)]
 struct QuestsPage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     may_write: bool,
     may_delete: bool,
     /// Of the page, under which its forms are sent.
@@ -109,7 +109,7 @@ async fn show(
     let shows_templates = may_write && form.is_none() && asked.new.is_some();
     let page = QuestsPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_write,
         may_delete: rights.as_ref().is_some_and(QuestRights::may_delete),
         list: answer.as_ref().map(Answer::list),

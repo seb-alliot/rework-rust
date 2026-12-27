@@ -9,7 +9,7 @@ use runique::{
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use guild_economy::objects::marketplace;
@@ -17,7 +17,6 @@ use market::{Content, Market};
 use tools::{
     answers::route_answers::read_answer,
     forms::htmx_forms::is_from_htmx,
-    page::page_links::link_to,
     writing::translated_texts::{Texts, texts, without_custom_emoji},
 };
 
@@ -45,8 +44,6 @@ const TEXTS: &[&str] = &[
     "mar_page_title",
     "mar_total_tx_stat",
     "mar_total_volume_stat",
-    "mp_module_off_title",
-    "nav_modules",
 ];
 
 #[derive(Deserialize)]
@@ -118,7 +115,7 @@ struct Person {
 #[derive(Serialize)]
 struct MarketplacePage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// `None` when the bot doesn't answer.
     content: Option<Content<'a>>,
     text: Texts,
@@ -152,7 +149,7 @@ pub async fn marketplace(
     };
     let page = MarketplacePage {
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         content: answer
             .as_ref()
             .map(|answer| market.content(answer, is_history, &zone)),

@@ -4,8 +4,6 @@ pub const TEXTS: &[&str] = &[
     "am_page_title",
     "arx_config_unavailable",
     "common_retry",
-    "mp_module_off_title",
-    "nav_modules",
     "sim_allow_here",
     "sim_apply",
     "sim_approximate",

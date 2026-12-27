@@ -1,6 +1,6 @@
 {# `shell`: a `Shell` of `pages/dashboard_frame/layout/page_frame/mod.rs`. `menu.js` places the one
    of the account. #}
-{% component topbar(shell, lang: string, has_palette: bool = false) %}
+{% component topbar(shell, lang: string, has_palette: bool = false, has_tour: bool = false) %}
 <header class="topbar">
     <button class="btn btn-ghost btn-sm btn-icon topbar__menu"
             type="button"
@@ -91,6 +91,13 @@
         </div>
         </div>
         <div class="account-menu__part">
+            {# Its window is in the pages of a server only. #}
+            {% if has_tour %}
+                <button class="menu__item" type="button" data-replays-tour>
+                    <span class="palette__icon" aria-hidden="true">{{ <icon name="school" size={15} /> }}</span>
+                    <span class="account-menu__label">{{ shell.text.navbar_tutorial }}</span>
+                </button>
+            {% endif %}
             {# `data-of-kotbo`: a server's own bot leads neither to Kotbo's support nor
                to its votes. Shown by `topbar.js`. #}
             {{ <account_link label={shell.text.navbar_support_server} icon="discord" href="https://discord.gg/Anh9ed9WRz" is_outside={true} is_of_kotbo={true} /> }}

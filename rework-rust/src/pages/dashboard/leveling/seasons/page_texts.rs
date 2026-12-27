@@ -3,8 +3,6 @@
 pub(super) const TEXTS: &[&str] = &[
     "common_cancel",
     "common_close",
-    "mp_module_off_title",
-    "nav_modules",
     "sea_announce_channel_hint",
     "sea_announce_channel_label",
     "sea_announce_channel_none",

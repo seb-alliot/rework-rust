@@ -74,6 +74,4 @@ pub const TEXTS: &[&str] = &[
     "lgs_toc",
     "lgs_types_count",
     "lgs_types_search_ph",
-    "mp_module_off_title",
-    "nav_modules",
 ];

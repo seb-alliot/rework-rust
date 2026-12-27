@@ -9,7 +9,7 @@ use super::{MODULE, PATH, builder_of, is_form_id, texts};
 use base_settings::SETTINGS;
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     moderation::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit},
 };
@@ -109,7 +109,7 @@ struct Form {
 #[derive(Serialize)]
 struct BuilderPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     forms: String,
     /// `None` when the bot doesn't answer.
     content: Option<Content>,
@@ -186,7 +186,7 @@ pub async fn builder(
     };
     let page = BuilderPage {
         is_off,
-        modules: link_to(visit.guild_id(), "/modules"),
+        module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         forms: link_to(visit.guild_id(), PATH),
         content: answer.map(|Answer { form }| Content::of(visit.guild_id(), &id, form, may_manage)),
         text: kept_texts(texts::BUILDER),

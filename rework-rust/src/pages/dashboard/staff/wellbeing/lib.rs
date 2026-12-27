@@ -30,7 +30,10 @@ use cell_answers::read_answers;
 use cell_home::{Cell, Known, mentioned};
 use confidential_lists::{list, show_bin, show_signals};
 use dashboard_frame::{
-    layout::page_frame::{self, Shell},
+    layout::{
+        page_frame::{self, Shell},
+        page_module::PageModule,
+    },
     people::shown_members::MemberFiles,
     visit::member_visit::{Visit, render_page},
 };
@@ -40,7 +43,6 @@ use review_part::review;
 use saved::Status;
 use tools::{
     answers::route_answers::read_answer_or_why,
-    page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
 use writes::*;
@@ -95,7 +97,7 @@ pub struct Asked {
 #[derive(Serialize)]
 struct WellbeingPage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// The bot didn't say where the cell stands.
     has_failed: bool,
     /// `None` too for who the bot keeps out of it.
@@ -180,7 +182,7 @@ async fn show(
         });
     let page = WellbeingPage {
         is_off,
-        modules: link_to(visit.guild_id(), "/modules"),
+        module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         has_failed,
         cell,
         text: texts(texts::TEXTS),

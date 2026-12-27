@@ -21,7 +21,7 @@ use runique::{http::request::Request as Page, prelude::*};
 use auto_roles::AutoRoles;
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use experiments::ExperimentsTab;
@@ -120,7 +120,7 @@ struct WelcomePage {
     may_manage: bool,
     /// Where its forms are sent, which the tab opened doesn't change.
     address: String,
-    modules: String,
+    module: PageModule,
     tabs: Vec<PageTab>,
     guide: Guide,
     example: Example,
@@ -182,7 +182,7 @@ async fn show(
         is_off,
         may_manage,
         address: link_to(id, PATH),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         tabs: Tab::ALL
             .into_iter()
             .map(|(each, end, label, icon)| PageTab {

@@ -8,7 +8,9 @@
     {% if events.kinds %}
         {{ <action_form id="event-removal" address={events.address} disables="#server-events button:not([disabled])" asks_bot={true} hidden={true} /> }}
     {% endif %}
-    {% if not events.content %}
+    {% if events.is_off %}
+        {{ <module_off module={events.module} title={text.ev_page_title} /> }}
+    {% elif not events.content %}
         {% <section_card flush={true}> %}{{ <empty_state title={text.home_no_data} icon="zap" /> }}{% </section_card> %}
     {% else %}
         {% set content = events.content %}

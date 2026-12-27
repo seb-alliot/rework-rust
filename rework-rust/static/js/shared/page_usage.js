@@ -4,7 +4,8 @@
 // typed, nor an address, nor who a page is about ever leaves. Whatever fails is lost.
 //   data-navigation="sidebar"  the links inside lead there from the menu
 //   kotbo:counts               an event of another script: `{ event, dimension }`
-//   kotbo:answered             the answer to a write (`send_to_server.js`)
+import { failureOf, isDone, onAnswers, refusalOf } from 'kotbo/api-answers';
+
 const ENDPOINT = '/api/dashboard/telemetry';
 const SEND_EVERY = 30_000;
 const TICK = 5_000;
@@ -86,20 +87,16 @@ function sendCounters() {
 
 const bucketOf = (ms) => (ms < 300 ? 'lt300' : ms < 1000 ? '300_1000' : ms < 3000 ? '1000_3000' : 'gt3000');
 
-function failureOf(status) {
-  const known = { 0: 'offline', 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 408: 'timeout', 409: 'conflict', 429: 'rate_limited', 502: 'unavailable', 503: 'unavailable', 504: 'unavailable' };
-  return known[status] ?? (status >= 500 ? 'server' : 'client');
-}
-
-/** `refused`: the code of a module turned off or a section closed to the member. */
-function countAnswer({ method, status, ms, refused }) {
-  const isOk = status >= 200 && status < 400;
+function countAnswer({ method, path, status, ms, code, kind }) {
+  if (method === 'GET' && ASKED_ALONE.test(path)) return;
+  const isOk = isDone(status);
+  const refused = refusalOf(status, code);
   if (refused) count('blocked', refused);
   else if (method === 'GET') {
     if (isOk) count('api_latency', bucketOf(ms), ms);
-    else count('api_error', failureOf(status));
+    else count('api_error', failureOf(status, kind));
   } else if (isOk) count('save', method);
-  else count('save_error', failureOf(status));
+  else count('save_error', failureOf(status, kind));
 }
 
 // ---- where the member comes from
@@ -181,13 +178,7 @@ function follow() {
     if (tab) count('tab_view');
   });
 
-  const sentAt = new WeakMap();
-  document.addEventListener('htmx:beforeSend', ({ detail: { xhr } }) => sentAt.set(xhr, performance.now()));
-  document.addEventListener('htmx:afterRequest', ({ detail: { xhr, requestConfig } }) => {
-    if (ASKED_ALONE.test(requestConfig.path)) return;
-    countAnswer({ method: requestConfig.verb.toUpperCase(), status: xhr.status, ms: performance.now() - (sentAt.get(xhr) ?? performance.now()) });
-  });
-  document.addEventListener('kotbo:answered', ({ detail }) => countAnswer(detail));
+  onAnswers(countAnswer);
   document.addEventListener('kotbo:counts', ({ detail: { event, dimension } }) => {
     count(event, dimension);
     if (event === 'palette' && dimension.startsWith('select:')) cameFrom('palette');

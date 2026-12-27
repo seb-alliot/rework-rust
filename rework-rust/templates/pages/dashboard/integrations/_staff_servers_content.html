@@ -8,7 +8,7 @@
      hx-target="this"
      hx-swap="outerHTML show:none">
     {% if staff_server.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={staff_server.modules} /> }}
+        {{ <module_off module={staff_server.module} title={text.staff_server_page_title} /> }}
     {% else %}
         <div class="stack">
             {% if staff_server.links is none %}

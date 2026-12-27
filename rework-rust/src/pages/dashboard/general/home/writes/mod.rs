@@ -37,7 +37,7 @@ fn failure_with_text(name: &str, failure: &Failure) -> Failure {
         Failure::Refused(status, _) => *status,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
-    Failure::refused(status, &text(name))
+    Failure::refused_with(status, &text(name), failure.code())
 }
 
 /// The block the address names once it is written, with what there is to say; or why it

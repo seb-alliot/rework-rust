@@ -1,4 +1,5 @@
 //! What a task may do, and whether it needs a channel for it.
+pub const RESET: &str = "CHANNEL_RESET";
 pub const MESSAGE: &str = "SEND_MESSAGE";
 const BACKUP: &str = "SERVER_BACKUP";
 pub const GIVEAWAY: &str = "LAUNCH_GIVEAWAY";
@@ -9,7 +10,7 @@ pub const XP_BOOST: &str = "LAUNCH_XP_BOOST";
 /// What a task does: its name in the list, then in the form.
 pub const KINDS: [(&str, &str, &str); 8] = [
     (
-        "CHANNEL_RESET",
+        RESET,
         "schedules_type_channel_reset",
         "schedules_form_type_reset_option",
     ),

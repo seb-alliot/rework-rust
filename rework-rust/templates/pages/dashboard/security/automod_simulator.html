@@ -22,11 +22,11 @@
 {% block content %}
     {% set text = simulator.text %}
     {% set content = simulator.content %}
-    {{ <page_header title={text.am_page_title} description={text.am_page_description} /> }}
+    {{ <page_header title={text.am_page_title} description={text.am_page_description} module={simulator.module} /> }}
     <div class="stack">
         {{ <page_tabs label={text.am_page_title} tabs={simulator.tabs} /> }}
         {% if simulator.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={simulator.modules} /> }}
+            {{ <module_off module={simulator.module} title={text.am_page_title} /> }}
         {% elif not content %}
             {% <section_card> %}{% <empty_state
                 title={text.arx_config_unavailable}

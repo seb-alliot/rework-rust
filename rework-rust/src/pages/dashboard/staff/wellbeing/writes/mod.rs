@@ -104,7 +104,9 @@ async fn told(visit: &Visit, request: &Page, done: Result<Told, Failure>) -> Res
 /// The refusal in the words of the page instead of the reason.
 fn refusal_with_text(failure: Failure, key: &str) -> Failure {
     match failure {
-        Failure::Refused(status, _) => Failure::refused(status, &text(key)),
+        Failure::Refused(status, ref said) => {
+            Failure::refused_with(status, &text(key), said["code"].as_str())
+        }
         failure => failure,
     }
 }

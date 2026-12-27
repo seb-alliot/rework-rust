@@ -1,6 +1,7 @@
 {# How a channel is set. `settings`: a `SettingsTab` of
-   `pages/dashboard/general/server_analytics/channel_sheet/settings.rs`. #}
-{% component channel_settings(settings, text) %}
+   `pages/dashboard/general/server_analytics/channel_sheet/settings.rs`; `token`: what
+   `set token` captured of the csrf tag. #}
+{% component channel_settings(settings, text, token = "") %}
 <div class="member-pair">
     {% <section_card title={text.chd_config_title}> %}
     {{ <sheet_facts rows={settings.facts} /> }}
@@ -24,6 +25,7 @@
     {% endif %}
     {% </section_card> %}
 </div>
+{% if settings.clean %}{{ <channel_auto_clean clean={settings.clean} token={token} /> }}{% endif %}
 {% <section_card title={text.chd_audit_title} description={text.chd_audit_subtitle} flush={true}> %}
 {% if settings.changes %}
     <ul class="case-list sheet-tall">

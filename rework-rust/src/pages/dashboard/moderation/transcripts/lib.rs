@@ -19,7 +19,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use desk::Desk;
@@ -56,7 +56,7 @@ const SOURCE: &str = "transcripts";
 #[derive(Serialize)]
 struct TranscriptsPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// That of the logs, which answers with the other sources.
     address: String,
     sources: Vec<SourceChoice>,
@@ -136,7 +136,7 @@ pub async fn transcripts(
         || overview.may_configure("settings");
     let page = TranscriptsPage {
         is_off,
-        modules: link_to(guild_id, "/modules"),
+        module: PageModule::of(&overview, guild_id, MODULE, PATH),
         address: link_to(guild_id, LOGS_PATH),
         sources: source_choices(),
         source: SOURCE,

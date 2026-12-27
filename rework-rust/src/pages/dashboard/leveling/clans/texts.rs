@@ -218,6 +218,4 @@ pub const TEXTS: &[&str] = &[
     "member_search_loading",
     "member_search_no_results",
     "member_search_prompt",
-    "mp_module_off_title",
-    "nav_modules",
 ];

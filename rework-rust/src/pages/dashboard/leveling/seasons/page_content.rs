@@ -16,7 +16,10 @@ use crate::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame::{self, Overview, Shell},
+    layout::{
+        page_frame::{self, Overview, Shell},
+        page_module::PageModule,
+    },
     people::assignable_roles::AssignableRoles,
     visit::{
         member_visit::{Visit, render_page},
@@ -40,7 +43,7 @@ use tools::{
 #[derive(Serialize)]
 struct SeasonsPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     address: String,
     /// What is asked after it, sent back by the buttons.
     asked: String,
@@ -163,7 +166,7 @@ pub(super) async fn show(
     };
     let page = SeasonsPage {
         is_off: loaded.state.is_off(MODULE),
-        modules: link_to(visit.guild_id(), "/modules"),
+        module: PageModule::of(&loaded.state, visit.guild_id(), MODULE, PATH),
         may_manage: loaded.may_manage,
         content,
         address: loaded.address,

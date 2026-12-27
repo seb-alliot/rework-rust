@@ -11,7 +11,7 @@ use runique::prelude::*;
 
 use crate::{
     labels::{duration_label, status_label, type_label},
-    saved::{Report, Sanction},
+    saved::{Report, Sanction, Saved},
 };
 use asked::{FILTERED, SORTED};
 use dashboard_frame::{people::shown_members::MemberFiles, visit::network_origins::NetworkOrigins};
@@ -166,8 +166,7 @@ impl Column {
 
 impl<'a> History<'a> {
     pub fn of(
-        sanctions: &'a [Sanction],
-        reports: &[Report],
+        saved: &'a Saved,
         asked: &Asked,
         here: &str,
         viewer: &str,
@@ -175,6 +174,7 @@ impl<'a> History<'a> {
         origins: &NetworkOrigins,
         zone: &Tz,
     ) -> Self {
+        let (sanctions, reports) = (&saved.sanctions, &saved.sanction_reports);
         let search = asked.one("q").unwrap_or_default();
         let searched = search.trim().to_lowercase();
         let picks: Picks<'_> = FILTERED

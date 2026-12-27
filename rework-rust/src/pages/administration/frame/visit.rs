@@ -19,7 +19,7 @@ use crate::{console::Console, no_access::no_access};
 use base_auth::{session::Session, signed_in::SignedIn};
 use base_bot::relay::{read_from_bot, read_from_bot_or_why};
 use bot_administrators::Admin;
-use dashboard_frame::entrance::turned_away;
+use dashboard_frame::{entrance::turned_away, track_errors};
 use tools::answers::refusal_texts;
 
 /// A page holds what only an administrator may read, and their CSRF token.
@@ -129,6 +129,7 @@ impl Visit {
         };
         page.context.insert("console", console);
         page.context.insert(name, content);
+        track_errors(&mut page);
         match page.render(template) {
             Ok(mut response) => {
                 response.headers_mut().insert(

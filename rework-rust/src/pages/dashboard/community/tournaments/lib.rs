@@ -25,7 +25,7 @@ use answer::{Answer, Detail, Status};
 use base_settings::SETTINGS;
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -108,7 +108,7 @@ pub struct Asked {
 #[derive(Serialize)]
 struct TournamentsPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     address: String,
     may_manage: bool,
     content: Content,
@@ -220,7 +220,7 @@ async fn show(
     text.extend(texts(FORMAT_TEXTS));
     let page = TournamentsPage {
         is_off: state.is_off(MODULE),
-        modules: link_to(visit.guild_id(), "/modules"),
+        module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         address,
         may_manage,
         content,

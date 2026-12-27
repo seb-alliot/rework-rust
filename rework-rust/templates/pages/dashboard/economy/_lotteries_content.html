@@ -7,13 +7,13 @@
     {% set text = lotteries.text %}
     {% set page = lotteries.content %}
     {% set new = lotteries.opens ~ "new=1" %}
-    {% <page_header title={text.lot_page_title} description={text.lot_page_desc}> %}
+    {% <page_header title={text.lot_page_title} description={text.lot_page_desc} module={lotteries.module}> %}
     {% if page and lotteries.may_manage and not lotteries.is_off %}
         <div hx-boost="true">{{ <button label={text.lot_btn_new} href={new} variant="primary" icon="plus" /> }}</div>
     {% endif %}
     {% </page_header> %}
     {% if lotteries.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={lotteries.modules} /> }}
+        {{ <module_off module={lotteries.module} title={text.lot_page_title} /> }}
     {% elif not page %}
         {% <section_card flush={true}> %}{% <empty_state
             title={text.lot_load_error}

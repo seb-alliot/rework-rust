@@ -11,7 +11,7 @@ use runique::{
 const TEMPLATE: &str = "pages/kotbo_ui.html";
 const SCRIPT: &str = "text/javascript; charset=utf-8";
 
-/// `GET /kotbo-ui/{file}`. `charts.js` needs `static/js/vendor/chart.js` before it.
+/// `GET /kotbo-ui/{file}`, whose address `kotbo_file` writes. `charts.js` needs `static/js/vendor/chart.js` before it.
 pub async fn file(Path(file): Path<String>) -> Response {
     let (kind, content) = match file.as_str() {
         "kotbo.css" => ("text/css; charset=utf-8", shared_ui::CSS),
@@ -22,7 +22,7 @@ pub async fn file(Path(file): Path<String>) -> Response {
     let cache = if is_dev() {
         "no-cache"
     } else {
-        "public, max-age=3600"
+        "public, max-age=31536000, immutable"
     };
     let headers = [(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, cache)];
     (headers, content).into_response()

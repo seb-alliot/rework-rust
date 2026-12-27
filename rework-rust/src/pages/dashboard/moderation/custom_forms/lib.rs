@@ -20,7 +20,7 @@ pub use writes::{
 use base_web::response::Failure;
 use cards::{Card, Forms, Hierarchies};
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -47,7 +47,7 @@ const MODULE: &str = "custom_forms";
 #[derive(Serialize)]
 struct FormsPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     may_manage: bool,
     /// The page, before the address of a change.
     address: String,
@@ -111,7 +111,7 @@ async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response
     .await;
     let page = FormsPage {
         is_off,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_manage,
         address: address_of(id),
         zone: zone.name().to_string(),

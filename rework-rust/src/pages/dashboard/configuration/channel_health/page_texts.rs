@@ -45,6 +45,4 @@ pub(super) const TEXTS: &[&str] = &[
     "channel_health_th_users",
     "health_presets_desc",
     "mc_apply",
-    "mp_module_off_title",
-    "nav_modules",
 ];

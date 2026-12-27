@@ -64,6 +64,4 @@ pub const TEXTS: &[&str] = &[
     "common_refresh",
     "common_retry",
     "common_save",
-    "mp_module_off_title",
-    "nav_modules",
 ];

@@ -155,7 +155,7 @@ impl Opened<'_> {
                 PEOPLE => sheet.people = Some(self.people(&self.answer.contributors.items).await),
                 CONTENT => sheet.posted = Some(Posted::of(self).await),
                 MODERATION => sheet.deleted = Some(Deleted::of(self).await),
-                SETTINGS => sheet.settings = Some(SettingsTab::of(self)),
+                SETTINGS => sheet.settings = Some(SettingsTab::of(self).await),
                 _ => sheet.summary = Some(self.summary(asked).await),
             }
             sheet

@@ -16,7 +16,7 @@
 {% endblock styles %}
 {% block content %}
     {% set text = events.text %}
-    {% <page_header title={text.ev_page_title} description={text.ev_page_desc}> %}
+    {% <page_header title={text.ev_page_title} description={text.ev_page_desc} module={events.module}> %}
     {% if events.kinds %}
         {{ <button label={text.ev_new_event} icon="plus" variant="primary" size="sm" opens="new-event" /> }}
     {% endif %}

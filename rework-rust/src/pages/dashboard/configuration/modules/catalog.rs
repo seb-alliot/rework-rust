@@ -1,11 +1,7 @@
 //! The modules by category, as the page lists them.
 use runique::prelude::*;
 
-use super::{
-    Asked, CORE, PATH, Status,
-    opened_module::{plan_name, waits_for},
-    with_query,
-};
+use super::{Asked, CORE, PATH, Status, opened_module::waits_for, with_query};
 use base_writing::format::without_accents;
 use dashboard_frame::layout::page_frame::{ModuleState, Overview};
 use forms_server_modules::ModuleSwitch;
@@ -186,7 +182,7 @@ impl Catalog<'_> {
 
     pub(super) fn row(&self, module: &ModuleState) -> Row {
         let status = Status::of(module);
-        let plan = module.locked_by_plan.then(|| plan_name(module));
+        let plan = module.locked_by_plan.then(|| module.plan_name());
         Row {
             name: name_of(&module.id),
             detail: match (status, &plan) {

@@ -17,6 +17,7 @@ use super::{Asked, Making, PATH, reasons, show};
 use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
 use tools::{
+    answers::refusal_texts::refused_saying,
     forms::htmx_forms::{
         accepted, check_action, is_from_htmx, moved_to, refused, with_failure_message,
     },
@@ -87,7 +88,7 @@ async fn ask_site(
     visit
         .send_to_bot_at(method, &path, body)
         .await
-        .map_err(|refusal| Failure::refused(refusal.status, &reasons::refusal_text(refusal)))
+        .map_err(|refusal| refused_saying(refusal, reasons::refusal_text))
 }
 
 async fn remove(visit: &Visit, path: &str) -> Result<Value, Failure> {

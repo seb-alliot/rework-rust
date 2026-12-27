@@ -7,6 +7,6 @@
     {% if log.table %}
         {{ <journal_table table={log.table} /> }}
     {% else %}
-        {% <section_card flush={true}> %}{{ <empty_state title={log.text.home_no_data} icon="history" /> }}{% </section_card> %}
+        {% <kotbo.section_card flush={true}> %}{{ <kotbo.empty_state title={log.text.home_no_data} icon="history" /> }}{% </kotbo.section_card> %}
     {% endif %}
 </div>

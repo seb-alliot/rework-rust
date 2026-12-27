@@ -16,6 +16,7 @@ pub(super) const PICTURE: u16 = 64;
 #[sea_orm(entity = "Entity")]
 pub(super) struct Listed {
     id: String,
+    origin_guild_id: Option<String>,
     pub(super) user_id: String,
     username: String,
     reason: String,
@@ -93,6 +94,8 @@ fn shown_clock(clock: Clock, done_at: Option<NaiveDateTime>) -> ShownClock<'stat
 #[serde(rename_all = "camelCase")]
 pub struct ShownListedTicket<'a> {
     pub id: &'a str,
+    /// The server of the network it was opened in.
+    pub origin_guild_id: Option<&'a str>,
     pub user_id: &'a str,
     pub username: &'a str,
     pub reason: &'a str,
@@ -170,6 +173,7 @@ impl Listed {
         let claimed_by = self.claimed_by_id.as_deref().filter(|id| !id.is_empty());
         ShownListedTicket {
             id: &self.id,
+            origin_guild_id: self.origin_guild_id.as_deref(),
             user_id: &self.user_id,
             username: &self.username,
             reason: &self.reason,

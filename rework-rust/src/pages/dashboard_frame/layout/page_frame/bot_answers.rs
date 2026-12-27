@@ -2,6 +2,7 @@
 use runique::prelude::*;
 
 use guild_core::access::Access;
+use tools::writing::translated_texts::text;
 
 /// What the pages read of the server's state (`guild::state`).
 #[derive(Deserialize)]
@@ -118,6 +119,22 @@ pub struct ModuleState {
 impl ModuleState {
     pub fn is_on(&self) -> bool {
         self.status == "active"
+    }
+
+    /// The plan that has it. The names of the plans aren't translated.
+    pub fn plan_name(&self) -> String {
+        match self.required_plan.as_deref() {
+            None | Some("") => text("mc_plan_paid"),
+            Some("CUSTOM") => text("mc_plan_custom"),
+            Some(plan) => {
+                let mut letters = plan.chars();
+                letters
+                    .next()
+                    .into_iter()
+                    .chain(letters.flat_map(char::to_lowercase))
+                    .collect()
+            }
+        }
     }
 }
 

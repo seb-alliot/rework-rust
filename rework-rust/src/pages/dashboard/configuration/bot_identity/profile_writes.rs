@@ -182,7 +182,7 @@ async fn send<T: DeserializeOwned>(
 }
 
 async fn refused_by_bot(visit: &Visit, request: &Page, refusal: Refusal) -> Response {
-    let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
+    let failure = refusal_texts::refused_by_bot(refusal);
     refused(request, failure, &link_to(visit.guild_id(), PATH)).await
 }
 

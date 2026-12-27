@@ -36,6 +36,9 @@
 {% set palette_search = "components/navigation/palette_search.js" %}
 {% set sheet_magnet = "components/layout/sheet_magnet.js" %}
 {% set server_list = "components/dashboard/server_list.js" %}
+{% set api_answers = "js/shared/api_answers.js" %}
+{# Built from `js/vendor/sentry_entry.js`: named only when Sentry is set. #}
+{% set sentry = "js/vendor/sentry.js" %}
 {% set winter_sky = "components/seasonal/winter_sky.js" %}
 {% set site_shared = "js/shared/site/index.js" %}
 {# The texts of the automations' catalogue, in the visitor's language. #}
@@ -123,8 +126,12 @@
     "kotbo/rich-editor": "{{ rich_editor | static | safe }}",
     "kotbo/site": "{{ site_shared | static | safe }}",
     "kotbo/server-list": "{{ server_list | static | safe }}",
+    "kotbo/api-answers": "{{ api_answers | static | safe }}",
     "kotbo/winter-sky": "{{ winter_sky | static | safe }}",
     "kotbo/workflow-texts": "{{ workflow_texts | static | safe }}"
+    {%- if error_tracking is defined %},
+    "kotbo/sentry": "{{ sentry | static | safe }}"
+    {%- endif %}
     {%- if wrapped is defined or shell is defined %}{% for module in wrapped_modules %},
     "kotbo/wrapped-{{ module[0] }}": "{{ module[1] | static | safe }}"
     {%- endfor %}{% endif %}
@@ -172,8 +179,12 @@
     "{{ rich_editor | static | safe }}": "{{ rich_editor | static_integrity | safe }}",
     "{{ site_shared | static | safe }}": "{{ site_shared | static_integrity | safe }}",
     "{{ server_list | static | safe }}": "{{ server_list | static_integrity | safe }}",
+    "{{ api_answers | static | safe }}": "{{ api_answers | static_integrity | safe }}",
     "{{ winter_sky | static | safe }}": "{{ winter_sky | static_integrity | safe }}",
     "{{ workflow_texts | static | safe }}": "{{ workflow_texts | static_integrity | safe }}"
+    {%- if error_tracking is defined %},
+    "{{ sentry | static | safe }}": "{{ sentry | static_integrity | safe }}"
+    {%- endif %}
     {%- if wrapped is defined or shell is defined %}{% for module in wrapped_modules %},
     "{{ module[1] | static | safe }}": "{{ module[1] | static_integrity | safe }}"
     {%- endfor %}{% endif %}

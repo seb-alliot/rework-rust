@@ -10,7 +10,7 @@
     {% set closes_to = rpg.closes_to %}
     {% set home = rpg.home %}
     {% set may_manage = rpg.may_manage %}
-    {% <page_header title={text.rpg_page_title} description={text.rpg_page_desc}> %}
+    {% <page_header title={text.rpg_page_title} description={text.rpg_page_desc} module={rpg.module}> %}
     {% if not rpg.is_off %}
         <span class="sr-only" id="public-address">{{ rpg.public_page }}</span><a class="btn btn-secondary"
    href="{{ rpg.public_page }}"
@@ -25,7 +25,7 @@
     {% endif %}
     {% </page_header> %}
     {% if rpg.is_off %}
-        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={rpg.modules} /> }}
+        {{ <module_off module={rpg.module} title={text.rpg_page_title} /> }}
     {% else %}
         {# Some tabs say it above what they hold. #}
         {% set speaks = "rpg-action bestiary-file clan-bridge raid-form difficulty-1 difficulty-2 recipe-form monster-form boss-form quest-form title-form dungeon-form fish-form book-reward-form rules-form event-form guild-form tower-draft tower-reward tower-season" %}

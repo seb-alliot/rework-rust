@@ -20,7 +20,7 @@ use answer::Answer;
 use base_web::response::Failure;
 use cards::{Reader, named};
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     people::shown_members::MemberFiles,
     visit::{
         member_visit::{Visit, render_page},
@@ -90,7 +90,7 @@ struct StarboardPage {
     /// Where the forms go.
     address: String,
     is_off: bool,
-    modules: String,
+    module: PageModule,
     may_manage: bool,
     tabs: Vec<CountedTab>,
     /// Empty when it can't be read.
@@ -151,7 +151,7 @@ async fn show(
     let mut page = StarboardPage {
         address: link_to(id, PATH),
         is_off: state.is_off(MODULE),
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         may_manage,
         tabs: Tab::ALL
             .into_iter()

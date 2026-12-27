@@ -44,8 +44,6 @@ pub const TEXTS: &[&str] = &[
     "dfb_activate",
     "dfb_desc",
     "eco_readonly",
-    "mp_module_off_title",
-    "nav_modules",
     "nav_security_antiraid",
     "shd_create_channel",
     "shd_desc",

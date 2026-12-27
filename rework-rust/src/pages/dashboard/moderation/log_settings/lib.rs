@@ -21,7 +21,7 @@ use self::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use tools::{
@@ -64,7 +64,8 @@ impl Part {
 #[derive(Serialize)]
 struct LogSettingsPage {
     is_off: bool,
-    modules: String,
+    /// `None` for a part drawn alone, which is under the header.
+    module: Option<PageModule>,
     back: String,
     may_configure: bool,
     display: Option<Display>,
@@ -81,7 +82,7 @@ impl LogSettingsPage {
     fn empty(guild_id: &str) -> Self {
         Self {
             is_off: false,
-            modules: link_to(guild_id, "/modules"),
+            module: None,
             back: link_to(guild_id, LOGS_PATH),
             may_configure: true,
             display: None,
@@ -111,6 +112,7 @@ pub async fn log_settings(
     let is_admin = visit.member.access.can_manage_settings();
     let mut page = LogSettingsPage::empty(guild_id);
     page.is_off = overview.is_off(MODULE);
+    page.module = Some(PageModule::of(&overview, guild_id, MODULE, PATH));
     page.may_configure =
         is_admin || overview.may_configure(MODULE) || overview.may_configure("settings");
     if !page.is_off && page.may_configure {

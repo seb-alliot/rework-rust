@@ -200,13 +200,13 @@ pub async fn sync_roles(
             ],
         ),
         Err(refusal) => {
-            let status = refusal.status;
-            let why = if refusal.is_unanswered() {
-                refusal_texts::refusal_text(refusal)
-            } else {
-                text("staff_server_sync_error")
-            };
-            let failure = Failure::refused(status, &why);
+            let failure = refusal_texts::refused_saying(refusal, |refusal| {
+                if refusal.is_unanswered() {
+                    refusal_texts::refusal_text(refusal)
+                } else {
+                    text("staff_server_sync_error")
+                }
+            });
             return Ok(refused(&request, failure, &here(&visit, &asked)).await);
         }
     };
@@ -228,7 +228,7 @@ async fn close_window(
     did: Did,
 ) -> Result<Response, Failure> {
     if let Err(refusal) = written {
-        let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
+        let failure = refusal_texts::refused_by_bot(refusal);
         return say_failed_action(request, failure, &here(visit, asked)).await;
     }
     let notified = text(did.notified);
@@ -255,7 +255,7 @@ async fn answer(
     written: Result<Value, Refusal>,
 ) -> Result<Response, Failure> {
     if let Err(refusal) = written {
-        let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
+        let failure = refusal_texts::refused_by_bot(refusal);
         return Ok(refused(&request, failure, &here(visit, asked)).await);
     }
     show_page_again(engine, visit, request, asked, None).await

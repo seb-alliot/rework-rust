@@ -22,12 +22,14 @@
 {% block content %}
     {% set text = emojis.text %}
     {% set content = emojis.content %}
-    {{ <page_header title={text.am_page_title} description={text.am_page_description} /> }}
+    {{ <page_header title={text.am_page_title} description={text.am_page_description} module={emojis.module} /> }}
     <div class="stack">
         {{ <page_tabs label={text.am_page_title} tabs={emojis.tabs} /> }}
         {% if emojis.is_off %}
-            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={emojis.modules} /> }}
-        {% elif not content %}
+            {# The bot answers with the module off: the page stays readable under it. #}
+            {{ <module_off module={emojis.module} title={text.am_page_title} above={true} /> }}
+        {% endif %}
+        {% if not content %}
             {% <section_card> %}{% <empty_state
                 title={text.arx_config_unavailable}
                 icon="alert-triangle"
@@ -36,7 +38,9 @@
                 size={15}
             /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
         {% else %}
-            {% include "pages/dashboard/security/_emoji_bans.html" %}
+            <div {% if emojis.is_off %}class="module-greyed" inert{% endif %}>
+                {% include "pages/dashboard/security/_emoji_bans.html" %}
+            </div>
         {% endif %}
     </div>
 {% endblock content %}

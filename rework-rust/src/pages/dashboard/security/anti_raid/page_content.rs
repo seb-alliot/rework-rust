@@ -16,7 +16,7 @@ use crate::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     security::answers::blank,
     visit::member_visit::{Visit, render_page},
 };
@@ -38,7 +38,7 @@ use tools::{
 #[derive(Serialize)]
 struct AntiRaidPage {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     tabs: Vec<CountedTab>,
     tab: &'static str,
     /// The page, where its buttons are sent, and the address of the tab.
@@ -170,7 +170,7 @@ pub(super) fn show(
 
         let page = AntiRaidPage {
             is_off: state.is_off(MODULE),
-            modules: link_to(id, "/modules"),
+            module: PageModule::of(&state, id, MODULE, PATH),
             tabs: counted_tabs(id, tab, jailed_count, waiting),
             tab,
             page: link_to(id, PATH),

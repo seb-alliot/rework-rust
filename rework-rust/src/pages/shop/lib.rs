@@ -121,6 +121,7 @@ pub async fn shop_page(Path(path): Path<GuildInPath>, request: Request) -> Respo
         Err(refused) => return refused,
     };
     page.context.insert("shop", &shown);
+    dashboard_frame::track_errors(&mut page);
     match page.render(TEMPLATE) {
         Ok(response) => response,
         Err(failure) => failure.into_response(),

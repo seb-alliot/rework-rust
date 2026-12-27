@@ -1,5 +1,8 @@
 {# Toasts. À placer une fois, en fin de <body>. `toasts` = messages flash du serveur : {message, type?, duration?}. #}
-{% component kotbo.toast_container(toasts: array = [], close_label: string = "Fermer", undo_label: string = "Annuler", failed_label: string = "L'action a échoué.") -%}
+{% component kotbo.toast_container(toasts: array = [], close_label: string = "", undo_label: string = "", failed_label: string = "") -%}
+{%- set close_label = close_label or kotbo_text(key="common_close") -%}
+{%- set undo_label = undo_label or kotbo_text(key="common_cancel") -%}
+{%- set failed_label = failed_label or kotbo_text(key="e1_tickets_action_failed") -%}
 <div class="kotbo-toast-container" aria-live="polite" aria-relevant="additions" data-close-label="{{ close_label }}" data-undo-label="{{ undo_label }}" data-failed-label="{{ failed_label }}"></div>
 <template data-kotbo-toast-icons><span data-icon="success">{{ kotbo_icon(name="check_circle", size=16) }}</span><span data-icon="error">{{ kotbo_icon(name="error", size=16) }}</span><span data-icon="warning">{{ kotbo_icon(name="warning", size=16) }}</span><span data-icon="info">{{ kotbo_icon(name="info", size=16) }}</span><span data-icon="close">{{ kotbo_icon(name="close", size=14) }}</span></template>
 {%- for item in toasts %}
@@ -14,13 +17,19 @@
 
 {# Ouverture : <button data-kotbo-open="id">. Le corps (champs cachés, jeton CSRF) va dans le formulaire.
    Les attributs supplémentaires (hx_post…) vont sur le <form>. #}
-{% component kotbo.confirm_modal(id: string, title: string = "Confirmation requise", description: string = "", confirm_label: string = "Confirmer", cancel_label: string = "Annuler", variant: string = "default", require_input: string = "", impacts: array = [], action: string = "", method: string = "post", impacts_title: string = "Conséquences de cette action", type_pre: string = "Saisis", type_post: string = "pour confirmer", ...attrs) -%}
+{% component kotbo.confirm_modal(id: string, title: string = "", description: string = "", confirm_label: string = "", cancel_label: string = "", variant: string = "default", require_input: string = "", impacts: array = [], action: string = "", method: string = "post", impacts_title: string = "", type_pre: string = "", type_post: string = "", ...attrs) -%}
+{%- set title = title or kotbo_text(key="d7_confirm_required") -%}
+{%- set confirm_label = confirm_label or kotbo_text(key="common_confirm") -%}
+{%- set cancel_label = cancel_label or kotbo_text(key="common_cancel") -%}
+{%- set impacts_title = impacts_title or kotbo_text(key="kui_consequences") -%}
+{%- set type_pre = type_pre or kotbo_text(key="d7_type_to_confirm_pre") -%}
+{%- set type_post = type_post or kotbo_text(key="d7_type_to_confirm_post") -%}
 {#- L'enveloppe porte `hidden` : `.confirm-modal` impose `display: flex`. -#}
 <div id="{{ id }}" role="presentation" data-kotbo-confirm hidden>
 <div class="kotbo-confirm-modal" role="presentation">
   <div class="kotbo-confirm-modal__backdrop" data-kotbo-close aria-hidden="true"></div>
   <div role="dialog" aria-modal="true" aria-labelledby="{{ id }}-title"{% if description %} aria-describedby="{{ id }}-description"{% endif %} tabindex="-1" class="kotbo-confirm-modal__panel">
-    <form class="kotbo-confirm-modal__form"{% if action %} action="{{ action }}" method="{{ method }}"{% endif %}{% for key, value in attrs %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endfor %}>
+    <form class="kotbo-confirm-modal__form"{% if action %} action="{{ action }}" method="{{ method }}"{% endif %}{% for key, value in attrs %}{% if not (key in ["autofocus", "checked", "disabled", "formnovalidate", "hidden", "multiple", "readonly", "required"] and value == false) %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endif %}{% endfor %}>
       <div class="kotbo-confirm-modal__head">
         <span class="kotbo-confirm-modal__icon kotbo-confirm-modal__icon--{{ variant }}" aria-hidden="true">{% if variant == "default" %}{{ kotbo_icon(name="info", size=17) }}{% else %}{{ kotbo_icon(name="alert-triangle", size=17) }}{% endif %}</span>
         <div class="kotbo-confirm-modal__head-text">
@@ -56,7 +65,11 @@
 {%- endcomponent kotbo.confirm_modal %}
 
 {# `form` = id d'un formulaire à surveiller ; sans lui, piloter la barre avec `window.kotboUnsaved.register`. #}
-{% component kotbo.unsaved_changes_bar(form: string = "", title: string = "Modifications non enregistrées", subtitle: string = "", visible: bool = false, reset_label: string = "Réinitialiser", save_label: string = "Enregistrer", saving_label: string = "Enregistrement…") -%}
+{% component kotbo.unsaved_changes_bar(form: string = "", title: string = "", subtitle: string = "", visible: bool = false, reset_label: string = "", save_label: string = "", saving_label: string = "") -%}
+{%- set title = title or kotbo_text(key="at_unsaved") -%}
+{%- set reset_label = reset_label or kotbo_text(key="common_reset") -%}
+{%- set save_label = save_label or kotbo_text(key="common_save") -%}
+{%- set saving_label = saving_label or kotbo_text(key="ste_saving") -%}
 <div class="kotbo-unsaved-bar" role="alertdialog" aria-label="{{ title }}" aria-live="polite" data-kotbo-unsaved="{{ form }}"{% if subtitle %} data-subtitle="{{ subtitle }}"{% endif %}{% if visible %} data-visible{% else %} hidden{% endif %}>
   <div class="kotbo-unsaved-bar__inner">
     <div class="kotbo-unsaved-bar__message">
@@ -84,7 +97,7 @@
 {%- endcomponent kotbo.inline_feedback %}
 
 {% component kotbo.skeleton(width: string = "100%", height: string = "1rem", rounded: string = "0.5rem", circle: bool = false, radius: string = "", class: string = "", style: string = "", ...attrs) -%}
-<div class="kotbo-skeleton{% if class %} {{ class }}{% endif %}" data-kotbo-style="border-radius: {% if circle %}9999px{% elif radius %}{{ radius }}{% else %}{{ rounded }}{% endif %}; width: {{ width }}; height: {{ height }}{% if style %}; {{ style }}{% endif %}" aria-hidden="true"{% for key, value in attrs %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endfor %}></div>
+<div class="kotbo-skeleton{% if class %} {{ class }}{% endif %}" data-kotbo-style="border-radius: {% if circle %}9999px{% elif radius %}{{ radius }}{% else %}{{ rounded }}{% endif %}; width: {{ width }}; height: {{ height }}{% if style %}; {{ style }}{% endif %}" aria-hidden="true"{% for key, value in attrs %}{% if not (key in ["autofocus", "checked", "disabled", "formnovalidate", "hidden", "multiple", "readonly", "required"] and value == false) %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endif %}{% endfor %}></div>
 {%- endcomponent kotbo.skeleton %}
 
 {% component kotbo.analytics_skeleton(compact: bool = false, rows: integer = 5) -%}
@@ -127,11 +140,13 @@
 {%- endcomponent kotbo.analytics_skeleton %}
 
 {# L'icône tourne pendant une requête htmx portée par le bouton, ou via `window.kotboBusy(bouton, true)`. #}
-{% component kotbo.refresh_button(label: string = "Actualiser", aria_label: string = "Actualiser", loading: bool = false, class: string = "", icon_class: string = "", ...attrs) -%}
-<button type="button" aria-label="{{ aria_label }}" aria-busy="{{ loading }}" title="{{ label }}" class="kotbo-refresh-btn{% if class %} {{ class }}{% endif %}"{% for key, value in attrs %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endfor %}><span class="kotbo-refresh-btn__icon{% if loading %} kotbo-refresh-btn__icon--spin{% endif %}{% if icon_class %} {{ icon_class }}{% endif %}">{{ kotbo_icon(name="refresh-cw", size=16) }}</span></button>
+{% component kotbo.refresh_button(label: string = "", aria_label: string = "", loading: bool = false, class: string = "", icon_class: string = "", ...attrs) -%}
+{%- set label = label or kotbo_text(key="common_refresh") -%}
+{%- set aria_label = aria_label or kotbo_text(key="common_refresh") -%}
+<button type="button" aria-label="{{ aria_label }}" aria-busy="{{ loading }}" title="{{ label }}" class="kotbo-refresh-btn{% if class %} {{ class }}{% endif %}"{% for key, value in attrs %}{% if not (key in ["autofocus", "checked", "disabled", "formnovalidate", "hidden", "multiple", "readonly", "required"] and value == false) %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endif %}{% endfor %}><span class="kotbo-refresh-btn__icon{% if loading %} kotbo-refresh-btn__icon--spin{% endif %}{% if icon_class %} {{ icon_class }}{% endif %}">{{ kotbo_icon(name="refresh-cw", size=16) }}</span></button>
 {%- endcomponent kotbo.refresh_button %}
 
 {% component kotbo.action_button(label: string, variant: string = "neutral", size: string = "md", type: string = "button", full_width: bool = false, disabled: bool = false, title: string = "", icon: string = "", class: string = "", ...attrs) -%}
 {%- set variant_class = {"primary": "kotbo-btn-primary", "neutral": "kotbo-btn-tonal", "success": "kotbo-btn-tonal", "warning": "kotbo-btn-tonal", "muted": "kotbo-btn-ghost", "danger": "kotbo-btn-danger"} -%}
-<button type="{{ type }}" class="kotbo-btn {{ variant_class[variant] }}{% if size == "sm" %} kotbo-btn-sm{% endif %}{% if full_width %} kotbo-btn-full{% endif %}{% if class %} {{ class }}{% endif %}"{% if disabled %} disabled{% endif %}{% if title %} title="{{ title }}"{% endif %}{% for key, value in attrs %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endfor %}>{% if icon %}{{ kotbo_icon(name=icon, size=size == "sm" and 13 or 15) }}{% endif %}{{ label }}</button>
+<button type="{{ type }}" class="kotbo-btn {{ variant_class[variant] }}{% if size == "sm" %} kotbo-btn-sm{% endif %}{% if full_width %} kotbo-btn-full{% endif %}{% if class %} {{ class }}{% endif %}"{% if disabled %} disabled{% endif %}{% if title %} title="{{ title }}"{% endif %}{% for key, value in attrs %}{% if not (key in ["autofocus", "checked", "disabled", "formnovalidate", "hidden", "multiple", "readonly", "required"] and value == false) %} {{ key | replace(from="_", to="-") }}="{{ value }}"{% endif %}{% endfor %}>{% if icon %}{{ kotbo_icon(name=icon, size=size == "sm" and 13 or 15) }}{% endif %}{{ label }}</button>
 {%- endcomponent kotbo.action_button %}

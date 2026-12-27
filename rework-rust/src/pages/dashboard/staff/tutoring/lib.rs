@@ -22,7 +22,7 @@ use self::{
 use base_web::response::Failure;
 use choices::{Choice, Targets};
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
 use tools::{
@@ -66,7 +66,7 @@ pub struct Asked {
 #[derive(Serialize)]
 struct TutoringPage<'a> {
     is_off: bool,
-    modules: String,
+    module: PageModule,
     /// `home`, `programs` or `period`.
     view: &'static str,
     /// One of them, the view's; `None` when the bot doesn't answer.
@@ -114,7 +114,7 @@ async fn show(
     };
     let mut page = TutoringPage {
         is_off,
-        modules: link_to(id, "/modules"),
+        module: PageModule::of(&state, id, MODULE, PATH),
         view,
         home: None,
         programs: None,

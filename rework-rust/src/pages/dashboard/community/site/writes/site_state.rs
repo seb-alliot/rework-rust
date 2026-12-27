@@ -18,7 +18,7 @@ use guild_community_site::{
     staff_profile,
 };
 use tools::{
-    answers::route_answers::read_answer_or_why,
+    answers::{refusal_texts::refused_saying, route_answers::read_answer_or_why},
     forms::htmx_forms::{check_action, is_from_htmx},
     page::page_links::link_to,
     writing::translated_texts::{text, text_with},
@@ -107,9 +107,9 @@ pub async fn save_profile(
             let member = SiteMember::of(&engine.db, &visit.member).await?;
             let write = staff_profile::save_profile(visit.engine(), member, JsonBody(form.body()));
             let written = read_answer_or_why::<IgnoredAny>(write).await;
-            written.map(|_| Value::Null).map_err(|refusal| {
-                Failure::refused(refusal.status, &reasons::refusal_text(refusal))
-            })
+            written
+                .map(|_| Value::Null)
+                .map_err(|refusal| refused_saying(refusal, reasons::refusal_text))
         }
         Err(failure) => Err(failure),
     };

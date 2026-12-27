@@ -1,10 +1,20 @@
-{# The title of a dashboard page. Its buttons go between its tags. #}
-{% component page_header(title: string, description: string = "") %}
+{# The title of a dashboard page. Its buttons go between its tags. `module`: a
+   `PageModule` of `pages/dashboard_frame/layout/page_module.rs`, for a page that sets
+   one: whether it is still tried out, the plan it needs, and the menu of the page. #}
+{% component page_header(title: string, description: string = "", module = none) %}
 <header class="page-header">
     <div>
-        <h1>{{ title }}</h1>
+        <h1>{{ title }}{% if module and module.is_beta %}<span class="page-header__beta">{{ module.text.common_beta }}</span>{% endif %}</h1>
         {% if description %}<p>{{ description }}</p>{% endif %}
     </div>
-    {% if body %}<div class="page-header__actions">{{ body }}</div>{% endif %}
+    {% if body or module and (module.locked or module.is_beta or module.turns_off) %}
+        <div class="page-header__actions">
+            {% if body %}{{ body }}{% endif %}
+            {% if module and module.locked %}
+                <a class="btn btn-primary btn-md" href="{{ module.locked.plans }}">{{ <icon name="lock" size={15} /> }}{{ module.text.mpx_plan_button | replace(from="{plan}", to=module.locked.plan) }}</a>
+            {% endif %}
+            {% if module %}{{ <module_menu module={module} title={title} /> }}{% endif %}
+        </div>
+    {% endif %}
 </header>
 {% endcomponent page_header %}

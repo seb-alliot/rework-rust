@@ -106,8 +106,6 @@ pub const TEXTS: &[&str] = &[
     "common_reason_no_permission",
     "common_retry",
     "common_save",
-    "mp_module_off_title",
-    "nav_modules",
     "wa_bg_custom",
     "wa_bg_dark",
     "wa_bg_hint",

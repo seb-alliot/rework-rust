@@ -12,7 +12,7 @@ use runique::{http::request::Request as Page, prelude::*};
 use base_discord::server_content::server;
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::page_frame,
+    layout::{page_frame, page_module::PageModule},
     visit::{
         member_visit::{Visit, render_page},
         server_choices::roles_to_give,
@@ -33,6 +33,7 @@ const TEMPLATE: &str = "pages/dashboard/studio/maker.html";
 /// What htmx asks for alone.
 const PART: &str = "pages/dashboard/studio/_maker_tool.html";
 const PATH: &str = "/studio";
+const MODULE: &str = "studio";
 /// Where the tool picked is put.
 const TOOL_ID: &str = "studio-tool";
 
@@ -78,6 +79,7 @@ struct ShownTool<'a> {
 struct StudioPage<'a> {
     #[serde(flatten)]
     shown: ShownTool<'a>,
+    module: PageModule,
     address: String,
     tools: Vec<ToolChoice>,
     meter: Option<Meter>,
@@ -212,11 +214,12 @@ pub async fn studio(
         page_frame::load(&engine, &visit.member, PATH),
         StudioTool::ask_with_slots(&visit, asked),
     );
-    let Some((shell, _)) = shell? else {
+    let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let page = StudioPage {
         shown: shown_tool(guild_id, &tool),
+        module: PageModule::of(&state, guild_id, MODULE, PATH),
         address: link_to(guild_id, PATH),
         tools: tool_choices(),
         meter: slots.map(Meter::from),

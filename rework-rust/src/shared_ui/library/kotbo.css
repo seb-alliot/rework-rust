@@ -6250,6 +6250,12 @@
   }
 
 .kotbo-modal[hidden], [role="tabpanel"][hidden] { display: none !important; }
+.kotbo-badge-primary {
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  color: var(--on-primary-container-color);
+}
+.kotbo-badge { white-space: nowrap; }
+.kotbo-section-card, .kotbo-section-card-flush { min-width: 0; }
 
 .kotbo-phone { display: none; }
 @media (max-width: 767px) {

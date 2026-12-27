@@ -195,7 +195,7 @@ pub async fn launch(
             return Ok(place_part_in(part, "#clan-rebalance-error"));
         }
         Err(refusal) => {
-            let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
+            let failure = refusal_texts::refused_by_bot(refusal);
             return Ok(refused(&request, failure, &here).await);
         }
     };
