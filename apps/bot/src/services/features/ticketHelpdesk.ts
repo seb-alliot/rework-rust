@@ -10,7 +10,6 @@
  * Fichier pur : aucun accès à la base, pour que les mêmes règles servent au
  * filtrage SQL, à l'affichage et aux tests.
  */
-import type { Prisma } from '@prisma/client';
 
 export const TICKET_PRIORITIES = ['LOW', 'NORMAL', 'HIGH', 'URGENT'] as const;
 export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
@@ -195,57 +194,5 @@ export function approvalsComplete(approvedBy: string[], required: number): boole
 
 // ── Vues de la boîte de réception ───────────────────────
 
-export const INBOX_VIEWS = ['open', 'unassigned', 'mine', 'waiting_staff', 'breached', 'pending', 'closed', 'all'] as const;
+const INBOX_VIEWS = ['open', 'unassigned', 'mine', 'waiting_staff', 'breached', 'pending', 'closed', 'all'] as const;
 export type InboxView = (typeof INBOX_VIEWS)[number];
-
-export function normalizeView(value: unknown): InboxView {
-  return typeof value === 'string' && (INBOX_VIEWS as readonly string[]).includes(value) ? value as InboxView : 'open';
-}
-
-/**
- * Filtre SQL d'une vue. `staffTurnField` est la référence de colonne Prisma
- * vers `lastStaffMessageAt`, nécessaire pour comparer deux colonnes entre
- * elles ; le service la fournit, les tests passent une valeur factice.
- */
-export function viewWhere(
-  view: InboxView,
-  ctx: { guildId: string; userId: string; now: Date; sla: SlaConfig; staffTurnField: unknown },
-): Prisma.TicketWhereInput | null {
-  const base: Prisma.TicketWhereInput = { guildId: ctx.guildId };
-  const active: Prisma.TicketWhereInput = { status: { in: [...ACTIVE_STATUSES] } };
-  switch (view) {
-    case 'open':
-      return { ...base, ...active };
-    case 'unassigned':
-      return { ...base, status: 'OPEN', claimedById: null };
-    case 'mine':
-      return { ...base, ...active, claimedById: ctx.userId };
-    case 'waiting_staff':
-      return {
-        ...base,
-        ...active,
-        OR: [
-          { lastStaffMessageAt: null },
-          { lastMemberMessageAt: { gt: ctx.staffTurnField as Date } },
-        ],
-      };
-    case 'breached': {
-      const clauses: Prisma.TicketWhereInput[] = [];
-      if (ctx.sla.firstResponseMinutes) {
-        clauses.push({ firstResponseAt: null, createdAt: { lt: new Date(ctx.now.getTime() - ctx.sla.firstResponseMinutes * 60_000) } });
-      }
-      if (ctx.sla.resolutionHours) {
-        clauses.push({ createdAt: { lt: new Date(ctx.now.getTime() - ctx.sla.resolutionHours * 3_600_000) } });
-      }
-      // Sans objectif configuré, la vue n'a pas de sens : elle reste vide.
-      if (clauses.length === 0) return null;
-      return { ...base, ...active, OR: clauses };
-    }
-    case 'pending':
-      return { ...base, status: 'PENDING' };
-    case 'closed':
-      return { ...base, status: { in: ['CLOSED', 'ARCHIVED'] } };
-    case 'all':
-      return base;
-  }
-}

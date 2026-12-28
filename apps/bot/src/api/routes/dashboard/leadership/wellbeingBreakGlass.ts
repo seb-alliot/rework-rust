@@ -154,22 +154,5 @@ export function createWellbeingBreakGlassRouter(client: Client) {
     }
   });
 
-  router.get(`${base}/break-glass-logs`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const state = await resolveWellbeingRole(client, guildId, c.var.dashboardUser.userId);
-      if (!state.isDirector && !state.isTeamMember) return send(c, { error: 'Accès refusé.' }, 403);
-      const logs = await prisma.wellbeingBreakGlassLog.findMany({
-        where: { guildId },
-        orderBy: { createdAt: 'desc' },
-        take: 100,
-      });
-      return send(c, { logs });
-    } catch (err) {
-      logger.error('WellbeingAPI', 'Error fetching break-glass logs:', err);
-      return fail(c, err, 'Erreur lors du chargement du journal.', 'WellbeingAPI');
-    }
-  });
-
   return router;
 }

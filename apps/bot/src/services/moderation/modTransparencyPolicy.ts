@@ -2,10 +2,8 @@
  * Règles pures de la transparence : source d'une sanction et raison publiable.
  */
 
-export const SANCTION_SOURCES = ['MANUAL', 'AUTOMOD', 'ANTISPAM', 'ANTISCAM', 'ANTIRAID', 'AI', 'OTHER'] as const;
+const SANCTION_SOURCES = ['MANUAL', 'AUTOMOD', 'ANTISPAM', 'ANTISCAM', 'ANTIRAID', 'AI', 'OTHER'] as const;
 export type SanctionSource = (typeof SANCTION_SOURCES)[number];
-
-export const PUBLIC_SANCTION_TYPES = ['WARN', 'TIMEOUT', 'KICK', 'BAN', 'TEMP_BAN', 'SOFTBAN', 'JAIL'] as const;
 
 /**
  * Source d'une sanction. La sanction ne stocke pas son origine : une sanction

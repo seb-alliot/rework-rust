@@ -15,12 +15,11 @@ import { auditUserOf, dashboardAuth, fail, readBody, send } from '../hono/dashbo
 import { ipOf } from '../hono/routes/public/kit.js';
 import { WrappedError } from '../../services/wrapped/wrappedContext.js';
 import {
-  readGlobalWrapped, readMemberWrapped, readPublicServer, readPublicShared, readServerWrapped, readStaffWrapped,
+  readGlobalWrapped, readMemberWrapped, readPublicServer, readServerWrapped, readStaffWrapped,
   assertGuildId, isGuildMember,
 } from '../../services/wrapped/wrappedReads.js';
-import { revokeMemberShare, setPublicEnabled, shareMemberWrapped, getOrComputeRow, getGuildSetting } from '../../services/wrapped/wrappedService.js';
+import { setPublicEnabled, shareMemberWrapped, getOrComputeRow, getGuildSetting } from '../../services/wrapped/wrappedService.js';
 import { publicationState } from '../../services/wrapped/wrappedPolicy.js';
-import { readGlobalStatus, readGuildStatus } from '../../services/wrapped/wrappedStatus.js';
 import { parseReactionBody, readReactions, setReaction } from '../../services/wrapped/wrappedReactions.js';
 import { logger } from '../../utils/logger.js';
 
@@ -45,29 +44,6 @@ const tooMany = (c: Context) => send(c, { error: 'Trop de requêtes. Réessaie d
 export function createWrappedRouter(client: Client) {
   const router = new Hono();
   const user = '/api/user/wrapped';
-
-  // Statut léger (bandeau, menu) : aucun calcul, contrairement à `/me`.
-  router.get(`${user}/guilds/:guildId/status`, dashboardAuth, async (c) => {
-    const { userId } = c.var.dashboardUser;
-    if (!checkRateLimit(readLimiter, userId, 60, 60_000)) return tooMany(c);
-    try {
-      const isBotAdmin = await resolveAdminAccess(client, userId);
-      return send(c, await readGuildStatus(client, { viewerId: userId, guildId: c.req.param('guildId'), isBotAdmin }));
-    } catch (err) {
-      return failure(c, err, 'Impossible de charger le statut du Wrapped.');
-    }
-  });
-
-  router.get(`${user}/status`, dashboardAuth, async (c) => {
-    const { userId } = c.var.dashboardUser;
-    if (!checkRateLimit(readLimiter, userId, 60, 60_000)) return tooMany(c);
-    try {
-      const isBotAdmin = await resolveAdminAccess(client, userId);
-      return send(c, await readGlobalStatus({ viewerId: userId, isBotAdmin }));
-    } catch (err) {
-      return failure(c, err, 'Impossible de charger le statut du Wrapped.');
-    }
-  });
 
   // Réactions emoji sur le Wrapped serveur : compteurs agrégés, jamais nominatifs.
   router.get(`${user}/guilds/:guildId/reactions`, dashboardAuth, async (c) => {
@@ -172,17 +148,6 @@ export function createWrappedRouter(client: Client) {
     }
   });
 
-  router.delete(`${user}/guilds/:guildId/me/share`, dashboardAuth, async (c) => {
-    const { userId } = c.var.dashboardUser;
-    if (!checkRateLimit(writeLimiter, userId, 20, 60_000)) return tooMany(c);
-    try {
-      assertGuildId(c.req.param('guildId'));
-      return send(c, { share: await revokeMemberShare(c.req.param('guildId'), userId) } satisfies WrappedShareResponse);
-    } catch (err) {
-      return failure(c, err, 'Impossible de retirer le partage.');
-    }
-  });
-
   // Version publique du Wrapped serveur : réservée aux admins du serveur.
   router.put(`${user}/guilds/:guildId/visibility`, dashboardAuth, async (c) => {
     const { userId } = c.var.dashboardUser;
@@ -202,18 +167,6 @@ export function createWrappedRouter(client: Client) {
       return send(c, { visibility: { publicEnabled: body.publicEnabled } });
     } catch (err) {
       return failure(c, err, 'Impossible de modifier la visibilité.');
-    }
-  });
-
-  // --- Public, sans session.
-  router.get('/api/public/wrapped/share/:token', async (c) => {
-    if (!checkRateLimit(publicLimiter, ipOf(c), 60, 60_000)) return tooMany(c);
-    try {
-      c.header('Cache-Control', 'public, max-age=60');
-      return send(c, await readPublicShared(c.req.param('token')));
-    } catch (err) {
-      c.header('Cache-Control', 'no-store');
-      return failure(c, err, 'Impossible de charger ce Wrapped.');
     }
   });
 

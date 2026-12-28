@@ -160,7 +160,7 @@ export async function getGiveawayConfig(guildId: string): Promise<GiveawayConfig
   return toConfig(config as unknown as GiveawayConfigRow, locale);
 }
 
-export type GiveawayConfigPatch = Partial<Omit<GiveawayConfig, 'guildId'>>;
+type GiveawayConfigPatch = Partial<Omit<GiveawayConfig, 'guildId'>>;
 
 /**
  * Ne garde d'un objet libre que les réglages exploitables du serveur.

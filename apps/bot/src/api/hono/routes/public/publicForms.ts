@@ -53,79 +53,6 @@ function formLimit(c: Context): Response | null {
 export function createPublicFormsRouter(client: Client): Hono {
   const router = new Hono();
 
-  // GET /api/public/forms/:formId - Get form structure (no auth)
-  router.get('/api/public/forms/:formId', async (c) => {
-    const formId = c.req.param('formId');
-    try {
-      const form = await prisma.recruitmentForm.findFirst({
-        where: { id: formId, isActive: true },
-        select: {
-          id: true,
-          name: true,
-          description: true,
-          structure: true,
-          guildId: true,
-        },
-      });
-
-      if (form && !isOutOfDomainScope(form.guildId)) {
-        c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=300');
-        return reply(c, 200, {
-          id: form.id,
-          name: form.name,
-          description: form.description,
-          structure: form.structure,
-          guildId: form.guildId,
-          formType: 'recruitment',
-          // Les formulaires de recrutement (legacy) exigent systématiquement une connexion Discord.
-          requiresDiscordAuth: true,
-        });
-
-      }
-
-      // Un identifiant public ne contient pas son type. Résoudre les deux
-      // familles dans cet endpoint supprime un second aller-retour HTTP.
-      const customForm = await prisma.customForm.findFirst({
-        where: { id: formId, isActive: true },
-        select: {
-          id: true,
-          name: true,
-          description: true,
-          structure: true,
-          guildId: true,
-          isRecruitment: true,
-          requiresDiscordAuth: true,
-          maxSubmissionsPerUser: true,
-          theme: true,
-          customCss: true,
-        },
-      });
-
-      // Domaine perso : le chemin ne désigne pas le serveur, on le vérifie sur le formulaire.
-      if (!customForm || isOutOfDomainScope(customForm.guildId)) {
-        return reply(c, 404, { error: 'Formulaire introuvable ou inactif' });
-
-      }
-
-      c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=300');
-      return reply(c, 200, {
-        id: customForm.id,
-        name: customForm.name,
-        description: customForm.description,
-        structure: customForm.structure,
-        guildId: customForm.guildId,
-        formType: 'custom',
-        theme: sanitizeFormTheme(customForm.theme),
-        customCss: sanitizeCustomCss(customForm.customCss),
-        requiresDiscordAuth: Boolean(customForm.isRecruitment || customForm.requiresDiscordAuth || customForm.maxSubmissionsPerUser),
-      });
-    } catch (err) {
-      logger.error('PublicAPI', `Error fetching public form ${c.req.param('formId')}:`, err);
-      return fail(c, err, 'Erreur lors du chargement du formulaire', 'PublicAPI');
-    }
-
-  });
-
   // POST /api/public/forms/:formId/submit - Submit a form response (no auth, rate limited)
   router.post('/api/public/forms/:formId/submit', async (c) => {
     const tooMany = formLimit(c);
@@ -223,52 +150,6 @@ export function createPublicFormsRouter(client: Client): Hono {
     } catch (err) {
       logger.error('PublicAPI', `Error submitting form ${c.req.param('formId')}:`, err);
       return fail(c, err, 'Erreur lors de la soumission du formulaire', 'PublicAPI');
-    }
-
-  });
-
-  // GET /api/public/custom-forms/:formId - Get custom form structure (no auth)
-  router.get('/api/public/custom-forms/:formId', async (c) => {
-    const formId = c.req.param('formId');
-    try {
-      const form = await prisma.customForm.findFirst({
-        where: { id: formId, isActive: true },
-        select: {
-          id: true,
-          name: true,
-          description: true,
-          structure: true,
-          guildId: true,
-          isRecruitment: true,
-          requiresDiscordAuth: true,
-          maxSubmissionsPerUser: true,
-          theme: true,
-          customCss: true,
-        },
-      });
-
-      if (!form || isOutOfDomainScope(form.guildId)) {
-        return reply(c, 404, { error: 'Formulaire introuvable ou inactif' });
-
-      }
-
-      // Défense en profondeur : le CSS est déjà sanitizé à la sauvegarde,
-      // on le repasse au sanitizer avant de le servir.
-      c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=300');
-      return reply(c, 200, {
-        id: form.id,
-        name: form.name,
-        description: form.description,
-        structure: form.structure,
-        guildId: form.guildId,
-        theme: sanitizeFormTheme(form.theme),
-        customCss: sanitizeCustomCss(form.customCss),
-        // Un formulaire de recrutement exige systématiquement la connexion Discord.
-        requiresDiscordAuth: Boolean(form.isRecruitment || form.requiresDiscordAuth || form.maxSubmissionsPerUser),
-      });
-    } catch (err) {
-      logger.error('PublicAPI', `Error fetching public custom form ${c.req.param('formId')}:`, err);
-      return fail(c, err, 'Erreur lors du chargement du formulaire', 'PublicAPI');
     }
 
   });

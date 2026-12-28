@@ -28,10 +28,6 @@ export function buildFishBook(catalog: FishSpecies[], catches: Map<string, numbe
 export const FISH_BOOK_TIERS = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'COMPLETE'] as const;
 export type FishBookTier = (typeof FISH_BOOK_TIERS)[number];
 
-export function isFishBookTier(value: unknown): value is FishBookTier {
-  return typeof value === 'string' && (FISH_BOOK_TIERS as readonly string[]).includes(value);
-}
-
 /** Alias de type et non interface : Prisma refuse une interface en argument `data`. */
 export type FishBookReward = {
   coinReward: number;

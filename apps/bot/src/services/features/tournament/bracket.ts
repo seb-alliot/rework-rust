@@ -8,8 +8,6 @@
  * suivants caducs sans rien avoir à effacer.
  */
 
-import * as m from '../../../lib/paraglide/messages.js';
-import type { BotLocale } from '../../../utils/i18n.js';
 import { nextPowerOfTwo, roundRobin, seedOrder, serpentine, winsNeeded } from '@kotbo/shared';
 
 export { seedOrder, winsNeeded };
@@ -371,48 +369,4 @@ export function buildTournament(settings: TournamentSettings, entrants: Entrant[
 
   const leaders = standings.filter((row) => row.placement === 1);
   return { settings, entrants, stages, standings, champion: leaders.length === 1 ? leaders[0].entrant : null };
-}
-
-/**
- * Vérifie un score saisi pour un match. Avec le détail des manches, les manches
- * gagnées s'en déduisent. Renvoie l'erreur à afficher, ou le score à enregistrer.
- */
-export function normalizeScore(
-  match: MatchView,
-  input: { score1?: unknown; score2?: unknown; sets?: unknown },
-  setDetail: boolean,
-  locale: BotLocale = 'fr',
-): { error: string } | { score1: number; score2: number; sets: [number, number][] | null } {
-  if (!match.player1 || !match.player2 || match.status === 'waiting' || match.status === 'bye') {
-    return { error: m.x6_bracket_match_not_playable({}, { locale }) };
-  }
-  const need = winsNeeded(match.bestOf);
-  let score1: number;
-  let score2: number;
-  let sets: [number, number][] | null = null;
-
-  if (setDetail && Array.isArray(input.sets)) {
-    sets = [];
-    for (const set of input.sets) {
-      const [a, b] = Array.isArray(set) ? set.map(Number) : [];
-      if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || a > 999 || b > 999) return { error: m.x6_bracket_set_integers({}, { locale }) };
-      if (a === b) return { error: m.x6_bracket_set_tie({}, { locale }) };
-      sets.push([a, b]);
-    }
-    if (sets.length > match.bestOf) return { error: m.x6_bracket_too_many_sets({ bestOf: match.bestOf }, { locale }) };
-    score1 = sets.filter(([a, b]) => a > b).length;
-    score2 = sets.length - score1;
-  } else {
-    score1 = Number(input.score1);
-    score2 = Number(input.score2);
-  }
-
-  if (!Number.isInteger(score1) || !Number.isInteger(score2) || score1 < 0 || score2 < 0 || score1 > need || score2 > need || (score1 === need && score2 === need)) {
-    return { error: m.x6_bracket_invalid_score({ bestOf: match.bestOf, need }, { locale }) };
-  }
-  return { score1, score2, sets };
-}
-
-export function findMatch(view: TournamentView, stage: string, round: number, position: number): MatchView | null {
-  return view.stages.find((s) => s.id === stage)?.rounds[round - 1]?.find((m) => m.position === position) ?? null;
 }

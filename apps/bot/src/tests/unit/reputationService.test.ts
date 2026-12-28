@@ -52,11 +52,8 @@ const {
   giveRep,
   getReputation,
   getReputationConfig,
-  getReputationDashboardData,
   invalidateReputationConfigCache,
-  listReputationVotes,
   deleteReputationVote,
-  saveReputationConfig,
   recordVoteGains,
   adjustReputation,
   resetMemberReputation,
@@ -266,88 +263,6 @@ describe('réglages', () => {
     expect(await getReputationConfig('g')).toEqual({ ...DEFAULTS, announceChannelId: '1', tiers: [{ threshold: 10, roleId: 'r' }] });
   });
 
-  test('la sauvegarde écrit la ligne et invalide le cache', async () => {
-    expect(await getReputationConfig('g')).toEqual(DEFAULTS);
-    configRow = { ...DEFAULTS, dailyLimit: 8 };
-    await saveReputationConfig('g', { dailyLimit: 8 });
-    expect(mockDb.reputationConfig.upsert).toHaveBeenCalledTimes(1);
-    expect(mockDb.reputationTier.deleteMany).not.toHaveBeenCalled();
-    expect(await getReputationConfig('g')).toEqual({ ...DEFAULTS, dailyLimit: 8 });
-  });
-
-  test('des paliers envoyés remplacent ceux en place', async () => {
-    const tiers = [{ threshold: 10, roleId: 'r1' }, { threshold: 20, roleId: 'r2' }];
-    await saveReputationConfig('g', { tiers });
-    expect(mockDb.reputationTier.deleteMany).toHaveBeenCalledTimes(1);
-    const created = (mockDb.reputationTier.createMany.mock.calls[0][0] as { data: unknown[] }).data;
-    expect(created).toEqual(tiers.map((tier) => ({ guildId: 'g', ...tier })));
-  });
-});
-
-describe('getReputationDashboardData', () => {
-  test('compte les votes des 7 derniers jours en base, pas dans la liste récente', async () => {
-    votesCount = 42;
-    const data = await getReputationDashboardData('g', 'all');
-    expect(data.stats.votesLast7Days).toBe(42);
-
-    const sinceCall = mockDb.reputationVote.count.mock.calls.find((call) => {
-      const where = (call[0] as { where?: { createdAt?: { gte?: Date } } } | undefined)?.where;
-      return where?.createdAt?.gte instanceof Date;
-    });
-    expect(sinceCall).toBeDefined();
-    const since = (sinceCall![0] as { where: { createdAt: { gte: Date } } }).where.createdAt.gte;
-    const days = (Date.now() - since.getTime()) / 86_400_000;
-    expect(days).toBeGreaterThan(6.99);
-    expect(days).toBeLessThan(7.01);
-  });
-
-  test('le classement de la semaine filtre sur la date', async () => {
-    await getReputationDashboardData('g', 'week');
-    const leaderboardCall = mockDb.reputationVote.groupBy.mock.calls.find((call) =>
-      (call[0] as { by: string[] }).by.includes('receiverId'));
-    const where = (leaderboardCall![0] as { where: { createdAt?: { gte: Date } } }).where;
-    expect(where.createdAt?.gte).toBeInstanceOf(Date);
-  });
-});
-
-describe('listReputationVotes', () => {
-  const AT = new Date('2026-11-13T10:00:00.000Z');
-
-  function rows(count: number) {
-    return Array.from({ length: count }, (_, i) => ({ id: `v${i}`, giverId: 'a', receiverId: 'b', createdAt: AT }));
-  }
-
-  function whereOfCall() {
-    return (mockDb.reputationVote.findMany.mock.calls[0][0] as { where: Record<string, unknown> }).where;
-  }
-
-  test('rend un curseur (date et id du dernier vote) quand une page de plus existe', async () => {
-    voteRows = rows(3);
-    const page = await listReputationVotes('g', { limit: 2 });
-    expect(page.votes).toHaveLength(2);
-    expect(page.nextCursor).toBe(`${AT.getTime()}_v1`);
-  });
-
-  test('pas de curseur sur la dernière page', async () => {
-    voteRows = rows(2);
-    const page = await listReputationVotes('g', { limit: 2 });
-    expect(page.nextCursor).toBeNull();
-  });
-
-  test('reprend sous le curseur par date puis id, sans dépendre d\'une ligne encore présente', async () => {
-    await listReputationVotes('g', { cursor: `${AT.getTime()}_v1`, limit: 2 });
-    const args = mockDb.reputationVote.findMany.mock.calls[0][0] as Record<string, unknown>;
-    // Plus de curseur Prisma : il exige que la ligne existe encore, un vote retiré vidait la page.
-    expect(args.cursor).toBeUndefined();
-    expect(whereOfCall().AND).toContainEqual({
-      OR: [{ createdAt: { lt: AT } }, { createdAt: AT, id: { lt: 'v1' } }],
-    });
-  });
-
-  test('le filtre membre couvre les votes donnés et reçus', async () => {
-    await listReputationVotes('g', { userId: 'u1', limit: 2 });
-    expect(whereOfCall().AND).toContainEqual({ OR: [{ giverId: 'u1' }, { receiverId: 'u1' }] });
-  });
 });
 
 describe('deleteReputationVote', () => {
@@ -414,15 +329,6 @@ describe('remises à zéro', () => {
     receiverGroups = [{ receiverId: 'u1' }, { receiverId: 'u2' }];
     expect(await resetGuildReputation('g')).toEqual({ count: 9, receiverIds: ['u1', 'u2'] });
     expect(mockDb.reputationVote.deleteMany.mock.calls[0][0]).toEqual({ where: { guildId: 'g' } });
-  });
-});
-
-describe('getReputationDashboardData, ajustements', () => {
-  test('les statistiques ne comptent que les votes', async () => {
-    await getReputationDashboardData('g', 'all');
-    for (const call of mockDb.reputationVote.count.mock.calls) {
-      expect((call[0] as { where: { kind?: string } }).where.kind).toBe('VOTE');
-    }
   });
 });
 

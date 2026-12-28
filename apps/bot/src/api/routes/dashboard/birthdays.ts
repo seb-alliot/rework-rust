@@ -29,18 +29,13 @@ import {
   buildAnnouncement,
   BIRTHDAY_PATCH_REFUSALS,
   checkBirthdayPatch,
-  countBirthdays,
   type BirthdayPatchRefusal,
-  listGiftItems,
   getBirthdayConfig,
-  getBirthdayStats,
-  listUpcomingBirthdays,
   renderCalendarPreview,
   saveBirthdayConfig,
   updateBirthdayConfig,
 } from '../../../services/features/birthdayService.js';
 import { birthdayPanelMessage } from '../../../services/features/birthdayInteractions.js';
-import { getMemberIdentities } from '../../../services/moderation/memberIdentityService.js';
 import {
   acquireProvisionLock,
   ensureRole,
@@ -145,37 +140,6 @@ export function createBirthdaysRouter(client: Client) {
     const role = guild.roles.cache.get(roleId);
     return !!role && isAutoGrantableRole(role) && role.editable;
   }
-
-  router.get(`${base}/birthdays`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const [config, upcoming, total, stats, giftItems] = await Promise.all([
-        getBirthdayConfig(guildId),
-        listUpcomingBirthdays(guildId),
-        // Seul le nombre est donné : la liste complète des dates n'a pas à quitter le bot.
-        countBirthdays(guildId),
-        getBirthdayStats(guildId),
-        listGiftItems(guildId),
-      ]);
-      const identities = await getMemberIdentities(client, guildId, upcoming.map((entry) => entry.userId));
-      return send(c, {
-        config,
-        roleManageable: roleManageable(guildId, config.roleId),
-        total,
-        giftItems,
-        memberCount: client.guilds.cache.get(guildId)?.memberCount ?? null,
-        stats,
-        upcoming: upcoming.map((entry) => ({
-          ...entry,
-          displayName: identities.get(entry.userId)?.displayName ?? null,
-          avatarUrl: identities.get(entry.userId)?.avatarUrl || null,
-        })),
-      });
-    } catch (err) {
-      logger.error('BirthdaysAPI', 'Error fetching birthdays:', err);
-      return fail(c, err, 'Erreur lors de la récupération des anniversaires', 'BirthdaysAPI');
-    }
-  });
 
   router.patch(`${base}/birthdays/config`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');

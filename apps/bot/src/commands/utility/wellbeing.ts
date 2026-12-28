@@ -168,7 +168,7 @@ const PANEL_TEXTS: Record<ReportPanelTemplate, (locale: BotLocale) => string> = 
 };
 
 /** Texte d'un modèle du message permanent, dans la langue du serveur. */
-export function wellbeingPanelText(template: ReportPanelTemplate, locale: BotLocale): string {
+function wellbeingPanelText(template: ReportPanelTemplate, locale: BotLocale): string {
   return PANEL_TEXTS[template](locale);
 }
 

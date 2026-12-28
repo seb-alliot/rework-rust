@@ -16,7 +16,7 @@ import { resolveGuildLocale } from '../../utils/i18n.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const TUTORING_MEMBER_SELECT = {
+const TUTORING_MEMBER_SELECT = {
   id: true,
   userId: true,
   username: true,
@@ -101,16 +101,6 @@ function summarize(period: PeriodRow, items: TutoringItem[], intervalDays: numbe
 }
 
 export type TutoringSummary = ReturnType<typeof summarize>;
-
-/** Tutorats du serveur résumés pour l'accueil, les plus récents d'abord. */
-export async function listTutoringSummaries(guildId: string, where: Prisma.TestingPeriodWhereInput = {}): Promise<TutoringSummary[]> {
-  const [config, items, periods] = await Promise.all([
-    getTutoringConfig(guildId),
-    prisma.tutoringItem.findMany({ where: { guildId } }),
-    prisma.testingPeriod.findMany({ where: { guildId, ...where }, include: PERIOD_INCLUDE, orderBy: { startDate: 'desc' }, take: 200 }),
-  ]);
-  return periods.map((period) => summarize(period, items, config.reportIntervalDays));
-}
 
 /** La fiche complète d'un tutorat, ou null s'il n'est pas sur ce serveur. */
 export async function getTutoringDetail(guildId: string, periodId: string) {

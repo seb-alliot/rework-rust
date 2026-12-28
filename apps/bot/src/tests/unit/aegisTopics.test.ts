@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { AegisClient, parseTopicResponse } from '../../services/moderation/aegis/aegisClient.js';
-import { summarizeTopics } from '../../services/moderation/aegis/aegisInsights.js';
 import { planRange } from '../../services/moderation/aegis/aegisHistory.js';
 import { TopicWindows, formatTopicBlock } from '../../services/moderation/aegis/aegisSignals.js';
 
@@ -43,18 +42,4 @@ describe('sujets AegisAI', () => {
     expect(planRange(now - day, null, now)).toEqual([now - day, now]);
   });
 
-  test('classe les sujets, leur part et le sujet de chaque salon', () => {
-    const row = (dateKey: string, channelId: string, topic: string, messages: number) => ({ dateKey, channelId, topic, messages });
-    const out = summarizeTopics(
-      [
-        row('2026-01-01', 'a', '_all', 10), row('2026-01-01', 'a', 'bavardage', 8), row('2026-01-01', 'a', 'sport', 2),
-        row('2026-01-02', 'a', '_all', 10), row('2026-01-02', 'a', 'musique', 3), row('2026-01-02', 'a', 'sport', 2),
-      ],
-      [{ topic: '_all', messages: 10 }, { topic: 'sport', messages: 1 }],
-      ['2026-01-01', '2026-01-02'],
-    );
-    expect(out.classified).toBe(20);
-    expect(out.items.find((t) => t.topic === 'sport')).toMatchObject({ messages: 4, share: 20, previousShare: 10, spark: [2, 2] });
-    expect(out.byChannel.get('a')).toBe('sport');
-  });
 });

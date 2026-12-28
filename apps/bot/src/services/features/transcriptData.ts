@@ -342,41 +342,6 @@ export function serializeDeletedLog(log: MessageLog): APIMessage {
   } as APIMessage;
 }
 
-/** Identifiant numérique stable d'un auteur hors Discord (la lib en tire l'avatar par défaut). */
-function externalAuthorId(name: string): string {
-  let hash = 2166136261n;
-  for (const char of name) hash = ((hash ^ BigInt(char.codePointAt(0) ?? 0)) * 16777619n) % 10n ** 17n;
-  return `9${hash.toString().padStart(17, '0')}`;
-}
-
-/**
- * Message d'un ticket écrit hors Discord (formulaire web, e-mail, dashboard),
- * ajouté à une conversation au format de l'API, avec son auteur figé.
- */
-export function addExternalMessage(
-  conversation: DiscordConversation,
-  msg: { id: string; authorId: string | null; authorName: string; content: string; createdAt: Date },
-): void {
-  const authorId = msg.authorId || externalAuthorId(msg.authorName);
-  conversation.messages.push({
-    id: msg.id,
-    channel_id: '',
-    type: 0,
-    author: { id: authorId, username: msg.authorName, global_name: msg.authorName, discriminator: '0', avatar: null },
-    content: msg.content,
-    timestamp: msg.createdAt.toISOString(),
-    edited_timestamp: null,
-    tts: false,
-    mention_everyone: false,
-    mentions: [],
-    mention_roles: [],
-    attachments: [],
-    embeds: [],
-    pinned: false,
-  } as APIMessage);
-  conversation.authors[authorId] ??= { displayName: msg.authorName, avatarUrl: '', bot: false, verified: false };
-}
-
 /**
  * Construit la transcription JSON d'une suite de messages, dans l'ordre donné.
  * Les messages supprimés (`deletedLogs`) y sont insérés selon leur date.

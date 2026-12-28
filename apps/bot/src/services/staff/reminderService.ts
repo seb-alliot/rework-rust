@@ -182,19 +182,6 @@ export async function handleReminderSnooze(interaction: ButtonInteraction): Prom
   });
 }
 
-export async function getGuildReminders(guildId: string, userId: string) {
-  return prisma.staffReminder.findMany({
-    where: {
-      guildId,
-      userId,
-      fired: false
-    },
-    orderBy: {
-      targetTime: 'asc'
-    }
-  });
-}
-
 export async function createReminder(data: {
   guildId: string;
   userId: string;

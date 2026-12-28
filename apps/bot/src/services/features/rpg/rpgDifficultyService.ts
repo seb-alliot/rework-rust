@@ -14,7 +14,7 @@
 import prisma from '../../../utils/db.js';
 import { parseMonsterDrops, type NormalizedDrop } from './rpgBestiaryPolicy.js';
 import { hasModuleReward } from '../economyPolicy.js';
-import { listGuildMonsters, type ResolvedMonster } from './rpgBestiaryService.js';
+import { listGuildMonsters } from './rpgBestiaryService.js';
 import {
   DEFAULT_DIFFICULTY,
   factorRatio,
@@ -23,7 +23,6 @@ import {
   rescaleRespawnHours,
   rescaleStats,
   sameStats,
-  statsMatch,
   type Difficulty,
   type ScalableStats,
 } from './rpgDifficultyPolicy.js';
@@ -260,87 +259,4 @@ export async function applyShopDifficulty(
 export interface BattleSample {
   battles: number;
   wins: number;
-}
-
-/**
- * Combats livrés par créature sur les derniers jours, victoires comprises.
- *
- * L'agrégation se fait par *nom* et non par identifiant : personnaliser un monstre du
- * catalogue en crée une copie avec un nouvel identifiant, et l'historique des combats livrés
- * contre l'original serait perdu à chaque personnalisation.
- */
-export async function getBestiaryBattleStats(
-  guildId: string,
-  days = 30,
-): Promise<Record<string, BattleSample>> {
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-
-  const rows = await prisma.rpgBattle.groupBy({
-    by: ['monsterName', 'won'],
-    where: { guildId, createdAt: { gte: since } },
-    _count: { _all: true },
-  });
-
-  const byName: Record<string, BattleSample> = {};
-  for (const row of rows) {
-    const sample = byName[row.monsterName] ?? { battles: 0, wins: 0 };
-    sample.battles += row._count._all;
-    if (row.won) sample.wins += row._count._all;
-    byName[row.monsterName] = sample;
-  }
-
-  return byName;
-}
-
-/** Totalise les combats d'une catégorie, pour en déduire le palier à conseiller. */
-export function summarizeBattles(
-  monsters: Array<{ name: string }>,
-  byName: Record<string, BattleSample>,
-): BattleSample {
-  return monsters.reduce<BattleSample>((acc, monster) => {
-    const sample = byName[monster.name];
-    if (sample) {
-      acc.battles += sample.battles;
-      acc.wins += sample.wins;
-    }
-    return acc;
-  }, { battles: 0, wins: 0 });
-}
-
-/**
- * Marque les fiches dont les statistiques ne sont plus celles du palier annoncé.
- *
- * Sans ce repère, rien ne distingue une créature réglée à la main d'une créature posée par le
- * palier : appliquer un palier fait de tout le bestiaire des copies locales, si bien que le
- * badge « personnalisé » ne veut plus rien dire une fois le premier palier appliqué.
- *
- * Deux cas valent `null`, faute de point de comparaison : une créature créée sur le serveur,
- * qui n'a pas d'original, et une créature encore servie par le catalogue global, que le palier
- * n'a pas touchée parce qu'elle est arrivée après - la signaler reviendrait à reprocher à
- * l'administrateur une fiche qu'il n'a jamais ouverte.
- */
-export async function findDifficultyDrift(
-  monsters: ResolvedMonster[],
-  difficulty: { boss: Difficulty; monster: Difficulty },
-): Promise<Record<string, boolean | null>> {
-  const globals = await prisma.rpgMonster.findMany({
-    where: { guildId: null },
-    select: { name: true, level: true, health: true, attack: true, defense: true, speed: true, xpReward: true, coinReward: true },
-  });
-  const baselines = new Map(globals.map((row) => [row.name, row]));
-
-  const drift: Record<string, boolean | null> = {};
-  for (const monster of monsters) {
-    const baseline = baselines.get(monster.name);
-    if (!baseline || monster.scope === 'GLOBAL') {
-      drift[monster.id] = null;
-      continue;
-    }
-
-    const target = monster.isBoss ? difficulty.boss : difficulty.monster;
-    const expected = rescaleStats(baseline, DEFAULT_DIFFICULTY, target, baseline.level);
-    drift[monster.id] = !statsMatch(monster, expected);
-  }
-
-  return drift;
 }

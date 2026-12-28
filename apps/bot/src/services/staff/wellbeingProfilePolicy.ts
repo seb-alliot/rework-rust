@@ -13,7 +13,6 @@
 import { DAY_MS } from './wellbeingPolicyShared.js';
 import { PURGE_NOTICE_DAYS } from './wellbeingRetentionPolicy.js';
 
-export const PROFILE_RETENTION_DEFAULT_MONTHS = 12;
 export const PROFILE_RETENTION_MIN_MONTHS = 1;
 export const PROFILE_RETENTION_MAX_MONTHS = 36;
 /** Durée de vie d'une note une fois la personne partie du serveur. */
@@ -23,9 +22,6 @@ export const PROFILE_DEPARTURE_MONTHS = 3;
  * ces données appellent plus de prudence (RGPD, article 9).
  */
 export const PROFILE_SENSITIVE_MONTHS = 3;
-/** Même plafond qu'une note de dossier. */
-export const PROFILE_NOTE_MAX = 4000;
-export const PROFILE_EXTEND_REASON_MAX = 500;
 
 /** Durée réglée par le propriétaire, bornée ; undefined si la valeur n'est pas un entier. */
 export function cleanProfileRetention(value: unknown): number | undefined {
@@ -61,11 +57,6 @@ export function noteRetentionMonths(retentionMonths: number, note: ProfileNoteCo
   );
 }
 
-/** Échéance d'une note écrite ou prolongée maintenant. */
-export function profileNoteExpiry(now: Date, retentionMonths: number, note: ProfileNoteContext): Date {
-  return addMonths(now, noteRetentionMonths(retentionMonths, note));
-}
-
 /** Échéance la plus lointaine d'une note quand la personne quitte le serveur maintenant. */
 export function departureCap(now: Date): Date {
   return addMonths(now, PROFILE_DEPARTURE_MONTHS);
@@ -83,11 +74,6 @@ export function profilePurgeWarnedCutoff(now: Date): Date {
 
 /** Refus d'ouvrir sa propre fiche : elle serait lue ou écrite par la personne qu'elle concerne. */
 export const PROFILE_SELF_REFUSAL = 'Cette fiche vous concerne : seuls les autres membres de la cellule peuvent la tenir.';
-
-/** Refus de prolonger une note, ou null : garder plus longtemps se justifie. */
-export function profileExtendError(reason: string): string | null {
-  return reason.trim() ? null : 'Indiquez pourquoi cette note doit être gardée plus longtemps.';
-}
 
 /**
  * Nouvelle échéance d'une note quand le propriétaire baisse la durée réglée :
@@ -112,11 +98,6 @@ export function shortenedExpiry(
 export function profileNameChange(stored: string | null, current: string): string | null {
   const name = current.trim();
   return name && name !== stored ? name : null;
-}
-
-/** Refus d'effacer une note, ou null : seul son auteur revient sur ce qu'il a écrit. */
-export function profileNoteDeleteError(authorId: string, userId: string): string | null {
-  return authorId === userId ? null : "Seule la personne qui a écrit cette note peut l'effacer.";
 }
 
 /** Une note qui expire avant ce nombre de jours compte, au bilan, parmi les effacements proches. */

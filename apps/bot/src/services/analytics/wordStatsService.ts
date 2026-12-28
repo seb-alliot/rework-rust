@@ -139,20 +139,3 @@ export async function pruneOldWordStats(retentionDays = 90): Promise<number> {
   });
   return count;
 }
-
-/** Top mots sur une plage de jours, agrégé côté SQL. */
-export async function getTopWords(
-  guildId: string,
-  days: number,
-  limit = 50,
-): Promise<Array<{ word: string; count: number }>> {
-  const sinceKey = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const rows = await prisma.guildWordStat.groupBy({
-    by: ['word'],
-    where: { guildId, dateKey: { gte: sinceKey } },
-    _sum: { count: true },
-    orderBy: { _sum: { count: 'desc' } },
-    take: limit,
-  });
-  return rows.map((r) => ({ word: r.word, count: r._sum.count ?? 0 }));
-}

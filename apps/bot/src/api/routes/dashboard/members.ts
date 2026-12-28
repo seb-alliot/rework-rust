@@ -10,15 +10,12 @@ import * as altAccountService from '../../../services/moderation/altAccountServi
 import { invalidateLinkedCaches, onAccountsLinked, setPrimaryAccount } from '../../../services/moderation/linkedSanctionService.js';
 import { pickPrimary } from '../../../services/moderation/linkedSanctionSettings.js';
 import { scanGuildMembersForYoungAccounts, getDetectionEvidence, type DetectionEvidence } from '../../../services/moderation/dcDetectionService.js';
-import { recordDecision, undoFalsePositive } from '../../../services/moderation/dc/learning.js';
-import { getMemberIdentities, memberProfileIdentity, resolveMemberAvatarUrl, resolveMissingMemberIdentities } from '../../../services/moderation/memberIdentityService.js';
+import { recordDecision } from '../../../services/moderation/dc/learning.js';
+import { resolveMemberAvatarUrl } from '../../../services/moderation/memberIdentityService.js';
 
-/** Assez pour une page de liste ; au-delà le dashboard découpe ses demandes. */
-const MAX_IDENTITY_LOOKUP = 100;
 const DETECTION_EVIDENCE_CONCURRENCY = 8;
 import { findPresenceOptOuts } from '../../../services/core/presencePrivacyService.js';
 import { LinkedAccountType, LinkedAccountStatus } from '@prisma/client';
-import { withInviterAvatars } from '../../../services/analytics/inviterAvatars.js';
 import { getGuildName, getGuildMembers, buildMemberCaseData, pushAudit, safePushAudit, broadcastDashboardStateChange, formatDurationFr, getDashboardUrl, type MemberCaseQuickAction, type FeatureAccessMap } from '../../shared.js';
 import {
   recordAppliedSanction,
@@ -32,12 +29,9 @@ import { sendBanAppealNotificationDM } from '../../../services/moderation/banApp
 
 import { auditUserOf, fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
 import { getCachedFeatureAccess } from './featureGate.js';
-import { hasMemberSearchFilters, parseMemberSearchFilters } from '../../../services/core/memberSearchFilters.js';
 import { BULK_ROLE_ERRORS, bulkRoleRefusal, parseBulkRoleRequest, runBulkRole } from '../../../services/core/bulkMemberRoles.js';
 import { roleGrantsAdministrator } from '../../../services/moderation/adminLockService.js';
 import { cellRoleIds } from '../../../services/staff/wellbeingRoles.js';
-import { loadModerationMarkers } from '../../../services/moderation/memberSummaryService.js';
-import type { ModerationMarkers } from '../../../services/moderation/memberModerationMarkers.js';
 declare module 'hono' {
   interface ContextVariableMap {
     memberFeatureAccess: FeatureAccessMap;
@@ -78,52 +72,6 @@ export function createMembersRouter(client: Client) {
     await next();
   });
   const invitationsGate = [...gate, invitationsAccess] as const;
-
-
-
-  router.get(`${base}/linked-accounts`, ...staffGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const page = Number(c.req.query('page') ?? '1') || 1;
-      const limit = Math.min(Number(c.req.query('limit') ?? '50') || 50, 200);
-      const skip = (page - 1) * limit;
-
-      const [linkedAccounts, total] = await Promise.all([
-        prisma.linkedAccount.findMany({
-          where: { guildId },
-          orderBy: { createdAt: 'desc' },
-          skip,
-          take: limit,
-        }),
-        prisma.linkedAccount.count({ where: { guildId } }),
-      ]);
-
-      // Batch-fetch all member profiles in 1 query instead of 2*N
-      const userIds = [...new Set(linkedAccounts.flatMap(a => [a.user1Id, a.user2Id]))];
-      const profiles = userIds.length > 0
-        ? await prisma.memberProfile.findMany({
-            where: { guildId, userId: { in: userIds } },
-            select: { userId: true, username: true, avatarUrl: true },
-          })
-        : [];
-      const profileMap = new Map(profiles.map(p => [p.userId, p]));
-
-      const enriched = linkedAccounts.map((acc) => {
-        const p1 = profileMap.get(acc.user1Id);
-        const p2 = profileMap.get(acc.user2Id);
-        return {
-          ...acc,
-          user1: p1 ? { tag: p1.username, avatar: p1.avatarUrl } : { tag: acc.user1Id, avatar: null },
-          user2: p2 ? { tag: p2.username, avatar: p2.avatarUrl } : { tag: acc.user2Id, avatar: null },
-        };
-      });
-
-      return send(c, { data: enriched, total, page, limit });
-    } catch (err) {
-      logger.error('LinkedAccountsAPI', 'Error fetching linked accounts:', err);
-      return fail(c, err, 'Erreur lors de la récupération des comptes liés', 'LinkedAccountsAPI');
-    }
-  });
 
   router.patch(`${base}/linked-accounts/:id`, ...staffGate, async (c) => {
     const guildId = c.req.param('guildId');
@@ -505,28 +453,6 @@ export function createMembersRouter(client: Client) {
     }
   });
 
-  router.post(`${base}/detections/:userId/restore`, ...gate, async (c) => {
-    const featureAccess = c.var.memberFeatureAccess;
-    const guildId = c.req.param('guildId');
-    const access = c.var.effectiveAccess;
-    const userId = c.req.param('userId');
-    try {
-      if (!access.canManageSettings && !featureAccess.double_accounts?.canModerate) {
-        return send(c, { error: 'Accès refusé.' }, 403);
-      }
-      const targetUserId = userId;
-      await prisma.memberProfile.updateMany({
-        where: { guildId, userId: targetUserId },
-        data: { isSuspectedDC: true },
-      });
-      void undoFalsePositive(guildId, targetUserId);
-      return send(c, { success: true });
-    } catch (err) {
-      logger.error('MembersAPI', 'Error restoring detection:', err);
-      return fail(c, err, 'Erreur.', 'MembersAPI');
-    }
-  });
-
   router.post(`${base}/detections/scan`, ...gate, async (c) => {
     const featureAccess = c.var.memberFeatureAccess;
     const guildId = c.req.param('guildId');
@@ -561,187 +487,6 @@ export function createMembersRouter(client: Client) {
     } catch (err) {
       logger.error('MembersAPI', 'Error scanning suspected detections:', err);
       return fail(c, err, 'Erreur lors du scan des détections', 'MembersAPI');
-    }
-  });
-
-  // Identité affichable (pseudo, @, photo, tag de serveur) d'une liste de
-  // membres, pour que chaque écran du dashboard rende un membre de la même
-  // façon sans que chaque route ait à joindre ces champs. Ouverte à tout accès
-  // au dashboard du serveur : ce sont les infos publiques que Discord montre
-  // déjà à côté de chaque message.
-  router.get(`${base}/members/identities`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const ids = [...new Set((c.req.query('ids') ?? '').split(','))]
-      .filter((id) => /^\d{15,21}$/.test(id))
-      .slice(0, MAX_IDENTITY_LOOKUP);
-    try {
-      const identities = await getMemberIdentities(client, guildId, ids);
-      return send(c, { identities: Object.fromEntries(identities) });
-    } catch (err) {
-      return fail(c, err, 'Erreur lors de la lecture des membres', 'MembersAPI');
-    }
-  });
-
-  router.get(`${base}/members/search`, ...gate, async (c) => {
-    const canViewMembers = c.var.effectiveAccess.canManageSettings || c.var.memberFeatureAccess?.members?.canView !== false;
-    const guildId = c.req.param('guildId');
-    if (!canViewMembers) {
-      return send(c, { error: 'Accès refusé. La section Membres ne vous est pas ouverte.', code: 'feature_denied', featureKey: 'members' }, 403);
-    }
-    try {
-      const searchQuery = (c.req.query('q') ?? '').trim();
-      // Bornés et repliés sur leur défaut : une valeur non numérique donnait NaN (erreur 500)
-      // et une limite négative demandait à la base de lire à rebours.
-      const limit = Math.min(Math.max(Math.trunc(Number(c.req.query('limit') ?? '24')) || 24, 1), 100);
-      const page = Math.max(Math.trunc(Number(c.req.query('page') ?? '1')) || 1, 1);
-      const sortBy = c.req.query('sortBy') ?? 'lastSeenAt';
-      const sortOrder = c.req.query('sortOrder') ?? 'desc';
-      const serverStatus = c.req.query('serverStatus') ?? 'on_server';
-      const botFilter = c.req.query('botFilter') ?? 'human';
-      const filters = parseMemberSearchFilters({
-        role: c.req.query('role'),
-        joinedWithinDays: c.req.query('joinedWithinDays'),
-        inactiveDays: c.req.query('inactiveDays'),
-      }, new Date());
-
-      const validSortFields = ['lastSeenAt', 'messageCount', 'guildJoinedAt'] as const;
-      const finalSortBy = (validSortFields as readonly string[]).includes(sortBy)
-        ? (sortBy as typeof validSortFields[number])
-        : 'lastSeenAt';
-
-      const botFilterMap: Record<string, 'include' | 'exclude' | 'only'> = {
-        human: 'exclude',
-        bot: 'only',
-        all: 'include',
-      };
-      const serverStatusMap: Record<string, 'on_server' | 'left' | undefined> = {
-        on_server: 'on_server',
-        left: 'left',
-        all: undefined,
-      };
-
-      const { MemberRepository } = await import('@kotbo/database');
-      const memberRepo = new MemberRepository(prisma);
-
-      const result = await memberRepo.search({
-        guildId,
-        query: searchQuery || undefined,
-        page,
-        limit,
-        sortBy: finalSortBy,
-        sortOrder: sortOrder === 'asc' ? 'asc' : 'desc',
-        serverStatus: serverStatusMap[serverStatus],
-        botFilter: botFilterMap[botFilter] ?? 'exclude',
-        ...filters,
-      });
-
-      // Compteurs globaux
-      const discordGuild = client.guilds.cache.get(guildId);
-      const [dbOnServerCount, leftCount, botCount] = await Promise.all([
-        prisma.memberProfile.count({ where: { guildId, guildLeftAt: null } }),
-        prisma.memberProfile.count({ where: { guildId, guildLeftAt: { not: null } } }),
-        prisma.memberProfile.count({ where: { guildId, isBot: true } }),
-      ]);
-      const onServerCount = discordGuild?.memberCount ?? dbOnServerCount;
-
-      // Type explicite : la liste peut ensuite etre remplacee par un repli
-      // Discord, dont certains champs sont absents (dernier passage, messages).
-      type MemberListEntry = {
-        id: string;
-        username: string;
-        displayName: string;
-        avatarUrl: string | null;
-        isBot: boolean;
-        lastSeenAt: string | null;
-        messageCount: number;
-        guildJoinedAt: string | null;
-        guildLeftAt: string | null;
-        isOnServer: boolean;
-        presenceStatus?: string | null;
-        /** Absent quand le membre n'a ni sanction en cours, ni avertissement récent, ni note. */
-        moderation?: ModerationMarkers;
-      };
-
-      // Certaines lignes de profil sont créées sans identité (détection de
-      // doubles comptes, note de modération, adhésion à un clan) : sans ce
-      // rattrapage, elles s'affichent en « Utilisateur inconnu » alors que la
-      // fiche membre, qui interroge Discord, montre le bon compte.
-      const identities = await resolveMissingMemberIdentities(
-        client,
-        guildId,
-        result.members.filter((m) => !m.username).map((m) => m.userId),
-      ).catch((err) => {
-        logger.warn('MembersAPI', 'Identités membres non complétées:', err);
-        return new Map<string, { username: string; displayName: string; avatarUrl: string }>();
-      });
-
-      // Même statut que la fiche membre : null si le suivi est refusé ou inconnu.
-      const presenceOptOuts = await findPresenceOptOuts(guildId, result.members.map((m) => m.userId));
-      const livePresence = (userId: string) =>
-        presenceOptOuts.has(userId) ? null : discordGuild?.members.cache.get(userId)?.presence?.status ?? null;
-
-      let members: MemberListEntry[] = result.members.map((m) => {
-        const identity = m.username ? undefined : identities.get(m.userId);
-        return {
-          presenceStatus: m.guildLeftAt ? 'left' : livePresence(m.userId),
-          id: m.userId,
-          username: m.username ?? identity?.username ?? 'Utilisateur inconnu',
-          displayName: m.displayName ?? identity?.displayName ?? m.username ?? 'Utilisateur inconnu',
-          avatarUrl: m.avatarUrl ?? identity?.avatarUrl ?? null,
-          isBot: m.isBot,
-          lastSeenAt: m.lastSeenAt?.toISOString() ?? null,
-          messageCount: m.messageCount,
-          guildJoinedAt: m.guildJoinedAt?.toISOString() ?? null,
-          guildLeftAt: m.guildLeftAt?.toISOString() ?? null,
-          isOnServer: !m.guildLeftAt,
-        };
-      });
-
-      // Fallback Discord : si la recherche DB ne trouve rien, chercher sur Discord.
-      // Pas avec un filtre de rôle, d'arrivée ou d'activité : Discord ne les
-      // appliquerait pas et la liste montrerait des membres qui n'y répondent pas.
-      if (members.length === 0 && searchQuery && discordGuild && serverStatus !== 'left' && !hasMemberSearchFilters(filters)) {
-        const discordResults = await discordGuild.members.search({ query: searchQuery, limit }).catch(() => null);
-        if (discordResults && discordResults.size > 0) {
-          const fallbackOptOuts = await findPresenceOptOuts(guildId, [...discordResults.keys()]);
-          members = discordResults.map((dm) => ({
-            id: dm.id,
-            username: dm.user.username,
-            displayName: dm.displayName ?? dm.user.username,
-            avatarUrl: resolveMemberAvatarUrl(dm, 128),
-            isBot: dm.user.bot,
-            lastSeenAt: null,
-            messageCount: 0,
-            guildJoinedAt: dm.joinedAt?.toISOString() ?? null,
-            guildLeftAt: null,
-            isOnServer: true,
-            presenceStatus: fallbackOptOuts.has(dm.id) ? null : dm.presence?.status ?? null,
-          }));
-        }
-      }
-
-      // Même public que la fiche, qui montre déjà sanctions et note. Un échec
-      // laisse la liste s'afficher sans repères.
-      const markers = await loadModerationMarkers(guildId, members.map((m) => m.id)).catch((err) => {
-        logger.warn('MembersAPI', 'Repères de modération indisponibles:', err);
-        return new Map<string, ModerationMarkers>();
-      });
-      for (const member of members) {
-        const marker = markers.get(member.id);
-        if (marker) member.moderation = marker;
-      }
-
-      return send(c, {
-        members,
-        totalFound: members.length > result.totalFound ? members.length : result.totalFound,
-        totalPages: result.totalPages,
-        onServerCount,
-        leftCount,
-        botCount,
-      });
-    } catch (err) {
-      logger.error('MembersAPI', 'Error searching members:', err);
-      return fail(c, err, 'Erreur lors de la recherche de membres', 'MembersAPI');
     }
   });
 
@@ -870,90 +615,6 @@ export function createMembersRouter(client: Client) {
     }
   });
 
-  router.post(`${base}/members/:userId/link`, ...gate, async (c) => {
-    const canModerateMembers = c.var.effectiveAccess.canManageSettings
-      || (c.var.effectiveAccess.canModerateContent && c.var.memberFeatureAccess?.members?.canModerate !== false)
-      || c.var.memberFeatureAccess?.members?.canModerate === true;
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const access = c.var.effectiveAccess;
-    const userId = c.req.param('userId');
-    try {
-      const u1Id = userId.startsWith('!') ? userId.substring(1) : userId;
-      const body = await readBody<{ targetAccountId?: string; reason?: string }>(c);
-      const u2Id = body?.targetAccountId;
-      const reason = body?.reason;
-
-      if (!u2Id) {
-        return send(c, { error: "L'ID du compte cible est requis." }, 400);
-      }
-
-      if (u1Id === u2Id) {
-        return send(c, { error: 'Impossible de lier un compte à lui-même.' }, 400);
-      }
-
-      const isStaffDb = await prisma.staffMember.findUnique({ where: { guildId_userId: { guildId: guildId, userId: user.userId } } });
-      const isAdmin = access.level === 'admin';
-      const isStaff = isAdmin || !!isStaffDb || access.level === 'moderator';
-
-      if (!isStaff || !canModerateMembers) {
-        return send(c, { error: 'Accès refusé' }, 403);
-      }
-
-      if (!isAdmin && !reason) {
-        return send(c, { error: 'En tant que membre du staff, tu dois obligatoirement fournir une raison pour lier ces comptes.' }, 400);
-      }
-
-      await altAccountService.linkAccounts({
-        guildId,
-        user1Id: u1Id,
-        user2Id: u2Id,
-        type: 'MANUAL',
-        status: 'VALIDATED',
-        reason: reason || 'Action Administrateur (Dashboard)',
-        linkedByUserId: user.userId,
-        metadata: { linkedBy: user.userId, source: 'dashboard', at: new Date().toISOString() }
-      });
-
-      // linkAccounts prévient déjà les deux comptes.
-      return send(c, { success: true });
-    } catch (err) {
-      logger.error('MembersAPI', `Error linking accounts for ${userId}:`, err);
-      return fail(c, err, 'Erreur lors de la liaison des comptes', 'MembersAPI');
-    }
-  });
-
-  router.delete(`${base}/members/:userId/link/:targetId`, ...gate, async (c) => {
-    const canModerateMembers = c.var.effectiveAccess.canManageSettings
-      || (c.var.effectiveAccess.canModerateContent && c.var.memberFeatureAccess?.members?.canModerate !== false)
-      || c.var.memberFeatureAccess?.members?.canModerate === true;
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const access = c.var.effectiveAccess;
-    const userId = c.req.param('userId');
-    const targetId = c.req.param('targetId');
-    try {
-      const u1Id = userId.startsWith('!') ? userId.substring(1) : userId;
-      const u2Id = targetId;
-
-      const isStaffDb = await prisma.staffMember.findUnique({ where: { guildId_userId: { guildId: guildId, userId: user.userId } } });
-      const isAdmin = access.level === 'admin';
-      const isStaff = isAdmin || !!isStaffDb || access.level === 'moderator';
-
-      if (!isStaff || !canModerateMembers) {
-        return send(c, { error: 'Accès refusé' }, 403);
-      }
-
-      // unlinkAccounts prévient déjà les deux comptes.
-      await altAccountService.unlinkAccounts(guildId, u1Id, u2Id);
-
-      return send(c, { success: true });
-    } catch (err) {
-      logger.error('MembersAPI', `Error unlinking accounts for ${userId}:`, err);
-      return fail(c, err, 'Erreur lors de la suppression de la liaison', 'MembersAPI');
-    }
-  });
-
   router.post(`${base}/members/:userId/actions`, ...gate, async (c) => {
     const canModerateMembers = c.var.effectiveAccess.canManageSettings
       || (c.var.effectiveAccess.canModerateContent && c.var.memberFeatureAccess?.members?.canModerate !== false)
@@ -1054,7 +715,6 @@ export function createMembersRouter(client: Client) {
         }
 
         const token = await createVerificationSession(guildId, userId);
-
 
         // 28 days timeout to force verification
         const TIMEOUT_DURATION = 28 * 24 * 60 * 60 * 1000;
@@ -1214,115 +874,6 @@ export function createMembersRouter(client: Client) {
     }
   });
 
-  router.patch(`${base}/members/:userId/note`, ...gate, async (c) => {
-    const canModerateMembers = c.var.effectiveAccess.canManageSettings
-      || (c.var.effectiveAccess.canModerateContent && c.var.memberFeatureAccess?.members?.canModerate !== false)
-      || c.var.memberFeatureAccess?.members?.canModerate === true;
-    const guildId = c.req.param('guildId');
-    const auditUser = auditUserOf(c);
-    if (!canModerateMembers) {
-      return send(c, { error: 'Action de modération non autorisée.' }, 403);
-    }
-
-    const rawUserId = c.req.param('userId')!;
-    const userId = rawUserId.startsWith('!') ? rawUserId.substring(1) : rawUserId;
-    const body = await readBody<{ note: string }>(c);
-    try {
-      // Une note peut viser un membre encore absent de la base : on lui pose
-      // son identité Discord pour ne pas créer un profil anonyme.
-      const noteGuild = client.guilds.cache.get(guildId);
-      const noteMember = noteGuild
-        ? noteGuild.members.cache.get(userId) ?? await noteGuild.members.fetch(userId).catch(() => null)
-        : null;
-
-      const profile = await prisma.memberProfile.upsert({
-        where: { guildId_userId: { guildId, userId } },
-        update: { moderatorNote: body?.note ?? null },
-        create: {
-          guildId,
-          userId,
-          ...(noteMember ? memberProfileIdentity(noteMember) : {}),
-          moderatorNote: body?.note ?? null,
-        },
-      });
-
-      // La note est déjà enregistrée : un échec de journalisation ne doit pas
-      // faire remonter « Erreur lors de l'enregistrement » côté dashboard.
-      await safePushAudit(guildId, {
-        user: auditUser,
-        action: 'Mise à jour note modérateur',
-        context: getGuildName(client, guildId),
-        module: 'Members',
-        eventType: 'Manuel',
-        details: `Note mise à jour pour l'utilisateur ${userId}.`,
-        channelId: null,
-      }, 'member note update');
-
-      return send(c, { ok: true, note: profile.moderatorNote });
-    } catch (err) {
-      logger.error('MembersAPI', `Error updating note for ${userId}:`, err);
-      return fail(c, err, 'Erreur lors de la mise à jour de la note', 'MembersAPI');
-    }
-  });
-
-  router.get(`${base}/invitations`, ...invitationsGate, async (c) => {
-    const method = c.req.method;
-    const guildId = c.req.param('guildId');
-    if (method === 'GET') {
-      try {
-        const invitations = await prisma.guildInvite.findMany({
-          where: { guildId },
-          orderBy: { createdAt: 'desc' },
-        });
-        const suspendedInviters = await prisma.suspendedInviter.findMany({
-          where: { guildId },
-          orderBy: { createdAt: 'desc' },
-        });
-        const inviteUsage = await prisma.memberInvite.groupBy({
-          by: ['inviteCode'],
-          where: { guildId },
-          _count: {
-            _all: true,
-            leftAt: true,
-          },
-          _max: {
-            joinedAt: true,
-          },
-        });
-        const inviterUsage = await prisma.memberInvite.groupBy({
-          by: ['inviterId', 'inviterTag'],
-          where: { guildId, inviterId: { not: null } },
-          _count: {
-            _all: true,
-            leftAt: true,
-          },
-          _max: {
-            joinedAt: true,
-          },
-        });
-        const enrichedInviterUsage = await withInviterAvatars(client, guildId, inviterUsage);
-        const totalJoined = await prisma.memberInvite.count({
-          where: { guildId },
-        });
-        const totalLeft = await prisma.memberInvite.count({
-          where: { guildId, leftAt: { not: null } },
-        });
-
-        return send(c, {
-          invitations,
-          suspendedInviters,
-          inviteUsage,
-          inviterUsage: enrichedInviterUsage,
-          summary: { totalJoined, totalLeft },
-        });
-      } catch (err) {
-        logger.error('InvitationsAPI', `Error listing invitations for guild ${guildId}:`, err);
-        return fail(c, err, 'Erreur lors de la récupération des invitations', 'InvitationsAPI');
-      }
-    }
-    return send(c, { error: 'Route introuvable' }, 404);
-  });
-
   router.post(`${base}/invitations/suspended-inviters`, ...invitationsGate, async (c) => {
     const method = c.req.method;
     const guildId = c.req.param('guildId');
@@ -1398,52 +949,6 @@ export function createMembersRouter(client: Client) {
       } catch (err) {
         logger.error('InvitationsAPI', 'Error suspending inviter:', err);
         return fail(c, err, 'Erreur lors de la suspension du créateur', 'InvitationsAPI');
-      }
-    }
-    return send(c, { error: 'Route introuvable' }, 404);
-  });
-
-  router.delete(`${base}/invitations/suspended-inviters/:userId`, ...invitationsGate, async (c) => {
-    const method = c.req.method;
-    const guildId = c.req.param('guildId');
-    const auditUser = auditUserOf(c);
-    if (method === 'DELETE') {
-      const userId = c.req.param('userId');
-      if (!isValidSnowflake(userId)) {
-        return send(c, { error: 'ID utilisateur Discord invalide' }, 400);
-      }
-
-      try {
-        const record = await prisma.suspendedInviter.findUnique({
-          where: { guildId_userId: { guildId, userId } },
-        });
-        if (!record) {
-          return send(c, { error: 'Créateur suspendu introuvable' }, 404);
-        }
-
-        await prisma.suspendedInviter.delete({
-          where: { guildId_userId: { guildId, userId } },
-        });
-
-        await prisma.guildInvite.updateMany({
-          where: { guildId, inviterId: userId },
-          data: { isSuspended: false },
-        });
-
-        await pushAudit(guildId, {
-          user: auditUser,
-          action: "Réhabilitation créateur d'invitations",
-          context: getGuildName(client, guildId),
-          module: 'Invitations',
-          eventType: 'Manuel',
-          details: `Créateur réhabilité : ${userId}. Ses invitations ont été restaurées.`,
-          channelId: null,
-        });
-
-        return send(c, { ok: true });
-      } catch (err) {
-        logger.error('InvitationsAPI', `Error removing suspended inviter ${userId}:`, err);
-        return fail(c, err, 'Erreur lors de la réhabilitation du créateur', 'InvitationsAPI');
       }
     }
     return send(c, { error: 'Route introuvable' }, 404);
@@ -1812,7 +1317,6 @@ export function createMembersRouter(client: Client) {
 
   return router;
 }
-
 
 /**
  * Expulse un à un (API limitée en débit) les membres arrivés par `joins`, puis

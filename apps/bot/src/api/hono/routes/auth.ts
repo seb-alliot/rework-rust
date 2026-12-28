@@ -1,27 +1,18 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import type { Context } from 'hono';
-import crypto from 'node:crypto';
-import jwt from 'jsonwebtoken';
 import { logger } from '../../../utils/logger.js';
 import { fetchExternal } from '../../../utils/http.js';
 import {
-  getMissingOAuthConfig,
   getDiscordClientId,
   getDiscordClientSecret,
   getDiscordRedirectUri,
-  getDashboardOrigin,
   getDashboardUrl,
-  getJwtSecret,
 } from '../../shared.js';
 import {
-  clearSessionCookies,
   createDashboardSession,
-  deleteDashboardSession,
-  getDashboardSession,
   makeSessionCookie,
-  sessionIdFromCookieHeader,
 } from '../../auth/sessionStore.js';
-import { customDomainForHost, isCustomDomainOrigin } from '../../../services/system/customDomain.js';
+import { customDomainForHost } from '../../../services/system/customDomain.js';
 import { openSecret } from '../../../utils/secretBox.js';
 import { readAttributionCookie, verifyInviteState } from '../../shared/inviteAttribution.js';
 import { recordGuildAttribution } from '../../../services/analytics/acquisitionService.js';
@@ -67,17 +58,6 @@ function safeReturnTo(value: string | undefined): string {
   return value;
 }
 
-function isAllowedMutationOrigin(origin: string | undefined): boolean {
-  if (!origin) return process.env.NODE_ENV !== 'production';
-  try {
-    const normalized = new URL(origin).origin;
-    if (normalized === getDashboardOrigin() || isCustomDomainOrigin(normalized)) return true;
-    return process.env.NODE_ENV !== 'production' && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname);
-  } catch {
-    return false;
-  }
-}
-
 type OAuthTarget = {
   clientId: string;
   clientSecret: string;
@@ -113,42 +93,6 @@ function resolveOAuthTarget(c: Context): OAuthTarget | null {
     guildId: null,
   };
 }
-
-function startDiscordOAuth(c: Context, widget: boolean) {
-  const target = resolveOAuthTarget(c);
-  if (!target) {
-    return c.json({ error: 'Connexion indisponible : le client secret de ce domaine est illisible, ressaisis-le dans Identité.' }, 500);
-  }
-  const missingOAuth = target.guildId ? [] : getMissingOAuthConfig({ includeSecret: true });
-  if (missingOAuth.length > 0) {
-    return c.json({ error: 'Configuration OAuth invalide côté serveur.', missing: missingOAuth }, 500);
-  }
-
-  const state = crypto.randomBytes(24).toString('base64url');
-  const verifier = crypto.randomBytes(48).toString('base64url');
-  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
-  const returnTo = safeReturnTo(c.req.query('returnTo'));
-
-  appendCookies(c.res.headers, [
-    oauthCookie('kotbo_oauth_state', state),
-    oauthCookie('kotbo_oauth_verifier', verifier),
-    oauthCookie('kotbo_oauth_return_to', returnTo),
-  ]);
-
-  const params = new URLSearchParams({
-    client_id: target.clientId,
-    redirect_uri: target.redirectUri,
-    response_type: 'code',
-    scope: widget ? 'identify guilds openid sdk.social_layer' : 'identify guilds',
-    state,
-    code_challenge: challenge,
-    code_challenge_method: 'S256',
-  });
-  return c.redirect(`https://discord.com/api/oauth2/authorize?${params.toString()}`, 302);
-}
-
-authRouter.get('/api/auth/discord/login', (c) => startDiscordOAuth(c, false));
-authRouter.get('/api/auth/discord/widget-login', (c) => startDiscordOAuth(c, true));
 
 authRouter.get('/api/auth/discord/callback', async (c) => {
   const target = resolveOAuthTarget(c);
@@ -296,62 +240,4 @@ authRouter.get('/api/auth/discord/callback', async (c) => {
     return c.redirect(`${dashboardUrl}/login?error=auth_failed`, 302);
   }
 });
-
-authRouter.get('/api/auth/session', async (c) => {
-  const sessionId = sessionIdFromCookieHeader(c.req.header('cookie'));
-  const session = await getDashboardSession(sessionId);
-  if (!session) return c.json({ authenticated: false }, 401);
-  return c.json({
-    authenticated: true,
-    user: { id: session.userId, username: session.username, avatar: session.avatar },
-    expiresAt: new Date(session.expiresAt).toISOString(),
-  });
-});
-
-authRouter.post('/api/auth/migrate', async (c) => {
-  if (!isAllowedMutationOrigin(c.req.header('origin'))) return c.json({ error: 'Origine refusée' }, 403);
-  const legacyUntil = process.env.AUTH_LEGACY_BEARER_UNTIL;
-  const cutoff = legacyUntil ? (/^\d+$/.test(legacyUntil) ? Number(legacyUntil) : Date.parse(legacyUntil)) : 0;
-  if (!Number.isFinite(cutoff) || Date.now() >= cutoff) {
-    return c.json({ error: 'Migration des anciennes sessions terminée' }, 410);
-  }
-
-  const authorization = c.req.header('authorization');
-  if (!authorization?.startsWith('Bearer ')) return c.json({ error: 'Ancienne session absente' }, 401);
-  try {
-    const claims = jwt.verify(authorization.slice(7), getJwtSecret()) as {
-      userId?: string;
-      username?: string;
-      avatar?: string | null;
-      discordToken?: string;
-      exp?: number;
-    };
-    if (!claims.userId || !claims.username || !claims.discordToken) throw new Error('Claims incomplets');
-    const expiresIn = claims.exp ? Math.max(60, claims.exp - Math.floor(Date.now() / 1000)) : 3600;
-    const session = await createDashboardSession({
-      userId: claims.userId,
-      username: claims.username,
-      avatar: claims.avatar ?? null,
-      discordAccessToken: claims.discordToken,
-      discordExpiresIn: expiresIn,
-    });
-    appendCookies(c.res.headers, [makeSessionCookie(session.id)]);
-    return c.json({ success: true });
-  } catch {
-    return c.json({ error: 'Ancienne session invalide ou expirée' }, 401);
-  }
-});
-
-authRouter.post('/api/auth/logout', async (c) => {
-  if (!isAllowedMutationOrigin(c.req.header('origin'))) return c.json({ error: 'Origine refusée' }, 403);
-  const sessionId = sessionIdFromCookieHeader(c.req.header('cookie'));
-  await deleteDashboardSession(sessionId);
-  appendCookies(c.res.headers, clearSessionCookies());
-  return c.json({ success: true });
-});
-
-// Compatibilité pour les clients utilisant encore l'ancien flux OAuth implicite.
-authRouter.post('/api/auth/discord/token-exchange', (c) =>
-  c.json({ error: 'Le flux OAuth implicite a été désactivé. Reconnectez-vous avec Discord.' }, 410),
-);
 

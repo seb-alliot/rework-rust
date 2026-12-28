@@ -357,17 +357,3 @@ export interface JournalRow {
   action: string;
   details: string;
 }
-
-/**
- * Journal de la cellule en CSV, pour un audit : accès, décisions et réglages,
- * jamais le contenu d'un dossier. Une cellule qui commence par = + - @ est
- * préfixée d'une apostrophe pour qu'un tableur ne l'exécute pas.
- */
-export function journalCsv(rows: readonly JournalRow[]): string {
-  const cell = (value: string) => {
-    const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
-    return `"${safe.replace(/"/g, '""')}"`;
-  };
-  const lines = rows.map((row) => [row.date.toISOString(), row.source, row.actor, row.action, row.details].map(cell).join(','));
-  return ['date,source,auteur,action,details', ...lines].join('\r\n') + '\r\n';
-}

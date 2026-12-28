@@ -1,44 +1,17 @@
 import { Hono, type Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { Client } from 'discord.js';
-import { rankedTierByKey } from '@kotbo/shared';
 import { logger } from '../../../utils/logger.js';
 import {
-  getSeasonsDashboardData,
   createSeason,
   updateSeason,
-  deleteSeason,
   startSeason,
   endSeason,
-  getSeasonLeaderboard,
   parseSeasonInput,
   retrySeasonRewards,
   type SeasonInputError,
 } from '../../../services/progression/seasonService.js';
-import { isModuleEnabled } from '../../../services/core/moduleGate.js';
-import { getBotRoleAccess } from '../../../utils/botRoleAccess.js';
-import { getRankedSeasonStandings } from '../../../services/progression/ranked/rankedSeasonService.js';
-import { getRankedLeaderboard } from '../../../services/progression/ranked/rankedLeaderboardService.js';
-import { getGuildLadder } from '../../../services/progression/ranked/rankedConfigService.js';
-import { getMemberIdentities } from '../../../services/moderation/memberIdentityService.js';
-import { seasonAnnouncementLabels } from '../../../services/progression/seasonAnnouncements.js';
-import { resolveGuildLocale } from '../../../utils/i18n.js';
 import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
-
-/** Le classement archivé ne stocke que des identifiants : il faut les nommer. */
-async function withSeasonIdentities<T extends { userId: string }>(
-  client: Client,
-  guildId: string,
-  rows: T[],
-): Promise<Array<T & { displayName: string | null; avatarUrl: string | null }>> {
-  const identities = await getMemberIdentities(client, guildId, rows.map((row) => row.userId))
-    .catch(() => new Map());
-  return rows.map((row) => ({
-    ...row,
-    displayName: identities.get(row.userId)?.displayName ?? null,
-    avatarUrl: identities.get(row.userId)?.avatarUrl || null,
-  }));
-}
 
 /**
  * Refus de validation : un `code` que le dashboard traduit (`messageForApiCode`),
@@ -88,37 +61,6 @@ export function createSeasonsRouter(client: Client) {
   });
   const gate = [...guildRoute(client), writeAccess] as const;
 
-  router.get(base, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const discordGuild = client.guilds.cache.get(guildId) ?? null;
-      const data = await getSeasonsDashboardData(guildId, discordGuild);
-      // Le classement d'XP ne montre qu'une moitié de la saison : le RP a le
-      // sien, remis à zéro à la clôture. Prestige éteint, d'anciens RP
-      // s'afficheraient comme s'ils comptaient encore.
-      const rankedLeaderboard = await isModuleEnabled(guildId, 'prestige')
-        ? await getRankedLeaderboard(guildId, 20).catch(() => [])
-        : [];
-
-      const locale = await resolveGuildLocale(guildId, client.guilds.cache.get(guildId)?.preferredLocale);
-      return send(c, {
-        ...data,
-        // Gabarits de l'annonce dans la langue du serveur, pour l'aperçu.
-        announcement: seasonAnnouncementLabels(locale),
-        // Ce que le bot peut attribuer : la page prévient avant la clôture
-        // qu'un rôle de récompense lui sera refusé.
-        botRoleAccess: discordGuild ? await getBotRoleAccess(discordGuild) : null,
-        // Les pseudos manquaient aux deux classements : `MemberLevel` comme
-        // `RankedMember` ne stockent que des identifiants.
-        activeLeaderboard: await withSeasonIdentities(client, guildId, data.activeLeaderboard),
-        activeRankedLeaderboard: await withSeasonIdentities(client, guildId, rankedLeaderboard),
-      });
-    } catch (err) {
-      logger.error('SeasonsAPI', 'Error fetching seasons:', err);
-      return fail(c, err, 'Erreur lors de la récupération des saisons', 'SeasonsAPI');
-    }
-  });
-
   router.post(base, ...gate, async (c) => {
     try {
       const parsed = parseSeasonInput((await readBody(c)) ?? {});
@@ -139,17 +81,6 @@ export function createSeasonsRouter(client: Client) {
     } catch (err) {
       logger.error('SeasonsAPI', 'Error updating season:', err);
       return fail(c, err, 'Erreur lors de la modification', 'SeasonsAPI');
-    }
-  });
-
-  router.delete(`${base}/:seasonId`, ...gate, async (c) => {
-    try {
-      const deleted = await deleteSeason(c.req.param('guildId'), c.req.param('seasonId'));
-      if (deleted) return send(c, { ok: true });
-      return refuse(c, 404, 'sea_not_deletable', 'Seule une saison à venir peut être supprimée');
-    } catch (err) {
-      logger.error('SeasonsAPI', 'Error deleting season:', err);
-      return fail(c, err, 'Erreur lors de la suppression', 'SeasonsAPI');
     }
   });
 
@@ -185,31 +116,6 @@ export function createSeasonsRouter(client: Client) {
     } catch (err) {
       logger.error('SeasonsAPI', 'Error retrying season rewards:', err);
       return fail(c, err, 'Erreur lors de la reprise des récompenses', 'SeasonsAPI');
-    }
-  });
-
-  router.get(`${base}/:seasonId/leaderboard`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const seasonId = c.req.param('seasonId');
-    try {
-      const leaderboard = await getSeasonLeaderboard(guildId, seasonId, 20, client.guilds.cache.get(guildId) ?? null);
-      // Le RP est archivé par la clôture (`RankedSeasonEntry`) mais n'était
-      // jamais renvoyé : la page des saisons ne montrait que le classement
-      // d'XP, comme si le prestige n'avait pas eu de saison.
-      const rankedStandings = await getRankedSeasonStandings(guildId, seasonId)
-        .catch(() => [] as Awaited<ReturnType<typeof getRankedSeasonStandings>>);
-      const ladder = await getGuildLadder(guildId).catch(() => null);
-
-      return send(c, {
-        leaderboard: await withSeasonIdentities(client, guildId, leaderboard),
-        rankedStandings: await withSeasonIdentities(client, guildId, rankedStandings.map((entry) => ({
-          ...entry,
-          tier: ladder ? rankedTierByKey(entry.tierKey, ladder) : null,
-        }))),
-      });
-    } catch (err) {
-      logger.error('SeasonsAPI', 'Error fetching leaderboard:', err);
-      return fail(c, err, 'Erreur lors de la récupération du classement', 'SeasonsAPI');
     }
   });
 

@@ -214,29 +214,7 @@ export function sameStats(before: ScalableStats, after: ScalableStats): boolean 
  */
 export const STATS_MATCH_TOLERANCE = 0.03;
 
-export function statsMatch(actual: ScalableStats, expected: ScalableStats): boolean {
-  return (Object.keys(STAT_BOUNDS) as Array<keyof ScalableStats>).every((key) => {
-    const margin = Math.max(1, Math.round(expected[key] * STATS_MATCH_TOLERANCE));
-    return Math.abs(actual[key] - expected[key]) <= margin;
-  });
-}
-
 /** En dessous, le taux de victoire n'est qu'une série de coups de chance. */
 export const RECOMMENDATION_MIN_BATTLES = 10;
 export const RECOMMENDATION_HARD_ABOVE = 0.85;
 export const RECOMMENDATION_EASY_BELOW = 0.45;
-
-/**
- * Palier que suggèrent les combats déjà livrés, ou `null` faute de matière.
- *
- * Un serveur où l'on gagne neuf fois sur dix n'a plus de bestiaire, il a un décor ; un
- * serveur où l'on perd plus d'une fois sur deux décourage avant la première récompense.
- */
-export function recommendDifficulty(sample: { battles: number; wins: number }): Difficulty | null {
-  if (!Number.isFinite(sample.battles) || sample.battles < RECOMMENDATION_MIN_BATTLES) return null;
-
-  const winRate = sample.wins / sample.battles;
-  if (winRate >= RECOMMENDATION_HARD_ABOVE) return 'HARD';
-  if (winRate <= RECOMMENDATION_EASY_BELOW) return 'EASY';
-  return 'NORMAL';
-}

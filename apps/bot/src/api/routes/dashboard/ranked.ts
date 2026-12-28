@@ -6,7 +6,7 @@
 
 import { Hono } from 'hono';
 import { Client, PermissionFlagsBits } from 'discord.js';
-import { DEFAULT_LADDER_CURVE, DEFAULT_RANKED_LADDER, generateRankedLadder, normalizeRankedLadder } from '@kotbo/shared';
+import { DEFAULT_LADDER_CURVE, DEFAULT_RANKED_LADDER } from '@kotbo/shared';
 import { logger } from '../../../utils/logger.js';
 import { getGuildName, pushAudit } from '../../shared.js';
 import { getMemberIdentities } from '../../../services/moderation/memberIdentityService.js';
@@ -25,15 +25,12 @@ import {
   getGuildLadder,
   getOrCreateRankedConfig,
   getTierRoles,
-  removeTierRole,
   updateRankedConfig,
   type RankedConfigPatch,
 } from '../../../services/progression/ranked/rankedConfigService.js';
 import {
-  computeLadderImpact,
   deleteTierRoles,
   getTierRoleSyncStatus,
-  linkTierRole,
   provisionTierRoles,
   remapTierRoles,
   resyncRankedTiers,
@@ -42,23 +39,16 @@ import {
 } from '../../../services/progression/ranked/rankedTierRoleService.js';
 import {
   adjustMemberRp,
-  getRankedHistory,
-  getRankedProfile,
 } from '../../../services/progression/ranked/rankedService.js';
 import {
-  getGlobalLeaderboard,
   getRankedGuildStats,
   getRankedLeaderboard,
-  getRankedLeaderboardPage,
   getStreakLeaderboard,
 } from '../../../services/progression/ranked/rankedLeaderboardService.js';
 import {
-  cancelRankedEvent,
-  createRankedEvent,
-  isRankedEventType,
   listRankedEvents,
 } from '../../../services/progression/ranked/rankedEventService.js';
-import { previewGuildDecay, runGuildDecay } from '../../../services/progression/ranked/rankedDecayService.js';
+import { runGuildDecay } from '../../../services/progression/ranked/rankedDecayService.js';
 
 import { fail, guildRoute, readLenientBody, send } from '../../hono/dashboard/kit.js';
 const LOG_TAG = 'RankedAPI';
@@ -83,7 +73,6 @@ async function withIdentities<T extends { userId: string }>(
   }));
 }
 
-
 export function createRankedRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId';
@@ -93,8 +82,6 @@ export function createRankedRouter(client: Client) {
     logger.error(LOG_TAG, `Erreur sur ${c.req.method} ${c.req.path}:`, err);
     return fail(c, err, 'Erreur du module de classement');
   });
-
-
 
   router.get(`${base}/ranked`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
@@ -141,57 +128,6 @@ export function createRankedRouter(client: Client) {
     const retiered = ladderChanged ? await resyncRankedTiers(guildId, ladder) : 0;
     if (ladderChanged) await remapTierRoles(guildId, previousLadder, ladder);
     return send(c, { config, ladder, retiered, tierRoles: await getTierRoles(guildId) });
-  });
-
-  // proposée, avant enregistrement. Le corps porte soit une échelle complète,
-  // soit une courbe ; sans corps, l'échelle enregistrée sert de référence.
-  router.post(`${base}/ranked/ladder/impact`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const body = (await readLenientBody(c) ?? {}) as { ladder?: unknown; curve?: unknown };
-    const ladder = body.ladder
-      ? normalizeRankedLadder(body.ladder)
-      : body.curve
-        ? generateRankedLadder(body.curve)
-        : await getGuildLadder(guildId);
-
-    return send(c, { ladder, ...await computeLadderImpact(guildId, ladder) });
-  });
-
-  router.get(`${base}/ranked/leaderboard`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const search = (c.req.query('search') ?? '').trim();
-    const page = (c.req.query('page') ?? null);
-    // L'ancienne forme limit/offset reste servie : le classement du bot et
-    // les widgets s'en servent, et rien n'oblige à les migrer d'un bloc.
-    if (page === null && !search && c.req.query('limit') !== undefined) {
-      const limit = Math.max(1, Math.trunc(Number(c.req.query('limit'))) || 25);
-      const offset = Math.max(0, Math.trunc(Number(c.req.query('offset'))) || 0);
-      const rows = await getRankedLeaderboard(guildId, limit, offset);
-      return send(c, { leaderboard: await withIdentities(client, guildId, rows) });
-    }
-
-    const result = await getRankedLeaderboardPage(guildId, { page: Number(page) || 1, search });
-    return send(c, { ...result, rows: await withIdentities(client, guildId, result.rows) });
-  });
-
-  router.get(`${base}/ranked/global`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const rows = await getGlobalLeaderboard(Math.max(1, Math.trunc(Number(c.req.query('limit'))) || 25));
-    // Les identités viennent de cette guilde : un membre du classement global
-    // qui n'en fait pas partie reste un identifiant, ce que le dashboard sait
-    // afficher.
-    return send(c, { leaderboard: await withIdentities(client, guildId, rows) });
-  });
-
-  router.get(`${base}/ranked/members/:userId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const userId = c.req.param('userId');
-    const [profile, history] = await Promise.all([
-      getRankedProfile(guildId, userId),
-      getRankedHistory(guildId, userId),
-    ]);
-    const [identified] = await withIdentities(client, guildId, [{ userId: userId }]);
-    return send(c, { profile: { ...profile, ...identified }, history });
   });
 
   router.post(`${base}/ranked/members/:userId/adjust`, ...gate, async (c) => {
@@ -339,80 +275,6 @@ export function createRankedRouter(client: Client) {
 
     const started = await startTierRoleSync(guildId, client);
     return send(c, { ...started, ...getTierRoleSyncStatus(guildId) });
-  });
-
-  router.on(['PUT', 'DELETE'], `${base}/ranked/tier-roles/:tierKey`, ...gate, async (c) => {
-    const method = c.req.method;
-    const guildId = c.req.param('guildId');
-    const ladder = await getGuildLadder(guildId);
-    const tierKey = c.req.param('tierKey');
-    if (method === 'PUT' && !ladder.some((tier) => tier.key === tierKey)) {
-      return send(c, { error: 'Palier inconnu' }, 404);
-    }
-
-    if (method === 'PUT') {
-      const body = (await readLenientBody(c) ?? {}) as { roleId?: string };
-      if (!body.roleId) {
-        return send(c, { error: 'roleId manquant' }, 400);
-      }
-      const mapping = await linkTierRole(guildId, tierKey, body.roleId);
-      return send(c, { mapping });
-    }
-
-    if (method === 'DELETE') {
-      const removed = await removeTierRole(guildId, tierKey);
-      return send(c, removed ? { ok: true } : { error: 'Aucune association à retirer' }, removed ? 200 : 404);
-    }
-  });
-
-  router.get(`${base}/ranked/events`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    return send(c, { events: await listRankedEvents(guildId, 50) });
-  });
-
-  router.post(`${base}/ranked/events`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const body = await readLenientBody(c) as {
-      type?: string;
-      name?: string;
-      multiplier?: number;
-      startsAt?: string;
-      durationMinutes?: number;
-      announceChannelId?: string;
-    };
-
-    if (!isRankedEventType(body.type)) {
-      return send(c, { error: "Type d'événement invalide" }, 400);
-    }
-
-    const durationMinutes = Math.max(5, Math.min(1440, Number(body.durationMinutes) || 60));
-    const startsAt = body.startsAt ? new Date(body.startsAt) : new Date();
-    if (Number.isNaN(startsAt.getTime())) {
-      return send(c, { error: 'startsAt invalide' }, 400);
-    }
-
-    const event = await createRankedEvent(guildId, {
-      type: body.type,
-      name: body.name ?? body.type,
-      multiplier: Number(body.multiplier) || 2,
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + durationMinutes * 60_000),
-      announceChannelId: body.announceChannelId ?? null,
-    });
-
-    return send(c, { event }, 201);
-  });
-
-  router.delete(`${base}/ranked/events/:eventId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const eventId = c.req.param('eventId');
-    const cancelled = await cancelRankedEvent(guildId, eventId);
-    return send(c, cancelled ? { ok: true } : { error: 'Événement introuvable ou déjà terminé' }, cancelled ? 200 : 404);
-  });
-
-  router.get(`${base}/ranked/decay/preview`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    return send(c, await previewGuildDecay(guildId));
   });
 
   router.post(`${base}/ranked/decay/run`, ...gate, async (c) => {

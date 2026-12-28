@@ -24,16 +24,6 @@ const includesSlot = (slots: Date[], slot: Date) => slots.some((d) => d.getTime(
 const toDates = (values: unknown): Date[] =>
   (Array.isArray(values) ? values : []).map((v) => new Date(String(v))).filter((d) => !Number.isNaN(d.getTime()));
 
-export async function listPolls(guildId: string) {
-  const polls = await prisma.datePoll.findMany({
-    where: { guildId },
-    include: { votes: true },
-    orderBy: { createdAt: 'desc' },
-    take: 30,
-  });
-  return polls.map((poll) => ({ ...poll, scores: poll.slots.map((slot) => slotScore(poll.votes, slot)) }));
-}
-
 export async function createPoll(
   guildId: string,
   creatorId: string,
@@ -75,19 +65,6 @@ export async function createPoll(
   return poll;
 }
 
-export async function votePoll(guildId: string, pollId: string, userId: string, answers: { yes?: unknown; maybe?: unknown }) {
-  const poll = await prisma.datePoll.findFirst({ where: { id: pollId, guildId } });
-  if (!poll) throw new UserFacingError('Sondage introuvable.');
-  if (poll.status !== 'OPEN') throw new UserFacingError('Ce sondage est clos.');
-  const yes = toDates(answers.yes).filter((d) => includesSlot(poll.slots, d));
-  const maybe = toDates(answers.maybe).filter((d) => includesSlot(poll.slots, d) && !includesSlot(yes, d));
-  return prisma.datePollVote.upsert({
-    where: { pollId_userId: { pollId, userId } },
-    create: { pollId, userId, yes, maybe },
-    update: { yes, maybe },
-  });
-}
-
 /** Clôt le sondage et crée l'élément du Planning au créneau choisi, avec les votants disponibles pour invités. */
 export async function closePoll(client: Client, guildId: string, pollId: string, userId: string, slotInput: unknown, canManage: boolean) {
   const poll = await prisma.datePoll.findFirst({ where: { id: pollId, guildId }, include: { votes: true } });
@@ -114,9 +91,4 @@ export async function closePoll(client: Client, guildId: string, pollId: string,
     throw err;
   }
   return { slot, label: await formatGuildDateTime(guildId, slot) };
-}
-
-export async function deletePoll(guildId: string, pollId: string, userId: string, canManage: boolean) {
-  const { count } = await prisma.datePoll.deleteMany({ where: { id: pollId, guildId, ...(canManage ? {} : { creatorId: userId }) } });
-  if (!count) throw new UserFacingError('Sondage introuvable.');
 }

@@ -30,15 +30,12 @@ import {
   SUGGESTION_VOTE_THRESHOLD,
   normalizeSuggestionCategories,
   type SuggestionCategoryError,
-  decodeTimeCursor,
   isSuggestionStatus,
   suggestionNeedsComment,
 } from '@kotbo/shared';
-import { resolveGuildLocale } from '../../../utils/i18n.js';
 import { logger } from '../../../utils/logger.js';
 import { getGuildName, pushAudit, type DashboardAccess } from '../../shared.js';
 import { getCachedFeatureAccess } from './featureGate.js';
-import { getSuggestionVoters, getSuggestionsOverview, listSuggestions } from '../../../services/features/suggestionDashboard.js';
 import { getSuggestionSettings, saveSuggestionSettings, type SuggestionSettings } from '../../../services/features/suggestionSettings.js';
 import {
   countPublishedSuggestionMessages,
@@ -46,7 +43,6 @@ import {
   refreshPublishedSuggestionMessages,
   resolveSuggestion,
 } from '../../../services/features/suggestionService.js';
-import { suggestionMessageLabels } from '../../../services/features/suggestionMessageLabels.js';
 import { getMemberIdentities } from '../../../services/moderation/memberIdentityService.js';
 import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
 
@@ -188,98 +184,6 @@ export function createSuggestionsRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId';
   const gate = guildRoute(client);
-
-
-  router.get(`${base}/suggestions`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const overview = await getSuggestionsOverview(guildId);
-      const guild = client.guilds.cache.get(guildId);
-      const locale = await resolveGuildLocale(guildId, guild?.preferredLocale);
-      return send(c, {
-        config: overview.config,
-        stats: overview.stats,
-        queue: await presentSuggestions(client, guildId, overview.queue),
-        queueTruncated: overview.queueTruncated,
-        categoryStats: overview.categoryStats,
-        // Gabarits du message public, pour l'aperçu des réglages.
-        messageLabels: suggestionMessageLabels(locale),
-      });
-    } catch (err) {
-      logger.error('SuggestionsAPI', 'Error fetching suggestions overview:', err);
-      return fail(c, err, 'Erreur de récupération des suggestions', 'SuggestionsAPI');
-    }
-  });
-
-  router.get(`${base}/suggestions/list`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const status = (c.req.query('status') ?? null) || undefined;
-    const userId = (c.req.query('userId') ?? null) || undefined;
-    const cursor = (c.req.query('cursor') ?? null) || undefined;
-    // `none` : les suggestions sans catégorie.
-    const rawCategory = (c.req.query('category') ?? null);
-    const category = rawCategory === null || rawCategory === '' ? undefined : rawCategory === 'none' ? null : rawCategory;
-    if (typeof category === 'string' && category.length > SUGGESTION_CATEGORY_NAME_MAX) {
-      return send(c, { error: 'Catégorie invalide' }, 400);
-    }
-    if (status && !isSuggestionStatus(status)) {
-      return send(c, { error: 'Statut invalide' }, 400);
-    }
-    if (userId && !SNOWFLAKE_RE.test(userId)) {
-      return send(c, { error: 'Identifiant de membre invalide' }, 400);
-    }
-    if (cursor && !decodeTimeCursor(cursor)) {
-      return send(c, { error: 'Curseur invalide' }, 400);
-    }
-
-    try {
-      const page = await listSuggestions(guildId, { status: status && isSuggestionStatus(status) ? status : undefined, userId, cursor, category });
-      return send(c, {
-        suggestions: await presentSuggestions(client, guildId, page.suggestions),
-        nextCursor: page.nextCursor,
-      });
-    } catch (err) {
-      logger.error('SuggestionsAPI', 'Error listing suggestions:', err);
-      return fail(c, err, 'Erreur de récupération des suggestions', 'SuggestionsAPI');
-    }
-  });
-
-  router.get(`${base}/suggestions/:suggestionId/voters`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const access = c.var.effectiveAccess;
-    const suggestionId = c.req.param('suggestionId');
-    if (!CUID_RE.test(suggestionId)) {
-      return send(c, { error: 'Identifiant de suggestion invalide' }, 400);
-    }
-
-    try {
-      // Réglage du serveur d'abord : sans lui, les votes restent anonymes pour tous.
-      const settings = await getSuggestionSettings(guildId);
-      if (!settings.showVoters) {
-        return send(c, { error: 'Les votants ne sont pas visibles sur ce serveur' }, 403);
-      }
-      const allowed = access.canManageSettings
-        || (settings.votersForModerators && (await canDecide(client, guildId, access, user.userId)));
-      if (!allowed) {
-        return send(c, { error: 'Les noms des votants sont réservés aux administrateurs sur ce serveur' }, 403);
-      }
-      const voters = await getSuggestionVoters(guildId, suggestionId);
-      if (!voters) {
-        return send(c, { error: 'Suggestion introuvable' }, 404);
-      }
-      const identities = await getMemberIdentities(client, guildId, [...new Set([...voters.upvoters, ...voters.downvoters])]);
-      const present = (userIds: string[]) => userIds.map((userId) => ({
-        userId,
-        name: identities.get(userId)?.displayName ?? null,
-        avatarUrl: identities.get(userId)?.avatarUrl || null,
-      }));
-      return send(c, { up: present(voters.upvoters), down: present(voters.downvoters) });
-    } catch (err) {
-      logger.error('SuggestionsAPI', 'Error listing suggestion voters:', err);
-      return fail(c, err, 'Erreur de récupération des votants', 'SuggestionsAPI');
-    }
-  });
 
   router.patch(`${base}/suggestions/config`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');

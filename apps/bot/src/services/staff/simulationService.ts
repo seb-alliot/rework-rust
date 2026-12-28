@@ -11,14 +11,13 @@ import {
 import {
   buildSessionReport,
   evaluateStep,
-  validateScenario,
   type ModerationAction,
   type ScenarioStep,
   type StepAnswer,
 } from '@kotbo/shared';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
-import { LocalizedError, UserFacingError } from '../../utils/userFacingError.js';
+import { LocalizedError } from '../../utils/userFacingError.js';
 import * as m from '../../lib/paraglide/messages.js';
 import { resolveGuildLocale, type BotLocale } from '../../utils/i18n.js';
 
@@ -40,7 +39,7 @@ export const MUTE_CHOICES = [10, 60, 1440] as const;
 // CONFIGURATION ET SCÉNARIOS
 // ============================================================================
 
-export async function getSimulationConfig(guildId: string) {
+async function getSimulationConfig(guildId: string) {
   const config = await prisma.simulationConfig.findUnique({ where: { guildId } });
   return config ?? {
     guildId,
@@ -51,90 +50,12 @@ export async function getSimulationConfig(guildId: string) {
   };
 }
 
-export async function upsertSimulationConfig(guildId: string, patch: Record<string, unknown>) {
-  return prisma.simulationConfig.upsert({
-    where: { guildId },
-    create: { guildId, ...patch },
-    update: patch,
-  });
-}
-
-export function sanitizeSimulationConfigPatch(body: Record<string, unknown>): Record<string, unknown> {
-  const patch: Record<string, unknown> = {};
-
-  if (typeof body.enabled === 'boolean') patch.enabled = body.enabled;
-  if (typeof body.testChannelId === 'string' && /^\d{5,25}$/.test(body.testChannelId)) {
-    patch.testChannelId = body.testChannelId;
-  }
-  if (body.testChannelId === null) patch.testChannelId = null;
-  if (typeof body.stepTimeoutSeconds === 'number' && Number.isFinite(body.stepTimeoutSeconds)) {
-    patch.stepTimeoutSeconds = Math.min(900, Math.max(30, Math.trunc(body.stepTimeoutSeconds)));
-  }
-  if (Array.isArray(body.traineeRoleIds)) {
-    patch.traineeRoleIds = body.traineeRoleIds
-      .filter((id): id is string => typeof id === 'string' && /^\d{5,25}$/.test(id))
-      .slice(0, 30);
-  }
-
-  return patch;
-}
-
-export class ScenarioValidationError extends UserFacingError {
-  constructor(public readonly issues: { code: string; message: string }[]) {
-    super(issues.map((i) => i.message).join(' '));
-    this.name = 'ScenarioValidationError';
-  }
-}
-
 export interface SaveScenarioInput {
   title: string;
   description?: string;
   difficulty?: string;
   enabled?: boolean;
   steps: ScenarioStep[];
-}
-
-function assertScenarioValid(input: SaveScenarioInput): void {
-  const issues = validateScenario({
-    title: input.title,
-    steps: input.steps,
-  });
-  if (issues.length > 0) throw new ScenarioValidationError(issues);
-}
-
-export async function createScenario(guildId: string, input: SaveScenarioInput, createdById: string) {
-  assertScenarioValid(input);
-  return prisma.simulationScenario.create({
-    data: {
-      guildId,
-      title: input.title.trim().slice(0, 120),
-      description: (input.description ?? '').slice(0, 1000),
-      difficulty: input.difficulty ?? 'MEDIUM',
-      enabled: input.enabled ?? true,
-      steps: input.steps as never,
-      createdById,
-    },
-  });
-}
-
-export async function updateScenario(guildId: string, id: string, input: SaveScenarioInput) {
-  assertScenarioValid(input);
-  const { count } = await prisma.simulationScenario.updateMany({
-    where: { id, guildId },
-    data: {
-      title: input.title.trim().slice(0, 120),
-      description: (input.description ?? '').slice(0, 1000),
-      difficulty: input.difficulty ?? 'MEDIUM',
-      enabled: input.enabled ?? true,
-      steps: input.steps as never,
-    },
-  });
-  return count === 0 ? null : prisma.simulationScenario.findUnique({ where: { id } });
-}
-
-export async function deleteScenario(guildId: string, id: string): Promise<boolean> {
-  const { count } = await prisma.simulationScenario.deleteMany({ where: { id, guildId } });
-  return count > 0;
 }
 
 export async function listScenarios(guildId: string) {
@@ -516,23 +437,4 @@ export async function abandonSession(client: Client, guildId: string, traineeId:
 
   await completeSession(client, session.id, true);
   return true;
-}
-
-export async function listSessions(guildId: string, traineeId?: string, take = 25) {
-  return prisma.simulationSession.findMany({
-    where: { guildId, ...(traineeId ? { traineeId } : {}) },
-    orderBy: { startedAt: 'desc' },
-    take: Math.min(100, Math.max(1, take)),
-    include: { scenario: { select: { title: true, difficulty: true } } },
-  });
-}
-
-export async function getSessionDetail(guildId: string, sessionId: string) {
-  return prisma.simulationSession.findFirst({
-    where: { id: sessionId, guildId },
-    include: {
-      scenario: { select: { title: true, difficulty: true } },
-      answers: { orderBy: { stepIndex: 'asc' } },
-    },
-  });
 }

@@ -221,9 +221,7 @@ mock.module(path.resolve(import.meta.dir, '../../services/system/planService.js'
 import { splitPath, resolveDashboardAccess } from '../../api/shared.js';
 import { createPublicMiscRouter } from '../../api/hono/routes/public/publicMisc.js';
 import { createPublicCommunityRouter } from '../../api/hono/routes/public/publicCommunity.js';
-import { authRouter } from '../../api/hono/routes/auth.js';
 import { createReportErrorRouter } from '../../api/routes/error.js';
-import { createUserRouter } from '../../api/routes/user.js';
 import { createAdminRouter } from '../../api/routes/admin.js';
 import { createDashboardRouter } from '../../api/hono/dashboard/index.js';
 import { getMcpConnectionLogs, handleMCPRoutes, makeMcpDirectToken, createMcpServerRouter } from '../../api/mcp/mcpServer.js';
@@ -541,83 +539,12 @@ describe('Modular Routers Unit Tests', () => {
   });
 
   describe('1. Public Routes', () => {
-    const fwd = { 'x-forwarded-proto': 'https', 'x-forwarded-host': 'api-kotbo.example' };
-    const publicApp = () => createPublicMiscRouter(mockClient);
-
-    test('GET root OAuth discovery refuses templated MCP endpoints', async () => {
-      const res = await publicApp().request('/.well-known/oauth-authorization-server', { headers: fwd });
-      expect(res.status).toBe(400);
-      const data = await res.json() as { error: string; endpoint_format: string };
-      expect(data.error).toBe('guild_scoped_mcp_endpoint_required');
-      expect(data.endpoint_format).toBe('https://api-kotbo.example/api/mcp/:guildId');
-    });
-
-    test('GET standard MCP protected resource metadata returns guild-scoped issuer', async () => {
-      const res = await publicApp().request('/.well-known/oauth-protected-resource/api/mcp/112233445566778899', { headers: fwd });
-      expect(res.status).toBe(200);
-      const data = await res.json() as { resource: string; authorization_servers: string[] };
-      expect(data.resource).toBe('https://api-kotbo.example/api/mcp/112233445566778899');
-      expect(data.authorization_servers).toEqual(['https://api-kotbo.example/api/mcp/112233445566778899']);
-    });
-
-    test('GET standard MCP authorization server metadata returns concrete endpoints', async () => {
-      const res = await publicApp().request('/.well-known/oauth-authorization-server/api/mcp/112233445566778899', { headers: fwd });
-      expect(res.status).toBe(200);
-      const data = await res.json() as {
-        issuer: string;
-        authorization_endpoint: string;
-        token_endpoint: string;
-        grant_types_supported: string[];
-        token_endpoint_auth_methods_supported: string[];
-        client_id_metadata_document_supported: boolean | undefined;
-      };
-      expect(data.issuer).toBe('https://api-kotbo.example/api/mcp/112233445566778899');
-      expect(data.authorization_endpoint).toBe('https://api-kotbo.example/api/mcp/112233445566778899/oauth/authorize');
-      expect(data.token_endpoint).toBe('https://api-kotbo.example/api/mcp/112233445566778899/oauth/token');
-      expect(data.authorization_endpoint).not.toContain('{guildId}');
-      expect(data.grant_types_supported).toEqual(['authorization_code', 'refresh_token']);
-      expect(data.token_endpoint_auth_methods_supported[0]).toBe('none');
-      expect(data.client_id_metadata_document_supported).toBeUndefined();
-    });
-
-    test('GET well-known with an invalid guild id answers 400', async () => {
-      const res = await publicApp().request('/.well-known/oauth-protected-resource/api/mcp/abc', { headers: fwd });
-      expect(res.status).toBe(400);
-    });
-
-    test('GET root protected resource metadata supports resource query parameter', async () => {
-      const res = await publicApp().request('/.well-known/oauth-protected-resource?resource=https%3A%2F%2Fapi-kotbo.example%2Fapi%2Fmcp%2F112233445566778899');
-      expect(res.status).toBe(200);
-      const data = await res.json() as { resource: string };
-      expect(data.resource).toBe('https://api-kotbo.example/api/mcp/112233445566778899');
-    });
-
-    test('GET root authorization server metadata supports resource query parameter', async () => {
-      const res = await publicApp().request('/.well-known/oauth-authorization-server?resource=https%3A%2F%2Fapi-kotbo.example%2Fapi%2Fmcp%2F112233445566778899');
-      expect(res.status).toBe(200);
-      const data = await res.json() as { issuer: string };
-      expect(data.issuer).toBe('https://api-kotbo.example/api/mcp/112233445566778899');
-    });
-
-    test('GET root authorization server metadata supports signed direct MCP resource URLs', async () => {
-      const directToken = makeMcpDirectToken('112233445566778899', 'direct-key-id');
-      const directResource = `https://api-kotbo.example/api/mcp-direct/112233445566778899/${directToken}`;
-      const res = await publicApp().request(`/.well-known/oauth-authorization-server?resource=${encodeURIComponent(directResource)}`);
-      expect(res.status).toBe(200);
-      const data = await res.json() as Record<string, string>;
-      expect(data.issuer).toBe(directResource);
-      expect(data.registration_endpoint).toBe(`${directResource}/oauth/register`);
-      expect(data.authorization_endpoint).toBe(`${directResource}/oauth/authorize`);
-      expect(data.token_endpoint).toBe(`${directResource}/oauth/token`);
-    });
 
     test('public pages refuse a malformed guild id before touching the database', async () => {
       const misc = createPublicMiscRouter(mockClient);
       const community = createPublicCommunityRouter(mockClient);
-      expect((await misc.request('/api/public/guilds/abc/news')).status).toBe(400);
       expect((await misc.request('/api/public/rss/abc')).status).toBe(400);
       expect((await community.request('/api/public/guilds/abc/giveaways')).status).toBe(400);
-      expect((await community.request('/api/public/guilds/abc/quizzes/q1', { method: 'GET' })).status).toBe(400);
     });
   });
 
@@ -1262,13 +1189,6 @@ describe('Modular Routers Unit Tests', () => {
     });
   });
 
-  describe('2. Auth Routes', () => {
-    test('legacy implicit token exchange is retired', async () => {
-      const res = await authRouter.request('/api/auth/discord/token-exchange', { method: 'POST' });
-      expect(res.status).toBe(410);
-    });
-  });
-
   describe('3. Error Routes', () => {
     test('POST /api/report-error returns 400 for invalid payload', async () => {
       const router = createReportErrorRouter(mockClient);
@@ -1278,20 +1198,6 @@ describe('Modular Routers Unit Tests', () => {
         body: '{}',
       });
       expect(res.status).toBe(400);
-    });
-  });
-
-  describe('4. User Routes', () => {
-    test('GET /api/user/me returns user info when authenticated', async () => {
-      const router = createUserRouter(mockClient);
-      const res = await router.request('/api/user/me', {
-        method: 'GET',
-        headers: authenticatedHeaders(),
-      });
-      expect(res.status).toBe(200);
-      const data = await res.json() as { id?: string; username?: string };
-      expect(data.id).toBe('123456789012345678');
-      expect(data.username).toBe('TestUser');
     });
   });
 
@@ -1320,43 +1226,9 @@ describe('Modular Routers Unit Tests', () => {
       expect(data.reason).toBe('missing_credentials');
     });
 
-    test('Le script Google Forms n\'embarque jamais la clé masquée et vise l\'URL publique', async () => {
-      mockDb.guild.findUnique.mockResolvedValue({ id: '1122334455667788' });
-      mockDb.dashboardFeatureConfig.findMany.mockResolvedValue([]);
-      Object.assign(mockDb, {
-        recruitmentForm: { findFirst: mock(async () => ({ id: 'f1', name: 'Staff', apiKeyId: 'k1' })) },
-        aPIKey: { findUnique: mock(async () => ({ id: 'k1', displayKey: 'abcd...wxyz' })) },
-      });
-
-      const res = await createDashboardRouter(mockClient).request(
-        '/api/dashboard/guilds/1122334455667788/recruitment/forms/f1/script',
-        { headers: authenticatedHeaders({ 'x-forwarded-proto': 'https' }) },
-      );
-      expect(res.status).toBe(200);
-      const { script } = await res.json() as { script: string };
-      expect(script).toContain("'Authorization': 'Bearer YOUR_API_KEY'");
-      expect(script).not.toContain('abcd...wxyz');
-      expect(script).toContain("UrlFetchApp.fetch('https://");
-    });
-
     test('Requires user authentication for general guild settings', async () => {
       const res = await createDashboardRouter(mockClient).request('/api/dashboard/guilds/1122334455667788/state');
       expect(res.status).toBe(401);
-    });
-
-    test('GET /api/dashboard/guilds/:guildId/notifications/features returns 200', async () => {
-      // Mock db feature configs and guild info
-      mockDb.guild.findUnique.mockResolvedValue({ id: '1122334455667788' });
-      mockDb.dashboardFeatureConfig.findMany.mockResolvedValue([]);
-      
-      // Route servie par Hono depuis la migration.
-      const res = await createDashboardRouter(mockClient).request(
-        '/api/dashboard/guilds/1122334455667788/notifications/features',
-        { headers: authenticatedHeaders() },
-      );
-      expect(res.status).toBe(200);
-      const data = await res.json() as { features?: unknown };
-      expect(data.features).toBeDefined();
     });
 
     test('POST /api/dashboard/guilds/:guildId/embed-builder parses content and V2 embed fields', async () => {

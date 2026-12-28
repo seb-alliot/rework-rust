@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { Client } from 'discord.js';
-import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
 import { decideAdminLockRequest, isAdminLockBypassed, type AdminLockDecision } from '../../../services/moderation/adminLockService.js';
 import { getOrCreateAutoModConfig } from '../../../services/moderation/autoModService.js';
@@ -22,38 +21,6 @@ export function createAdminLockRouter(client: Client) {
     await next();
   });
   const gate = [...guildRoute(client), moderatorOnly] as const;
-
-  // Liste (filtre ?status=)
-  router.get(base, ...gate, async (c) => {
-    try {
-      const status = c.req.query('status') || undefined;
-      if (status && !['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'].includes(status)) {
-        return send(c, { error: 'Statut invalide' }, 400);
-      }
-      const requests = await prisma.adminPermissionRequest.findMany({
-        where: { guildId: c.req.param('guildId'), ...(status ? { status: status as never } : {}) },
-        orderBy: { createdAt: 'desc' },
-        take: 200,
-      });
-      return send(c, { requests });
-    } catch (err) {
-      logger.error('AdminLockAPI', 'Error listing requests:', err);
-      return fail(c, err, 'Erreur lors de la récupération des demandes', 'AdminLockAPI');
-    }
-  });
-
-  router.get(`${base}/:requestId`, ...gate, async (c) => {
-    try {
-      const request = await prisma.adminPermissionRequest.findFirst({
-        where: { id: c.req.param('requestId'), guildId: c.req.param('guildId') },
-      });
-      if (!request) return send(c, { error: 'Demande introuvable' }, 404);
-      return send(c, { request });
-    } catch (err) {
-      logger.error('AdminLockAPI', 'Error getting request detail:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la demande', 'AdminLockAPI');
-    }
-  });
 
   // { decision: APPROVED|REJECTED, reason? }
   router.post(`${base}/:requestId/decide`, ...gate, async (c) => {

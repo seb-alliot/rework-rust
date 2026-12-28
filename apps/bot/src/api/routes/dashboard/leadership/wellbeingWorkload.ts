@@ -8,7 +8,7 @@ import prisma from '../../../../utils/db.js';
 import { logger } from '../../../../utils/logger.js';
 import { fail, guildRoute, send } from '../../../hono/dashboard/kit.js';
 import { caseVisibilityWhere } from '../../../../services/staff/wellbeingCasePolicy.js';
-import { agendaItems, wellbeingCellStats, referentLoad, suggestAssignee } from '../../../../services/staff/wellbeingWorkloadPolicy.js';
+import { wellbeingCellStats, referentLoad, suggestAssignee } from '../../../../services/staff/wellbeingWorkloadPolicy.js';
 import { profileStats } from '../../../../services/staff/wellbeingProfilePolicy.js';
 import { cleanBoardColumns, stageCounts } from '../../../../services/staff/wellbeingBoardPolicy.js';
 import { customizationOf, newColumnId, resolveWellbeingRole, SNOWFLAKE_RE, teamIdsOf } from './wellbeingShared.js';
@@ -18,28 +18,6 @@ export function createWellbeingWorkloadRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId/wellbeing';
   const gate = guildRoute(client);
-
-  // Mes échéances : suivis et tâches des 7 prochains jours, sans titre ni contenu.
-  router.get(`${base}/agenda`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const state = await resolveWellbeingRole(client, guildId, user.userId);
-      if (!state.canWriteCases) return send(c, { items: [] });
-      const cases = await prisma.wellbeingCase.findMany({
-        where: { AND: [caseVisibilityWhere(guildId, user.userId), { status: { not: 'CLOSED' } }] },
-        select: {
-          id: true, status: true, assigneeId: true, reviewAt: true,
-          tasks: { where: { doneAt: null, dueAt: { not: null } }, select: { caseId: true, assigneeId: true, dueAt: true, doneAt: true } },
-        },
-      });
-      const items = agendaItems(cases, cases.flatMap((item) => item.tasks), user.userId, new Date());
-      return send(c, { items: items.map((item) => ({ ...item, dueAt: item.dueAt.toISOString() })) });
-    } catch (err) {
-      logger.error('WellbeingAPI', 'Error loading agenda:', err);
-      return fail(c, err, 'Erreur lors du chargement des échéances.', 'WellbeingAPI');
-    }
-  });
 
   // Bilan sans contenu : chiffres de la cellule, lisibles par la direction aussi.
   router.get(`${base}/stats`, ...gate, async (c) => {

@@ -11,7 +11,7 @@ for (const dbPath of ['../../utils/db.ts', '../../utils/db.js']) {
   mock.module(path.resolve(__dirname, dbPath), () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb }));
 }
 
-const { applyReputationGain, grantReachedTiers, revokeLostTiers, tierAnnouncementLabels } = await import('../../services/community/reputationTierService.js');
+const { applyReputationGain, grantReachedTiers, revokeLostTiers } = await import('../../services/community/reputationTierService.js');
 
 const TIERS = [
   { threshold: 10, roleId: 'r10' },
@@ -95,17 +95,6 @@ describe('revokeLostTiers', () => {
     const { member, remove } = fakeMember(['r10'], { r10: { editable: true }, r50: { editable: true } });
     await revokeLostTiers(member, TIERS, 20, 'raison');
     expect(remove).not.toHaveBeenCalled();
-  });
-});
-
-describe('tierAnnouncementLabels', () => {
-  test('garde les trous à remplir par l\'aperçu', () => {
-    const labels = tierAnnouncementLabels('fr');
-    expect(labels.locale).toBe('fr');
-    expect(labels.body).toContain('{user}');
-    expect(labels.body).toContain('{role}');
-    expect(labels.body).toContain('{threshold}');
-    expect(labels.title.length).toBeGreaterThan(0);
   });
 });
 

@@ -7,9 +7,7 @@ import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
 import { verifyRecruitmentWebhookAuth } from '../../shared.js';
 import { parseAutoRejectRules } from '@kotbo/shared';
 import {
-  getCandidatures,
   createCandidature,
-  getEligibleTutors,
   updateCandidatureStatus,
   deleteCandidature as deleteRecruitmentCandidature,
   approveCandidature,
@@ -59,15 +57,6 @@ export function createRecruitmentRouter(client: Client) {
     return fail(c, err, 'Erreur sur le panneau de recrutement', 'RecruitmentAPI');
   };
 
-  router.get(`${base}/recruitment/panels`, ...gate, async (c) => {
-    try {
-      const panels = await prisma.recruitmentPanel.findMany({ where: { guildId: c.req.param('guildId') }, orderBy: { createdAt: 'asc' } });
-      return send(c, { panels });
-    } catch (err) {
-      return panelFailure(c, err);
-    }
-  });
-
   router.post(`${base}/recruitment/panels`, ...gate, async (c) => {
     try {
       const panel = await saveRecruitmentPanel(c.req.param('guildId'), (await readBody(c)) ?? {});
@@ -92,18 +81,6 @@ export function createRecruitmentRouter(client: Client) {
       return deleted ? send(c, { ok: true }) : send(c, { error: 'Panneau introuvable' }, 404);
     } catch (err) {
       return panelFailure(c, err);
-    }
-  });
-
-
-  router.get(`${base}/recruitment/candidatures`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const candidatures = await getCandidatures(guildId);
-      return send(c, { candidatures });
-    } catch (err) {
-      logger.error('RecruitmentAPI', 'Error getting candidatures:', err);
-      return fail(c, err, 'Erreur lors de la récupération des candidatures', 'RecruitmentAPI');
     }
   });
 
@@ -251,17 +228,6 @@ export function createRecruitmentRouter(client: Client) {
     } catch (err) {
       logger.error('RecruitmentAPI', 'Error deleting candidature:', err);
       return fail(c, err, 'Erreur lors de la suppression de la candidature', 'RecruitmentAPI');
-    }
-  });
-
-  router.get(`${base}/recruitment/tutors`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const tutors = await getEligibleTutors(guildId);
-      return send(c, { tutors });
-    } catch (err) {
-      logger.error('RecruitmentAPI', 'Error getting eligible tutors:', err);
-      return fail(c, err, 'Erreur lors de la récupération des tuteurs éligibles', 'RecruitmentAPI');
     }
   });
 

@@ -63,7 +63,7 @@ mockerModule('../../api/mcp/restApi', {
       : c.json({ error: 'invalid_api_key' }, 401)),
 });
 
-const { OUTGOING_EVENTS, subscribesTo, normalizeSubscribedEvents } = await import('../../services/integrations/outgoingWebhookEvents.js');
+const { OUTGOING_EVENTS } = await import('../../services/integrations/outgoingWebhookEvents.js');
 const { createTicketsRestRouter, ticketListWhere } = await import('../../api/mcp/ticketsRestApi.js');
 const router = createTicketsRestRouter({ guilds: { cache: new Map() } } as never);
 const call = (url: string, init: RequestInit = {}) =>
@@ -164,13 +164,6 @@ describe('API REST des tickets', () => {
     }
     expect((await call('/ticket-webhooks/tout', { method: 'DELETE' })).status).toBe(404);
     permissions = ['READ_TICKETS'];
-  });
-
-  test('`*` n\'inclut pas les messages, qui se demandent nommément', () => {
-    expect(subscribesTo(['*'], 'ticket.closed')).toBe(true);
-    expect(subscribesTo(['*'], 'ticket.message_created')).toBe(false);
-    expect(subscribesTo(['*', 'ticket.message_created'], 'ticket.message_created')).toBe(true);
-    expect(normalizeSubscribedEvents(['*', 'ticket.message_created'])).toEqual(['*', 'ticket.message_created']);
   });
 
   test('un ticket anonyme ne sort pas son auteur dans un webhook', () => {

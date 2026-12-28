@@ -25,7 +25,6 @@ import {
 } from './welcomeExperimentMath.js';
 
 const DAY = 86_400_000;
-const MAX_ASSIGNMENTS = 50_000;
 
 interface RunningExperiment {
   id: string;
@@ -71,10 +70,6 @@ export async function assignWelcomeVariant(guildId: string, userId: string): Pro
     logger.warn('WelcomeExperiment', `Attribution impossible pour ${userId} sur ${guildId} :`, err);
     return null;
   }
-}
-
-export async function invalidateRunningExperiment(guildId: string): Promise<void> {
-  await cache.invalidateGuild(guildId);
 }
 
 // ── Résultats ───────────────────────────────────────────
@@ -208,64 +203,4 @@ export function summarize(
   }
 
   return { variants: results, primaryMetric, recommendation: { status, winnerKey, neededPerVariant } };
-}
-
-const dayIndex = (dateKey: string, assignedAt: Date) =>
-  Math.floor((Date.parse(`${dateKey}T00:00:00Z`) - Date.UTC(assignedAt.getUTCFullYear(), assignedAt.getUTCMonth(), assignedAt.getUTCDate())) / DAY);
-
-export async function getExperimentResults(guildId: string, experimentId: string): Promise<ExperimentResults | null> {
-  const experiment = await prisma.welcomeExperiment.findFirst({
-    where: { id: experimentId, guildId },
-    select: { variants: true, primaryMetric: true },
-  });
-  if (!experiment) return null;
-  const variants = parseVariants(experiment.variants);
-  const primaryMetric = (EXPERIMENT_METRICS as readonly string[]).includes(experiment.primaryMetric)
-    ? experiment.primaryMetric as ExperimentMetric
-    : 'retained_d7';
-
-  const assignments = await prisma.welcomeExperimentAssignment.findMany({
-    where: { experimentId },
-    select: { userId: true, variantKey: true, assignedAt: true },
-    take: MAX_ASSIGNMENTS,
-  });
-
-  const outcomes = new Map<string, MemberOutcome>(assignments.map((row) => [row.userId, {
-    userId: row.userId,
-    variantKey: row.variantKey,
-    assignedAt: row.assignedAt,
-    leftAt: null,
-    messagesByDay: new Map<number, number>(),
-  }]));
-
-  const userIds = [...outcomes.keys()];
-  const firstKey = assignments.length
-    ? new Date(Math.min(...assignments.map((row) => row.assignedAt.getTime()))).toISOString().slice(0, 10)
-    : null;
-
-  for (let index = 0; index < userIds.length; index += 5_000) {
-    const chunk = userIds.slice(index, index + 5_000);
-    const [profiles, stats] = await Promise.all([
-      prisma.memberProfile.findMany({ where: { guildId, userId: { in: chunk } }, select: { userId: true, guildLeftAt: true } }),
-      firstKey
-        ? prisma.memberDailyStat.findMany({
-          where: { guildId, userId: { in: chunk }, dateKey: { gte: firstKey }, messagesCount: { gt: 0 } },
-          select: { userId: true, dateKey: true, messagesCount: true },
-        })
-        : Promise.resolve([]),
-    ]);
-    for (const profile of profiles) {
-      const outcome = outcomes.get(profile.userId);
-      // Un départ antérieur à l'arrivée mesurée appartient à un séjour précédent.
-      if (outcome && profile.guildLeftAt && profile.guildLeftAt >= outcome.assignedAt) outcome.leftAt = profile.guildLeftAt;
-    }
-    for (const stat of stats) {
-      const outcome = outcomes.get(stat.userId);
-      if (!outcome) continue;
-      const day = dayIndex(stat.dateKey, outcome.assignedAt);
-      if (day >= 0 && day < 31) outcome.messagesByDay.set(day, (outcome.messagesByDay.get(day) ?? 0) + stat.messagesCount);
-    }
-  }
-
-  return summarize(variants, [...outcomes.values()], primaryMetric);
 }

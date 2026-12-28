@@ -13,7 +13,6 @@ import { UserFacingError } from '../../utils/userFacingError.js';
 import { getEffectiveLocale, resolveGuildLocale, type BotLocale } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
 
-
 // ============================================================================
 // TYPES
 // ============================================================================
@@ -113,67 +112,6 @@ export function copiedFormSettings(source: CustomForm) {
     maxAcceptedCandidatures: source.maxAcceptedCandidatures,
     acceptedCapMode: source.acceptedCapMode,
   };
-}
-
-/** Copie un formulaire du serveur sous un autre nom ; `null` s'il n'existe pas. */
-export async function duplicateCustomForm(formId: string, guildId: string, name: string) {
-  const source = await prisma.customForm.findFirst({ where: { id: formId, guildId } });
-  if (!source) return null;
-  await assertFormQuota(guildId, source.isRecruitment);
-  return prisma.customForm.create({ data: { guildId, name, ...copiedFormSettings(source) } });
-}
-
-export async function getCustomForms(guildId: string, includeStructure = false) {
-  if (!includeStructure) {
-    return prisma.customForm.findMany({
-      where: { guildId },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        guildId: true,
-        name: true,
-        description: true,
-        isActive: true,
-        isRecruitment: true,
-        requiresDiscordAuth: true,
-        hierarchyId: true,
-        recruitmentFlow: true,
-        maxSubmissionsPerUser: true,
-        closesAt: true,
-        maxSubmissions: true,
-        maxPendingCandidatures: true,
-        maxAcceptedCandidatures: true,
-        acceptedCapMode: true,
-        autoClosedReason: true,
-        createdAt: true,
-        updatedAt: true,
-        _count: { select: { submissions: true, events: true } },
-        hierarchy: { select: { id: true, name: true, color: true, icon: true } },
-      },
-    });
-  }
-
-  return prisma.customForm.findMany({
-    where: { guildId },
-    orderBy: { createdAt: 'desc' },
-    include: {
-      _count: {
-        select: { submissions: true, events: true },
-      },
-      hierarchy: { select: { id: true, name: true, color: true, icon: true } },
-    },
-  });
-}
-
-export async function getCustomForm(formId: string, guildId: string) {
-  return prisma.customForm.findFirst({
-    where: { id: formId, guildId },
-    include: {
-      events: { select: { id: true, title: true, status: true } },
-      _count: { select: { submissions: true } },
-      hierarchy: { select: { id: true, name: true, color: true, icon: true } },
-    },
-  });
 }
 
 export async function updateCustomForm(
@@ -419,15 +357,6 @@ async function publishFormSubmitted(
   }
 }
 
-export async function getCustomFormSubmissions(formId: string, guildId: string, limit = 100, offset = 0) {
-  return prisma.customFormSubmission.findMany({
-    where: { formId, guildId },
-    orderBy: { createdAt: 'desc' },
-    take: Math.min(Math.max(limit, 1), 250),
-    skip: Math.max(offset, 0),
-  });
-}
-
 // ============================================================================
 // MODAL DISCORD POUR FORMULAIRE
 // ============================================================================
@@ -574,14 +503,7 @@ export async function handleDirectRegistration(
 // GESTION DES INSCRITS
 // ============================================================================
 
-export async function getEventRegistrations(eventId: string) {
-  return prisma.customEventRegistration.findMany({
-    where: { eventId },
-    orderBy: { createdAt: 'asc' },
-  });
-}
-
-export async function removeEventRegistration(eventId: string, userId: string) {
+async function removeEventRegistration(eventId: string, userId: string) {
   return prisma.customEventRegistration.deleteMany({
     where: { eventId, userId },
   });

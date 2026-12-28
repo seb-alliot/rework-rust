@@ -166,16 +166,6 @@ export async function deleteShopOffer(guildId: string, id: string): Promise<'del
   return 'deleted';
 }
 
-export async function reorderShopOffers(guildId: string, ids: unknown): Promise<void> {
-  if (!Array.isArray(ids)) return;
-  await prisma.$transaction(
-    ids
-      .filter((id): id is string => typeof id === 'string')
-      .slice(0, SHOP_LIMITS.offers)
-      .map((id, index) => prisma.shopOffer.updateMany({ where: { id, guildId }, data: { sortOrder: index } })),
-  );
-}
-
 // ─── Codes promo ────────────────────────────────────────────────────────────
 
 export async function listShopPromoCodes(guildId: string) {
@@ -295,7 +285,6 @@ export interface ShopPurchaseOptions {
   note?: unknown;
   source: 'discord';
 }
-
 
 async function preparePurchase(client: Client, guildId: string, buyerId: string, offerId: string, options: Omit<ShopPurchaseOptions, 'source'>) {
   const settings = await getShopSettings(guildId);

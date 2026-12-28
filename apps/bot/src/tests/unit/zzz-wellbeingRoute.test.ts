@@ -380,31 +380,6 @@ describe('désactivation de la cellule', () => {
   });
 });
 
-describe('réponse au signaleur', () => {
-  test("refusée pour un dossier qui ne vient pas d'un signalement", async () => {
-    const { status } = await call('POST', '/cases/case-1/reporter-reply', { message: 'Pris en compte' });
-    expect(status).toBe(400);
-    expect(mockDb.wellbeingCase.update).not.toHaveBeenCalled();
-  });
-
-  test('enregistrée chiffrée pour un signalement, comme un message du fil', async () => {
-    visibleCase = makeCase({ source: 'DISCORD', trackingCodeHash: 'empreinte' });
-    const { status, json } = await call('POST', '/cases/case-1/reporter-reply', { message: 'Pris en compte' });
-    expect(status).toBe(200);
-    const args = mockDb.wellbeingReporterMessage.create.mock.calls[0]?.[0] as { data: { content: string; fromReporter: boolean } };
-    expect(args.data.fromReporter).toBe(false);
-    expect(args.data.content).not.toContain('Pris en compte');
-    expect(json.item.trackingCodeHash).toBeUndefined();
-  });
-
-  test('un message vide est refusé', async () => {
-    visibleCase = makeCase({ source: 'DISCORD', trackingCodeHash: 'empreinte' });
-    const { status } = await call('POST', '/cases/case-1/reporter-reply', { message: '  ' });
-    expect(status).toBe(400);
-    expect(mockDb.wellbeingReporterMessage.create).not.toHaveBeenCalled();
-  });
-});
-
 describe('protocole de crise et prise de nouvelles', () => {
   test('passer un dossier en critique applique le protocole', async () => {
     const { status } = await call('PATCH', '/cases/case-1', { severity: 'CRITICAL' });
@@ -430,25 +405,11 @@ describe('protocole de crise et prise de nouvelles', () => {
 });
 
 describe('signaux de détresse', () => {
-  test('écarter un signal le marque traité', async () => {
-    signal = { id: 'sig-1', guildId: GUILD, userId: SUBJECT };
-    const { status } = await call('POST', '/signals/sig-1/dismiss');
-    expect(status).toBe(200);
-    const args = mockDb.wellbeingDistressSignal.updateMany.mock.calls[0]?.[0] as { where: { userId: unknown }; data: { outcome: string } };
-    expect(args.data.outcome).toBe('DISMISSED');
-    // Un signal sur soi-même n'est jamais modifiable par soi.
-    expect(args.where.userId).toEqual({ not: ALICE });
-  });
 
   test("un dossier ouvert depuis un signal déjà traité est refusé", async () => {
     const { status } = await call('POST', '/cases', { signalId: 'sig-1', subjectName: 'S', title: 'T', summary: 'R' });
     expect(status).toBe(404);
     expect(mockDb.wellbeingCase.create).not.toHaveBeenCalled();
-  });
-
-  test('la direction seule ne voit pas les signaux', async () => {
-    const { status } = await call('GET', '/signals', undefined, session(DIR));
-    expect(status).toBe(403);
   });
 });
 
@@ -494,13 +455,6 @@ describe('message permanent', () => {
     expect(status).toBe(400);
   });
 
-  test('les modèles proposés montrent leur texte', async () => {
-    const { status, json } = await call('GET', '/report-panel/templates');
-    expect(status).toBe(200);
-    expect(json.templates.map((item: { id: string }) => item.id)).toEqual([...REPORT_PANEL_TEMPLATES]);
-    expect(json.templates[0].text).toBe(`texte ${REPORT_PANEL_TEMPLATES[0]}`);
-  });
-
   test('le modèle choisi est publié', async () => {
     withReportsOpen();
     try {
@@ -532,16 +486,6 @@ describe('message permanent', () => {
     } finally {
       restore();
     }
-  });
-});
-
-describe('journal de la cellule', () => {
-  test('exporté en CSV, sans formule exécutable', async () => {
-    setDashboardAccess(DASHBOARD_ACCESS_ADMIN, session(ALICE));
-    const { status, res, body } = await dashboardCall(createWellbeingRouter(client), 'GET', `/api/dashboard/guilds/${GUILD}/wellbeing/journal`);
-    expect(status).toBe(200);
-    expect(res.headers.get('content-type')).toContain('text/csv');
-    expect(String(body)).toContain("\"'=SOMME(1)\"");
   });
 });
 
@@ -582,19 +526,6 @@ describe('référents du réseau', () => {
     expect(status).toBe(403);
   });
 
-  test("un dossier qui n'est plus partagé reste fermé au référent", async () => {
-    const { status } = await networkCall('GET', '/network/cases/case-1', undefined, session(EXT));
-    expect(status).toBe(404);
-    expect(mockDb.wellbeingCase.findUniqueOrThrow).not.toHaveBeenCalled();
-  });
-
-  test('le référent du réseau ouvre le dossier, et sa lecture est tracée', async () => {
-    networkRefs = [{ id: 'case-1', guildId: OTHER }];
-    const { status } = await networkCall('GET', '/network/cases/case-1', undefined, session(EXT));
-    expect(status).toBe(200);
-    expect(appendCaseEvents.mock.calls[0]?.[1]?.[0]).toMatchObject({ type: 'VIEWED', toValue: 'NETWORK' });
-  });
-
   test('sa note est chiffrée comme les autres', async () => {
     networkRefs = [{ id: 'case-1', guildId: OTHER }];
     const { status } = await networkCall('POST', '/network/cases/case-1/notes', { content: 'Premier échange' }, session(EXT));
@@ -602,37 +533,9 @@ describe('référents du réseau', () => {
     const args = mockDb.wellbeingCaseNote.create.mock.calls[0]?.[0] as { data: { content: string } };
     expect(args.data.content).not.toContain('Premier échange');
   });
-
-  test("la liste ne livre au référent que ce qu'il affiche, rien de la cellule d'origine", async () => {
-    networkRefs = [{ id: 'case-1', guildId: OTHER }];
-    const { status } = await networkCall('GET', '/network/cases', undefined, session(EXT));
-    expect(status).toBe(200);
-    const args = mockDb.wellbeingCase.findMany.mock.calls.at(-1)?.[0] as { select: Record<string, boolean> };
-    expect(Object.keys(args.select).sort()).toEqual(
-      ['category', 'guildId', 'id', 'severity', 'status', 'subjectName', 'title', 'updatedAt'],
-    );
-  });
-
-  test('une connexion ancienne doit être renouvelée', async () => {
-    networkRefs = [{ id: 'case-1', guildId: OTHER }];
-    const { status } = await networkCall('GET', '/network/cases', undefined, session(EXT, 13));
-    expect(status).toBe(403);
-  });
 });
 
 describe('colonnes ajoutées par la cellule', () => {
-  test('la cellule enregistre ses colonnes, nettoyées', async () => {
-    const { status } = await call('PUT', '/board-columns', { columns: [{ label: ' À contacter ' }, { label: '' }] });
-    expect(status).toBe(200);
-    const args = mockDb.wellbeingConfig.update.mock.calls[0]?.[0] as { data: { boardColumns: Array<{ label: string }> } };
-    expect(args.data.boardColumns.map((column) => column.label)).toEqual(['À contacter']);
-    // Les dossiers d'une colonne supprimée retournent à leur statut.
-    expect(mockDb.wellbeingCase.updateMany).toHaveBeenCalled();
-  });
-
-  test('la direction sans la cellule ne touche pas aux colonnes', async () => {
-    expect((await call('PUT', '/board-columns', { columns: [] }, session(DIR))).status).toBe(403);
-  });
 
   test('une étape inconnue est refusée', async () => {
     const { status } = await call('PATCH', '/cases/case-1', { stage: 'inconnue' });
@@ -671,63 +574,15 @@ describe('fiches confidentielles', () => {
     return { status, json };
   }
 
-  test('réservées à la cellule : la direction sans la cellule ne lit rien', async () => {
-    const { status } = await profileCall('GET', '/profiles', undefined, session(DIR));
-    expect(status).toBe(403);
-    expect(mockDb.wellbeingProfile.findMany).not.toHaveBeenCalled();
-  });
-
-  test('une connexion ancienne doit être renouvelée', async () => {
-    const { status, json } = await profileCall('GET', `/profiles/${SUBJECT}`, undefined, session(ALICE, 13));
-    expect(status).toBe(403);
-    expect(json.code).toBe('WELLBEING_REAUTH');
-  });
-
-  test('la liste écarte la fiche de la personne qui la consulte', async () => {
-    await profileCall('GET', '/profiles');
-    const args = mockDb.wellbeingProfile.findMany.mock.calls[0]?.[0] as { where: Record<string, unknown> };
-    expect(args.where).toMatchObject({ guildId: GUILD, subjectUserId: { not: ALICE } });
-  });
-
-  test('personne ne lit ni n annote sa propre fiche, et le refus le dit', async () => {
+  test('personne ne lit sa propre fiche, et le refus le dit', async () => {
     const read = await profileCall('GET', `/profiles/${ALICE}`);
     expect(read.status).toBe(403);
     expect(read.json.error).toContain('vous concerne');
-    expect((await profileCall('POST', `/profiles/${ALICE}/notes`, { content: 'x', subjectName: 'alice' })).status).toBe(403);
     expect(mockDb.wellbeingProfile.findUnique).not.toHaveBeenCalled();
-    expect(mockDb.wellbeingProfileNote.create).not.toHaveBeenCalled();
   });
 
   test('un identifiant invalide reste introuvable', async () => {
     expect((await profileCall('GET', '/profiles/pas-un-id')).status).toBe(404);
-  });
-
-  test('une note est chiffrée et reçoit sa date d effacement', async () => {
-    const { status } = await profileCall('POST', `/profiles/${SUBJECT}/notes`, { content: 'Se sent isolé', subjectName: 'Sujet' });
-    expect(status).toBe(201);
-    const args = mockDb.wellbeingProfileNote.create.mock.calls[0]?.[0] as { data: { content: string; expiresAt: Date } };
-    expect(args.data.content).not.toContain('isolé');
-    const months = (args.data.expiresAt.getTime() - Date.now()) / (30 * 24 * HOUR);
-    expect(months).toBeGreaterThan(11);
-    expect(months).toBeLessThan(13);
-  });
-
-  test('une note sensible ne vit que 3 mois', async () => {
-    const { status } = await profileCall('POST', `/profiles/${SUBJECT}/notes`, { content: 'Suivi médical', subjectName: 'Sujet', sensitive: true });
-    expect(status).toBe(201);
-    const args = mockDb.wellbeingProfileNote.create.mock.calls[0]?.[0] as { data: { expiresAt: Date; sensitive: boolean } };
-    expect(args.data.sensitive).toBe(true);
-    const days = (args.data.expiresAt.getTime() - Date.now()) / (24 * HOUR);
-    expect(days).toBeGreaterThan(85);
-    expect(days).toBeLessThan(95);
-  });
-
-  test('prolonger sans motif est refusé', async () => {
-    profile = { id: 'profile-1', guildId: GUILD, subjectUserId: SUBJECT, subjectName: 'Sujet', subjectLeftAt: null };
-    profileNote = { id: 'pnote-1', profileId: 'profile-1', content: 'x', expiresAt: new Date(Date.now() + 3 * 24 * HOUR), purgeWarnedAt: new Date() };
-    const { status } = await profileCall('POST', `/profiles/${SUBJECT}/notes/pnote-1/extend`, { reason: ' ' });
-    expect(status).toBe(400);
-    expect(mockDb.wellbeingProfileNote.update).not.toHaveBeenCalled();
   });
 
   test('ouvrir beaucoup de fiches en peu de temps prévient la cellule', async () => {
@@ -739,51 +594,9 @@ describe('fiches confidentielles', () => {
     const details = mockDb.dashboardAuditLog.create.mock.calls.map((call) => String((call[0] as { data: { details: string } }).data.details));
     expect(details.some((text) => text.includes('Consultation inhabituelle'))).toBe(true);
   });
-
-  test("seul l'auteur efface sa note, et l'effacement entre au journal", async () => {
-    profile = { id: 'profile-1', guildId: GUILD, subjectUserId: SUBJECT, subjectName: 'Sujet', subjectLeftAt: null };
-    profileNote = { id: 'pnote-1', profileId: 'profile-1', authorId: BOB, content: 'x', expiresAt: new Date() };
-    expect((await profileCall('DELETE', `/profiles/${SUBJECT}/notes/pnote-1`)).status).toBe(403);
-    expect(mockDb.wellbeingProfileNote.delete).not.toHaveBeenCalled();
-    expect((await profileCall('DELETE', `/profiles/${SUBJECT}/notes/pnote-1`, undefined, session(BOB))).status).toBe(200);
-    expect(mockDb.wellbeingProfileNote.delete).toHaveBeenCalledTimes(1);
-    expect(mockDb.dashboardAuditLog.create).toHaveBeenCalled();
-  });
-
-  test('une prolongation motivée repart pour la durée réglée et annule l annonce', async () => {
-    profile = { id: 'profile-1', guildId: GUILD, subjectUserId: SUBJECT, subjectName: 'Sujet', subjectLeftAt: null };
-    profileNote = { id: 'pnote-1', profileId: 'profile-1', content: 'x', expiresAt: new Date(Date.now() + 3 * 24 * HOUR), purgeWarnedAt: new Date() };
-    const { status } = await profileCall('POST', `/profiles/${SUBJECT}/notes/pnote-1/extend`, { reason: 'Suivi encore utile' });
-    expect(status).toBe(200);
-    const args = mockDb.wellbeingProfileNote.update.mock.calls[0]?.[0] as { data: { expiresAt: Date; purgeWarnedAt: null; extendedReason: string } };
-    expect(args.data.purgeWarnedAt).toBeNull();
-    expect(args.data.extendedReason).not.toContain('Suivi');
-    expect(args.data.expiresAt.getTime()).toBeGreaterThan(Date.now() + 300 * 24 * HOUR);
-  });
 });
 
 describe('personnalisation de la cellule', () => {
-  test('réservée à la cellule : la direction ne règle rien', async () => {
-    const { status } = await call('PUT', '/customization', { tags: [{ label: 'X' }] }, session(DIR));
-    expect(status).toBe(403);
-    expect(mockDb.wellbeingConfig.update).not.toHaveBeenCalled();
-  });
-
-  test('seuls les réglages envoyés sont enregistrés, nettoyés', async () => {
-    const { status, json } = await call('PUT', '/customization', { tags: [{ label: 'Mineur' }, { label: 'mineur' }, { label: 'Hors serveur' }] });
-    expect(status).toBe(200);
-    const args = mockDb.wellbeingConfig.update.mock.calls[0]?.[0] as { data: Record<string, unknown> };
-    expect(Object.keys(args.data)).toEqual(['caseTags']);
-    expect((args.data.caseTags as Array<{ label: string }>).map((tag) => tag.label)).toEqual(['Mineur', 'Hors serveur']);
-    expect(json.customization.tags).toHaveLength(2);
-  });
-
-  test('l’état de la cellule porte ses réglages', async () => {
-    const { json } = await call('GET', '/status');
-    expect(json.customization.taskPlans[0].label).toBe('Médiation');
-    expect(json.customization.crisisTasks.length).toBeGreaterThan(0);
-    expect(json.customization.crisisDefault).toBe(true);
-  });
 
   test('une catégorie inconnue de la cellule devient la première proposée', async () => {
     await call('POST', '/cases', { subjectName: 'S', title: 'T', summary: 'R', category: 'inconnue' });
@@ -798,45 +611,6 @@ describe('personnalisation de la cellule', () => {
     expect(args.data.tagIds).toEqual(['tag-1']);
     const events = appendCaseEvents.mock.calls.flatMap((call) => call[1]);
     expect(events.some((event) => event.type === 'TAGS' && event.toValue === 'Mineur')).toBe(true);
-  });
-
-  test('un plan type ajoute ses tâches au dossier', async () => {
-    const { status } = await call('POST', '/cases/case-1/plan', { planId: 'plan-1' });
-    expect(status).toBe(201);
-    const args = mockDb.wellbeingCaseTask.createMany.mock.calls[0]?.[0] as { data: Array<{ dueAt: Date | null }> };
-    expect(args.data).toHaveLength(2);
-    expect(args.data[1]?.dueAt).toBeNull();
-  });
-
-  test('un plan inconnu est refusé', async () => {
-    const { status } = await call('POST', '/cases/case-1/plan', { planId: 'aucun' });
-    expect(status).toBe(404);
-    expect(mockDb.wellbeingCaseTask.createMany).not.toHaveBeenCalled();
-  });
-});
-
-describe('étiquettes d’une fiche', () => {
-  async function profileCall(method: string, suffix: string, body?: unknown) {
-    setDashboardAccess(DASHBOARD_ACCESS_ADMIN, session(ALICE));
-    const { status, body: json } = await dashboardCall(createWellbeingProfilesRouter(client), method, `/api/dashboard/guilds/${GUILD}/wellbeing${suffix}`, body);
-    return { status, json };
-  }
-
-  test('seules les étiquettes de la cellule sont posées', async () => {
-    profile = { id: 'profile-1', guildId: GUILD, subjectUserId: SUBJECT, subjectName: 'Sujet', tagIds: [] };
-    try {
-      const { status } = await profileCall('PUT', `/profiles/${SUBJECT}/tags`, { tagIds: ['tag-1', 'autre'] });
-      expect(status).toBe(200);
-      const args = mockDb.wellbeingProfile.update.mock.calls[0]?.[0] as { data: { tagIds: string[] } };
-      expect(args.data.tagIds).toEqual(['tag-1']);
-    } finally {
-      profile = null;
-    }
-  });
-
-  test('pas de fiche, pas d’étiquette', async () => {
-    const { status } = await profileCall('PUT', `/profiles/${SUBJECT}/tags`, { tagIds: ['tag-1'] });
-    expect(status).toBe(404);
   });
 });
 
@@ -873,51 +647,6 @@ describe('personnalisation : création, bilan et réseau', () => {
     const { status, json } = await call('GET', '/stats');
     expect(status).toBe(200);
     expect(json.tags).toEqual([{ label: 'Mineur', count: 1 }]);
-  });
-
-  test('les trames de notes s’enregistrent comme les autres réglages', async () => {
-    const { status } = await call('PUT', '/customization', { noteTemplates: [{ label: 'Échange', text: 'Échange du …' }] });
-    expect(status).toBe(200);
-    const args = mockDb.wellbeingConfig.update.mock.calls[0]?.[0] as { data: Record<string, unknown> };
-    expect(Object.keys(args.data)).toEqual(['noteTemplates']);
-  });
-
-  test('hors réseau, aucune cellule à reprendre', async () => {
-    const { status, json } = await call('GET', '/customization/sources');
-    expect(status).toBe(200);
-    expect(json.sources).toEqual([]);
-  });
-
-  test('reprendre les réglages d’une cellule du réseau qui les partage', async () => {
-    const OTHER = '900000000000000002';
-    networkGuildIds.mockImplementation(async () => [GUILD, OTHER]);
-    mockDb.wellbeingConfig.findUnique.mockImplementation(async (args?: unknown) =>
-      ((args as { where: { guildId: string } }).where.guildId === OTHER
-        ? { ...CONFIG, guildId: OTHER, networkPool: true, caseTags: [{ id: 'x', label: 'Partagée' }] }
-        : CONFIG));
-    try {
-      const { status, json } = await call('POST', '/customization/import', { guildId: OTHER, kinds: ['tags'] });
-      expect(status).toBe(200);
-      const args = mockDb.wellbeingConfig.update.mock.calls[0]?.[0] as { where: { guildId: string }; data: { caseTags: Array<{ label: string }> } };
-      expect(args.where.guildId).toBe(GUILD);
-      expect(args.data.caseTags.map((tag) => tag.label)).toEqual(['Partagée']);
-      expect(json.customization.tags[0].label).toBe('Partagée');
-    } finally {
-      networkGuildIds.mockImplementation(async () => []);
-      mockDb.wellbeingConfig.findUnique.mockImplementation(async () => CONFIG);
-    }
-  });
-
-  test('une cellule qui ne partage pas, ou hors du réseau, ne se reprend pas', async () => {
-    const OTHER = '900000000000000002';
-    expect((await call('POST', '/customization/import', { guildId: OTHER, kinds: ['tags'] })).status).toBe(404);
-    networkGuildIds.mockImplementation(async () => [GUILD, OTHER]);
-    try {
-      expect((await call('POST', '/customization/import', { guildId: OTHER, kinds: ['tags'] })).status).toBe(403);
-      expect(mockDb.wellbeingConfig.update).not.toHaveBeenCalled();
-    } finally {
-      networkGuildIds.mockImplementation(async () => []);
-    }
   });
 });
 

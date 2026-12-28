@@ -28,50 +28,6 @@ export function createVerificationModuleRouter(client: Client) {
   const base = '/api/dashboard/guilds/:guildId';
   const gate = guildRoute(client);
 
-
-  router.get(`${base}/verification`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const guild = await prisma.guild.findUnique({
-        where: { id: guildId },
-        select: {
-          verificationEnabled: true,
-          verificationMode: true,
-          verificationAction: true,
-          verificationChannelId: true,
-          verificationFallbackChannelId: true,
-          verificationRoleId: true,
-          verificationLogChannelId: true,
-          verificationEmbedTitle: true,
-          verificationEmbedDesc: true,
-          verificationEmbedColor: true,
-          verificationOnJoin: true,
-          verificationSaveIp: true,
-          verificationSaveDevice: true,
-          verificationLevelCommand: true,
-          verificationLevelJoin: true,
-          verificationWarnThreshold: true,
-          verificationWarnAutoMode: true,
-          verificationWarnReason: true,
-          warnWeightingEnabled: true,
-          warnDecayDays: true,
-          automodWarnWeight: true,
-          countArchivedInWarnScore: true,
-          warnAutoArchiveDays: true,
-          wordStatsEnabled: true,
-          banHygieneEnabled: true,
-        },
-      });
-      if (!guild) {
-        return send(c, { error: 'Serveur introuvable' }, 404);
-      }
-      return send(c, guild);
-    } catch (err) {
-      logger.error('VerificationAPI', 'GET config error:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la configuration', 'VerificationAPI');
-    }
-  });
-
   router.patch(`${base}/verification`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const auditUser = auditUserOf(c);

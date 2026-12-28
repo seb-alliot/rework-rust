@@ -211,21 +211,6 @@ export async function findProfileIdsByName(
   }
 }
 
-/**
- * Identifiants visés par une recherche de classement : les pseudos qui
- * ressemblent, plus la recherche elle-même quand c'est un identifiant Discord,
- * qui ne passe par aucun profil.
- */
-export async function resolveSearchedUserIds(
-  guildId: string,
-  search: string,
-  limit: number,
-): Promise<string[]> {
-  const ids = new Set(await findProfileIdsByName(guildId, search, limit));
-  if (/^\d{5,}$/.test(search)) ids.add(search);
-  return [...ids];
-}
-
 export async function resolveMissingMemberIdentities(
   client: Client,
   guildId: string,

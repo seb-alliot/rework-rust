@@ -63,11 +63,6 @@ describe('règles du suivi des retours', () => {
 });
 
 describe('conversation sur un retour', () => {
-  test("un autre membre ne voit pas le retour d'autrui (404, pas 403)", async () => {
-    setDashboardAccess(DASHBOARD_ACCESS_ADMIN, { userId: AUTRE_ID, username: 'Autre' });
-    const { status } = await dashboardCall(router, 'GET', `/api/feedback/${FEEDBACK_ID}`);
-    expect(status).toBe(404);
-  });
 
   test("l'auteur répond et les admins sont prévenus", async () => {
     setDashboardAccess(DASHBOARD_ACCESS_ADMIN, { userId: AUTEUR_ID, username: 'Auteur' });

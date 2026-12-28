@@ -19,9 +19,7 @@ import {
   DROP_CLAIM_LIMIT_WINDOW_MS,
   DROP_DELETE_AFTER_DISABLED,
   DROP_ITEM_WEIGHT_RANGE,
-  DROP_TYPES,
   DROP_TYPE_MODULE,
-  defaultDropTypeSettings,
   drawDropAmount,
   dropActivityCheckDue,
   dropActivityVerdict,
@@ -95,7 +93,7 @@ function dropChannelIdFor(settings: DropTypeSettings, guild: DropGuildContext): 
 }
 
 /** Colonnes plates de la base vers l'objet de réglages de `@kotbo/shared`. */
-export function dropSettingsFromRow(row: NonNullable<DropConfigRow>): DropTypeSettings {
+function dropSettingsFromRow(row: NonNullable<DropConfigRow>): DropTypeSettings {
   return normalizeDropTypeSettings(row.type as DropType, {
     enabled: row.enabled,
     items: normalizeDropItems(row.items),
@@ -118,49 +116,6 @@ export function dropSettingsFromRow(row: NonNullable<DropConfigRow>): DropTypeSe
   });
 }
 
-/** Colonnes plates à écrire en base pour des réglages normalisés. */
-export function dropSettingsToRow(settings: DropTypeSettings) {
-  return {
-    enabled: settings.enabled,
-    items: settings.items as unknown as Prisma.InputJsonValue,
-    channelId: settings.channelId,
-    intervalMinutes: settings.intervalMinutes,
-    activityMinMessages: settings.activity.minMessages,
-    activityWindowMinutes: settings.activity.windowMinutes,
-    firstEnabled: settings.first.enabled,
-    firstMinAmount: settings.first.minAmount,
-    firstMaxAmount: settings.first.maxAmount,
-    raceEnabled: settings.race.enabled,
-    raceWinnerCount: settings.race.winnerCount,
-    raceMinAmount: settings.race.minAmount,
-    raceMaxAmount: settings.race.maxAmount,
-    windowEnabled: settings.window.enabled,
-    windowDurationMinutes: settings.window.durationMinutes,
-    windowMinAmount: settings.window.minAmount,
-    windowMaxAmount: settings.window.maxAmount,
-  };
-}
-
-/**
- * Les quatre lignes de réglages du serveur, créées au barème par défaut si elles
- * manquent. Appelée par le dashboard : la page doit pouvoir afficher les quatre
- * onglets avant qu'un seul drop n'ait été configuré.
- */
-export async function getOrCreateDropConfigs(guildId: string) {
-  const existing = await prisma.dropConfig.findMany({ where: { guildId } });
-  const missing = DROP_TYPES.filter((type) => !existing.some((row) => row.type === type));
-
-  if (missing.length > 0) {
-    await prisma.dropConfig.createMany({
-      data: missing.map((type) => ({ guildId, type, ...dropSettingsToRow(defaultDropTypeSettings(type)) })),
-      skipDuplicates: true,
-    });
-    return prisma.dropConfig.findMany({ where: { guildId } });
-  }
-
-  return existing;
-}
-
 /**
  * Ce que le drop annonce.
  *
@@ -174,28 +129,6 @@ function resourceLabel(type: DropType, locale: BotLocale, itemLabel?: string | n
   if (type === 'CLAN_POINTS') return m.drop_resource_clan_points({}, { locale });
   if (type === 'COINS') return m.drop_resource_coins({}, { locale });
   return m.drop_resource_xp({}, { locale });
-}
-
-/**
- * Gabarits de l'annonce dans la langue du serveur, pour l'aperçu du dashboard.
- *
- * Les messages sont rendus avec leurs marqueurs (`{amount}`, `{resource}`...) en guise de
- * valeurs : la page les remplit avec le formulaire en cours, sans route d'aperçu ni copie
- * des textes de son côté. Mêmes messages que `buildDropEmbed`, donc même annonce.
- */
-export function dropAnnouncementLabels(locale: BotLocale) {
-  const amount = '{amount}';
-  const resource = '{resource}';
-  return {
-    locale,
-    title: m.drop_announce_title({}, { locale }),
-    jackpotTitle: m.drop_jackpot_title({}, { locale }),
-    claimButton: m.drop_claim_button({}, { locale }),
-    first: m.drop_announce_desc_first({ amount, resource }, { locale }),
-    race: m.drop_announce_desc_race({ amount, resource, winners: '{winners}' }, { locale }),
-    window: m.drop_announce_desc_window({ amount, resource, closes: '{closes}' }, { locale }),
-    resources: Object.fromEntries(DROP_TYPES.map((type) => [type, resourceLabel(type, locale)])) as Record<DropType, string>,
-  };
 }
 
 function buildDropEmbed(drop: DropRow, locale: BotLocale, itemLabel?: string | null): EmbedBuilder {

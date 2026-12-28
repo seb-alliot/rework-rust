@@ -8,8 +8,6 @@ import { getRaidProtectionConfig } from './raidProtectionService.js';
 
 /** Plafond d'invitations par serveur imposé par Discord. */
 export const DISCORD_INVITE_LIMIT = 1000;
-/** Réglages proposés pour le plafond automatique. */
-export const INVITE_AUTO_LIMITS = [999, 990, 950] as const;
 export const MAX_INVITE_AGE_SEC = 7 * 24 * 3600;
 export const MAX_INVITE_USES = 100;
 export const MAX_ALLOWED_USERS = 1000;

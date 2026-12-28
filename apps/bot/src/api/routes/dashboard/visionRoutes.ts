@@ -82,45 +82,6 @@ export function createVisionRouter(client: Client) {
     return send(c, result);
   });
 
-  router.get(`${base}/jail/members`, ...gate, async (c) => {
-    const jails = await prisma.memberJail.findMany({ where: { guildId: c.req.param('guildId') }, orderBy: { createdAt: 'desc' }, take: 200 });
-    return send(c, { jails });
-  });
-
-  // ── Vue d'ensemble ────────────────────────────────────────────────────
-  router.get(`${base}/vision`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const [lists, counts, reviews, guildCount, globalCount, blocked] = await Promise.all([
-      prisma.visionList.findMany({ where: { guildId }, orderBy: { createdAt: 'asc' } }),
-      prisma.scamImageHash.groupBy({ by: ['listId'], where: { guildId, status: 'BLOCKED' }, _count: { _all: true } }),
-      prisma.visionReview.findMany({ where: { guildId, status: 'PENDING' }, orderBy: { createdAt: 'desc' }, take: 50 }),
-      prisma.scamImageHash.count({ where: { guildId, listId: null, status: 'BLOCKED' } }),
-      prisma.scamImageHash.count({ where: { guildId: null, status: 'BLOCKED' } }),
-      prisma.scamImageHash.aggregate({ where: { OR: [{ guildId }, { guildId: null }] }, _sum: { hits: true } }),
-    ]);
-    const countByList = new Map(counts.map((row) => [row.listId, row._count._all]));
-    return send(c, {
-      lists: lists.map((l) => ({ ...l, imageCount: countByList.get(l.id) ?? 0 })),
-      reviews,
-      guildCatalogCount: guildCount,
-      globalCatalogCount: globalCount,
-      blockedTotal: blocked._sum.hits ?? 0,
-      maxLists: MAX_LISTS_PER_GUILD,
-    });
-  });
-
-  // ── Historique des blocages ───────────────────────────────────────────
-  router.get(`${base}/vision/blocks`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const authorId = c.req.query('authorId');
-    const blocks = await prisma.visionBlock.findMany({
-      where: { guildId, ...(authorId && /^\d{17,20}$/.test(authorId) ? { authorId } : {}) },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
-    return send(c, { blocks });
-  });
-
   // ── Listes ────────────────────────────────────────────────────────────
   router.post(`${base}/vision/lists`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
@@ -177,19 +138,6 @@ export function createVisionRouter(client: Client) {
     invalidateVisionCache(guildId);
     await audit(c, 'Liste Kotbo Vision supprimée', id);
     return send(c, { success: true });
-  });
-
-  // ── Images ────────────────────────────────────────────────────────────
-  router.get(`${base}/vision/images`, ...gate, async (c) => {
-    const listParam = c.req.query('list');
-    const listId = listParam && listParam !== 'server' ? listParam : null;
-    const images = await prisma.scamImageHash.findMany({
-      where: { guildId: c.req.param('guildId'), listId },
-      select: { id: true, filename: true, thumb: true, source: true, status: true, hits: true, lastSeenAt: true, parentId: true, createdAt: true, addedBy: true },
-      orderBy: { createdAt: 'desc' },
-      take: 300,
-    });
-    return send(c, { images });
   });
 
   router.post(`${base}/vision/images`, ...gate, async (c) => {

@@ -109,11 +109,6 @@ export async function runModerationRecaps(client: Client, now = new Date()): Pro
   }
 }
 
-/** Échéance à recalculer après un changement de calendrier. */
-export async function nextRecapRun(guildId: string, timing: { frequency: string; weekday: number; monthDay: number; hour: number }): Promise<Date> {
-  return computeNextRun({ ...timing, frequency: frequencyOf(timing.frequency) }, await resolveGuildTimezone(guildId), new Date());
-}
-
 function durationLabel(seconds: number, locale: BotLocale): string {
   const d = Math.floor(seconds / 86400);
   const h = Math.floor((seconds % 86400) / 3600);

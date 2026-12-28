@@ -11,7 +11,6 @@ import {
   generateAlerts,
   hasEnoughSignal,
   median,
-  percentileRank,
   resolveTrend,
   saturate,
   saturateInverse,
@@ -326,13 +325,6 @@ describe('modèle v3', () => {
     expect(rich).toBeGreaterThan(thin);
     expect(rich).toBeLessThanOrEqual(100);
     expect(thin).toBeGreaterThanOrEqual(0);
-  });
-
-  test('le rang centile exige assez de pairs et compte les ex æquo pour moitié', () => {
-    expect(percentileRank(70, [10, 20, 30])).toBeNull();
-    expect(percentileRank(70, [10, 20, 30, 40, 50, 60, 70, 80])).toBe(81);
-    expect(percentileRank(0, Array(10).fill(50))).toBe(0);
-    expect(percentileRank(100, Array(10).fill(50))).toBe(100);
   });
 
   test('les nouvelles alertes portent leur pourcentage', () => {

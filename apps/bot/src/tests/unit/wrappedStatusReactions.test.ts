@@ -68,8 +68,6 @@ for (const ext of ['ts', 'js']) {
   mock.module(path.resolve(import.meta.dir, `../../services/core/moduleGate.${ext}`), () => ({ isModuleEnabled: async () => true }));
   mock.module(path.resolve(import.meta.dir, `../../services/system/customDomain.${ext}`), () => ({ isOutOfDomainScope: () => false, isDomainOnlyElsewhere: () => false }));
 }
-
-const status = await import('../../services/wrapped/wrappedStatus');
 const react = await import('../../services/wrapped/wrappedReactions');
 const { eraseMemberWrapped } = await import('../../services/wrapped/wrappedErasure');
 const { WRAPPED_REACTION_EMOJIS } = await import('@kotbo/contracts');
@@ -94,47 +92,6 @@ beforeEach(() => {
   announcement = null;
   isMember = true;
   for (const key of Object.keys(erased)) delete erased[key];
-});
-
-describe('statut léger', () => {
-  test('verrou fermé : open false, rien à lire, aucun calcul', async () => {
-    const res = await status.readGuildStatus(client, { viewerId: ALICE, guildId: GUILD, isBotAdmin: false, now: locked });
-    expect(res).toMatchObject({ available: false, open: false, route: 'full', hasMemberSnapshot: false, announce: { enabled: true, channelId: null } });
-    expect(res.publicFrom).toBe('2026-12-24T23:00:00.000Z');
-  });
-
-  test('verrou ouvert, snapshots existants, réglage d’annonce', async () => {
-    serverRoute = 'small';
-    memberRow = { userId: ALICE };
-    announcement = { enabled: false, channelId: '444444444444444444' };
-    const res = await status.readGuildStatus(client, { viewerId: ALICE, guildId: GUILD, isBotAdmin: false, now: open });
-    expect(res).toMatchObject({ available: true, open: true, route: 'small', hasMemberSnapshot: true, announce: { enabled: false, channelId: '444444444444444444' } });
-  });
-
-  test('statistiques coupées : route none, indisponible', async () => {
-    guildRow = { analyticsEnabled: false };
-    const res = await status.readGuildStatus(client, { viewerId: ALICE, guildId: GUILD, isBotAdmin: false, now: open });
-    expect(res).toMatchObject({ available: false, open: true, route: 'none' });
-  });
-
-  test('override du serveur et admin Kotbo ouvrent avant la date ; non-membre refusé', async () => {
-    setting = { lockOverride: true };
-    expect((await status.readGuildStatus(client, { viewerId: ALICE, guildId: GUILD, isBotAdmin: false, now: locked })).open).toBe(true);
-    setting = null;
-    expect((await status.readGuildStatus(client, { viewerId: ALICE, guildId: GUILD, isBotAdmin: true, now: locked })).open).toBe(true);
-    isMember = false;
-    await expect(status.readGuildStatus(client, { viewerId: BOB, guildId: GUILD, isBotAdmin: false, now: open })).rejects.toMatchObject({ status: 404 });
-    expect((await status.readGuildStatus(client, { viewerId: BOB, guildId: GUILD, isBotAdmin: true, now: open })).open).toBe(true);
-  });
-
-  test('statut global : serveurs actifs, ouverture par serveur', async () => {
-    memberRow = { userId: ALICE };
-    const res = await status.readGlobalStatus({ viewerId: ALICE, isBotAdmin: false, now: open });
-    expect(res.open).toBe(true);
-    expect(res.guilds).toEqual([{ guildId: GUILD, open: true, hasMemberSnapshot: true }]);
-    const closed = await status.readGlobalStatus({ viewerId: ALICE, isBotAdmin: false, now: locked });
-    expect(closed.guilds).toEqual([{ guildId: GUILD, open: false, hasMemberSnapshot: true }]);
-  });
 });
 
 describe('réactions emoji', () => {

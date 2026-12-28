@@ -2,7 +2,6 @@ import { Hono } from 'hono';
 import type { Client } from 'discord.js';
 import { logger } from '../../../utils/logger.js';
 import {
-  getEvaluationsDashboardData,
   generateStaffEvaluation,
   generateAllStaffEvaluations,
   updateEvaluationNote,
@@ -12,15 +11,6 @@ import { fail, guildRoute, readLenientBody, send } from '../../hono/dashboard/ki
 export function createEvaluationsRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId/evaluations';
-
-  router.get(base, ...guildRoute(client), async (c) => {
-    try {
-      return send(c, await getEvaluationsDashboardData(c.req.param('guildId')));
-    } catch (err) {
-      logger.error('EvaluationsAPI', 'Error fetching evaluations:', err);
-      return fail(c, err, 'Erreur lors de la récupération des évaluations', 'EvaluationsAPI');
-    }
-  });
 
   router.post(`${base}/generate`, ...guildRoute(client), async (c) => {
     const guildId = c.req.param('guildId');

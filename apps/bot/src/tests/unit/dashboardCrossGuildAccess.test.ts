@@ -113,21 +113,19 @@ beforeEach(() => { writes = []; writeWheres = []; });
 describe('accès entre serveurs', () => {
   test('un événement d\'un autre serveur ne se modifie ni ne se supprime', async () => {
     const router = createEventsRouter(client);
-    for (const method of ['PATCH', 'DELETE', 'GET']) {
+    for (const method of ['PATCH', 'DELETE']) {
       const res = await router.request(`/api/dashboard/guilds/${HERE}/events/event-1`, {
         method,
         headers: { cookie: 'kotbo_session=x', 'content-type': 'application/json' },
-        ...(method === 'GET' ? {} : { body: JSON.stringify({ title: 'x' }) }),
+        body: JSON.stringify({ title: 'x' }),
       });
       expect(res.status).toBe(404);
     }
     expect(writes).toEqual([]);
   });
 
-  test('les rôles d\'un lien staff d\'un autre serveur ne se touchent pas', async () => {
+  test('un lien staff d\'un autre serveur ne se synchronise pas', async () => {
     for (const [method, parts] of [
-      ['POST', ['api', 'dashboard', 'guilds', HERE, 'staff-server', 'link-1', 'mappings']],
-      ['DELETE', ['api', 'dashboard', 'guilds', HERE, 'staff-server', 'link-1', 'mappings', 'map-1']],
       ['POST', ['api', 'dashboard', 'guilds', HERE, 'staff-server', 'link-1', 'sync']],
     ] as const) {
       const res = await createStaffServerRouter(client).request(`/${parts.join('/')}`, {
@@ -164,14 +162,12 @@ describe('accès entre serveurs', () => {
 
   // Même garde, lue sur la source : ces routes passent d'abord par des contrôles de rôle qui
   // interrogent Discord, et la vérification tient en une clause sur le serveur.
-  test('déclencheurs, clés API, comptes liés et soumissions sont filtrés par serveur', () => {
+  test('déclencheurs et comptes liés sont filtrés par serveur', () => {
     const read = readRouteSource;
 
     const triggers = read('generalistModules.ts');
     expect(triggers).toMatch(/prisma\.autoResponse\.findFirst\(\{\s*where: \{ id, guildId \},/);
     expect(triggers).toMatch(/prisma\.autoResponse\.deleteMany\(\{\s*where: \{ id, guildId \},/);
-
-    expect(read('leadership/apiKeys.ts')).toContain('prisma.aPIKey.findFirst({ where: { id: keyId, guildId } })');
 
     // Indentation libre : seule compte la clause sur le serveur.
     const members = read('members.ts');

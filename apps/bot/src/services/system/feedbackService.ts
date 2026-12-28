@@ -12,8 +12,6 @@ export const FEEDBACK_BUTTON_PREFIX = 'feedback:';
 export const FEEDBACK_STATUSES = ['NEW', 'ACKNOWLEDGED', 'PLANNED', 'DONE', 'DECLINED'] as const;
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
 
-export const FEEDBACK_TYPES = ['retour', 'bloquage', 'suggestion', 'autre'] as const;
-
 export const FEEDBACK_MESSAGE_MAX = 2000;
 
 export const FEEDBACK_MAX_FILES = 3;

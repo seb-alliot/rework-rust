@@ -1,36 +1,21 @@
-import { randomBytes } from 'node:crypto';
 import { Hono } from 'hono';
-import { Prisma } from '@prisma/client';
 import {
   Client,
-  ChannelType,
   DiscordAPIError,
   GuildPremiumTier,
   PermissionFlagsBits,
   type Guild,
-  type GuildBasedChannel,
 } from 'discord.js';
 import pLimit from 'p-limit';
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
 import { redeemActivationCode } from '../../../utils/activation.js';
-import { isOnboardingBacktrack, normalizeHomeTodoPrefs } from '@kotbo/contracts';
-import {
-  trackAcquisitionStep,
-  trackDashboardOpen,
-} from '../../../services/analytics/acquisitionService.js';
 import { translate } from '../../../services/integrations/translationService.js';
 import { cache } from '../../../utils/cache.js';
 import { getGuildLanguageState, normalizeLocale } from '../../../utils/i18n.js';
-import { DEFAULT_TIMEZONE, isValidTimezone, listSupportedTimezones, normalizeTimezone } from '@kotbo/contracts';
 import { rerenderPersistentPanels } from '../../../services/core/panelRerenderService.js';
 import { dashboardAuth, fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
 import { decodePng } from '../../../services/studio/pngInput.js';
-import {
-  canFinishOnboardingWithoutPayment,
-  isOnboardingFeatureEnabled,
-  markOnboardingComplete,
-} from '../../../services/core/onboardingGate.js';
 import { getGuildName, resolveAdminAccess, resolveDashboardAccess, getGuildState, HttpError } from '../../shared.js';
 
 /**
@@ -43,44 +28,11 @@ const GUILD_EMOJI_MIME_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/w
 const GUILD_ROLE_ICON_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const GUILD_STICKER_MAX_BYTES = 512 * 1024;
 
-/**
- * Fuseau de lecture choisi par un utilisateur, ou `null` pour « suivre le
- * navigateur ».
- *
- * `normalizeTimezone` ne convient pas ici : il replie sur Europe/Paris, ce qui
- * transformerait une valeur invalide en choix explicite et figerait le lecteur
- * dans un fuseau qu'il n'a pas demande.
- */
-function normalizeStoredTimezone(value: unknown): string | null {
-  return isValidTimezone(value) ? value : null;
-}
-
-/**
- * Ecran courant du parcours, tel que le dashboard l'enregistre.
- *
- * L'etat du parcours est un JSON libre, borne en taille mais non valide champ
- * par champ : c'est le dashboard qui se le relit a lui-meme. On n'en extrait
- * donc que ce dont le tunnel a besoin, et on se mefie du reste.
- */
-function readWizardStep(state: unknown): string | null {
-  if (!state || typeof state !== 'object' || Array.isArray(state)) return null;
-  const step = (state as { step?: unknown }).step;
-  return typeof step === 'string' && step.trim() ? step.trim().slice(0, 64) : null;
-}
-
-/** Le visiteur est-il revenu sur ses pas ? Delegue a l'ordre des ecrans. */
-function wentBackward(from: string | null, to: string | null): boolean {
-  return isOnboardingBacktrack(from, to);
-}
-
-
 export function createGeneralRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId';
   // Hors serveur : la session suffit, chaque route vérifie elle-même ce qu'elle touche.
   const gate = [dashboardAuth] as const;
-
-
 
   router.post(`/api/dashboard/translate`, ...gate, async (c) => {
     try {
@@ -93,60 +45,6 @@ export function createGeneralRouter(client: Client) {
     } catch (err) {
       logger.error('GeneralAPI', 'Error translating text:', err);
       return fail(c, err, 'Erreur lors de la traduction', 'GeneralAPI');
-    }
-  });
-
-  // GET|PATCH /api/dashboard/guilds/:guildId/timezone
-  //
-  // Le bot tourne en UTC : sans ce reglage, une reunion saisie a 21h etait
-  // enregistree a 23h heure de Paris et annoncee a 19h dans les notifications.
-  router.on(['GET', 'PATCH'], `${base}/timezone`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const user = c.var.dashboardUser;
-    try {
-      const access = await resolveDashboardAccess(client, guildId, user.userId);
-      if (!access.canViewDashboard) return send(c, { error: 'Accès refusé' }, 403);
-
-      if (c.req.method === 'PATCH') {
-        if (!access.canManageSettings) return send(c, { error: 'Accès refusé' }, 403);
-
-        const body = await readBody<{ timezone?: string | null }>(c);
-        const requested = body?.timezone;
-
-        // Pas de repli sur le defaut : une requete malformee remettrait
-        // silencieusement le serveur sur Europe/Paris.
-        if (!isValidTimezone(requested)) {
-          return send(c, { error: 'Fuseau horaire invalide : utilisez un identifiant IANA (ex. Europe/Paris)' }, 400);
-        }
-
-        await prisma.guild.upsert({
-          where: { id: guildId },
-          update: { timezone: requested },
-          create: { id: guildId, timezone: requested },
-        });
-        await cache.invalidateGuild(guildId);
-
-        return send(c, {
-          timezone: requested,
-          default: DEFAULT_TIMEZONE,
-          available: listSupportedTimezones(requested),
-        });
-      }
-
-      const guild = await prisma.guild.findUnique({
-        where: { id: guildId },
-        select: { timezone: true },
-      });
-
-      const current = normalizeTimezone(guild?.timezone);
-      return send(c, {
-        timezone: current,
-        default: DEFAULT_TIMEZONE,
-        available: listSupportedTimezones(current),
-      });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error handling timezone for guild ${guildId}:`, err);
-      return fail(c, err, 'Erreur lors de la gestion du fuseau horaire', 'GeneralAPI');
     }
   });
 
@@ -271,33 +169,13 @@ export function createGeneralRouter(client: Client) {
     }
   });
 
-  router.get(`/api/dashboard/presets/shared/:shareToken`, ...gate, async (c) => {
-    const shareToken = c.req.param('shareToken');
-    try {
-      const preset = await prisma.dashboardLayoutPreset.findUnique({
-        where: { shareToken },
-        select: { id: true, name: true, description: true, creatorId: true, guildId: true, layout: true, isPublic: true, shareToken: true, createdAt: true, updatedAt: true }
-      });
-      if (!preset || !preset.isPublic) {
-        return send(c, { error: 'Preset partagé introuvable.' }, 404);
-      }
-      return send(c, { preset });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error fetching shared preset ${shareToken}:`, err);
-      return fail(c, err, 'Erreur lors de la récupération du preset partagé.', 'GeneralAPI');
-    }
-  });
-
   return router;
 }
-
 
 export function createGuildGeneralRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId';
   const gate = guildRoute(client);
-
-
 
   router.on(['GET'], [`${base}`, `${base}/state`], ...gate, async (c) => {
     const guildId = c.req.param('guildId');
@@ -321,148 +199,6 @@ export function createGuildGeneralRouter(client: Client) {
         error: "Erreur interne de chargement de l'état de la guilde",
         ...(hint ? { hint } : {}),
       }, 500);
-    }
-  });
-
-  //
-  // La sortie du tunnel qui ne passe pas par un paiement : le serveur repart
-  // sur l'offre gratuite, ou sur l'acces qu'il a deja (offre posee a la main,
-  // abonnement, code de partenariat). Le paiement, lui, clot le parcours par
-  // `syncSubscription`. Ouvrir cette sortie n'ouvre rien d'autre : `moduleGate`
-  // continue de fermer les modules hors offre.
-  //
-  // L'ecriture est deja reservee aux administrateurs du dashboard par la garde
-  // commune (`handleDashboardRoutes`) : personne d'autre ne peut l'appeler.
-  router.post(`${base}/onboarding/complete`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const body = await readBody<{ deferred?: boolean }>(c);
-      const deferred = body?.deferred === true;
-
-      const guild = await prisma.guild.findUnique({
-        where: { id: guildId },
-        select: {
-          onboardingCompletedAt: true,
-          onboardingState: true,
-          plan: true,
-          stripeSubscriptionId: true,
-          accessType: true,
-          activationCode: true,
-        },
-      });
-
-      if (!guild) {
-        return send(c, { error: 'Guilde introuvable' }, 404);
-      }
-
-      if (deferred) {
-        const currentState =
-          guild.onboardingState && typeof guild.onboardingState === 'object' && !Array.isArray(guild.onboardingState)
-            ? (guild.onboardingState as Record<string, unknown>)
-            : {};
-        await prisma.guild.update({
-          where: { id: guildId },
-          data: {
-            onboardingState: { ...currentState, deferred: true } as Prisma.InputJsonValue,
-          },
-        });
-      }
-
-      // Deja clos, ou instance qui ne presente pas de parcours : rejouer
-      // l'appel ne doit pas devenir une erreur, la page peut le refaire apres
-      // un retour de paiement ou un simple rafraichissement.
-      if (!guild.onboardingCompletedAt && isOnboardingFeatureEnabled()) {
-        await markOnboardingComplete(
-          guildId,
-          deferred
-            ? 'différé depuis welcome'
-            : canFinishOnboardingWithoutPayment(guild)
-              ? 'dernier écran, rien à payer'
-              : 'dernier écran, offre gratuite',
-        );
-      }
-
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error completing onboarding for ${guildId}:`, err);
-      return fail(c, err, 'Erreur lors de la clôture du parcours de configuration.', 'GeneralAPI');
-    }
-  });
-
-  router.get(`${base}/onboarding/state`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const guild = await prisma.guild.findUnique({
-        where: { id: guildId },
-        select: { onboardingState: true },
-      });
-      if (!guild) {
-        return send(c, { error: 'Guilde introuvable' }, 404);
-      }
-      // Le parcours vient de se charger : quelqu'un est reellement venu se
-      // servir du bot, la ou beaucoup de serveurs le posent puis l'oublient.
-      trackDashboardOpen(guildId);
-      return send(c, { state: guild.onboardingState ?? null });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error reading onboarding state for ${guildId}:`, err);
-      return fail(c, err, "Erreur lors de la lecture du parcours de configuration.", 'GeneralAPI');
-    }
-  });
-
-  router.put(`${base}/onboarding/state`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const body = await readBody<{ state?: unknown }>(c);
-      const state = body?.state;
-
-      // `null` efface : c'est ce que fait « recommencer le parcours ».
-      if (state === null) {
-        await prisma.guild.update({ where: { id: guildId }, data: { onboardingState: Prisma.DbNull } });
-        return send(c, { ok: true });
-      }
-
-      if (typeof state !== 'object' || Array.isArray(state)) {
-        return send(c, { error: "L'état du parcours doit être un objet." }, 400);
-      }
-
-      // 16 Ko : le parcours n'y met qu'une poignee de reponses et de clefs
-      // d'etapes. Au-dela, ce n'est plus un parcours qu'on enregistre.
-      const serialized = JSON.stringify(state);
-      if (serialized.length > 16_384) {
-        return send(c, { error: "L'état du parcours est trop volumineux." }, 413);
-      }
-
-      // L'etape franchie se deduit de la difference : le parcours envoie son
-      // etat complet, jamais « je viens de passer tel ecran ». Comparer avant
-      // d'ecrire est donc le seul moment ou l'on peut savoir si le visiteur a
-      // avance ou recule - et un retour en arriere ne dit pas la meme chose
-      // qu'un abandon : il signale un ecran mal compris.
-      const previous = await prisma.guild
-        .findUnique({ where: { id: guildId }, select: { onboardingState: true } })
-        .catch(() => null);
-      const previousStep = readWizardStep(previous?.onboardingState);
-      const nextStep = readWizardStep(state);
-
-      await prisma.guild.update({
-        where: { id: guildId },
-        data: { onboardingState: state as Prisma.InputJsonValue },
-      });
-
-      if (nextStep && nextStep !== previousStep) {
-        if (!previousStep) {
-          trackAcquisitionStep({ step: 'onboarding_started', guildId, metadata: { step: nextStep } });
-        }
-        trackAcquisitionStep({
-          step: wentBackward(previousStep, nextStep) ? 'onboarding_back' : 'onboarding_step',
-          guildId,
-          metadata: { step: nextStep, from: previousStep },
-        });
-      }
-
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error writing onboarding state for ${guildId}:`, err);
-      return fail(c, err, "Erreur lors de l'enregistrement du parcours de configuration.", 'GeneralAPI');
     }
   });
 
@@ -765,66 +501,6 @@ export function createGuildGeneralRouter(client: Client) {
     }
   });
 
-  router.get(`${base}/channels`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      let discordGuild = client.guilds.cache.get(guildId) ?? null;
-      if (!discordGuild) {
-        discordGuild = await client.guilds.fetch(guildId).catch(() => null) as Guild | null;
-      }
-      if (!discordGuild) {
-        return send(c, { error: 'Serveur Discord introuvable' }, 404);
-      }
-      if (discordGuild.channels.cache.size === 0) {
-        await discordGuild.channels.fetch().catch(() => null);
-      }
-      const allCh = Array.from(discordGuild.channels.cache.values()) as GuildBasedChannel[];
-      const textChannelTypes = new Set([
-        ChannelType.GuildText,
-        ChannelType.GuildAnnouncement,
-        ChannelType.GuildVoice,
-        ChannelType.GuildForum,
-        ChannelType.GuildMedia,
-        ChannelType.PublicThread,
-        ChannelType.PrivateThread,
-        ChannelType.AnnouncementThread,
-      ]);
-      const channelTypeLabel = (type: ChannelType) => {
-        switch (type) {
-          case ChannelType.GuildAnnouncement: return 'announcement';
-          case ChannelType.GuildVoice: return 'voice';
-          case ChannelType.GuildForum: return 'forum';
-          case ChannelType.GuildMedia: return 'media';
-          case ChannelType.PublicThread:
-          case ChannelType.PrivateThread:
-          case ChannelType.AnnouncementThread:
-            return 'thread';
-          default: return 'text';
-        }
-      };
-      const textChannels = allCh
-        .filter((ch) => textChannelTypes.has(ch.type))
-        .map((ch) => ({ id: ch.id, name: ch.name, mention: `<#${ch.id}>`, position: 'rawPosition' in ch ? ch.rawPosition : 0, type: channelTypeLabel(ch.type) }))
-        .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'fr'))
-        .map(({ id, name, mention, type }) => ({ id, name, mention, type }));
-      const voiceChannels = allCh
-        .filter((ch) => ch.type === ChannelType.GuildVoice || ch.type === ChannelType.GuildStageVoice)
-        .map((ch) => ({ id: ch.id, name: ch.name, mention: `<#${ch.id}>`, position: ch.rawPosition ?? 0 }))
-        .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'fr'))
-        .map(({ id, name, mention }) => ({ id, name, mention }));
-      const categories = allCh
-        .filter((ch) => ch.type === ChannelType.GuildCategory)
-        .map((ch) => ({ id: ch.id, name: ch.name, mention: `<#${ch.id}>`, position: ch.rawPosition ?? 0 }))
-        .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'fr'))
-        .map(({ id, name, mention }) => ({ id, name, mention }));
-
-      return send(c, { textChannels, voiceChannels, categories });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error getting guild channels for ${guildId}:`, err);
-      return fail(c, err, 'Erreur lors de la récupération des salons Discord', 'GeneralAPI');
-    }
-  });
-
   router.post(`${base}/activate`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;
@@ -865,344 +541,6 @@ export function createGuildGeneralRouter(client: Client) {
     } catch (err) {
       logger.error('GeneralAPI', `Error activating guild ${guildId}:`, err);
       return fail(c, err, "Erreur lors de l'activation du serveur.", 'GeneralAPI');
-    }
-  });
-
-  router.get(`${base}/user-settings`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const settings = await prisma.dashboardUserSettings.findUnique({
-        where: {
-          guildId_userId: {
-            guildId,
-            userId: user.userId
-          }
-        }
-      });
-
-      // L'apparence suit le compte, pas le serveur : la dernière ligne écrite fait foi.
-      const appearance = await prisma.dashboardUserSettings.findFirst({
-        where: { userId: user.userId },
-        orderBy: { updatedAt: 'desc' }
-      });
-
-      // Sans aucune ligne, pas de valeurs par défaut : elles écraseraient les
-      // préférences déjà choisies sur cet appareil.
-      return send(c, {
-        bentoLayout: settings?.bentoLayout ?? null,
-        ...(appearance && {
-          themeId: appearance.themeId,
-          customTheme: appearance.customTheme,
-          accentColor: appearance.accentColor,
-          sidebarBehavior: appearance.sidebarBehavior,
-          compactMode: appearance.compactMode,
-          timezone: appearance.timezone
-        }),
-        homeTodoPrefs: normalizeHomeTodoPrefs(settings?.homeTodoPrefs ?? null)
-      });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error fetching user-settings for ${guildId} / ${user.userId}:`, err);
-      return fail(c, err, 'Erreur lors de la récupération des préférences.', 'GeneralAPI');
-    }
-  });
-
-  router.put(`${base}/user-settings`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const body = await readBody<{
-        bentoLayout?: Prisma.InputJsonValue;
-        themeId?: string;
-        customTheme?: Prisma.InputJsonValue;
-        accentColor?: string;
-        sidebarBehavior?: string;
-        compactMode?: boolean;
-        timezone?: unknown;
-        homeTodoPrefs?: unknown;
-      }>(c);
-      // JSON libre cote base : on n'ecrit que la forme reconnue, jamais le
-      // corps tel qu'il arrive.
-      const homeTodoPrefs = body?.homeTodoPrefs !== undefined
-        ? normalizeHomeTodoPrefs(body.homeTodoPrefs) as unknown as Prisma.InputJsonValue
-        : undefined;
-      const appearance = {
-        themeId: body?.themeId,
-        // Prisma refuse `null` sur un champ Json, et il n'y a rien à effacer ici.
-        customTheme: body?.customTheme ?? undefined,
-        accentColor: body?.accentColor,
-        sidebarBehavior: body?.sidebarBehavior,
-        compactMode: body?.compactMode,
-        timezone: body?.timezone !== undefined ? normalizeStoredTimezone(body.timezone) : undefined
-      };
-      const settings = await prisma.dashboardUserSettings.upsert({
-        where: {
-          guildId_userId: {
-            guildId,
-            userId: user.userId
-          }
-        },
-        create: {
-          guildId,
-          userId: user.userId,
-          bentoLayout: body?.bentoLayout ?? Prisma.DbNull,
-          themeId: body?.themeId ?? 'dark',
-          customTheme: body?.customTheme ?? Prisma.DbNull,
-          accentColor: body?.accentColor ?? 'violet',
-          sidebarBehavior: body?.sidebarBehavior ?? 'auto',
-          compactMode: body?.compactMode ?? false,
-          timezone: normalizeStoredTimezone(body?.timezone),
-          homeTodoPrefs
-        },
-        update: {
-          bentoLayout: body?.bentoLayout ?? undefined,
-          ...appearance,
-          homeTodoPrefs
-        }
-      });
-      if (Object.values(appearance).some((value) => value !== undefined)) {
-        await prisma.dashboardUserSettings.updateMany({ where: { userId: user.userId }, data: appearance });
-      }
-
-      return send(c, {
-        ok: true,
-        settings: {
-          bentoLayout: settings.bentoLayout,
-          themeId: settings.themeId,
-          customTheme: settings.customTheme,
-          accentColor: settings.accentColor,
-          sidebarBehavior: settings.sidebarBehavior,
-          compactMode: settings.compactMode,
-          timezone: settings.timezone,
-          homeTodoPrefs: normalizeHomeTodoPrefs(settings.homeTodoPrefs)
-        }
-      });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error updating user-settings for ${guildId} / ${user.userId}:`, err);
-      return fail(c, err, 'Erreur lors de la mise à jour des préférences.', 'GeneralAPI');
-    }
-  });
-
-  router.get(`${base}/layout-presets`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const presets = await prisma.dashboardLayoutPreset.findMany({
-        where: { guildId, creatorId: user.userId },
-        orderBy: { updatedAt: 'desc' }
-      });
-      return send(c, { presets });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error fetching presets for ${guildId}:`, err);
-      return fail(c, err, 'Erreur lors de la récupération des presets.', 'GeneralAPI');
-    }
-  });
-
-  router.post(`${base}/layout-presets`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const body = await readBody<{ name: string; description?: string; layout: Prisma.InputJsonValue[]; isPublic?: boolean }>(c);
-      if (!body?.name || !body?.layout) {
-        return send(c, { error: 'Nom et layout requis.' }, 400);
-      }
-      const preset = await prisma.dashboardLayoutPreset.create({
-        data: {
-          guildId,
-          creatorId: user.userId,
-          name: body.name,
-          description: body.description || '',
-          layout: body.layout,
-          isPublic: body.isPublic ?? false
-        }
-      });
-      return send(c, { preset }, 201);
-    } catch (err) {
-      logger.error('GeneralAPI', `Error creating preset for ${guildId}:`, err);
-      return fail(c, err, 'Erreur lors de la création du preset.', 'GeneralAPI');
-    }
-  });
-
-  router.post(`${base}/layout-presets/import`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const body = await readBody<{ name: string; description?: string; layout: Prisma.InputJsonValue[] }>(c);
-      if (!body?.name || !body?.layout) {
-        return send(c, { error: 'Nom et layout requis.' }, 400);
-      }
-      const preset = await prisma.dashboardLayoutPreset.create({
-        data: {
-          guildId,
-          creatorId: user.userId,
-          name: body.name,
-          description: body.description || 'Importé',
-          layout: body.layout,
-          isPublic: false
-        }
-      });
-      return send(c, { preset }, 201);
-    } catch (err) {
-      logger.error('GeneralAPI', `Error importing preset for ${guildId}:`, err);
-      return fail(c, err, 'Erreur lors de l\'import du preset.', 'GeneralAPI');
-    }
-  });
-
-  router.delete(`${base}/layout-presets/:presetId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const presetId = c.req.param('presetId');
-    try {
-      const existing = await prisma.dashboardLayoutPreset.findFirst({
-        where: { id: presetId, guildId, creatorId: user.userId }
-      });
-      if (!existing) {
-        return send(c, { error: 'Preset introuvable ou accès refusé.' }, 404);
-      }
-      await prisma.dashboardLayoutPreset.delete({ where: { id: presetId } });
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error deleting preset ${presetId}:`, err);
-      return fail(c, err, 'Erreur lors de la suppression du preset.', 'GeneralAPI');
-    }
-  });
-
-  router.post(`${base}/layout-presets/:presetId/share`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const presetId = c.req.param('presetId');
-    try {
-      const existing = await prisma.dashboardLayoutPreset.findFirst({
-        where: { id: presetId, guildId, creatorId: user.userId }
-      });
-      if (!existing) {
-        return send(c, { error: 'Preset introuvable ou accès refusé.' }, 404);
-      }
-      // Generate a unique share token
-      const shareToken = existing.shareToken ?? randomBytes(16).toString('base64url');
-      const updated = await prisma.dashboardLayoutPreset.update({
-        where: { id: presetId },
-        data: { shareToken, isPublic: true }
-      });
-      return send(c, { shareToken: updated.shareToken, shareUrl: `/?importPreset=${updated.shareToken}` });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error sharing preset ${presetId}:`, err);
-      return fail(c, err, 'Erreur lors du partage du preset.', 'GeneralAPI');
-    }
-  });
-
-  router.post(`${base}/layout-presets/:presetId/apply`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const presetId = c.req.param('presetId');
-    try {
-      // User can apply their own presets or public ones
-      const preset = await prisma.dashboardLayoutPreset.findFirst({
-        where: { id: presetId, guildId, OR: [{ creatorId: user.userId }, { isPublic: true }] }
-      });
-      if (!preset) {
-        return send(c, { error: 'Preset introuvable ou accès refusé.' }, 404);
-      }
-      // Apply by updating user settings
-      // La ligne la plus récente fait foi pour l'apparence : une ligne neuve la reprend au lieu des défauts.
-      const previous = await prisma.dashboardUserSettings.findFirst({
-        where: { userId: user.userId },
-        orderBy: { updatedAt: 'desc' },
-        select: { themeId: true, customTheme: true, accentColor: true, sidebarBehavior: true, compactMode: true, timezone: true },
-      });
-      await prisma.dashboardUserSettings.upsert({
-        where: { guildId_userId: { guildId, userId: user.userId } },
-        create: {
-          ...previous,
-          customTheme: previous?.customTheme ?? Prisma.DbNull,
-          guildId,
-          userId: user.userId,
-          bentoLayout: preset.layout as Prisma.InputJsonValue,
-        },
-        update: { bentoLayout: preset.layout as Prisma.InputJsonValue }
-      });
-      return send(c, { ok: true, layout: preset.layout });
-    } catch (err) {
-      logger.error('GeneralAPI', `Error applying preset ${presetId}:`, err);
-      return fail(c, err, 'Erreur lors de l\'application du preset.', 'GeneralAPI');
-    }
-  });
-
-  // Export global : progression des membres (niveaux, monnaie, quêtes)
-  router.get(`${base}/exports/progression`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const [levels, rpgProfiles, completedQuests, rpgQuestsCompleted] = await Promise.all([
-        prisma.memberLevel.findMany({ where: { guildId }, select: { userId: true, level: true, xp: true, dailyXp: true, lastXpGain: true } }),
-        prisma.rpgProfile.findMany({ where: { guildId }, select: { userId: true, balance: true, level: true, xp: true, dailyStreak: true } }),
-        // Les anciennes quêtes communautaires vivent désormais dans le moteur unique (ligne suivante).
-        Promise.resolve([] as Array<{ userId: string; _count: { _all: number } }>),
-        prisma.rpgQuestProgress.groupBy({
-          by: ['userId'],
-          where: { guildId, status: { in: ['COMPLETED', 'CLAIMED'] } },
-          _count: { _all: true },
-        }),
-      ]);
-
-      const discordGuild = client.guilds.cache.get(guildId);
-      const map = new Map<string, {
-        userId: string;
-        username: string;
-        level: number;
-        xp: number;
-        coins: number;
-        rpgLevel: number;
-        rpgXp: number;
-        dailyStreak: number;
-        questsCompleted: number;
-        rpgQuestsCompleted: number;
-      }>();
-
-      const ensure = (userId: string) => {
-        let row = map.get(userId);
-        if (!row) {
-          const member = discordGuild?.members.cache.get(userId);
-          row = {
-            userId,
-            username: member?.displayName ?? member?.user.username ?? userId,
-            level: 0,
-            xp: 0,
-            coins: 0,
-            rpgLevel: 0,
-            rpgXp: 0,
-            dailyStreak: 0,
-            questsCompleted: 0,
-            rpgQuestsCompleted: 0,
-          };
-          map.set(userId, row);
-        }
-        return row;
-      };
-
-      for (const l of levels) {
-        const row = ensure(l.userId);
-        row.level = l.level;
-        row.xp = l.xp;
-      }
-      for (const p of rpgProfiles) {
-        const row = ensure(p.userId);
-        row.coins = p.balance;
-        row.rpgLevel = p.level;
-        row.rpgXp = p.xp;
-        row.dailyStreak = p.dailyStreak;
-      }
-      for (const q of completedQuests) {
-        ensure(q.userId).questsCompleted = q._count._all;
-      }
-      for (const q of rpgQuestsCompleted) {
-        ensure(q.userId).rpgQuestsCompleted = q._count._all;
-      }
-
-      const members = Array.from(map.values()).sort((a, b) => b.xp - a.xp || b.coins - a.coins);
-      return send(c, { members });
-    } catch (err) {
-      logger.error('GeneralAPI', 'Error exporting member progression:', err);
-      return fail(c, err, "Erreur lors de l'export de la progression des membres.", 'GeneralAPI');
     }
   });
 

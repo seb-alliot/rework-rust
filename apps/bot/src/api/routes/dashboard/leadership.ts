@@ -4,39 +4,6 @@ import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
 import { resolveDashboardAccess, resolveProfileRoleDisplay } from '../../shared.js';
 import {
-  getStaffAlertsAndProgression,
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-} from '../../../services/staff/staffLeadershipService.js';
-import {
   getStaffMember,
   
   
@@ -69,9 +36,9 @@ import {
   
 } from '../../../services/staff/staffManagementService.js';
 import { getStaffProfileSnapshot } from '../../../services/progression/profileService.js';
-import { canViewFeatureSection, getCachedFeatureAccess } from './featureGate.js';
+import { getCachedFeatureAccess } from './featureGate.js';
 
-import { dashboardAuth, fail, guildRoute, send } from '../../hono/dashboard/kit.js';
+import { dashboardAuth, fail, send } from '../../hono/dashboard/kit.js';
 /**
  * Profil et statistiques staff d'une personne (`/users/:userId/...?guildId=`),
  * et synthèse leadership d'un serveur. Les routes `/users` vérifient elles-mêmes
@@ -231,23 +198,6 @@ export function createLeadershipRouter(client: Client) {
       logger.error('StaffAPI', 'Error getting staff stats:', err);
       return fail(c, err, 'Erreur lors de la récupération des statistiques', 'StaffAPI');
     }
-  });
-
-  // Memes alertes que `staff/alerts`, sans aucune garde jusqu'ici.
-  router.get('/api/dashboard/guilds/:guildId/leadership', ...guildRoute(client), async (c) => {
-    const guildId = c.req.param('guildId');
-    const access = c.var.effectiveAccess;
-    const isStaffLevel = access.level === 'admin' || access.level === 'moderator';
-    if (!isStaffLevel || !(await canViewFeatureSection(client, guildId, access, c.var.dashboardUser.userId, 'staff_directory'))) {
-      return send(c, { error: 'Accès refusé. Votre rôle ne donne pas accès à cette section.', code: 'feature_denied' }, 403);
-    }
-  try {
-    const metrics = await getStaffAlertsAndProgression(guildId);
-    return send(c, { metrics });
-  } catch (err) {
-    logger.error('StaffAPI', 'Error getting leadership metrics:', err);
-    return fail(c, err, 'Erreur lors de la récupération des métriques leadership', 'StaffAPI');
-  }
   });
 
   return router;

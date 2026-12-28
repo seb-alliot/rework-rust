@@ -403,16 +403,6 @@ function buildAnomalyAlerts(
 const CACHE_TTL_MS = 120_000;
 const cache = new Map<string, { expiresAt: number; data: PredictionData }>();
 
-export function invalidatePredictionCache(guildId?: string): void {
-  if (!guildId) {
-    cache.clear();
-    return;
-  }
-  for (const key of cache.keys()) {
-    if (key.startsWith(`${guildId}:`)) cache.delete(key);
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Point d'entrée
 // ---------------------------------------------------------------------------

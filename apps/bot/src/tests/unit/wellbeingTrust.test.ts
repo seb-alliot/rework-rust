@@ -16,7 +16,6 @@ import {
   trackingCodeHash,
   trackingStatus,
 } from '../../services/staff/wellbeingReportPolicy';
-import { agendaItems } from '../../services/staff/wellbeingWorkloadPolicy';
 
 const HOUR = 3_600_000;
 const NOW = new Date('2026-11-25T12:00:00Z');
@@ -124,28 +123,5 @@ describe('mentions dans une note', () => {
 
   test('le message ne dit rien du dossier', () => {
     expect(mentionText('200000000000000001')).toContain('<@200000000000000001>');
-  });
-});
-
-describe('mes échéances', () => {
-  const day = (days: number) => new Date(NOW.getTime() + days * 24 * HOUR);
-  const cases = [
-    { id: 'a', status: 'OPEN', assigneeId: 'me', reviewAt: day(2) },
-    { id: 'b', status: 'OPEN', assigneeId: 'me', reviewAt: day(20) },
-    { id: 'c', status: 'CLOSED', assigneeId: 'me', reviewAt: day(1) },
-    { id: 'd', status: 'MONITORING', assigneeId: 'other', reviewAt: day(1) },
-  ];
-  const tasks = [
-    { id: 't1', caseId: 'd', assigneeId: 'me', dueAt: day(-1), doneAt: null },
-    { id: 't2', caseId: 'a', assigneeId: null, dueAt: day(3), doneAt: null },
-    { id: 't3', caseId: 'd', assigneeId: null, dueAt: day(3), doneAt: null },
-    { id: 't4', caseId: 'a', assigneeId: 'me', dueAt: day(1), doneAt: day(-2) },
-  ];
-
-  test('échéances de mes dossiers et mes tâches sur sept jours, retards compris, par date', () => {
-    const items = agendaItems(cases, tasks, 'me', NOW);
-    expect(items.map((item) => `${item.kind}:${item.caseId}`)).toEqual(['task:d', 'review:a', 'task:a']);
-    expect(items[0]?.overdue).toBe(true);
-    expect(items[1]?.overdue).toBe(false);
   });
 });

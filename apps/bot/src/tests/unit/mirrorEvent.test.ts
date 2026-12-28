@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { DiscordAPIError, GuildScheduledEventStatus, PermissionFlagsBits, RESTJSONErrorCodes, type Guild } from 'discord.js';
-import { canCreateEvents, syncMirrorEvent } from '../../services/features/mirrorEvent.js';
+import { DiscordAPIError, GuildScheduledEventStatus, RESTJSONErrorCodes, type Guild } from 'discord.js';
+import { syncMirrorEvent } from '../../services/features/mirrorEvent.js';
 import {
   customMirrorEvent,
   lotteryMirrorEvent,
@@ -233,10 +233,4 @@ describe('synchronisation avec Discord', () => {
     expect(calls).toEqual(['edit:start:end:#tournois']);
   });
 
-  test('créer demande « Créer des événements » : « Gérer les événements » ne suffit pas', async () => {
-    const guildWith = (flag: bigint) => ({ members: { me: { permissions: { has: (asked: bigint) => asked === flag } } } }) as unknown as Guild;
-    expect(await canCreateEvents(guildWith(PermissionFlagsBits.CreateEvents))).toBe(true);
-    expect(await canCreateEvents(guildWith(PermissionFlagsBits.ManageEvents))).toBe(false);
-    expect(await canCreateEvents(undefined)).toBeNull();
-  });
 });

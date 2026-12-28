@@ -5,12 +5,10 @@ import {
   normalizeTags,
   approvalsComplete,
   normalizeApprovalsRequired,
-  normalizeView,
   pickAssignee,
   raisePriority,
   slaAlertDue,
   staffReminderDue,
-  viewWhere,
   waitingOn,
 } from '../../services/features/ticketHelpdesk.js';
 
@@ -112,28 +110,6 @@ describe('objectifs de service', () => {
     const result = computeSla(closed, sla, at('2026-10-05T00:00:00Z'));
     expect(result.firstResponse).toBeNull();
     expect(result.resolution?.status).toBe('met');
-  });
-});
-
-describe('vues', () => {
-  const ctx = { guildId: 'g', userId: 'me', now: at('2026-10-01T12:00:00Z'), sla: { firstResponseMinutes: 60, resolutionHours: null }, staffTurnField: 'FIELD' };
-
-  test('vue inconnue : retombe sur « ouverts »', () => {
-    expect(normalizeView('nimporte')).toBe('open');
-  });
-
-  test('mes tickets, non attribués', () => {
-    expect(viewWhere('mine', ctx)).toMatchObject({ guildId: 'g', claimedById: 'me' });
-    expect(viewWhere('unassigned', ctx)).toEqual({ guildId: 'g', status: 'OPEN', claimedById: null });
-  });
-
-  test('dépassés : seulement avec un objectif', () => {
-    expect(viewWhere('breached', ctx)).toMatchObject({ OR: [{ firstResponseAt: null, createdAt: { lt: at('2026-10-01T11:00:00Z') } }] });
-    expect(viewWhere('breached', { ...ctx, sla: { firstResponseMinutes: null, resolutionHours: null } })).toBeNull();
-  });
-
-  test('en attente du staff compare les deux colonnes', () => {
-    expect(viewWhere('waiting_staff', ctx)).toMatchObject({ OR: [{ lastStaffMessageAt: null }, { lastMemberMessageAt: { gt: 'FIELD' } }] });
   });
 });
 

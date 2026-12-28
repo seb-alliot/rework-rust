@@ -31,17 +31,6 @@ export function createWrappedAnnounceRouter(client: Client) {
     if (!access.canManageSettings) throw new WrappedError(403, 'Réservé aux administrateurs du serveur.');
   }
 
-  router.get(path, dashboardAuth, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      await adminOf(c, guildId);
-      const [settings, finished] = await Promise.all([prismaStore.settings(guildId), prismaStore.finished()]);
-      return send(c, { settings, announced: finished.has(guildId) });
-    } catch (err) {
-      return failure(c, err, "Impossible de charger le réglage de l'annonce.");
-    }
-  });
-
   router.put(path, dashboardAuth, async (c) => {
     const { userId } = c.var.dashboardUser;
     if (!checkRateLimit(limiter, userId, 20, 60_000)) return send(c, { error: 'Trop de requêtes. Réessaie dans un instant.' }, 429);

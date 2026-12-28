@@ -215,17 +215,6 @@ export async function updateRoleAccess(
   });
 }
 
-/** Droits des cles MCP regroupes par fonctionnalite, pour la matrice du Centre de gestion. */
-export async function listKeyAccessByFeature(guildId: string) {
-  const rows = await prisma.mcpKeyFeatureAccess.findMany({
-    where: { guildId, key: { isActive: true } },
-    orderBy: { keyId: 'asc' },
-  });
-  const byFeature: Record<string, typeof rows> = {};
-  for (const row of rows) (byFeature[row.featureKey] ??= []).push(row);
-  return byFeature;
-}
-
 /** Remplace les droits des cles sur une fonctionnalite (meme transaction que les roles). */
 export async function updateKeyAccess(
   guildId: string,

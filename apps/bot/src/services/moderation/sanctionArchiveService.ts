@@ -182,16 +182,7 @@ export async function deleteSanctions(
 }
 
 /** Durée de conservation de la corbeille (RGPD : pas d'archive éternelle d'une suppression volontaire). */
-export const DELETION_RETENTION_DAYS = 90;
-
-/** Sanctions supprimées encore restaurables, les plus récentes d'abord. */
-export async function listDeletedSanctions(guildId: string, limit = 100) {
-  return prisma.sanctionDeletion.findMany({
-    where: { guildId, restoredAt: null },
-    orderBy: { deletedAt: 'desc' },
-    take: Math.min(Math.max(limit, 1), 200),
-  });
-}
+const DELETION_RETENTION_DAYS = 90;
 
 export type RestoreResult =
   | { ok: true; sanctionId: string }

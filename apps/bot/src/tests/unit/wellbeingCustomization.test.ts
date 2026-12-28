@@ -12,14 +12,12 @@ import {
   cleanTags,
   cleanTaskPlans,
   crisisTasksOf,
-  describeCustomization,
   planTaskDrafts,
   tagNames,
   tagCounts,
   cleanNoteTemplates,
   NOTE_TEMPLATE_MAX,
   NOTE_TEMPLATE_TEXT_MAX,
-  copyableCustomization,
 } from '../../services/staff/wellbeingCustomPolicy';
 import { CRISIS_PROTOCOL_TASKS, crisisTaskDrafts } from '../../services/staff/wellbeingCasePolicy';
 import { cleanBoardColumns } from '../../services/staff/wellbeingBoardPolicy';
@@ -147,13 +145,6 @@ describe('étiquettes', () => {
   });
 });
 
-describe('journal de la personnalisation', () => {
-  test('la ligne d’audit nomme ce qui a été réglé', () => {
-    expect(describeCustomization('tags', [{ label: 'Mineur' }, { label: 'Hors serveur' }])).toBe('Étiquettes : Mineur, Hors serveur');
-    expect(describeCustomization('crisisTasks', [])).toBe('Protocole de crise : protocole de départ');
-  });
-});
-
 describe('colonnes, toujours nettoyées de la même façon', () => {
   test('libellé unique et identifiant valide', () => {
     const columns = cleanBoardColumns([{ id: 'a-1', label: 'À contacter' }, { id: 'a-1', label: 'à contacter' }, { id: 'BAD ID', label: 'Médiation' }], newId);
@@ -199,37 +190,5 @@ describe('trames de notes de fiche', () => {
     expect(cleanNoteTemplates(many, newId)).toHaveLength(NOTE_TEMPLATE_MAX);
   });
 
-  test('le journal les nomme', () => {
-    expect(describeCustomization('noteTemplates', [])).toBe('Trames de notes : aucune');
-  });
-});
-
-describe('réglages repris d’une autre cellule du réseau', () => {
-  const source = {
-    enabled: true,
-    networkPool: true,
-    caseCategories: [{ id: 'abc', label: 'Hors serveur', template: '', planId: null }],
-    crisisTasks: [{ label: 'Appeler', dueHours: 2 }],
-    taskPlans: [],
-    noteTemplates: [],
-    caseTags: [{ id: 't', label: 'Mineur' }],
-  };
-
-  test('seuls les réglages demandés sont repris, nettoyés', () => {
-    expect(copyableCustomization(source, ['categories', 'crisisTasks'])).toEqual<unknown>({
-      caseCategories: [{ id: 'abc', label: 'Hors serveur', template: '', planId: null }],
-      crisisTasks: [{ label: 'Appeler', dueHours: 2 }],
-    });
-  });
-
-  test('une cellule qui ne partage pas avec le réseau ne se copie pas', () => {
-    expect(copyableCustomization({ ...source, networkPool: false }, ['categories'])).toBeNull();
-    expect(copyableCustomization({ ...source, enabled: false }, ['categories'])).toBeNull();
-  });
-
-  test('un réglage inconnu est ignoré', () => {
-    expect(copyableCustomization(source, ['inconnu', 'tags'])).toEqual<unknown>({ caseTags: [{ id: 't', label: 'Mineur' }] });
-    expect(copyableCustomization(source, ['constructor', 'toString', '__proto__'])).toEqual<unknown>({});
-  });
 });
 

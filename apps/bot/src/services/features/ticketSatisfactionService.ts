@@ -37,19 +37,11 @@ type SatisfactionReview = {
   ticketId: string;
 };
 
-type StaffSatisfactionRow = {
-  staffId: string | null;
-  _avg: { rating: number | null };
-  _count: { rating: number };
-};
-
 export const SATISFACTION_COMMENT_MAX_LENGTH = 500;
 /** Bornes du délai d'expiration du bouton « Ajouter un commentaire », en secondes. */
 const COMMENT_TIMEOUT_MIN = 30;
 const COMMENT_TIMEOUT_MAX = 900;
 export const DEFAULT_COMMENT_TIMEOUT = 120;
-/** Nombre de commentaires affichés directement sous chaque staff dans le dashboard. */
-const STAFF_COMMENT_PREVIEW = 3;
 
 const RATING_EMOJIS = ['', '\u{1F621}', '\u{1F615}', '\u{1F610}', '\u{1F642}', '\u{1F929}'];
 
@@ -539,106 +531,6 @@ export async function getStaffSatisfactionStats(guildId: string, staffId?: strin
   };
 }
 
-export async function getSatisfactionDashboardData(guildId: string, client?: Client) {
-  const [global, byStaffRaw, commentCountsRaw, commentRowsRaw] = await Promise.all([
-    getStaffSatisfactionStats(guildId, undefined, client),
-    prismaRead.ticketSatisfaction.groupBy({
-      by: ['staffId'],
-      where: { guildId, staffId: { not: null } },
-      _avg: { rating: true },
-      _count: { rating: true },
-      orderBy: { _avg: { rating: 'desc' } },
-    }),
-    prismaRead.ticketSatisfaction.groupBy({
-      by: ['staffId'],
-      where: { guildId, staffId: { not: null }, comment: { not: null } },
-      _count: { comment: true },
-    }),
-    // Un seul passage sur les commentaires récents, découpé par staff en mémoire :
-    // le détail complet reste accessible via la route paginée.
-    prismaRead.ticketSatisfaction.findMany({
-      where: { guildId, staffId: { not: null }, comment: { not: null } },
-      orderBy: { createdAt: 'desc' },
-      take: 300,
-      select: { rating: true, staffId: true, userId: true, comment: true, createdAt: true, ticketId: true },
-    }),
-  ]);
-  const byStaff = byStaffRaw as StaffSatisfactionRow[];
-  const commentRows = commentRowsRaw as SatisfactionReview[];
-
-  const commentCounts = new Map(
-    (commentCountsRaw as { staffId: string | null; _count: { comment: number } }[])
-      .map((row) => [row.staffId!, row._count.comment]),
-  );
-
-  const previewByStaff = new Map<string, SatisfactionReview[]>();
-  for (const row of commentRows) {
-    const bucket = previewByStaff.get(row.staffId!) ?? [];
-    if (bucket.length >= STAFF_COMMENT_PREVIEW) continue;
-    bucket.push(row);
-    previewByStaff.set(row.staffId!, bucket);
-  }
-
-  const people = await resolveSatisfactionPeople(
-    guildId,
-    [
-      ...byStaff.map((s) => s.staffId),
-      ...commentRows.flatMap((row) => [row.staffId, row.userId]),
-    ].filter((userId): userId is string => Boolean(userId)),
-    client,
-  );
-
-  return {
-    global,
-    byStaff: byStaff.map((s) => ({
-      staffId: s.staffId!,
-      staff: people.get(s.staffId!) ?? null,
-      averageRating: s._avg.rating ?? 0,
-      totalResponses: s._count.rating,
-      commentCount: commentCounts.get(s.staffId!) ?? 0,
-      recentComments: (previewByStaff.get(s.staffId!) ?? []).map((review) => ({
-        ...review,
-        user: people.get(review.userId) ?? null,
-      })),
-    })),
-  };
-}
-
-/** Avis d'un staff, paginés - alimente la modale « Voir tous les avis » du dashboard. */
-export async function getStaffSatisfactionReviews(
-  guildId: string,
-  staffId: string,
-  options: { limit?: number; offset?: number; commentsOnly?: boolean } = {},
-  client?: Client,
-) {
-  const limit = Number.isFinite(options.limit) ? Math.min(Math.max(Math.trunc(options.limit!), 1), 100) : 20;
-  const offset = Number.isFinite(options.offset) ? Math.max(Math.trunc(options.offset!), 0) : 0;
-  const where: Prisma.TicketSatisfactionWhereInput = { guildId, staffId };
-  if (options.commentsOnly) where.comment = { not: null };
-
-  const [rowsRaw, total] = await Promise.all([
-    prismaRead.ticketSatisfaction.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      skip: offset,
-      take: limit,
-      select: { rating: true, staffId: true, userId: true, comment: true, createdAt: true, ticketId: true },
-    }),
-    prismaRead.ticketSatisfaction.count({ where }),
-  ]);
-  const rows = rowsRaw as SatisfactionReview[];
-
-  const people = await resolveSatisfactionPeople(guildId, rows.map((row) => row.userId), client);
-
-  return {
-    reviews: rows.map((review) => ({ ...review, user: people.get(review.userId) ?? null })),
-    total,
-    limit,
-    offset,
-    hasMore: offset + rows.length < total,
-  };
-}
-
 const DAY_MS = 86_400_000;
 
 type DailyRow = { rating: number; createdAt: Date; hasComment: boolean };
@@ -695,53 +587,6 @@ export async function getSatisfactionTrend(guildId: string, days: number) {
   );
 }
 
-export type SatisfactionReviewSort = 'newest' | 'oldest' | 'rating_desc' | 'rating_asc';
-
-/** Fil d'avis du serveur, filtré et paginé côté base. La recherche porte sur le commentaire et l'identifiant du membre. */
-export async function getSatisfactionReviews(
-  guildId: string,
-  options: { limit?: number; offset?: number; days?: number; rating?: number; staffId?: string; commentsOnly?: boolean; q?: string; sort?: SatisfactionReviewSort } = {},
-  client?: Client,
-) {
-  const limit = Number.isFinite(options.limit) ? Math.min(Math.max(Math.trunc(options.limit!), 1), 50) : 20;
-  const offset = Number.isFinite(options.offset) ? Math.max(Math.trunc(options.offset!), 0) : 0;
-  const and: Prisma.TicketSatisfactionWhereInput[] = [];
-  if (options.days && options.days > 0) and.push({ createdAt: { gte: new Date(Date.now() - options.days * DAY_MS) } });
-  if (options.rating && options.rating >= 1 && options.rating <= 5) and.push({ rating: Math.trunc(options.rating) });
-  if (options.staffId) and.push({ staffId: options.staffId });
-  if (options.commentsOnly) and.push({ comment: { not: null } });
-  const q = options.q?.trim().slice(0, 100);
-  if (q) and.push({ OR: [{ comment: { contains: q, mode: 'insensitive' } }, { userId: q }] });
-  const where: Prisma.TicketSatisfactionWhereInput = { guildId, AND: and };
-
-  const orderBy: Prisma.TicketSatisfactionOrderByWithRelationInput[] =
-    options.sort === 'oldest' ? [{ createdAt: 'asc' }]
-      : options.sort === 'rating_desc' ? [{ rating: 'desc' }, { createdAt: 'desc' }]
-        : options.sort === 'rating_asc' ? [{ rating: 'asc' }, { createdAt: 'desc' }]
-          : [{ createdAt: 'desc' }];
-
-  const [rowsRaw, total] = await Promise.all([
-    prismaRead.ticketSatisfaction.findMany({
-      where, orderBy, skip: offset, take: limit,
-      select: { id: true, rating: true, staffId: true, userId: true, comment: true, createdAt: true, ticketId: true },
-    }),
-    prismaRead.ticketSatisfaction.count({ where }),
-  ]);
-  const rows = rowsRaw as SatisfactionReview[];
-  const people = await resolveSatisfactionPeople(
-    guildId,
-    rows.flatMap((row) => [row.userId, row.staffId]).filter((id): id is string => Boolean(id)),
-    client,
-  );
-  return {
-    reviews: rows.map((review) => ({ ...review, user: people.get(review.userId) ?? null, staff: review.staffId ? people.get(review.staffId) ?? null : null })),
-    total,
-    limit,
-    offset,
-    hasMore: offset + rows.length < total,
-  };
-}
-
 /** Supprime un avis et, si possible, son message dans le salon des avis. Faux si l'avis n'existe pas sur ce serveur. */
 export async function deleteSatisfactionReview(client: Client, guildId: string, id: string): Promise<boolean> {
   const row = await prisma.ticketSatisfaction.findFirst({
@@ -790,7 +635,7 @@ export type SatisfactionLogConfig = {
   anonymous: boolean;
 };
 
-export async function getSatisfactionLogConfig(guildId: string): Promise<SatisfactionLogConfig> {
+async function getSatisfactionLogConfig(guildId: string): Promise<SatisfactionLogConfig> {
   const guild = await prismaRead.guild.findUnique({
     where: { id: guildId },
     select: {

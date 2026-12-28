@@ -27,11 +27,6 @@ export function cleanBoardColumns(input: unknown, newId: () => string): BoardCol
   return cleanLabeledList(input, { max: BOARD_COLUMN_MAX, labelMax: BOARD_COLUMN_LABEL_MAX, newId, idPattern: COLUMN_ID_RE }, () => ({}));
 }
 
-/** Ligne d'audit d'une modification des colonnes. */
-export function describeBoardColumns(columns: readonly BoardColumn[]): string {
-  return `Colonnes du suivi : ${columns.length > 0 ? columns.map((column) => column.label).join(', ') : 'aucune'}`;
-}
-
 /** Nom d'une étape pour l'historique ; null si aucune, ou si la colonne n'existe plus. */
 export function stageLabel(columns: readonly BoardColumn[], stage: string | null): string | null {
   return stage ? columns.find((column) => column.id === stage)?.label ?? null : null;

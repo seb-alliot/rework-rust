@@ -332,7 +332,7 @@ export function isValidMcpGuildId(guildId: string): boolean {
   return /^\d{15,20}$/.test(guildId);
 }
 
-export function mcpProtectedResourceMetadata(base: string) {
+function mcpProtectedResourceMetadata(base: string) {
   return {
     resource: base,
     authorization_servers: [base],
@@ -342,7 +342,7 @@ export function mcpProtectedResourceMetadata(base: string) {
   };
 }
 
-export function mcpAuthorizationServerMetadata(base: string) {
+function mcpAuthorizationServerMetadata(base: string) {
   return {
     issuer: base,
     authorization_endpoint: `${base}/oauth/authorize`,
@@ -625,14 +625,6 @@ function makeAccessToken(opts: {
       expiresIn: '1h',
     }
   );
-}
-
-export function makeMcpDirectUrl(req: Pick<McpReq, 'headers'>, url: URL, guildId: string, keyId: string) {
-  const token = makeMcpDirectToken(guildId, keyId);
-  return {
-    directUrl: `${publicOrigin(req, url)}/api/mcp-direct/${guildId}/${token}`,
-    expiresAt: new Date(Date.now() + MCP_DIRECT_TOKEN_TTL_SECONDS * 1000).toISOString(),
-  };
 }
 
 export function makeMcpDirectToken(guildId: string, keyId: string) {

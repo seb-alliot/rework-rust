@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import {
   DEFAULT_ALERT_EVENTS,
   WELLBEING_ALERT_EVENTS,
-  alertPreviews,
   alertText,
 } from '../../services/staff/wellbeingAlertPolicy';
 import {
@@ -10,7 +9,6 @@ import {
   dissolutionDate,
   dissolutionDue,
   emptiesComposition,
-  journalCsv,
 } from '../../services/staff/wellbeingAccessPolicy';
 import { REPORTER_REPLY_MAX } from '../../services/staff/wellbeingReportPolicy';
 
@@ -50,37 +48,5 @@ describe('dissolution différée de la cellule', () => {
 describe('réponse au signaleur', () => {
   test('un message court', () => {
     expect(REPORTER_REPLY_MAX).toBe(500);
-  });
-});
-
-describe('journal exportable', () => {
-  const rows = [
-    { date: new Date('2026-11-20T10:00:00Z'), source: 'audit', actor: 'alice', action: 'Consultation', details: 'Accès d\'urgence : dossier c1 ouvert.' },
-    { date: new Date('2026-11-21T10:00:00Z'), source: 'break-glass', actor: 'dir', action: 'APPROVED', details: '=HYPERLINK("x")' },
-  ];
-
-  test('une ligne d en-tête, puis une ligne par entrée', () => {
-    const lines = journalCsv(rows).trim().split('\r\n');
-    expect(lines).toHaveLength(3);
-    expect(lines[0]).toBe('date,source,auteur,action,details');
-    expect(lines[1]).toContain('2026-11-20T10:00:00.000Z');
-  });
-
-  test('les guillemets sont doublés et une formule ne peut pas s exécuter dans un tableur', () => {
-    const csv = journalCsv(rows);
-    expect(csv).toContain('"\'=HYPERLINK(""x"")"');
-    expect(csv).toContain('"Accès d\'urgence : dossier c1 ouvert."');
-  });
-});
-
-describe('aperçu des alertes', () => {
-  test('un texte lisible par événement, sans mention ni date Discord brute', () => {
-    const previews = alertPreviews('alice', NOW);
-    expect(Object.keys(previews).sort()).toEqual([...WELLBEING_ALERT_EVENTS].sort());
-    for (const text of Object.values(previews)) {
-      expect(text).not.toContain('<@');
-      expect(text).not.toContain('<t:');
-    }
-    expect(previews.BREAK_GLASS).toContain('@alice');
   });
 });

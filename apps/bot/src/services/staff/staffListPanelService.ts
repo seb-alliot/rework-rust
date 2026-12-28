@@ -114,14 +114,6 @@ export async function saveStaffListPanel(
   return publishStaffListPanel(panel.id, true);
 }
 
-export async function deleteStaffListPanel(guildId: string, panelId: string): Promise<boolean> {
-  const panel = await prisma.staffListPanel.findFirst({ where: { id: panelId, guildId } });
-  if (!panel) return false;
-  await deletePanelMessage(panel.channelId, panel.messageId);
-  await prisma.staffListPanel.delete({ where: { id: panel.id } });
-  return true;
-}
-
 /** Balayage periodique : les panneaux des serveurs tenus par ce processus. */
 export async function refreshStaffListPanels(): Promise<void> {
   const guildIds = [...getClient().guilds.cache.keys()];

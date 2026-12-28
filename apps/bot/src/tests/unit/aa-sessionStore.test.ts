@@ -55,15 +55,6 @@ describe('dashboard session store', () => {
     expect(restored?.discordAccessToken).toBe('discord-access-secret');
   });
 
-  test('deletes a session and rejects it afterwards', async () => {
-    const created = await store.createDashboardSession({
-      userId: '123', username: 'nathan', avatar: null,
-      discordAccessToken: 'secret', discordExpiresIn: 3600,
-    });
-    await store.deleteDashboardSession(created.id);
-    expect(await store.getDashboardSession(created.id)).toBeNull();
-  });
-
   test('parses both production and development cookie names', () => {
     expect(store.sessionIdFromCookieHeader('__Host-kotbo_session=prod; other=1')).toBe('prod');
     expect(store.sessionIdFromCookieHeader('kotbo_session=dev')).toBe('dev');

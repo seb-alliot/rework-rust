@@ -8,21 +8,13 @@
  */
 import { Prisma } from '@prisma/client';
 import {
-  buildLogBuckets,
-  decodeTimeCursor,
-  encodeTimeCursor,
   isSensitiveLogAction,
-  resolveLogPeriod,
-  type LogActivityResponse,
   type LogAuditEntry,
-  type LogEntriesResponse,
   type LogFilters,
-  type LogPeriod,
   type LogSource,
 } from '@kotbo/shared';
 import { prismaRead } from '../../utils/db.js';
 
-const DAY_MS = 86_400_000;
 const SNOWFLAKE = /^\d{5,25}$/;
 const MAX_ITEMS = 50;
 const MAX_TEXT = 100;
@@ -43,26 +35,6 @@ export function parseList(raw: string[] | undefined, validate?: (v: string) => b
     }
   }
   return [...out];
-}
-
-export function parseLogFilters(get: (key: string) => string[] | undefined, q: string | undefined): LogFilters {
-  return {
-    who: parseList(get('who')),
-    module: parseList(get('module')),
-    channel: parseList(get('channel'), (v) => SNOWFLAKE.test(v)),
-    q: (q ?? '').trim().slice(0, MAX_TEXT),
-  };
-}
-
-/** `preset=7|30|90|custom&from&to` -> période (préréglage inconnu = 30). */
-export function parseLogPeriod(preset: string | undefined, from: string | undefined, to: string | undefined): LogPeriod {
-  if (preset === 'custom') return { preset: 'custom', from, to };
-  if (preset === '7' || preset === '30' || preset === '90') return { preset };
-  return { preset: '30' };
-}
-
-export function parseLogSource(raw: string | undefined): LogSource | null {
-  return raw === 'staff' || raw === 'discord' ? raw : null;
 }
 
 /** Le même filtre, en clause Prisma (liste) ... */
@@ -108,65 +80,6 @@ export function auditWhereSql(guildId: string, source: LogSource, filters: LogFi
     parts.push(Prisma.sql`("action" ILIKE ${like} OR "details" ILIKE ${like} OR "user" ILIKE ${like} OR "module" ILIKE ${like} OR "context" ILIKE ${like})`);
   }
   return Prisma.join(parts, ' AND ');
-}
-
-type BucketRow = { key: string; module: string; n: number };
-
-export async function computeLogActivity(input: {
-  guildId: string;
-  source: LogSource;
-  filters: LogFilters;
-  period: LogPeriod;
-  timeZone: string;
-  now?: Date;
-}): Promise<LogActivityResponse> {
-  const { guildId, source, filters, timeZone } = input;
-  const range = resolveLogPeriod(input.period, input.now ?? new Date(), LOG_MAX_RETENTION_DAYS);
-  const { from, to, previousFrom, granularity } = range;
-  const where = auditWhereSql(guildId, source, filters, from, to);
-  // dateIso est stocké en UTC sans fuseau : on le lit en heure locale du demandeur.
-  const local = Prisma.sql`(("dateIso" AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone})`;
-  const keyFormat = granularity === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD';
-
-  const [rows, hours, people, previousTotal] = await Promise.all([
-    prismaRead.$queryRaw<BucketRow[]>`
-      SELECT to_char(date_trunc(${granularity}, ${local}), ${keyFormat}) AS key, "module" AS module, COUNT(*)::int AS n
-        FROM "dashboard_audit_logs" WHERE ${where} GROUP BY 1, 2`,
-    prismaRead.$queryRaw<Array<{ h: number; n: number }>>`
-      SELECT EXTRACT(HOUR FROM ${local})::int AS h, COUNT(*)::int AS n
-        FROM "dashboard_audit_logs" WHERE ${where} GROUP BY 1`,
-    prismaRead.$queryRaw<Array<{ n: number }>>`
-      SELECT COUNT(DISTINCT "user")::int AS n FROM "dashboard_audit_logs" WHERE ${where}`,
-    prismaRead.dashboardAuditLog.count({ where: auditWhere(guildId, source, filters, previousFrom, from) }),
-  ]);
-
-  const slots = buildLogBuckets(from, to, granularity, timeZone);
-  const byKey = new Map(slots.map((s) => [s.key, { count: 0, top: null as string | null, topCount: 0 }]));
-  for (const row of rows) {
-    const bucket = byKey.get(row.key);
-    if (!bucket) continue; // créneau hors bornes (arrondi de fuseau en bord de période)
-    bucket.count += row.n;
-    if (row.n > bucket.topCount) { bucket.top = row.module; bucket.topCount = row.n; }
-  }
-  const buckets = slots.map((s) => {
-    const b = byKey.get(s.key)!;
-    return { key: s.key, label: s.label, from: s.from.toISOString(), to: s.to.toISOString(), count: b.count, topModule: b.top };
-  });
-  const total = buckets.reduce((sum, b) => sum + b.count, 0);
-  const peak = buckets.reduce<typeof buckets[number] | null>((best, b) => (b.count > (best?.count ?? 0) ? b : best), null);
-  const peakHour = hours.reduce<{ h: number; n: number } | null>((best, r) => (r.n > (best?.n ?? 0) ? r : best), null);
-  const spanDays = Math.max(1, (to.getTime() - from.getTime()) / DAY_MS);
-
-  return {
-    buckets,
-    granularity,
-    total,
-    previousTotal,
-    people: people[0]?.n ?? 0,
-    peakBucketKey: peak?.key ?? null,
-    peakHour: peakHour?.h ?? null,
-    averagePerDay: Math.round((total / spanDays) * 10) / 10,
-  };
 }
 
 type AuditRow = {
@@ -226,37 +139,5 @@ export function toLogEntry(row: AuditRow): LogAuditEntry {
     dateIso: row.dateIso.toISOString(),
     channelId: row.channelId,
     sensitive: isSensitiveLogAction(row),
-  };
-}
-
-/** Page de journal, du plus récent au plus ancien, reprise par curseur (date + id). */
-export async function listLogEntries(input: {
-  guildId: string;
-  source: LogSource;
-  filters: LogFilters;
-  period: LogPeriod;
-  cursor?: string;
-  limit: number;
-  now?: Date;
-}): Promise<LogEntriesResponse> {
-  const { from, to } = resolveLogPeriod(input.period, input.now ?? new Date(), LOG_MAX_RETENTION_DAYS);
-  const base = auditWhere(input.guildId, input.source, input.filters, from, to);
-  const decoded = input.cursor ? decodeTimeCursor(input.cursor) : null;
-  if (input.cursor && !decoded) return { entries: [], nextCursor: null };
-  const where: Prisma.DashboardAuditLogWhereInput = decoded
-    ? { ...base, AND: [...(base.AND as Prisma.DashboardAuditLogWhereInput[]), {
-        OR: [{ dateIso: { lt: decoded.createdAt } }, { dateIso: decoded.createdAt, id: { lt: decoded.id } }],
-      }] }
-    : base;
-  const rows = await prismaRead.dashboardAuditLog.findMany({
-    where,
-    orderBy: [{ dateIso: 'desc' }, { id: 'desc' }],
-    take: input.limit + 1,
-  });
-  const page = rows.slice(0, input.limit);
-  const last = page.at(-1);
-  return {
-    entries: await withActorIds(input.guildId, await withGradeRoles(input.guildId, page.map(toLogEntry), (e) => e.details)),
-    nextCursor: rows.length > input.limit && last ? encodeTimeCursor(last.dateIso, last.id) : null,
   };
 }

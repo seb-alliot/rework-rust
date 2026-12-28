@@ -185,16 +185,6 @@ export async function shareMemberWrapped(guildId: string, userId: string): Promi
   return shareStateOf(updated);
 }
 
-export async function revokeMemberShare(guildId: string, userId: string): Promise<WrappedShareState> {
-  const row = await readRow('member', guildId, userId);
-  if (!row) return { shared: false, token: null, sharedAt: null };
-  const updated = await db().update({
-    where: { guildId_userId_year_kind: rowKey('member', guildId, userId) },
-    data: { shareToken: null, revokedAt: new Date() },
-  });
-  return shareStateOf(updated);
-}
-
 /** Wrapped membre partagé : `null` si le jeton est inconnu ou révoqué. */
 export async function findSharedByToken(token: string): Promise<Row | null> {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;

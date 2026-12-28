@@ -3,8 +3,6 @@ import {
   OUTGOING_EVENTS,
   buildEnvelope,
   getOutgoingEvent,
-  normalizeSubscribedEvents,
-  subscribesTo,
 } from '../../services/integrations/outgoingWebhookEvents.js';
 import {
   WebhookUrlError,
@@ -61,15 +59,6 @@ describe('catalogue des événements sortants', () => {
 });
 
 describe('abonnements', () => {
-  test('garde les noms connus, sans doublon, dans l’ordre du catalogue', () => {
-    expect(normalizeSubscribedEvents(['ticket.closed', 'member.joined', 'inconnu', 'member.joined', 4])).toEqual(['member.joined', 'ticket.closed']);
-  });
-
-  test('« * » vaut tout le catalogue', () => {
-    expect(normalizeSubscribedEvents(['member.joined', '*'])).toEqual(['*']);
-    expect(subscribesTo(['*'], 'role.created')).toBe(true);
-    expect(subscribesTo(['member.joined'], 'role.created')).toBe(false);
-  });
 
   test("l'enveloppe porte l'identifiant, le type et la version", () => {
     const envelope = buildEnvelope('del_1', 'member.joined', 'g1', { userId: 'u' }, new Date('2026-10-04T00:00:00Z'));

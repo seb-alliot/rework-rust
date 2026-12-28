@@ -137,7 +137,7 @@ describe('Wrapped membre : vie privée', () => {
 });
 
 describe('partage par jeton', () => {
-  test('partager, lire sans compte (sans complices), révoquer', async () => {
+  test('partager, lire sans compte (sans complices)', async () => {
     await reads.readMemberWrapped(client, { viewerId: ALICE, guildId: GUILD, isBotAdmin: false, now: open });
     const share = await service.shareMemberWrapped(GUILD, ALICE);
     expect(share.shared).toBe(true);
@@ -147,9 +147,6 @@ describe('partage par jeton', () => {
 
     const publicRead = await reads.readPublicShared(share.token!, open);
     expect(publicRead.snapshot.slides.map((s) => s.id as string)).toEqual(['intro', 'rpg', 'podium', 'end']);
-
-    await service.revokeMemberShare(GUILD, ALICE);
-    await expect(reads.readPublicShared(share.token!, open)).rejects.toMatchObject({ status: 404 });
   });
 
   test('jeton inconnu ou mal formé : 404, sans fuite', async () => {

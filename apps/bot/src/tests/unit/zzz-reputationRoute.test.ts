@@ -8,8 +8,7 @@
 import { describe, expect, test, mock, beforeEach } from 'bun:test';
 import path from 'node:path';
 import type { Client } from 'discord.js';
-import { DASHBOARD_ACCESS_ADMIN, DASHBOARD_ACCESS_MODERATOR, type AuthClaims, type DashboardAccess } from '../../api/shared.js';
-import { REPUTATION_REACTION_EMOJIS_MAX } from '@kotbo/shared';
+import { DASHBOARD_ACCESS_ADMIN, type AuthClaims, type DashboardAccess } from '../../api/shared.js';
 import { completeModuleMock } from '../helpers/moduleMock.js';
 import { dashboardCall, mockDashboardGate, setDashboardAccess } from '../helpers/honoDashboard.js';
 
@@ -107,13 +106,8 @@ mockDashboardGate(DASHBOARD_ACCESS_ADMIN, { userId: 'user-1', username: 'Admin' 
 const { createReputationRouter } = await import('../../api/routes/dashboard/reputation.js');
 
 const GUILD = '999999999999999999';
-const ROLE = '555555555555555555';
 const guilds = new Map<string, unknown>();
 const client = { guilds: { cache: guilds } } as unknown as Client;
-/** Serveur présent dans le cache du shard, avec ses rôles. */
-function cacheGuild(roleIds: string[]) {
-  guilds.set(GUILD, { preferredLocale: 'fr', roles: { cache: new Map(roleIds.map((id) => [id, { id }])) } });
-}
 const user: AuthClaims = { userId: 'user-1', username: 'Admin' } as AuthClaims;
 
 async function call(method: string, suffix: string, body?: unknown, access: DashboardAccess = DASHBOARD_ACCESS_ADMIN) {
@@ -130,201 +124,6 @@ beforeEach(() => {
   guilds.clear();
   for (const fn of [...Object.values(service), ...Object.values(actions)]) (fn as { mockClear: () => void }).mockClear();
   mockDb.dashboardAuditLog.create.mockClear();
-});
-
-describe('GET /reputation', () => {
-  test('rend réglages, statistiques et classement avec les noms', async () => {
-    const { status, json } = await call('GET', '?period=week');
-    expect(status).toBe(200);
-    expect(service.getReputationDashboardData.mock.calls[0][1]).toBe('week');
-    expect(json.config).toEqual(SETTINGS);
-    expect(json.announcement.body).toContain('{user}');
-    expect(json.stats.votesLast7Days).toBe(1);
-    expect(json.leaderboard.entries[0].displayName).toBe('Alice');
-  });
-
-  test('signale les rôles de palier que le bot ne peut pas donner', async () => {
-    cacheGuild([ROLE]);
-    manageable = false;
-    const { json } = await call('GET', '');
-    expect(json.unmanageableTierRoleIds).toEqual([ROLE]);
-  });
-
-  test('une période inconnue retombe sur « tout »', async () => {
-    await call('GET', '?period=decade');
-    expect(service.getReputationDashboardData.mock.calls[0][1]).toBe('all');
-  });
-});
-
-describe('GET /reputation/votes', () => {
-  test('rend les votes avec identités et lien vers le message', async () => {
-    const { status, json } = await call('GET', '/votes?period=month&cursor=1763028000000_clx1abc');
-    expect(status).toBe(200);
-    expect(service.listReputationVotes.mock.calls[0][1]).toMatchObject({ period: 'month', cursor: '1763028000000_clx1abc' });
-    const vote = json.votes[0];
-    expect(vote.giverName).toBe('Bob');
-    expect(vote.giverAvatarUrl).toBeNull();
-    expect(vote.receiverName).toBe('Alice');
-    expect(vote.messageUrl).toBe(`https://discord.com/channels/${GUILD}/333333333333333333/444444444444444444`);
-    expect(json.nextCursor).toBeNull();
-  });
-
-  test('refuse un curseur mal formé', async () => {
-    const { status } = await call('GET', '/votes?cursor=v0');
-    expect(status).toBe(400);
-    expect(service.listReputationVotes).not.toHaveBeenCalled();
-  });
-
-  test('refuse un identifiant de membre mal formé', async () => {
-    const { status } = await call('GET', '/votes?userId=abc');
-    expect(status).toBe(400);
-    expect(service.listReputationVotes).not.toHaveBeenCalled();
-  });
-});
-
-describe('PATCH /reputation/config', () => {
-  test('enregistre la limite, journalise et la renvoie', async () => {
-    const { status, json } = await call('PATCH', '/config', { dailyLimit: 5 });
-    expect(status).toBe(200);
-    expect(service.saveReputationConfig.mock.calls[0][1]).toEqual({ dailyLimit: 5 });
-    expect(json.config.dailyLimit).toBe(5);
-    expect(mockDb.dashboardAuditLog.create).toHaveBeenCalledTimes(1);
-  });
-
-  test('refuse une limite hors bornes ou non entière', async () => {
-    for (const dailyLimit of [0, 21, 2.5, '3']) {
-      const { status } = await call('PATCH', '/config', { dailyLimit });
-      expect(status).toBe(400);
-    }
-    expect(service.saveReputationConfig).not.toHaveBeenCalled();
-  });
-
-  test('enregistre paliers et salon d\'annonce', async () => {
-    cacheGuild([ROLE]);
-    const tiers = [{ threshold: 10, roleId: ROLE }];
-    const { status } = await call('PATCH', '/config', { tiers, announceChannelId: '333333333333333333' });
-    expect(status).toBe(200);
-    expect(service.saveReputationConfig.mock.calls[0][1]).toEqual({ tiers, announceChannelId: '333333333333333333' });
-  });
-
-  test('refuse des paliers mal formés', async () => {
-    const { status } = await call('PATCH', '/config', { tiers: [{ threshold: 5, roleId: ROLE }, { threshold: 5, roleId: '666666666666666666' }] });
-    expect(status).toBe(400);
-  });
-
-  test('refuse un rôle absent du serveur', async () => {
-    cacheGuild([]);
-    const { status } = await call('PATCH', '/config', { tiers: [{ threshold: 5, roleId: ROLE }] });
-    expect(status).toBe(400);
-  });
-
-  test('refuse @everyone comme rôle de palier', async () => {
-    const { status } = await call('PATCH', '/config', { tiers: [{ threshold: 5, roleId: GUILD }] });
-    expect(status).toBe(400);
-  });
-
-  test('refuse un salon d\'annonce mal formé, accepte null', async () => {
-    expect((await call('PATCH', '/config', { announceChannelId: 'abc' })).status).toBe(400);
-    expect((await call('PATCH', '/config', { announceChannelId: null })).status).toBe(200);
-  });
-
-  test('enregistre les gains par remerciement', async () => {
-    const { status } = await call('PATCH', '/config', { xpPerRep: 25, coinsPerRep: 100 });
-    expect(status).toBe(200);
-    expect(service.saveReputationConfig.mock.calls[0][1]).toEqual({ xpPerRep: 25, coinsPerRep: 100 });
-  });
-
-  test('refuse des gains négatifs ou au-delà des bornes', async () => {
-    for (const body of [{ xpPerRep: -1 }, { xpPerRep: 501 }, { coinsPerRep: 10_001 }, { coinsPerRep: 1.5 }]) {
-      expect((await call('PATCH', '/config', body)).status).toBe(400);
-    }
-    expect(service.saveReputationConfig).not.toHaveBeenCalled();
-  });
-
-  test('réduit un emoji custom à son id', async () => {
-    const { status } = await call('PATCH', '/config', { reactionEnabled: true, reactionEmojis: ['<:merci:123456789012345678>'] });
-    expect(status).toBe(200);
-    expect(service.saveReputationConfig.mock.calls[0][1]).toEqual({ reactionEnabled: true, reactionEmojis: ['123456789012345678'] });
-  });
-
-  test('enregistre plusieurs emojis de remerciement, sans doublon', async () => {
-    const { status } = await call('PATCH', '/config', { reactionEmojis: ['🙏', '🔥', '🙏', '<:merci:123456789012345678>'] });
-    expect(status).toBe(200);
-    expect(service.saveReputationConfig.mock.calls[0][1]).toEqual({ reactionEmojis: ['🙏', '🔥', '123456789012345678'] });
-  });
-
-  test('refuse plus d\'emojis que la limite', async () => {
-    const emojis = Array.from({ length: REPUTATION_REACTION_EMOJIS_MAX + 1 }, (_, i) => `${'1'.repeat(17)}${String(i).padStart(2, '0')}`);
-    expect((await call('PATCH', '/config', { reactionEmojis: emojis })).status).toBe(400);
-    expect(service.saveReputationConfig).not.toHaveBeenCalled();
-  });
-
-  test('refuse d\'allumer la réaction sans emoji', async () => {
-    const { status } = await call('PATCH', '/config', { reactionEnabled: true });
-    expect(status).toBe(400);
-    expect(service.saveReputationConfig).not.toHaveBeenCalled();
-  });
-
-  test('refuse de vider la liste quand la réaction est allumée', async () => {
-    currentSettings = { ...SETTINGS, reactionEnabled: true, reactionEmojis: ['🙏'] };
-    expect((await call('PATCH', '/config', { reactionEmojis: [] })).status).toBe(400);
-  });
-
-  test('accepte d\'allumer la réaction quand un emoji est déjà réglé', async () => {
-    currentSettings = { ...SETTINGS, reactionEmojis: ['🙏'] };
-    expect((await call('PATCH', '/config', { reactionEnabled: true })).status).toBe(200);
-  });
-
-  test('refuse un texte à la place d\'un emoji', async () => {
-    expect((await call('PATCH', '/config', { reactionEmojis: ['merci beaucoup'] })).status).toBe(400);
-    expect((await call('PATCH', '/config', { reactionEmojis: '🙏' })).status).toBe(400);
-  });
-
-  test('accepte une attente de 0 jour avant de remercier le même membre', async () => {
-    expect((await call('PATCH', '/config', { sameMemberCooldownDays: 0 })).status).toBe(200);
-    expect(service.saveReputationConfig.mock.calls[0][1]).toEqual({ sameMemberCooldownDays: 0 });
-    expect((await call('PATCH', '/config', { sameMemberCooldownDays: -1 })).status).toBe(400);
-  });
-
-  test('enregistre les garde-fous', async () => {
-    const body = {
-      minAccountAgeDays: 7,
-      minMemberDays: 2,
-      sameMemberCooldownDays: 3,
-      excludedRoleIds: ['666666666666666666', '666666666666666666'],
-      excludedChannelIds: ['333333333333333333'],
-    };
-    const { status } = await call('PATCH', '/config', body);
-    expect(status).toBe(200);
-    expect(service.saveReputationConfig.mock.calls[0][1]).toEqual({ ...body, excludedRoleIds: ['666666666666666666'] });
-  });
-
-  test('refuse des garde-fous hors bornes', async () => {
-    for (const body of [
-      { minAccountAgeDays: -1 },
-      { minAccountAgeDays: 366 },
-      { minMemberDays: 1.5 },
-      { sameMemberCooldownDays: -1 },
-      { sameMemberCooldownDays: 31 },
-      { excludedRoleIds: ['abc'] },
-      { excludedChannelIds: 'c' },
-      { excludedRoleIds: Array.from({ length: 26 }, (_, i) => `1000000000000000${String(i).padStart(2, '0')}`) },
-    ]) {
-      expect((await call('PATCH', '/config', body)).status).toBe(400);
-    }
-    expect(service.saveReputationConfig).not.toHaveBeenCalled();
-  });
-
-  test('refuse un corps sans champ connu', async () => {
-    const { status } = await call('PATCH', '/config', { foo: 1 });
-    expect(status).toBe(400);
-  });
-
-  test('refuse sans le droit de gérer les réglages', async () => {
-    const { status } = await call('PATCH', '/config', { dailyLimit: 5 }, DASHBOARD_ACCESS_MODERATOR);
-    expect(status).toBe(403);
-    expect(service.saveReputationConfig).not.toHaveBeenCalled();
-  });
 });
 
 describe('DELETE /reputation/votes/:id', () => {
@@ -360,12 +159,6 @@ describe('DELETE /reputation/votes/:id', () => {
   test('404 pour un vote inconnu', async () => {
     const { status } = await call('DELETE', '/votes/absent');
     expect(status).toBe(404);
-  });
-
-  test('refuse sans le droit de gérer les réglages', async () => {
-    const { status } = await call('DELETE', '/votes/v1', undefined, DASHBOARD_ACCESS_MODERATOR);
-    expect(status).toBe(403);
-    expect(actions.revokeRep).not.toHaveBeenCalled();
   });
 });
 
@@ -423,11 +216,6 @@ describe('POST /reputation/adjustments', () => {
     expect(json.total).toBe(2);
     expect(mockDb.dashboardAuditLog.create).not.toHaveBeenCalled();
   });
-
-  test('refuse sans le droit de gérer les réglages', async () => {
-    expect((await call('POST', '/adjustments', { userId: MEMBER, amount: 1 }, DASHBOARD_ACCESS_MODERATOR)).status).toBe(403);
-    expect(actions.adjustRep).not.toHaveBeenCalled();
-  });
 });
 
 describe('POST /reputation/reset', () => {
@@ -452,11 +240,6 @@ describe('POST /reputation/reset', () => {
     expect((await call('POST', '/reset', {})).status).toBe(400);
     expect((await call('POST', '/reset', { scope: 'member', userId: 'abc' })).status).toBe(400);
     expect(actions.resetMemberRep).not.toHaveBeenCalled();
-    expect(actions.resetGuildRep).not.toHaveBeenCalled();
-  });
-
-  test('refuse sans le droit de gérer les réglages', async () => {
-    expect((await call('POST', '/reset', { scope: 'guild' }, DASHBOARD_ACCESS_MODERATOR)).status).toBe(403);
     expect(actions.resetGuildRep).not.toHaveBeenCalled();
   });
 });

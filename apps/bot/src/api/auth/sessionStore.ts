@@ -107,13 +107,6 @@ export function makeSessionCookie(sessionId: string, maxAge = SESSION_TTL_SECOND
   return `${sessionCookieName()}=${sessionId}; Path=/; HttpOnly${secure}; SameSite=Lax; Max-Age=${maxAge}`;
 }
 
-export function clearSessionCookies(): string[] {
-  return [
-    `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
-    `${DEV_SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
-  ];
-}
-
 export async function createDashboardSession(input: {
   userId: string;
   username: string;
@@ -222,10 +215,4 @@ async function readDashboardSession(sessionId: string): Promise<DashboardSession
     await redis.del(sessionKey(sessionId));
     return null;
   }
-}
-
-export async function deleteDashboardSession(sessionId: string | null): Promise<void> {
-  if (!sessionId) return;
-  const redis = getSessionRedis();
-  await redis?.del(sessionKey(sessionId));
 }

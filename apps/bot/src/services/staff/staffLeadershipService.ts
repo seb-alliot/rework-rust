@@ -468,7 +468,6 @@ const getAbsenceDisplayName = (member: Record<string, unknown> | null | undefine
   return fallback;
 };
 
-
 export const getLatestOpenAbsenceForMember = async (guildId: string, staffMemberId: string) => {
   return prisma.staffAbsence.findFirst({
     where: {
@@ -1142,14 +1141,6 @@ const staffIdOf = async (guildId: string, userId: string) => {
   const member = await prisma.staffMember.findUnique({ where: { guildId_userId: { guildId, userId } }, select: { id: true } });
   if (!member) throw new UserFacingError('Membre du staff introuvable');
   return member.id;
-};
-
-export const getManagerNotes = async (guildId: string, userId: string) => {
-  return prisma.staffManagerNote.findMany({
-    where: { guildId, staffUserId: await staffIdOf(guildId, userId) },
-    include: { author: true },
-    orderBy: { createdAt: 'desc' },
-  });
 };
 
 export const createManagerNote = async (

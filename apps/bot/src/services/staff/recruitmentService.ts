@@ -777,29 +777,6 @@ async function hireCandidate(
 // TUTOR MANAGEMENT
 // ============================================================================
 
-/** Get eligible tutors: staff members with a grade whose StaffRole level ≥ 2 */
-export async function getEligibleTutors(guildId: string) {
-  // First get all roles with level ≥ 2
-  const eligibleRoles = await prisma.staffRole.findMany({
-    where: { guildId, enabled: true, level: { gte: 2 } },
-  });
-  const eligibleGradeNames = eligibleRoles.map(r => r.name);
-
-  if (eligibleGradeNames.length === 0) return [];
-
-  // Then find staff members with those grades OR with isTutor flag
-  return prisma.staffMember.findMany({
-    where: {
-      guildId,
-      OR: [
-        { grade: { in: eligibleGradeNames } },
-        { isTutor: true }
-      ]
-    },
-    orderBy: { grade: 'asc' },
-  });
-}
-
 /** Assign a tutor to a candidature's testing period */
 export async function assignTutor(candidatureId: string, tutorUserId: string) {
   const candidature = await prisma.recruitmentCandidature.findUnique({

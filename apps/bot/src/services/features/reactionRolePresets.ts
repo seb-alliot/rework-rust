@@ -98,18 +98,6 @@ function findRoleByName(guild: Guild, name: string) {
   return guild.roles.cache.find((role) => role.name === name && !role.managed && role.permissions.bitfield === 0n) ?? null;
 }
 
-/** Ce que le modèle proposerait sur ce serveur, sans rien y créer. */
-export function previewReactionRolePreset(guild: Guild, key: ReactionRolePresetKey, locale: BotLocale) {
-  const preset = presetDefinition(key, locale);
-  const options: ReactionRoleOptionInput[] = preset.roles.map((spec) => {
-    const existing = findRoleByName(guild, spec.name);
-    return existing
-      ? { label: spec.name, roleId: existing.id }
-      : { label: spec.name, roleId: '', newRole: { name: spec.name, color: spec.color } };
-  });
-  return { title: preset.title, buttonMode: preset.buttonMode, options };
-}
-
 /**
  * Crée, au moment de publier, les rôles proposés qui manquent encore, sans
  * permission : un rôle de couleur ou de notification n'ouvre aucun droit. Un

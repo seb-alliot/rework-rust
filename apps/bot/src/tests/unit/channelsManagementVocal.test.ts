@@ -369,19 +369,6 @@ describe('B — actions sur un salon actif', () => {
 });
 
 describe('A — mention du propriétaire', () => {
-  test('GET : défaut « panel » sans ligne, valeur stockée sinon, valeur inconnue relue au défaut', async () => {
-    mockDb.tempVoiceModPermissionsConfig.findUnique = mock(async () => null);
-    let served = JSON.parse((await callConfig('GET', {})).body).tempVoiceModPermissions;
-    expect(served.ownerMentionPlacement).toBe('panel');
-
-    mockDb.tempVoiceModPermissionsConfig.findUnique = mock(async () => modRow({ ownerMentionPlacement: 'message' }));
-    served = JSON.parse((await callConfig('GET', {})).body).tempVoiceModPermissions;
-    expect(served.ownerMentionPlacement).toBe('message');
-
-    mockDb.tempVoiceModPermissionsConfig.findUnique = mock(async () => modRow({ ownerMentionPlacement: 'partout' }));
-    served = JSON.parse((await callConfig('GET', {})).body).tempVoiceModPermissions;
-    expect(served.ownerMentionPlacement).toBe('panel');
-  });
 
   test('PATCH : les trois valeurs sont écrites', async () => {
     for (const value of ['panel', 'message', 'none']) {
@@ -417,15 +404,6 @@ describe('3 — silence après un refus : bornes 1..1440', () => {
         expect(body.params).toMatchObject({ field: 'denyCooldownMinutes', min: 1, max: 1440 });
       }
     }
-  });
-
-  test('GET : une ligne qui stocke 0 est relue 1', async () => {
-    mockDb.tempVoiceAccessRequestConfig.findUnique = mock(async () => ({
-      guildId: GUILD, enabled: true, responders: 'OWNER', notifyVia: 'DM', notifyChannelId: null,
-      requestExpiresMinutes: 10, denyCooldownMinutes: 0,
-    }));
-    const served = JSON.parse((await callConfig('GET', {})).body).tempVoiceAccessRequest;
-    expect(served.denyCooldownMinutes).toBe(1);
   });
 });
 
@@ -643,7 +621,7 @@ describe('E — embed Discord des réglages vocaux modifiés depuis le dashboard
 });
 
 describe('F — copies des défauts de TempVoiceModPermissionsConfig', () => {
-  test('schéma Prisma, type partagé, route (ligne absente) et démo du dashboard portent les mêmes défauts', async () => {
+  test('schéma Prisma, type partagé et démo du dashboard portent les mêmes défauts', async () => {
     const schema = readFileSync(path.resolve(__dirname, '../../../../../packages/database/prisma/temp-voice-access.prisma'), 'utf8');
     const modele = schema.match(/model TempVoiceModPermissionsConfig \{([\s\S]*?)\n\}/)![1];
     const prisma: Record<string, unknown> = {};
@@ -654,14 +632,11 @@ describe('F — copies des défauts de TempVoiceModPermissionsConfig', () => {
       expect(prisma).toHaveProperty(nom);
     }
 
-    mockDb.tempVoiceModPermissionsConfig.findUnique = mock(async () => null);
-    const route = JSON.parse((await callConfig('GET', {})).body).tempVoiceModPermissions as Record<string, unknown>;
     const { PRISMA_DEFAULTS } = await import('../../../../dashboard/src/lib/demo/generated/prismaDefaults');
     const demo = (PRISMA_DEFAULTS as Record<string, Record<string, unknown>>).TempVoiceModPermissionsConfig;
     const partage = { ...TEMP_VOICE_OWNERSHIP_DEFAULTS, ownerMentionPlacement: TEMP_VOICE_OWNER_MENTION_DEFAULT } as Record<string, unknown>;
 
     for (const [nom, valeur] of Object.entries(prisma)) {
-      expect({ nom, route: route[nom] }).toEqual({ nom, route: valeur });
       expect({ nom, demo: demo[nom] }).toEqual({ nom, demo: valeur });
       if (nom in partage) expect({ nom, partage: partage[nom] }).toEqual({ nom, partage: valeur });
     }

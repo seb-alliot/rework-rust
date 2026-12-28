@@ -7,13 +7,11 @@ import {
   isDifficulty,
   levelWeight,
   LEVEL_WEIGHT_FLOOR,
-  recommendDifficulty,
   rescaleDropChance,
   rescaleItemPrice,
   rescaleRespawnHours,
   rescaleStats,
   sameStats,
-  statsMatch,
 } from '../../services/features/rpg/rpgDifficultyPolicy.js';
 
 const GOBLIN_KING = {
@@ -102,34 +100,6 @@ describe('paliers de difficulté', () => {
   });
 });
 
-describe('reconnaissance d’une fiche restée à son palier', () => {
-  // Enchaîner deux paliers arrondit deux fois : sans tolérance, des fiches que personne n'a
-  // ouvertes seraient signalées comme retouchées à la main, définitivement.
-  test('les arrondis d’un enchaînement de paliers ne comptent pas pour une retouche', () => {
-    const viaHard = rescaleStats(
-      rescaleStats(GOBLIN_KING, 'NORMAL', 'HARD', GOBLIN_KING_LEVEL),
-      'HARD',
-      'EASY',
-      GOBLIN_KING_LEVEL,
-    );
-    const direct = rescaleStats(GOBLIN_KING, 'NORMAL', 'EASY', GOBLIN_KING_LEVEL);
-
-    expect(statsMatch(viaHard, direct)).toBe(true);
-  });
-
-  test('une retouche volontaire est reconnue', () => {
-    const direct = rescaleStats(GOBLIN_KING, 'NORMAL', 'EASY', GOBLIN_KING_LEVEL);
-    expect(statsMatch({ ...direct, health: direct.health * 2 }, direct)).toBe(false);
-    expect(statsMatch({ ...direct, attack: direct.attack + 5 }, direct)).toBe(false);
-  });
-
-  test('une statistique nulle ou minuscule garde une marge d’une unité', () => {
-    const tiny = { health: 1, attack: 0, defense: 0, speed: 1, xpReward: 0, coinReward: 0 };
-    expect(statsMatch({ ...tiny, defense: 1 }, tiny)).toBe(true);
-    expect(statsMatch({ ...tiny, defense: 4 }, tiny)).toBe(false);
-  });
-});
-
 describe('atténuation par niveau', () => {
   test('le poids part du plancher au niveau 1 et vaut 1 au bout de la courbe', () => {
     expect(levelWeight(1)).toBeCloseTo(LEVEL_WEIGHT_FLOOR, 5);
@@ -179,18 +149,5 @@ describe('butin, réapparition et prix', () => {
 
     expect(starter).toBeGreaterThan(1);
     expect(starter).toBeLessThan(endgame);
-  });
-});
-
-describe('palier conseillé', () => {
-  test('rien n’est conseillé tant que les combats sont trop rares', () => {
-    expect(recommendDifficulty({ battles: 4, wins: 4 })).toBeNull();
-    expect(recommendDifficulty({ battles: 0, wins: 0 })).toBeNull();
-  });
-
-  test('un serveur où l’on gagne toujours mérite un palier plus dur, et l’inverse', () => {
-    expect(recommendDifficulty({ battles: 40, wins: 38 })).toBe('HARD');
-    expect(recommendDifficulty({ battles: 40, wins: 10 })).toBe('EASY');
-    expect(recommendDifficulty({ battles: 40, wins: 26 })).toBe('NORMAL');
   });
 });

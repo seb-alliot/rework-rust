@@ -55,7 +55,7 @@ export async function getStaffLinksForGuild(guildId: string): Promise<StaffServe
   return links;
 }
 
-export async function invalidateStaffLinkCache(link: StaffServerLink) {
+async function invalidateStaffLinkCache(link: StaffServerLink) {
   await cache.delete(staffLinksCacheKey(link.mainGuildId));
   await cache.delete(staffLinksCacheKey(link.staffGuildId));
 }

@@ -15,17 +15,8 @@ import { resolveGuildLocale, type BotLocale } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
 import { getReputationConfig } from './reputationService.js';
 
-/** Gabarits de l'annonce dans la langue du serveur, trous compris, pour l'aperçu du dashboard. */
-export function tierAnnouncementLabels(locale: BotLocale) {
-  return {
-    locale,
-    title: m.b2_rep_tier_title({}, { locale }),
-    body: m.b2_rep_tier_body({ user: '{user}', role: '{role}', threshold: '{threshold}' }, { locale }),
-  };
-}
-
 /** Rôle que le bot peut réellement donner, sinon `null`. */
-export function manageableRole(guild: Pick<Guild, 'roles'>, roleId: string): Role | null {
+function manageableRole(guild: Pick<Guild, 'roles'>, roleId: string): Role | null {
   const role = guild.roles.cache.get(roleId);
   if (!role || role.managed || !role.editable) return null;
   // Un rôle Administrateur ne passe jamais par un palier : le bot ne distribue

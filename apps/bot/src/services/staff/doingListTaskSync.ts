@@ -8,7 +8,6 @@
  * en cours.
  */
 import prisma from '../../utils/db.js';
-import { announceTaskCompletion } from './staffTaskCompletion.js';
 
 type TaskStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
 type ColumnShape = { id: string; position: number; isDone: boolean };
@@ -63,23 +62,4 @@ export async function syncDoingListItemFromTask(task: {
     }
   }
   await prisma.doingListItem.update({ where: { id: item.id }, data });
-}
-
-/** Après un changement d'étapes (ordre, étape terminée, suppression), recale l'avancement des tâches de la liste. */
-export async function pushListProgressToTasks(listId: string): Promise<void> {
-  const [columns, items] = await Promise.all([
-    prisma.doingListColumn.findMany({ where: { listId }, select: { id: true, position: true, isDone: true } }),
-    prisma.doingListItem.findMany({
-      where: { listId, staffTaskId: { not: null } },
-      select: { columnId: true, staffTask: { select: { id: true, status: true } } },
-    }),
-  ]);
-  for (const item of items) {
-    if (!item.staffTask) continue;
-    const status = taskStatusForColumn(columns, item.columnId);
-    if (status !== item.staffTask.status) {
-      await prisma.staffTask.update({ where: { id: item.staffTask.id }, data: { status } });
-      await announceTaskCompletion(item.staffTask.id, item.staffTask.status).catch(() => undefined);
-    }
-  }
 }

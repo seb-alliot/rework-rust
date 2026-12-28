@@ -204,18 +204,6 @@ export function isKnownOutgoingEvent(type: string): boolean {
   return BY_TYPE.has(type);
 }
 
-/**
- * Normalise une liste d'abonnements reçue du dashboard : noms connus, sans
- * doublon, dans l'ordre du catalogue. `*` vaut « tout le catalogue », y compris
- * ce qui y sera ajouté plus tard, comme le propose Stripe.
- */
-export function normalizeSubscribedEvents(input: unknown): string[] {
-  if (!Array.isArray(input)) return [];
-  const wanted = new Set(input.filter((value): value is string => typeof value === 'string'));
-  if (wanted.has('*')) return ['*', ...EXPLICIT_ONLY_EVENTS.filter((type) => wanted.has(type))];
-  return OUTGOING_EVENTS.map((event) => event.type).filter((type) => wanted.has(type));
-}
-
 export function subscribesTo(events: readonly string[], type: string): boolean {
   return events.includes(type) || (events.includes('*') && !EXPLICIT_ONLY_EVENTS.includes(type));
 }

@@ -142,38 +142,11 @@ export function digestDue(lastSentAt: Date | null, now: Date): boolean {
 
 // ── Mes échéances ──────────────────────────────────────────────────────────
 
-const AGENDA_DAYS = 7;
-
 export interface AgendaItem {
   caseId: string;
   kind: 'review' | 'task';
   dueAt: Date;
   overdue: boolean;
-}
-
-/**
- * Échéances d'une personne de la cellule sur les 7 prochains jours, retards
- * compris : suivi des dossiers dont elle est référente, et ses tâches (une
- * tâche sans responsable revient au référent du dossier). Sans contenu.
- */
-export function agendaItems(
-  cases: ReadonlyArray<{ id: string; status: string; assigneeId: string | null; reviewAt: Date | null }>,
-  tasks: ReadonlyArray<{ caseId: string; assigneeId: string | null; dueAt: Date | null; doneAt: Date | null }>,
-  viewerId: string,
-  now: Date,
-): AgendaItem[] {
-  const horizon = now.getTime() + AGENDA_DAYS * DAY_MS;
-  const active = new Map(cases.filter((item) => item.status !== 'CLOSED').map((item) => [item.id, item]));
-  const item = (caseId: string, kind: AgendaItem['kind'], dueAt: Date): AgendaItem =>
-    ({ caseId, kind, dueAt, overdue: dueAt.getTime() < now.getTime() });
-  const reviews = [...active.values()]
-    .filter((c) => c.assigneeId === viewerId && c.reviewAt && c.reviewAt.getTime() <= horizon)
-    .map((c) => item(c.id, 'review', c.reviewAt!));
-  const mine = tasks
-    .filter((task) => !task.doneAt && task.dueAt && task.dueAt.getTime() <= horizon && active.has(task.caseId))
-    .filter((task) => (task.assigneeId ?? active.get(task.caseId)?.assigneeId) === viewerId)
-    .map((task) => item(task.caseId, 'task', task.dueAt!));
-  return [...reviews, ...mine].sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
 }
 
 // ── Référent absent ────────────────────────────────────────────────────────

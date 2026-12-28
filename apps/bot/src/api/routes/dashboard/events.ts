@@ -1,17 +1,14 @@
 import type { Prisma } from '@prisma/client';
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { Client } from 'discord.js';
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
 import { broadcastDashboardStateChange } from '../../shared.js';
 import {
-  getEvents,
-  getEvent,
   createEvent,
   publishEvent,
   nextQuestion,
-  getEventStats,
   prevQuestion,
   finishEvent,
   deleteEvent,
@@ -19,20 +16,6 @@ import {
   assertGuildForm,
 } from '../../../services/features/eventService.js';
 import { followCustomEventUpdate } from '../../../services/features/customEventDiscord.js';
-import {
-  getEventRegistrations,
-  removeEventRegistration,
-} from '../../../services/features/customFormService.js';
-import { getMemberIdentities } from '../../../services/moderation/memberIdentityService.js';
-import {
-  generateTournament,
-  getTournament,
-  reportTournamentMatch,
-  resetTournament,
-  resetTournamentMatch,
-  swapTournamentSeeds,
-} from '../../../services/features/tournament/tournamentService.js';
-import { UserFacingError } from '../../../utils/userFacingError.js';
 import { isGuildChannel } from '../../../utils/panelMessage.js';
 import { normalizeAdventConfig, normalizeEggHuntConfig } from '@kotbo/shared';
 
@@ -71,66 +54,6 @@ export function createEventsRouter(client: Client) {
   });
   const gate = [...guildRoute(client), ownedEvent] as const;
 
-  // /events/:eventId/tournament[/generate|/reset|/swap|/matches/:stage/:round/:position]
-  const tournament = `${base}/events/:eventId/tournament`;
-  router.get(tournament, ...gate, async (c) => {
-    try {
-      return send(c, { tournament: await getTournament(c.req.param('eventId'), client) });
-    } catch (err) {
-      if (err instanceof UserFacingError) return send(c, { error: err.message }, 400);
-      return fail(c, err, 'Impossible de mettre à jour le tournoi.', 'EventsAPI');
-    }
-  });
-
-  /** Applique un changement au tournoi puis renvoie l'arbre à jour. */
-  const updateTournament = (change: (c: Context, eventId: string) => Promise<unknown>) => async (c: Context) => {
-    const eventId = c.req.param('eventId')!;
-    try {
-      await change(c, eventId);
-      broadcastDashboardStateChange(c.req.param('guildId')!, 'events_updated');
-      return send(c, { tournament: await getTournament(eventId, client) });
-    } catch (err) {
-      // Score refusé, arbre impossible à générer… : un refus normal, pas une panne.
-      if (err instanceof UserFacingError) return send(c, { error: err.message }, 400);
-      return fail(c, err, 'Impossible de mettre à jour le tournoi.', 'EventsAPI');
-    }
-  };
-  const matchKey = (c: Context) =>
-    [c.req.param('stage') ?? '', Number(c.req.param('round')), Number(c.req.param('position'))] as const;
-
-  router.post(`${tournament}/generate`, ...gate, updateTournament(async (c, eventId) => {
-    const body = await readBody(c);
-    await generateTournament(eventId, body?.shuffle === true);
-  }));
-  router.post(`${tournament}/reset`, ...gate, updateTournament(async (c, eventId) => {
-    await readBody(c);
-    await resetTournament(eventId);
-  }));
-  router.post(`${tournament}/swap`, ...gate, updateTournament(async (c, eventId) => {
-    const body = await readBody(c);
-    await swapTournamentSeeds(eventId, Number(body?.seedA), Number(body?.seedB));
-  }));
-  router.put(`${tournament}/matches/:stage/:round/:position`, ...gate, updateTournament(async (c, eventId) => {
-    const body = await readBody(c);
-    await reportTournamentMatch(eventId, ...matchKey(c), body ?? {});
-  }));
-  router.delete(`${tournament}/matches/:stage/:round/:position`, ...gate, updateTournament(async (c, eventId) => {
-    await resetTournamentMatch(eventId, ...matchKey(c));
-  }));
-
-
-
-  router.get(`${base}/events`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const events = await getEvents(guildId);
-      return send(c, { events });
-    } catch (err) {
-      logger.error('EventsAPI', err);
-      return fail(c, err, 'Erreur récupération événements', 'EventsAPI');
-    }
-  });
-
   router.post(`${base}/events`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     try {
@@ -156,17 +79,6 @@ export function createEventsRouter(client: Client) {
     } catch (err) {
       logger.error('EventsAPI', err);
       return fail(c, err, 'Erreur création événement', 'EventsAPI');
-    }
-  });
-
-  router.get(`${base}/events/:eventId`, ...gate, async (c) => {
-    const eventId = c.req.param('eventId');
-    try {
-      const event = await getEvent(eventId);
-      return send(c, { event });
-    } catch (err) {
-      logger.error('EventsAPI', err);
-      return fail(c, err, 'Erreur récupération événement', 'EventsAPI');
     }
   });
 
@@ -376,59 +288,6 @@ export function createEventsRouter(client: Client) {
     } catch (err) {
       logger.error('EventsAPI', err);
       return fail(c, err, "Impossible d'enregistrer l'événement.", 'EventsAPI');
-    }
-  });
-
-  router.get(`${base}/events/:eventId/stats`, ...gate, async (c) => {
-    const eventId = c.req.param('eventId');
-    try {
-      const stats = await getEventStats(eventId);
-      return send(c, { stats });
-    } catch (err) {
-      logger.error('EventsAPI', err);
-      return fail(c, err, 'Erreur récupération stats', 'EventsAPI');
-    }
-  });
-
-  router.get(`${base}/events/:eventId/registrations`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const eventId = c.req.param('eventId');
-    try {
-      const registrations = await getEventRegistrations(eventId);
-      // L'inscription ne garde que l'identifiant et le pseudo fige au moment
-      // de l'inscription : la photo doit etre resolue ici.
-      const identities = await getMemberIdentities(
-        client,
-        guildId,
-        registrations.flatMap((registration) => [registration.userId, ...registration.teamMemberIds]),
-      );
-      return send(c, {
-        registrations: registrations.map((registration) => {
-          const identity = identities.get(registration.userId);
-          return {
-            ...registration,
-            username: identity?.displayName || registration.username,
-            avatarUrl: identity?.avatarUrl || null,
-            teamMembers: registration.teamMemberIds.map((id) => ({ id, name: identities.get(id)?.displayName || id })),
-          };
-        }),
-      });
-    } catch (err) {
-      logger.error('EventsAPI', err);
-      return fail(c, err, 'Erreur récupération inscriptions', 'EventsAPI');
-    }
-  });
-
-  router.delete(`${base}/events/:eventId/registrations/:userId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const eventId = c.req.param('eventId');
-    try {
-      await removeEventRegistration(eventId, c.req.param('userId'));
-      broadcastDashboardStateChange(guildId, 'events_updated');
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('EventsAPI', err);
-      return fail(c, err, 'Erreur suppression inscription', 'EventsAPI');
     }
   });
 

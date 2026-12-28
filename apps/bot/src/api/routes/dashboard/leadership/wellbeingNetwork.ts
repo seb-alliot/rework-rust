@@ -14,7 +14,6 @@ import { logger } from '../../../../utils/logger.js';
 import { bodyText } from '../../../../utils/bodyText.js';
 import { getGuildName } from '../../../shared.js';
 import { fail, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
-import { shouldRecordView } from '../../../../services/staff/wellbeingCasePolicy.js';
 import {
   NETWORK_REFERENT_EVENT,
   NETWORK_VIEW,
@@ -23,7 +22,7 @@ import {
 } from '../../../../services/staff/wellbeingNetworkPolicy.js';
 import { networkPool, networkReferentCaseRefs } from '../../../../services/staff/wellbeingNetwork.js';
 import { sendWellbeingAlert, sendWellbeingDirect } from '../../../../services/staff/wellbeingAlerts.js';
-import { openCase, openCaseHeader, openNote, sealNote } from '../../../../services/staff/wellbeingCrypto.js';
+import { openCase, openNote, sealNote } from '../../../../services/staff/wellbeingCrypto.js';
 import {
   CASE_INCLUDE,
   SNOWFLAKE_RE,
@@ -36,21 +35,6 @@ import {
 } from './wellbeingShared.js';
 
 const NOT_FOUND = 'Dossier introuvable, ou plus partagé avec votre cellule.';
-
-/**
- * En-tête d'un dossier vu par le référent du réseau : ni le référent local,
- * ni l'origine, ni les demandes de purge, qui restent à la cellule d'origine.
- */
-const NETWORK_LIST_SELECT = {
-  id: true,
-  guildId: true,
-  title: true,
-  subjectName: true,
-  category: true,
-  severity: true,
-  status: true,
-  updatedAt: true,
-} as const;
 
 export function createWellbeingNetworkRouter(client: Client) {
   const router = new Hono();
@@ -111,71 +95,6 @@ export function createWellbeingNetworkRouter(client: Client) {
     } catch (err) {
       logger.error('WellbeingAPI', 'Error setting network referent:', err);
       return fail(c, err, 'Erreur lors de la désignation du référent du réseau.', 'WellbeingAPI');
-    }
-  });
-
-  // ── Référent du réseau ─────────────────────────────────────────────────
-
-  router.get(`${base}/network/cases`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const stale = staleSession(c);
-      if (stale) return stale;
-      const refs = await networkReferentCaseRefs(client, guildId, c.var.dashboardUser.userId);
-      if (refs.length === 0) return send(c, { cases: [] });
-      const cases = await prisma.wellbeingCase.findMany({
-        where: { id: { in: refs.map((ref) => ref.id) } },
-        select: NETWORK_LIST_SELECT,
-        orderBy: { updatedAt: 'desc' },
-      });
-      return send(c, { cases: cases.map((item) => ({ ...openCaseHeader(item), guildName: getGuildName(client, item.guildId) })) });
-    } catch (err) {
-      logger.error('WellbeingAPI', 'Error listing network cases:', err);
-      return fail(c, err, 'Erreur lors du chargement des dossiers du réseau.', 'WellbeingAPI');
-    }
-  });
-
-  router.get(`${base}/network/cases/:caseId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const stale = staleSession(c);
-      if (stale) return stale;
-      const caseId = c.req.param('caseId');
-      const [ref] = await networkReferentCaseRefs(client, guildId, user.userId, caseId);
-      if (!ref) return send(c, { error: NOT_FOUND }, 404);
-
-      const lastView = await prisma.wellbeingCaseEvent.findFirst({
-        where: { caseId, type: 'VIEWED', actorId: user.userId },
-        orderBy: { createdAt: 'desc' },
-        select: { createdAt: true },
-      });
-      if (shouldRecordView(lastView?.createdAt ?? null, new Date())) {
-        await recordEvents(caseId, c, [{ type: 'VIEWED', toValue: NETWORK_VIEW }]);
-        // Le journal du serveur du dossier dit qui l'a lu, et depuis quelle cellule.
-        await audit(client, c, ref.guildId, 'Consultation Cellule de suivi',
-          `Référent du réseau : dossier ${caseId} ouvert depuis la cellule de ${getGuildName(client, guildId)}.`, 'Sécurité');
-      }
-      // Seul ce que le référent du réseau lit et annote sort : ni plan d'action,
-      // ni documents, ni échanges avec le signaleur, qui restent à la cellule d'origine.
-      const item = openCase(await prisma.wellbeingCase.findUniqueOrThrow({ where: { id: caseId }, include: { notes: CASE_INCLUDE.notes } }));
-      return send(c, {
-        item: {
-          id: item.id,
-          guildName: getGuildName(client, item.guildId),
-          title: item.title,
-          subjectName: item.subjectName,
-          summary: item.summary,
-          category: item.category,
-          severity: item.severity,
-          status: item.status,
-          updatedAt: item.updatedAt,
-          notes: item.notes,
-        },
-      });
-    } catch (err) {
-      logger.error('WellbeingAPI', 'Error reading network case:', err);
-      return fail(c, err, 'Erreur lors du chargement du dossier.', 'WellbeingAPI');
     }
   });
 

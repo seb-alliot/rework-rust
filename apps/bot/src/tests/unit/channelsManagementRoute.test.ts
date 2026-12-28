@@ -596,28 +596,6 @@ describe('reglages de presentation du panneau des salons temporaires', () => {
     expect((mockDb.tempVoiceModPermissionsConfig.upsert.mock.calls as unknown[][]).length).toBe(avant);
   });
 
-  test("une ligne en base porteuse d'une valeur invalide est relue au defaut", async () => {
-    mockDb.tempVoiceModPermissionsConfig.findUnique = mock(async () => modPermissionsRow({
-      panelMode: '',
-      stateLayout: 'grid3',
-      stateColors: 'DARK_MODE',
-      panelComponents: 'v2',
-      reservationFallbackMode: 'MEMBER',
-    }) as never);
-
-    const res = await callRoute('GET', {});
-
-    expect(res.statusCode).toBe(200);
-    const served = JSON.parse(res.body).tempVoiceModPermissions as Record<string, unknown>;
-    expect({
-      panelMode: served.panelMode,
-      stateLayout: served.stateLayout,
-      stateColors: served.stateColors,
-      panelComponents: served.panelComponents,
-      reservationFallbackMode: served.reservationFallbackMode,
-    }).toEqual({ ...PANEL_DEFAULTS });
-  });
-
   test('PATCH tempVoiceDefaults : visibilite et reglagesPerso valides conserves, visibilite inconnue => tous', async () => {
     const ecrit = async (tempVoiceDefaults: Record<string, unknown>) => {
       mockDb.guild.update = mock(async () => ({}));

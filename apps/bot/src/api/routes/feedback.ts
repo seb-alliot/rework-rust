@@ -19,7 +19,6 @@ import {
   listGlobalAdminIds,
   notifyFeedbackAdmins,
   notifyFeedbackAuthor,
-  FEEDBACK_TYPES,
   FEEDBACK_MAX_FILES_BYTES,
   readFeedbackFiles,
   type FeedbackFile,
@@ -168,53 +167,6 @@ export function createReportFeedbackRouter(client: Client) {
     }
   });
 
-  // Mes retours : statut et dernier échange, du plus récent au plus ancien.
-  router.get('/api/feedback/mine', dashboardAuth, async (c) => {
-    const feedbacks = await prisma.feedback.findMany({
-      where: { userId: c.var.dashboardUser.userId },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
-      select: { id: true, type: true, message: true, status: true, createdAt: true, updatedAt: true, _count: { select: { messages: true } } },
-    });
-    return send(c, { feedbacks });
-  });
-
-  // Fiche d'un retour avec sa conversation : auteur et admins globaux seulement.
-  router.get('/api/feedback/:id', dashboardAuth, async (c) => {
-    const id = c.req.param('id');
-    const user = c.var.dashboardUser;
-    if (!FEEDBACK_ID.test(id)) return send(c, { error: 'Retour introuvable' }, 404);
-    const feedback = await prisma.feedback.findUnique({
-      where: { id },
-      include: {
-        messages: { orderBy: { createdAt: 'asc' }, take: 200 },
-        attachments: { orderBy: { createdAt: 'asc' }, select: { id: true, fileName: true, sizeBytes: true } },
-      },
-    });
-    const isAdmin = await resolveAdminAccess(client, user.userId);
-    // 404 plutôt que 403 : on ne confirme pas l'existence d'un retour d'autrui.
-    if (!feedback || !canAccessFeedback(feedback, user.userId, isAdmin)) return send(c, { error: 'Retour introuvable' }, 404);
-    return send(c, { feedback });
-  });
-
-  // Toujours en téléchargement, jamais affiché : un HTML joint ne doit pas s'exécuter sur l'origine de l'API.
-  router.get('/api/feedback/:id/attachments/:attachmentId', dashboardAuth, async (c) => {
-    const user = c.var.dashboardUser;
-    const attachment = await prisma.feedbackAttachment.findFirst({
-      where: { id: c.req.param('attachmentId'), feedbackId: c.req.param('id') },
-      include: { feedback: { select: { userId: true } } },
-    });
-    if (!attachment || !canAccessFeedback(attachment.feedback, user.userId, await resolveAdminAccess(client, user.userId))) {
-      return send(c, { error: 'Fichier introuvable' }, 404);
-    }
-    return c.body(new Uint8Array(attachment.data), 200, {
-      'Content-Type': 'application/octet-stream',
-      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(attachment.fileName)}`,
-      'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': 'private, no-store',
-    });
-  });
-
   router.post('/api/feedback/:id/messages', dashboardAuth, async (c) => {
     const id = c.req.param('id');
     const user = c.var.dashboardUser;
@@ -242,22 +194,6 @@ export function createReportFeedbackRouter(client: Client) {
   });
 
   // ── Administration : réservée aux admins globaux Kotbo ──────────────────────
-
-  router.get('/api/admin/feedback', dashboardAuth, async (c) => {
-    if (!(await resolveAdminAccess(client, c.var.dashboardUser.userId))) return send(c, { error: 'Accès administrateur requis' }, 403);
-    const status = c.req.query('status');
-    const type = c.req.query('type');
-    const feedbacks = await prisma.feedback.findMany({
-      where: {
-        ...(isFeedbackStatus(status) ? { status } : {}),
-        ...(type && (FEEDBACK_TYPES as readonly string[]).includes(type) ? { type } : {}),
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 200,
-      select: { id: true, userId: true, username: true, type: true, message: true, url: true, guildId: true, status: true, createdAt: true, updatedAt: true, _count: { select: { messages: true } } },
-    });
-    return send(c, { feedbacks });
-  });
 
   // Même changement de statut sur une sélection de retours.
   router.post('/api/admin/feedback/bulk-status', dashboardAuth, async (c) => {

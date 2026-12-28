@@ -30,7 +30,7 @@ function activeCacheKey(guildId: string): string {
   return `guild:${guildId}:ranked_active_event`;
 }
 
-export function isRankedEventType(value: unknown): value is RankedEventType {
+function isRankedEventType(value: unknown): value is RankedEventType {
   return typeof value === 'string' && (RANKED_EVENT_TYPES as readonly string[]).includes(value);
 }
 
@@ -155,15 +155,6 @@ export async function createRankedEvent(guildId: string, input: CreateRankedEven
 
   await invalidateActiveEventCache(guildId);
   return event;
-}
-
-export async function cancelRankedEvent(guildId: string, eventId: string): Promise<boolean> {
-  const cancelled = await prisma.rankedEvent.updateMany({
-    where: { id: eventId, guildId, status: { in: ['SCHEDULED', 'RUNNING'] } },
-    data: { status: 'CANCELLED' },
-  });
-  if (cancelled.count > 0) await invalidateActiveEventCache(guildId);
-  return cancelled.count > 0;
 }
 
 function eventTypeLabel(type: string, locale: 'fr' | 'en'): string {

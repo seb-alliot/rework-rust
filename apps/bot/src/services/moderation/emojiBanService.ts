@@ -23,10 +23,10 @@ import { resolveEventLogChannel } from '../../utils/logDispatch.js';
 import * as m from '../../lib/paraglide/messages.js';
 import { resolveGuildLocale, type BotLocale } from '../../utils/i18n.js';
 
-export const EMOJI_BAN_KINDS = ['EMOJI', 'UNICODE', 'STICKER', 'SOURCE_GUILD'] as const;
+const EMOJI_BAN_KINDS = ['EMOJI', 'UNICODE', 'STICKER', 'SOURCE_GUILD'] as const;
 export type EmojiBanKind = (typeof EMOJI_BAN_KINDS)[number];
 
-export const MAX_EMOJI_BAN_RULES = 200;
+const MAX_EMOJI_BAN_RULES = 200;
 const CACHE_TTL_MS = 60_000;
 
 // ── Règles (cache court, invalidé à chaque écriture) ─────────────────────────
@@ -103,14 +103,6 @@ export async function upsertEmojiBan(guildId: string, input: EmojiBanInput, loca
     create: { guildId, kind, key, ...rest },
     update: { name: rest.name, iconUrl: rest.iconUrl, action: rest.action, durationMin: rest.durationMin },
   });
-  invalidateEmojiBans(guildId);
-  return rule;
-}
-
-export async function deleteEmojiBan(guildId: string, id: string): Promise<EmojiBanRule | null> {
-  const rule = await prisma.emojiBanRule.findFirst({ where: { id, guildId } });
-  if (!rule) return null;
-  await prisma.emojiBanRule.delete({ where: { id } });
   invalidateEmojiBans(guildId);
   return rule;
 }

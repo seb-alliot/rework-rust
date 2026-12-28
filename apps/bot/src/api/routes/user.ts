@@ -1,28 +1,21 @@
 import { Hono } from 'hono';
 import crypto from 'node:crypto';
-import { Client, PermissionFlagsBits } from 'discord.js';
+import { Client } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 import {
   checkRateLimit,
   rankCardPreviewRateLimiter,
-  resolveAdminAccess,
-  resolveDashboardAccess,
-  hasDashboardAdminPermission,
-  getDiscordClientId,
-  type DashboardAccessLevel,
 } from '../shared.js';
-import { getCurrentInstance, isWhiteLabelInstance } from '../../utils/instanceContext.js';
 import prisma from '../../utils/db.js';
 import { fetchExternal } from '../../utils/http.js';
 import { normalizeRankCardCustomization, type LevelCurve } from '@kotbo/shared';
-import { readRankCardCustomization, saveRankCardCustomization } from '../../services/progression/rankCardService.js';
+import { readRankCardCustomization } from '../../services/progression/rankCardService.js';
 import { evaluateAchievements, grantSecretAchievement, ManualAchievementError } from '../../services/progression/achievementService.js';
 import { getGuildLevelCurve, getLevelFromXp, renderRankCard } from '../../services/progression/levelingService.js';
 import { ensureMemberProfiles } from '../../services/progression/memberProfileSync.js';
 import { dashboardAuth, fail, readBody, send } from '../hono/dashboard/kit.js';
-import { isDomainOnlyElsewhere, isOutOfDomainScope } from '../../services/system/customDomain.js';
 import { listMemberBirthdays, resolveBirthdayGuild } from '../../services/features/birthdayMemberSpace.js';
-import { InvalidBirthdayError, removeBirthday, setBirthday } from '../../services/features/birthdayService.js';
+import { InvalidBirthdayError, setBirthday } from '../../services/features/birthdayService.js';
 import { listMemberTournaments } from '../../services/features/tournaments/tournamentMemberSpace.js';
 // Repli de l'aperçu quand aucune progression réelle n'est disponible : la
 // personnalisation est globale, la progression dépend du serveur.
@@ -70,36 +63,6 @@ async function resolvePreviewProgression(
     return null;
   }
 }
-
-async function mapWithConcurrency<T, R>(
-  values: T[],
-  concurrency: number,
-  mapper: (value: T) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(values.length);
-  let nextIndex = 0;
-
-  const worker = async () => {
-    for (;;) {
-      const index = nextIndex++;
-      if (index >= values.length) return;
-      results[index] = await mapper(values[index]);
-    }
-  };
-
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, values.length) }, () => worker()),
-  );
-  return results;
-}
-
-/**
- * Permissions demandees quand on invite Kotbo sur un serveur.
- *
- * Administrateur couvre tous les besoins du bot et simplifie le lien
- * d'invitation : plus besoin de maintenir un bitfield par fonctionnalite.
- */
-const BOT_INVITE_PERMISSIONS = PermissionFlagsBits.Administrator.toString();
 
 export type DiscordOAuthGuild = {
   id: string;
@@ -292,16 +255,6 @@ export function createUserRouter(client: Client) {
   // Toutes les routes /api/user/* requièrent une session active.
   router.use('/api/user/*', dashboardAuth);
 
-  // GET /api/user/me
-  router.get('/api/user/me', async (c) => {
-    const user = c.var.dashboardUser;
-    // Premier appel du dashboard après la connexion : c'est là que le compte
-    // relié reçoit sa fiche sur chaque serveur partagé, qu'il y ait écrit ou non.
-    void syncMutualMemberProfiles(client, user.userId, user.discordToken);
-    const isBotAdmin = await resolveAdminAccess(client, user.userId);
-    return send(c, { id: user.userId, username: user.username, avatar: user.avatar, isBotAdmin });
-  });
-
   // GET /api/user/rank-card - la préférence et l'état des succès : le catalogue
   // des fonds, décors et succès vient de `@kotbo/shared`, que le dashboard
   // compile déjà.
@@ -315,21 +268,6 @@ export function createUserRouter(client: Client) {
       return send(c, { customization, achievements });
     } catch (err) {
       logger.error('API', `Erreur de lecture de la carte de rang pour ${user.userId}:`, err);
-      return fail(c, err, 'Une erreur interne est survenue', 'API');
-    }
-  });
-
-  // PUT /api/user/rank-card
-  router.put('/api/user/rank-card', async (c) => {
-    const user = c.var.dashboardUser;
-    try {
-      const body = await readBody(c);
-      const achievements = await evaluateAchievements(user.userId);
-      const unlocked = new Set(achievements.unlocked.map((entry) => entry.id));
-      const customization = await saveRankCardCustomization(user.userId, body, unlocked);
-      return send(c, { customization });
-    } catch (err) {
-      logger.error('API', `Erreur de sauvegarde de la carte de rang pour ${user.userId}:`, err);
       return fail(c, err, 'Une erreur interne est survenue', 'API');
     }
   });
@@ -392,246 +330,6 @@ export function createUserRouter(client: Client) {
     }
   });
 
-  // GET /api/user/servers
-  //
-  // La liste des serveurs *que la personne administre*, avec ou sans Kotbo -
-  // `/api/user/guilds` ne rend que ceux où le bot est déjà là, et c'est
-  // précisément l'inverse qu'il faut pour proposer de l'ajouter.
-  router.get('/api/user/servers', async (c) => {
-    const user = c.var.dashboardUser;
-    try {
-      if (!user.discordToken) {
-        // Sans jeton OAuth, Discord ne nous dit rien des serveurs de la
-        // personne : mieux vaut une liste vide qu'une liste fausse.
-        return send(c, { guilds: [], clientId: getDiscordClientId(), invitePermissions: BOT_INVITE_PERMISSIONS, oauthUnavailable: true });
-      }
-
-      const refreshParam = c.req.query('refresh');
-      const forceFresh = refreshParam === '1' || refreshParam === 'true';
-      const oauthGuilds = await fetchOAuthGuilds(user.discordToken, forceFresh).catch((err) => {
-        logger.warn('DashboardAPI', `Discord OAuth guild list unavailable: ${String(err)}`);
-        return null;
-      });
-
-      if (!oauthGuilds) {
-        return send(c, { guilds: [], clientId: getDiscordClientId(), invitePermissions: BOT_INVITE_PERMISSIONS, oauthUnavailable: true });
-      }
-
-      // Sur une instance marque blanche, un serveur qui n'est pas rattaché à
-      // l'instance n'a rien à faire dans la liste : l'y montrer proposerait
-      // d'inviter un bot qui refuserait ensuite de servir ce serveur.
-      let instanceGuildIds: Set<string> | null = null;
-      if (isWhiteLabelInstance()) {
-        const instance = getCurrentInstance();
-        const boundGuilds = await prisma.guild.findMany({
-          where: { instanceId: instance.id },
-          select: { id: true },
-        });
-        instanceGuildIds = new Set(boundGuilds.map((g) => g.id));
-      }
-
-      const presentGuildIds = await resolvePresentGuildIds(client);
-
-      const manageable = oauthGuilds.filter((guild) => {
-        let permissions = BigInt(0);
-        try {
-          permissions = guild.permissions ? BigInt(guild.permissions) : BigInt(0);
-        } catch {
-          permissions = BigInt(0);
-        }
-        return guild.owner || hasDashboardAdminPermission(permissions);
-      });
-
-      const payload = manageable
-        .map((guild) => {
-          const botPresent = presentGuildIds.has(guild.id);
-          if (instanceGuildIds && !botPresent && !instanceGuildIds.has(guild.id)) return null;
-          return {
-            id: guild.id,
-            name: guild.name,
-            icon: guild.icon ?? null,
-            owner: guild.owner ?? false,
-            botPresent,
-          };
-        })
-        .filter((guild): guild is NonNullable<typeof guild> => guild !== null)
-        .sort((a, b) => Number(a.botPresent) - Number(b.botPresent) || a.name.localeCompare(b.name, 'fr'));
-
-      return send(c, { guilds: payload, clientId: getDiscordClientId(), invitePermissions: BOT_INVITE_PERMISSIONS, oauthUnavailable: false });
-    } catch (err) {
-      logger.error('API', 'Unexpected error in /api/user/servers:', err);
-      return fail(c, err, 'Une erreur interne est survenue', 'API');
-    }
-  });
-
-  // GET /api/user/guilds
-  router.get('/api/user/guilds', async (c) => {
-    const user = c.var.dashboardUser;
-    try {
-      // For white-label instances, only show guilds bound to this instance
-      let instanceGuildIds: Set<string> | null = null;
-      if (isWhiteLabelInstance()) {
-        const instance = getCurrentInstance();
-        const boundGuilds = await prisma.guild.findMany({
-          where: { instanceId: instance.id },
-          select: { id: true },
-        });
-        instanceGuildIds = new Set(boundGuilds.map(g => g.id));
-      }
-
-      const refreshParam = c.req.query('refresh');
-      const forceFresh = refreshParam === '1' || refreshParam === 'true';
-      const [isGlobalAdmin, staffLinks, oauthGuilds] = await Promise.all([
-        resolveAdminAccess(client, user.userId),
-        prisma.staffServerLink.findMany({
-          where: { enabled: true },
-          select: { mainGuildId: true, staffGuildId: true, separateStaffPages: true },
-        }),
-        user.discordToken
-          ? fetchOAuthGuilds(user.discordToken, forceFresh).catch((err) => {
-              logger.warn('DashboardAPI', `Discord OAuth guild list unavailable: ${String(err)}`);
-              return null;
-            })
-          : Promise.resolve(null),
-      ]);
-
-      const accessibleGuildsList: Array<{
-        id: string;
-        name: string;
-        icon: string | null;
-        owner: boolean;
-        botPresent: boolean;
-        accessLevel: Exclude<DashboardAccessLevel, 'none'>;
-        isStaffServer: boolean;
-        pairedGuildId: string | null;
-        separateStaffPages: boolean;
-        billingAccess: boolean;
-      }> = [];
-
-      const staffGuildToMain = new Map(staffLinks.map((l) => [l.staffGuildId, l.mainGuildId]));
-      const separatePagesByStaffGuild = new Map(staffLinks.map((l) => [l.staffGuildId, l.separateStaffPages]));
-      const mainGuildToStaff = new Map(staffLinks.map((l) => [l.mainGuildId, l.staffGuildId]));
-
-      const oauthById = new Map((oauthGuilds ?? []).map((guild) => [guild.id, guild]));
-      // Tous les fragments : `client.guilds.cache` ne connaît que celui qui sert l'API.
-      const presentGuildIds = await resolvePresentGuildIds(client);
-      // Domaine perso : seuls son serveur et ses serveurs staff sont listés, même pour un administrateur.
-      const candidates = [...presentGuildIds].filter((guildId) => {
-        if (isOutOfDomainScope(guildId)) return false;
-        if (!isGlobalAdmin && isDomainOnlyElsewhere(guildId)) return false;
-        if (instanceGuildIds && !instanceGuildIds.has(guildId)) return false;
-        // Un administrateur global conserve la vue de toutes les guildes. Pour
-        // les autres, l'intersection OAuth élimine immédiatement les serveurs
-        // dont ils ne sont pas membres, sans un appel REST par guilde.
-        return isGlobalAdmin || oauthGuilds === null || oauthById.has(guildId);
-      });
-
-      const resolved = await mapWithConcurrency(candidates, 8, async (guildId) => {
-        const oauthGuild = oauthById.get(guildId);
-        // Absent hors du fragment courant, où OAuth et resolveDashboardAccess suffisent.
-        const localGuild = client.guilds.cache.get(guildId);
-        let permissions = BigInt(0);
-        try {
-          permissions = oauthGuild?.permissions ? BigInt(oauthGuild.permissions) : BigInt(0);
-        } catch {
-          permissions = BigInt(0);
-        }
-
-        if (isGlobalAdmin || hasDashboardAdminPermission(permissions)) {
-          return { guildId, accessLevel: 'admin' as const, owner: oauthGuild?.owner ?? localGuild?.ownerId === user.userId };
-        }
-
-        // Repli lorsque Discord OAuth est momentanément indisponible : la
-        // concurrence est bornée, contrairement à l'ancienne waterfall.
-        if (!oauthGuilds) {
-          const member = await localGuild?.members.fetch(user.userId).catch(() => null);
-          if (!member) return null;
-          permissions = member.permissions.bitfield;
-          if (hasDashboardAdminPermission(permissions)) {
-            return { guildId, accessLevel: 'admin' as const, owner: localGuild?.ownerId === user.userId };
-          }
-        }
-
-        try {
-          const access = await resolveDashboardAccess(client, guildId, user.userId, permissions);
-          if (!access.canViewDashboard) return null;
-          return {
-            guildId,
-            accessLevel: access.level === 'admin' ? 'admin' as const : 'moderator' as const,
-            owner: oauthGuild?.owner ?? localGuild?.ownerId === user.userId,
-          };
-        } catch (err) {
-          logger.warn('DashboardAPI', `Failed to resolve access for guild ${guildId}:`, err);
-          return null;
-        }
-      });
-
-      // Droits de facturation, résolus en une requête pour toute la liste : la
-      // page Facturation n'est pas une page comme les autres, elle affiche un
-      // montant débité et une adresse. Elle est ouverte aux administrateurs, à
-      // celui qui paie (`billingOwnerId`, même s'il a perdu ses droits Discord)
-      // et au reste du staff seulement si le serveur l'a décidé.
-      const resolvedIds = resolved.filter((entry) => entry !== null).map((entry) => entry!.guildId);
-      const billingRows = resolvedIds.length
-        ? await prisma.guild.findMany({
-            where: { id: { in: resolvedIds } },
-            select: { id: true, billingOwnerId: true, billingStaffAccess: true },
-          })
-        : [];
-      const billingById = new Map(billingRows.map((row) => [row.id, row]));
-
-      // Serveur d'un autre fragment absent de la liste OAuth (vue administrateur
-      // global) : nom et icône lus par diffusion plutôt qu'un identifiant brut.
-      const missingMetaIds = resolvedIds.filter((id) => !client.guilds.cache.has(id) && !oauthById.has(id));
-      const shardMetaById = new Map<string, { name: string; icon: string | null }>();
-      if (missingMetaIds.length && client.shard) {
-        try {
-          const perShard = await client.shard.broadcastEval(
-            (shardClient, ids) => ids.flatMap((id) => {
-              const guild = shardClient.guilds.cache.get(id);
-              return guild ? [{ id, name: guild.name, icon: guild.icon }] : [];
-            }),
-            { context: missingMetaIds },
-          );
-          for (const { id, ...meta } of perShard.flat()) shardMetaById.set(id, meta);
-        } catch (err) {
-          logger.warn('DashboardAPI', 'Noms des serveurs multi-fragments indisponibles :', err);
-        }
-      }
-
-      for (const entry of resolved) {
-        if (!entry) continue;
-        const { guildId, accessLevel, owner } = entry;
-        const localGuild = client.guilds.cache.get(guildId);
-        const oauthGuild = oauthById.get(guildId);
-        const meta = shardMetaById.get(guildId);
-        const billing = billingById.get(guildId);
-        accessibleGuildsList.push({
-          id: guildId,
-          name: localGuild?.name ?? oauthGuild?.name ?? meta?.name ?? guildId,
-          icon: localGuild?.icon ?? oauthGuild?.icon ?? meta?.icon ?? null,
-          owner,
-          botPresent: true,
-          accessLevel,
-          isStaffServer: staffGuildToMain.has(guildId),
-          pairedGuildId: staffGuildToMain.get(guildId) ?? mainGuildToStaff.get(guildId) ?? null,
-          separateStaffPages: separatePagesByStaffGuild.get(guildId) ?? false,
-          // Même règle que `requireBillingAccess` : un payeur connu est seul à
-          // la gérer ; le staff ne la voit que si le serveur l'a ouverte.
-          billingAccess: billing?.billingOwnerId
-            ? billing.billingOwnerId === user.userId || Boolean(billing.billingStaffAccess)
-            : accessLevel === 'admin' || Boolean(billing?.billingStaffAccess),
-        });
-      }
-
-      const payload = accessibleGuildsList.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'fr'));
-      return send(c, { guilds: payload });
-    } catch (err) {
-      logger.error('API', 'Unexpected error in /api/user/guilds:', err);
-      return fail(c, err, 'Une erreur interne est survenue', 'API');
-    }
-  });
-
   // Anniversaire saisi par le membre lui-même, serveur par serveur.
   router.get('/api/user/me/birthdays', async (c) => {
     const user = c.var.dashboardUser;
@@ -657,18 +355,6 @@ export function createUserRouter(client: Client) {
       if (err instanceof InvalidBirthdayError) return send(c, { error: "Date d'anniversaire invalide" }, 400);
       logger.error('API', 'Error saving member birthday:', err);
       return fail(c, err, "Impossible d'enregistrer votre anniversaire", 'API');
-    }
-  });
-
-  // Effacer sa date reste possible même module éteint ou serveur quitté : la ligne visée est la sienne.
-  router.delete('/api/user/me/birthdays/:guildId', async (c) => {
-    const user = c.var.dashboardUser;
-    try {
-      await removeBirthday(c.req.param('guildId'), user.userId);
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('API', 'Error deleting member birthday:', err);
-      return fail(c, err, "Impossible d'effacer votre anniversaire", 'API');
     }
   });
 

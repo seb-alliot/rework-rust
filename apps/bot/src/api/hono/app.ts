@@ -12,7 +12,6 @@ import { authRouter } from './routes/auth.js';
 import { createPublicProfileRouter } from './routes/public/profile.js';
 import { createPublicInviteRouter } from './routes/public/invite.js';
 import { createPublicStatsRouter } from './routes/public/stats.js';
-import { createPublicFunnelRouter } from './routes/public/funnel.js';
 import { createPublicWidgetDataRouter } from './routes/public/widgetData.js';
 import { createPublicEmbedWidgetsRouter } from './routes/public/embedWidgets.js';
 import { createPublicTicketsRouter } from './routes/public/publicTickets.js';
@@ -97,7 +96,6 @@ export function createHonoApp(client: Client): OpenAPIHono {
   app.route('/', createPublicProfileRouter(client));
   app.route('/', createPublicInviteRouter());
   app.route('/', createPublicStatsRouter(client));
-  app.route('/', createPublicFunnelRouter());
   app.route('/', createPublicWidgetDataRouter(client));
   app.route('/', createPublicEmbedWidgetsRouter(client));
   app.route('/', createPublicTicketsRouter(client));

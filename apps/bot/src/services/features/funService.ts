@@ -32,7 +32,7 @@ export async function getOrCreateFunGameState(guildId: string) {
 /**
  * Resets the counting game.
  */
-export async function resetCounting(guildId: string) {
+async function resetCounting(guildId: string) {
   return prisma.funGameState.upsert({
     where: { guildId },
     create: {
@@ -44,24 +44,6 @@ export async function resetCounting(guildId: string) {
     update: {
       countingCurrent: 0,
       countingLastUserId: null
-    }
-  });
-}
-
-/**
- * Resets the guess the number game with a new target.
- */
-export async function resetGuessNumber(guildId: string) {
-  const newTarget = Math.floor(Math.random() * 1000) + 1;
-  return prisma.funGameState.upsert({
-    where: { guildId },
-    create: {
-      guildId,
-      countingCurrent: 0,
-      guessNumberTarget: newTarget
-    },
-    update: {
-      guessNumberTarget: newTarget
     }
   });
 }
@@ -293,7 +275,7 @@ function stripAccents(value: string): string {
 /**
  * Resets the word chain game.
  */
-export async function resetWordChain(guildId: string) {
+async function resetWordChain(guildId: string) {
   return prisma.funGameState.upsert({
     where: { guildId },
     create: {

@@ -26,8 +26,6 @@ mock.module(dbJsPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mock
 
 const {
   upsertAuditConfig,
-  searchAuditEvents,
-  getAuditExecutors,
   resolveExecutor,
   isSameScalar,
   diffScalarFields,
@@ -418,40 +416,6 @@ describe('upsertAuditConfig', () => {
     mockDb.auditLoggerConfig.findUnique.mockResolvedValueOnce(null);
     await getAuditConfig('g1');
     expect(mockDb.auditLoggerConfig.findUnique).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('searchAuditEvents', () => {
-  test('borne la taille de page et calcule le décalage', async () => {
-    mockDb.auditEvent.findMany.mockResolvedValueOnce([]);
-    mockDb.auditEvent.count.mockResolvedValueOnce(0);
-
-    await searchAuditEvents('g1', { page: 3, pageSize: 500 });
-
-    const call = mockDb.auditEvent.findMany.mock.calls.at(-1)?.[0] as { skip: number; take: number };
-    expect(call.take).toBe(100);
-    expect(call.skip).toBe(200);
-  });
-
-  test('refuse une page inférieure à 1', async () => {
-    mockDb.auditEvent.findMany.mockResolvedValueOnce([]);
-    mockDb.auditEvent.count.mockResolvedValueOnce(0);
-
-    const result = await searchAuditEvents('g1', { page: -4 });
-    expect(result.page).toBe(1);
-  });
-});
-
-describe('getAuditExecutors', () => {
-  test('retombe sur l\'identifiant quand le nom est inconnu', async () => {
-    mockDb.auditEvent.groupBy.mockResolvedValueOnce([
-      { executorId: '111', executorName: 'Alice', _count: { _all: 4 } },
-      { executorId: '222', executorName: null, _count: { _all: 1 } },
-    ]);
-
-    const executors = await getAuditExecutors('g1');
-    expect(executors[0]).toEqual({ id: '111', name: 'Alice', count: 4 });
-    expect(executors[1].name).toBe('222');
   });
 });
 

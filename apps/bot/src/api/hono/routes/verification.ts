@@ -248,36 +248,6 @@ export function createVerificationRouter(client: Client) {
     }
   });
 
-  // 3. GET /api/verify/:guildId/:token/oauth - Redirection vers OAuth Discord pour vérification
-  router.get('/api/verify/:guildId/:token/oauth', async (c) => {
-    const guildId = c.req.param('guildId');
-    const token = c.req.param('token');
-
-    const missingOAuth = getMissingOAuthConfig();
-    if (missingOAuth.length > 0) {
-      return c.json({ error: 'Configuration OAuth invalide.' }, 500);
-    }
-
-    const verification = await getVerificationByToken(token);
-    if (!verification || verification.guildId !== guildId) {
-      return c.redirect(`${getDashboardUrl()}/verify/${guildId}/${token}?error=expired`, 302);
-    }
-
-    const VERIFY_REDIRECT_URI = `${getApiUrl()}/api/verify/callback`;
-    const clientInfo = c.req.query('clientInfo') || null;
-    const state = Buffer.from(JSON.stringify({ guildId, token, clientInfo })).toString('base64url');
-
-    let scope = 'identify';
-    if (verification.level === 'MEDIUM') {
-      scope = 'identify email';
-    } else if (verification.level === 'HIGH') {
-      scope = 'identify email connections guilds guilds.members.read';
-    }
-
-    const discordUrl = `https://discord.com/api/oauth2/authorize?client_id=${getDiscordClientId()}&redirect_uri=${encodeURIComponent(VERIFY_REDIRECT_URI)}&response_type=code&scope=${encodeURIComponent(scope)}&state=${state}`;
-    return c.redirect(discordUrl, 302);
-  });
-
   // 4. POST /api/verify/:guildId/:token/complete - Finaliser la vérification avec un token Discord
   router.post('/api/verify/:guildId/:token/complete', async (c) => {
     const _guildId = c.req.param('guildId');

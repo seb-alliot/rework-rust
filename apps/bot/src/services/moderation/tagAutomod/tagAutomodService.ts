@@ -168,7 +168,7 @@ export async function getTagAutomodState(guildId: string): Promise<GuildState> {
 // ── Liste partagée de la flotte ─────────────────────────────────────────────
 
 /** Nombre de serveurs Kotbo distincts qui doivent signaler un serveur pour qu'il entre dans la liste partagée. */
-export const FLEET_MIN_REPORTERS = 3;
+const FLEET_MIN_REPORTERS = 3;
 const FLEET_TTL_MS = 10 * 60_000;
 let fleetCache: { counts: Map<string, number>; at: number } | null = null;
 

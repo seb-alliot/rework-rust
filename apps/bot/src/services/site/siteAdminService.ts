@@ -6,7 +6,6 @@
  * qui atteint la base a déjà traversé la même liste blanche que le rendu.
  */
 
-import { staffOnly } from '../staff/staffScope.js';
 import { EmbedBuilder, type Client } from 'discord.js';
 import { Prisma, type SitePageKind, type SiteVisibility } from '@prisma/client';
 import {
@@ -621,7 +620,7 @@ export async function listRevisions(guildId: string, pageId: string) {
   });
 }
 
-export async function getRevision(guildId: string, pageId: string, revisionId: string) {
+async function getRevision(guildId: string, pageId: string, revisionId: string) {
   return prisma.sitePageRevision.findFirst({ where: { id: revisionId, pageId, guildId }, select: { id: true, title: true, content: true, createdAt: true, authorId: true } });
 }
 
@@ -692,51 +691,4 @@ export async function deleteComment(guildId: string, commentId: string): Promise
 
 // ─── Fiche staff (réglée par chaque membre du staff) ────────────────────────
 
-export async function getStaffProfile(guildId: string, userId: string) {
-  const [profile, staff] = await Promise.all([
-    prisma.siteStaffProfile.findUnique({ where: { guildId_userId: { guildId, userId } } }),
-    staffOnly(guildId).then((scope) => prisma.staffMember.findUnique({ where: { guildId_userId: { guildId, userId }, ...scope }, select: { id: true } })),
-  ]);
-  return { isStaff: Boolean(staff), bio: profile?.bio ?? '', hidden: profile?.hidden ?? false };
-}
-
-export async function updateStaffProfile(guildId: string, userId: string, input: { bio?: unknown; hidden?: unknown }) {
-  const staff = await prisma.staffMember.findUnique({ where: { guildId_userId: { guildId, userId }, ...(await staffOnly(guildId)) }, select: { id: true } });
-  if (!staff) throw new SiteAdminError('not_staff', 403);
-  const bio = typeof input.bio === 'string' ? input.bio.trim().slice(0, 400) || null : undefined;
-  const hidden = typeof input.hidden === 'boolean' ? input.hidden : undefined;
-  const profile = await prisma.siteStaffProfile.upsert({
-    where: { guildId_userId: { guildId, userId } },
-    create: { guildId, userId, bio: bio ?? null, hidden: hidden ?? false },
-    update: { ...(bio !== undefined ? { bio } : {}), ...(hidden !== undefined ? { hidden } : {}) },
-  });
-  const { cache } = await import('../../utils/cache.js');
-  await cache.delete(`guild:${guildId}:site-staff`);
-  return { bio: profile.bio ?? '', hidden: profile.hidden };
-}
-
 // ─── Administration Kotbo ───────────────────────────────────────────────────
-
-export async function suspendSite(siteId: string, adminId: string, reason: string | null) {
-  // La suspension solde les signalements ouverts, ou rien.
-  const [site] = await prisma.$transaction([
-    prisma.communitySite.update({
-      where: { id: siteId },
-      data: { suspendedAt: new Date(), suspendedById: adminId, suspendedReason: reason?.slice(0, 500) ?? null, published: false },
-      select: { guildId: true, slug: true },
-    }),
-    prisma.siteReport.updateMany({ where: { siteId, status: 'OPEN' }, data: { status: 'RESOLVED', resolvedById: adminId, resolvedAt: new Date() } }),
-  ]);
-  await invalidateSiteCache(site.guildId, [site.slug]);
-  return site;
-}
-
-export async function unsuspendSite(siteId: string) {
-  const site = await prisma.communitySite.update({
-    where: { id: siteId },
-    data: { suspendedAt: null, suspendedById: null, suspendedReason: null },
-    select: { guildId: true, slug: true },
-  });
-  await invalidateSiteCache(site.guildId, [site.slug]);
-  return site;
-}

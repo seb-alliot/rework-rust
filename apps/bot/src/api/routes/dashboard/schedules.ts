@@ -63,21 +63,6 @@ export function createSchedulesRouter(client: Client) {
   });
   const gate = [...guildRoute(client), scheduleAccess] as const;
 
-
-  router.get(`${base}/schedules`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const schedules = await prisma.scheduledTask.findMany({
-        where: { guildId },
-        orderBy: { createdAt: 'desc' },
-      });
-      return send(c, schedules);
-    } catch (error) {
-      logger.error('SchedulesAPI', 'Error fetching schedules:', error);
-      return fail(c, error, 'Erreur lors de la récupération des planifications', 'SchedulesAPI');
-    }
-  });
-
   router.post(`${base}/schedules`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;

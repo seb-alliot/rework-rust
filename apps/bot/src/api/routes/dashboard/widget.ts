@@ -20,50 +20,6 @@ export function createWidgetRouter(client: Client) {
   const base = '/api/dashboard/guilds/:guildId/widget';
   const gate = guildRoute(client);
 
-  // Liste des subscriptions
-  router.get(base, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const userId = c.var.dashboardUser.userId;
-    try {
-      const subscriptions = await prisma.widgetSubscription.findMany({
-        where: { guildId },
-        orderBy: { createdAt: 'desc' },
-      });
-
-      let mySubscription = subscriptions.find((s) => s.userId === userId) ?? null;
-
-      // Génération paresseuse du token pour les subscriptions créées avant son introduction
-      if (mySubscription && !mySubscription.token) {
-        mySubscription = await prisma.widgetSubscription.update({
-          where: { id: mySubscription.id },
-          data: { token: generateWidgetToken() },
-        });
-      }
-
-      return send(c, {
-        // Le token est secret : on ne l'expose jamais pour les autres membres
-        subscriptions: subscriptions.map(({ token: _token, ...rest }) => rest),
-        mySubscription,
-      });
-    } catch (err) {
-      logger.error('WidgetAPI', 'Error fetching widget data:', err);
-      return fail(c, err, 'Erreur lors de la récupération des données widget', 'WidgetAPI');
-    }
-  });
-
-  router.post(`${base}/rotate-token`, ...gate, async (c) => {
-    try {
-      const subscription = await prisma.widgetSubscription.update({
-        where: { guildId_userId: { guildId: c.req.param('guildId'), userId: c.var.dashboardUser.userId } },
-        data: { token: generateWidgetToken() },
-      });
-      return send(c, { success: true, token: subscription.token });
-    } catch (err) {
-      logger.error('WidgetAPI', 'Error rotating widget token:', err);
-      return fail(c, err, 'Erreur lors de la régénération du token', 'WidgetAPI');
-    }
-  });
-
   // Activer le widget pour l'utilisateur connecté
   router.post(`${base}/activate`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');

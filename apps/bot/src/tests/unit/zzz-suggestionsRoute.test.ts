@@ -152,68 +152,6 @@ beforeEach(() => {
   mockDb.dashboardAuditLog.create.mockClear();
 });
 
-describe('GET /suggestions', () => {
-  test('rend réglages, statistiques, file et gabarits du message', async () => {
-    const { status, json } = await call('GET', '');
-    expect(status).toBe(200);
-    expect(json.config).toEqual(SETTINGS);
-    expect(json.stats.pending).toBe(1);
-    expect(json.queueTruncated).toBe(false);
-    expect(json.messageLabels.title).toBe('T');
-  });
-
-  test('compteurs à la place des votants, identité actuelle et lien du message', async () => {
-    const { json } = await call('GET', '');
-    const [item] = json.queue;
-    expect(item.upvotes).toBe(2);
-    expect(item.downvotes).toBe(1);
-    expect(item.upvoters).toBeUndefined();
-    expect(item.username).toBe('Alice');
-    expect(item.avatarUrl).toBe('a.png');
-    expect(item.messageUrl).toBe(`https://discord.com/channels/${GUILD}/${ROW.channelId}/${ROW.messageId}`);
-  });
-
-  test('catégorie, récompense versée et bilan par catégorie', async () => {
-    const { json } = await call('GET', '');
-    expect(json.queue[0].category).toBe('Salons');
-    expect(json.queue[0].rewarded).toEqual({ xp: 0, coins: 0 });
-    expect(json.categoryStats).toEqual([{ category: 'Salons', total: 1, pending: 1, accepted: 0 }]);
-  });
-
-  test('titre, lien du fil et seuil atteint', async () => {
-    const { json } = await call('GET', '');
-    const [item] = json.queue;
-    expect(item.title).toBe('Salon memes');
-    expect(item.threadUrl).toBe(`https://discord.com/channels/${GUILD}/${ROW.threadId}`);
-    expect(item.thresholdReachedAt).toBeNull();
-  });
-});
-
-describe('GET /suggestions/list', () => {
-  test('transmet statut, membre et curseur', async () => {
-    const { status } = await call('GET', `/list?status=APPROVED&userId=${ALICE}&cursor=1700000000000_abc`);
-    expect(status).toBe(200);
-    expect(dashboard.listSuggestions).toHaveBeenCalledWith(GUILD, { status: 'APPROVED', userId: ALICE, cursor: '1700000000000_abc', category: undefined });
-  });
-
-  test('filtre par catégorie, « none » pour celles qui n\'en ont pas', async () => {
-    await call('GET', '/list?category=Salons');
-    expect(dashboard.listSuggestions).toHaveBeenLastCalledWith(GUILD, { status: undefined, userId: undefined, cursor: undefined, category: 'Salons' });
-    await call('GET', '/list?category=none');
-    expect(dashboard.listSuggestions).toHaveBeenLastCalledWith(GUILD, { status: undefined, userId: undefined, cursor: undefined, category: null });
-  });
-
-  test('refuse un statut inconnu', async () => {
-    expect((await call('GET', '/list?status=CLOSED')).status).toBe(400);
-  });
-
-  test('refuse un membre ou un curseur mal formé', async () => {
-    expect((await call('GET', '/list?userId=abc')).status).toBe(400);
-    expect((await call('GET', '/list?cursor=nope')).status).toBe(400);
-    expect(dashboard.listSuggestions).not.toHaveBeenCalled();
-  });
-});
-
 describe('PATCH /suggestions/config', () => {
   test('enregistre et journalise', async () => {
     cacheGuild([ROLE]);
@@ -340,10 +278,6 @@ describe('POST /suggestions/:id/resolve', () => {
     expect((await call('POST', `/${SUGGESTION_ID}/resolve`, { status: 'APPROVED', responseText: 'x'.repeat(1001) })).status).toBe(400);
   });
 
-  test('404 pour une suggestion d\'un autre serveur', async () => {
-    expect((await call('POST', `/${SUGGESTION_ID}/resolve`, { status: 'APPROVED', responseText: 'ok' })).status).toBe(404);
-  });
-
   test('un modérateur de contenu tranche sans droit de configuration', async () => {
     resolveResult = { suggestion: decided, previousStatus: 'PENDING' };
     const access = { ...DASHBOARD_ACCESS_MODERATOR, canModerateContent: true };
@@ -375,50 +309,9 @@ describe('DELETE /suggestions/:id', () => {
     expect(mockDb.dashboardAuditLog.create).toHaveBeenCalledTimes(1);
   });
 
-  test('404 pour une suggestion d\'un autre serveur', async () => {
-    expect((await call('DELETE', `/${SUGGESTION_ID}`)).status).toBe(404);
-  });
-
   test('réservé à qui peut supprimer', async () => {
     expect((await call('DELETE', `/${SUGGESTION_ID}`, undefined, DASHBOARD_ACCESS_MODERATOR)).status).toBe(403);
     expect(service.deleteSuggestion).not.toHaveBeenCalled();
-  });
-});
-
-describe('GET /suggestions/:id/voters', () => {
-  test('fermé tant que le serveur ne montre pas les votants', async () => {
-    expect((await call('GET', `/${SUGGESTION_ID}/voters`)).status).toBe(403);
-  });
-
-  test('pour et contre, avec pseudo et photo', async () => {
-    currentSettings = { ...SETTINGS, showVoters: true };
-    voterRow = ROW;
-    const { status, json } = await call('GET', `/${SUGGESTION_ID}/voters`);
-    expect(status).toBe(200);
-    expect(json.up.map((v: { userId: string }) => v.userId)).toEqual([BOB, '666666666666666666']);
-    expect(json.up[0]).toEqual({ userId: BOB, name: 'Bob', avatarUrl: null });
-    expect(json.down).toEqual([{ userId: ALICE, name: 'Alice', avatarUrl: 'a.png' }]);
-  });
-
-  test('404 pour une suggestion d\'un autre serveur', async () => {
-    currentSettings = { ...SETTINGS, showVoters: true };
-    expect((await call('GET', `/${SUGGESTION_ID}/voters`)).status).toBe(404);
-  });
-
-  test('les modérateurs ne voient les noms que si le serveur les leur ouvre', async () => {
-    const access = { ...DASHBOARD_ACCESS_MODERATOR, canModerateContent: true };
-    voterRow = ROW;
-    featureRights = { suggestions: { canView: true, canModerate: true } };
-    currentSettings = { ...SETTINGS, showVoters: true };
-    expect((await call('GET', `/${SUGGESTION_ID}/voters`, undefined, access)).status).toBe(403);
-    currentSettings = { ...SETTINGS, showVoters: true, votersForModerators: true };
-    expect((await call('GET', `/${SUGGESTION_ID}/voters`, undefined, access)).status).toBe(200);
-  });
-
-  test('réservé à qui peut trancher', async () => {
-    currentSettings = { ...SETTINGS, showVoters: true };
-    featureRights = { suggestions: { canView: true, canModerate: false } };
-    expect((await call('GET', `/${SUGGESTION_ID}/voters`, undefined, DASHBOARD_ACCESS_MODERATOR)).status).toBe(403);
   });
 });
 

@@ -1,8 +1,6 @@
 import { formatWallClockInTimezone } from '@kotbo/contracts';
 import {
   REPUTATION_DAILY_LIMIT,
-  decodeReputationCursor,
-  encodeReputationCursor,
   reputationPeriodStart,
   type ReputationPeriod,
   type ReputationTier,
@@ -49,10 +47,6 @@ export const DEFAULT_REPUTATION_SETTINGS: Readonly<ReputationSettings> = {
   excludedChannelIds: [],
   tiers: [],
 };
-
-function withoutTiers({ tiers: _tiers, ...columns }: ReputationSettings) {
-  return columns;
-}
 
 function defaultSettings(): ReputationSettings {
   return { ...DEFAULT_REPUTATION_SETTINGS, reactionEmojis: [], excludedRoleIds: [], excludedChannelIds: [], tiers: [] };
@@ -129,30 +123,6 @@ export async function getReputationConfig(guildId: string): Promise<ReputationSe
 
 export async function invalidateReputationConfigCache(guildId: string): Promise<void> {
   await cache.delete(configCacheKey(guildId));
-}
-
-/**
- * Écrit les réglages validés par l'appelant. Des paliers envoyés remplacent
- * ceux en place, dans la même transaction que la ligne de réglages.
- */
-export async function saveReputationConfig(guildId: string, patch: Partial<ReputationSettings>): Promise<ReputationSettings> {
-  const { tiers, ...columns } = patch;
-  await prisma.$transaction(async (tx) => {
-    await tx.reputationConfig.upsert({
-      where: { guildId },
-      create: { guildId, ...withoutTiers(DEFAULT_REPUTATION_SETTINGS), ...columns },
-      update: columns,
-    });
-    if (tiers) {
-      await tx.reputationTier.deleteMany({ where: { guildId } });
-      if (tiers.length > 0) {
-        await tx.reputationTier.createMany({ data: tiers.map((tier) => ({ guildId, ...tier })) });
-      }
-    }
-  });
-  await invalidateReputationConfigCache(guildId);
-  broadcastDashboardStateChange(guildId, REPUTATION_REALTIME_REASON);
-  return getReputationConfig(guildId);
 }
 
 // ── Votes ────────────────────────────────────────────────────────────────────
@@ -326,33 +296,6 @@ export async function getReputationLeaderboard(
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-export async function getReputationDashboardData(guildId: string, period: ReputationPeriod) {
-  const weekAgo = new Date(Date.now() - WEEK_MS);
-  const [config, leaderboard, totalVotes, votesLast7Days, activeGivers, lastVote] = await Promise.all([
-    getReputationConfig(guildId),
-    getReputationLeaderboard(guildId, 20, period),
-    prismaRead.reputationVote.count({ where: { guildId, kind: 'VOTE' } }),
-    prismaRead.reputationVote.count({ where: { guildId, kind: 'VOTE', createdAt: { gte: weekAgo } } }),
-    prismaRead.reputationVote.groupBy({ by: ['giverId'], where: { guildId, kind: 'VOTE', createdAt: { gte: weekAgo } } }),
-    prismaRead.reputationVote.findFirst({
-      where: { guildId, kind: 'VOTE' },
-      orderBy: { createdAt: 'desc' },
-      select: { createdAt: true },
-    }),
-  ]);
-
-  return {
-    config,
-    leaderboard,
-    stats: {
-      totalVotes,
-      votesLast7Days,
-      activeGivers7Days: activeGivers.length,
-      lastVoteAt: lastVote?.createdAt ?? null,
-    },
-  };
-}
-
 export const REPUTATION_HISTORY_PAGE = 25;
 
 export interface ReputationVoteFilter {
@@ -360,46 +303,6 @@ export interface ReputationVoteFilter {
   userId?: string;
   cursor?: string;
   limit?: number;
-}
-
-/**
- * Historique paginé, du plus récent au plus ancien. La page suivante reprend
- * sous la date et l'id du dernier vote rendu (voir `encodeReputationCursor`) ;
- * une ligne de plus est lue pour savoir s'il en reste.
- */
-export async function listReputationVotes(guildId: string, filter: ReputationVoteFilter = {}) {
-  const limit = filter.limit ?? REPUTATION_HISTORY_PAGE;
-  const after = filter.cursor ? decodeReputationCursor(filter.cursor) : null;
-  const conditions = [
-    ...(filter.userId ? [{ OR: [{ giverId: filter.userId }, { receiverId: filter.userId }] }] : []),
-    ...(after
-      ? [{ OR: [{ createdAt: { lt: after.createdAt } }, { createdAt: after.createdAt, id: { lt: after.id } }] }]
-      : []),
-  ];
-  const rows = await prismaRead.reputationVote.findMany({
-    where: {
-      guildId,
-      ...periodFilter(filter.period ?? 'all'),
-      AND: conditions,
-    },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: limit + 1,
-    select: {
-      id: true,
-      kind: true,
-      value: true,
-      giverId: true,
-      receiverId: true,
-      reason: true,
-      channelId: true,
-      messageId: true,
-      createdAt: true,
-    },
-  });
-
-  const votes = rows.slice(0, limit);
-  const last = votes[votes.length - 1];
-  return { votes, nextCursor: rows.length > limit && last ? encodeReputationCursor(last.createdAt, last.id) : null };
 }
 
 /** Retire un vote ou un ajustement du serveur. `null` quand il n'existe pas ou appartient à un autre serveur. */

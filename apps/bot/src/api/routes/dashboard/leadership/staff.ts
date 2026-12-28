@@ -2,31 +2,13 @@ import { Hono, type Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { errorMessage } from '../../../../utils/errors.js';
 import prisma from '../../../../utils/db.js';
-import { getOrgCanvas, saveOrgCanvas } from '../../../../services/staff/staffOrgCanvasService.js';
 import { applyStaffSeparators } from '../../../../services/staff/staffSeparatorService.js';
 import { resolveMemberAvatarUrl } from '../../../../services/moderation/memberIdentityService.js';
 import { logger } from '../../../../utils/logger.js';
 import { COLORS } from '../../../../utils/embeds.js';
-import { getGuildName, pushAudit, safePushAudit, extractDiscordSnowflake, describeUnknownError, resolveFeatureAccessMap } from '../../../shared.js';
+import { getGuildName, pushAudit, safePushAudit, describeUnknownError, resolveFeatureAccessMap } from '../../../shared.js';
 import {
-  getStaffAlertsAndProgression,
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-
-  getPolls,
   createPoll,
-  castPollVote,
-  deleteManagerNote,
-  getManagerNotes,
   createManagerNote,
   
   
@@ -44,53 +26,30 @@ import { notify, notifyMany } from '../../../../services/notifications/notifySer
 import {
   getStaffMember,
   addStaffMember,
-  toggleTutorStatus,
   updateStaffGrade,
   removeStaffMember,
   setStaffSuspension,
-  getStaffMemberStats,
   issueStaffWarning,
   blacklistStaff,
   createTestingPeriod,
   
   
   getStaffRoles,
-  createStaffRole,
-  reorderStaffRoles,
-  deleteStaffRole,
-  updateStaffRole,
-  
-  
-  
-  
-  
-  getStaffHierarchies,
   createStaffHierarchy,
   updateStaffHierarchy,
   deleteStaffHierarchy,
-  getHierarchySchema,
   addMemberToHierarchy,
   removeMemberFromHierarchy,
   syncStaffHierarchyMembershipsThrottled,
   importRoleMembers,
 } from '../../../../services/staff/staffManagementService.js';
-import * as altAccountService from '../../../../services/moderation/altAccountService.js';
 import { canViewFeatureSection } from '../featureGate.js';
 import { poleScopeDenial } from '../../../../services/staff/poleScope.js';
 import { type OverwriteResolvable, Client, ChannelType, PermissionFlagsBits, EmbedBuilder, TextChannel } from 'discord.js';
 
-import { auditUserOf, fail, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
-import { deleteStaffListPanel, saveStaffListPanel } from '../../../../services/staff/staffListPanelService.js';
+import { fail, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
+import { saveStaffListPanel } from '../../../../services/staff/staffListPanelService.js';
 import { publicErrorMessage } from '../../../../utils/publicError.js';
-import { UserFacingError } from '../../../../utils/userFacingError.js';
-import {
-  createClearanceLevel,
-  deleteClearanceLevel,
-  listClearanceLevels,
-  resolveClearanceLevelId,
-  sanitizeMemberClearances,
-  updateClearanceLevel,
-} from '../../../../services/staff/staffClearanceService.js';
 export function createStaffRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId';
@@ -187,13 +146,6 @@ export function createStaffRouter(client: Client) {
     logger.error('StaffAPI', 'Error on staff list panel:', err);
     return fail(c, err, 'Erreur sur le panneau de la liste du staff', 'StaffAPI');
   };
-  router.get(`${base}/staff/list-panels`, ...gate, async (c) => {
-    try {
-      return send(c, { panels: await prisma.staffListPanel.findMany({ where: { guildId: c.req.param('guildId') }, orderBy: { createdAt: 'asc' } }) });
-    } catch (err) {
-      return listPanelFailure(c, err);
-    }
-  });
   router.post(`${base}/staff/list-panels`, ...gate, async (c) => {
     try {
       return send(c, { panel: await saveStaffListPanel(c.req.param('guildId'), (await readBody(c)) ?? {}) }, 201);
@@ -206,28 +158,6 @@ export function createStaffRouter(client: Client) {
       return send(c, { panel: await saveStaffListPanel(c.req.param('guildId'), (await readBody(c)) ?? {}, c.req.param('panelId')) });
     } catch (err) {
       return listPanelFailure(c, err);
-    }
-  });
-  router.delete(`${base}/staff/list-panels/:panelId`, ...gate, async (c) => {
-    try {
-      const deleted = await deleteStaffListPanel(c.req.param('guildId'), c.req.param('panelId'));
-      return deleted ? send(c, { ok: true }) : send(c, { error: 'Panneau introuvable' }, 404);
-    } catch (err) {
-      return listPanelFailure(c, err);
-    }
-  });
-
-
-  router.get(`${base}/staff/alerts`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const { canView, denySection } = helpers(c);
-    if (!(await canView('staff_directory'))) return denySection();
-    try {
-      const metrics = await getStaffAlertsAndProgression(guildId);
-      return send(c, { metrics });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error getting staff alerts:', err);
-      return fail(c, err, 'Erreur lors de la récupération des alertes', 'StaffAPI');
     }
   });
 
@@ -402,52 +332,6 @@ export function createStaffRouter(client: Client) {
     }
   });
 
-  router.get(`${base}/staff/members/:userId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const userId = c.req.param('userId');
-    const { canView, denySection } = helpers(c);
-    const staffUserId = userId;
-    const isSelf = staffUserId === user.userId;
-    if (!isSelf && !(await canView('staff_directory'))) return denySection();
-    try {
-      const stats = await getStaffMemberStats(guildId, staffUserId);
-      const [seesDiscipline, seesTutoring] = isSelf
-        ? [true, true]
-        : await Promise.all([canView('discipline'), canView('tutoring')]);
-      return send(c, {
-        ...stats,
-        warnings: seesDiscipline ? stats.warnings : [],
-        testingPeriods: seesTutoring ? stats.testingPeriods : [],
-        stats: { ...stats.stats, activeWarnings: seesDiscipline ? stats.stats.activeWarnings : 0 },
-      });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error getting staff member details:', err);
-      return fail(c, err, 'Erreur lors de la récupération des détails', 'StaffAPI');
-    }
-  });
-
-  router.get(`${base}/staff/members/:userId/scorecard`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const userId = c.req.param('userId');
-    const { canView, denySection } = helpers(c);
-    const staffUserId = userId;
-    // Seule la page profil l'appelle : meme regle que le profil staff d'un collegue.
-    if (staffUserId !== user.userId && !(await canView('staff_directory'))) return denySection();
-    try {
-      const { getStaffWeeklyScorecard } = await import('../../../../services/staff/staffScorecardService.js');
-      const scorecard = await getStaffWeeklyScorecard(guildId, staffUserId);
-      if (!scorecard) {
-        return send(c, { error: 'Staff member not found or no activity records.' }, 404);
-      }
-      return send(c, { scorecard });
-    } catch (err) {
-      logger.error('StaffAPI', `Error getting staff scorecard for user ${staffUserId}:`, err);
-      return fail(c, err, 'Erreur lors de la récupération du scorecard d\'activité', 'StaffAPI');
-    }
-  });
-
   router.patch(`${base}/staff/members/:userId`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;
@@ -515,48 +399,6 @@ export function createStaffRouter(client: Client) {
     }
   });
 
-  router.post(`${base}/staff/members/:userId/tutor`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const userId = c.req.param('userId');
-    const staffUserId = userId;
-    try {
-      const member = await toggleTutorStatus(guildId, staffUserId);
-
-      await pushAudit(guildId, {
-        user: user.username ?? `User${user.userId}`,
-        action: member.isTutor ? 'Activation tuteur' : 'Désactivation tuteur',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Statut tuteur modifié pour ${staffUserId}: ${member.isTutor ? 'ON' : 'OFF'}`,
-        channelId: null
-      });
-
-      return send(c, { member });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error toggling tutor status:', err);
-      return fail(c, err, 'Erreur lors de la modification du statut tuteur', 'StaffAPI');
-    }
-  });
-
-  router.get(`${base}/staff/:staffUserId{[0-9]+}/notes`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const access = c.var.effectiveAccess;
-    const { denySection } = helpers(c);
-        const staffUserId = c.req.param('staffUserId');
-        // Ecrire et effacer une note demandent deja ce droit : la lecture etait
-        // ouverte a tout le staff, la personne visee comprise.
-        if (!access.canManageSettings) return denySection();
-        try {
-          const notes = await getManagerNotes(guildId, staffUserId);
-          return send(c, { notes });
-        } catch (err) {
-          logger.error('StaffAPI', 'Error getting manager notes:', err);
-          return fail(c, err, 'Erreur lors de la récupération des notes', 'StaffAPI');
-        }
-  });
-
   router.post(`${base}/staff/:staffUserId{[0-9]+}/notes`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;
@@ -588,63 +430,6 @@ export function createStaffRouter(client: Client) {
           logger.error('StaffAPI', 'Error creating manager note:', err);
           return fail(c, err, 'Erreur lors de la création de la note', 'StaffAPI');
         }
-  });
-
-  router.delete(`${base}/staff/:staffUserId{[0-9]+}/notes/:noteId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-        const noteId = c.req.param('noteId');
-        try {
-          await deleteManagerNote(guildId, noteId);
-
-          await pushAudit(guildId, {
-            user: user.username ?? `User${user.userId}`,
-            action: 'Suppression note manager',
-            context: getGuildName(client, guildId),
-            module: 'Staff Management',
-            eventType: 'Manuel',
-            details: `Note supprimée: ${noteId}`,
-            channelId: null
-          });
-
-          return send(c, { ok: true });
-        } catch (err) {
-          logger.error('StaffAPI', 'Error deleting manager note:', err);
-          return fail(c, err, 'Erreur lors de la suppression de la note', 'StaffAPI');
-        }
-  });
-
-  router.get(`${base}/staff/warnings`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const { canView, denySection } = helpers(c);
-    if (!(await canView('discipline'))) return denySection();
-    try {
-      const warnings = await prisma.staffWarning.findMany({
-        where: { guildId },
-        include: { staffMember: true },
-        orderBy: { createdAt: 'desc' },
-      });
-
-      const formattedWarnings = await Promise.all(warnings.map(async (w) => {
-        const issuedBy = await client.users.fetch(w.issuedByUserId).catch(() => null);
-        return {
-          id: w.id,
-          staffUserId: w.staffMember.userId,
-          staffDisplayName: w.staffMember.displayName || w.staffMember.username,
-          staffAvatarUrl: w.staffMember.avatarUrl,
-          reason: w.reason,
-          issuedByTag: issuedBy?.tag || w.issuedByUserId,
-          createdAt: w.createdAt.toISOString(),
-          expiresAt: w.expiresAt?.toISOString() || null,
-          isActive: w.isActive,
-        };
-      }));
-
-      return send(c, { warnings: formattedWarnings });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error fetching staff warnings:', err);
-      return fail(c, err, 'Erreur lors de la récupération des avertissements staff', 'StaffAPI');
-    }
   });
 
   router.post(`${base}/staff/warnings`, ...gate, async (c) => {
@@ -683,41 +468,6 @@ export function createStaffRouter(client: Client) {
     } catch (err) {
       logger.error('StaffAPI', 'Error issuing warning:', err);
       return fail(c, err, "Erreur lors de la génération de l'avertissement", 'StaffAPI');
-    }
-  });
-
-  router.delete(`${base}/staff/warnings/:warningId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const warningId = c.req.param('warningId');
-    try {
-      const warning = await prisma.staffWarning.findFirst({
-        where: { id: warningId, guildId },
-        include: { staffMember: true }
-      });
-
-      if (!warning) {
-        return send(c, { error: 'Avertissement introuvable' }, 404);
-      }
-
-      await prisma.staffWarning.delete({
-        where: { id: warningId },
-      });
-
-      await pushAudit(guildId, {
-        user: user.username ?? `User${user.userId}`,
-        action: 'Suppression avertissement staff',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Avertissement supprimé pour ${warning.staffMember.username || warning.staffMember.userId}: ${warning.reason}`,
-        channelId: null
-      });
-
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error deleting staff warning:', err);
-      return fail(c, err, "Erreur lors de la suppression de l'avertissement", 'StaffAPI');
     }
   });
 
@@ -760,55 +510,6 @@ export function createStaffRouter(client: Client) {
     }
   });
 
-  router.delete(`${base}/staff/blacklist/:userId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const userId = c.req.param('userId');
-    const targetUserId = userId;
-    try {
-      const linkedUserIds = await altAccountService.getAllLinkedUserIds(guildId, targetUserId);
-      const members = await prisma.staffMember.findMany({
-        where: { guildId, userId: { in: linkedUserIds } }
-      });
-
-      if (members.length === 0) {
-        return send(c, { error: 'Membre staff introuvable' }, 404);
-      }
-
-      await prisma.staffBlacklist.updateMany({
-        where: {
-          guildId,
-          staffUserId: { in: members.map((member) => member.id) },
-          isActive: true
-        },
-        data: {
-          isActive: false
-        }
-      });
-
-      await Promise.all(
-        members
-          .filter((member) => member.grade === 'Blacklisted')
-          .map((member) => prisma.staffMember.delete({ where: { id: member.id } }).catch(() => null))
-      );
-
-      await pushAudit(guildId, {
-        user: user.username ?? `User${user.userId}`,
-        action: 'Retrait blacklist staff',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Blacklist retirée pour ${members.map((member) => member.username || member.userId).join(', ')}`,
-        channelId: null
-      });
-
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error removing from staff blacklist:', err);
-      return fail(c, err, 'Erreur lors du retrait de la blacklist', 'StaffAPI');
-    }
-  });
-
   router.get(`${base}/staff/roles`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     try {
@@ -817,300 +518,6 @@ export function createStaffRouter(client: Client) {
     } catch (err) {
       logger.error('StaffAPI', 'Error getting staff roles:', err);
       return fail(c, err, 'Erreur lors de la récupération des rôles staff', 'StaffAPI');
-    }
-  });
-
-  router.post(`${base}/staff/roles`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const body = await readBody<{
-        name: string;
-        level: number;
-        discordRoleId?: string;
-        color?: string;
-        hierarchyId?: string;
-        isResponsable?: boolean;
-        clearanceLevelId?: string | null;
-      }>(c);
-
-      if (!body?.name || typeof body?.level !== 'number') {
-        return send(c, { error: 'name et level sont obligatoires' }, 400);
-      }
-      const clearanceLevelId = body.clearanceLevelId !== undefined ? await resolveClearanceLevelId(guildId, body.clearanceLevelId) : null;
-
-      let role = await createStaffRole(
-        guildId,
-        body.name,
-        body.level,
-        body.discordRoleId,
-        body.color,
-        body.hierarchyId,
-        body.isResponsable
-      );
-      if (clearanceLevelId) {
-        role = await prisma.staffRole.update({ where: { id: role.id }, data: { clearanceLevelId } });
-      }
-
-      await pushAudit(guildId, {
-        user: user.username ?? `User${user.userId}`,
-        action: 'Création rôle staff',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Nouveau rôle staff: ${body.name}`,
-        channelId: null
-      });
-
-      return send(c, { role }, 201);
-    } catch (err) {
-      if (err instanceof UserFacingError) return send(c, { error: err.message }, 400);
-      logger.error('StaffAPI', 'Error creating staff role:', err);
-      return fail(c, err, 'Erreur lors de la création du rôle staff', 'StaffAPI');
-    }
-  });
-
-  router.patch(`${base}/staff/roles/order`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const body = await readBody<{
-        orderedRoleIds: string[];
-      }>(c);
-
-      if (!Array.isArray(body?.orderedRoleIds)) {
-        return send(c, { error: 'orderedRoleIds doit être un tableau' }, 400);
-      }
-
-      await reorderStaffRoles(guildId, body.orderedRoleIds);
-
-      await pushAudit(guildId, {
-        user: user.username ?? `User${user.userId}`,
-        action: 'Réorganisation rôles staff',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Ordre mis à jour pour ${body.orderedRoleIds.length} rôle(s)`,
-        channelId: null
-      });
-
-      return send(c, { success: true });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error reordering staff roles:', err);
-      return fail(c, err, 'Erreur lors du réordonnancement des rôles staff', 'StaffAPI');
-    }
-  });
-
-  router.patch(`${base}/staff/roles/:roleId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const roleId = c.req.param('roleId');
-    try {
-      const body = await readBody<{
-        name?: string;
-        level?: number;
-        discordRoleId?: string | null;
-        color?: string | null;
-        hierarchyId?: string | null;
-        isResponsable?: boolean;
-        sortOrder?: number;
-        clearanceLevelId?: string | null;
-      }>(c);
-
-      const changes = { ...(body ?? {}) };
-      if (changes.clearanceLevelId !== undefined) {
-        changes.clearanceLevelId = await resolveClearanceLevelId(guildId, changes.clearanceLevelId);
-      }
-      const updated = await updateStaffRole(guildId, roleId, changes);
-      if (!updated) {
-        return send(c, { error: 'Rôle staff introuvable' }, 404);
-      }
-
-      await pushAudit(guildId, {
-        user: user.username ?? `User${user.userId}`,
-        action: 'Modification rôle staff',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Rôle staff modifié: ${updated.name} (Hiérarchie: ${updated.hierarchyId ?? 'aucune'})`,
-        channelId: null
-      });
-
-      return send(c, { role: updated });
-    } catch (err) {
-      if (err instanceof UserFacingError) return send(c, { error: err.message }, 400);
-      logger.error('StaffAPI', 'Error updating staff role:', err);
-      return fail(c, err, 'Erreur lors de la modification du rôle staff', 'StaffAPI');
-    }
-  });
-
-  router.delete(`${base}/staff/roles/:roleId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const roleId = c.req.param('roleId');
-    try {
-      const deleted = await deleteStaffRole(guildId, roleId);
-      if (!deleted) {
-        return send(c, { error: 'Rôle staff introuvable' }, 404);
-      }
-
-      await pushAudit(guildId, {
-        user: user.username ?? `User${user.userId}`,
-        action: 'Suppression rôle staff',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Rôle staff supprimé: ${deleted.name} (${roleId})`,
-        channelId: null
-      });
-
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error deleting staff role:', err);
-      return fail(c, err, 'Erreur lors de la suppression du rôle staff', 'StaffAPI');
-    }
-  });
-
-  router.get(`${base}/staff/config`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const guild = await prisma.guild.findUnique({
-        where: { id: guildId },
-        select: {
-          baseStaffRoleId: true,
-          testStaffRoleId: true,
-          formerStaffRoleId: true,
-          chiefStaffRoleId: true,
-          chiefStaffUserId: true,
-          meetingAnnouncementChannelId: true,
-          meetingVoiceChannelId: true,
-          staffAnnouncementChannelId: true,
-          warnsToDemote: true,
-          warnsToBlacklist: true,
-          blacklistPermanentByDefault: true,
-          actionMode: true,
-          demoteRemoveAllRoles: true,
-        },
-      });
-
-      if (!guild) {
-        return send(c, { error: 'Serveur introuvable' }, 404);
-      }
-
-      return send(c, { config: guild });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error getting staff config:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la configuration staff', 'StaffAPI');
-    }
-  });
-
-  router.patch(`${base}/staff/config`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const body = await readBody<{
-        baseStaffRoleId?: string | null;
-        testStaffRoleId?: string | null;
-        formerStaffRoleId?: string | null;
-        chiefStaffRoleId?: string | null;
-        chiefStaffUserId?: string | null;
-        meetingAnnouncementChannelId?: string | null;
-        meetingVoiceChannelId?: string | null;
-        staffAnnouncementChannelId?: string | null;
-        warnsToDemote?: number;
-        warnsToBlacklist?: number;
-        blacklistPermanentByDefault?: boolean;
-        actionMode?: string;
-        demoteRemoveAllRoles?: boolean;
-      }>(c);
-
-      const data: Record<string, unknown> = {};
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'baseStaffRoleId')) {
-        data.baseStaffRoleId = extractDiscordSnowflake(body?.baseStaffRoleId ?? null);
-      }
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'testStaffRoleId')) {
-        data.testStaffRoleId = extractDiscordSnowflake(body?.testStaffRoleId ?? null);
-      }
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'formerStaffRoleId')) {
-        data.formerStaffRoleId = extractDiscordSnowflake(body?.formerStaffRoleId ?? null);
-      }
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'chiefStaffRoleId')) {
-        data.chiefStaffRoleId = extractDiscordSnowflake(body?.chiefStaffRoleId ?? null);
-      }
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'chiefStaffUserId')) {
-        data.chiefStaffUserId = extractDiscordSnowflake(body?.chiefStaffUserId ?? null);
-      }
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'meetingAnnouncementChannelId')) {
-        data.meetingAnnouncementChannelId = extractDiscordSnowflake(body?.meetingAnnouncementChannelId ?? null);
-      }
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'meetingVoiceChannelId')) {
-        data.meetingVoiceChannelId = extractDiscordSnowflake(body?.meetingVoiceChannelId ?? null);
-      }
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'staffAnnouncementChannelId')) {
-        data.staffAnnouncementChannelId = extractDiscordSnowflake(body?.staffAnnouncementChannelId ?? null);
-      }
-
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'warnsToDemote')) {
-        data.warnsToDemote = Number(body?.warnsToDemote) || 0;
-      }
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'warnsToBlacklist')) {
-        data.warnsToBlacklist = Number(body?.warnsToBlacklist) || 0;
-      }
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'blacklistPermanentByDefault')) {
-        data.blacklistPermanentByDefault = !!body?.blacklistPermanentByDefault;
-      }
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'actionMode')) {
-        data.actionMode = body?.actionMode || 'MANUAL';
-      }
-      if (Object.prototype.hasOwnProperty.call(body ?? {}, 'demoteRemoveAllRoles')) {
-        data.demoteRemoveAllRoles = !!body?.demoteRemoveAllRoles;
-      }
-
-      const updatedGuild = await prisma.guild.update({
-        where: { id: guildId },
-        data,
-        select: {
-          baseStaffRoleId: true,
-          testStaffRoleId: true,
-          formerStaffRoleId: true,
-          chiefStaffRoleId: true,
-          chiefStaffUserId: true,
-          meetingAnnouncementChannelId: true,
-          meetingVoiceChannelId: true,
-          staffAnnouncementChannelId: true,
-          warnsToDemote: true,
-          warnsToBlacklist: true,
-          blacklistPermanentByDefault: true,
-          actionMode: true,
-          demoteRemoveAllRoles: true,
-        },
-      });
-
-      await pushAudit(guildId, {
-        user: user.username ?? `User${user.userId}`,
-        action: 'Mise à jour config staff',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Configuration staff mise à jour (Rôles: ${updatedGuild.baseStaffRoleId ?? 'aucun'}/${updatedGuild.testStaffRoleId ?? 'aucun'}, Sanctions: ${updatedGuild.warnsToDemote} warns p. démo / ${updatedGuild.warnsToBlacklist} warns p. bl, Mode: ${updatedGuild.actionMode})`,
-        channelId: null,
-      });
-
-      return send(c, { config: updatedGuild });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error updating staff config:', err);
-      return fail(c, err, 'Erreur lors de la mise à jour de la configuration staff', 'StaffAPI');
-    }
-  });
-
-  router.get(`${base}/staff/hierarchies`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const hierarchies = await getStaffHierarchies(guildId);
-      return send(c, { hierarchies });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error getting staff hierarchies:', err);
-      return fail(c, err, 'Erreur lors de la récupération des hiérarchies staff', 'StaffAPI');
     }
   });
 
@@ -1177,43 +584,6 @@ export function createStaffRouter(client: Client) {
       return send(c, { error: publicErrorMessage(err, 'Erreur lors de la création de la hiérarchie staff') }, err instanceof Error && /Hiérarchie/i.test(err.message)
         ? 400
         : 500);
-    }
-  });
-
-  router.post(`${base}/staff/hierarchies/separators/apply`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const { separators, separatorError } = await runSeparators(guildId);
-    if (separatorError) return send(c, { error: separatorError }, 400);
-    return send(c, { separators });
-  });
-
-  router.get(`${base}/staff/hierarchies/schema`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const schema = await getHierarchySchema(guildId);
-      return send(c, schema);
-    } catch (err) {
-      logger.error('StaffAPI', 'Error getting hierarchy schema:', err);
-      return fail(c, err, "Erreur lors de la récupération de l'organigramme", 'StaffAPI');
-    }
-  });
-
-  router.get(`${base}/staff/org-canvas`, ...gate, async (c) => {
-    try {
-      return send(c, { canvas: await getOrgCanvas(c.req.param('guildId')) });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error getting org canvas:', err);
-      return fail(c, err, "Erreur lors de la récupération du canvas de l'organigramme", 'StaffAPI');
-    }
-  });
-
-  router.put(`${base}/staff/org-canvas`, ...gate, async (c) => {
-    try {
-      const body = await readBody<{ canvas?: unknown }>(c);
-      return send(c, { canvas: await saveOrgCanvas(c.req.param('guildId'), body?.canvas) });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error saving org canvas:', err);
-      return fail(c, err, "Erreur lors de l'enregistrement du canvas de l'organigramme", 'StaffAPI');
     }
   });
 
@@ -1356,17 +726,6 @@ export function createStaffRouter(client: Client) {
     }
   });
 
-  router.get(`${base}/staff/polls`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const polls = await getPolls(guildId);
-      return send(c, { polls });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error getting polls:', err);
-      return fail(c, err, 'Erreur lors de la récupération des sondages', 'StaffAPI');
-    }
-  });
-
   router.post(`${base}/staff/polls`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;
@@ -1412,130 +771,6 @@ export function createStaffRouter(client: Client) {
     } catch (err) {
       logger.error('StaffAPI', 'Error creating poll:', err);
       return fail(c, err, 'Erreur lors de la création du sondage', 'StaffAPI');
-    }
-  });
-
-  router.post(`${base}/staff/polls/vote`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const body = await readBody<{
-        pollId: string;
-        optionId: string;
-      }>(c);
-
-      if (!body?.pollId || !body?.optionId) {
-        return send(c, { error: 'pollId et optionId sont obligatoires' }, 400);
-      }
-
-      const voter = await getStaffMember(guildId, user.userId);
-      if (!voter) {
-        return send(c, { error: 'Le votant doit être membre du staff' }, 403);
-      }
-
-      const poll = await prisma.staffPoll.findFirst({
-        where: { id: body.pollId, guildId },
-        include: { options: true },
-      });
-
-      if (!poll) {
-        return send(c, { error: 'Sondage introuvable' }, 404);
-      }
-
-      if (poll.status !== 'OPEN') {
-        return send(c, { error: 'Ce sondage est fermé' }, 400);
-      }
-
-      if (poll.closesAt && poll.closesAt.getTime() <= Date.now()) {
-        return send(c, { error: 'Ce sondage est expiré' }, 400);
-      }
-
-      const optionExists = poll.options.some((option) => option.id === body.optionId);
-      if (!optionExists) {
-        return send(c, { error: 'Option de vote invalide' }, 400);
-      }
-
-      const vote = await castPollVote(guildId, body.pollId, voter.id, body.optionId);
-      return send(c, { vote });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error casting poll vote:', err);
-      return fail(c, err, 'Erreur lors du vote', 'StaffAPI');
-    }
-  });
-
-  router.patch(`${base}/staff/polls/:pollId/close`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const pollId = c.req.param('pollId');
-    try {
-      const result = await prisma.staffPoll.updateMany({
-        where: { id: pollId, guildId },
-        data: { status: 'CLOSED' },
-      });
-
-      if (result.count === 0) {
-        return send(c, { error: 'Sondage introuvable' }, 404);
-      }
-
-      await pushAudit(guildId, {
-        user: user.username ?? `User${user.userId}`,
-        action: 'Clôture sondage staff',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Sondage clôturé: ${pollId}`,
-        channelId: null
-      });
-
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error closing poll:', err);
-      return fail(c, err, 'Erreur lors de la clôture du sondage', 'StaffAPI');
-    }
-  });
-
-  router.get(`${base}/staff/resignations`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const access = c.var.effectiveAccess;
-    try {
-      const isAdmin = access.level === 'admin';
-      const resignations = await prisma.staffResignation.findMany({
-        where: {
-          guildId,
-          ...(isAdmin ? {} : {
-            staffMember: { userId: user.userId }
-          })
-        },
-        orderBy: [
-          { status: 'asc' },
-          { createdAt: 'desc' }
-        ],
-        include: {
-          staffMember: {
-            select: { userId: true, username: true, displayName: true, avatarUrl: true, grade: true }
-          }
-        }
-      });
-      return send(c, {
-        resignations: resignations.map(r => ({
-          id: r.id,
-          guildId: r.guildId,
-          staffUserId: r.staffUserId,
-          reason: r.reason,
-          status: r.status,
-          decisionByUserId: r.decisionByUserId,
-          decisionNote: r.decisionNote,
-          decidedAt: r.decidedAt?.toISOString() ?? null,
-          ticketChannelId: r.ticketChannelId,
-          createdAt: r.createdAt.toISOString(),
-          updatedAt: r.updatedAt.toISOString(),
-          staffMember: r.staffMember
-        }))
-      });
-    } catch (err) {
-      logger.error('ResignationsAPI', 'Error fetching resignations:', err);
-      return fail(c, err, 'Erreur lors du chargement des demandes', 'ResignationsAPI');
     }
   });
 
@@ -1766,127 +1001,6 @@ export function createStaffRouter(client: Client) {
     } catch (err) {
       logger.error('ResignationsAPI', 'Error creating resignation ticket:', err);
       return fail(c, err, 'Erreur lors de la création du ticket', 'ResignationsAPI');
-    }
-  });
-
-  // ── Habilitations (informatives) ──
-  router.get(`${base}/staff/clearance-levels`, ...gate, async (c) => {
-    try {
-      return send(c, { levels: await listClearanceLevels(c.req.param('guildId')) });
-    } catch (err) {
-      return fail(c, err, 'Erreur lors de la récupération des niveaux d\'habilitation.', 'StaffAPI');
-    }
-  });
-
-  router.post(`${base}/staff/clearance-levels`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const level = await createClearanceLevel(guildId, (await readBody<Record<string, unknown>>(c)) ?? {});
-      void safePushAudit(guildId, {
-        user: auditUserOf(c),
-        action: 'Création niveau d\'habilitation',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Niveau créé : ${level.name}`,
-        channelId: null,
-      }, 'staff clearance level creation');
-      return send(c, { level }, 201);
-    } catch (err) {
-      if (err instanceof UserFacingError) return send(c, { error: err.message }, 400);
-      return fail(c, err, 'Erreur lors de la création du niveau d\'habilitation.', 'StaffAPI');
-    }
-  });
-
-  router.patch(`${base}/staff/clearance-levels/:levelId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const level = await updateClearanceLevel(guildId, c.req.param('levelId'), (await readBody<Record<string, unknown>>(c)) ?? {});
-      if (!level) return send(c, { error: 'Niveau introuvable.' }, 404);
-      void safePushAudit(guildId, {
-        user: auditUserOf(c),
-        action: 'Modification niveau d\'habilitation',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Niveau modifié : ${level.name}`,
-        channelId: null,
-      }, 'staff clearance level update');
-      return send(c, { level });
-    } catch (err) {
-      if (err instanceof UserFacingError) return send(c, { error: err.message }, 400);
-      return fail(c, err, 'Erreur lors de la modification du niveau d\'habilitation.', 'StaffAPI');
-    }
-  });
-
-  router.delete(`${base}/staff/clearance-levels/:levelId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const level = await deleteClearanceLevel(guildId, c.req.param('levelId'));
-      if (!level) return send(c, { error: 'Niveau introuvable.' }, 404);
-      void safePushAudit(guildId, {
-        user: auditUserOf(c),
-        action: 'Suppression niveau d\'habilitation',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Niveau supprimé : ${level.name}`,
-        channelId: null,
-      }, 'staff clearance level deletion');
-      return send(c, { ok: true });
-    } catch (err) {
-      return fail(c, err, 'Erreur lors de la suppression du niveau d\'habilitation.', 'StaffAPI');
-    }
-  });
-
-  // Habilitations d'un membre : un niveau général et un par pôle, pris dans le catalogue.
-  router.patch(`${base}/staff/:staffUserId{[0-9]+}/clearances`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const staffUserId = c.req.param('staffUserId');
-    if (!c.var.effectiveAccess.canManageSettings) {
-      return send(c, { error: 'Réservé aux administrateurs.' }, 403);
-    }
-    try {
-      const body = await readBody<{ generalClearanceId?: string | null; poleClearances?: Record<string, string> }>(c);
-      const member = await prisma.staffMember.findUnique({
-        where: { guildId_userId: { guildId, userId: staffUserId } },
-      });
-      if (!member) return send(c, { error: 'Membre staff introuvable.' }, 404);
-
-      const [levels, hierarchies] = await Promise.all([
-        prisma.staffClearanceLevel.findMany({ where: { guildId }, select: { id: true, name: true } }),
-        prisma.staffHierarchy.findMany({ where: { guildId }, select: { id: true } }),
-      ]);
-      const { general, poles } = sanitizeMemberClearances(
-        {
-          general: body?.generalClearanceId !== undefined ? body.generalClearanceId : member.generalClearanceId,
-          poles: body?.poleClearances !== undefined ? body.poleClearances : member.poleClearances,
-        },
-        new Set(levels.map((level) => level.id)),
-        new Set(hierarchies.map((hierarchy) => hierarchy.id)),
-      );
-
-      const updated = await prisma.staffMember.update({
-        where: { id: member.id },
-        data: { generalClearanceId: general, poleClearances: poles },
-        select: { id: true, userId: true, generalClearanceId: true, poleClearances: true },
-      });
-
-      const generalName = levels.find((level) => level.id === general)?.name ?? 'aucun';
-      await pushAudit(guildId, {
-        user: auditUserOf(c),
-        action: 'Mise à jour habilitations staff',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Membre ${staffUserId} · Général ${generalName}`,
-        channelId: null,
-      });
-
-      return send(c, { member: updated });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error updating clearances:', err);
-      return fail(c, err, 'Erreur lors de la mise à jour des habilitations.', 'StaffAPI');
     }
   });
 

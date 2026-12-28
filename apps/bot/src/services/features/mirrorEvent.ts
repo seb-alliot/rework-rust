@@ -10,27 +10,15 @@ import {
   GuildScheduledEventEntityType,
   GuildScheduledEventPrivacyLevel,
   GuildScheduledEventStatus,
-  PermissionFlagsBits,
   RESTJSONErrorCodes,
   type Guild,
   type GuildScheduledEvent,
 } from 'discord.js';
-import { botMember } from '../../utils/botRoleAccess.js';
 import { logger } from '../../utils/logger.js';
 import { planMirrorEvent, type MirrorEvent } from './mirrorEventPlan.js';
 
 function warn(action: string, error: unknown): void {
   logger.warn('MirrorEvent', `Événement planifié non ${action} : ${error instanceof Error ? error.message : error}`);
-}
-
-/**
- * Le bot peut-il créer un événement ici ? `null` si le serveur ou le bot n'y est pas lisible.
- * Depuis février 2026, Discord exige « Créer des événements » : « Gérer les événements » ne
- * suffit plus. Le bot modifie et supprime ensuite les siens avec la même permission.
- */
-export async function canCreateEvents(guild: Guild | null | undefined): Promise<boolean | null> {
-  const me = guild ? await botMember(guild) : null;
-  return me ? me.permissions.has(PermissionFlagsBits.CreateEvents) : null;
 }
 
 /** L'événement tel que Discord le connaît, ou `null` s'il n'existe plus. Toute autre erreur remonte. */

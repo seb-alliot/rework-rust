@@ -12,64 +12,6 @@ export function createNicknameModerationRouter(client: Client) {
   const base = '/api/dashboard/guilds/:guildId';
   const gate = guildRoute(client);
 
-
-  router.get(`${base}/nickname-moderation`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const guild = await prisma.guild.findUnique({
-        where: { id: guildId },
-        select: {
-          autoNicknameModerationEnabled: true,
-          nicknameModerationWhitelist: true,
-          nicknameModerationBypass: true,
-          nickModOnJoin: true,
-          nickModOnUpdate: true,
-          nickModCheckInvisible: true,
-          nickModCheckGlobal: true,
-          nickModCheckCustom: true,
-          nickModDiscordAutoModSync: true,
-        },
-      }).catch(async (dbErr) => {
-        logger.warn('NicknameAPI', 'Failed to fetch bypass list, retrying without it:', dbErr);
-        return prisma.guild.findUnique({
-          where: { id: guildId },
-          select: {
-            autoNicknameModerationEnabled: true,
-            nicknameModerationWhitelist: true,
-          },
-        });
-      });
-      if (!guild) {
-        return send(c, { error: 'Serveur introuvable' }, 404);
-      }
-      // Le repli ci-dessus ne selectionne que deux colonnes (base pas encore
-      // migree) : les autres sont donc optionnelles a la lecture.
-      const nickConfig = guild as typeof guild & Partial<{
-        nicknameModerationBypass: string[];
-        nickModOnJoin: boolean;
-        nickModOnUpdate: boolean;
-        nickModCheckInvisible: boolean;
-        nickModCheckGlobal: boolean;
-        nickModCheckCustom: boolean;
-        nickModDiscordAutoModSync: boolean;
-      }>;
-      return send(c, {
-        enabled: guild.autoNicknameModerationEnabled,
-        whitelist: guild.nicknameModerationWhitelist,
-        bypass: nickConfig.nicknameModerationBypass ?? [],
-        onJoin: nickConfig.nickModOnJoin ?? true,
-        onUpdate: nickConfig.nickModOnUpdate ?? true,
-        checkInvisible: nickConfig.nickModCheckInvisible ?? true,
-        checkGlobal: nickConfig.nickModCheckGlobal ?? true,
-        checkCustom: nickConfig.nickModCheckCustom ?? true,
-        discordAutoModSync: nickConfig.nickModDiscordAutoModSync ?? false,
-      });
-    } catch (err) {
-      logger.error('NicknameAPI', 'GET nickname-moderation error:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la configuration', 'NicknameAPI');
-    }
-  });
-
   router.patch(`${base}/nickname-moderation`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const auditUser = auditUserOf(c);

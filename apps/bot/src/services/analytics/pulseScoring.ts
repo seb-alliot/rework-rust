@@ -598,19 +598,3 @@ export function trendAgainst(score: number, previousScores: number[]): { trend: 
   const delta = Math.round(score - median(previousScores.slice(0, 7)));
   return { trend: resolveTrend(delta), delta };
 }
-
-/**
- * Rang centile d'un score parmi des pairs : part des pairs moins bien notés,
- * les ex æquo comptant pour moitié. `null` sous `minPeers`, pour qu'un
- * classement sur trois serveurs ne passe pas pour une statistique.
- */
-export function percentileRank(score: number, peers: number[], minPeers = 8): number | null {
-  if (peers.length < minPeers) return null;
-  let below = 0;
-  let equal = 0;
-  for (const p of peers) {
-    if (p < score) below++;
-    else if (p === score) equal++;
-  }
-  return Math.round((100 * (below + equal / 2)) / peers.length);
-}

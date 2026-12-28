@@ -2,10 +2,7 @@ import { Hono } from 'hono';
 import type { Client } from 'discord.js';
 import { logger } from '../../../utils/logger.js';
 import {
-  getChannelHealthDashboardData,
-  analyzeGuildChannelHealth,
   resolveHealthAlert,
-  upsertChannelHealthConfig,
   createSplitChannel,
   archiveChannel,
   restoreArchivedChannel,
@@ -13,60 +10,10 @@ import {
 } from '../../../services/analytics/channelHealthService.js';
 import { fail, guildRoute, readLenientBody, send } from '../../hono/dashboard/kit.js';
 
-const CONFIG_FIELDS = [
-  'enabled', 'alertChannelId', 'splitMode', 'archiveMode',
-  'analysisPeriodDays', 'overloadMsgPerHour', 'overloadUniqueUsers',
-  'underusedMsgPerDay', 'underusedUniqueUsers', 'deadMsgPerWeek',
-  'excludedChannelIds', 'archiveCategoryId', 'splitNameTemplate',
-  'weeklyDigestEnabled', 'weeklyDigestDay',
-];
-
 export function createChannelHealthRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId/channel-health';
   const gate = guildRoute(client);
-
-  router.get(base, ...gate, async (c) => {
-    try {
-      return send(c, await getChannelHealthDashboardData(c.req.param('guildId')));
-    } catch (err) {
-      logger.error('ChannelHealthAPI', 'Error fetching channel health data:', err);
-      return fail(c, err, 'Erreur lors de la récupération des données', 'ChannelHealthAPI');
-    }
-  });
-
-  router.get(`${base}/analyse`, ...gate, async (c) => {
-    try {
-      const summary = await analyzeGuildChannelHealth(client, c.req.param('guildId'));
-      return send(c, summary ?? { channels: [], overloaded: [], underused: [], dead: [], healthy: [] });
-    } catch (err) {
-      logger.error('ChannelHealthAPI', 'Error running analysis:', err);
-      return fail(c, err, 'Erreur lors de l\'analyse', 'ChannelHealthAPI');
-    }
-  });
-
-  router.put(`${base}/config`, ...gate, async (c) => {
-    try {
-      const body = await readLenientBody(c);
-      const sanitized: Record<string, unknown> = {};
-      for (const key of CONFIG_FIELDS) {
-        if (body[key] !== undefined) sanitized[key] = body[key];
-      }
-
-      if (sanitized.excludedChannelIds !== undefined) {
-        const ids = sanitized.excludedChannelIds;
-        if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) {
-          return send(c, { error: 'excludedChannelIds doit être une liste d\'identifiants de salons' }, 400);
-        }
-        sanitized.excludedChannelIds = [...new Set(ids as string[])];
-      }
-
-      return send(c, await upsertChannelHealthConfig(c.req.param('guildId'), sanitized));
-    } catch (err) {
-      logger.error('ChannelHealthAPI', 'Error updating config:', err);
-      return fail(c, err, 'Erreur lors de la mise à jour', 'ChannelHealthAPI');
-    }
-  });
 
   router.post(`${base}/alerts/:alertId/resolve`, ...gate, async (c) => {
     try {

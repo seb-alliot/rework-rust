@@ -783,19 +783,6 @@ describe('dashboard : les six réglages de passation', () => {
     expect(normalizeTempVoiceModPermissionsInput({ deleteWhenEmpty: 'oui' })).toEqual({ data: { deleteWhenEmpty: false } });
   });
 
-  test('GET : sans ligne, les défauts du schéma ; une ligne invalide est relue au défaut', async () => {
-    const vide = await route('GET');
-    expect(vide.corps.tempVoiceModPermissions).toMatchObject({
-      handoverDmEnabled: true, handoverDelaySeconds: 30, claimEmbedEnabled: true,
-      claimWho: 'present', moderatorClaimOverride: true, deleteWhenEmpty: true,
-    });
-    ligne = { handoverDmEnabled: false, handoverDelaySeconds: 45, claimEmbedEnabled: true, claimWho: 'tout-le-monde', moderatorClaimOverride: false, deleteWhenEmpty: false };
-    const lue = await route('GET');
-    expect(lue.corps.tempVoiceModPermissions).toMatchObject({
-      handoverDmEnabled: false, handoverDelaySeconds: 45, claimWho: 'present', moderatorClaimOverride: false, deleteWhenEmpty: false,
-    });
-  });
-
   test('PATCH invalide : 400 en français, rien n\'est écrit', async () => {
     prismaMock.tempVoiceModPermissionsConfig.upsert.mockClear();
     const r = await route('PATCH', { tempVoiceModPermissions: { handoverDelaySeconds: 5 } });

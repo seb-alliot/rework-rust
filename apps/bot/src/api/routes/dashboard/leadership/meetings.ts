@@ -9,12 +9,6 @@ import { isValidTimezone } from '@kotbo/contracts';
 import { auditUserOf, fail, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
 import { getGuildName, resolveFeatureAccessMap, pushAudit } from '../../../shared.js';
 import {
-  
-  
-  
-  
-  
-  getMeetings,
   createMeeting,
   updateMeeting,
   deleteMeeting,
@@ -76,8 +70,6 @@ export function createMeetingsRouter(client: Client) {
   });
   const gate = [...guildRoute(client), meetingWriteAccess] as const;
 
-
-
   // Sa propre reponse a une reunion, comme les boutons du message Discord :
   // pas besoin du droit de gerer les reunions, et rien d'autre n'est touche.
   router.post(`${base}/meetings/:meetingId/rsvp`, ...gate, async (c) => {
@@ -109,17 +101,6 @@ export function createMeetingsRouter(client: Client) {
     } catch (err) {
       logger.error('StaffAPI', 'Error saving meeting RSVP:', err);
       return fail(c, err, "Impossible d'enregistrer ta réponse", 'StaffAPI');
-    }
-  });
-
-  router.get(`${base}/meetings`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const meetings = await getMeetings(guildId);
-      return send(c, { meetings });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error getting meetings:', err);
-      return fail(c, err, 'Erreur lors de la récupération des réunions', 'StaffAPI');
     }
   });
 

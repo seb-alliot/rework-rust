@@ -44,14 +44,6 @@ export const DEFAULT_GHOST_CONFIG: Omit<GhostConfig, 'guildId' | 'lastComputedAt
   pruneReason: 'Nettoyage des membres inactifs',
 };
 
-/** Bornes de sécurité sur les seuils réglables depuis le dashboard. */
-const CONFIG_BOUNDS = {
-  inactiveDays: { min: 7, max: 730 },
-  spectatorWindowDays: { min: 1, max: 365 },
-  gracePeriodDays: { min: 0, max: 365 },
-  maxPruneBatch: { min: 1, max: 500 },
-} as const;
-
 /** Plafond dur sur le nombre de candidats analysés en une passe de prévisualisation. */
 const PREVIEW_HARD_CAP = 1_000;
 
@@ -166,58 +158,10 @@ export function computeGhostScore(
 // CONFIGURATION
 // ============================================================================
 
-function clamp(value: number, bounds: { min: number; max: number }): number {
-  return Math.min(bounds.max, Math.max(bounds.min, Math.trunc(value)));
-}
-
-/**
- * Valide et borne un patch de configuration venant du dashboard.
- * Les champs absents ou de type invalide sont ignorés silencieusement.
- */
-export function sanitizeGhostConfigPatch(body: Record<string, unknown>): Record<string, unknown> {
-  const patch: Record<string, unknown> = {};
-
-  if (typeof body.enabled === 'boolean') patch.enabled = body.enabled;
-  if (typeof body.protectStaff === 'boolean') patch.protectStaff = body.protectStaff;
-  if (typeof body.protectBoosters === 'boolean') patch.protectBoosters = body.protectBoosters;
-
-  for (const key of ['inactiveDays', 'spectatorWindowDays', 'gracePeriodDays', 'maxPruneBatch'] as const) {
-    const raw = body[key];
-    if (typeof raw === 'number' && Number.isFinite(raw)) {
-      patch[key] = clamp(raw, CONFIG_BOUNDS[key]);
-    }
-  }
-
-  if (Array.isArray(body.protectedRoleIds)) {
-    patch.protectedRoleIds = body.protectedRoleIds
-      .filter((id): id is string => typeof id === 'string' && /^\d{5,25}$/.test(id))
-      .slice(0, 50);
-  }
-
-  if (typeof body.pruneReason === 'string') {
-    const reason = body.pruneReason.trim().slice(0, 400);
-    if (reason.length > 0) patch.pruneReason = reason;
-  }
-
-  return patch;
-}
-
 export async function getGhostConfig(guildId: string): Promise<GhostConfig> {
   const config = await prisma.ghostAnalyzerConfig.findUnique({ where: { guildId } });
   if (config) return config as GhostConfig;
   return { guildId, ...DEFAULT_GHOST_CONFIG, lastComputedAt: null };
-}
-
-export async function upsertGhostConfig(
-  guildId: string,
-  patch: Record<string, unknown>,
-): Promise<GhostConfig> {
-  const config = await prisma.ghostAnalyzerConfig.upsert({
-    where: { guildId },
-    create: { guildId, ...DEFAULT_GHOST_CONFIG, ...patch },
-    update: patch,
-  });
-  return config as GhostConfig;
 }
 
 // ============================================================================
@@ -341,48 +285,6 @@ const PROFILE_SELECT = {
   interactionCount: true,
   ghostStatus: true,
 } as const;
-
-/**
- * Recalcule et persiste le statut de tous les membres d'un serveur.
- * Les membres partageant le même statut sont regroupés en un seul `updateMany`.
- */
-export async function recomputeGhostStatuses(guildId: string): Promise<Record<GhostStatus, number>> {
-  const config = await getGhostConfig(guildId);
-  const now = new Date();
-
-  const profiles = await prisma.memberProfile.findMany({
-    where: { guildId, isBot: false, guildLeftAt: null },
-    select: PROFILE_SELECT,
-  });
-
-  const buckets: Record<GhostStatus, string[]> = { ACTIVE: [], SPECTATOR: [], INACTIVE: [], NEW: [] };
-  for (const profile of profiles) {
-    buckets[classifyGhostStatus(profile, config, now)].push(profile.userId);
-  }
-
-  for (const status of GHOST_STATUSES) {
-    const userIds = buckets[status];
-    if (userIds.length === 0) continue;
-    // Découpage pour éviter des clauses IN démesurées sur les gros serveurs
-    for (let i = 0; i < userIds.length; i += 1_000) {
-      await prisma.memberProfile.updateMany({
-        where: { guildId, userId: { in: userIds.slice(i, i + 1_000) } },
-        data: { ghostStatus: status, ghostComputedAt: now },
-      });
-    }
-  }
-
-  await upsertGhostConfig(guildId, { lastComputedAt: now });
-
-  const counts = {
-    ACTIVE: buckets.ACTIVE.length,
-    SPECTATOR: buckets.SPECTATOR.length,
-    INACTIVE: buckets.INACTIVE.length,
-    NEW: buckets.NEW.length,
-  };
-  logger.info('GhostAnalyzer', `Statuts recalculés pour ${guildId}: ${JSON.stringify(counts)}`);
-  return counts;
-}
 
 export interface GhostMemberRow {
   userId: string;
@@ -531,33 +433,6 @@ export interface GhostDistribution {
   counts: Record<GhostStatus, number>;
   total: number;
   lastComputedAt: Date | null;
-}
-
-/**
- * Répartition de la communauté par statut.
- *
- * Volontairement limitée à une agrégation SQL : le nombre de membres protégés
- * demanderait de résoudre chaque membre côté Discord, ce que seule la
- * prévisualisation de prunage fait, au moment où l'information sert vraiment.
- */
-export async function getGhostDistribution(guildId: string): Promise<GhostDistribution> {
-  const config = await getGhostConfig(guildId);
-
-  const grouped = await prisma.memberProfile.groupBy({
-    by: ['ghostStatus'],
-    where: { guildId, isBot: false, guildLeftAt: null },
-    _count: { _all: true },
-  });
-
-  const counts: Record<GhostStatus, number> = { ACTIVE: 0, SPECTATOR: 0, INACTIVE: 0, NEW: 0 };
-  let total = 0;
-  for (const row of grouped) {
-    total += row._count._all;
-    const status = row.ghostStatus as GhostStatus | null;
-    if (status && status in counts) counts[status] += row._count._all;
-  }
-
-  return { counts, total, lastComputedAt: config.lastComputedAt };
 }
 
 // ============================================================================
@@ -791,12 +666,4 @@ export async function executeGhostPrune(
     failureCount: failures.length,
     failures,
   };
-}
-
-export async function getGhostPruneRuns(guildId: string, take = 20) {
-  return prisma.ghostPruneRun.findMany({
-    where: { guildId },
-    orderBy: { startedAt: 'desc' },
-    take: Math.min(100, Math.max(1, take)),
-  });
 }

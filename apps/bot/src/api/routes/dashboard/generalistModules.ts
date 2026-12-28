@@ -2,17 +2,16 @@ import { Prisma } from '@prisma/client';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { AttachmentBuilder, Client, EmbedBuilder, PermissionFlagsBits, type ColorResolvable } from 'discord.js';
-import prisma, { prismaRead } from '../../../utils/db.js';
+import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
-import { defaultLevelUpMessage, getOrCreateLevelConfig, updateMemberLevelRoles, getXpForLevel, getLevelFromXp, getGuildLevelCurve, invalidateLevelConfigCache, levelCurveFromConfig, resyncGuildLevels, countCurveImpact, invalidateLevelRewardsCache, getRoleResyncStatus, startRoleResync, stopRoleResync } from '../../../services/progression/levelingService.js';
+import { defaultLevelUpMessage, getOrCreateLevelConfig, updateMemberLevelRoles, getXpForLevel, getLevelFromXp, getGuildLevelCurve, invalidateLevelConfigCache, levelCurveFromConfig, resyncGuildLevels, getRoleResyncStatus, startRoleResync, stopRoleResync } from '../../../services/progression/levelingService.js';
 import { HATE_SYMBOLS, clampXp, normalizeLevelCurve, parseXpBoostInput, XP_BOOST_MAX_DAYS, XP_BOOST_MAX_MULTIPLIER, type XpBoostError } from '@kotbo/shared';
 import { createXpBoost, listXpBoosts, stopOrDeleteXpBoost } from '../../../services/progression/xpBoostService.js';
 import { externalLevelsJob, forgetExternalLevels, isLevelImportSource, type ExternalLevel } from '../../../services/progression/levelImportSources.js';
 import { extractLeaderboardWithLlm, type LlmImportInput } from '../../../services/progression/levelImportLlm.js';
 import { getGuildPlan } from '../../../services/system/planService.js';
 import { levelImportLlmRateLimiter } from '../../limiters.js';
-import { getOrCreateWelcomeConfig } from '../../../services/features/welcomeGoodbyeService.js';
-import { getMemberIdentities, resolveMemberAvatarUrl, resolveSearchedUserIds } from '../../../services/moderation/memberIdentityService.js';
+import { resolveMemberAvatarUrl } from '../../../services/moderation/memberIdentityService.js';
 import {
   getOrCreateWelcomeThreadConfig,
   listAttachableRoleMenus,
@@ -21,11 +20,10 @@ import {
   MIN_INACTIVITY_DELETE_HOURS,
   MAX_INACTIVITY_DELETE_HOURS,
 } from '../../../services/features/welcomeThreadService.js';
-import { getOrCreateAutoModConfig, invalidateAutoModCache, syncDiscordAutoModRules } from '../../../services/moderation/autoModService.js';
+import { invalidateAutoModCache, syncDiscordAutoModRules } from '../../../services/moderation/autoModService.js';
 import {
   createGiveaway,
   deleteGiveaway,
-  listGiveawayRpgItems,
   endGiveaway,
   refreshActiveGiveaways,
   rerollGiveaway,
@@ -33,34 +31,19 @@ import {
 import { normalizeConditions, type GiveawayCondition } from '../../../services/features/giveawayConditions.js';
 import {
   canManageGiveaways,
-  getGiveawayConfig,
   normalizeGiveawayConfigPatch,
   normalizeThreshold,
   updateGiveawayConfig,
 } from '../../../services/features/giveawayConfigService.js';
-import {
-  createGiveawayConfigPreset,
-  deleteGiveawayConfigPreset,
-  listGiveawayConfigPresets,
-  updateGiveawayConfigPreset,
-} from '../../../services/features/giveawayConfigPresetService.js';
 import {
   defaultAppearance,
   generatedLabels,
   normalizeAppearancePatch,
   RESETTABLE_TEXT_KEYS,
 } from '../../../services/features/giveawayAppearance.js';
-import {
-  createGiveawayTemplate,
-  deleteGiveawayTemplate,
-  listGiveawayTemplates,
-  updateGiveawayTemplate,
-  type GiveawayTemplateInput,
-} from '../../../services/features/giveawayTemplateService.js';
 import { roleGrantRefusal } from '../../shared/roleGrantGuard.js';
-import { createReactionRoleMenu, deleteReactionRoleMenu, updateReactionRoleMenu, getBotRoleAccess, menuMessageStatus, roleMemberCounts, normalizeEmbedColor, normalizeMenuDescription, normalizeMenuMode, MAX_REACTION_ROLE_BUTTONS, type ReactionRoleOption } from '../../../services/features/reactionRoleService.js';
-import { hasNewRoles, materializeNewRoles, previewReactionRolePreset, type ReactionRoleOptionInput } from '../../../services/features/reactionRolePresets.js';
-import { REACTION_ROLE_PRESET_KEYS, type ReactionRolePresetKey } from '@kotbo/contracts';
+import { createReactionRoleMenu, deleteReactionRoleMenu, updateReactionRoleMenu, menuMessageStatus, normalizeEmbedColor, normalizeMenuDescription, normalizeMenuMode, MAX_REACTION_ROLE_BUTTONS, type ReactionRoleOption } from '../../../services/features/reactionRoleService.js';
+import { hasNewRoles, materializeNewRoles, type ReactionRoleOptionInput } from '../../../services/features/reactionRolePresets.js';
 import { invalidateAutoResponseCacheAcrossShards } from '../../../services/features/autoResponseService.js';
 import { normalizeAnswer } from '../../../services/features/funService.js';
 import { normalizeConfessionCooldown } from '../../../services/features/confessionPolicy.js';
@@ -80,9 +63,6 @@ import { MAX_WELCOME_BUTTONS, MAX_WELCOME_TEXTS, CARD_BACKGROUNDS, WELCOME_LAYOU
 
 const BANNER_FILE = 'banner.png';
 const BANNER_MAX_BYTES = 8 * 1024 * 1024;
-const LEADERBOARD_PAGE_SIZE = 25;
-/** Plafond des profils retenus par une recherche, avant pagination. */
-const LEADERBOARD_SEARCH_LIMIT = 500;
 /** Actions proposées pour les symboles haineux : supprimer, avec ou sans avertissement, ou exclure temporairement. */
 const HATE_SYMBOL_ACTIONS = ['DELETE_ONLY', 'DELETE_AND_WARN', 'TIMEOUT'];
 
@@ -375,129 +355,6 @@ export function createGeneralistModulesRouter(client: Client) {
     }
   });
 
-
-
-  router.get(`${base}/leveling`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const config = await getOrCreateLevelConfig(guildId);
-      const rewards = await prisma.levelRoleReward.findMany({
-        where: { guildId },
-        orderBy: { level: 'asc' },
-      });
-      // Les compteurs du classement sortent de la base, qui les tient déjà :
-      // les recalculer membre par membre dans le navigateur revenait à
-      // reparcourir toute la guilde à chaque affichage.
-      const totals = await prismaRead.memberLevel.aggregate({
-        where: { guildId },
-        _count: { _all: true },
-        _sum: { xp: true },
-        _avg: { level: true },
-        _max: { level: true },
-      });
-      const stats = {
-        memberCount: totals._count._all,
-        totalXp: totals._sum.xp ?? 0,
-        avgLevel: Math.round(totals._avg.level ?? 0),
-        maxLevel: totals._max.level ?? 0,
-      };
-
-      // Blacklist commune aux modules de progression : rangée sur le serveur,
-      // éditée depuis cette page qui porte déjà les exclusions du leveling.
-      const blacklist = await prisma.guild.findUnique({ where: { id: guildId }, select: BLACKLIST_SELECT });
-
-      const identities = await getMemberIdentities(client, guildId, blacklist?.progressionBlacklistUserIds ?? []);
-      const blacklistNames = Object.fromEntries(
-        [...identities].map(([id, who]) => [id, who.displayName || who.username]),
-      );
-
-      return send(c, { config: { ...config, ...blacklist }, rewards, stats, blacklistNames });
-    } catch (err) {
-      logger.error('LevelingAPI', 'Error fetching leveling data:', err);
-      return fail(c, err, 'Erreur lors de la récupération du leveling', 'LevelingAPI');
-    }
-  });
-
-  router.get(`${base}/leveling/leaderboard`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const search = (c.req.query('search') ?? '').trim();
-      const page = Math.max(1, Math.floor(Number((c.req.query('page') ?? null)) || 1));
-
-      // La recherche part sur les profils, seul endroit où les pseudos sont
-      // stockés : `MemberLevel` ne connaît que des identifiants. Le plafond
-      // borne la liste d'identifiants remise à la requête suivante.
-      const matchedUserIds = search
-        ? await resolveSearchedUserIds(guildId, search, LEADERBOARD_SEARCH_LIMIT)
-        : null;
-
-      const where = matchedUserIds ? { guildId, userId: { in: matchedUserIds } } : { guildId };
-      const total = await prismaRead.memberLevel.count({ where });
-      const pageCount = Math.max(1, Math.ceil(total / LEADERBOARD_PAGE_SIZE));
-      const currentPage = Math.min(page, pageCount);
-      const skip = (currentPage - 1) * LEADERBOARD_PAGE_SIZE;
-
-      // `userId` départage les ex aequo : sans second critère, deux pages
-      // successives peuvent renvoyer deux fois la même ligne et en omettre
-      // une autre, l'ordre entre lignes de même XP n'étant pas garanti.
-      const pageRows = await prismaRead.memberLevel.findMany({
-        where,
-        orderBy: [{ xp: 'desc' }, { userId: 'asc' }],
-        skip,
-        take: LEADERBOARD_PAGE_SIZE,
-      });
-
-      // Filet contre les lignes en double d'un même membre : la page les
-      // affiche par identifiant et deux lignes identiques la feraient tomber
-      // entière. La plus fournie gagne, comme au recalcul des niveaux.
-      const rowByUser = new Map<string, (typeof pageRows)[number]>();
-      for (const row of pageRows) {
-        const kept = rowByUser.get(row.userId);
-        if (!kept || row.xp > kept.xp) rowByUser.set(row.userId, row);
-      }
-      const rows = [...rowByUser.values()];
-
-      // Hors recherche, le rang est la position dans le tri : la base l'a déjà
-      // donné. Filtré, il faut le compter, mais seulement pour les lignes
-      // affichées.
-      const ranks = matchedUserIds
-        ? await Promise.all(rows.map((row) => prismaRead.memberLevel
-            .count({ where: { guildId, xp: { gt: row.xp } } })
-            .then((higher) => higher + 1)))
-        : rows.map((_, index) => skip + index + 1);
-
-      const members = await withMemberIdentity(guildId, client, rows);
-
-      return send(c, {
-        rows: members.map((member, index) => ({ ...member, rank: ranks[index] })),
-        total,
-        page: currentPage,
-        pageCount,
-        pageSize: LEADERBOARD_PAGE_SIZE,
-        searchLimited: matchedUserIds !== null && matchedUserIds.length >= LEADERBOARD_SEARCH_LIMIT,
-      });
-    } catch (err) {
-      logger.error('LevelingAPI', 'Error fetching leaderboard page:', err);
-      return fail(c, err, 'Erreur lors de la récupération du classement', 'LevelingAPI');
-    }
-  });
-
-  router.get(`${base}/leveling/curve-impact`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const curve = normalizeLevelCurve({
-        baseXp: Number((c.req.query('baseXp') ?? null)),
-        linearXp: Number((c.req.query('linearXp') ?? null)),
-        exponent: Number((c.req.query('exponent') ?? null)),
-        maxLevel: Number((c.req.query('maxLevel') ?? null)),
-      });
-      return send(c, await countCurveImpact(guildId, curve));
-    } catch (err) {
-      logger.error('LevelingAPI', 'Error counting curve impact:', err);
-      return fail(c, err, "Erreur lors du calcul de l'effet de la courbe", 'LevelingAPI');
-    }
-  });
-
   router.post(`${base}/leveling/level-up-channel`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;
@@ -754,48 +611,6 @@ export function createGeneralistModulesRouter(client: Client) {
     } catch (err) {
       logger.error('LevelingAPI', 'Error updating leveling config:', err);
       return fail(c, err, 'Erreur lors de la mise à jour du leveling', 'LevelingAPI');
-    }
-  });
-
-  router.post(`${base}/leveling/rewards`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const body = await readBody<{ level: number; roleId: string }>(c);
-      if (!body || !body.level || !body.roleId) {
-        return send(c, { error: 'Niveau et rôle requis' }, 400);
-      }
-
-      const reward = await prisma.levelRoleReward.create({
-        data: {
-          guildId,
-          level: body.level,
-          roleId: body.roleId,
-        },
-      });
-
-      await invalidateLevelRewardsCache(guildId);
-      return send(c, { reward });
-    } catch (err) {
-      logger.error('LevelingAPI', 'Error creating reward:', err);
-      return fail(c, err, 'Erreur lors de la création de la récompense', 'LevelingAPI');
-    }
-  });
-
-  router.delete(`${base}/leveling/rewards/:rewardId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const rewardId = c.req.param('rewardId');
-    try {
-      const removed = await prisma.levelRoleReward.deleteMany({
-        where: { id: rewardId, guildId },
-      });
-      if (removed.count === 0) {
-        return send(c, { error: 'Récompense introuvable' }, 404);
-      }
-      await invalidateLevelRewardsCache(guildId);
-      return send(c, { success: true });
-    } catch (err) {
-      logger.error('LevelingAPI', 'Error deleting reward:', err);
-      return fail(c, err, 'Erreur lors de la suppression de la récompense', 'LevelingAPI');
     }
   });
 
@@ -1145,23 +960,6 @@ export function createGeneralistModulesRouter(client: Client) {
     }
   });
 
-  router.get(`${base}/giveaways/config`, ...giveawayGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      // Les textes d'usine accompagnent la configuration : la page doit
-      // pouvoir y revenir, et ils dependent de la langue du serveur, que
-      // seul le bot connait.
-      const [config, locale] = await Promise.all([
-        getGiveawayConfig(guildId),
-        resolveGuildLocale(guildId),
-      ]);
-      return send(c, { config, defaults: defaultAppearance(locale), labels: generatedLabels(locale) });
-    } catch (err) {
-      logger.error('GiveawaysAPI', 'Error fetching giveaway config:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la configuration', 'GiveawaysAPI');
-    }
-  });
-
   router.put(`${base}/giveaways/config`, ...giveawayGate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;
@@ -1216,242 +1014,6 @@ export function createGeneralistModulesRouter(client: Client) {
     } catch (err) {
       logger.error('GiveawaysAPI', 'Error updating giveaway config:', err);
       return fail(c, err, 'Erreur lors de l\'enregistrement de la configuration', 'GiveawaysAPI');
-    }
-  });
-
-  router.get(`${base}/giveaways/config/presets`, ...giveawayGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      return send(c, { presets: await listGiveawayConfigPresets(guildId) });
-    } catch (err) {
-      logger.error('GiveawaysAPI', 'Error fetching giveaway config presets:', err);
-      return fail(c, err, 'Erreur lors de la récupération des sauvegardes', 'GiveawaysAPI');
-    }
-  });
-
-  router.post(`${base}/giveaways/config/presets`, ...giveawayGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const auditUser = `${user.username ?? 'Utilisateur'} (${user.userId})`;
-    try {
-      const body = await readBody<{ name?: unknown; settings?: unknown }>(c);
-      if (!body || typeof body !== 'object') {
-        return send(c, { error: 'Corps de requête invalide' }, 400);
-      }
-
-      // Sans réglages fournis, on met de côté ceux du serveur : la page
-      // enregistre ce qu'elle affiche, mais un appel plus court reste juste.
-      const settings = body.settings && typeof body.settings === 'object'
-        ? body.settings as Record<string, unknown>
-        : await getGiveawayConfig(guildId) as unknown as Record<string, unknown>;
-
-      const preset = await createGiveawayConfigPreset(guildId, body.name as string, settings);
-
-      await pushAudit(guildId, {
-        user: auditUser,
-        action: 'Sauvegarde de configuration giveaway créée',
-        context: getGuildName(client, guildId),
-        module: 'Giveaways',
-        eventType: 'Manuel',
-        details: `Sauvegarde « ${preset.name} »`,
-        channelId: null,
-      });
-
-      return send(c, { preset });
-    } catch (err) {
-      logger.error('GiveawaysAPI', 'Error creating giveaway config preset:', err);
-      return send(c, { error: publicErrorMessage(err, 'Erreur lors de l\'enregistrement de la sauvegarde') }, 400);
-    }
-  });
-
-  router.put(`${base}/giveaways/config/presets/:presetId`, ...giveawayGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const presetId = c.req.param('presetId');
-    try {
-      const body = await readBody<{ name?: unknown; settings?: unknown }>(c);
-      if (!body || typeof body !== 'object') {
-        return send(c, { error: 'Corps de requête invalide' }, 400);
-      }
-
-      // `settings` absent renomme sans toucher aux réglages figés : la liste
-      // corrige un nom sans avoir à réappliquer la sauvegarde d'abord.
-      const preset = await updateGiveawayConfigPreset(
-        guildId,
-        presetId,
-        body.name as string,
-        body.settings && typeof body.settings === 'object'
-          ? body.settings as Record<string, unknown>
-          : undefined,
-      );
-
-      return send(c, { preset });
-    } catch (err) {
-      logger.error('GiveawaysAPI', 'Error updating giveaway config preset:', err);
-      return send(c, { error: publicErrorMessage(err, 'Erreur lors de la modification de la sauvegarde') }, 400);
-    }
-  });
-
-  router.delete(`${base}/giveaways/config/presets/:presetId`, ...giveawayGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const presetId = c.req.param('presetId');
-    try {
-      if (!(await deleteGiveawayConfigPreset(guildId, presetId))) {
-        return send(c, { error: 'Sauvegarde introuvable sur ce serveur' }, 404);
-      }
-      return send(c, { success: true });
-    } catch (err) {
-      logger.error('GiveawaysAPI', 'Error deleting giveaway config preset:', err);
-      return fail(c, err, 'Erreur lors de la suppression de la sauvegarde', 'GiveawaysAPI');
-    }
-  });
-
-  //
-  // La section Economie expose deja la meme liste, mais derriere son propre
-  // droit : un role qui pilote les concours sans toucher au RPG ne pourrait
-  // pas choisir l'objet mis en jeu. On ne renvoie ici que ce que le selecteur
-  // affiche.
-  router.get(`${base}/giveaways/items`, ...giveawayGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      return send(c, { items: await listGiveawayRpgItems(guildId) });
-    } catch (err) {
-      logger.error('GiveawaysAPI', 'Error fetching RPG items:', err);
-      return fail(c, err, 'Erreur lors de la récupération des objets RPG', 'GiveawaysAPI');
-    }
-  });
-
-  router.get(`${base}/giveaways/templates`, ...giveawayGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      return send(c, { templates: await listGiveawayTemplates(guildId) });
-    } catch (err) {
-      logger.error('GiveawaysAPI', 'Error fetching giveaway templates:', err);
-      return fail(c, err, 'Erreur lors de la récupération des modèles', 'GiveawaysAPI');
-    }
-  });
-
-  router.post(`${base}/giveaways/templates`, ...giveawayGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const auditUser = `${user.username ?? 'Utilisateur'} (${user.userId})`;
-    try {
-      const body = await readBody<GiveawayTemplateInput>(c);
-      if (!body || typeof body !== 'object') {
-        return send(c, { error: 'Corps de requête invalide' }, 400);
-      }
-
-      const template = await createGiveawayTemplate(guildId, body);
-
-      await pushAudit(guildId, {
-        user: auditUser,
-        action: 'Modèle de giveaway créé',
-        context: getGuildName(client, guildId),
-        module: 'Giveaways',
-        eventType: 'Manuel',
-        details: `Modèle « ${template.name} » : ${template.prize}`,
-        channelId: null,
-      });
-
-      return send(c, { template });
-    } catch (err) {
-      logger.error('GiveawaysAPI', 'Error creating giveaway template:', err);
-      return send(c, { error: publicErrorMessage(err, 'Erreur lors de la création du modèle') }, 400);
-    }
-  });
-
-  router.put(`${base}/giveaways/templates/:templateId`, ...giveawayGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const auditUser = `${user.username ?? 'Utilisateur'} (${user.userId})`;
-    const templateId = c.req.param('templateId');
-    try {
-      const body = await readBody<GiveawayTemplateInput>(c);
-      if (!body || typeof body !== 'object') {
-        return send(c, { error: 'Corps de requête invalide' }, 400);
-      }
-
-      const template = await updateGiveawayTemplate(guildId, templateId, body);
-
-      await pushAudit(guildId, {
-        user: auditUser,
-        action: 'Modèle de giveaway modifié',
-        context: getGuildName(client, guildId),
-        module: 'Giveaways',
-        eventType: 'Manuel',
-        details: `Modèle « ${template.name} » : ${template.prize}`,
-        channelId: null,
-      });
-
-      return send(c, { template });
-    } catch (err) {
-      logger.error('GiveawaysAPI', 'Error updating giveaway template:', err);
-      return send(c, { error: publicErrorMessage(err, 'Erreur lors de la modification du modèle') }, 400);
-    }
-  });
-
-  router.delete(`${base}/giveaways/templates/:templateId`, ...giveawayGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const templateId = c.req.param('templateId');
-    try {
-      if (!(await deleteGiveawayTemplate(guildId, templateId))) {
-        return send(c, { error: 'Modèle introuvable sur ce serveur' }, 404);
-      }
-      return send(c, { success: true });
-    } catch (err) {
-      logger.error('GiveawaysAPI', 'Error deleting giveaway template:', err);
-      return fail(c, err, 'Erreur lors de la suppression du modèle', 'GiveawaysAPI');
-    }
-  });
-
-  router.get(`${base}/giveaways`, ...giveawayGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const giveaways = await prisma.giveaway.findMany({
-        where: { guildId },
-        orderBy: { createdAt: 'desc' },
-      });
-
-      // Gagnants et auteur sont stockés en identifiants Discord : sans les
-      // résoudre, la page n'affiche qu'une suite de nombres impossible à
-      // rattacher à quelqu'un.
-      const userIds = [...new Set(giveaways.flatMap((giveaway) => [
-        ...giveaway.winners,
-        ...giveaway.pendingWinners,
-        ...(giveaway.createdById ? [giveaway.createdById] : []),
-      ]))];
-      const identities = await withMemberIdentity(guildId, client, userIds.map((userId) => ({ userId })));
-      const identityById = new Map(identities.map((entry) => [entry.userId, entry]));
-      const profileOf = (userId: string) =>
-        identityById.get(userId)
-        ?? { userId, username: null, displayName: `Utilisateur ${userId}`, avatarUrl: null };
-
-      // Les rôles gestionnaires de l'onglet Configuration ouvrent les actions
-      // sans droit d'administration du dashboard. La page doit le savoir pour
-      // afficher les boutons : sinon l'autorisation accordée reste invisible,
-      // alors que l'API l'accepterait.
-      let canManage = c.var.effectiveAccess.canManageSettings;
-      if (!canManage) {
-        const discordGuild = client.guilds.cache.get(guildId)
-          || await client.guilds.fetch(guildId).catch(() => null);
-        const member = discordGuild
-          ? await discordGuild.members.fetch(user.userId).catch(() => null)
-          : null;
-        canManage = await canManageGiveaways(member, guildId);
-      }
-
-      return send(c, {
-        canManage,
-        giveaways: giveaways.map((giveaway) => ({
-          ...giveaway,
-          creatorProfile: giveaway.createdById ? profileOf(giveaway.createdById) : null,
-          winnerProfiles: giveaway.winners.map(profileOf),
-          pendingWinnerProfiles: giveaway.pendingWinners.map(profileOf),
-        })),
-      });
-    } catch (err) {
-      logger.error('GiveawaysAPI', 'Error fetching giveaways:', err);
-      return fail(c, err, 'Erreur lors de la récupération des giveaways', 'GiveawaysAPI');
     }
   });
 
@@ -1627,17 +1189,6 @@ export function createGeneralistModulesRouter(client: Client) {
     }
   });
 
-  router.get(`${base}/announcement`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const config = await getOrCreateWelcomeConfig(guildId);
-      return send(c, { config });
-    } catch (err) {
-      logger.error('WelcomeGoodbyeAPI', 'Error fetching welcome config:', err);
-      return fail(c, err, 'Erreur config accueil', 'WelcomeGoodbyeAPI');
-    }
-  });
-
   router.patch(`${base}/announcement`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;
@@ -1743,17 +1294,6 @@ export function createGeneralistModulesRouter(client: Client) {
     } catch (err) {
       logger.error('WelcomeGoodbyeAPI', 'Error updating welcome config:', err);
       return fail(c, err, 'Erreur lors de la mise à jour de la config', 'WelcomeGoodbyeAPI');
-    }
-  });
-
-  router.get(`${base}/welcome-thread`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const [config, roleMenus] = await Promise.all([getOrCreateWelcomeThreadConfig(guildId), listAttachableRoleMenus(guildId)]);
-      return send(c, { config, roleMenus });
-    } catch (err) {
-      logger.error('WelcomeThreadAPI', 'Error fetching welcome thread config:', err);
-      return fail(c, err, "Erreur config thread d'accueil", 'WelcomeThreadAPI');
     }
   });
 
@@ -2045,31 +1585,6 @@ export function createGeneralistModulesRouter(client: Client) {
     }
   });
 
-  router.get(`${base}/reaction-roles`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const menus = await prisma.reactionRoleMenu.findMany({
-        where: { guildId },
-        orderBy: { createdAt: 'desc' },
-      });
-      // Le dashboard en déduit les rôles que le bot ne pourra pas donner,
-      // avant qu'un membre ne clique dessus.
-      const discordGuild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-      const botRoleAccess = discordGuild ? await getBotRoleAccess(discordGuild) : null;
-      // Membres par rôle et message encore en place : le staff voit ce qui
-      // sert, et un menu dont le message a été supprimé sur Discord.
-      const roleIds = menus.flatMap((menu) => (Array.isArray(menu.options) ? menu.options as ReactionRoleOption[] : []).map((option) => option.roleId));
-      const memberCounts = discordGuild ? roleMemberCounts(discordGuild, roleIds) : {};
-      const messageStatuses = discordGuild
-        ? Object.fromEntries(await Promise.all(menus.map(async (menu) => [menu.id, await menuMessageStatus(discordGuild, menu)] as const)))
-        : {};
-      return send(c, { menus, botRoleAccess, memberCounts, messageStatuses });
-    } catch (err) {
-      logger.error('ReactionRolesAPI', 'Error fetching menus:', err);
-      return fail(c, err, 'Erreur lors de la récupération des menus', 'ReactionRolesAPI');
-    }
-  });
-
   router.post(`${base}/reaction-roles`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;
@@ -2115,25 +1630,6 @@ export function createGeneralistModulesRouter(client: Client) {
       logger.error('ReactionRolesAPI', 'Error creating menu:', err);
       return fail(c, err, 'Erreur lors de la création du menu de rôles', 'ReactionRolesAPI');
     }
-  });
-
-  // Remplit le formulaire avec les rôles du modèle, sans rien créer : ceux qui
-  // manquent ne le seront qu'à la publication du menu.
-  router.get(`${base}/reaction-roles/presets/:key`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const key = c.req.param('key') as ReactionRolePresetKey;
-    if (!REACTION_ROLE_PRESET_KEYS.includes(key)) {
-      return send(c, { error: 'Modèle de menu inconnu' }, 404);
-    }
-
-    const discordGuild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-    if (!discordGuild) {
-      return send(c, { error: 'Serveur Discord introuvable.' }, 404);
-    }
-
-    // Noms dans la langue du serveur : les rôles sont lus par ses membres.
-    const locale = await resolveGuildLocale(guildId, discordGuild.preferredLocale);
-    return send(c, { preset: previewReactionRolePreset(discordGuild, key, locale) });
   });
 
   // Republie le message d'un menu supprimé sur Discord, à l'identique.
@@ -2228,20 +1724,6 @@ export function createGeneralistModulesRouter(client: Client) {
     } catch (err) {
       logger.error('ReactionRolesAPI', 'Error deleting menu:', err);
       return fail(c, err, 'Erreur de suppression du menu', 'ReactionRolesAPI');
-    }
-  });
-
-  router.get(`${base}/triggers`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const list = await prisma.autoResponse.findMany({
-        where: { guildId },
-        orderBy: { createdAt: 'desc' },
-      });
-      return send(c, { list });
-    } catch (err) {
-      logger.error('AutoResponsesAPI', 'Error fetching triggers:', err);
-      return fail(c, err, 'Erreur lors de la récupération des triggers', 'AutoResponsesAPI');
     }
   });
 
@@ -2473,20 +1955,6 @@ export function createGeneralistModulesRouter(client: Client) {
     } catch (err) {
       logger.error('AutoResponsesAPI', 'Error fetching guild emojis:', err);
       return fail(c, err, 'Erreur lors de la récupération des emojis du serveur', 'AutoResponsesAPI');
-    }
-  });
-
-  router.get(`${base}/automod`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const config = await getOrCreateAutoModConfig(guildId);
-      const guild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-      const isOwner = guild ? guild.ownerId === user.userId : false;
-      return send(c, { config, isOwner });
-    } catch (err) {
-      logger.error('AutoModAPI', 'Error fetching config:', err);
-      return fail(c, err, 'Erreur de récupération config AutoMod', 'AutoModAPI');
     }
   });
 
@@ -2963,54 +2431,6 @@ export function createGeneralistModulesRouter(client: Client) {
     }
   });
 
-  router.get(`${base}/fun`, ...funGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const guild = await prisma.guild.findUnique({
-        where: { id: guildId },
-        select: {
-          funEnabled: true,
-          funCountingChannelId: true,
-          funOneWordStoryChannelId: true,
-          funGuessNumberChannelId: true,
-          funWordChainChannelId: true,
-          funEmojiRiddleChannelId: true,
-          funNeverSayChannelId: true,
-          funEmojiOnlyChannelId: true,
-          funImageOfDayChannelId: true,
-          funConfessionChannelId: true,
-          funConfessionLogChannelId: true,
-          funConfessionCooldownSeconds: true,
-          funPunitiveMode: true,
-          funEmojiRiddleUseDefaults: true,
-        }
-      });
-
-      if (!guild) {
-        return send(c, { error: 'Serveur introuvable' }, 404);
-      }
-
-      const { getOrCreateFunGameState } = await import('../../../services/features/funService.js');
-      const gameState = await getOrCreateFunGameState(guildId);
-
-      return send(c, {
-        config: guild,
-        gameState: {
-          countingCurrent: gameState.countingCurrent,
-          countingLastUserId: gameState.countingLastUserId,
-          oneWordStoryLastUserId: gameState.oneWordStoryLastUserId,
-          guessNumberTarget: gameState.guessNumberTarget,
-          wordChainLastWord: gameState.wordChainLastWord,
-          wordChainLastUserId: gameState.wordChainLastUserId,
-          emojiRiddleEmojis: gameState.emojiRiddleEmojis,
-        }
-      });
-    } catch (err) {
-      logger.error('FunAPI', 'Error fetching fun config:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la configuration fun', 'FunAPI');
-    }
-  });
-
   router.patch(`${base}/fun`, ...funGate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;
@@ -3136,131 +2556,6 @@ export function createGeneralistModulesRouter(client: Client) {
     } catch (err) {
       logger.error('FunAPI', 'Error updating fun config:', err);
       return fail(c, err, 'Erreur lors de la mise à jour de la configuration fun', 'FunAPI');
-    }
-  });
-
-  // L'auteur n'est jamais renvoyé : seule la commande /confession reveler le montre.
-  router.get(`${base}/fun/confessions`, ...funGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const confessions = await prisma.confession.findMany({
-        where: { guildId },
-        orderBy: { number: 'desc' },
-        take: 50,
-        select: { number: true, content: true, createdAt: true, revealedAt: true, deletedAt: true },
-      });
-      return send(c, { confessions });
-    } catch (err) {
-      logger.error('FunAPI', 'Error fetching confessions:', err);
-      return fail(c, err, 'Erreur lors de la récupération des confessions', 'FunAPI');
-    }
-  });
-
-  router.post(`${base}/fun/counting/reset`, ...funGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const auditUser = `${user.username ?? 'Utilisateur'} (${user.userId})`;
-    try {
-      const { resetCounting } = await import('../../../services/features/funService.js');
-      const state = await resetCounting(guildId);
-
-      await pushAudit(guildId, {
-        user: auditUser,
-        action: 'Réinitialisation Comptage',
-        context: getGuildName(client, guildId),
-        module: 'Fun',
-        eventType: 'Manuel',
-        details: `Le comptage a été réinitialisé à 0 depuis le dashboard.`,
-        channelId: null
-      });
-
-      return send(c, {
-        success: true,
-        gameState: {
-          countingCurrent: state.countingCurrent,
-          countingLastUserId: state.countingLastUserId,
-          oneWordStoryLastUserId: state.oneWordStoryLastUserId,
-          guessNumberTarget: state.guessNumberTarget,
-          wordChainLastWord: state.wordChainLastWord,
-          wordChainLastUserId: state.wordChainLastUserId,
-          emojiRiddleEmojis: state.emojiRiddleEmojis,
-        }
-      });
-    } catch (err) {
-      logger.error('FunAPI', 'Error resetting counting:', err);
-      return fail(c, err, 'Erreur lors de la réinitialisation du comptage', 'FunAPI');
-    }
-  });
-
-  router.post(`${base}/fun/guess-number/reset`, ...funGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const auditUser = `${user.username ?? 'Utilisateur'} (${user.userId})`;
-    try {
-      const { resetGuessNumber } = await import('../../../services/features/funService.js');
-      const state = await resetGuessNumber(guildId);
-
-      await pushAudit(guildId, {
-        user: auditUser,
-        action: 'Réinitialisation Nombre Mystère',
-        context: getGuildName(client, guildId),
-        module: 'Fun',
-        eventType: 'Manuel',
-        details: `Un nouveau nombre mystère a été généré depuis le dashboard.`,
-        channelId: null
-      });
-
-      return send(c, {
-        success: true,
-        gameState: {
-          countingCurrent: state.countingCurrent,
-          countingLastUserId: state.countingLastUserId,
-          oneWordStoryLastUserId: state.oneWordStoryLastUserId,
-          guessNumberTarget: state.guessNumberTarget,
-          wordChainLastWord: state.wordChainLastWord,
-          wordChainLastUserId: state.wordChainLastUserId,
-          emojiRiddleEmojis: state.emojiRiddleEmojis,
-        }
-      });
-    } catch (err) {
-      logger.error('FunAPI', 'Error resetting guess target:', err);
-      return fail(c, err, 'Erreur lors du changement du nombre mystère', 'FunAPI');
-    }
-  });
-
-  router.post(`${base}/fun/word-chain/reset`, ...funGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const auditUser = `${user.username ?? 'Utilisateur'} (${user.userId})`;
-    try {
-      const { resetWordChain } = await import('../../../services/features/funService.js');
-      const state = await resetWordChain(guildId);
-
-      await pushAudit(guildId, {
-        user: auditUser,
-        action: 'Réinitialisation Chaîne de mots',
-        context: getGuildName(client, guildId),
-        module: 'Fun',
-        eventType: 'Manuel',
-        details: `La chaîne de mots a été réinitialisée depuis le dashboard.`,
-        channelId: null
-      });
-
-      return send(c, {
-        success: true,
-        gameState: {
-          countingCurrent: state.countingCurrent,
-          countingLastUserId: state.countingLastUserId,
-          oneWordStoryLastUserId: state.oneWordStoryLastUserId,
-          guessNumberTarget: state.guessNumberTarget,
-          wordChainLastWord: state.wordChainLastWord,
-          wordChainLastUserId: state.wordChainLastUserId,
-          emojiRiddleEmojis: state.emojiRiddleEmojis,
-        }
-      });
-    } catch (err) {
-      logger.error('FunAPI', 'Error resetting word chain:', err);
-      return fail(c, err, 'Erreur lors de la réinitialisation de la chaîne de mots', 'FunAPI');
     }
   });
 

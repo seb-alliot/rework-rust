@@ -309,20 +309,6 @@ export async function reportTemplate(templateId: string, userId: string) {
   await prisma.siteTemplate.update({ where: { id: templateId }, data: { reporterIds: reporters, ...(reporters.length >= HIDE_AFTER_REPORTS ? { hidden: true } : {}) } });
 }
 
-/** Administration Kotbo : masquer ou rétablir un modèle partagé. */
-export async function setTemplateHidden(templateId: string, hidden: boolean) {
-  await prisma.siteTemplate.update({ where: { id: templateId }, data: { hidden, ...(hidden ? {} : { reporterIds: [] }) } });
-}
-
-export async function listReportedTemplates() {
-  return prisma.siteTemplate.findMany({
-    where: { OR: [{ hidden: true }, { NOT: { reporterIds: { isEmpty: true } } }] },
-    orderBy: { updatedAt: 'desc' },
-    take: 100,
-    select: { id: true, name: true, authorGuildId: true, hidden: true, reporterIds: true, uses: true, createdAt: true },
-  });
-}
-
 // ─── Appliquer, annuler ─────────────────────────────────────────────────────
 
 interface TemplateUndo {

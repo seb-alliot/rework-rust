@@ -26,21 +26,6 @@ export function createBackupsRouter(client: Client) {
   });
   const gate = [...guildRoute(client), adminAccess] as const;
 
-
-  router.get(`${base}/backups`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const backups = await prisma.serverBackup.findMany({
-        where: { guildId },
-        orderBy: { createdAt: 'desc' },
-      });
-      return send(c, backups);
-    } catch (error) {
-      logger.error('BackupAPI', 'Error fetching backups:', error);
-      return fail(c, error, 'Erreur lors de la récupération des sauvegardes', 'BackupAPI');
-    }
-  });
-
   router.post(`${base}/backups`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;
@@ -95,44 +80,6 @@ export function createBackupsRouter(client: Client) {
     } catch (error) {
       logger.error('BackupAPI', 'Error creating backup:', error);
       return fail(c, error, 'Erreur lors de la création de la sauvegarde', 'BackupAPI');
-    }
-  });
-
-  router.delete(`${base}/backups/:backupId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const backupId = c.req.param('backupId');
-      const backup = await prisma.serverBackup.findUnique({
-        where: { id: backupId },
-      });
-
-      if (!backup) {
-        return send(c, { error: 'Sauvegarde non trouvée' }, 404);
-      }
-
-      if (backup.guildId !== guildId) {
-        return send(c, { error: "Cette sauvegarde n'appartient pas à ce serveur" }, 403);
-      }
-
-      await prisma.serverBackup.delete({
-        where: { id: backupId },
-      });
-
-      await pushAudit(guildId, {
-        channelId: null,
-        user: user.username || `User${user.userId}`,
-        action: 'Suppression sauvegarde',
-        context: backup.name,
-        module: 'Sauvegardes',
-        eventType: 'Settings',
-        details: `Nom: ${backup.name} | Créé par: ${backup.createdByUsername} | Date création: ${backup.createdAt.toISOString()}`,
-      });
-
-      return send(c, { success: true });
-    } catch (error) {
-      logger.error('BackupAPI', 'Error deleting backup:', error);
-      return fail(c, error, 'Erreur lors de la suppression de la sauvegarde', 'BackupAPI');
     }
   });
 
@@ -212,81 +159,6 @@ export function createBackupsRouter(client: Client) {
     } catch (error) {
       logger.error('BackupAPI', 'Error restoring backup:', error);
       return fail(c, error, 'Erreur lors de la restauration de la sauvegarde', 'BackupAPI');
-    }
-  });
-
-  router.get(`${base}/backups/:backupId/export`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const backupId = c.req.param('backupId');
-      const backup = await prisma.serverBackup.findUnique({
-        where: { id: backupId },
-      });
-
-      if (!backup) {
-        return send(c, { error: 'Sauvegarde non trouvée' }, 404);
-      }
-
-      if (backup.guildId !== guildId) {
-        return send(c, { error: "Cette sauvegarde n'appartient pas à ce serveur" }, 403);
-      }
-
-      // Créer l'objet JSON à exporter
-      const exportData = {
-        version: '1.0',
-        exportedAt: new Date().toISOString(),
-        backup: {
-          name: backup.name,
-          description: backup.description,
-          serverName: backup.serverName,
-          serverIcon: backup.serverIcon,
-          createdByUserId: backup.createdByUserId,
-          createdByUsername: backup.createdByUsername,
-          createdByTag: backup.createdByTag,
-          createdAt: backup.createdAt,
-          data: backup.data,
-          options: {
-            includeMessages: backup.includeMessages,
-            includeMembers: backup.includeMembers,
-            includeRoles: backup.includeRoles,
-            includeChannels: backup.includeChannels,
-            includeEmojis: backup.includeEmojis,
-            includeStickers: backup.includeStickers,
-          },
-          stats: {
-            rolesCount: backup.rolesCount,
-            channelsCount: backup.channelsCount,
-            membersCount: backup.membersCount,
-            messagesCount: backup.messagesCount,
-            emojisCount: backup.emojisCount,
-            stickersCount: backup.stickersCount,
-            sizeBytes: backup.sizeBytes,
-          },
-        },
-      };
-
-      const jsonString = JSON.stringify(exportData, null, 2);
-      const buffer = Buffer.from(jsonString, 'utf-8');
-
-      await pushAudit(guildId, {
-        channelId: null,
-        user: user.username || `User${user.userId}`,
-        action: 'Export sauvegarde',
-        context: backup.name,
-        module: 'Sauvegardes',
-        eventType: 'Settings',
-        details: `Nom: ${backup.name} | Taille: ${backup.sizeBytes || 0} bytes | Rôles: ${backup.rolesCount} | Salons: ${backup.channelsCount} | Membres: ${backup.membersCount}`,
-      });
-
-      return c.body(buffer, 200, {
-        'Content-Type': 'application/json',
-        'Content-Disposition': `attachment; filename="${backup.name.replace(/[^a-zA-Z0-9]/g, '_')}_backup.json"`,
-        'Content-Length': String(buffer.length),
-      });
-    } catch (error) {
-      logger.error('BackupAPI', 'Error exporting backup:', error);
-      return fail(c, error, "Erreur lors de l'export de la sauvegarde", 'BackupAPI');
     }
   });
 

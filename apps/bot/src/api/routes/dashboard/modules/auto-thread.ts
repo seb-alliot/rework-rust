@@ -43,13 +43,6 @@ function toRow(value: ReturnType<typeof normalizeAutoThreadConfig> & { ok: true 
   };
 }
 
-async function listConfigs(guildId: string) {
-  return prisma.autoThreadConfig.findMany({
-    where: { guildId },
-    orderBy: [{ channelId: 'asc' }, { position: 'asc' }, { createdAt: 'asc' }],
-  });
-}
-
 export function createAutoThreadRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId';
@@ -78,17 +71,6 @@ export function createAutoThreadRouter(client: Client) {
     await next();
   });
   const ownedGate = [...gate, ownedConfig] as const;
-
-
-
-  router.get(`${base}/auto-thread/configs`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      return send(c, { configs: await listConfigs(guildId) });
-    } catch (err) {
-      return fail(c, err, 'Erreur lors du chargement des configurations', 'AutoThreadAPI');
-    }
-  });
 
   router.post(`${base}/auto-thread/configs`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
@@ -121,31 +103,6 @@ export function createAutoThreadRouter(client: Client) {
     } catch (err) {
       logger.error('AutoThreadAPI', 'POST config error:', err);
       return fail(c, err, 'Erreur lors de la création de la configuration', 'AutoThreadAPI');
-    }
-  });
-
-  router.post(`${base}/auto-thread/configs/reorder`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const { audit } = helpers(c);
-    try {
-      const body = await readBody<{ channelId?: string; ids?: unknown }>(c);
-      const channelId = body?.channelId ?? '';
-      const ids = Array.isArray(body?.ids) ? body.ids.filter((id): id is string => typeof id === 'string') : [];
-      const current = await prisma.autoThreadConfig.findMany({ where: { guildId, channelId }, select: { id: true } });
-      const known = new Set(current.map((c) => c.id));
-      // L'ordre envoyé doit couvrir exactement le salon : un ordre partiel
-      // laisserait deux configurations à la même place.
-      if (ids.length !== known.size || new Set(ids).size !== ids.length || !ids.every((id) => known.has(id))) {
-        return send(c, { error: 'Ordre incomplet : recharge la page et réessaie.' }, 400);
-      }
-      await prisma.$transaction(ids.map((id, position) =>
-        prisma.autoThreadConfig.update({ where: { id }, data: { position } }),
-      ));
-      await invalidateAutoThreadConfigs(guildId);
-      await audit('Ordre des configurations Auto-Thread', `Nouvel ordre d’évaluation sur le salon ${channelId}.`, channelId);
-      return send(c, { ok: true, configs: await listConfigs(guildId) });
-    } catch (err) {
-      return fail(c, err, 'Erreur lors du changement d’ordre', 'AutoThreadAPI');
     }
   });
 
@@ -184,71 +141,6 @@ export function createAutoThreadRouter(client: Client) {
     } catch (err) {
       logger.error('AutoThreadAPI', 'PUT config error:', err);
       return fail(c, err, 'Erreur lors de l’enregistrement de la configuration', 'AutoThreadAPI');
-    }
-  });
-
-  router.post(`${base}/auto-thread/configs/:id/duplicate`, ...ownedGate, async (c) => {
-    const existing = c.var.existing;
-    const guildId = c.req.param('guildId');
-    const { audit } = helpers(c);
-    try {
-      const inChannel = await prisma.autoThreadConfig.aggregate({
-        where: { guildId, channelId: existing.channelId },
-        _count: true,
-        _max: { position: true },
-      });
-      if (inChannel._count >= MAX_CONFIGS_PER_CHANNEL) {
-        return send(c, { error: `Ce salon a déjà ${MAX_CONFIGS_PER_CHANNEL} configurations.` }, 400);
-      }
-      const { id: _id, createdAt: _c, updatedAt: _u, threadCount: _t, ...copy } = existing;
-      const config = await prisma.autoThreadConfig.create({
-        data: {
-          ...copy,
-          name: `${existing.name} (copie)`.slice(0, 80),
-          // Une copie active doublerait l'effet de l'original à la position
-          // suivante : elle naît éteinte, à régler avant d'être allumée.
-          enabled: false,
-          position: (inChannel._max.position ?? -1) + 1,
-          conditions: existing.conditions === null ? Prisma.DbNull : (existing.conditions as Prisma.InputJsonValue),
-          namingRules: existing.namingRules === null ? Prisma.DbNull : (existing.namingRules as Prisma.InputJsonValue),
-        },
-      });
-      await invalidateAutoThreadConfigs(guildId);
-      await audit('Duplication d’une configuration Auto-Thread', `« ${existing.name} » copiée.`, existing.channelId);
-      return send(c, { ok: true, config });
-    } catch (err) {
-      return fail(c, err, 'Erreur lors de la duplication', 'AutoThreadAPI');
-    }
-  });
-
-  router.delete(`${base}/auto-thread/configs/:id`, ...ownedGate, async (c) => {
-    const existing = c.var.existing;
-    const guildId = c.req.param('guildId');
-    const { audit } = helpers(c);
-    try {
-      await prisma.autoThreadConfig.delete({ where: { id: existing.id } });
-      await invalidateAutoThreadConfigs(guildId);
-      await audit('Suppression d’une configuration Auto-Thread', `« ${existing.name} » supprimée.`, existing.channelId);
-      return send(c, { ok: true });
-    } catch (err) {
-      return fail(c, err, 'Erreur lors de la suppression', 'AutoThreadAPI');
-    }
-  });
-
-  router.get(`${base}/auto-thread`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const guild = await prisma.guild.findUnique({
-        where: { id: guildId },
-        select: { autoThreadEnabled: true, autoThreadChannels: true, autoThreadBotsEnabled: true },
-      });
-      if (!guild) {
-        return send(c, { error: 'Serveur introuvable' }, 404);
-      }
-      return send(c, { enabled: guild.autoThreadEnabled, channels: guild.autoThreadChannels, botsEnabled: guild.autoThreadBotsEnabled });
-    } catch (err) {
-      logger.error('AutoThreadAPI', 'GET auto-thread error:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la configuration', 'AutoThreadAPI');
     }
   });
 

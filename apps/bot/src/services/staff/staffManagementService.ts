@@ -478,7 +478,6 @@ export const addStaffMember = async (
   return result;
 };
 
-
 export const updateStaffGrade = async (
   guildId: string,
   userId: string,
@@ -540,25 +539,6 @@ export const updateStaffGrade = async (
   await cache.invalidateGuild(guildId);
 
   return updated;
-};
-
-export const toggleTutorStatus = async (
-  guildId: string,
-  userId: string
-) => {
-  const member = await prisma.staffMember.findUnique({
-    where: { guildId_userId: { guildId, userId } },
-    select: { isTutor: true }
-  });
-
-  if (!member) throw new Error('Membre staff introuvable');
-
-  return prisma.staffMember.update({
-    where: { guildId_userId: { guildId, userId } },
-    data: {
-      isTutor: !member.isTutor
-    }
-  });
 };
 
 /**
@@ -700,7 +680,6 @@ export const removeStaffMember = async (guildId: string, userId: string) => {
   await recordStaffGradeChange(guildId, userId, removed.grade, null);
   return removed;
 };
-
 
 export const getStaffMemberStats = async (guildId: string, userId: string) => {
   const resolvedStaffMemberId = await resolveStaffMemberId(guildId, userId);
@@ -1858,84 +1837,6 @@ export const importRoleMembers = async (
 // ============================================================================
 // SCHÉMA ORGANIGRAMME
 // ============================================================================
-
-export const getHierarchySchema = async (guildId: string) => {
-  await syncStaffHierarchyMembershipsThrottled(guildId).catch(() => null);
-
-  const [guild, hierarchies] = await Promise.all([
-    prisma.guild.findUnique({
-      where: { id: guildId },
-      select: { chiefStaffRoleId: true, chiefStaffUserId: true },
-    }),
-    prisma.staffHierarchy.findMany({
-      where: { guildId, enabled: true },
-      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-      include: {
-        roles: {
-          where: { enabled: true },
-          orderBy: [{ sortOrder: 'asc' }, { level: 'asc' }],
-        },
-        memberGrades: {
-          include: {
-            staffMember: {
-              select: { userId: true, username: true, displayName: true, avatarUrl: true },
-            },
-          },
-        },
-      },
-    }),
-  ]);
-
-  // Résoudre le nom du Resp Staff global depuis Discord si possible
-  let chiefStaffName: string | null = null;
-  if (guild?.chiefStaffUserId) {
-    const chiefMember = await prisma.staffMember.findFirst({
-      where: { guildId, userId: guild.chiefStaffUserId },
-      select: { displayName: true, username: true },
-    });
-    chiefStaffName = chiefMember?.displayName ?? chiefMember?.username ?? null;
-  }
-
-  return {
-    chiefStaff: guild ? {
-      userId: guild.chiefStaffUserId,
-      roleId: guild.chiefStaffRoleId,
-      name: chiefStaffName,
-    } : null,
-    hierarchies: hierarchies.map(h => ({
-      id: h.id,
-      name: h.name,
-      description: h.description,
-      color: h.color,
-      icon: h.icon,
-      sortOrder: h.sortOrder,
-      parentHierarchyId: h.parentHierarchyId,
-      responsable: h.responsableUserId ? {
-        userId: h.responsableUserId,
-        name: h.memberGrades.find(mg => mg.staffMember.userId === h.responsableUserId)?.staffMember.displayName
-          ?? h.memberGrades.find(mg => mg.staffMember.userId === h.responsableUserId)?.staffMember.username
-          ?? null,
-      } : null,
-      roles: h.roles.map(r => ({
-        id: r.id,
-        name: r.name,
-        level: r.level,
-        sortOrder: r.sortOrder,
-        isResponsable: r.isResponsable,
-        discordRoleId: r.discordRoleId,
-        color: r.color,
-      })),
-      memberCount: h.memberGrades.length,
-      members: h.memberGrades.map(mg => ({
-        userId: mg.staffMember.userId,
-        username: mg.staffMember.username,
-        displayName: mg.staffMember.displayName,
-        avatarUrl: mg.staffMember.avatarUrl,
-        grade: mg.grade,
-      })),
-    })),
-  };
-};
 
 export const updateStaffRole = async (
   guildId: string,

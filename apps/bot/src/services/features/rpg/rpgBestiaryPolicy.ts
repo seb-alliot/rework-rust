@@ -62,7 +62,7 @@ export type NormalizedDrop = {
   coinBonus: number;
 };
 
-export interface NormalizedMonster {
+interface NormalizedMonster {
   name: string;
   description: string;
   emoji: string;

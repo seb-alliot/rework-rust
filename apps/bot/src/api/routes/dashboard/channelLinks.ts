@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import pLimit from 'p-limit';
 import { createMiddleware } from 'hono/factory';
 import { ChannelType, Client, PermissionFlagsBits } from 'discord.js';
 import prisma from '../../../utils/db.js';
@@ -21,13 +20,9 @@ import {
   type LinkMemberMode,
   type LinkRelayMode,
 } from '../../../services/features/channelLinkService.js';
-import { getLinkGroupStats } from '../../../services/features/channelLinkStatsService.js';
 import { INVITE_SOURCE, recordBotInvite } from '../../../services/analytics/inviteService.js';
-import { fetchOAuthGuilds } from '../user.js';
 
 import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
-
-const OTHER_GUILDS_FETCH_CONCURRENCY = 10;
 
 function readMode(value: unknown, fallback: LinkMemberMode = 'BOTH'): LinkMemberMode {
   return value === 'SEND_ONLY' || value === 'RECEIVE_ONLY' || value === 'BOTH' ? value : fallback;
@@ -91,73 +86,6 @@ export function createChannelLinksRouter(client: Client) {
     await next();
   });
   const groupGate = [...gate, loadGroup] as const;
-
-
-
-  router.get(`${base}/channel-links`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const groups = await prisma.channelLinkGroup.findMany({
-        where: { members: { some: { guildId } } },
-        include: { members: true },
-        orderBy: { createdAt: 'desc' },
-      });
-
-      const stats = await getLinkGroupStats(groups.map((group) => group.id));
-      return send(c, groups.map((group) => ({
-        ...serializeGroup(group, guildId, client),
-        // Trafic des 30 derniers jours, `null` tant que le pont n'a rien relayé.
-        stats: stats.get(group.id) ?? null,
-      })));
-    } catch (err) {
-      logger.error('ChannelLinkAPI', 'Erreur GET channel-links', err);
-      return fail(c, err, 'Erreur serveur', 'ChannelLinkAPI');
-    }
-  });
-
-  router.get(`${base}/channel-links/other-guilds`, ...gate, async (c) => {
-    const user = c.var.dashboardUser;
-    try {
-      // Le membre etait cherche dans chaque serveur du bot, avec un appel Discord
-      // par serveur ou il n'etait pas en cache : la page ralentissait a mesure
-      // que le bot rejoignait des serveurs. La liste OAuth du compte borne la
-      // recherche a ceux qu'il a rejoints ; sans elle, on les parcourt tous.
-      const oauthGuildIds = user.discordToken
-        ? await fetchOAuthGuilds(user.discordToken)
-            .then((guilds) => new Set(guilds.map((guild) => guild.id)))
-            .catch(() => null)
-        : null;
-      const candidates = [...client.guilds.cache.values()]
-        .filter((guild) => !oauthGuildIds || oauthGuildIds.has(guild.id));
-
-      const limit = pLimit(OTHER_GUILDS_FETCH_CONCURRENCY);
-      const resolved = await Promise.all(
-        candidates.map((guild) => limit(async () => {
-          const member = guild.members.cache.get(user.userId)
-            ?? await guild.members.fetch(user.userId).catch(() => null);
-          if (!member) return null;
-          if (!member.permissions.has('Administrator') && !member.permissions.has('ManageGuild')) return null;
-
-          const channels = guild.channels.cache
-            .filter((c) => c.type === ChannelType.GuildText || c.type === ChannelType.GuildAnnouncement)
-            .map((c) => ({ id: c.id, name: c.name }))
-            .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-
-          return {
-            id: guild.id,
-            name: guild.name,
-            icon: guild.iconURL({ size: 64 }) ?? null,
-            channels,
-          };
-        })),
-      );
-
-      return send(c, resolved.filter((guild) => guild !== null));
-    } catch (err) {
-      logger.error('ChannelLinkAPI', 'Erreur GET other-guilds', err);
-      return fail(c, err, 'Erreur serveur', 'ChannelLinkAPI');
-    }
-  });
 
   router.post(`${base}/channel-links/direct`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
@@ -265,21 +193,6 @@ export function createChannelLinksRouter(client: Client) {
       return send(c, { ...serializeGroup(result, guildId, client), serverInviteUrl }, 201);
     } catch (err) {
       logger.error('ChannelLinkAPI', 'Erreur POST direct link', err);
-      return fail(c, err, 'Erreur serveur', 'ChannelLinkAPI');
-    }
-  });
-
-  router.get(`${base}/channel-links/invites`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const invites = await prisma.channelLinkInvite.findMany({
-        where: { guildId },
-        orderBy: { createdAt: 'desc' },
-        take: 50,
-      });
-      return send(c, invites);
-    } catch (err) {
-      logger.error('ChannelLinkAPI', 'Erreur GET invites', err);
       return fail(c, err, 'Erreur serveur', 'ChannelLinkAPI');
     }
   });

@@ -1,16 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  PROFILE_DEPARTURE_MONTHS,
-  PROFILE_RETENTION_DEFAULT_MONTHS,
-  PROFILE_RETENTION_MAX_MONTHS,
-  PROFILE_SENSITIVE_MONTHS,
   addMonths,
   cleanProfileRetention,
   departureCap,
-  profileNoteExpiry,
   profilePurgeNoticeCutoff,
-  profileExtendError,
-  profileNoteDeleteError,
   profileNameChange,
   profileStats,
   shortenedExpiry,
@@ -31,11 +24,6 @@ process.env.WELLBEING_ENCRYPTION_KEY = 'cle-de-test-bien-etre';
 const NOW = new Date('2026-11-27T10:00:00Z');
 
 describe('durée de conservation des notes de fiche', () => {
-  test('12 mois par défaut, 36 au plus, 3 après le départ du serveur', () => {
-    expect(PROFILE_RETENTION_DEFAULT_MONTHS).toBe(12);
-    expect(PROFILE_RETENTION_MAX_MONTHS).toBe(36);
-    expect(PROFILE_DEPARTURE_MONTHS).toBe(3);
-  });
 
   test('le réglage du propriétaire est borné', () => {
     expect(cleanProfileRetention(24)).toBe(24);
@@ -50,20 +38,6 @@ describe('durée de conservation des notes de fiche', () => {
     expect(addMonths(new Date('2026-01-31T00:00:00Z'), 1).toISOString()).toBe('2026-02-28T00:00:00.000Z');
   });
 
-  test("une note d'une personne partie ne vit que 3 mois", () => {
-    const left = new Date('2026-11-01T00:00:00Z');
-    expect(profileNoteExpiry(NOW, 12, { subjectLeftAt: null, sensitive: false })).toEqual(addMonths(NOW, 12));
-    expect(profileNoteExpiry(NOW, 12, { subjectLeftAt: left, sensitive: false })).toEqual(addMonths(NOW, 3));
-    // Une durée choisie plus courte que le délai de départ reste la plus courte.
-    expect(profileNoteExpiry(NOW, 1, { subjectLeftAt: left, sensitive: false })).toEqual(addMonths(NOW, 1));
-  });
-
-  test('une note sensible (santé, vie privée) ne vit que 3 mois, quelle que soit la durée réglée', () => {
-    expect(PROFILE_SENSITIVE_MONTHS).toBe(3);
-    expect(profileNoteExpiry(NOW, 36, { subjectLeftAt: null, sensitive: true })).toEqual(addMonths(NOW, 3));
-    expect(profileNoteExpiry(NOW, 1, { subjectLeftAt: null, sensitive: true })).toEqual(addMonths(NOW, 1));
-  });
-
   test('au départ, aucune note ne dépasse 3 mois', () => {
     expect(departureCap(NOW)).toEqual(addMonths(NOW, 3));
   });
@@ -72,11 +46,6 @@ describe('durée de conservation des notes de fiche', () => {
     expect(profilePurgeNoticeCutoff(NOW).toISOString()).toBe('2026-12-04T10:00:00.000Z');
   });
 
-  test('prolonger exige un motif', () => {
-    expect(profileExtendError('')).not.toBeNull();
-    expect(profileExtendError('   ')).not.toBeNull();
-    expect(profileExtendError('Suivi en cours avec la modération')).toBeNull();
-  });
 });
 
 describe('baisse de la durée réglée', () => {
@@ -162,13 +131,6 @@ describe('nom de la personne', () => {
     expect(profileNameChange('ancien', '  ')).toBeNull();
     // Un nom illisible (clé changée) est remplacé : le pseudo actuel vaut mieux.
     expect(profileNameChange(null, 'actuel')).toBe('actuel');
-  });
-});
-
-describe('effacement à la main', () => {
-  test("seul l'auteur d'une note l'efface", () => {
-    expect(profileNoteDeleteError('author', 'author')).toBeNull();
-    expect(profileNoteDeleteError('author', 'other')).not.toBeNull();
   });
 });
 

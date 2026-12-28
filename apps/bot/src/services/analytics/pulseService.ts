@@ -30,7 +30,6 @@ import {
   computePulseBreakdown,
   generateAlerts,
   median,
-  percentileRank,
   trendAgainst,
   PULSE_MODEL_VERSION,
   type PulseAlert,
@@ -579,41 +578,6 @@ export async function computePulseSnapshot(
   }
 }
 
-/**
- * Recalcule les `days` derniers jours complets d'un serveur.
- *
- * Sert au bouton « Recalculer » du dashboard : les snapshots écrits par les
- * versions antérieures portaient sur une journée à peine entamée et sont donc
- * faux. Les rejouer sur le même jour, avec les données désormais complètes,
- * répare l'historique affiché.
- *
- * Les jours sont traités du plus ancien au plus récent pour que chaque tendance
- * soit calculée à partir d'un jour précédent déjà corrigé.
- */
-export async function backfillPulseHistory(
-  client: Client,
-  guildId: string,
-  days = 7,
-): Promise<number> {
-  const bounded = Math.min(Math.max(Math.trunc(days) || 1, 1), 30);
-  const keys = dateKeyRange(lastCompleteDateKey(), bounded);
-
-  let written = 0;
-  for (const dateKey of keys) {
-    try {
-      const contexts = await loadPulseContexts(client, [guildId], dateKey);
-      const ctx = contexts.get(guildId);
-      if (!ctx) continue;
-      await persistSnapshots([buildSnapshot(guildId, dateKey, ctx)]);
-      written++;
-    } catch (error) {
-      logger.error('Pulse', `Backfill ${guildId}/${dateKey} en échec:`, error);
-    }
-  }
-
-  return written;
-}
-
 /** Calcule et écrit le snapshot de `dateKey` pour `guildIds`, en un nombre fixe de lectures. */
 async function computeForGuilds(client: Client, guildIds: string[], dateKey: string): Promise<number> {
   const contexts = await loadPulseContexts(client, guildIds, dateKey);
@@ -725,38 +689,6 @@ function toView(snapshot: {
   };
 }
 
-/** Vue d'un snapshot recalculé à la volée : avec facteurs et confiance. */
-function computedView(snap: ComputedSnapshot, partial: boolean): PulseSnapshotView {
-  return {
-    ...toView({ ...snap.scores, dateKey: snap.dateKey, trend: snap.trend, trendDelta: snap.trendDelta, alerts: snap.alerts }, partial),
-    confidence: snap.confidence,
-    factors: snap.factors,
-  };
-}
-
-/**
- * Rang du serveur parmi ceux de taille comparable (de la moitié au double de
- * membres), sur le même jour et le même modèle. Seuls des scores sont lus :
- * aucune information sur les autres serveurs ne sort de cette fonction.
- */
-async function loadBenchmark(guildId: string, dateKey: string, totalMembers: number, score: number): Promise<PulseBenchmark | null> {
-  if (totalMembers <= 0) return null;
-  const minMembers = Math.max(1, Math.floor(totalMembers / 2));
-  const maxMembers = totalMembers * 2;
-  const peers = await prismaRead.pulseSnapshot.findMany({
-    where: {
-      dateKey,
-      modelVersion: PULSE_MODEL_VERSION,
-      totalMembers: { gte: minMembers, lte: maxMembers },
-      guildId: { not: guildId },
-    },
-    select: { score: true },
-    take: 5000,
-  });
-  const percentile = percentileRank(score, peers.map((p) => p.score));
-  return percentile === null ? null : { percentile, peers: peers.length, minMembers, maxMembers };
-}
-
 const METRIC_SELECT = {
   totalMessages: true,
   totalVoiceMinutes: true,
@@ -858,61 +790,4 @@ export async function getPulseDashboardData(guildId: string): Promise<PulseData>
     benchmark: null,
     modelVersion: PULSE_MODEL_VERSION,
   };
-}
-
-/**
- * Variante complète, utilisée par le dashboard :
- *   - le dernier jour complet est recalculé à la volée, ce qui donne ses
- *     facteurs (« pourquoi ce score ») et sa confiance, que le snapshot stocké
- *     ne garde pas ;
- *   - l'aperçu (non persisté) du jour en cours est ajouté ;
- *   - le rang parmi les serveurs de même taille est lu.
- */
-export async function getPulseDashboardDataWithToday(
-  client: Client,
-  guildId: string,
-): Promise<PulseData> {
-  const todayKey = toDateKey();
-  const lastKey = lastCompleteDateKey();
-  const [base, todayContexts, lastContexts] = await Promise.all([
-    getPulseDashboardData(guildId),
-    loadPulseContexts(client, [guildId], todayKey),
-    loadPulseContexts(client, [guildId], lastKey),
-  ]);
-
-  let data = base;
-
-  const lastCtx = lastContexts.get(guildId);
-  if (lastCtx) {
-    const snapshot = buildSnapshot(guildId, lastKey, lastCtx);
-    const hasSignal = snapshot.metrics.totalMessages > 0 || snapshot.metrics.totalVoiceMinutes > 0 || snapshot.metrics.membersJoined > 0;
-    if (base.hasData || hasSignal) {
-      data = { ...data, hasData: true, current: computedView(snapshot, false), metrics: snapshot.metrics };
-    }
-  }
-
-  const todayCtx = todayContexts.get(guildId);
-  if (todayCtx) {
-    const snapshot = buildSnapshot(guildId, todayKey, todayCtx);
-    const hasSignal = snapshot.metrics.totalMessages > 0 || snapshot.metrics.totalVoiceMinutes > 0;
-    if (hasSignal) {
-      // Une journée entamée sera toujours « en baisse » face à une journée
-      // entière, et « activité très faible » à 9 h est un artefact de l'heure :
-      // l'aperçu n'a ni tendance ni alertes. La comparaison n'a de sens
-      // qu'entre jours complets, c'est `current` qui la porte.
-      const view = computedView({ ...snapshot, trend: 'STABLE', trendDelta: 0, alerts: [] }, true);
-      data = { ...data, hasData: true, today: { ...view, metrics: snapshot.metrics } };
-    }
-  }
-
-  if (data.hasData) {
-    try {
-      data = { ...data, benchmark: await loadBenchmark(guildId, data.current.dateKey, data.metrics.totalMembers, data.current.score) };
-    } catch (error) {
-      // Le rang est un bonus : son échec ne doit pas priver la page du reste.
-      logger.warn('Pulse', `Comparaison aux serveurs de même taille impossible pour ${guildId}:`, error);
-    }
-  }
-
-  return data;
 }

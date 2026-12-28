@@ -32,50 +32,6 @@ export type EventQuizConfig = {
   themeColor?: string;
 };
 
-export async function getEvents(guildId: string) {
-  return prisma.event.findMany({
-    where: { guildId },
-    orderBy: { createdAt: 'desc' },
-    include: {
-      _count: {
-        select: {
-          questions: true,
-          ctfChallenges: true,
-          participants: true,
-          registrations: true,
-        },
-      },
-    },
-  });
-}
-
-export async function getEvent(eventId: string) {
-  return prisma.event.findUnique({
-    where: { id: eventId },
-    include: {
-      questions: {
-        orderBy: { sortOrder: 'asc' },
-      },
-      ctfChallenges: {
-        orderBy: { sortOrder: 'asc' },
-      },
-      participants: {
-        orderBy: [
-          { score: 'desc' },
-          { lastSolveAt: 'asc' },
-        ],
-        include: {
-          profile: true,
-        },
-      },
-      registrations: {
-        orderBy: { createdAt: 'asc' },
-      },
-      customForm: true,
-    },
-  });
-}
-
 export async function createEvent(guildId: string, data: { title: string; description?: string; type: 'QUIZ' | 'CTF' | 'ADVENT' | 'EGG_HUNT'; channelId?: string; config?: unknown }) {
   // Un saisonnier naît avec ses réglages par défaut (décembre, ou Pâques qui vient).
   const config = data.type === 'ADVENT' ? normalizeAdventConfig(data.config)
@@ -352,62 +308,6 @@ export async function recordQuizAnswer(
 
   const score = await prisma.eventQuizResponse.count({ where: { participantId: participant.id, isCorrect: true } });
   await prisma.eventParticipant.update({ where: { id: participant.id }, data: { score } });
-}
-
-const PUBLIC_QUIZ_LEADERBOARD_SIZE = 10;
-
-/**
- * État d'un quiz pour la page web publique. La bonne réponse de la question en
- * cours n'en sort jamais : seule celle de la question précédente est révélée,
- * comme sur le message Discord.
- */
-export async function getPublicQuizState(eventId: string, viewerId: string | null) {
-  const event = await prisma.event.findUnique({
-    where: { id: eventId },
-    include: { questions: { orderBy: { sortOrder: 'asc' } } },
-  });
-  if (!event) return null;
-
-  const currentIndex = event.questions.findIndex((q) => q.status === 'ONGOING');
-  const current = currentIndex >= 0 ? event.questions[currentIndex] : null;
-  const answeredCount = event.questions.filter((q) => q.status === 'COMPLETED').length;
-  const previous = current ? event.questions[currentIndex - 1] : event.questions.filter((q) => q.status === 'COMPLETED').at(-1);
-
-  const [leaders, myAnswer] = await Promise.all([
-    prisma.eventParticipant.findMany({
-      where: { eventId },
-      orderBy: [{ score: 'desc' }, { createdAt: 'asc' }],
-      take: PUBLIC_QUIZ_LEADERBOARD_SIZE,
-      select: { userId: true, username: true, score: true },
-    }),
-    current && viewerId
-      ? prisma.eventQuizResponse.findFirst({
-        where: { questionId: current.id, participant: { eventId, userId: viewerId } },
-        select: { optionIndex: true },
-      })
-      : null,
-  ]);
-
-  return {
-    event: { id: event.id, title: event.title, description: event.description, status: event.status },
-    totalQuestions: event.questions.length,
-    answeredCount,
-    current: current
-      ? {
-        id: current.id,
-        number: currentIndex + 1,
-        text: current.text,
-        options: current.options as string[],
-        imageUrl: current.imageUrl,
-        startedAt: current.startTime?.toISOString() ?? null,
-        myAnswer: myAnswer?.optionIndex ?? null,
-      }
-      : null,
-    previous: previous
-      ? { text: previous.text, answer: (previous.options as string[])[previous.correctOptionIndex] ?? null }
-      : null,
-    leaderboard: leaders.map((p) => ({ userId: p.userId, name: p.username, score: p.score })),
-  };
 }
 
 export async function handleQuizInteraction(
@@ -968,7 +868,6 @@ export async function handleCtfFlagSubmission(interaction: RepliableInteraction,
   });
 }
 
-
 export async function buildCtfLeaderboard(interaction: RepliableInteraction, eventId: string) {
   const participants = await prisma.eventParticipant.findMany({
     where: { eventId },
@@ -1079,7 +978,6 @@ export async function checkScheduledEvents(client: Client, now = new Date()) {
     if (status === 'sent') logger.info('EventService', `Événement ${id} planifié démarré.`);
   }
 }
-
 
 // ============================================================================
 // ÉVÉNEMENTS CUSTOM (Discord Scheduled Event + Annonce)

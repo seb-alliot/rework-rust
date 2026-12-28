@@ -21,7 +21,7 @@ import { logger } from '../../utils/logger.js';
 // TYPES
 // ============================================================================
 
-export type AuditEventType =
+type AuditEventType =
   | 'MESSAGE_UPDATE'
   | 'MEMBER_UPDATE'
   | 'ROLE_UPDATE'
@@ -53,14 +53,6 @@ export interface FieldSpec {
   key: string;
   label: string;
 }
-
-export const AUDIT_EVENT_TYPES: readonly AuditEventType[] = [
-  'MESSAGE_UPDATE',
-  'MEMBER_UPDATE',
-  'ROLE_UPDATE',
-  'CHANNEL_UPDATE',
-  'CHANNEL_PERMISSIONS_UPDATE',
-] as const;
 
 // ============================================================================
 // COMPARAISON (logique pure)
@@ -583,40 +575,6 @@ export function buildAuditSearchWhere(
   }
 
   return where;
-}
-
-export async function searchAuditEvents(guildId: string, options: SearchAuditEventsOptions = {}) {
-  const page = Math.max(1, Math.trunc(options.page ?? 1));
-  const pageSize = Math.min(100, Math.max(1, Math.trunc(options.pageSize ?? 25)));
-  const where = buildAuditSearchWhere(guildId, options);
-
-  const [events, total] = await Promise.all([
-    prisma.auditEvent.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }),
-    prisma.auditEvent.count({ where }),
-  ]);
-
-  return { events, total, page, pageSize };
-}
-
-/** Auteurs distincts ayant produit au moins un événement, pour alimenter le filtre. */
-export async function getAuditExecutors(guildId: string) {
-  const grouped = await prisma.auditEvent.groupBy({
-    by: ['executorId', 'executorName'],
-    where: { guildId, executorId: { not: null } },
-    _count: { _all: true },
-    orderBy: { _count: { executorId: 'desc' } },
-    take: 50,
-  });
-
-  return grouped.map((row) => {
-    const id = row.executorId as string;
-    return { id, name: row.executorName ?? id, count: row._count._all };
-  });
 }
 
 // ============================================================================

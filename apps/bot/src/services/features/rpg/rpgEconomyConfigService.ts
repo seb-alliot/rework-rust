@@ -57,7 +57,7 @@ import {
 export const ANNOUNCE_MODE_VALUES = ['NONE', 'CHANNEL', 'CHANNEL_ROLE'] as const;
 export const ANNOUNCE_MODES = new Set<string>(ANNOUNCE_MODE_VALUES);
 
-export class EconomyConfigError extends UserFacingError {
+class EconomyConfigError extends UserFacingError {
   readonly status = 400;
   constructor(message: string) {
     super(message);
@@ -65,7 +65,7 @@ export class EconomyConfigError extends UserFacingError {
   }
 }
 
-export type EconomySettingsInput = {
+type EconomySettingsInput = {
   enabled?: boolean;
   rpgEnabled?: boolean;
   guildsEnabled?: boolean;

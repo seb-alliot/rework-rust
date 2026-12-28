@@ -1,4 +1,4 @@
-import { AppealItemOutcome, type BanAppealStatus } from '@prisma/client';
+import { AppealItemOutcome } from '@prisma/client';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type { Client } from 'discord.js';
@@ -14,9 +14,6 @@ import {
   findConflictingItems,
   ensureDefaultAppealForm,
   getAppealConfig,
-  getAppealDetail,
-  getAppeals,
-  getModeratorAppealStats,
   requestAppealInfo,
   upsertAppealConfig,
   type AppealDecision,
@@ -129,34 +126,6 @@ export function createBanAppealsRouter(client: Client) {
   });
   const gate = [...guildRoute(client), appealsAccess] as const;
 
-
-
-  router.get(`${base}/appeals`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const status = (c.req.query('status') || undefined) as BanAppealStatus | undefined;
-      if (status && !['PENDING', 'NEEDS_INFO', 'ACCEPTED', 'DENIED', 'DENIED_PERMANENT'].includes(status)) {
-        return send(c, { error: 'Statut invalide' }, 400);
-      }
-      const appeals = await getAppeals(guildId, status);
-      return send(c, { appeals });
-    } catch (err) {
-      logger.error('BanAppealsAPI', 'Error listing appeals:', err);
-      return fail(c, err, 'Erreur lors de la récupération des appels', 'BanAppealsAPI');
-    }
-  });
-
-  router.get(`${base}/appeals/config`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const config = await getAppealConfig(guildId);
-      return send(c, { config });
-    } catch (err) {
-      logger.error('BanAppealsAPI', 'Error getting appeal config:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la configuration', 'BanAppealsAPI');
-    }
-  });
-
   router.put(`${base}/appeals/config`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const access = c.var.effectiveAccess;
@@ -232,20 +201,6 @@ export function createBanAppealsRouter(client: Client) {
     }
   });
 
-  router.get(`${base}/appeals/blacklist`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const entries = await prisma.banAppealBlacklist.findMany({
-        where: { guildId },
-        orderBy: { createdAt: 'desc' },
-      });
-      return send(c, { entries });
-    } catch (err) {
-      logger.error('BanAppealsAPI', 'Error listing appeal blacklist:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la blacklist', 'BanAppealsAPI');
-    }
-  });
-
   router.delete(`${base}/appeals/blacklist/:userId`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const userId = c.req.param('userId');
@@ -255,17 +210,6 @@ export function createBanAppealsRouter(client: Client) {
     } catch (err) {
       logger.error('BanAppealsAPI', 'Error removing appeal blacklist entry:', err);
       return fail(c, err, 'Erreur lors de la suppression de la blacklist', 'BanAppealsAPI');
-    }
-  });
-
-  router.get(`${base}/appeals/moderator-stats`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const stats = await getModeratorAppealStats(guildId);
-      return send(c, { stats });
-    } catch (err) {
-      logger.error('BanAppealsAPI', 'Error computing moderator appeal stats:', err);
-      return fail(c, err, 'Erreur lors du calcul des statistiques', 'BanAppealsAPI');
     }
   });
 
@@ -317,21 +261,6 @@ export function createBanAppealsRouter(client: Client) {
     } catch (err) {
       logger.error('BanAppealsAPI', 'Error applying appeal item outcome:', err);
       return fail(c, err, 'Erreur lors de l\'application du verdict', 'BanAppealsAPI');
-    }
-  });
-
-  router.get(`${base}/appeals/:appealId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const appealId = c.req.param('appealId');
-    try {
-      const detail = await getAppealDetail(appealId, guildId);
-      if (!detail) {
-        return send(c, { error: 'Appel introuvable' }, 404);
-      }
-      return send(c, detail);
-    } catch (err) {
-      logger.error('BanAppealsAPI', 'Error getting appeal detail:', err);
-      return fail(c, err, 'Erreur lors de la récupération de l\'appel', 'BanAppealsAPI');
     }
   });
 

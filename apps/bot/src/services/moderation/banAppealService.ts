@@ -34,7 +34,7 @@ import * as m from '../../lib/paraglide/messages.js';
 import { getEffectiveLocale, resolveGuildLocale, type BotLocale } from '../../utils/i18n.js';
 import prisma from '../../utils/db.js';
 import { notify } from '../notifications/notifyService.js';
-import { Prisma, AppealItemOutcome, BanAppealStatus, SanctionType } from '@prisma/client';
+import { Prisma, AppealItemOutcome, SanctionType } from '@prisma/client';
 import { logger } from '../../utils/logger.js';
 import { INVITE_SOURCE, recordBotInvite } from '../analytics/inviteService.js';
 import {
@@ -1419,20 +1419,6 @@ export async function submitAppealInfoResponse(client: Client, guildId: string, 
 // LECTURE (dashboard)
 // ============================================================================
 
-export async function getAppeals(guildId: string, status?: BanAppealStatus) {
-  return prisma.banAppeal.findMany({
-    where: { guildId, ...(status ? { status } : {}) },
-    orderBy: { createdAt: 'desc' },
-    take: 200,
-    include: {
-      sanctions: {
-        orderBy: { createdAt: 'asc' },
-        select: { id: true, sanctionType: true, outcome: true },
-      },
-    },
-  });
-}
-
 export async function getAppealDetail(appealId: string, guildId: string) {
   const appeal = await prisma.banAppeal.findFirst({
     where: { id: appealId, guildId },
@@ -1465,47 +1451,6 @@ export async function getAppealDetail(appealId: string, guildId: string) {
   });
 
   return { appeal, sanctions, previousAppeals };
-}
-
-/**
- * Statistiques d'appels par modérateur : taux d'acceptation des contestations
- * visant les sanctions qu'il a prononcées. Un taux anormalement haut signale
- * un modérateur qui sanctionne mal, pas un staff trop clément.
- */
-export async function getModeratorAppealStats(guildId: string) {
-  const items = await prisma.banAppealSanction.findMany({
-    where: { guildId, moderatorUserId: { not: null } },
-    select: { moderatorUserId: true, moderatorTag: true, outcome: true },
-  });
-
-  const byModerator = new Map<
-    string,
-    { moderatorUserId: string; moderatorTag: string | null; contested: number; overturned: number; upheld: number; pending: number }
-  >();
-
-  for (const item of items) {
-    const key = item.moderatorUserId as string;
-    const entry = byModerator.get(key) ?? {
-      moderatorUserId: key,
-      moderatorTag: item.moderatorTag,
-      contested: 0,
-      overturned: 0,
-      upheld: 0,
-      pending: 0,
-    };
-    entry.contested += 1;
-    if (item.outcome === AppealItemOutcome.ARCHIVED || item.outcome === AppealItemOutcome.DELETED) entry.overturned += 1;
-    else if (item.outcome === AppealItemOutcome.PENDING) entry.pending += 1;
-    else entry.upheld += 1;
-    byModerator.set(key, entry);
-  }
-
-  return [...byModerator.values()]
-    .map(entry => ({
-      ...entry,
-      overturnRate: entry.contested > 0 ? Math.round((entry.overturned / entry.contested) * 100) : 0,
-    }))
-    .sort((a, b) => b.contested - a.contested);
 }
 
 // ============================================================================

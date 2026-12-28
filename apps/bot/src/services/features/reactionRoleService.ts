@@ -413,16 +413,6 @@ export async function menuMessageStatus(
   }
 }
 
-/** Membres qui portent chaque rôle des menus, d'après le cache du serveur. */
-export function roleMemberCounts(guild: Guild, roleIds: string[]): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const roleId of new Set(roleIds)) {
-    const role = guild.roles.cache.get(roleId);
-    if (role) counts[roleId] = role.members.size;
-  }
-  return counts;
-}
-
 /** Délai entre deux mises à jour des nombres d'un même menu. */
 const COUNT_REFRESH_DELAY_MS = 5_000;
 const pendingCountRefreshes = new Set<string>();

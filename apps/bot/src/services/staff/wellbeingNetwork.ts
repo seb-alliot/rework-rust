@@ -19,7 +19,7 @@ import {
 import { cellActorOf, discordGuildOf } from './wellbeingRoles.js';
 
 /** Serveurs du réseau de ce serveur, lui compris ; vide hors réseau. */
-export async function networkGuildIds(guildId: string): Promise<string[]> {
+async function networkGuildIds(guildId: string): Promise<string[]> {
   const membership = await prisma.guildNetworkMember.findFirst({ where: { guildId }, select: { networkId: true } });
   if (!membership) return [];
   const members = await prisma.guildNetworkMember.findMany({ where: { networkId: membership.networkId }, select: { guildId: true } });

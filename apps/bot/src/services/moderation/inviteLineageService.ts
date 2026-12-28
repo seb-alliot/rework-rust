@@ -169,23 +169,6 @@ export type LineageReport = {
   taintedDescendants: number;
 };
 
-/** Rapport de lignage d'un membre : d'où il vient et ce qu'il a amené. */
-export async function getLineageReport(guildId: string, userId: string): Promise<LineageReport> {
-  const [graph, tainted] = await Promise.all([loadInviteGraph(guildId), loadTaintedUserIds(guildId)]);
-
-  const chain = ancestorsOf(graph, userId);
-  const descendants = descendantsOf(graph, userId);
-
-  return {
-    userId,
-    chain,
-    trust: inheritedTrustPenalty(chain, tainted),
-    directInvites: (graph.invitedBy.get(userId) ?? []).length,
-    totalDescendants: descendants.length,
-    taintedDescendants: descendants.filter((d) => tainted.has(d.userId)).length,
-  };
-}
-
 export type QuarantineOptions = {
   /** Ne cible que les membres arrivés après cette date. */
   since?: Date;

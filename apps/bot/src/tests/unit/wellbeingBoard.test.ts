@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import {
   BOARD_COLUMN_MAX,
   cleanBoardColumns,
-  describeBoardColumns,
   stageChange,
   stageCounts,
   stageLabel,
@@ -42,11 +41,6 @@ describe('colonnes ajoutées par la cellule', () => {
     expect(cleanBoardColumns(undefined, nextId)).toEqual([]);
   });
 
-  test('le journal nomme les colonnes', () => {
-    expect(describeBoardColumns([{ id: 'a', label: 'À contacter' }, { id: 'b', label: 'En médiation' }]))
-      .toBe('Colonnes du suivi : À contacter, En médiation');
-    expect(describeBoardColumns([])).toBe('Colonnes du suivi : aucune');
-  });
 });
 
 describe('bilan par étape', () => {

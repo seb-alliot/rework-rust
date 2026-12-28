@@ -34,7 +34,7 @@ import { UserFacingError } from '../../../utils/userFacingError.js';
 export const ITEM_STAT_RANGE = { min: 0, max: 10_000 };
 export const ITEM_LEVEL_RANGE = { min: 0, max: 1_000 };
 
-export class ShopItemError extends UserFacingError {
+class ShopItemError extends UserFacingError {
   constructor(message: string, readonly status: number) {
     super(message);
     this.name = 'ShopItemError';

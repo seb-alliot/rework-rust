@@ -12,15 +12,10 @@ import { createMiddleware } from 'hono/factory';
 import type { Client } from 'discord.js';
 import type { Prisma } from '@prisma/client';
 import {
-  LOTTERY_OVERVIEW_LOTTERIES,
   lotteryErrorCode,
-  lotteryMessageUrl,
-  readStoredLotteryAppearance,
   readStoredLotteryOffers,
   readStoredLotteryPrizes,
   sameLotteryOfferTerms,
-  summarizeLotteryOverview,
-  summarizeLotterySales,
   validateLotteryAppearance,
   validateLotteryDetails,
   validateLotteryEndsAt,
@@ -38,9 +33,8 @@ import {
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
 import { getGuildName, pushAudit, broadcastDashboardStateChange } from '../../shared.js';
-import { botMember, getBotRoleAccess, roleBlockerOf } from '../../../utils/botRoleAccess.js';
+import { botMember, roleBlockerOf } from '../../../utils/botRoleAccess.js';
 import { isGuildChannel } from '../../../utils/panelMessage.js';
-import { isModuleEnabled } from '../../../services/core/moduleGate.js';
 import {
   cancelLottery,
   decideLotteryRequest,
@@ -51,15 +45,7 @@ import {
   rerollLotteryWinner,
   retryLotteryPrizes,
 } from '../../../services/features/lotteryService.js';
-import { interestedCounts } from '../../../services/features/discordEvents.js';
-import { canCreateEvents } from '../../../services/features/mirrorEvent.js';
 import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
-
-/** Identifiant Discord d'un membre. */
-const DISCORD_ID = /^\d{17,20}$/;
-
-/** Loteries listées par la page, des plus récentes aux plus anciennes. */
-const LIST_LIMIT = 50;
 
 type InputError = LotteryDetailsError | LotteryOfferError | LotteryPrizeError | LotteryAppearanceError;
 
@@ -220,91 +206,6 @@ async function channelsExist(guildId: string, channelIds: Array<string | null>):
   return true;
 }
 
-/** Gagnants et demandeurs avec leur nom, depuis le cache du serveur complété d'une seule requête. */
-async function namedMembers(client: Client, guildId: string, people: Array<{ userId: string }>) {
-  const guild = client.guilds.cache.get(guildId);
-  const missing = [...new Set(people.map((person) => person.userId))].filter((userId) => !guild?.members.cache.has(userId));
-  if (guild && missing.length > 0) await guild.members.fetch({ user: missing }).catch(() => null);
-  return (userId: string) => {
-    const member = guild?.members.cache.get(userId);
-    return { name: member?.displayName ?? null, avatarUrl: member?.displayAvatarURL({ size: 32 }) ?? null };
-  };
-}
-
-async function listLotteries(client: Client, guildId: string) {
-  const lotteries = await prisma.lottery.findMany({
-    where: { guildId },
-    orderBy: { createdAt: 'desc' },
-    take: LIST_LIMIT,
-    include: { winners: { orderBy: { rank: 'asc' } } },
-  });
-  const ids = lotteries.map((lottery) => lottery.id);
-  const [participants, unrefunded, requests, interested] = await Promise.all([
-    prisma.lotteryEntry.groupBy({ by: ['lotteryId'], where: { lotteryId: { in: ids }, tickets: { gt: 0 } }, _count: { _all: true } }),
-    prisma.lotteryPurchase.groupBy({
-      by: ['lotteryId'],
-      where: { lotteryId: { in: lotteries.filter((lottery) => lottery.status === 'CANCELLED').map((lottery) => lottery.id) }, refundedAt: null, status: 'PAID' },
-      _count: { _all: true },
-    }),
-    // Billets libres en attente du staff, sur les loteries ouvertes.
-    prisma.lotteryPurchase.findMany({
-      where: { lotteryId: { in: lotteries.filter((lottery) => lottery.status === 'OPEN').map((lottery) => lottery.id) }, status: 'PENDING' },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true, lotteryId: true, userId: true, tickets: true, offer: true, createdAt: true },
-    }),
-    interestedCounts(guildId, lotteries.map((lottery) => lottery.discordEventId)),
-  ]);
-  const countOf = (rows: Array<{ lotteryId: string; _count: { _all: number } }>, id: string) =>
-    rows.find((row) => row.lotteryId === id)?._count._all ?? 0;
-  const identity = await namedMembers(client, guildId, [...lotteries.flatMap((lottery) => lottery.winners), ...requests]);
-
-  return lotteries.map(({ winners, offers, prizes, appearance, ...lottery }) => ({
-    ...lottery,
-    offers: readStoredLotteryOffers(offers),
-    prizes: readStoredLotteryPrizes(prizes),
-    appearance: readStoredLotteryAppearance(appearance),
-    messageUrl: lotteryMessageUrl(guildId, lottery),
-    endsAt: lottery.endsAt.toISOString(),
-    openedAt: lottery.openedAt?.toISOString() ?? null,
-    drawnAt: lottery.drawnAt?.toISOString() ?? null,
-    cancelledAt: lottery.cancelledAt?.toISOString() ?? null,
-    createdAt: lottery.createdAt.toISOString(),
-    updatedAt: lottery.updatedAt.toISOString(),
-    participants: countOf(participants, lottery.id),
-    interested: interested.get(lottery.discordEventId ?? '') ?? null,
-    unrefundedPurchases: countOf(unrefunded, lottery.id),
-    winners: winners.map((winner) => ({
-      id: winner.id,
-      rank: winner.rank,
-      userId: winner.userId,
-      ...identity(winner.userId),
-      prize: readStoredLotteryPrizes([winner.prize])[0] ?? null,
-      paidAt: winner.paidAt?.toISOString() ?? null,
-      failure: winner.failure,
-      attempts: winner.attempts,
-    })),
-    requests: requests
-      .filter((request) => request.lotteryId === lottery.id)
-      .map((request) => ({
-        id: request.id,
-        userId: request.userId,
-        ...identity(request.userId),
-        tickets: request.tickets,
-        offer: readStoredLotteryOffers([request.offer])[0] ?? null,
-        createdAt: request.createdAt.toISOString(),
-      })),
-  }));
-}
-
-/** Objets proposables dans une offre ou un lot : ceux du serveur et ceux du catalogue commun. */
-async function pickableItems(guildId: string) {
-  return prisma.rpgItem.findMany({
-    where: { OR: [{ guildId: null }, { guildId }] },
-    select: { id: true, name: true, emoji: true, rarity: true },
-    orderBy: { name: 'asc' },
-  });
-}
-
 export function createLotteriesRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId/lotteries';
@@ -317,7 +218,6 @@ export function createLotteriesRouter(client: Client) {
     await next();
   });
   const gate = [...guildRoute(client), adminAccess(true)] as const;
-  const adminGate = [...guildRoute(client), adminAccess(false)] as const;
 
   const audit = (c: Context, guildId: string, action: string, details: string) => {
     const user = c.var.dashboardUser;
@@ -334,159 +234,6 @@ export function createLotteriesRouter(client: Client) {
 
   const findLottery = (guildId: string, lotteryId: string) =>
     prisma.lottery.findFirst({ where: { id: lotteryId, guildId } });
-
-  router.get(base, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const discordGuild = client.guilds.cache.get(guildId) ?? null;
-      const [lotteries, items, economy, economyEnabled] = await Promise.all([
-        listLotteries(client, guildId),
-        pickableItems(guildId),
-        prisma.economyConfig.findUnique({ where: { guildId }, select: { rpgEnabled: true, currencyName: true, currencyEmoji: true } }),
-        isModuleEnabled(guildId, 'economy'),
-      ]);
-      return send(c, {
-        lotteries,
-        items,
-        // Pièces et objets se paient dans l'économie : la page prévient quand elle est éteinte.
-        economyEnabled,
-        rpgEnabled: economyEnabled && (economy?.rpgEnabled ?? false),
-        currency: { name: economy?.currencyName ?? 'KotboCoins', emoji: economy?.currencyEmoji ?? '' },
-        // Ce que le bot peut attribuer : la page signale un rôle de lot qu'il ne pourra pas donner.
-        botRoleAccess: discordGuild ? await getBotRoleAccess(discordGuild) : null,
-        canCreateEvents: await canCreateEvents(discordGuild),
-      });
-    } catch (err) {
-      logger.error('LotteryAPI', 'Error fetching lotteries:', err);
-      return fail(c, err, 'Erreur lors de la récupération des loteries.', 'LotteryAPI');
-    }
-  });
-
-  // Bilan des dernières loteries tirées, en lecture seule : ventes payées et gagnants.
-  router.get(`${base}/overview`, ...adminGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const lotteries = await prisma.lottery.findMany({
-        where: { guildId, status: 'DRAWN' },
-        orderBy: { drawnAt: 'desc' },
-        take: LOTTERY_OVERVIEW_LOTTERIES,
-        select: { id: true, title: true, drawnAt: true },
-      });
-      const ids = lotteries.map((lottery) => lottery.id);
-      const [purchases, winners] = await Promise.all([
-        prisma.lotteryPurchase.findMany({
-          where: { lotteryId: { in: ids }, status: 'PAID' },
-          select: { lotteryId: true, userId: true, tickets: true, offer: true },
-        }),
-        prisma.lotteryWinner.findMany({
-          where: { lotteryId: { in: ids } },
-          select: { lotteryId: true, userId: true, prize: true, paidAt: true },
-        }),
-      ]);
-      const overview = summarizeLotteryOverview({
-        lotteries: lotteries.flatMap((lottery) => lottery.drawnAt ? [{ id: lottery.id, title: lottery.title, drawnAt: lottery.drawnAt }] : []),
-        sales: purchases.map((purchase) => ({ ...purchase, offer: readStoredLotteryOffers([purchase.offer])[0] ?? null })),
-        winners: winners.map((winner) => ({ ...winner, prize: readStoredLotteryPrizes([winner.prize])[0] ?? null })),
-      });
-      const identity = await namedMembers(client, guildId, overview.regulars);
-      return send(c, { ...overview, regulars: overview.regulars.map((regular) => ({ ...regular, ...identity(regular.userId) })) });
-    } catch (err) {
-      logger.error('LotteryAPI', 'Error fetching lottery overview:', err);
-      return fail(c, err, 'Erreur lors du calcul du bilan des loteries.', 'LotteryAPI');
-    }
-  });
-
-  // Statistiques de vente, en lecture seule : tirées des achats payés.
-  router.get(`${base}/:lotteryId/stats`, ...adminGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const lottery = await findLottery(guildId, c.req.param('lotteryId'));
-      if (!lottery) return refuse(c, 404, 'lot_not_found', 'Loterie introuvable.');
-
-      const purchases = await prisma.lotteryPurchase.findMany({
-        where: { lotteryId: lottery.id, status: 'PAID' },
-        select: { userId: true, tickets: true, offer: true, createdAt: true },
-      });
-      const stats = summarizeLotterySales(purchases.map((purchase) => ({
-        ...purchase,
-        offer: readStoredLotteryOffers([purchase.offer])[0] ?? null,
-      })));
-      const identity = await namedMembers(client, guildId, stats.topBuyers);
-      return send(c, { ...stats, topBuyers: stats.topBuyers.map((buyer) => ({ ...buyer, ...identity(buyer.userId) })) });
-    } catch (err) {
-      logger.error('LotteryAPI', 'Error fetching lottery stats:', err);
-      return fail(c, err, 'Erreur lors du calcul des statistiques de la loterie.', 'LotteryAPI');
-    }
-  });
-
-  // Fiche d'un participant, pour le support : ses tickets et chacun de ses achats ou demandes.
-  router.get(`${base}/:lotteryId/members/:userId`, ...adminGate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const userId = c.req.param('userId');
-    if (!DISCORD_ID.test(userId)) return refuse(c, 400, 'lot_bad_member', 'Membre invalide.');
-    try {
-      const lottery = await findLottery(guildId, c.req.param('lotteryId'));
-      if (!lottery) return refuse(c, 404, 'lot_not_found', 'Loterie introuvable.');
-
-      const [entry, purchases] = await Promise.all([
-        prisma.lotteryEntry.findUnique({ where: { lotteryId_userId: { lotteryId: lottery.id, userId } }, select: { tickets: true } }),
-        prisma.lotteryPurchase.findMany({
-          where: { lotteryId: lottery.id, userId },
-          orderBy: { createdAt: 'desc' },
-          select: { id: true, tickets: true, offer: true, status: true, createdAt: true, refundedAt: true },
-        }),
-      ]);
-      return send(c, {
-        tickets: entry?.tickets ?? 0,
-        purchases: purchases.map((purchase) => ({
-          id: purchase.id,
-          tickets: purchase.tickets,
-          offer: readStoredLotteryOffers([purchase.offer])[0] ?? null,
-          status: purchase.status,
-          createdAt: purchase.createdAt.toISOString(),
-          refunded: purchase.refundedAt !== null,
-        })),
-      });
-    } catch (err) {
-      logger.error('LotteryAPI', 'Error fetching lottery member:', err);
-      return fail(c, err, 'Erreur lors de la lecture des achats du membre.', 'LotteryAPI');
-    }
-  });
-
-  router.post(base, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const body = (await readBody<LotteryBody>(c)) ?? {};
-      const read = await readDraftInput(c, client, guildId, body, null);
-      if ('response' in read) return read.response;
-
-      const { input } = read;
-      const lottery = await prisma.lottery.create({
-        data: {
-          guildId,
-          title: input.title,
-          description: input.description,
-          channelId: input.channelId,
-          endsAt: input.endsAt,
-          maxTicketsPerMember: input.maxTicketsPerMember,
-          maxTickets: input.maxTickets,
-          requestChannelId: input.requestChannelId,
-          wheelAnimation: input.wheelAnimation,
-          requiredRoleIds: input.requiredRoleIds,
-          offers: input.offers as unknown as Prisma.InputJsonValue,
-          prizes: input.prizes as unknown as Prisma.InputJsonValue,
-          appearance: input.appearance as unknown as Prisma.InputJsonValue,
-          createdBy: c.var.dashboardUser.userId,
-        },
-      });
-      await audit(c, guildId, 'Création d\'une loterie', `« ${lottery.title} » (brouillon), tirage le ${lottery.endsAt.toISOString()}`);
-      broadcastDashboardStateChange(guildId, 'lottery_updated');
-      return send(c, { id: lottery.id }, 201);
-    } catch (err) {
-      logger.error('LotteryAPI', 'Error creating lottery:', err);
-      return fail(c, err, 'Erreur lors de la création de la loterie.', 'LotteryAPI');
-    }
-  });
 
   router.put(`${base}/:lotteryId`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
@@ -556,20 +303,6 @@ export function createLotteriesRouter(client: Client) {
     } catch (err) {
       logger.error('LotteryAPI', 'Error updating lottery:', err);
       return fail(c, err, 'Erreur lors de la modification de la loterie.', 'LotteryAPI');
-    }
-  });
-
-  router.delete(`${base}/:lotteryId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const deleted = await prisma.lottery.deleteMany({ where: { id: c.req.param('lotteryId'), guildId, status: 'DRAFT' } });
-      if (deleted.count === 0) return refuse(c, 409, 'lot_not_deletable', 'Seul un brouillon se supprime ; une loterie ouverte s\'annule.');
-      await audit(c, guildId, 'Suppression d\'un brouillon de loterie', c.req.param('lotteryId'));
-      broadcastDashboardStateChange(guildId, 'lottery_updated');
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('LotteryAPI', 'Error deleting lottery:', err);
-      return fail(c, err, 'Erreur lors de la suppression de la loterie.', 'LotteryAPI');
     }
   });
 
@@ -666,25 +399,6 @@ export function createLotteriesRouter(client: Client) {
       }
     });
   }
-
-  // Lot libre : le bot a désigné le gagnant, le staff indique l'avoir remis.
-  router.post(`${base}/:lotteryId/winners/:winnerId/delivered`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const marked = await prisma.lotteryWinner.updateMany({
-        where: { id: c.req.param('winnerId'), lotteryId: c.req.param('lotteryId'), guildId, prizeKind: 'CUSTOM', paidAt: null },
-        data: { paidAt: new Date() },
-      });
-      if (marked.count === 0) return refuse(c, 409, 'lot_not_custom', 'Ce lot n\'est pas un lot libre en attente.');
-
-      await audit(c, guildId, 'Lot de loterie remis', `Gagnant ${c.req.param('winnerId')} de la loterie ${c.req.param('lotteryId')}`);
-      broadcastDashboardStateChange(guildId, 'lottery_updated');
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('LotteryAPI', 'Error marking prize delivered:', err);
-      return fail(c, err, 'Erreur lors de la remise du lot.', 'LotteryAPI');
-    }
-  });
 
   // Gagnant qui ne peut pas recevoir son lot : seul son rang est tiré à nouveau.
   router.post(`${base}/:lotteryId/winners/:winnerId/reroll`, ...gate, async (c) => {

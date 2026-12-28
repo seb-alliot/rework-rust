@@ -5,8 +5,7 @@ import {
   type TextChannel,
   ActionRowBuilder,
   ButtonBuilder,
-  ButtonStyle,
-  Guild
+  ButtonStyle
 } from 'discord.js';
 import { ensureBotCanPost } from '../../utils/channelAccess.js';
 import prisma from '../../utils/db.js';
@@ -376,119 +375,4 @@ async function announceRegulationToStaff(
   await channel.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch((err) => {
     logger.error('Règlement', `Impossible de notifier le staff dans ${staffChannelId}: ${err}`);
   });
-}
-
-/** Valeur de « Voir le salon » d'une surcharge avant que le masquage ne l'écrive. */
-type LockEntry = { channelId: string; targetId: string; previous: boolean | null };
-
-const lockQueues = new Map<string, Promise<void>>();
-
-/**
- * Retire le masquage précédent puis, si demandé, l'applique. Seules les valeurs
- * mémorisées sont réécrites : sans mémoire, aucun salon n'est touché.
- */
-export function applyRegulationLock(
-  discordGuild: Guild,
-  verifiedRoleId: string | null,
-  regulationChannelId: string | null,
-  enabled: boolean
-): Promise<void> {
-  // Deux bascules rapprochées se marcheraient dessus : une file par serveur.
-  const run = (lockQueues.get(discordGuild.id) ?? Promise.resolve()).then(() =>
-    syncRegulationLock(discordGuild, verifiedRoleId, regulationChannelId, enabled).catch((err) => {
-      logger.error('RegulationLock', `Erreur lors de l'application du verrouillage règlement:`, err);
-    })
-  );
-  lockQueues.set(discordGuild.id, run);
-  return run;
-}
-
-async function syncRegulationLock(
-  discordGuild: Guild,
-  verifiedRoleId: string | null,
-  regulationChannelId: string | null,
-  enabled: boolean
-) {
-  const row = await prisma.guild.findUnique({
-    where: { id: discordGuild.id },
-    select: { regulationLockSnapshot: true },
-  });
-  const snapshot = (row?.regulationLockSnapshot ?? []) as LockEntry[];
-  const saveSnapshot = (entries: LockEntry[]) =>
-    prisma.guild.update({ where: { id: discordGuild.id }, data: { regulationLockSnapshot: entries } });
-
-  // Restauration en ordre inverse : le bot récupère son accès en premier posé, dernier retiré.
-  const failed: LockEntry[] = [];
-  if (snapshot.length) {
-    const channels = await discordGuild.channels.fetch();
-    for (const entry of [...snapshot].reverse()) {
-      const channel = channels.get(entry.channelId);
-      if (!channel) continue;
-      await channel.permissionOverwrites
-        .edit(entry.targetId, { ViewChannel: entry.previous })
-        .catch((err) => {
-          failed.unshift(entry);
-          logger.warn('RegulationLock', `Impossible de restaurer le salon ${channel.name}: ${err}`);
-        });
-    }
-    await saveSnapshot(failed);
-  }
-
-  if (!enabled || !verifiedRoleId || !regulationChannelId) return;
-  if (!discordGuild.roles.cache.has(verifiedRoleId)) {
-    logger.error('RegulationLock', `Rôle de vérification introuvable (${verifiedRoleId}) pour le serveur ${discordGuild.name}`);
-    return;
-  }
-
-  // Relecture après restauration : `permissionOverwrites.edit` ne met pas le cache à jour.
-  const channels = await discordGuild.channels.fetch();
-  const me = await discordGuild.members.fetchMe();
-  const everyoneId = discordGuild.roles.everyone.id;
-  const plan: { channel: NonNullable<ReturnType<typeof channels.get>>; writes: (LockEntry & { next: boolean })[] }[] = [];
-
-  for (const channel of channels.values()) {
-    if (!channel) continue;
-
-    const isRegulationChannel = channel.id === regulationChannelId;
-    // Un salon déjà fermé à @everyone est privé : l'ouvrir au rôle vérifié le ferait fuiter.
-    if (!isRegulationChannel && !channel.permissionsFor(discordGuild.roles.everyone)?.has('ViewChannel')) continue;
-
-    // L'ordre compte : le bot et le rôle vérifié sont autorisés avant de fermer @everyone.
-    const targets: [string, boolean][] = isRegulationChannel
-      ? [[everyoneId, true]]
-      : [[me.id, true], [verifiedRoleId, true], [everyoneId, false]];
-
-    plan.push({
-      channel,
-      writes: targets.map(([targetId, next]) => {
-        const overwrite = channel.permissionOverwrites.cache.get(targetId);
-        const previous = overwrite?.allow.has('ViewChannel') ? true : overwrite?.deny.has('ViewChannel') ? false : null;
-        return { channelId: channel.id, targetId, previous, next };
-      }),
-    });
-  }
-
-  // Mémoire écrite avant les salons : un arrêt en cours de route reste réversible.
-  // Une restauration en échec garde sa valeur d'origine.
-  const key = (e: LockEntry) => `${e.channelId}:${e.targetId}`;
-  const kept = new Set(failed.map(key));
-  await saveSnapshot([
-    ...failed,
-    ...plan.flatMap((p) => p.writes)
-      .filter((w) => !kept.has(key(w)))
-      .map(({ channelId, targetId, previous }) => ({ channelId, targetId, previous })),
-  ]);
-
-  for (const { channel, writes } of plan) {
-    for (const { targetId, next } of writes) {
-      try {
-        await channel.permissionOverwrites.edit(targetId, { ViewChannel: next });
-      } catch (err) {
-        // On n'enchaîne pas : fermer @everyone sans avoir autorisé le rôle masquerait le salon à tous.
-        logger.warn('RegulationLock', `Impossible de masquer le salon ${channel.name}: ${err}`);
-        break;
-      }
-    }
-  }
-  logger.info('RegulationLock', `Verrouillage du règlement appliqué sur le serveur ${discordGuild.name}.`);
 }

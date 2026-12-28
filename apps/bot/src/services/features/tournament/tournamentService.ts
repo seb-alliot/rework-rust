@@ -13,7 +13,6 @@ import {
   type ModalSubmitInteraction,
   type TextChannel,
 } from 'discord.js';
-import { randomInt } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
@@ -26,8 +25,6 @@ import { getMemberIdentities } from '../../moderation/memberIdentityService.js';
 import type { CustomFormStructure } from '../customFormService.js';
 import {
   buildTournament,
-  findMatch,
-  normalizeScore,
   readTournamentSettings,
   type Entrant,
   type TournamentSettings,
@@ -37,8 +34,6 @@ import {
 export function tournamentPublicUrl(guildId: string, eventId: string) {
   return `${getDashboardUrl().replace(/\/$/, '')}/${guildId}/tournaments/${eventId}`;
 }
-
-const STAGE_IDS = /^(W|L|GF|P3|PO|G\d{1,2})$/;
 
 async function loadEvent(eventId: string, locale?: BotLocale) {
   const event = await prisma.event.findUnique({
@@ -94,7 +89,7 @@ export async function tournamentRegistrationBlocker(event: { id: string; status:
  * Tout l'état d'un tournoi. Avec `client`, les pseudos viennent du serveur
  * (affichage à jour) ; sans, du pseudo figé à l'inscription.
  */
-export async function getTournament(eventId: string, client?: Client) {
+async function getTournament(eventId: string, client?: Client) {
   const event = await loadEvent(eventId);
   const locale = await resolveGuildLocale(event.guildId);
   const ids = event.registrations.flatMap((r) => [r.userId, ...r.teamMemberIds]);
@@ -110,90 +105,6 @@ export async function getTournament(eventId: string, client?: Client) {
     seeded: view.entrants.length > 0,
     ...view,
   };
-}
-
-/** Pose les têtes de série et démarre le tournoi. Efface les scores d'un arbre précédent. */
-export async function generateTournament(eventId: string, shuffle: boolean) {
-  const event = await loadEvent(eventId);
-  const locale = await resolveGuildLocale(event.guildId);
-  const registrations = event.registrations.map((r) => r.id);
-  if (registrations.length < 2) throw new UserFacingError(m.x6_tourn_need_two({}, { locale }));
-  // Fisher-Yates : trier sur un hasard ne tire pas équitablement.
-  const order = [...registrations];
-  for (let i = order.length - 1; shuffle && i > 0; i--) {
-    const j = randomInt(i + 1);
-    [order[i], order[j]] = [order[j]!, order[i]!];
-  }
-  await prisma.$transaction([
-    prisma.eventTournamentMatch.deleteMany({ where: { eventId } }),
-    ...order.map((id, i) => prisma.customEventRegistration.update({ where: { id }, data: { seed: i + 1 } })),
-    prisma.event.update({ where: { id: eventId }, data: { status: 'ONGOING' } }),
-  ]);
-}
-
-/** Échange deux têtes de série (glisser un joueur à la place d'un autre avant de lancer). */
-export async function swapTournamentSeeds(eventId: string, seedA: number, seedB: number) {
-  const event = await loadEvent(eventId);
-  const locale = await resolveGuildLocale(event.guildId);
-  const a = event.registrations.find((r) => r.seed === seedA);
-  const b = event.registrations.find((r) => r.seed === seedB);
-  if (!a || !b || a.id === b.id) throw new UserFacingError(m.x6_tourn_seeds_not_found({}, { locale }));
-  await prisma.$transaction([
-    prisma.customEventRegistration.update({ where: { id: a.id }, data: { seed: seedB } }),
-    prisma.customEventRegistration.update({ where: { id: b.id }, data: { seed: seedA } }),
-  ]);
-}
-
-/** Remet le tournoi en inscriptions : têtes de série et scores effacés. */
-export async function resetTournament(eventId: string) {
-  await loadEvent(eventId);
-  await prisma.$transaction([
-    prisma.eventTournamentMatch.deleteMany({ where: { eventId } }),
-    prisma.customEventRegistration.updateMany({ where: { eventId }, data: { seed: null } }),
-    prisma.event.update({ where: { id: eventId }, data: { status: 'PUBLISHED' } }),
-  ]);
-}
-
-function matchKey(stage: string, round: number, position: number, locale: BotLocale = 'fr') {
-  if (!STAGE_IDS.test(stage) || !Number.isInteger(round) || round < 1 || !Number.isInteger(position) || position < 0) {
-    throw new UserFacingError(m.x6_tourn_match_not_found({}, { locale }));
-  }
-  return { stage, round, position };
-}
-
-export async function reportTournamentMatch(
-  eventId: string,
-  stage: string,
-  round: number,
-  position: number,
-  input: { score1?: unknown; score2?: unknown; sets?: unknown },
-) {
-  const event = await loadEvent(eventId);
-  const locale = await resolveGuildLocale(event.guildId);
-  const key = matchKey(stage, round, position, locale);
-  const view = computeView(event, new Map(), locale);
-  const match = findMatch(view, stage, round, position);
-  if (!match) throw new UserFacingError(m.x6_tourn_match_not_found({}, { locale }));
-  const score = normalizeScore(match, input, view.settings.setDetail, locale);
-  if ('error' in score) throw new UserFacingError(score.error);
-
-  const data = {
-    player1Id: match.player1!.id,
-    player2Id: match.player2!.id,
-    score1: score.score1,
-    score2: score.score2,
-    sets: score.sets ? (score.sets as Prisma.InputJsonValue) : Prisma.JsonNull,
-  };
-  await prisma.eventTournamentMatch.upsert({
-    where: { eventId_stage_round_position: { eventId, ...key } },
-    create: { eventId, ...key, ...data },
-    update: data,
-  });
-}
-
-export async function resetTournamentMatch(eventId: string, stage: string, round: number, position: number) {
-  const key = matchKey(stage, round, position, await resolveGuildLocale((await prisma.event.findUnique({ where: { id: eventId }, select: { guildId: true } }))?.guildId));
-  await prisma.eventTournamentMatch.deleteMany({ where: { eventId, ...key } });
 }
 
 // ============================================================================

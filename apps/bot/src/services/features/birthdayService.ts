@@ -192,10 +192,6 @@ export async function updateBirthdayConfig(client: Client, guildId: string, patc
 /** Objets offrables : ceux du serveur et ceux livrés avec le bot. */
 const giftItemScope = (guildId: string) => ({ OR: [{ guildId }, { guildId: null }] });
 
-export async function listGiftItems(guildId: string): Promise<Array<{ id: string; name: string; emoji: string }>> {
-  return prisma.rpgItem.findMany({ where: giftItemScope(guildId), select: { id: true, name: true, emoji: true }, orderBy: { name: 'asc' }, take: 500 });
-}
-
 export async function findGiftItem(guildId: string, itemId: string): Promise<{ id: string } | null> {
   return prisma.rpgItem.findFirst({ where: { id: itemId, ...giftItemScope(guildId) }, select: { id: true } });
 }

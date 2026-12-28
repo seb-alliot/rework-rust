@@ -237,20 +237,6 @@ export async function deleteBroadcastMedia(id: string): Promise<boolean> {
   }
 }
 
-/** Lecture par jeton, pour la route publique de service du fichier. */
-export async function readBroadcastMediaByToken(token: string): Promise<{
-  data: Buffer;
-  mimeType: string;
-  size: number;
-} | null> {
-  const media = await prisma.broadcastMedia.findUnique({
-    where: { token },
-    select: { data: true, mimeType: true, size: true },
-  });
-  if (!media) return null;
-  return { data: Buffer.from(media.data), mimeType: media.mimeType, size: media.size };
-}
-
 /** Incremente le compteur d'usage, sans jamais faire echouer l'envoi. */
 export async function markBroadcastMediaUsed(urls: (string | null | undefined)[]): Promise<void> {
   const tokens = urls

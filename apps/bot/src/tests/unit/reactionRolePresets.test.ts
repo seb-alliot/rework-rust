@@ -6,7 +6,7 @@
 
 import { describe, expect, it, mock } from 'bun:test';
 import type { Guild } from 'discord.js';
-import { hasNewRoles, materializeNewRoles, presetDefinition, previewReactionRolePreset } from '../../services/features/reactionRolePresets.js';
+import { hasNewRoles, materializeNewRoles, presetDefinition } from '../../services/features/reactionRolePresets.js';
 
 type FakeRole = { id: string; name: string; managed?: boolean; permissions?: { bitfield: bigint } };
 
@@ -42,43 +42,6 @@ describe('presetDefinition', () => {
 
   it('les noms suivent la langue du serveur', () => {
     expect(presetDefinition('colors', 'fr').roles[0]!.name).not.toBe(presetDefinition('colors', 'en').roles[0]!.name);
-  });
-});
-
-describe('previewReactionRolePreset', () => {
-  it('ne crée aucun rôle : les rôles manquants sont seulement proposés', () => {
-    const { guild, create } = fakeGuild();
-
-    const preview = previewReactionRolePreset(guild, 'colors', 'fr');
-
-    const expected = presetDefinition('colors', 'fr');
-    expect(create).not.toHaveBeenCalled();
-    expect(preview.options[0]).toEqual({
-      label: expected.roles[0]!.name,
-      roleId: '',
-      newRole: { name: expected.roles[0]!.name, color: expected.roles[0]!.color },
-    });
-  });
-
-  it('reprend un rôle existant du même nom', () => {
-    const name = presetDefinition('colors', 'fr').roles[0]!.name;
-    const { guild } = fakeGuild([{ id: 'deja-la', name }]);
-
-    expect(previewReactionRolePreset(guild, 'colors', 'fr').options[0]).toEqual({ label: name, roleId: 'deja-la' });
-  });
-
-  it('ne reprend pas un rôle géré par une intégration, que Discord interdit d’attribuer', () => {
-    const name = presetDefinition('colors', 'fr').roles[0]!.name;
-    const { guild } = fakeGuild([{ id: 'integration', name, managed: true }]);
-
-    expect(previewReactionRolePreset(guild, 'colors', 'fr').options[0]!.roleId).toBe('');
-  });
-
-  it('ne reprend pas un rôle du même nom qui porte des permissions : le menu le donnerait à tous', () => {
-    const name = presetDefinition('notifications', 'fr').roles[0]!.name;
-    const { guild } = fakeGuild([{ id: 'admin-mal-nomme', name, permissions: { bitfield: 8n } }]);
-
-    expect(previewReactionRolePreset(guild, 'notifications', 'fr').options[0]!.roleId).toBe('');
   });
 });
 

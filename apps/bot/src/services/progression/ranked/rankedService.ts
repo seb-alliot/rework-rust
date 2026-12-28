@@ -480,17 +480,6 @@ export async function getRankedProfile(guildId: string, userId: string): Promise
   };
 }
 
-/** Historique récent des mouvements de RP, pour la courbe du dashboard. */
-export async function getRankedHistory(guildId: string, userId: string, days = 30) {
-  const since = new Date(Date.now() - days * 86_400_000);
-  return prismaRead.rankedRpLog.findMany({
-    where: { guildId, userId, createdAt: { gte: since } },
-    orderBy: { createdAt: 'asc' },
-    select: { delta: true, rpAfter: true, source: true, createdAt: true },
-    take: 500,
-  });
-}
-
 /**
  * Ajustement manuel du staff. Passe par le même chemin que l'activité, donc
  * déclenche paliers, rôles et annonces comme un gain normal.

@@ -3,9 +3,6 @@ import { Hono, type Context } from 'hono';
 import type { Client } from 'discord.js';
 import type { StickyInput } from '../../../../services/features/stickyMessageService.js';
 import { updateGuildStats } from '../../../../events/stats.js';
-import { getTempVoiceStats } from '../../../../services/analytics/tempVoiceStats.js';
-import { getGuildPlan } from '../../../../services/system/planService.js';
-import { FREE_ANALYTICS_DAYS } from '@kotbo/contracts';
 import { readStatsConfig } from '../../../../services/analytics/statsConfig.js';
 import { cache } from '../../../../utils/cache.js';
 import prisma from '../../../../utils/db.js';
@@ -80,11 +77,6 @@ const CHANNEL_FEATURES = {
 type ChannelFeatureKey = keyof typeof CHANNEL_FEATURES;
 
 const CHANNEL_FEATURE_KEYS = Object.keys(CHANNEL_FEATURES) as ChannelFeatureKey[];
-
-/** Colonnes a lire pour connaitre l'etat de toutes les fonctionnalites. */
-const CHANNEL_FEATURE_SELECT = Object.fromEntries(
-  CHANNEL_FEATURE_KEYS.map((key) => [CHANNEL_FEATURES[key].field, true]),
-) as Record<string, true>;
 
 /**
  * Demandes d'accès à un salon verrouillé/réservé, et permissions du staff sur
@@ -939,86 +931,6 @@ export function createChannelsManagementRouter(client: Client) {
   const base = '/api/dashboard/guilds/:guildId';
   const gate = guildRoute(client);
 
-
-
-  //
-  // Renvoie la liste des salons du serveur avec, pour chacun, les
-  // fonctionnalites qui y sont actives. La page les reglait auparavant module
-  // par module : savoir ce qui touchait un salon donne demandait de parcourir
-  // cinq onglets.
-  router.get(`${base}/channels-management/by-channel`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const guild = client.guilds.cache.get(guildId) ?? (await client.guilds.fetch(guildId).catch(() => null));
-      if (!guild) {
-        return tvError(c, 404, 'Serveur Discord introuvable', 'tv_guild_not_found');
-      }
-      if (guild.channels.cache.size === 0) await guild.channels.fetch().catch(() => null);
-
-      const [config, stickies, tempVoiceGenerators] = await Promise.all([
-        prisma.guild.findUnique({ where: { id: guildId }, select: CHANNEL_FEATURE_SELECT }),
-        prisma.stickyMessage.findMany({ where: { guildId }, select: { channelId: true, enabled: true } }),
-        prisma.guild
-          .findUnique({ where: { id: guildId }, select: { tempVoiceGenerators: true, tempVoiceChannelId: true } })
-          .then((g) => {
-            const raw = Array.isArray(g?.tempVoiceGenerators) ? (g!.tempVoiceGenerators as unknown[]) : [];
-            const ids = raw
-              .map((item) => (item && typeof item === 'object' ? (item as Record<string, unknown>).channelId : null))
-              .filter((id): id is string => typeof id === 'string');
-            // Le generateur historique vit dans son propre champ : sans lui, un
-            // serveur configure avant les generateurs multiples verrait le sien
-            // disparaitre de la vue.
-            if (g?.tempVoiceChannelId) ids.push(g.tempVoiceChannelId);
-            return new Set(ids);
-          }),
-      ]);
-
-      const stickyByChannel = new Map(stickies.map((s) => [s.channelId, s.enabled]));
-      const record = (config ?? {}) as Record<string, unknown>;
-
-      const featuresFor = (channelId: string) => {
-        const active: string[] = [];
-        for (const key of CHANNEL_FEATURE_KEYS) {
-          const { kind, field } = CHANNEL_FEATURES[key];
-          const value = record[field];
-          const on = kind === 'list'
-            ? Array.isArray(value) && (value as string[]).includes(channelId)
-            : value === channelId;
-          if (on) active.push(key);
-        }
-        if (stickyByChannel.has(channelId)) active.push('sticky');
-        if (tempVoiceGenerators.has(channelId)) active.push('tempVoiceGenerator');
-        return active;
-      };
-
-      const channels = Array.from(guild.channels.cache.values())
-        .filter((ch) => ch.type !== ChannelType.GuildCategory && !ch.isThread())
-        .map((ch) => ({
-          id: ch.id,
-          name: ch.name,
-          type: ch.type === ChannelType.GuildVoice || ch.type === ChannelType.GuildStageVoice
-            ? 'voice'
-            : ch.type === ChannelType.GuildForum ? 'forum' : 'text',
-          categoryId: ch.parentId,
-          categoryName: ch.parent?.name ?? null,
-          position: 'rawPosition' in ch ? ch.rawPosition : 0,
-          // `manageable` dit si le bot peut renommer ou supprimer ce salon : la
-          // page grise les actions plutot que de les laisser echouer au clic.
-          manageable: 'manageable' in ch ? ch.manageable : false,
-          features: featuresFor(ch.id),
-        }))
-        .sort((a, b) => (a.categoryName ?? '').localeCompare(b.categoryName ?? '') || a.position - b.position);
-
-      return send(c, {
-        channels,
-        features: Object.fromEntries(CHANNEL_FEATURE_KEYS.map((k) => [k, CHANNEL_FEATURES[k].label])),
-      });
-    } catch (err) {
-      logger.error('ChannelsManagementAPI', 'Erreur GET by-channel:', err);
-      return fail(c, err, 'Erreur lors de la récupération des salons', 'ChannelsManagementAPI');
-    }
-  });
-
   // { feature, enabled }
   router.patch(`${base}/channels-management/by-channel/:channelId`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
@@ -1166,21 +1078,6 @@ export function createChannelsManagementRouter(client: Client) {
     }
   });
 
-  router.get(`${base}/channels-management/sticky`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const stickies = await prisma.stickyMessage.findMany({
-        where: { guildId },
-        orderBy: { createdAt: 'asc' },
-        omit: { webhookToken: true },
-      });
-      return send(c, { stickies });
-    } catch (err) {
-      logger.error('ChannelsManagementAPI', 'GET sticky error:', err);
-      return fail(c, err, 'Erreur lors du chargement des messages sticky', 'ChannelsManagementAPI');
-    }
-  });
-
   router.post(`${base}/channels-management/sticky`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const auditUser = auditUserOf(c);
@@ -1269,16 +1166,6 @@ export function createChannelsManagementRouter(client: Client) {
     } catch (err) {
       logger.error('ChannelsManagementAPI', 'POST sticky repost error:', err);
       return fail(c, err, 'Erreur lors du renvoi du message sticky', 'ChannelsManagementAPI');
-    }
-  });
-
-  router.get(`${base}/channels-management/temp-voice/stats`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const days = (await getGuildPlan(guildId)) === 'FREE' ? FREE_ANALYTICS_DAYS : 30;
-      return send(c, await getTempVoiceStats(guildId, days));
-    } catch (err) {
-      return fail(c, err, 'Erreur lors du chargement des statistiques des salons temporaires.', 'ChannelsManagementAPI');
     }
   });
 
@@ -1538,92 +1425,6 @@ export function createChannelsManagementRouter(client: Client) {
     } catch (err) {
       logger.error('ChannelsManagementAPI', 'PATCH active channel error:', err);
       return fail(c, err, 'Erreur lors de la mise à jour du salon.', 'ChannelsManagementAPI');
-    }
-  });
-
-  router.get(`${base}/channels-management`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const [guild, tempVoiceAccessRequestConfig, tempVoiceModPermissionsConfig] = await Promise.all([
-        prisma.guild.findUnique({
-          where: { id: guildId },
-          select: {
-            autoThreadEnabled: true,
-            autoThreadChannels: true,
-            autoThreadBotsEnabled: true,
-            statsEnabled: true,
-            statsConfig: true,
-            tempVoiceEnabled: true,
-            tempVoiceChannelId: true,
-            tempVoiceCategoryId: true,
-            tempVoiceNameTemplate: true,
-            tempVoiceRequiredRoleId: true,
-            tempVoiceDefaults: true,
-            tempVoiceGenerators: true,
-            honeypotEnabled: true,
-            honeypotChannelId: true,
-            honeypotSanction: true,
-            honeypotReinvite: true,
-            honeypotGraceSeconds: true,
-            honeypotDurationMin: true,
-            honeypotShowCount: true,
-            honeypotCatchCount: true,
-            honeypotNoticeTitle: true,
-            honeypotNoticeDesc: true,
-            wordStatsEnabled: true,
-          },
-        }),
-        // Table séparée, une ligne par serveur : cf. `viewTempVoiceAccessRequestConfig`
-        // pour ce que l'absence de ligne veut dire.
-        prisma.tempVoiceAccessRequestConfig.findUnique({ where: { guildId } }),
-        prisma.tempVoiceModPermissionsConfig.findUnique({ where: { guildId } }),
-      ]);
-      if (!guild) {
-        return tvError(c, 404, 'Serveur introuvable', 'tv_guild_not_found');
-      }
-      return send(c, {
-        autoThreadEnabled: guild.autoThreadEnabled,
-        autoThreadChannels: guild.autoThreadChannels,
-        autoThreadBotsEnabled: guild.autoThreadBotsEnabled,
-        statsEnabled: guild.statsEnabled,
-        statsConfig: guild.statsConfig,
-        tempVoiceEnabled: guild.tempVoiceEnabled,
-        tempVoiceChannelId: guild.tempVoiceChannelId,
-        tempVoiceCategoryId: guild.tempVoiceCategoryId,
-        tempVoiceNameTemplate: guild.tempVoiceNameTemplate,
-        tempVoiceRequiredRoleId: guild.tempVoiceRequiredRoleId,
-        // Toujours renvoyer une politique complète : la page n'a pas a
-        // connaître les valeurs par défaut ni à gérer le cas « jamais
-        // configuré », qui afficherait des cases vides au lieu de l'état réel.
-        tempVoiceDefaults: normalizeTempVoicePolicy(guild.tempVoiceDefaults, guildId),
-        // Même normalisation qu'à l'écriture, salon du principal compris : un
-        // générateur enregistré avant ce réglage n'a aucune clé de politique,
-        // et la page doit montrer ce que la sauvegarde gardera.
-        tempVoiceGenerators: normalizeTempVoiceGeneratorsInput(
-          guild.tempVoiceGenerators,
-          guildId,
-          guild.tempVoiceChannelId,
-        ),
-        honeypotEnabled: guild.honeypotEnabled,
-        honeypotChannelId: guild.honeypotChannelId,
-        honeypotSanction: guild.honeypotSanction,
-        honeypotReinvite: guild.honeypotReinvite,
-        honeypotGraceSeconds: guild.honeypotGraceSeconds,
-        honeypotDurationMin: guild.honeypotDurationMin,
-        honeypotShowCount: guild.honeypotShowCount,
-        honeypotCatchCount: guild.honeypotCatchCount,
-        honeypotNoticeTitle: guild.honeypotNoticeTitle,
-        honeypotNoticeDesc: guild.honeypotNoticeDesc,
-        wordStatsEnabled: guild.wordStatsEnabled,
-        // Toujours les défauts du schéma quand la ligne n'existe pas encore :
-        // le formulaire d'accès du dashboard n'a pas à savoir ce que « jamais
-        // configuré » veut dire.
-        tempVoiceAccessRequest: viewTempVoiceAccessRequestConfig(tempVoiceAccessRequestConfig),
-        tempVoiceModPermissions: viewTempVoiceModPermissionsConfig(tempVoiceModPermissionsConfig),
-      });
-    } catch (err) {
-      logger.error('ChannelsManagementAPI', 'GET config error:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la configuration', 'ChannelsManagementAPI');
     }
   });
 

@@ -7,14 +7,8 @@ import {
   PRUNABLE_STATUSES,
   GhostPruneValidationError,
   executeGhostPrune,
-  getGhostConfig,
-  getGhostDistribution,
-  getGhostPruneRuns,
   listGhostMembers,
   previewGhostPrune,
-  recomputeGhostStatuses,
-  sanitizeGhostConfigPatch,
-  upsertGhostConfig,
   type GhostStatus,
 } from '../../../services/analytics/ghostMembersService.js';
 import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
@@ -51,21 +45,6 @@ export function createGhostMembersRouter(client: Client) {
     }, action);
   };
 
-  // Répartition de la communauté + configuration
-  router.get(base, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const [distribution, config] = await Promise.all([
-        getGhostDistribution(guildId),
-        getGhostConfig(guildId),
-      ]);
-      return send(c, { distribution, config });
-    } catch (err) {
-      logger.error('GhostMembersAPI', 'Erreur GET répartition:', err);
-      return fail(c, err, 'Erreur lors du calcul de la répartition', 'GhostMembersAPI');
-    }
-  });
-
   // ?status=&page=&pageSize=&search=&onlyPrunable=
   router.get(`${base}/members`, ...gate, async (c) => {
     try {
@@ -79,42 +58,6 @@ export function createGhostMembersRouter(client: Client) {
     } catch (err) {
       logger.error('GhostMembersAPI', 'Erreur GET membres:', err);
       return fail(c, err, 'Erreur lors de la récupération des membres', 'GhostMembersAPI');
-    }
-  });
-
-  // Seuils et garde-fous
-  router.patch(`${base}/config`, ...gate, async (c) => {
-    try {
-      const body = await readBody(c);
-      if (!body) return send(c, { error: 'Corps de requête manquant' }, 400);
-      const patch = sanitizeGhostConfigPatch(body);
-      if (Object.keys(patch).length === 0) return send(c, { error: 'Aucun champ valide à mettre à jour' }, 400);
-      const config = await upsertGhostConfig(c.req.param('guildId'), patch);
-      await audit(
-        c,
-        'Mise à jour Ghost Members',
-        `Seuils: inactif ${config.inactiveDays}j, spectateur ${config.spectatorWindowDays}j, grâce ${config.gracePeriodDays}j.`,
-      );
-      return send(c, { config });
-    } catch (err) {
-      logger.error('GhostMembersAPI', 'Erreur PATCH config:', err);
-      return fail(c, err, 'Erreur lors de la mise à jour de la configuration', 'GhostMembersAPI');
-    }
-  });
-
-  // Reclassement complet du serveur
-  router.post(`${base}/recompute`, ...gate, async (c) => {
-    try {
-      const counts = await recomputeGhostStatuses(c.req.param('guildId'));
-      await audit(
-        c,
-        'Recalcul Ghost Members',
-        `Actifs: ${counts.ACTIVE}, spectateurs: ${counts.SPECTATOR}, inactifs: ${counts.INACTIVE}, récents: ${counts.NEW}.`,
-      );
-      return send(c, { counts });
-    } catch (err) {
-      logger.error('GhostMembersAPI', 'Erreur recompute:', err);
-      return fail(c, err, 'Erreur lors du recalcul des statuts', 'GhostMembersAPI');
     }
   });
 
@@ -164,17 +107,6 @@ export function createGhostMembersRouter(client: Client) {
       if (err instanceof GhostPruneValidationError) return send(c, { error: err.message }, 400);
       logger.error('GhostMembersAPI', 'Erreur exécution prunage:', err);
       return fail(c, err, 'Erreur lors du prunage', 'GhostMembersAPI');
-    }
-  });
-
-  // Historique des prunages
-  router.get(`${base}/runs`, ...gate, async (c) => {
-    try {
-      const runs = await getGhostPruneRuns(c.req.param('guildId'), Number(c.req.query('take')) || 20);
-      return send(c, { runs });
-    } catch (err) {
-      logger.error('GhostMembersAPI', 'Erreur GET historique:', err);
-      return fail(c, err, 'Erreur lors de la récupération de l\'historique', 'GhostMembersAPI');
     }
   });
 

@@ -6,9 +6,7 @@ import { formatSanctionDurationLabel, registerImportedSanction } from '../../../
 import { tierWarnWeight } from '../../../../services/moderation/warnWeight.js';
 import {
   archiveSanctions,
-  DELETION_RETENTION_DAYS,
   deleteSanctions,
-  listDeletedSanctions,
   restoreDeletedSanction,
   setSanctionAppealLock,
   unarchiveSanctions,
@@ -21,7 +19,7 @@ import { SanctionType } from '@prisma/client';
 import { expandSanctionGroups } from '../../../../services/moderation/linkedSanctionService.js';
 import { ChannelType, PermissionFlagsBits, TextChannel } from 'discord.js';
 import pLimit from 'p-limit';
-import { type DashboardSanctionType, normalizeBrokenRulesPayload, toSanctionType, verifyMagicBytes } from './_shared.js';
+import { type DashboardSanctionType, normalizeBrokenRulesPayload, toSanctionType } from './_shared.js';
 
 import { auditUserOf, fail, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
 export function createSanctionsRouter(client: Client) {
@@ -312,21 +310,6 @@ export function createSanctionsRouter(client: Client) {
     }
   });
 
-  // Corbeille : relire une sanction supprimée puis la restaurer (admins seulement,
-  // l'issue #745 vise l'abus de pouvoir : un modérateur n'y a pas accès).
-  router.get(`${base}/sanctions/deleted`, ...gate, async (c) => {
-    if (c.var.effectiveAccess.level !== 'admin') {
-      return send(c, { error: 'Réservé aux administrateurs.' }, 403);
-    }
-    try {
-      const items = await listDeletedSanctions(c.req.param('guildId'));
-      return send(c, { items, retentionDays: DELETION_RETENTION_DAYS });
-    } catch (err) {
-      logger.error('SanctionsAPI', 'Error listing deleted sanctions:', err);
-      return fail(c, err, 'Erreur lors du chargement des infractions supprimées', 'SanctionsAPI');
-    }
-  });
-
   router.post(`${base}/sanctions/deleted/:deletionId/restore`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const auditUser = auditUserOf(c);
@@ -479,158 +462,6 @@ export function createSanctionsRouter(client: Client) {
     } catch (err) {
       logger.error('SanctionsAPI', 'Error importing sanctions:', err);
       return fail(c, err, "Erreur lors de l'import des sanctions.", 'SanctionsAPI');
-    }
-  });
-
-  router.post(`${base}/sanctions/evidence-files`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const { canModerateSanctions } = helpers(c);
-    if (!(await canModerateSanctions())) {
-      return send(c, { error: 'Action non autorisée. Modération des sanctions requise.' }, 403);
-    }
-    try {
-      const body = await readBody<{
-        sanctionId?: string | null;
-        fileName?: string;
-        mimeType?: string;
-        data?: string; // base64 encoded
-      }>(c);
-
-      const sanctionId = body?.sanctionId?.trim() || null;
-      const fileName = body?.fileName?.trim() || 'unnamed_file';
-      const mimeType = body?.mimeType?.trim() || '';
-      const dataStr = body?.data || '';
-
-      if (!mimeType || !dataStr) {
-        return send(c, { error: 'mimeType et data sont requis.' }, 400);
-      }
-
-      // Valider le type MIME
-      const allowedMimes = [
-        'image/png', 'image/jpeg', 'image/gif', 'image/webp',
-        'application/pdf',
-        'video/mp4', 'video/webm', 'video/quicktime'
-      ];
-      if (!allowedMimes.includes(mimeType)) {
-        return send(c, { error: `Type de fichier non autorisé : ${mimeType}. Veuillez utiliser une image (PNG, JPEG, GIF, WEBP), un PDF ou une vidéo (MP4, WEBM, MOV).` }, 400);
-      }
-
-      // Convertir base64 en buffer et valider la taille
-      let buffer: Buffer;
-      try {
-        buffer = Buffer.from(dataStr, 'base64');
-      } catch {
-        return send(c, { error: 'Données de fichier encodées en base64 invalides.' }, 400);
-      }
-
-      const fileSize = buffer.length;
-      if (fileSize > 10 * 1024 * 1024) {
-        return send(c, { error: 'La taille maximale par fichier est de 10 Mo.' }, 400);
-      }
-
-      // Vérifier les magic bytes
-      if (!verifyMagicBytes(buffer, mimeType)) {
-        return send(c, { error: `La signature du fichier ne correspond pas au type MIME déclaré (${mimeType}).` }, 400);
-      }
-
-      // Si sanctionId est fourni, vérifier qu'elle existe
-      if (sanctionId) {
-        const sanction = await prisma.sanction.findFirst({
-          where: { id: sanctionId, guildId }
-        });
-        if (!sanction) {
-          return send(c, { error: 'Sanction liée introuvable.' }, 404);
-        }
-
-        // Limite de 6 fichiers max par sanction
-        const existingCount = await prisma.sanctionEvidenceFile.count({
-          where: { sanctionId }
-        });
-        if (existingCount >= 6) {
-          return send(c, { error: 'Limite de 6 fichiers de preuve par sanction atteinte.' }, 400);
-        }
-      }
-
-      // Vérification du quota du serveur (50 Mo cumulés)
-      const totalExistingSizeResult = await prisma.sanctionEvidenceFile.aggregate({
-        where: { guildId },
-        _sum: { size: true }
-      });
-      const totalExistingSize = totalExistingSizeResult._sum.size ?? 0;
-      const limitBytes = 50 * 1024 * 1024; // 50 Mo
-      if (totalExistingSize + fileSize > limitBytes) {
-        return send(c, {
-          error: "Quota de stockage de preuves dépassé (50 Mo maximum par serveur). Veuillez passer à une offre payante/premium pour augmenter cette limite.",
-          quotaExceeded: true
-        }, 400);
-      }
-
-      // Création de l'enregistrement en base
-      const file = await prisma.sanctionEvidenceFile.create({
-        data: {
-          guildId,
-          sanctionId,
-          fileName,
-          mimeType,
-          size: fileSize,
-          data: new Uint8Array(buffer),
-          uploadedByUserId: user.userId
-        }
-      });
-
-      return send(c, { ok: true, id: file.id }, 201);
-    } catch (err: unknown) {
-      logger.error('SanctionsAPI', 'Error uploading evidence file:', err);
-      return send(c, { error: "Erreur lors de l'upload du fichier de preuve." }, 500);
-    }
-  });
-
-  router.get(`${base}/sanctions/evidence-files/:reportId/signed-url`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const reportId = c.req.param('reportId');
-    const fileId = reportId;
-    if (!/^[a-zA-Z0-9_-]+$/.test(fileId)) {
-      return send(c, { error: 'ID de fichier invalide' }, 400);
-    }
-    try {
-      const file = await prisma.sanctionEvidenceFile.findFirst({
-        where: { id: fileId, guildId },
-        select: { id: true }
-      });
-      if (!file) {
-        return send(c, { error: 'Fichier introuvable.' }, 404);
-      }
-      const { generateEvidenceFileSignature } = await import('@kotbo/core');
-      const { expires, signature } = generateEvidenceFileSignature(fileId, 3600);
-      const signedUrl = `/api/public/sanction-evidence/${fileId}?expires=${expires}&sig=${signature}`;
-      return send(c, { signedUrl });
-    } catch (err: unknown) {
-      logger.error('SanctionsAPI', `Error generating signed evidence URL: ${(err as Error).message}`);
-      return send(c, { error: 'Erreur lors de la génération du lien signé.' }, 500);
-    }
-  });
-
-  router.delete(`${base}/sanctions/evidence-files/:reportId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const reportId = c.req.param('reportId');
-    const { canModerateSanctions } = helpers(c);
-    const fileId = reportId;
-    if (!(await canModerateSanctions())) {
-      return send(c, { error: 'Action non autorisée. Modération des sanctions requise.' }, 403);
-    }
-    try {
-      const file = await prisma.sanctionEvidenceFile.findFirst({
-        where: { id: fileId, guildId }
-      });
-      if (!file) {
-        return send(c, { error: 'Fichier introuvable.' }, 404);
-      }
-      await prisma.sanctionEvidenceFile.delete({ where: { id: fileId } });
-      return send(c, { ok: true });
-    } catch (err: unknown) {
-      logger.error('SanctionsAPI', 'Error deleting evidence file:', err);
-      return send(c, { error: 'Erreur lors de la suppression du fichier.' }, 500);
     }
   });
 

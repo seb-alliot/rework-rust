@@ -1153,39 +1153,6 @@ async function unfollowChannel(client: Client, channelId: string, sourceChannelI
   }
 }
 
-/** Choix du salon des notes de mise a jour par un administrateur du serveur. */
-export async function changeGuildBroadcastChannel(
-  client: Client,
-  guildId: string,
-  channelId: string,
-): Promise<{ ok: true; oldFollowKept: boolean } | { ok: false; error: string }> {
-  const sources = await getBroadcastSources();
-  const source = await pickSourceForGuild(client, guildId, sources);
-  if (!source && sources.fr) {
-    return { ok: false, error: 'Ce serveur publie les annonces : son salon source se règle côté administration.' };
-  }
-  const previous = (await prisma.guild.findUnique({ where: { id: guildId }, select: { broadcastChannelId: true } }))?.broadcastChannelId;
-
-  if (source) {
-    const result = await subscribeGuildToBroadcastSource(client, guildId, source.channelId, channelId);
-    if (result.status !== 'SUBSCRIBED' && result.status !== 'ALREADY_SUBSCRIBED') {
-      return { ok: false, error: result.reason ?? 'Abonnement impossible.' };
-    }
-  } else {
-    const resolved = await resolveTargetChannelForFollow(client, guildId, '', [channelId]);
-    if (resolved?.channelId !== channelId || resolved.skipReason) return { ok: false, error: CHANNEL_PERMS_MESSAGE };
-  }
-
-  await prisma.guild.upsert({
-    where: { id: guildId },
-    update: { broadcastChannelId: channelId },
-    create: { id: guildId, broadcastChannelId: channelId },
-  });
-
-  if (!source || !previous || previous === channelId) return { ok: true, oldFollowKept: false };
-  return { ok: true, oldFollowKept: !(await unfollowChannel(client, previous, source.channelId)) };
-}
-
 /**
  * Abonne un serveur au salon d'annonces source via Discord Channel Following.
  * Enregistre le salon retenu dans `Guild.broadcastChannelId` s'il n'etait pas encore defini.

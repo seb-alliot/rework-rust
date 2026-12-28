@@ -18,12 +18,8 @@ import type { Client, Guild } from 'discord.js';
 import prisma from '../../../../utils/db.js';
 import { broadcastDashboardStateChange, getGuildName, pushAudit } from '../../../shared.js';
 import { auditUserOf, fail, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
-import { guildIconUrl, guildTagBadgeUrl } from '../../../../services/core/serverTagService.js';
-import { isJailConfigured } from '../../../../services/moderation/jailService.js';
 import {
-  FLEET_MIN_REPORTERS,
   applyTagRescan,
-  getFleetTagCounts,
   invalidateTagAutomod,
   scanTagMembers,
 } from '../../../../services/moderation/tagAutomod/tagAutomodService.js';
@@ -164,50 +160,6 @@ const DEFAULT_CONFIG = {
   impersonationEnabled: false, impersonationAction: 'ALERT', impersonationDurationMin: null,
 };
 
-type SearchRow = { guildId: string; name: string; icon: string | null; tag: string | null; badge: string | null; memberCount: number | null; holders: number };
-
-/** Serveurs recensés : sans recherche, ceux dont des membres portent le tag ici. */
-async function searchServers(guildId: string, q: string) {
-  const like = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
-  const rows = await prisma.$queryRaw<SearchRow[]>`
-    SELECT g."guildId", g."name", g."icon", g."tag", g."badge", g."memberCount", COALESCE(h.n, 0)::int AS holders
-      FROM "discord_external_guilds" g
-      LEFT JOIN (
-        SELECT "primaryGuildId", COUNT(*) AS n FROM "member_profiles"
-         WHERE "guildId" = ${guildId} AND "guildLeftAt" IS NULL AND "primaryGuildId" IS NOT NULL
-         GROUP BY "primaryGuildId"
-      ) h ON h."primaryGuildId" = g."guildId"
-     WHERE g."guildId" <> ${guildId}
-       AND ${q
-         ? Prisma.sql`(g."name" ILIKE ${like} OR g."tag" ILIKE ${like} OR g."guildId" = ${q})`
-         : Prisma.sql`COALESCE(h.n, 0) > 0`}
-     ORDER BY holders DESC, g."memberCount" DESC NULLS LAST
-     LIMIT 20
-  `;
-  const fleet = await getFleetTagCounts();
-  const servers = rows.map((r) => ({
-    guildId: r.guildId,
-    name: r.name,
-    iconUrl: guildIconUrl(r.guildId, r.icon),
-    tag: r.tag,
-    badgeUrl: guildTagBadgeUrl(r.guildId, r.badge),
-    memberCount: r.memberCount,
-    holders: Number(r.holders),
-    fleetBlocks: fleet.get(r.guildId) ?? 0,
-    unlisted: false,
-  }));
-  // Un identifiant inconnu de Kotbo reste ciblable : partenaire ou serveur hostile
-  // où Kotbo n'est pas, dont personne ne porte encore le tag (#23).
-  const id = q.trim();
-  if (SNOWFLAKE.test(id) && id !== guildId && !servers.some((s) => s.guildId === id)) {
-    servers.push({
-      guildId: id, name: id, iconUrl: null, tag: null, badgeUrl: null, memberCount: null,
-      holders: 0, fleetBlocks: fleet.get(id) ?? 0, unlisted: true,
-    });
-  }
-  return servers;
-}
-
 function draftRule(body: Body): RuleLike | null {
   const parsed = parseRule(body);
   if ('error' in parsed) return null;
@@ -244,38 +196,6 @@ export function createTagAutomodRouter(client: Client) {
 
   router.onError((err, c) => fail(c, err, 'Erreur de l\'automod des tags', 'TagAutomodAPI'));
 
-  router.get(base, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const guild = guildOf(guildId);
-    const since = new Date(Date.now() - 7 * 86_400_000);
-    const [config, rules, own, holders, events7d, waves, byAction] = await Promise.all([
-      prisma.tagAutomodConfig.findUnique({ where: { guildId } }),
-      prisma.tagAutomodRule.findMany({ where: { guildId }, orderBy: { createdAt: 'asc' } }),
-      prisma.discordExternalGuild.findUnique({ where: { guildId }, select: { tag: true, badge: true } }),
-      prisma.memberProfile.count({ where: { guildId, guildLeftAt: null, primaryGuildId: { not: null, notIn: [guildId] } } }),
-      prisma.tagAutomodEvent.count({ where: { guildId, createdAt: { gte: since } } }),
-      prisma.tagWave.findMany({ where: { guildId }, orderBy: { createdAt: 'desc' }, take: 5 }),
-      prisma.tagAutomodEvent.groupBy({ by: ['status'], where: { guildId, createdAt: { gte: since } }, _count: { _all: true } }),
-    ]);
-    const fleet = await getFleetTagCounts();
-    return send(c, {
-      config: { ...DEFAULT_CONFIG, ...(config ?? {}) },
-      configured: Boolean(config),
-      rules: rules.map((r) => ({ ...r, fleetBlocks: r.targetGuildId ? fleet.get(r.targetGuildId) ?? 0 : 0 })),
-      maxRules: MAX_RULES,
-      ownTag: own?.tag ?? null,
-      ownBadgeUrl: guildTagBadgeUrl(guildId, own?.badge),
-      jailConfigured: guild ? await isJailConfigured(guild) : false,
-      fleetMinReporters: FLEET_MIN_REPORTERS,
-      stats: {
-        membersWithOtherTag: holders,
-        events7d,
-        byStatus: Object.fromEntries(byAction.map((b) => [b.status, b._count._all])),
-      },
-      waves,
-    });
-  });
-
   router.patch(base, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const body = await readBody<Body>(c);
@@ -289,11 +209,6 @@ export function createTagAutomodRouter(client: Client) {
     await audit(c, 'Réglages de l\'automod des tags', `Champs : ${Object.keys(data).join(', ')}`);
     changed(guildId);
     return send(c, { config: { ...DEFAULT_CONFIG, ...config } });
-  });
-
-  router.get(`${base}/search`, ...gate, async (c) => {
-    const q = (c.req.query('q') ?? '').trim().slice(0, 100);
-    return send(c, { servers: await searchServers(c.req.param('guildId'), q) });
   });
 
   router.post(`${base}/rules`, ...gate, async (c) => {
@@ -333,23 +248,6 @@ export function createTagAutomodRouter(client: Client) {
     await audit(c, 'Règle de l\'automod des tags modifiée', rule.name);
     changed(guildId);
     return send(c, { rule });
-  });
-
-  router.get(`${base}/events`, ...gate, async (c) => {
-    const limit = Math.min(100, Math.max(1, Number(c.req.query('limit')) || 50));
-    const before = c.req.query('before');
-    const tagGuildId = c.req.query('tagGuildId');
-    if (before && Number.isNaN(Date.parse(before))) return send(c, { error: 'Date invalide' }, 400);
-    const events = await prisma.tagAutomodEvent.findMany({
-      where: {
-        guildId: c.req.param('guildId'),
-        ...(before ? { createdAt: { lt: new Date(before) } } : {}),
-        ...(tagGuildId && SNOWFLAKE.test(tagGuildId) ? { tagGuildId } : {}),
-      },
-      orderBy: { createdAt: 'desc' },
-      take: limit,
-    });
-    return send(c, { events, hasMore: events.length === limit });
   });
 
   router.post(`${base}/rescan`, ...gate, async (c) => {

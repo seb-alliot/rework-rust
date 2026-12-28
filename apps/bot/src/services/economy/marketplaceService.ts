@@ -522,25 +522,6 @@ export async function getTransactionHistory(guildId: string, userId?: string, li
   });
 }
 
-export async function getMarketplaceDashboardData(guildId: string) {
-  const [active, recent, totalTransactions, totalVolume] = await Promise.all([
-    getActiveListings(guildId, 0, 50),
-    getTransactionHistory(guildId, undefined, 30),
-    prismaRead.marketplaceTransaction.count({ where: { guildId } }),
-    prismaRead.marketplaceTransaction.aggregate({
-      where: { guildId },
-      _sum: { price: true },
-    }),
-  ]);
-
-  return {
-    activeListings: active.listings,
-    recentTransactions: await attachItemsToListings(recent),
-    totalTransactions,
-    totalVolume: totalVolume._sum.price ?? 0,
-  };
-}
-
 /** Prix unitaire proposé à la mise en vente d'un objet, au niveau de forge donné. */
 export async function getSuggestedPrice(guildId: string, itemId: string, upgrade: number): Promise<SuggestedPrice> {
   const since = new Date(Date.now() - SUGGESTED_PRICE_WINDOW_DAYS * 24 * 3600000);

@@ -51,30 +51,6 @@ export function createTestingPeriodsRouter(client: Client) {
   });
   const gate = [...guildRoute(client), tutorOrAdmin] as const;
 
-
-  router.get(`${base}/testing-periods`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const periods = await prisma.testingPeriod.findMany({
-        where: { guildId },
-        orderBy: { createdAt: 'desc' },
-        include: {
-          staffMember: true,
-          mentor: true,
-          reports: {
-            orderBy: { createdAt: 'desc' },
-            include: { author: true },
-          },
-        },
-      });
-
-      return send(c, { periods });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error getting testing periods:', err);
-      return fail(c, err, 'Erreur lors de la récupération des périodes de test', 'StaffAPI');
-    }
-  });
-
   router.post(`${base}/testing-periods`, ...gate, async (c) => {
     const accessLevel = c.var.access;
     const guildId = c.req.param('guildId');

@@ -45,7 +45,7 @@ for (const file of ['../../utils/db.ts', '../../utils/db.js']) {
   mock.module(path.resolve(import.meta.dir, file), () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb, upsertRetryingRace: (upsert: () => Promise<unknown>) => upsert() }));
 }
 
-const { nextQuestion, prevQuestion, getPublicQuizState, buildEventResultsView } = await import('../../services/features/eventService.js');
+const { nextQuestion, prevQuestion, buildEventResultsView } = await import('../../services/features/eventService.js');
 
 const clientWithoutChannel = { channels: { fetch: async () => null } } as unknown as Client;
 
@@ -62,22 +62,6 @@ describe('passage de question', () => {
   test('ni reculer', async () => {
     await expect(prevQuestion(clientWithoutChannel, 'ev1')).rejects.toThrow();
     expect(writes).toEqual([]);
-  });
-});
-
-describe('page web publique', () => {
-  test('ne révèle pas la bonne réponse de la question en cours', async () => {
-    const state = await getPublicQuizState('ev1', null);
-    expect(state?.current?.id).toBe('q2');
-    expect(state?.current?.options).toEqual(['3', '5', '4']);
-    expect(JSON.stringify(state?.current)).not.toContain('correctOptionIndex');
-    expect(state?.current?.myAnswer).toBeNull();
-  });
-
-  test('révèle celle de la question précédente', async () => {
-    const state = await getPublicQuizState('ev1', null);
-    expect(state?.previous).toEqual({ text: 'Capitale de la France ?', answer: 'Paris' });
-    expect(state?.leaderboard).toEqual([{ userId: 'u1', name: 'alice', score: 1 }]);
   });
 });
 

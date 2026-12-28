@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
   buildTournament,
-  findMatch,
-  normalizeScore,
   readTournamentSettings,
   seedOrder,
   type Entrant,
@@ -82,27 +80,4 @@ describe('moteur de tournoi', () => {
     expect(place[8]).toBe(7);
   });
 
-  test('un score en aval devient caduc si le résultat en amont change', () => {
-    const settings = readTournamentSettings({});
-    const results: StoredResult[] = [
-      { stage: 'W', round: 1, position: 0, player1Id: 'u1', player2Id: 'u4', score1: 0, score2: 2, sets: null },
-      { stage: 'W', round: 1, position: 1, player1Id: 'u2', player2Id: 'u3', score1: 2, score2: 0, sets: null },
-      { stage: 'W', round: 2, position: 0, player1Id: 'u1', player2Id: 'u2', score1: 2, score2: 1, sets: null },
-    ];
-    const view = buildTournament(settings, players(4), results);
-    const final = findMatch(view, 'W', 2, 0)!;
-    expect(final.player1?.seed).toBe(4);
-    expect(final.status).toBe('ready');
-    expect(view.champion).toBeNull();
-  });
-
-  test('validation des scores et du détail des manches', () => {
-    const view = buildTournament(readTournamentSettings({}), players(2), []);
-    const match = findMatch(view, 'W', 1, 0)!;
-    expect(normalizeScore(match, { score1: 2, score2: 1 }, false)).toEqual({ score1: 2, score2: 1, sets: null });
-    expect('error' in normalizeScore(match, { score1: 2, score2: 2 }, false)).toBe(true);
-    expect('error' in normalizeScore(match, { score1: 3, score2: 0 }, false)).toBe(true);
-    expect(normalizeScore(match, { sets: [[11, 7], [9, 11], [11, 4]] }, true)).toEqual({ score1: 2, score2: 1, sets: [[11, 7], [9, 11], [11, 4]] });
-    expect('error' in normalizeScore(match, { sets: [[5, 5]] }, true)).toBe(true);
-  });
 });

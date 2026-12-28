@@ -4,12 +4,10 @@ import { createMiddleware } from 'hono/factory';
 import { EmbedBuilder, type Client, type Guild } from 'discord.js';
 import {
   LOG_EVENT_CATEGORIES,
-  LOG_EVENT_TYPES,
   LOG_MESSAGE_CACHE_HOURS,
   getLogEventDefinition,
   isLogEventType,
   isLogFormat,
-  logEventDefaultEnabled,
   normalizeLogSettings,
   type LogEventCategory,
   type LogEventType,
@@ -92,38 +90,6 @@ export function createLogsRouter(client: Client) {
     await next();
   });
   const gate = [...guildRoute(client), logsAccess] as const;
-
-  router.get(path, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const existingConfigs = await prisma.guildLogEventConfig.findMany({ where: { guildId } });
-      const existing = new Set(existingConfigs.map((cfg) => cfg.eventType));
-      const missingTypes = LOG_EVENT_TYPES.filter((t) => !existing.has(t));
-
-      // Un type absent de la base est publié (voir `logEventConfig.ts`) : la
-      // ligne créée ici ne change donc rien au comportement, elle le rend
-      // seulement visible et réglable.
-      if (missingTypes.length > 0) {
-        await prisma.guildLogEventConfig.createMany({
-          data: missingTypes.map((eventType) => ({ guildId, eventType, enabled: logEventDefaultEnabled(eventType), channelId: null })),
-          skipDuplicates: true,
-        });
-      }
-
-      const [allConfigs, moduleChannels] = await Promise.all([
-        prisma.guildLogEventConfig.findMany({
-          where: { guildId, eventType: { in: [...LOG_EVENT_TYPES] } },
-          select: { eventType: true, enabled: true, channelId: true },
-          orderBy: { eventType: 'asc' },
-        }),
-        readModuleChannels(guildId),
-      ]);
-      return send(c, { configs: allConfigs, moduleChannels });
-    } catch (err) {
-      logger.error('LogsConfigAPI', 'Error fetching logs event configs:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la configuration des événements', 'LogsConfigAPI');
-    }
-  });
 
   router.put(path, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
@@ -234,17 +200,6 @@ export function createLogsRouter(client: Client) {
 
   const settingsPath = '/api/dashboard/guilds/:guildId/logs/settings';
   const settingsSelect = { logFormat: true, logCategoryChannels: true, logAttachmentCopy: true, logMessageCacheHours: true } as const;
-
-  router.get(settingsPath, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    try {
-      const row = await prisma.guild.findUnique({ where: { id: guildId }, select: settingsSelect });
-      return send(c, normalizeLogSettings(row));
-    } catch (err) {
-      logger.error('LogsConfigAPI', 'Error fetching log settings:', err);
-      return fail(c, err, 'Erreur lors de la récupération des réglages des journaux', 'LogsConfigAPI');
-    }
-  });
 
   /**
    * Réglages globaux : format, salon par famille, copie des pièces jointes,

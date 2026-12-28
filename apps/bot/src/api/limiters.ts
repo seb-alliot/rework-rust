@@ -16,8 +16,6 @@ export const publicClanSearchRateLimiter = new Map<string, number[]>();
  * d'où un plafond large qui n'arrête qu'une page partie en vrille.
  */
 export const publicGiveawaysRateLimiter = new Map<string, number[]>();
-/** Pages publiques des loteries : même profil que les giveaways (compte à rebours, réponse en cache). */
-export const publicLotteriesRateLimiter = new Map<string, number[]>();
 /** Classement public des niveaux, aussi gardé contre l'aspiration (shared/scrapeGuard.ts). */
 export const publicLevelingRateLimiter = new Map<string, number[]>();
 /** Lecture par IA d'un classement tiers, indexée par serveur : chaque appel est facturé. */
@@ -27,12 +25,6 @@ export const publicTournamentsRateLimiter = new Map<string, number[]>();
 export const publicQuizRateLimiter = new Map<string, number[]>();
 export const errorReportRateLimiter = new Map<string, number[]>();
 export const feedbackReportRateLimiter = new Map<string, number[]>();
-/**
- * Mesure d'audience de la landing. Son propre seau plutot qu'un seau partage :
- * une page qui part en boucle ne doit pas empecher un visiteur d'installer le
- * bot ou de signaler une erreur.
- */
-export const funnelRateLimiter = new Map<string, number[]>();
 
 /**
  * Écritures du dashboard, indexées par membre + serveur (et non par IP : deux

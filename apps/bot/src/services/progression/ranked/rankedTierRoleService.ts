@@ -414,36 +414,6 @@ export type LadderImpact = {
   distribution: number[];
 };
 
-/**
- * Répartition des membres sur une échelle proposée, avant enregistrement.
- *
- * Compté par la base, palier par palier, sur l'index `(guildId, rp)` : le
- * dashboard n'a aucune raison de rapatrier une ligne par membre pour dessiner
- * un histogramme.
- */
-export async function computeLadderImpact(guildId: string, ladder: RankedLadder): Promise<LadderImpact> {
-  const total = await prismaRead.rankedMember.count({ where: { guildId } });
-
-  const perTier = await Promise.all(ladder.map(async (tier, index) => {
-    const next = ladder[index + 1];
-    const range = {
-      ...(index === 0 ? {} : { gte: tier.minRp }),
-      ...(next ? { lt: next.minRp } : {}),
-    };
-    const [count, moved] = await Promise.all([
-      prismaRead.rankedMember.count({ where: { guildId, rp: range } }),
-      prismaRead.rankedMember.count({ where: { guildId, rp: range, tierKey: { not: tier.key } } }),
-    ]);
-    return { count, moved };
-  }));
-
-  return {
-    total,
-    changed: perTier.reduce((sum, tier) => sum + tier.moved, 0),
-    distribution: perTier.map((tier) => tier.count),
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Attribution en masse
 // ---------------------------------------------------------------------------

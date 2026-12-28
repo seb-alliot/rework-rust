@@ -40,23 +40,6 @@ export function createSocialFollowsRouter(client: Client) {
   const base = '/api/dashboard/guilds/:guildId';
   const gate = guildRoute(client);
 
-
-  router.get(`${base}/social-follows`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const [youtube, twitch, github, huggingface] = await Promise.all([
-        prisma.youtubeChannelFollow.findMany({ where: { guildId } }),
-        prisma.twitchChannelFollow.findMany({ where: { guildId } }),
-        prisma.githubRepoFollow.findMany({ where: { guildId }, orderBy: { createdAt: 'asc' } }),
-        prisma.huggingFaceFollow.findMany({ where: { guildId }, orderBy: { createdAt: 'asc' } }),
-      ]);
-      return send(c, { youtube, twitch, github, huggingface });
-    } catch (err: unknown) {
-      logger.error('SocialFollowsAPI', `Error fetching social follows: ${errorMessage(err)}`);
-      return send(c, { error: 'Erreur lors de la récupération des réseaux sociaux suivis' }, 500);
-    }
-  });
-
   router.post(`${base}/social-follows/youtube`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const auditUser = auditUserOf(c);
@@ -118,32 +101,6 @@ export function createSocialFollowsRouter(client: Client) {
     }
   });
 
-  router.delete(`${base}/social-follows/youtube/:followId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const auditUser = auditUserOf(c);
-    try {
-      const followId = c.req.param('followId');
-      // Le filtre sur guildId empêche la suppression d'un suivi d'une autre guilde.
-      const follow = await prisma.youtubeChannelFollow.findFirst({ where: { id: followId, guildId } });
-      if (follow) {
-        await prisma.youtubeChannelFollow.delete({ where: { id: followId } });
-        await pushAudit(guildId, {
-          user: auditUser,
-          action: 'YouTube Unfollow',
-          context: getGuildName(client, guildId),
-          module: 'YouTube',
-          eventType: 'Manuel',
-          details: `Chaîne YouTube "${follow.channelName}" unfollow.`,
-          channelId: null
-        });
-      }
-      return send(c, { success: true });
-    } catch (err: unknown) {
-      logger.error('SocialFollowsAPI', `Error deleting youtube follow: ${errorMessage(err)}`);
-      return send(c, { error: 'Erreur lors de la suppression du suivi YouTube' }, 500);
-    }
-  });
-
   router.post(`${base}/social-follows/twitch`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const auditUser = auditUserOf(c);
@@ -198,32 +155,6 @@ export function createSocialFollowsRouter(client: Client) {
     } catch (err: unknown) {
       logger.error('SocialFollowsAPI', `Error adding twitch follow: ${errorMessage(err)}`);
       return send(c, { error: "Erreur lors de l'ajout du suivi Twitch" }, 500);
-    }
-  });
-
-  router.delete(`${base}/social-follows/twitch/:followId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const auditUser = auditUserOf(c);
-    try {
-      const followId = c.req.param('followId');
-      // Le filtre sur guildId empêche la suppression d'un suivi d'une autre guilde.
-      const follow = await prisma.twitchChannelFollow.findFirst({ where: { id: followId, guildId } });
-      if (follow) {
-        await prisma.twitchChannelFollow.delete({ where: { id: followId } });
-        await pushAudit(guildId, {
-          user: auditUser,
-          action: 'Twitch Unfollow',
-          context: getGuildName(client, guildId),
-          module: 'Twitch',
-          eventType: 'Manuel',
-          details: `Streamer Twitch "${follow.streamerName}" unfollow.`,
-          channelId: null
-        });
-      }
-      return send(c, { success: true });
-    } catch (err: unknown) {
-      logger.error('SocialFollowsAPI', `Error deleting twitch follow: ${errorMessage(err)}`);
-      return send(c, { error: 'Erreur lors de la suppression du suivi Twitch' }, 500);
     }
   });
 
@@ -308,32 +239,6 @@ export function createSocialFollowsRouter(client: Client) {
     }
   });
 
-  router.delete(`${base}/social-follows/github/:followId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const auditUser = auditUserOf(c);
-    try {
-      const followId = c.req.param('followId');
-      // Le filtre sur guildId empêche la suppression d'un suivi d'une autre guilde.
-      const follow = await prisma.githubRepoFollow.findFirst({ where: { id: followId, guildId } });
-      if (follow) {
-        await prisma.githubRepoFollow.delete({ where: { id: followId } });
-        await pushAudit(guildId, {
-          user: auditUser,
-          action: 'GitHub Unfollow',
-          context: getGuildName(client, guildId),
-          module: 'GitHub',
-          eventType: 'Manuel',
-          details: `Dépôt GitHub "${follow.repo}" unfollow.`,
-          channelId: null
-        });
-      }
-      return send(c, { success: true });
-    } catch (err: unknown) {
-      logger.error('SocialFollowsAPI', `Error deleting github follow: ${errorMessage(err)}`);
-      return send(c, { error: 'Erreur lors de la suppression du suivi GitHub' }, 500);
-    }
-  });
-
   router.post(`${base}/social-follows/huggingface`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const auditUser = auditUserOf(c);
@@ -385,32 +290,6 @@ export function createSocialFollowsRouter(client: Client) {
     } catch (err: unknown) {
       logger.error('SocialFollowsAPI', `Error adding huggingface follow: ${errorMessage(err)}`);
       return send(c, { error: "Erreur lors de l'ajout du suivi Hugging Face" }, 500);
-    }
-  });
-
-  router.delete(`${base}/social-follows/huggingface/:followId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const auditUser = auditUserOf(c);
-    try {
-      const followId = c.req.param('followId');
-      // Le filtre sur guildId empêche la suppression d'un suivi d'une autre guilde.
-      const follow = await prisma.huggingFaceFollow.findFirst({ where: { id: followId, guildId } });
-      if (follow) {
-        await prisma.huggingFaceFollow.delete({ where: { id: followId } });
-        await pushAudit(guildId, {
-          user: auditUser,
-          action: 'Hugging Face Unfollow',
-          context: getGuildName(client, guildId),
-          module: 'Hugging Face',
-          eventType: 'Manuel',
-          details: `Suivi Hugging Face ${follow.kind} "${follow.target}" retiré.`,
-          channelId: null
-        });
-      }
-      return send(c, { success: true });
-    } catch (err: unknown) {
-      logger.error('SocialFollowsAPI', `Error deleting huggingface follow: ${errorMessage(err)}`);
-      return send(c, { error: 'Erreur lors de la suppression du suivi Hugging Face' }, 500);
     }
   });
 

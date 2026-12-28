@@ -23,14 +23,9 @@ import { logger } from '../../utils/logger.js';
 import { buildBulkRow, flushBulk, type BulkRow, type BulkTarget } from './analyticsBulkFlush.js';
 
 const SEP = '\u0001';
-const MAX_BUFFERED_KEYS = 50_000;
-const FLUSH_INTERVAL_MS =
-  Number.parseInt(process.env.ANALYTICS_FLUSH_INTERVAL_MS ?? '60000', 10) || 60000;
 const SALT_TTL_SECONDS = 2 * 24 * 3600;
 const VISITOR_CHUNK_SIZE = 500;
 const DAY_MS = 24 * 3600 * 1000;
-/** Garde-fou contre le débordement de la colonne INTEGER sur une ligne très chaude. */
-const MAX_BUFFERED_VALUE = 1_500_000_000;
 
 const STAT_COLUMNS = ['count', 'valueSum'] as const;
 
@@ -66,38 +61,6 @@ export function visitorScopesFor(entry: Pick<DashboardTelemetryEntry, 'page' | '
   const scopes = ['all', `page:${entry.page}`];
   if (entry.feature) scopes.push(`feature:${entry.feature}`);
   return scopes;
-}
-
-/**
- * Ajoute un lot déjà validé (voir `sanitizeTelemetryEntry`) aux compteurs du
- * jour. Les vues de page comptent aussi le visiteur sur leurs portées.
- */
-export async function recordTelemetryBatch(
-  userId: string,
-  entries: DashboardTelemetryEntry[],
-  now: Date = new Date(),
-): Promise<void> {
-  if (entries.length === 0) return;
-  const dateKey = dateKeyOf(now);
-  let visitorHash: string | null = null;
-
-  for (const entry of entries) {
-    const key = [dateKey, entry.guildId, entry.page, entry.tab, entry.feature, entry.event, entry.dimension].join(SEP);
-    const existing = statBuffer.get(key) ?? { count: 0, valueSum: 0 };
-    existing.count += entry.count;
-    existing.valueSum = Math.min(existing.valueSum + entry.valueSum, MAX_BUFFERED_VALUE);
-    statBuffer.set(key, existing);
-
-    if (entry.event === 'page_view' || entry.event === 'session_start') {
-      visitorHash ??= await visitorHashFor(userId, dateKey);
-      const scopes = entry.event === 'session_start' ? ['all'] : visitorScopesFor(entry);
-      for (const scope of scopes) {
-        visitorBuffer.add([dateKey, entry.guildId, scope, visitorHash].join(SEP));
-      }
-    }
-  }
-
-  if (statBuffer.size + visitorBuffer.size >= MAX_BUFFERED_KEYS) void flushDashboardTelemetry();
 }
 
 const STAT_TARGET: BulkTarget = {
@@ -150,16 +113,6 @@ export async function flushDashboardTelemetry(): Promise<void> {
       flushInFlight = null;
     });
   return flushInFlight;
-}
-
-let flushTimer: ReturnType<typeof setInterval> | null = null;
-
-/** Démarré à la première réception : un bot sans dashboard n'arme aucun minuteur. */
-export function ensureDashboardTelemetryFlusher(): void {
-  if (flushTimer) return;
-  flushTimer = setInterval(() => setTimeout(() => void flushDashboardTelemetry(), 35_000), FLUSH_INTERVAL_MS);
-  if (typeof flushTimer.unref === 'function') flushTimer.unref();
-  process.on('beforeExit', () => void flushDashboardTelemetry());
 }
 
 /** Purge au-delà de la rétention (180 jours). Appelée par le cron quotidien. */

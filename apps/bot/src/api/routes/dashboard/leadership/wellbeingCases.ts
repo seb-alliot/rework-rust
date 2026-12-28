@@ -445,27 +445,6 @@ export function createWellbeingCasesRouter(client: Client) {
     }
   });
 
-  // Prolonger un dossier fermé : son effacement repart pour un an.
-  router.post(`${base}/cases/:caseId/extend`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const state = await resolveWellbeingRole(client, guildId, user.userId);
-      if (!state.canWriteCases) return send(c, { error: 'Réservé à la cellule de suivi.' }, 403);
-      const caseId = c.req.param('caseId');
-      const existing = await findVisibleCase(guildId, caseId, user.userId);
-      if (!existing) return send(c, { error: 'Dossier introuvable.' }, 404);
-      if (existing.status !== 'CLOSED') return send(c, { error: 'Seul un dossier fermé a une date d\'effacement.' }, 400);
-      await prisma.wellbeingCase.update({ where: { id: caseId }, data: { purgeWarnedAt: null } });
-      await recordEvents(caseId, c, [{ type: 'EXTENDED' }]);
-      await audit(client, c, guildId, 'Conservation Cellule de suivi', `Dossier ${caseId} prolongé d'un an.`);
-      return send(c, { item: await fullCase(caseId) });
-    } catch (err) {
-      logger.error('WellbeingAPI', 'Error extending case:', err);
-      return fail(c, err, 'Erreur lors de la prolongation du dossier.', 'WellbeingAPI');
-    }
-  });
-
   // Export imprimable : tracé, et filigrané côté page au nom de qui l'exporte.
   router.post(`${base}/cases/:caseId/export`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');

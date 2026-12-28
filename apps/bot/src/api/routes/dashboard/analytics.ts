@@ -11,9 +11,6 @@ import {
   splitPath,
 } from '../../shared.js';
 import {
-  getHourlyHeatmapData,
-  getWeekOverWeekComparison,
-  getGrowthAndRetention,
   getGlobalInteractions,
   getCommandUsageAnalytics,
   getStaffPerformanceAnalytics,
@@ -23,7 +20,6 @@ import { resolveViewTimezone } from '../../../utils/timezone.js';
 import { resolveOnlineMembersCount } from '../../../services/core/presenceDetectionService.js';
 import { canViewFeatureSection } from './featureGate.js';
 import { applyFreeAnalyticsLimits } from './analyticsFreeTier.js';
-import { FREE_ANALYTICS_ASKS_PER_MONTH } from '@kotbo/contracts';
 import { getGuildPlan } from '../../../services/system/planService.js';
 import { splitText } from '../../../services/staff/regulationService.js';
 
@@ -121,23 +117,6 @@ export function createAnalyticsRouter(client: Client) {
     await next();
   });
   const gate = [...guildRoute(client), analyticsPlan] as const;
-
-  // POST /api/dashboard/guilds/:guildId/analytics/ask : une question Ctrl J. Gratuit : 3 par mois et par serveur.
-  router.post(`${base}/analytics/ask`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    if ((await getGuildPlan(guildId)) !== 'FREE') return send(c, { used: null, limit: null });
-    const monthKey = new Date().toISOString().slice(0, 7);
-    const { count } = await prisma.analyticsAskUsage.upsert({
-      where: { guildId_monthKey: { guildId, monthKey } },
-      create: { guildId, monthKey, count: 1 },
-      update: { count: { increment: 1 } },
-    });
-    const limit = FREE_ANALYTICS_ASKS_PER_MONTH;
-    if (count > limit) {
-      return send(c, { error: 'plan_required', message: `Le plan Gratuit permet ${limit} questions par mois : passe à Plus pour en poser sans limite.` }, 402);
-    }
-    return send(c, { used: count, limit });
-  });
 
   // POST /api/dashboard/guilds/:guildId/analytics/share : le mini rapport Ctrl J posté par le bot.
   router.post(`${base}/analytics/share`, ...gate, async (c) => {
@@ -242,7 +221,6 @@ export function createAnalyticsRouter(client: Client) {
     }
   };
   router.all(`${base}/analytics/annotations`, ...gate, handleAnnotations);
-  router.delete(`${base}/analytics/annotations/:id`, ...gate, handleAnnotations);
 
   // …/analytics/views[/:id] : vues enregistrées (onglet, période, filtres).
   // Chacun voit les siennes et celles partagées ; l'auteur retire la sienne,
@@ -298,7 +276,6 @@ export function createAnalyticsRouter(client: Client) {
     }
   };
   router.all(`${base}/analytics/views`, ...gate, handleViews);
-  router.delete(`${base}/analytics/views/:id`, ...gate, handleViews);
 
   // …/analytics/alerts[/:id] et …/analytics/reports[/:id[/test]] : alertes sur
   // seuil et rapports planifiés. Lecture pour qui voit Analytics ; écriture
@@ -477,22 +454,6 @@ export function createAnalyticsRouter(client: Client) {
     }
   });
 
-  // GET …/analytics/commands/stats : usage des commandes par jour. Période seule.
-  router.get(`${base}/analytics/commands/stats`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const q = c.var.analyticsQuery;
-    try {
-      const { parseRange } = await import('../../../services/analytics/contentAnalyticsService.js');
-      const { getCommandAnalytics } = await import('../../../services/analytics/commandStatsService.js');
-      const range = parseRange(q);
-      return send(c, await cache.wrap(`guild:${guildId}:analytics:commands:${range.start}:${range.end}`, 300, () =>
-        getCommandAnalytics(client, guildId, range)));
-    } catch (err) {
-      logger.error('AnalyticsAPI', 'Erreur analytics (commands/stats):', err);
-      return fail(c, err, 'Erreur lors du calcul des statistiques', 'AnalyticsAPI');
-    }
-  });
-
   // GET …/analytics/reaction-roles/stats : rôles pris et retirés depuis les menus. Période seule.
   router.get(`${base}/analytics/reaction-roles/stats`, ...gate, async (c) => {
     const guildId = c.req.param('guildId')!;
@@ -505,22 +466,6 @@ export function createAnalyticsRouter(client: Client) {
         getReactionRoleAnalytics(client, guildId, range)));
     } catch (err) {
       logger.error('AnalyticsAPI', 'Erreur analytics (reaction-roles/stats):', err);
-      return fail(c, err, 'Erreur lors du calcul des statistiques', 'AnalyticsAPI');
-    }
-  });
-
-  // GET …/analytics/climate : toxicité et émotions (Kotbo × AegisAI). Période seule.
-  router.get(`${base}/analytics/climate`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const q = c.var.analyticsQuery;
-    try {
-      const { parseRange } = await import('../../../services/analytics/contentAnalyticsService.js');
-      const { getClimateAnalytics } = await import('../../../services/moderation/aegis/aegisInsights.js');
-      const range = parseRange(q);
-      return send(c, await cache.wrap(`guild:${guildId}:analytics:climate:${range.start}:${range.end}`, 300, () =>
-        getClimateAnalytics(client, guildId, range)));
-    } catch (err) {
-      logger.error('AnalyticsAPI', 'Erreur analytics (climate):', err);
       return fail(c, err, 'Erreur lors du calcul des statistiques', 'AnalyticsAPI');
     }
   });
@@ -605,24 +550,6 @@ export function createAnalyticsRouter(client: Client) {
     }
   });
 
-  // GET …/analytics/members/overview : effectif, arrivées par source, inviteurs
-  // et qualité des nouveaux. Période seule.
-  router.get(`${base}/analytics/members/overview`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const q = c.var.analyticsQuery;
-    try {
-      const { parseRange } = await import('../../../services/analytics/contentAnalyticsService.js');
-      const { getMemberOverview } = await import('../../../services/analytics/memberOverviewService.js');
-      const range = parseRange(q);
-      const includeBots = q.get('includeBots') === '1';
-      return send(c, await cache.wrap(`guild:${guildId}:analytics:members-overview:${range.start}:${range.end}:${includeBots ? 'b' : ''}`, 300, () =>
-        getMemberOverview(client, guildId, range, includeBots)));
-    } catch (err) {
-      logger.error('AnalyticsAPI', 'Erreur analytics (members/overview):', err);
-      return fail(c, err, 'Erreur lors du calcul des statistiques', 'AnalyticsAPI');
-    }
-  });
-
   // GET …/analytics/insights/{growth|moderation|staff|words} : analyses poussées
   // de Croissance, Modération, Staff et Contenu. Période seule.
   router.get(`${base}/analytics/insights/:view{growth|moderation|staff|words}`, ...gate, async (c) => {
@@ -696,36 +623,6 @@ export function createAnalyticsRouter(client: Client) {
   router.get(`${base}/analytics/:section{content|activity|channel-tree|filters}`, ...gate, handleContent);
   router.get(`${base}/analytics/:section{categories}/:categoryId`, ...gate, handleContent);
 
-  // GET /api/dashboard/guilds/:guildId/analytics/advanced?section=<retention|activity|churn|channels|social|words|moderation>
-  router.get(`${base}/analytics/advanced`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const q = c.var.analyticsQuery;
-    const section = q.get('section') ?? '';
-    const { ADVANCED_SECTIONS, getAdvancedAnalytics } = await import('../../../services/analytics/advancedAnalyticsService.js');
-    if (!(ADVANCED_SECTIONS as string[]).includes(section)) {
-      return send(c, { error: `Section invalide. Attendu: ${ADVANCED_SECTIONS.join(', ')}` }, 400);
-    }
-    try {
-      // Préfixe `guild:<id>:` obligatoire : c'est ce que cache.invalidateGuild()
-      // purge quand la config change (ex. activation des stats de mots).
-      const timezone = await resolveViewTimezone(q.get('tz'), guildId);
-      const cacheKey = `guild:${guildId}:analytics:advanced:${section}:${timezone}`;
-      // wrap() et non get() puis set() : a l'expiration, les onglets du staff
-      // ouverts en meme temps relancaient chacun le calcul complet.
-      // « social » et « channels » agregent 30 jours de message_logs, les plus
-      // couteuses de loin : sur une fenetre de 30 jours, 30 min de retard ne
-      // changent rien a la lecture.
-      const ttlSeconds = section === 'social' || section === 'channels' ? 1800 : 300;
-      const data = await cache.wrap(cacheKey, ttlSeconds, () =>
-        getAdvancedAnalytics(guildId, section as never, timezone),
-      );
-      return send(c, data);
-    } catch (err) {
-      logger.error('AnalyticsAPI', `Erreur analytics avancées (${section}):`, err);
-      return fail(c, err, 'Erreur lors du calcul des statistiques avancées', 'AnalyticsAPI');
-    }
-  });
-
   // GET /api/dashboard/guilds/:guildId/analytics/channels/:channelId - Vue détaillée d'un salon
   router.get(`${base}/analytics/channels/:channelId`, ...gate, async (c) => {
     const guildId = c.req.param('guildId')!;
@@ -749,81 +646,6 @@ export function createAnalyticsRouter(client: Client) {
     } catch (err) {
       logger.error('AnalyticsAPI', `Erreur détail salon ${channelId}:`, err);
       return fail(c, err, 'Erreur lors de la récupération des détails du salon', 'AnalyticsAPI');
-    }
-  });
-
-  // GET /api/dashboard/guilds/:guildId/analytics/members/:userId - Member detailed analytics
-  router.get(`${base}/analytics/members`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const q = c.var.analyticsQuery;
-    const userId = q.get('userId');
-    if (!userId) {
-      return send(c, { error: 'userId requis' }, 400);
-    }
-    try {
-      const periodDays = Math.min(90, Math.max(7, parseInt(q.get('period') || '30', 10) || 30));
-      const now = new Date();
-      const startDate = new Date(now);
-      startDate.setDate(startDate.getDate() - periodDays);
-      const startDateKey = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')}`;
-
-      const dailyStats = await prismaRead.memberDailyStat.findMany({
-        where: { guildId, userId, dateKey: { gte: startDateKey } },
-        orderBy: { dateKey: 'asc' },
-      });
-
-      const totalMessages = dailyStats.reduce((s, d) => s + d.messagesCount, 0);
-      const totalVoice = dailyStats.reduce((s, d) => s + d.voiceMinutes, 0);
-      const activeDays = dailyStats.length;
-
-      return send(c, {
-        userId,
-        period: periodDays,
-        totalMessages,
-        totalVoiceMinutes: totalVoice,
-        activeDays,
-        dailyTrend: dailyStats.map(d => ({
-          dateKey: d.dateKey,
-          messages: d.messagesCount,
-          voiceMinutes: d.voiceMinutes,
-        })),
-      });
-    } catch (err) {
-      logger.error('AnalyticsAPI', 'Error computing member analytics:', err);
-      return fail(c, err, 'Erreur analytics membre', 'AnalyticsAPI');
-    }
-  });
-
-  // GET /api/dashboard/guilds/:guildId/analytics/correlation - Messages vs Voice correlation
-  router.get(`${base}/analytics/correlation`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const q = c.var.analyticsQuery;
-    try {
-      // Bornée comme les autres périodes : non numérique, elle donnait une date invalide ;
-      // démesurée, elle lançait une lecture de toute l'histoire du serveur.
-      const periodDays = Math.min(365, Math.max(1, parseInt(q.get('period') || '30', 10) || 30));
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - periodDays);
-      const startDateKey = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')}`;
-
-      const memberStats = await prismaRead.memberDailyStat.groupBy({
-        by: ['userId'],
-        where: { guildId, dateKey: { gte: startDateKey } },
-        _sum: { messagesCount: true, voiceMinutes: true },
-      });
-
-      const scatterData = memberStats
-        .filter(m => (m._sum.messagesCount ?? 0) > 0 || (m._sum.voiceMinutes ?? 0) > 0)
-        .map(m => ({
-          userId: m.userId,
-          messages: m._sum.messagesCount ?? 0,
-          voice: m._sum.voiceMinutes ?? 0,
-        }));
-
-      return send(c, { data: scatterData });
-    } catch (err) {
-      logger.error('AnalyticsAPI', 'Error computing correlation:', err);
-      return fail(c, err, 'Erreur analytics correlation', 'AnalyticsAPI');
     }
   });
 
@@ -937,70 +759,6 @@ export function createAnalyticsRouter(client: Client) {
     } catch (err) {
       logger.error('AnalyticsAPI', 'Error computing invites analytics:', err);
       return fail(c, err, 'Erreur analytics invites', 'AnalyticsAPI');
-    }
-  });
-
-  // GET /api/dashboard/guilds/:guildId/analytics/heatmap - Hourly activity heatmap
-  router.get(`${base}/analytics/heatmap`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const q = c.var.analyticsQuery;
-    try {
-      const days = Math.min(365, Math.max(1, parseInt(q.get('days') || '30', 10) || 30));
-      const startDate = q.get('startDate');
-      const endDate = q.get('endDate');
-      const timezone = await resolveViewTimezone(q.get('tz'), guildId);
-      const heatmapData = await getHourlyHeatmapData(guildId, { days, startDate, endDate, timezone });
-      if (q.get('compare') !== '1') {
-        return send(c, heatmapData);
-      }
-      // Avec `compare=1`, la grille de la période d'avant (même durée) suit,
-      // pour montrer comment les créneaux se sont déplacés.
-      if ([startDate, endDate].some((date) => date && Number.isNaN(Date.parse(`${date.slice(0, 10)}T00:00:00Z`)))) {
-        return send(c, { error: 'Date de fenêtre invalide' }, 400);
-      }
-      const dayMs = 86_400_000;
-      const endKey = (endDate ?? new Date().toISOString()).slice(0, 10);
-      const startKey = startDate ? startDate.slice(0, 10) : new Date(Date.parse(`${endKey}T00:00:00Z`) - days * dayMs).toISOString().slice(0, 10);
-      const span = Math.round((Date.parse(`${endKey}T00:00:00Z`) - Date.parse(`${startKey}T00:00:00Z`)) / dayMs);
-      const prevEnd = new Date(Date.parse(`${startKey}T00:00:00Z`) - dayMs).toISOString().slice(0, 10);
-      const prevStart = new Date(Date.parse(`${prevEnd}T00:00:00Z`) - span * dayMs).toISOString().slice(0, 10);
-      const previous = await getHourlyHeatmapData(guildId, { startDate: prevStart, endDate: prevEnd, timezone });
-      return send(c, { current: heatmapData, previous, timezone, range: { start: startKey, end: endKey, prevStart, prevEnd } });
-    } catch (err) {
-      logger.error('AnalyticsAPI', 'Error computing heatmap:', err);
-      return fail(c, err, 'Erreur heatmap analytics', 'AnalyticsAPI');
-    }
-  });
-
-  // GET /api/dashboard/guilds/:guildId/analytics/weekly-comparison - Week over week comparison
-  router.get(`${base}/analytics/weekly-comparison`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const q = c.var.analyticsQuery;
-    try {
-      const offset = Math.min(12, Math.max(1, parseInt(q.get('offset') || '1', 10) || 1));
-      const rawMode = q.get('mode') || 'week';
-      const mode = (rawMode === 'month' ? 'month' : 'week') as 'week' | 'month';
-      const comparisonData = await getWeekOverWeekComparison(guildId, { offset, mode });
-      return send(c, comparisonData);
-    } catch (err) {
-      logger.error('AnalyticsAPI', 'Error computing weekly comparison:', err);
-      return fail(c, err, 'Erreur comparaison semaine/semaine', 'AnalyticsAPI');
-    }
-  });
-
-  // GET /api/dashboard/guilds/:guildId/analytics/growth-retention - Growth and retention metrics
-  router.get(`${base}/analytics/growth-retention`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const q = c.var.analyticsQuery;
-    try {
-      const days = Math.min(365, Math.max(7, parseInt(q.get('days') || '90', 10)));
-      const startDate = q.get('startDate');
-      const endDate = q.get('endDate');
-      const growthData = await getGrowthAndRetention(guildId, { days, startDate, endDate });
-      return send(c, growthData);
-    } catch (err) {
-      logger.error('AnalyticsAPI', 'Error computing growth/retention:', err);
-      return fail(c, err, 'Erreur growth/retention analytics', 'AnalyticsAPI');
     }
   });
 

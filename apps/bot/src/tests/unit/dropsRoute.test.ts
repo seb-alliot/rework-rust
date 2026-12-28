@@ -44,10 +44,10 @@ const mockDb = {
   },
 };
 
-let abandonedClaimCount = 0;
-let claimRows: Array<Record<string, unknown>> = [];
+const abandonedClaimCount = 0;
+const claimRows: Array<Record<string, unknown>> = [];
 
-let recentDropRows: Array<Record<string, unknown>> = [];
+const recentDropRows: Array<Record<string, unknown>> = [];
 
 for (const dbPath of ['../../utils/db.ts', '../../utils/db.js']) {
   mock.module(path.resolve(__dirname, dbPath), () => ({
@@ -200,62 +200,6 @@ describe('handleDropsRoutes - onboarding et offres', () => {
   });
 });
 
-describe('handleDropsRoutes - historique', () => {
-  beforeEach(() => {
-    guildRow = {
-      id: 'guild-123',
-      dropsEnabled: true,
-      dropChannelId: null,
-      dropMentionRoleId: null,
-      dropLifetimeMinutes: 60,
-      dropDeleteAfterMinutes: 0,
-    };
-    const base = { mode: 'FIRST', channelId: 'salon-1', maxClaims: 1, claimCount: 1, createdAt: new Date(), expiresAt: new Date(), closedAt: null };
-    recentDropRows = [
-      { ...base, id: 'drop-objet', type: 'RPG_ITEM', itemId: 'epee', amount: 2 },
-      { ...base, id: 'drop-xp', type: 'XP', itemId: null, amount: 120 },
-    ];
-  });
-
-  test('un drop d\'objet nomme la pièce tombée, les autres non', async () => {
-    const res = createMockResponse();
-    await handleDropsRoutes(
-      createMockRequest({}, 'GET'),
-      res,
-      ['api', 'dashboard', 'guilds', 'guild-123', 'drops'],
-      mockClient,
-      mockUser,
-      'guild-123',
-      mockAccess,
-    );
-
-    expect(res.statusCode).toBe(200);
-    const { recentDrops } = JSON.parse(res.body);
-    expect(recentDrops[0].item).toEqual({ name: 'Lame du Crépuscule', emoji: 'E' });
-    expect(recentDrops[1].item).toBeNull();
-  });
-
-  test('les gabarits de l\'annonce arrivent avec leurs trous, pour l\'aperçu', async () => {
-    const res = createMockResponse();
-    await handleDropsRoutes(
-      createMockRequest({}, 'GET'),
-      res,
-      ['api', 'dashboard', 'guilds', 'guild-123', 'drops'],
-      mockClient,
-      mockUser,
-      'guild-123',
-      mockAccess,
-    );
-
-    const { announcement } = JSON.parse(res.body);
-    expect(announcement.first).toContain('{amount}');
-    expect(announcement.first).toContain('{resource}');
-    expect(announcement.race).toContain('{winners}');
-    expect(announcement.window).toContain('{closes}');
-    expect(Object.keys(announcement.resources).sort()).toEqual(['CLAN_POINTS', 'COINS', 'RPG_ITEM', 'RPG_XP', 'XP']);
-  });
-});
-
 describe('handleDropsRoutes - jackpot', () => {
   beforeEach(() => {
     mockDb.guild.update.mockClear();
@@ -288,39 +232,6 @@ describe('handleDropsRoutes - jackpot', () => {
     expect(mockDb.guild.update).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ dropJackpotEnabled: true, dropJackpotChance: 50, dropJackpotMultiplier: 5 }),
     }));
-  });
-});
-
-describe('handleDropsRoutes - bilan de la semaine', () => {
-  beforeEach(() => {
-    guildRow = {
-      id: 'guild-123',
-      dropsEnabled: true,
-      dropChannelId: null,
-      dropMentionRoleId: null,
-      dropLifetimeMinutes: 60,
-      dropDeleteAfterMinutes: 0,
-    };
-    recentDropRows = [];
-  });
-
-  test('chaque type a son nombre de drops terminés et de drops sans gagnant', async () => {
-    const res = createMockResponse();
-    await handleDropsRoutes(
-      createMockRequest({}, 'GET'),
-      res,
-      ['api', 'dashboard', 'guilds', 'guild-123', 'drops'],
-      mockClient,
-      mockUser,
-      'guild-123',
-      mockAccess,
-    );
-
-    expect(res.statusCode).toBe(200);
-    const { weeklyOutcomes } = JSON.parse(res.body);
-    expect(weeklyOutcomes.XP).toEqual({ closed: 10, unclaimed: 6 });
-    expect(weeklyOutcomes.COINS).toEqual({ closed: 3, unclaimed: 0 });
-    expect(weeklyOutcomes.RPG_ITEM).toEqual({ closed: 0, unclaimed: 0 });
   });
 });
 
@@ -392,22 +303,6 @@ describe('handleDropsRoutes - règles de ramassage', () => {
     }));
   });
 
-  test('les règles sont relues à la lecture de la page', async () => {
-    const res = createMockResponse();
-    await handleDropsRoutes(
-      createMockRequest({}, 'GET'),
-      res,
-      ['api', 'dashboard', 'guilds', 'guild-123', 'drops'],
-      mockClient,
-      mockUser,
-      'guild-123',
-      mockAccess,
-    );
-
-    expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.body).dropClaimRules).toEqual({ dailyLimit: 0, minMemberDays: 7, requiredRoleId: null });
-  });
-
   /** Serveur en cache avec ses rôles : l'API peut vérifier le rôle requis. */
   const clientAvecRoles = {
     guilds: { cache: new Map([['guild-123', { name: 'Serveur', roles: { cache: new Map([['role-vip', {}]]) } }]]) },
@@ -458,94 +353,5 @@ describe('handleDropsRoutes - règles de ramassage', () => {
     );
 
     expect(res.statusCode).toBe(200);
-  });
-
-  test('la page reçoit le nombre de versements abandonnés', async () => {
-    abandonedClaimCount = 2;
-    const res = createMockResponse();
-    await handleDropsRoutes(
-      createMockRequest({}, 'GET'),
-      res,
-      ['api', 'dashboard', 'guilds', 'guild-123', 'drops'],
-      mockClient,
-      mockUser,
-      'guild-123',
-      mockAccess,
-    );
-
-    expect(JSON.parse(res.body).abandonedClaims).toBe(2);
-    const [args] = mockDb.dropClaim.count.mock.calls.at(-1) as unknown as [{ where: { guildId: string; abandonedAt: { gte: Date } } }];
-    expect(args.where.guildId).toBe('guild-123');
-    // Seuls les abandons récents comptent : une alerte ancienne n'a plus rien à dire.
-    expect(args.where.abandonedAt.gte.getTime()).toBeGreaterThan(Date.now() - 8 * 24 * 60 * 60 * 1000);
-    expect(args.where.abandonedAt.gte.getTime()).toBeLessThan(Date.now() - 6 * 24 * 60 * 60 * 1000);
-    abandonedClaimCount = 0;
-  });
-});
-
-describe('handleDropsRoutes - historique', () => {
-  const HISTORY = ['api', 'dashboard', 'guilds', 'guild-123', 'drops', 'history'];
-  const base = { mode: 'FIRST', channelId: 'salon-1', itemId: null, maxClaims: 1, claimCount: 1, expiresAt: new Date(), closedAt: null, jackpot: false };
-  const rangee = (index: number) => ({ ...base, id: `drop-${index}`, type: 'XP', amount: 10, createdAt: new Date(Date.UTC(2026, 10, 13, 12, index)) });
-
-  beforeEach(() => {
-    mockDb.drop.findMany.mockClear();
-    mockDb.dropClaim.findMany.mockClear();
-  });
-
-  async function appeler(url: string, parts = HISTORY) {
-    const res = createMockResponse();
-    await handleDropsRoutes(createMockRequest({}, 'GET', url), res, parts, mockClient, mockUser, 'guild-123', mockAccess);
-    return res;
-  }
-
-  test('une page de dix drops, et le signal qu\'il en reste', async () => {
-    recentDropRows = Array.from({ length: 11 }, (_, index) => rangee(index));
-    const res = await appeler('/api/dashboard/guilds/guild-123/drops/history');
-
-    expect(res.statusCode).toBe(200);
-    const body = JSON.parse(res.body);
-    expect(body.drops).toHaveLength(10);
-    expect(body.hasMore).toBe(true);
-    const [args] = mockDb.drop.findMany.mock.calls.at(-1) as unknown as [{ take: number; where: Record<string, unknown> }];
-    expect(args.take).toBe(11);
-    expect(args.where).toEqual({ guildId: 'guild-123' });
-  });
-
-  test('filtre par type et reprend avant le dernier drop affiché', async () => {
-    recentDropRows = [rangee(1)];
-    const before = '2026-11-13T12:05:00.000Z';
-    const res = await appeler(`/api/dashboard/guilds/guild-123/drops/history?type=COINS&before=${encodeURIComponent(before)}`);
-
-    expect(JSON.parse(res.body).hasMore).toBe(false);
-    const [args] = mockDb.drop.findMany.mock.calls.at(-1) as unknown as [{ where: Record<string, unknown> }];
-    expect(args.where).toEqual({ guildId: 'guild-123', type: 'COINS', createdAt: { lt: new Date(before) } });
-  });
-
-  test('un type ou une date illisible est ignoré plutôt que refusé', async () => {
-    recentDropRows = [];
-    await appeler('/api/dashboard/guilds/guild-123/drops/history?type=PIZZA&before=hier');
-
-    const [args] = mockDb.drop.findMany.mock.calls.at(-1) as unknown as [{ where: Record<string, unknown> }];
-    expect(args.where).toEqual({ guildId: 'guild-123' });
-  });
-
-  test('les gagnants d\'un drop, avec l\'état de leur versement', async () => {
-    const claimedAt = new Date('2026-11-13T12:00:00Z');
-    claimRows = [
-      { userId: 'membre-1', amount: 120, createdAt: claimedAt, paidAt: claimedAt, abandonedAt: null },
-      { userId: 'membre-2', amount: 120, createdAt: claimedAt, paidAt: null, abandonedAt: null },
-      { userId: 'membre-3', amount: 120, createdAt: claimedAt, paidAt: null, abandonedAt: claimedAt },
-    ];
-    const res = await appeler('/api/dashboard/guilds/guild-123/drops/history/drop-1', [...HISTORY, 'drop-1']);
-
-    expect(res.statusCode).toBe(200);
-    const { winners } = JSON.parse(res.body);
-    expect(winners.map((winner: { status: string }) => winner.status)).toEqual(['paid', 'pending', 'abandoned']);
-    expect(winners[0]).toMatchObject({ userId: 'membre-1', name: null, amount: 120 });
-    // Le drop est cherché dans ce serveur : un identifiant d'un autre serveur ne renvoie rien.
-    const [args] = mockDb.dropClaim.findMany.mock.calls.at(-1) as unknown as [{ where: Record<string, unknown> }];
-    expect(args.where).toEqual({ dropId: 'drop-1', guildId: 'guild-123' });
-    claimRows = [];
   });
 });

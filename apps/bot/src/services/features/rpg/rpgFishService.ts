@@ -25,7 +25,7 @@ import { UserFacingError } from '../../../utils/userFacingError.js';
 import { resolveGuildLocale } from '../../../utils/i18n.js';
 import * as m from '../../../lib/paraglide/messages.js';
 
-export class FishCatalogError extends UserFacingError {
+class FishCatalogError extends UserFacingError {
   constructor(message: string, readonly status: number) {
     super(message);
     this.name = 'FishCatalogError';
@@ -130,14 +130,6 @@ export async function saveGuildFish(guildId: string, input: FishInput, key?: str
     return tx.rpgFish.update({ where: { id: row.id }, data });
   });
   return { fish, created: false };
-}
-
-export async function setGuildFishEnabled(guildId: string, key: string, enabled: boolean): Promise<RpgFish> {
-  const target = await findTarget(guildId, key);
-  if (target.row) return prisma.rpgFish.update({ where: { id: target.row.id }, data: { enabled } });
-
-  const base = DEFAULT_FISH.find((fish) => fish.name === target.defaultName)!;
-  return prisma.rpgFish.create({ data: { guildId, ...base, enabled } });
 }
 
 /**

@@ -117,46 +117,6 @@ export const buildModuleUpdatesForPreset = (presetKey: DashboardPresetKey) => {
 export { buildCommandRestrictionsForPreset } from '../../../shared.js';
 
 /**
- * Verifie la signature binaire (magic bytes) d un fichier televerse, pour ne
- * pas se fier au seul mimeType annonce par le client.
- *
- * Etait declaree au milieu du corps de handleModulesRoutes, en colonne 0.
- */
-export function verifyMagicBytes(buffer: Buffer, mimeType: string): boolean {
-  if (mimeType === 'image/jpeg') {
-    return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-  }
-  if (mimeType === 'image/png') {
-    return buffer.length >= 4 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
-  }
-  if (mimeType === 'image/gif') {
-    return buffer.length >= 4 && buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x38;
-  }
-  if (mimeType === 'image/webp') {
-    return buffer.length >= 12 &&
-           buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46 && // RIFF
-           buffer[8] === 0x57 && buffer[9] === 0x45 && buffer[10] === 0x42 && buffer[11] === 0x50; // WEBP
-  }
-  if (mimeType === 'application/pdf') {
-    return buffer.length >= 4 && buffer[0] === 0x25 && buffer[1] === 0x50 && buffer[2] === 0x44 && buffer[3] === 0x46; // %PDF
-  }
-  if (mimeType === 'video/mp4') {
-    return buffer.length >= 8 && buffer[4] === 0x66 && buffer[5] === 0x74 && buffer[6] === 0x79 && buffer[7] === 0x70; // ftyp
-  }
-  if (mimeType === 'video/webm') {
-    return buffer.length >= 4 && buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3; // EBML
-  }
-  if (mimeType === 'video/quicktime') {
-    return buffer.length >= 8 && (
-      (buffer[4] === 0x66 && buffer[5] === 0x74 && buffer[6] === 0x79 && buffer[7] === 0x70) || // ftyp
-      (buffer[4] === 0x6d && buffer[5] === 0x6f && buffer[6] === 0x6f && buffer[7] === 0x76) || // moov
-      (buffer[4] === 0x6d && buffer[5] === 0x64 && buffer[6] === 0x61 && buffer[7] === 0x74)    // mdat
-    );
-  }
-  return false;
-}
-
-/**
  * Bascule des statistiques de mots, ecrite depuis deux pages : le panneau
  * « Analytique avancee » l'allume d'un clic, l'onglet Verification de la page
  * Comptes multiples la coche avec le reste de ses reglages. Les deux routes

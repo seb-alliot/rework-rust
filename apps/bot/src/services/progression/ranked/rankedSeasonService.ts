@@ -164,15 +164,6 @@ async function grantSeasonRewards(
   return granted;
 }
 
-/** Classement archivé d'une saison passée. */
-export async function getRankedSeasonStandings(guildId: string, seasonId: string, limit = 25) {
-  return prismaRead.rankedSeasonEntry.findMany({
-    where: { guildId, seasonId },
-    orderBy: { rank: 'asc' },
-    take: Math.min(100, Math.max(1, limit)),
-  });
-}
-
 /**
  * Clôture automatique branchée sur la saison de leveling qui vient de se
  * terminer. Sans configuration Ranked active, la saison de leveling suit son

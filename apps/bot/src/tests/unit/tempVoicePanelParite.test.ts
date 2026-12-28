@@ -1012,7 +1012,7 @@ describe('T14/T15 — ce que la route accepte et ce qu’elle sert par défaut',
     },
   } as unknown as Client);
 
-  async function appeler(method: 'GET' | 'PATCH', body: Record<string, unknown>) {
+  async function appeler(method: 'PATCH', body: Record<string, unknown>) {
     ligneGuild = GUILD_CONFIG_ROW;
     const res = reponse();
     await handleChannelsManagementRoutes({
@@ -1070,7 +1070,7 @@ describe('T14/T15 — ce que la route accepte et ce qu’elle sert par défaut',
     expect(ok.statusCode).toBe(200);
   }, 60_000);
 
-  test('T15 — les défauts du schéma Prisma, de la route et du service sont les MÊMES, et servis à une guilde sans ligne', async () => {
+  test('T15 — les défauts du schéma Prisma et du service sont les MÊMES, et rendus à une guilde sans ligne', async () => {
     // ÉCHOUE SI : les `@default(...)` du schéma et l'une de leurs copies
     // divergent. Ces cinq valeurs sont recopiées à la main dans cinq endroits
     // (schéma Prisma, route, service, `moderation.ts`, `ChannelsManagement.svelte`)
@@ -1118,23 +1118,10 @@ describe('T14/T15 — ce que la route accepte et ce qu’elle sert par défaut',
       reservationFallbackMode: PRESENTATION_PAR_DEFAUT.repliReservation,
     } as Record<string, unknown>).toEqual(attendu);
 
-    // 3. La route, pour une guilde qui n'a JAMAIS rien réglé : aucune ligne en
-    // base, et pourtant les cinq défauts servis — la page doit montrer l'état
-    // réel, pas des cases vides.
     lignesParServeur.set(GUILD_A, null);
     prismaMock.tempVoiceModPermissionsConfig.findUnique = mock(async () => null);
-    const res = await appeler('GET', {});
-    expect(res.statusCode).toBe(200);
-    const servi = JSON.parse(res.body).tempVoiceModPermissions as Record<string, unknown>;
-    expect({
-      panelMode: servi.panelMode,
-      stateLayout: servi.stateLayout,
-      stateColors: servi.stateColors,
-      panelComponents: servi.panelComponents,
-      reservationFallbackMode: servi.reservationFallbackMode,
-    } as Record<string, unknown>).toEqual(attendu);
 
-    // 4. Et le panneau du bot, pour cette même guilde sans ligne : le rendu
+    // 3. Et le panneau du bot, pour une guilde sans ligne : le rendu
     // livré, natif, six champs inline — aucun PNG, aucun basculement.
     const { charge, ecrit } = await panneauEcrit(null, { presents: [OWNER, PRESENT] });
     expect(ecrit).toBe(true);

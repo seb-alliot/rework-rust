@@ -174,28 +174,3 @@ export function mentionText(actorId: string, locale: BotLocale = 'fr'): string {
 }
 
 // ── Aperçu des alertes ─────────────────────────────────────────────────────
-
-/**
- * Texte de chaque alerte tel qu'il partira, sur un exemple : les mentions
- * Discord deviennent des noms lisibles et les dates relatives une durée,
- * pour l'afficher dans le dashboard.
- */
-export function alertPreviews(actorLabel: string, now: Date, locale: BotLocale = 'fr'): Record<WellbeingAlertEvent, string> {
-  const ctx: AlertContext = {
-    actorId: 'ACTOR',
-    caseCount: 3,
-    reason: m.x10_wb_alert_preview_reason({}, { locale }),
-    expiresAt: new Date(now.getTime() + 2 * 60 * 60 * 1000),
-    action: m.x10_wb_alert_preview_action({}, { locale }),
-    reminder: 'review',
-    days: 7,
-    targetId: 'TARGET',
-    change: 'added',
-    scope: 'team',
-  };
-  const readable = (text: string) => text
-    .replace(/<@ACTOR>/g, `@${actorLabel}`)
-    .replace(/<@TARGET>/g, `@${m.x10_wb_alert_preview_member({}, { locale })}`)
-    .replace(/<t:\d+:R>/g, m.x10_wb_alert_preview_in_two_hours({}, { locale }));
-  return Object.fromEntries(WELLBEING_ALERT_EVENTS.map((event) => [event, readable(alertText(event, ctx, locale))])) as Record<WellbeingAlertEvent, string>;
-}

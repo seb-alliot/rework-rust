@@ -130,72 +130,7 @@ beforeEach(() => {
   mockDb.dashboardAuditLog.create.mockClear();
 });
 
-describe('GET /starboard', () => {
-  test('rend réglages, statistiques, état du salon et gabarits du message', async () => {
-    const { status, json } = await call('GET', '');
-    expect(status).toBe(200);
-    expect(json.config).toEqual(SETTINGS);
-    expect(json.stats.postedRecent).toBe(3);
-    expect(json.channelStats).toEqual([{ channelId: CHANNEL, count: 3 }]);
-    expect(json.health).toEqual({ channelFound: true, missingPermissions: [] });
-    expect(json.messageLabels.jumpButton).toBe('Aller au message');
-  });
-
-  test('messages présentés avec l’identité actuelle et les deux liens', async () => {
-    const { json } = await call('GET', '');
-    const [entry] = json.topEntries;
-    expect(entry.authorName).toBe('Alice');
-    expect(entry.avatarUrl).toBe('a.png');
-    expect(entry.onBoard).toBe(true);
-    expect(entry.messageUrl).toBe(`https://discord.com/channels/${GUILD}/${CHANNEL}/${ENTRY.messageId}`);
-    expect(entry.starUrl).toBe(`https://discord.com/channels/${GUILD}/${STAR_CHANNEL}/${ENTRY.starMessageId}`);
-    expect(entry.guildId).toBeUndefined();
-    expect(entry.blocked).toBe(false);
-  });
-
-  test('rôles de palier que le bot ne peut pas donner signalés', async () => {
-    currentSettings = { ...currentSettings, tiers: [{ threshold: 5, roleId: '555555555555555555' }, { threshold: 10, roleId: '888888888888888888' }] };
-    const { json } = await call('GET', '');
-    expect(json.unmanageableTierRoleIds).toEqual(['888888888888888888']);
-  });
-
-  test('auteurs du classement présentés avec leur identité', async () => {
-    const { json } = await call('GET', '');
-    expect(json.topAuthors).toEqual([{ authorId: ALICE, name: 'Alice', avatarUrl: 'a.png', count: 3, bestScore: 11 }]);
-  });
-
-  test('membres exclus présentés avec leur identité', async () => {
-    currentSettings = { ...currentSettings, blockedUserIds: [ALICE] };
-    const { json } = await call('GET', '');
-    expect(json.blockedMembers).toEqual([{ userId: ALICE, name: 'Alice', avatarUrl: 'a.png' }]);
-  });
-
-  test('message retiré de la une : pas de lien vers le salon des messages à la une', async () => {
-    dashboard.listStarboardEntries.mockImplementationOnce(async () => ({
-      entries: [{ ...ENTRY, starMessageId: null, starChannelId: null, postedAt: null }],
-      nextCursor: null,
-    }));
-    const { json } = await call('GET', '/entries');
-    expect(json.entries[0].onBoard).toBe(false);
-    expect(json.entries[0].starUrl).toBeNull();
-  });
-});
-
 describe('GET /starboard/entries', () => {
-  test('transmet les filtres validés', async () => {
-    const { status } = await call('GET', `/entries?period=week&sort=score&channelId=${CHANNEL}&authorId=${ALICE}&cursor=11_abc`);
-    expect(status).toBe(200);
-    expect(dashboard.listStarboardEntries.mock.calls[0]?.[1]).toEqual({
-      period: 'week', sort: 'score', channelId: CHANNEL, authorId: ALICE, cursor: '11_abc',
-    });
-  });
-
-  test('par défaut : tout, du plus récent au plus ancien', async () => {
-    await call('GET', '/entries');
-    expect(dashboard.listStarboardEntries.mock.calls[0]?.[1]).toEqual({
-      period: 'all', sort: 'recent', channelId: undefined, authorId: undefined, cursor: undefined,
-    });
-  });
 
   test.each([
     ['?period=year', 'période'],

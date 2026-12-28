@@ -40,7 +40,7 @@ import { visiblePresenceStatus } from '../core/presencePrivacyService.js';
 import { isModuleEnabled } from '../core/moduleGate.js';
 import { getMemberXpBoostMultiplier } from './xpBoostService.js';
 import { kotboEventBus } from '@kotbo/core';
-import prisma, { prismaRead } from '../../utils/db.js';
+import prisma from '../../utils/db.js';
 import { upsertRetryingRace } from '../../utils/upsertRetry.js';
 import { logger } from '../../utils/logger.js';
 import { isAutoGrantableRoleId } from '../../utils/adminLockPermissions.js';
@@ -501,115 +501,6 @@ export interface CurveImpact {
   beyond: number;
   /** Rôles de récompense qui changent de main, du plus mouvementé au moins. */
   rewardMoves: Array<{ roleId: string; gained: number; lost: number }>;
-}
-
-/**
- * Ce que donnerait `resyncGuildLevels` avec cette courbe, sans rien réécrire :
- * combien de membres changent de niveau, combien en perdent, et où ils se
- * répartissent. Le dashboard peut ainsi annoncer l'effet d'un réglage avant
- * l'enregistrement même quand il n'a pas la liste des membres sous la main.
- *
- * Le comptage se fait par tranche, comme le réalignement : `groupBy` donne la
- * répartition des niveaux enregistrés à l'intérieur d'une tranche, donc de quoi
- * comparer l'ancien niveau au nouveau sans sortir une ligne de la base.
- */
-export async function countCurveImpact(
-  guildId: string,
-  curve: LevelCurve,
-  windowSize = 30,
-): Promise<CurveImpact> {
-  // Lecture pure, déclenchée par un curseur du dashboard : elle part sur la
-  // réplique de lecture quand il y en a une, pour ne pas peser sur la base qui
-  // encaisse les gains d'XP.
-  const bands = await guildLevelBands(guildId, curve, prismaRead);
-  // Mêmes colonnes que l'aperçu de la courbe côté dashboard, sinon les deux
-  // graphiques ne s'alignent plus : la fenêtre suit le plafond, pas la
-  // population.
-  const columns = curve.maxLevel > 0 ? Math.min(windowSize, curve.maxLevel) : windowSize;
-  const impact: CurveImpact = {
-    total: 0,
-    changed: 0,
-    lowered: 0,
-    distribution: new Array<number>(columns).fill(0),
-    beyond: 0,
-    rewardMoves: [],
-  };
-
-  // Le nombre de niveaux qui bougent ne dit pas ce que les membres verront :
-  // ce sont les rôles qui changent de main. Les récompenses et le cumul sont
-  // lus ici plutôt que transmis, la base les tient déjà.
-  const rewards = await prismaRead.levelRoleReward.findMany({
-    where: { guildId },
-    orderBy: { level: 'asc' },
-  });
-  const stackRewards = (await getOrCreateLevelConfig(guildId).catch(() => null))?.stackRewards === true;
-  const rolesByLevel = new Map<number, string[]>();
-  const rolesAtLevel = (level: number): string[] => {
-    const known = rolesByLevel.get(level);
-    if (known) return known;
-    const earned = rewards.filter((reward) => reward.level <= level);
-    // Sans cumul, seul le palier le plus haut est porté - `rewards` est trié.
-    const roles = earned.length === 0
-      ? []
-      : stackRewards ? earned.map((reward) => reward.roleId) : [earned[earned.length - 1].roleId];
-    rolesByLevel.set(level, roles);
-    return roles;
-  };
-  const gained = new Map<string, number>();
-  const lost = new Map<string, number>();
-
-  // Par paquets plutôt qu'une tranche après l'autre : une guilde dont le
-  // meilleur membre est très haut en compte des centaines, et les enchaîner
-  // ferait attendre le dashboard bien plus longtemps que la base ne travaille.
-  const BATCH_SIZE = 8;
-  for (let start = 0; start < bands.length; start += BATCH_SIZE) {
-    const batch = bands.slice(start, start + BATCH_SIZE);
-    const results = await Promise.all(batch.map((band) => prismaRead.memberLevel.groupBy({
-      by: ['level'],
-      where: { guildId, xp: band.xp },
-      _count: { _all: true },
-    })));
-
-    batch.forEach((band, index) => {
-      let inBand = 0;
-      for (const group of results[index]) {
-        const count = group._count._all;
-        inBand += count;
-        if (group.level === band.level) continue;
-        impact.changed += count;
-        if (group.level > band.level) impact.lowered += count;
-
-        if (rewards.length > 0) {
-          const before = rolesAtLevel(group.level);
-          const after = rolesAtLevel(band.level);
-          for (const roleId of after) {
-            if (!before.includes(roleId)) gained.set(roleId, (gained.get(roleId) ?? 0) + count);
-          }
-          for (const roleId of before) {
-            if (!after.includes(roleId)) lost.set(roleId, (lost.get(roleId) ?? 0) + count);
-          }
-        }
-      }
-
-      impact.total += inBand;
-      if (band.level <= impact.distribution.length) {
-        impact.distribution[band.level - 1] = inBand;
-      } else {
-        impact.beyond += inBand;
-      }
-    });
-  }
-
-  impact.rewardMoves = [...new Set([...gained.keys(), ...lost.keys()])]
-    .map((roleId) => ({ roleId, gained: gained.get(roleId) ?? 0, lost: lost.get(roleId) ?? 0 }))
-    .sort((a, b) => (b.gained + b.lost) - (a.gained + a.lost));
-
-  return impact;
-}
-
-/** À appeler après toute écriture de `LevelRoleReward`. */
-export async function invalidateLevelRewardsCache(guildId: string): Promise<void> {
-  await cache.delete(`guild:${guildId}:level_rewards`);
 }
 
 /**

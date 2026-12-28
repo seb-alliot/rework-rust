@@ -5,32 +5,9 @@ import { formatGuildDateTime } from '../../../../utils/timezone.js';
 import { auditUserOf, fail, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
 import { getGuildName, pushAudit } from '../../../shared.js';
 import {
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  getCalls,
   createCall,
   updateCall,
   deleteCall,
-  getCallPermissionConfig,
-  updateCallPermissionConfig,
   canUserCreateCall,
   
   
@@ -43,18 +20,6 @@ export function createCallsRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId';
   const gate = guildRoute(client);
-
-
-  router.get(`${base}/calls`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const calls = await getCalls(guildId);
-      return send(c, { calls });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error getting calls:', err);
-      return fail(c, err, 'Erreur lors de la récupération des appels', 'StaffAPI');
-    }
-  });
 
   router.post(`${base}/calls`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
@@ -185,70 +150,6 @@ export function createCallsRouter(client: Client) {
     } catch (err) {
       logger.error('StaffAPI', 'Error deleting call:', err);
       return fail(c, err, "Erreur lors de la suppression de l'appel", 'StaffAPI');
-    }
-  });
-
-  router.get(`${base}/calls/config`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const access = c.var.effectiveAccess;
-    try {
-      const config = await getCallPermissionConfig(guildId);
-
-      let canCreate = access.canManageSettings || access.level === 'admin';
-      if (!canCreate) {
-        const discordGuild = client.guilds.cache.get(guildId) ?? await client.guilds.fetch(guildId).catch(() => null);
-        const member = discordGuild ? await discordGuild.members.fetch(user.userId).catch(() => null) : null;
-        const roleIds = member ? Array.from(member.roles.cache.keys()) : [];
-        canCreate = await canUserCreateCall(guildId, user.userId, roleIds);
-      }
-
-      return send(c, { config, canCreate });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error getting call permission config:', err);
-      return fail(c, err, 'Erreur lors de la récupération de la configuration des appels', 'StaffAPI');
-    }
-  });
-
-  router.post(`${base}/calls/config`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const access = c.var.effectiveAccess;
-    const auditUser = auditUserOf(c);
-    if (!access.canManageSettings) {
-      return send(c, { error: 'Accès refusé' }, 403);
-    }
-
-    try {
-      const body = await readBody<{
-        mode: 'EVERYONE' | 'RESTRICTED';
-        allowedRoleIds?: string[];
-        allowedUserIds?: string[];
-      }>(c);
-
-      if (body?.mode !== 'EVERYONE' && body?.mode !== 'RESTRICTED') {
-        return send(c, { error: 'mode doit être EVERYONE ou RESTRICTED' }, 400);
-      }
-
-      const config = await updateCallPermissionConfig(guildId, {
-        mode: body.mode,
-        allowedRoleIds: Array.isArray(body.allowedRoleIds) ? body.allowedRoleIds.filter((id) => typeof id === 'string') : [],
-        allowedUserIds: Array.isArray(body.allowedUserIds) ? body.allowedUserIds.filter((id) => typeof id === 'string') : [],
-      });
-
-      await pushAudit(guildId, {
-        user: auditUser,
-        action: 'Mise à jour permissions appels',
-        context: getGuildName(client, guildId),
-        module: 'Staff Management',
-        eventType: 'Manuel',
-        details: `Mode: ${config.mode}, Rôles: ${config.allowedRoleIds.length}, Membres: ${config.allowedUserIds.length}`,
-        channelId: null,
-      });
-
-      return send(c, { config });
-    } catch (err) {
-      logger.error('StaffAPI', 'Error updating call permission config:', err);
-      return fail(c, err, 'Erreur lors de la mise à jour de la configuration des appels', 'StaffAPI');
     }
   });
 

@@ -7,9 +7,7 @@
  * (gravité critique, statut clos, motif « résolu ») reste fixe : relances,
  * effacement et bilan en dépendent.
  */
-import { randomUUID } from 'node:crypto';
 import { CRISIS_PROTOCOL_TASKS, TASK_LABEL_MAX } from './wellbeingCasePolicy.js';
-import { sharesNetworkPool } from './wellbeingNetworkPolicy.js';
 import { DAY_MS, trimmedText } from './wellbeingPolicyShared.js';
 
 export interface LabeledItem {
@@ -208,48 +206,3 @@ export function cleanNoteTemplates(input: unknown, newId: () => string): NoteTem
 }
 
 // ── Journal ────────────────────────────────────────────────────────────────
-
-export type CustomizationKind = 'categories' | 'crisisTasks' | 'taskPlans' | 'tags' | 'noteTemplates';
-
-const CUSTOMIZATION_NAMES: Record<CustomizationKind, { name: string; none: string }> = {
-  categories: { name: 'Catégories', none: 'catégories de départ' },
-  crisisTasks: { name: 'Protocole de crise', none: 'protocole de départ' },
-  taskPlans: { name: "Plans d'action types", none: 'aucun' },
-  tags: { name: 'Étiquettes', none: 'aucune' },
-  noteTemplates: { name: 'Trames de notes', none: 'aucune' },
-};
-
-/** Colonne de la configuration et nettoyage de chaque réglage. */
-export const CUSTOMIZATION_FIELDS: Record<CustomizationKind, { column: string; clean: (input: unknown, newId: () => string) => Array<{ label: string }> }> = {
-  categories: { column: 'caseCategories', clean: cleanCaseCategories },
-  crisisTasks: { column: 'crisisTasks', clean: (input) => cleanCrisisTasks(input) },
-  taskPlans: { column: 'taskPlans', clean: cleanTaskPlans },
-  tags: { column: 'caseTags', clean: cleanTags },
-  noteTemplates: { column: 'noteTemplates', clean: cleanNoteTemplates },
-};
-
-/** Réglage connu ; `Object.hasOwn` écarte les noms hérités (`constructor`, `toString`...). */
-const isKind = (value: unknown): value is CustomizationKind => typeof value === 'string' && Object.hasOwn(CUSTOMIZATION_FIELDS, value);
-
-/**
- * Réglages qu'une cellule reprend d'une autre cellule de son réseau, prêts à
- * enregistrer (colonne, valeur nettoyée), ou `null` si cette cellule ne
- * partage pas avec le réseau. Seuls des libellés passent : aucun dossier.
- */
-export function copyableCustomization(
-  source: { enabled: boolean; networkPool?: boolean } & Record<string, unknown>,
-  kinds: readonly unknown[],
-  newId: () => string = () => randomUUID().slice(0, 8),
-): Record<string, Array<{ label: string }>> | null {
-  if (!sharesNetworkPool(source)) return null;
-  return Object.fromEntries([...new Set(kinds.filter(isKind))].map((kind) => {
-    const { column, clean } = CUSTOMIZATION_FIELDS[kind];
-    return [column, clean(source[column], newId)];
-  }));
-}
-
-/** Ligne d'audit d'un réglage de la cellule. */
-export function describeCustomization(kind: CustomizationKind, items: ReadonlyArray<{ label: string }>): string {
-  const { name, none } = CUSTOMIZATION_NAMES[kind];
-  return `${name} : ${items.length > 0 ? items.map((item) => item.label).join(', ') : none}`;
-}

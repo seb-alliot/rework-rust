@@ -93,46 +93,6 @@ export function createThreadPanelsRouter(client: Client) {
   });
   const ownedGate = [...gate, ownedPanel] as const;
 
-
-
-  router.get(`${base}/auto-thread/panels`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const rows = await prisma.threadPanel.findMany({ where: { guildId }, orderBy: { createdAt: 'asc' } });
-      // Les tags des forums : l'état du serveur ne les porte pas, et seuls les
-      // boutons « post de forum » en ont besoin.
-      const forums = [...(client.guilds.cache.get(guildId)?.channels.cache.values() ?? [])]
-        .filter((channel) => channel.type === ChannelType.GuildForum || channel.type === ChannelType.GuildMedia)
-        .map((channel) => ({
-          id: channel.id,
-          name: channel.name,
-          tags: channel.availableTags.map((tag) => ({ id: tag.id, name: tag.name, emoji: tag.emoji?.name ?? null })),
-        }));
-      return send(c, { panels: await withStats(rows), forums });
-    } catch (err) {
-      return fail(c, err, 'Erreur lors du chargement des panneaux', 'ThreadPanelAPI');
-    }
-  });
-
-  router.post(`${base}/auto-thread/panels`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const { audit, readPanel } = helpers(c);
-    try {
-      const input = await readPanel();
-      if ('error' in input) {
-        return send(c, { error: input.error }, 400);
-      }
-      if (await prisma.threadPanel.count({ where: { guildId } }) >= THREAD_PANEL_LIMITS.panelsPerGuild) {
-        return send(c, { error: `Limite atteinte : ${THREAD_PANEL_LIMITS.panelsPerGuild} panneaux par serveur.` }, 400);
-      }
-      const panel = await prisma.threadPanel.create({ data: { guildId, channelId: input.channelId, ...toRow(input.data) } });
-      await audit('Création d’un panneau de discussion', `« ${panel.name} » dans le salon ${panel.channelId}.`, panel.channelId);
-      return send(c, { ok: true, panel: (await withStats([panel]))[0] });
-    } catch (err) {
-      return fail(c, err, 'Erreur lors de la création du panneau', 'ThreadPanelAPI');
-    }
-  });
-
   router.put(`${base}/auto-thread/panels/:id`, ...ownedGate, async (c) => {
     const existing = c.var.existing;
     const guildId = c.req.param('guildId');

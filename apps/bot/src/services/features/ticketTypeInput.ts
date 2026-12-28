@@ -4,7 +4,7 @@
  */
 import { ticketTypeLook } from './ticketTypeLook.js';
 
-export const roleIdList = (value: unknown): string[] => (Array.isArray(value)
+const roleIdList = (value: unknown): string[] => (Array.isArray(value)
   ? [...new Set(value.filter((id): id is string => typeof id === 'string' && /^\d{17,20}$/.test(id)))].slice(0, 25)
   : []);
 

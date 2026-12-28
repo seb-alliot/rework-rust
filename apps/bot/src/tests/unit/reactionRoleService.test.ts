@@ -68,7 +68,6 @@ const {
   menuMessageStatus,
   normalizeEmbedColor,
   normalizeMenuDescription,
-  roleMemberCounts,
   normalizeButtonStyle,
   updateReactionRoleMenu,
 } = await import('../../services/features/reactionRoleService.js');
@@ -756,18 +755,6 @@ describe('suivi des menus publiés', () => {
     expect(await menuMessageStatus(guild, { channelId: 'salon-1', messageId: 'message-1' })).toBe('unknown');
   });
 
-  test('compte les membres de chaque rôle des menus, une seule fois par rôle', () => {
-    const guild = {
-      roles: {
-        cache: new Map([
-          ['rouge', { members: { size: 42 } }],
-          ['bleu', { members: { size: 17 } }],
-        ]),
-      },
-    } as never;
-
-    expect(roleMemberCounts(guild, ['rouge', 'bleu', 'rouge', 'disparu'])).toEqual({ rouge: 42, bleu: 17 });
-  });
 });
 
 describe('texte du message d’un menu', () => {

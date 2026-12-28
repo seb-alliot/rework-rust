@@ -37,14 +37,10 @@ const {
   resolveLastSilentActivity,
   resolveLastAnyActivity,
   resolveProtections,
-  sanitizeGhostConfigPatch,
   executeGhostPrune,
   getGhostConfig,
-  upsertGhostConfig,
   buildProtectionContext,
-  recomputeGhostStatuses,
   previewGhostPrune,
-  getGhostPruneRuns,
   GhostPruneValidationError,
   DEFAULT_GHOST_CONFIG,
 } = await import('../../services/analytics/ghostMembersService');
@@ -208,45 +204,6 @@ describe('computeGhostScore', () => {
   });
 });
 
-describe('sanitizeGhostConfigPatch', () => {
-  test('borne les seuils hors limites au lieu de les rejeter', () => {
-    const patch = sanitizeGhostConfigPatch({ inactiveDays: 5000, spectatorWindowDays: 0 });
-    expect(patch.inactiveDays).toBe(730);
-    expect(patch.spectatorWindowDays).toBe(1);
-  });
-
-  test('ignore les champs de type invalide', () => {
-    const patch = sanitizeGhostConfigPatch({ inactiveDays: 'beaucoup', enabled: 'oui' });
-    expect(patch.inactiveDays).toBeUndefined();
-    expect(patch.enabled).toBeUndefined();
-  });
-
-  test('ne retient que des identifiants de rôle plausibles', () => {
-    const patch = sanitizeGhostConfigPatch({
-      protectedRoleIds: ['123456789012345678', 'pas-un-id', '', 42],
-    });
-    expect(patch.protectedRoleIds).toEqual(['123456789012345678']);
-  });
-
-  test('accepte les booléens de garde-fous', () => {
-    const patch = sanitizeGhostConfigPatch({ protectStaff: false, protectBoosters: true });
-    expect(patch.protectStaff).toBe(false);
-    expect(patch.protectBoosters).toBe(true);
-  });
-
-  test('rejette un motif vide mais tronque un motif trop long', () => {
-    expect(sanitizeGhostConfigPatch({ pruneReason: '   ' }).pruneReason).toBeUndefined();
-    const long = sanitizeGhostConfigPatch({ pruneReason: 'x'.repeat(600) }).pruneReason as string;
-    expect(long.length).toBe(400);
-  });
-
-  test('ne laisse passer aucun champ inconnu', () => {
-    const patch = sanitizeGhostConfigPatch({ guildId: 'autre-serveur', enabled: true });
-    expect(patch.guildId).toBeUndefined();
-    expect(Object.keys(patch)).toEqual(['enabled']);
-  });
-});
-
 describe('resolveProtections', () => {
   const context = {
     protectStaff: true,
@@ -350,21 +307,6 @@ describe('getGhostConfig', () => {
   });
 });
 
-describe('upsertGhostConfig', () => {
-  test('complète la création avec les valeurs par défaut', async () => {
-    mockDb.ghostAnalyzerConfig.upsert.mockResolvedValueOnce({ guildId: 'guild-1' });
-    await upsertGhostConfig('guild-1', { inactiveDays: 90 });
-
-    const call = mockDb.ghostAnalyzerConfig.upsert.mock.calls.at(-1)?.[0] as {
-      create: Record<string, unknown>;
-      update: Record<string, unknown>;
-    };
-    expect(call.create.inactiveDays).toBe(90);
-    expect(call.create.spectatorWindowDays).toBe(30);
-    expect(call.update).toEqual({ inactiveDays: 90 });
-  });
-});
-
 describe('buildProtectionContext', () => {
   test('agrège rôles staff, membres staff et rôles protégés', async () => {
     mockDb.staffRole.findMany.mockResolvedValueOnce([
@@ -399,36 +341,6 @@ describe('buildProtectionContext', () => {
     expect(mockDb.staffRole.findMany).not.toHaveBeenCalled();
     expect(mockDb.staffMember.findMany).not.toHaveBeenCalled();
     expect(context.staffRoleIds.size).toBe(0);
-  });
-});
-
-describe('recomputeGhostStatuses', () => {
-  test('range chaque membre dans le bon groupe et persiste par lot', async () => {
-    mockDb.ghostAnalyzerConfig.findUnique.mockResolvedValueOnce(null);
-    mockDb.memberProfile.findMany.mockResolvedValueOnce([
-      { userId: 'actif', guildJoinedAt: OLD_JOIN, lastMessageAt: realDaysAgo(2) },
-      { userId: 'spectateur', guildJoinedAt: OLD_JOIN, voiceLastLeftAt: realDaysAgo(5) },
-      { userId: 'inactif', guildJoinedAt: OLD_JOIN },
-      { userId: 'nouveau', guildJoinedAt: realDaysAgo(3) },
-    ]);
-    mockDb.memberProfile.updateMany.mockClear();
-
-    const counts = await recomputeGhostStatuses('guild-1');
-
-    expect(counts).toEqual({ ACTIVE: 1, SPECTATOR: 1, INACTIVE: 1, NEW: 1 });
-    // Un updateMany par statut non vide
-    expect(mockDb.memberProfile.updateMany).toHaveBeenCalledTimes(4);
-  });
-
-  test('n\'émet aucune écriture pour un serveur sans membre', async () => {
-    mockDb.ghostAnalyzerConfig.findUnique.mockResolvedValueOnce(null);
-    mockDb.memberProfile.findMany.mockResolvedValueOnce([]);
-    mockDb.memberProfile.updateMany.mockClear();
-
-    const counts = await recomputeGhostStatuses('guild-1');
-
-    expect(counts).toEqual({ ACTIVE: 0, SPECTATOR: 0, INACTIVE: 0, NEW: 0 });
-    expect(mockDb.memberProfile.updateMany).not.toHaveBeenCalled();
   });
 });
 
@@ -504,22 +416,6 @@ describe('previewGhostPrune', () => {
       { statuses: ['INACTIVE'], userIds: ['revenu'], confirmCount: 1 },
       { userId: 'admin-1', username: 'Admin (admin-1)' },
     )).rejects.toThrow(/n'est encore éligible/);
-  });
-});
-
-describe('getGhostPruneRuns', () => {
-  test('borne le nombre d\'entrées demandées', async () => {
-    mockDb.ghostPruneRun.findMany.mockClear();
-    await getGhostPruneRuns('guild-1', 5000);
-    const call = mockDb.ghostPruneRun.findMany.mock.calls.at(-1)?.[0] as { take: number };
-    expect(call.take).toBe(100);
-  });
-
-  test('refuse une valeur nulle ou négative', async () => {
-    mockDb.ghostPruneRun.findMany.mockClear();
-    await getGhostPruneRuns('guild-1', 0);
-    const call = mockDb.ghostPruneRun.findMany.mock.calls.at(-1)?.[0] as { take: number };
-    expect(call.take).toBe(1);
   });
 });
 

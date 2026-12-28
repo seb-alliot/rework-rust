@@ -12,7 +12,7 @@ import { logger } from '../../../utils/logger.js';
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
-export const AEGIS_EMOTIONS = ['joy', 'sad', 'anger', 'fear', 'surprise', 'neutral'] as const;
+const AEGIS_EMOTIONS = ['joy', 'sad', 'anger', 'fear', 'surprise', 'neutral'] as const;
 export type AegisEmotion = (typeof AEGIS_EMOTIONS)[number];
 
 export type ToxicityResult = { toxicity: number };

@@ -35,7 +35,7 @@ export interface GiveawayTemplate {
   presetId: string | null;
 }
 
-export type GiveawayTemplateInput = {
+type GiveawayTemplateInput = {
   name: string;
   prize: string;
   description?: string | null;
@@ -103,17 +103,6 @@ function toTemplate(row: TemplateRow): GiveawayTemplate {
   };
 }
 
-/**
- * Lien vers la sauvegarde jumelle, seulement quand l'appel s'en mêle.
- *
- * Une clef absente laisse la colonne en place : la galerie renvoie le modèle
- * entier pour en changer une ligne, et ne doit pas le détacher au passage.
- */
-function presetLink(input: GiveawayTemplateInput): { presetId?: string | null } {
-  if (!('presetId' in input)) return {};
-  return { presetId: optionalText(input.presetId, 100) };
-}
-
 function boundedInt(value: unknown, fallback: number, min: number, max: number): number {
   const parsed = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(parsed)) return fallback;
@@ -179,98 +168,6 @@ export async function findGiveawayTemplateByName(guildId: string, name: string):
     where: { guildId, name: { equals: name.trim(), mode: 'insensitive' } },
   });
   return row ? toTemplate(row as unknown as TemplateRow) : null;
-}
-
-/**
- * Refuse un objet RPG que le serveur ne pourra pas remettre.
- *
- * L'identifiant se saisit à la main : une faute de frappe passait jusqu'au
- * tirage, où la remise échouait en silence alors que l'annonce avait promis
- * l'objet. Un objet livré de base avec le bot porte `guildId: null` et reste
- * accepté partout.
- *
- * Le contrôle ne porte que sur un objet qui change. Un objet supprimé du module
- * depuis l'enregistrement rendait sinon le modèle intouchable : le renommer
- * échouait sur un message d'objet introuvable, sans rapport avec le geste.
- */
-async function assertRpgItemUsable(guildId: string, itemId: string | null): Promise<void> {
-  if (!itemId) return;
-  const item = await prisma.rpgItem.findFirst({
-    where: { id: itemId, OR: [{ guildId: null }, { guildId }] },
-    select: { id: true },
-  });
-  if (!item) throw new Error('Aucun objet RPG ne porte cet identifiant sur ce serveur.');
-}
-
-/**
- * Refuse un lien vers une sauvegarde qui n'est pas celle de ce serveur.
- *
- * La clef étrangère accepterait n'importe quel identifiant existant : sans ce
- * contrôle, un appel forgé accrocherait un modèle à la sauvegarde d'un autre
- * serveur, que la page afficherait ensuite comme sa jumelle.
- */
-async function assertPresetUsable(guildId: string, presetId: string | null | undefined): Promise<void> {
-  if (!presetId) return;
-  const preset = await prisma.giveawayConfigPreset.findFirst({
-    where: { id: presetId, guildId },
-    select: { id: true },
-  });
-  if (!preset) throw new Error('Aucune sauvegarde de configuration ne porte cet identifiant sur ce serveur.');
-}
-
-export async function createGiveawayTemplate(
-  guildId: string,
-  input: GiveawayTemplateInput,
-): Promise<GiveawayTemplate> {
-  const data = { ...normalizeTemplateInput(input), ...presetLink(input) };
-  await assertRpgItemUsable(guildId, data.rpgItemId);
-  await assertPresetUsable(guildId, data.presetId);
-
-  const existing = await prisma.giveawayTemplate.findFirst({
-    where: { guildId, name: { equals: data.name, mode: 'insensitive' } },
-    select: { id: true },
-  });
-  if (existing) throw new Error('Un modèle porte déjà ce nom sur ce serveur.');
-
-  const row = await prisma.giveawayTemplate.create({
-    data: { guildId, ...data } as Prisma.GiveawayTemplateUncheckedCreateInput,
-  });
-  return toTemplate(row as unknown as TemplateRow);
-}
-
-export async function updateGiveawayTemplate(
-  guildId: string,
-  templateId: string,
-  input: GiveawayTemplateInput,
-): Promise<GiveawayTemplate> {
-  const data = { ...normalizeTemplateInput(input), ...presetLink(input) };
-
-  const current = await prisma.giveawayTemplate.findFirst({
-    where: { id: templateId, guildId },
-    select: { id: true, rpgItemId: true, presetId: true },
-  });
-  if (!current) throw new Error('Modèle introuvable sur ce serveur.');
-  if (data.rpgItemId !== current.rpgItemId) await assertRpgItemUsable(guildId, data.rpgItemId);
-  if ('presetId' in data && data.presetId !== current.presetId) {
-    await assertPresetUsable(guildId, data.presetId);
-  }
-
-  const duplicate = await prisma.giveawayTemplate.findFirst({
-    where: { guildId, name: { equals: data.name, mode: 'insensitive' }, id: { not: templateId } },
-    select: { id: true },
-  });
-  if (duplicate) throw new Error('Un modèle porte déjà ce nom sur ce serveur.');
-
-  const row = await prisma.giveawayTemplate.update({
-    where: { id: templateId },
-    data: data as Prisma.GiveawayTemplateUncheckedUpdateInput,
-  });
-  return toTemplate(row as unknown as TemplateRow);
-}
-
-export async function deleteGiveawayTemplate(guildId: string, templateId: string): Promise<boolean> {
-  const deleted = await prisma.giveawayTemplate.deleteMany({ where: { id: templateId, guildId } });
-  return deleted.count > 0;
 }
 
 /**

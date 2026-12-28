@@ -13,21 +13,6 @@ export function createNewsRouter(client: Client) {
   const base = '/api/dashboard/guilds/:guildId';
   const gate = guildRoute(client);
 
-
-  router.get(`${base}/news`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const articles = await prisma.newsArticle.findMany({
-        where: { guildId },
-        orderBy: { publishedAt: 'desc' },
-      });
-      return send(c, articles);
-    } catch (err: unknown) {
-      logger.error('NewsAPI', `Error listing news for guild ${guildId}: ${errorMessage(err)}`);
-      return send(c, { error: 'Erreur lors de la récupération des actualités' }, 500);
-    }
-  });
-
   router.post(`${base}/news`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const user = c.var.dashboardUser;
@@ -194,20 +179,6 @@ export function createNewsRouter(client: Client) {
     } catch (err: unknown) {
       logger.error('NewsAPI', `Error deleting news article ${articleId}: ${errorMessage(err)}`);
       return send(c, { error: "Erreur lors de la suppression de l'actualité" }, 500);
-    }
-  });
-
-  router.get(`${base}/news/category-configs`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const configs = await prisma.newsCategoryConfig.findMany({
-        where: { guildId },
-        orderBy: { category: 'asc' },
-      });
-      return send(c, configs);
-    } catch (err: unknown) {
-      logger.error('NewsAPI', `Error listing news category configs for guild ${guildId}: ${errorMessage(err)}`);
-      return send(c, { error: 'Erreur lors de la récupération de la configuration des catégories' }, 500);
     }
   });
 

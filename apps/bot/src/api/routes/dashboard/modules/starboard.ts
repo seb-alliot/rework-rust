@@ -31,10 +31,6 @@ import {
   REPUTATION_TIER_THRESHOLD,
   STARBOARD_EMOJIS_MAX,
   STARBOARD_THRESHOLD,
-  decodeScoreCursor,
-  decodeTimeCursor,
-  isStarboardPeriod,
-  isStarboardSort,
   normalizeStarboardChannelThresholds,
   validateReputationTiers,
   type ReputationTierError,
@@ -42,15 +38,10 @@ import {
   type StarboardSettings,
 } from '@kotbo/shared';
 import { logger } from '../../../../utils/logger.js';
-import { resolveGuildLocale } from '../../../../utils/i18n.js';
 import { normalizeEmojiKey } from '../../../../services/features/starboardTally.js';
-import { getStarboardOverview, listStarboardEntries } from '../../../../services/features/starboardDashboard.js';
 import { getStarboardSettings, saveStarboardSettings } from '../../../../services/features/starboardSettings.js';
-import { starboardChannelHealth } from '../../../../services/features/starboardHealth.js';
-import { starboardMessageLabels } from '../../../../services/features/starboardMessageLabels.js';
 import { blockStarboardEntry, removeHighlightsOfAuthors, unblockStarboardEntry } from '../../../../services/features/starboardService.js';
 import { getMemberIdentities } from '../../../../services/moderation/memberIdentityService.js';
-import { manageableRole } from '../../../../services/community/reputationTierService.js';
 import { getGuildName, pushAudit, type DashboardAccess } from '../../../shared.js';
 import { getCachedFeatureAccess } from '../featureGate.js';
 import { auditUserOf, fail, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
@@ -265,83 +256,6 @@ export function createStarboardRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId';
   const gate = guildRoute(client);
-
-
-  router.get(`${base}/starboard`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const [config, overview] = await Promise.all([getStarboardSettings(guildId), getStarboardOverview(guildId)]);
-      const guild = client.guilds.cache.get(guildId);
-      const locale = await resolveGuildLocale(guildId, guild?.preferredLocale);
-      const [blocked, authors] = await Promise.all([
-        getMemberIdentities(client, guildId, config.blockedUserIds),
-        getMemberIdentities(client, guildId, overview.topAuthors.map((row) => row.authorId)),
-      ]);
-      return send(c, {
-        config,
-        stats: overview.stats,
-        topEntries: await presentEntries(client, guildId, overview.topEntries),
-        channelStats: overview.channelStats,
-        topAuthors: overview.topAuthors.map((row) => ({
-          authorId: row.authorId,
-          name: authors.get(row.authorId)?.displayName || null,
-          avatarUrl: authors.get(row.authorId)?.avatarUrl || null,
-          count: row.count,
-          bestScore: row.bestScore,
-        })),
-        health: starboardChannelHealth(client, guildId, config.channelId, config.autoReactEmbed),
-        // Textes du message publié, pour l'aperçu des réglages.
-        messageLabels: starboardMessageLabels(locale),
-        // Rôles de palier que le bot ne peut pas donner (supprimé, géré par une
-        // intégration, au-dessus du sien) ; `[]` quand le serveur n'est pas
-        // dans le cache de ce shard, faute de pouvoir le dire.
-        unmanageableTierRoleIds: guild
-          ? config.tiers.filter((tier) => !manageableRole(guild, tier.roleId)).map((tier) => tier.roleId)
-          : [],
-        blockedMembers: config.blockedUserIds.map((userId) => ({
-          userId,
-          name: blocked.get(userId)?.displayName || null,
-          avatarUrl: blocked.get(userId)?.avatarUrl || null,
-        })),
-      });
-    } catch (err) {
-      logger.error('StarboardAPI', 'GET starboard error:', err);
-      return fail(c, err, 'Erreur lors de la récupération de Starlight', 'StarboardAPI');
-    }
-  });
-
-  router.get(`${base}/starboard/entries`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const period = (c.req.query('period') ?? null) || 'all';
-    const sort = (c.req.query('sort') ?? null) || 'recent';
-    const channelId = (c.req.query('channelId') ?? null) || undefined;
-    const authorId = (c.req.query('authorId') ?? null) || undefined;
-    const cursor = (c.req.query('cursor') ?? null) || undefined;
-    if (!isStarboardPeriod(period)) {
-      return send(c, { error: 'Période invalide' }, 400);
-    }
-    if (!isStarboardSort(sort)) {
-      return send(c, { error: 'Tri invalide' }, 400);
-    }
-    if (channelId && !SNOWFLAKE_RE.test(channelId)) {
-      return send(c, { error: 'Identifiant de salon invalide' }, 400);
-    }
-    if (authorId && !SNOWFLAKE_RE.test(authorId)) {
-      return send(c, { error: 'Identifiant de membre invalide' }, 400);
-    }
-    // Le curseur suit le tri : un score pour `score`, une date pour `recent`.
-    if (cursor && !(sort === 'score' ? decodeScoreCursor(cursor) : decodeTimeCursor(cursor))) {
-      return send(c, { error: 'Curseur invalide' }, 400);
-    }
-
-    try {
-      const page = await listStarboardEntries(guildId, { period, sort, channelId, authorId, cursor });
-      return send(c, { entries: await presentEntries(client, guildId, page.entries), nextCursor: page.nextCursor });
-    } catch (err) {
-      logger.error('StarboardAPI', 'GET starboard entries error:', err);
-      return fail(c, err, 'Erreur lors de la récupération des messages à la une', 'StarboardAPI');
-    }
-  });
 
   router.patch(`${base}/starboard`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');

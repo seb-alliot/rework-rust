@@ -11,18 +11,6 @@ export function createNotificationsRouter(client: Client) {
   const base = '/api/dashboard/guilds/:guildId/notifications';
   const gate = guildRoute(client);
 
-  router.get(`${base}/features`, ...gate, async (c) => {
-    try {
-      const { getAvailableFeatureConfigs, listKeyAccessByFeature } = await import('../../../../services/core/dashboardManagementService.js');
-      const guildId = c.req.param('guildId');
-      const [configs, keyAccess] = await Promise.all([getAvailableFeatureConfigs(guildId), listKeyAccessByFeature(guildId)]);
-      return send(c, { features: configs.map((config) => ({ ...config, keyAccess: keyAccess[config.featureKey] ?? [] })) });
-    } catch (err) {
-      logger.error('NotificationsAPI', 'Error fetching feature configurations:', err);
-      return fail(c, err, 'Erreur lors de la récupération des configurations des modules', 'NotificationsAPI');
-    }
-  });
-
   router.patch(`${base}/features/:featureKey`, ...gate, async (c) => {
     if (!c.var.effectiveAccess.canManageSettings) {
       return send(c, { error: 'Accès refusé. Permissions administratives requises.' }, 403);
