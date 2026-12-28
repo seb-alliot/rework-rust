@@ -1,7 +1,7 @@
 //! The Discord servers of a member and of the bot.
 use std::time::Duration;
 
-use runique::prelude::{Arc, Deserialize, LazyLock};
+use runique::prelude::{Arc, Deserialize, LazyLock, tracing};
 
 use base_discord::{
     DiscordError,
@@ -51,7 +51,13 @@ pub async fn of_member(
     refresh: bool,
 ) -> Result<Guilds, DiscordError> {
     let authorization = format!("Bearer {access_token}");
-    MEMBERS.get(user_id, refresh, ask(&authorization)).await
+    // Said when Discord is asked, not for each page the same failure serves.
+    let asked = async {
+        ask(&authorization)
+            .await
+            .inspect_err(|error| tracing::warn!(%error, "serveurs du membre indisponibles"))
+    };
+    MEMBERS.get(user_id, refresh, asked).await
 }
 
 /// The servers the bot is in, whichever of its shards serves them.

@@ -288,6 +288,5 @@ async fn member_guilds(session: &Session, refresh: bool) -> Option<Guilds> {
     let token = session.access_token()?;
     guilds::of_member(&session.user_id, &token, refresh)
         .await
-        .inspect_err(|error| tracing::warn!(%error, "serveurs du membre indisponibles"))
         .ok()
 }
