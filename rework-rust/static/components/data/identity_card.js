@@ -1,7 +1,13 @@
 // The banner of a card, asked for once the page is shown: Discord only gives it
 // when asked, and the card doesn't wait for it. The one already drawn stays
 // when the answer can't be read.
+import { onPart } from 'kotbo/page';
+import { readOrNull } from 'kotbo/read';
+
 const DISCORD_IMAGES = 'https://cdn.discordapp.com/';
+
+/** The cards whose banner was asked for. */
+const asked = new WeakSet();
 
 /** Draws `url` as the banner of `card`, or takes the banner away without one. */
 function drawBanner(card, url) {
@@ -23,8 +29,9 @@ function drawBanner(card, url) {
 }
 
 async function readBanner(card) {
-  const response = await fetch(card.dataset.bannerFrom).catch(() => null);
-  const answer = response?.ok ? await response.json().catch(() => null) : null;
+  if (asked.has(card)) return;
+  asked.add(card);
+  const answer = await readOrNull(card.dataset.bannerFrom);
   if (answer && 'bannerUrl' in answer) {
     const url = answer.bannerUrl;
     if (url === null) drawBanner(card, null);
@@ -34,4 +41,4 @@ async function readBanner(card) {
   card.removeAttribute('aria-busy');
 }
 
-for (const card of document.querySelectorAll('.identity-card[data-banner-from]')) readBanner(card);
+onPart('.identity-card[data-banner-from]', readBanner);

@@ -31,7 +31,6 @@ follow();
 // Kotbo Vision: the print of an image resists its resizing.
 function smaller(file, unreadable) {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
     const image = new Image();
     image.onload = () => {
       const scale = Math.min(1, MOST_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
@@ -39,14 +38,15 @@ function smaller(file, unreadable) {
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
       canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
       resolve(canvas.toDataURL('image/jpeg', 0.92));
     };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error(unreadable));
-    };
-    image.src = url;
+    const refuse = () => reject(new Error(unreadable));
+    image.onerror = refuse;
+    // Not a `blob:` address, which the security policy refuses.
+    const reader = new FileReader();
+    reader.onload = () => { image.src = reader.result; };
+    reader.onerror = refuse;
+    reader.readAsDataURL(file);
   });
 }
 

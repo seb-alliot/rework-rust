@@ -1,6 +1,7 @@
 // A Wrapped from end to end: its slides, then the recap, with what is shared
 // of them and the detour through the trailer of Kotbo's year.
 import { notices } from 'kotbo/notices';
+import { visitSignal } from 'kotbo/page';
 import { stick } from 'kotbo/wrapped-art';
 import { throughPortal } from 'kotbo/wrapped-portal';
 import { globalRecap, memberRecap, serverRecap, showTiles, staffRecap, trailerRecap } from 'kotbo/wrapped-recap';
@@ -50,6 +51,7 @@ export function showCredits(route) {
 export function openExperience(holder, { kind, snapshot, sourceOf, own = null, onExit }) {
   // The music belongs to the whole, not to the player: it goes on in the recap.
   const audio = new WrappedAudio();
+  const visit = visitSignal();
   /** The `kind` and `snapshot` played in place of the first ones, until back. */
   let detour = null;
   let player = null;
@@ -61,9 +63,13 @@ export function openExperience(holder, { kind, snapshot, sourceOf, own = null, o
     recap?.remove();
     player = recap = null;
   }
-  function exit() {
+  function stop() {
     clear();
     audio.dispose();
+  }
+  function exit() {
+    visit.removeEventListener('abort', stop);
+    stop();
     onExit();
   }
 
@@ -123,6 +129,8 @@ export function openExperience(holder, { kind, snapshot, sourceOf, own = null, o
   }
 
   function play() {
+    // The page was left under the portal.
+    if (visit.aborted) return;
     clear();
     playing = current();
     const { story, about, who, kind: kindPlayed } = playing;
@@ -201,5 +209,6 @@ export function openExperience(holder, { kind, snapshot, sourceOf, own = null, o
     part('share').focus({ preventScroll: true });
   }
 
+  visit.addEventListener('abort', stop, { once: true });
   play();
 }

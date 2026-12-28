@@ -2,6 +2,8 @@
 // sends a report, lists the member's own and answers in their conversation. What is
 // typed stays when it is closed; it leaves once sent.
 import { notices } from 'kotbo/notices';
+import { read } from 'kotbo/read';
+import { saveFile } from 'kotbo/save-file';
 import { send } from 'kotbo/send';
 
 const LANGUAGE = document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-GB';
@@ -24,13 +26,6 @@ function showView(name) {
   for (const part of dialog().querySelectorAll('[data-feedback-view]')) part.hidden = part.dataset.feedbackView !== name;
   const tab = dialog().querySelector(`[name="feedback-view"][value="${name}"]`);
   if (tab) tab.checked = true;
-}
-
-async function read(path) {
-  const response = await fetch(path);
-  const answer = await response.json().catch(() => null);
-  if (!response.ok) throw Object.assign(new Error(`${path}: ${response.status}`), { reason: answer?.error });
-  return answer;
 }
 
 function mineLine(report) {
@@ -149,11 +144,7 @@ function reportWith(report) {
 /** Fetched rather than followed, to say when it fails. */
 async function download(link) {
   try {
-    const response = await fetch(link.href);
-    if (!response.ok) throw new Error(`${link.href}: ${response.status}`);
-    const url = URL.createObjectURL(await response.blob());
-    Object.assign(document.createElement('a'), { href: url, download: link.download }).click();
-    URL.revokeObjectURL(url);
+    saveFile(link.download, await read(link.href, { as: 'file' }));
   } catch {
     notices.error(link.parentElement.dataset.downloadFailed);
   }

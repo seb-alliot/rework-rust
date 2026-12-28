@@ -5,6 +5,7 @@ import { notices } from 'kotbo/notices';
 
 // The list. What it is filtered by stays while it is drawn again.
 const asked = { words: '', category: '' };
+document.addEventListener('kotbo:leaves', () => { Object.assign(asked, { words: '', category: '' }); });
 
 function filterRows() {
   const none = document.querySelector('.nw-list [data-none]');

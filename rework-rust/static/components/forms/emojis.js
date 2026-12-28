@@ -2,6 +2,7 @@
 // of the page, filled the first time it opens. A script that fills a field
 // itself sends it `kotbo:filled`.
 import { onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { placeByButton } from 'kotbo/place';
 
@@ -139,12 +140,6 @@ onPage('#emoji-panel', (panel, signal) => {
       part('groups').append(link);
     }
     note.textContent = '';
-  }
-
-  async function read(address) {
-    const response = await fetch(address);
-    if (!response.ok) throw new Error(`${address}: ${response.status}`);
-    return response.json();
   }
 
   function ask() {

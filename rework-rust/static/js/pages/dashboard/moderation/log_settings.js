@@ -1,33 +1,36 @@
 // The settings of the logs (`pages/dashboard/moderation/log_settings.html`): the list
 // of the sections follows the reading, and the kinds of logs follow the channel of
 // their family once it is saved, without losing what is being changed there.
-const list = document.querySelector('[data-log-sections]');
-const links = [...list.querySelectorAll('a')];
-const sections = links.map((link) => document.getElementById(link.hash.slice(1)));
+import { onPage } from 'kotbo/page';
 
-function markRead(id) {
-  for (const link of links) {
-    if (link.hash === `#${id}`) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
+onPage('[data-log-sections]', (list) => {
+  const links = [...list.querySelectorAll('a')];
+  const sections = links.map((link) => document.getElementById(link.hash.slice(1)));
+
+  function markRead(id) {
+    for (const link of links) {
+      if (link.hash === `#${id}`) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
   }
-}
 
-list.addEventListener('click', (event) => {
-  const link = event.target.closest('a');
-  if (!link) return;
-  event.preventDefault();
-  const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const id = link.hash.slice(1);
-  document.getElementById(id).scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth', block: 'start' });
-  markRead(id);
+  list.addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    if (!link) return;
+    event.preventDefault();
+    const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const id = link.hash.slice(1);
+    document.getElementById(id).scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth', block: 'start' });
+    markRead(id);
+  });
+
+  const reading = new IntersectionObserver((entries) => {
+    const seen = entries.filter((entry) => entry.isIntersecting);
+    seen.sort((one, other) => one.boundingClientRect.top - other.boundingClientRect.top);
+    if (seen.length) markRead(seen[0].target.id);
+  }, { rootMargin: '-20% 0px -65% 0px' });
+  for (const section of sections) reading.observe(section);
 });
-
-const reading = new IntersectionObserver((entries) => {
-  const seen = entries.filter((entry) => entry.isIntersecting);
-  seen.sort((one, other) => one.boundingClientRect.top - other.boundingClientRect.top);
-  if (seen.length) markRead(seen[0].target.id);
-}, { rootMargin: '-20% 0px -65% 0px' });
-for (const section of sections) reading.observe(section);
 
 function followFamilies() {
   const channels = document.getElementById('log-channels');

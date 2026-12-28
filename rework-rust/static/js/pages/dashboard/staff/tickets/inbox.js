@@ -5,6 +5,7 @@
 // ticket.
 import { show } from 'kotbo/live-parts';
 import { onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 import { applyComputedStyles } from 'kotbo/styles';
 
 const SHELL = '#ticket-inbox';
@@ -82,9 +83,7 @@ onPage('#ticket-inbox', (_, signal) => {
     if (detail.type !== 'new_ticket_message' || !ticket || detail.ticketId !== ticket) return;
     const now = ++reading;
     try {
-      const response = await fetch(location.href);
-      if (!response.ok) return;
-      const fresh = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById('tk-messages');
+      const fresh = (await read(location.href, { as: 'page' })).getElementById('tk-messages');
       const log = document.getElementById('tk-messages');
       if (now !== reading || !fresh || !log || shell()?.dataset.ticket !== ticket) return;
       log.replaceChildren(...fresh.childNodes);

@@ -83,6 +83,7 @@ const panelOf = (at) => upgradesForm().querySelector(`[data-upgrade-panel="${at}
 const fieldOf = (panel, name) => panel.querySelector(`[name="upgrades_${panel.dataset.upgradePanel}_${name}"]`);
 /** The id of the one whose fields are shown: it stays open while its section is drawn again. */
 let openedUpgrade = null;
+document.addEventListener('kotbo:leaves', () => { openedUpgrade = null; });
 
 function openUpgrade(id) {
   openedUpgrade = id;

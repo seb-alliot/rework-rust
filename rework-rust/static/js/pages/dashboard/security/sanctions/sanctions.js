@@ -2,6 +2,7 @@
 // the list, the rows picked for a grouped action, the filters of a column, the
 // switch shared with the appeals, the approval of a permission. htmx draws the tab
 // again: nothing is kept of what it held.
+import { saveFile } from 'kotbo/save-file';
 
 const json = (id) => JSON.parse(document.getElementById(id)?.textContent ?? 'null');
 
@@ -11,24 +12,18 @@ function cell(value) {
   const raw = value === null || value === undefined ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
   return `"${(isFormula(raw) ? `'${raw}` : raw).replace(/"/g, '""')}"`;
 }
-function download(blob, name) {
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
 const FIELDS = ['id', 'date', 'kind', 'status', 'target', 'target_id', 'moderator', 'reason', 'duration'];
 document.addEventListener('click', ({ target }) => {
   const step = target.closest('[data-does^="export-"]')?.dataset.does;
-  if (!step) return;
+  // The map of a dungeon has such a button.
+  if (!step || !document.getElementById('sc-export-columns')) return;
   const name = `kotbo_sanctions_${new Date().toISOString().slice(0, 10)}`;
   if (step === 'export-json') {
-    download(new Blob([JSON.stringify(json('sc-export-raw') ?? [], null, 2)], { type: 'application/json;charset=utf-8' }), `${name}.json`);
+    saveFile(`${name}.json`, JSON.stringify(json('sc-export-raw') ?? [], null, 2), 'application/json;charset=utf-8');
     return;
   }
   const lines = [json('sc-export-columns').map(cell).join(','), ...(json('sc-export-rows') ?? []).map((row) => FIELDS.map((field) => cell(row[field])).join(','))];
-  download(new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8;' }), `${name}.csv`);
+  saveFile(`${name}.csv`, `\uFEFF${lines.join('\n')}`, 'text/csv;charset=utf-8;');
 });
 
 // ── Rows picked, and what is done to them together ──

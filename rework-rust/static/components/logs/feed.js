@@ -3,6 +3,7 @@
 // picked opens beside the list; a list pulled from its end brings the days before.
 import { followChanges } from 'kotbo/live';
 import { notices } from 'kotbo/notices';
+import { onPage } from 'kotbo/page';
 import { placeByButton } from 'kotbo/place';
 
 const NARROWEST_SEARCH = 220;
@@ -14,11 +15,11 @@ const MOST_ENTRIES = 3000;
 const PULL_ENOUGH = 52;
 const PULL_MOST = 90;
 
-const page = document.querySelector('[data-logs]');
 const wide = matchMedia('(min-width: 768px)');
 const feed = () => document.getElementById('logs-feed');
 const detail = () => document.getElementById('log-detail');
 
+/** Those of this visit. */
 let showsAll = false;
 let isBurstAsked = false;
 let clicks = [];
@@ -129,7 +130,7 @@ document.addEventListener('click', async ({ target, isTrusted }) => {
     showsAll = true;
     expand();
   } else if (target.closest('[data-closes-menu]')) target.closest('[popover]')?.hidePopover();
-  const copied = target.closest('[data-copies-link]');
+  const copied = target.closest('[data-copies-link][data-says]');
   if (!copied) return;
   try {
     await navigator.clipboard.writeText(copied.dataset.copiesLink);
@@ -260,13 +261,18 @@ for (const type of ['touchend', 'touchcancel']) {
   });
 }
 
-const reasons = page?.querySelector('[data-logs-news]')?.dataset.logsNews.split(' ').filter(Boolean) ?? [];
-if (reasons.length) followChanges(reasons, () => document.querySelector('[data-logs-news]')?.dispatchEvent(new Event('kotbo:news')));
-
-const search = document.querySelector('[data-logs-search]');
-if (search) new ResizeObserver(() => search.classList.toggle('is-compact', wide.matches && search.clientWidth < NARROWEST_SEARCH)).observe(search);
 wide.addEventListener('change', () => {
   placeTools();
   showDetail();
 });
-if (page) start();
+
+onPage('.logs-page[data-logs]', (page, signal) => {
+  showsAll = false;
+  isBurstAsked = false;
+  clicks = [];
+  const reasons = page.querySelector('[data-logs-news]')?.dataset.logsNews.split(' ').filter(Boolean) ?? [];
+  if (reasons.length) followChanges(reasons, () => document.querySelector('[data-logs-news]')?.dispatchEvent(new Event('kotbo:news')), { signal });
+  const search = document.querySelector('[data-logs-search]');
+  if (search) new ResizeObserver(() => search.classList.toggle('is-compact', wide.matches && search.clientWidth < NARROWEST_SEARCH)).observe(search);
+  start();
+});

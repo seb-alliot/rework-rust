@@ -83,7 +83,7 @@ const LIST_TEXTS: &[&str] = &[
     "clan_public_season_xp_label",
 ];
 
-/// The units of the clocks, under the names `js/shared/server_page.js` reads:
+/// The units of the clocks, under the names `js/shared/public/server_page.js` reads:
 /// two of them in one text.
 const CLOCK_TEXTS: &[(&str, &str)] = &[
     ("daysHours", "rpg_public_countdown_days"),

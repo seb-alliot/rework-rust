@@ -28,7 +28,7 @@ function start(box) {
   draw();
 }
 
-const startAll = (within) => within.querySelectorAll('[data-message-preview]').forEach(start);
+const startAll = (within) => within.querySelectorAll('[data-message-preview][data-channel]').forEach(start);
 startAll(document);
 // A part of the page drawn again.
 document.addEventListener('kotbo:replaced', ({ target }) => startAll(target));

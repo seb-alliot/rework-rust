@@ -2,6 +2,7 @@
 // whether it is public, its link, and where it is sent. The rows of
 // `components/wrapped/sharing.html`, in the two windows of `share.js`.
 import { confirms, notices } from 'kotbo/notices';
+import { onPart } from 'kotbo/page';
 import { send } from 'kotbo/send';
 import { openSending } from 'kotbo/wrapped-discord';
 import { told } from 'kotbo/wrapped-texts';
@@ -113,7 +114,7 @@ async function copyLink() {
   }
 }
 
-for (const row of document.querySelectorAll('[data-share-row]')) {
+onPart('[data-share-row]', (row) => {
   const { shareRow: name } = row.dataset;
   if (name === 'public') row.addEventListener('change', ({ target }) => publish(target));
   else if (name === 'link') row.querySelector('button').addEventListener('click', copyLink);
@@ -124,4 +125,4 @@ for (const row of document.querySelectorAll('[data-share-row]')) {
       showRows(row.closest('dialog'));
     });
   }
-}
+});

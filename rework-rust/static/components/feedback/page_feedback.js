@@ -7,6 +7,7 @@
 // `telling_in_page` of `htmx_forms.rs` sends what is done, as the event `kotbo:feedback`;
 // a script sends it on a form for what it refuses by itself, or empty to clear.
 const told = new Map();
+document.addEventListener('kotbo:leaves', () => { told.clear(); });
 
 /** A button that sends by itself speaks where its form does. */
 const formOf = (sender) => (sender.matches?.('form') ? sender : sender.closest?.('form'));

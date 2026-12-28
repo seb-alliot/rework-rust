@@ -1,6 +1,8 @@
 // `pages/dashboard/configuration/ai_connection.html`, as `MCPSettings.svelte`:
 // the form of a new key, the guide of each assistant, and the widget to embed. A
 // direct link is copied as soon as it is made.
+import { onPage } from 'kotbo/page';
+
 /** Writes `value` in a `copy_row`: in its code, and in what its button copies. */
 function fillRow(row, value) {
   row.querySelector('.copy-row__value').textContent = value;
@@ -10,8 +12,7 @@ const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key
 
 // ── The widget ──────────────────────────────────────────────────────────────
 
-const widget = document.querySelector('[data-widget]');
-if (widget) {
+onPage('[data-widget]:not(.us-widget)', (widget) => {
   const frame = widget.querySelector('iframe');
   const theme = widget.querySelector('[data-widget-theme]');
   const code = widget.querySelector('.copy-row');
@@ -31,7 +32,7 @@ if (widget) {
     show();
   });
   show();
-}
+});
 
 // ── How the server talks ────────────────────────────────────────────────────
 
@@ -109,10 +110,10 @@ document.addEventListener('kotbo:added', ({ target }) => {
 
 // ── The guide of each assistant ─────────────────────────────────────────────
 
-document.querySelector('#ai-help')?.addEventListener('click', ({ target }) => {
+onPage('#ai-help', (dialog) => dialog.addEventListener('click', ({ target }) => {
   const picked = target.closest('[data-shows-guide]');
   if (!picked) return;
   const help = picked.closest('.ai-help');
   for (const button of help.querySelectorAll('[data-shows-guide]')) button.setAttribute('aria-pressed', String(button === picked));
   for (const guide of help.querySelectorAll('[data-guide]')) guide.hidden = guide.dataset.guide !== picked.dataset.showsGuide;
-});
+}));

@@ -6,7 +6,7 @@ import { onPage } from 'kotbo/page';
 import { send } from 'kotbo/send';
 import { showPart } from 'kotbo/show';
 
-onPage('[data-import]', (box, signal) => {
+onPage('[data-import-label]', (box, signal) => {
   const dialog = box.closest('dialog');
   const part = (name) => box.querySelector(`[data-${name}]`);
   const { server } = box.dataset;

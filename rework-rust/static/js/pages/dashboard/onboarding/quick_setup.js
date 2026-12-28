@@ -2,14 +2,12 @@
 // moderation or a greeting is. `setup.quickSetup` is `quick_setup.rs`.
 import { send } from 'kotbo/send';
 import { saveInBackground } from 'kotbo/onboarding-saves';
-import { read, server } from 'kotbo/onboarding-server';
+import { readServer, server } from 'kotbo/onboarding-server';
 import { setup, wizard } from 'kotbo/onboarding-wizard';
 
-const { quickSetup, said } = setup;
-
 export async function saveModeration(level) {
-  const chosen = quickSetup.moderation[level];
-  if (!chosen) throw Object.assign(new Error(`the level ${level}`), { reason: said.onb_moderation_unknown_level });
+  const chosen = setup.quickSetup.moderation[level];
+  if (!chosen) throw Object.assign(new Error(`the level ${level}`), { reason: setup.said.onb_moderation_unknown_level });
   await send('PATCH', `${setup.api}/automod`, chosen.filters);
   await send('PATCH', `${setup.api}/raid-protection`, chosen.raid);
 }
@@ -18,8 +16,9 @@ export const saveGreeting = (message) => send('PATCH', `${setup.api}/announcemen
 
 /** The greeting to start from: the server's own, else ours in its language. */
 export async function greetingToOffer() {
-  const { config } = await read('/announcement');
+  const { config } = await readServer('/announcement');
   const written = config?.welcomeMessage;
+  const { quickSetup } = setup;
   if (written && !quickSetup.untouchedGreetings.includes(written)) return written;
   return quickSetup.greeting[server.template.locale] ?? quickSetup.greeting.fr;
 }
@@ -27,6 +26,7 @@ export async function greetingToOffer() {
 /** What the express setup settles without a screen. Nobody would get the greeting
  * without the structure: it has no channel then. */
 export function applyExpress() {
+  const { said } = setup;
   if (!wizard.isDone('moderation')) {
     saveInBackground('moderation', () => saveModeration('standard'), said.onb_moderation_save_failed);
   }

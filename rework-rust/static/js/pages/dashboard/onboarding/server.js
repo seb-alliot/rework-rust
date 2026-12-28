@@ -2,18 +2,13 @@
 // the forms sent to it.
 import { defaultMapping, isSameMapping } from 'kotbo/onboarding-mapping';
 import { setup, tell, wizard } from 'kotbo/onboarding-wizard';
+import { onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 
 const PATIENCE = 20_000;
 
-/** Reads a route of the server. Throws as `send` does, with the `status` too. */
-export async function read(path) {
-  const response = await fetch(`${setup.api}${path}`, { signal: AbortSignal.timeout(PATIENCE) });
-  const answer = await response.json().catch(() => null);
-  if (!response.ok || !answer) {
-    throw Object.assign(new Error(`GET ${path}: ${response.status}`), { status: response.status, reason: answer?.error });
-  }
-  return answer;
-}
+/** Reads a route of the server, which asks the bot: given up after a while. */
+export const readServer = (path) => read(`${setup.api}${path}`, { signal: AbortSignal.timeout(PATIENCE) });
 
 /** Has htmx send `form`, one the server drew. Throws as `send` does: what is refused is
  * told by who asked, not by `swapped_forms.js`. */
@@ -22,11 +17,12 @@ export function sendForm(form) {
     const listening = new AbortController();
     const on = (type, act) => form.addEventListener(type, act, { signal: listening.signal });
     for (const type of ['htmx:responseError', 'htmx:sendError']) on(type, (event) => event.stopPropagation());
-    on('htmx:afterRequest', ({ detail: { successful, xhr } }) => {
+    on('htmx:afterRequest', ({ detail: { xhr } }) => {
       // `htmx:sendError` comes after it.
       setTimeout(() => listening.abort());
       const answer = answerOf(xhr);
-      if (successful) resolve(answer);
+      // htmx says nothing of one that leads to another page.
+      if (xhr.status >= 200 && xhr.status < 400) resolve(answer);
       else reject(Object.assign(new Error(`${form.getAttribute('hx-post')}: ${xhr.status}`), { status: xhr.status, reason: answer?.error }));
     });
     form.requestSubmit();
@@ -49,7 +45,7 @@ export const server = {
   /** What the structure step made: `{ roles, categories, channels, modules }`. */
   built: null,
   async refresh() {
-    template = await read('/server-template');
+    template = await readServer('/server-template');
     tell();
   },
 };
@@ -62,4 +58,7 @@ function propose() {
   if (!isSameMapping(mapping, wizard.mapping)) wizard.answer({ mapping });
 }
 
-wizard.follow(propose);
+onPage('[data-onboarding]', () => {
+  template = server.built = null;
+  wizard.follow(propose);
+});

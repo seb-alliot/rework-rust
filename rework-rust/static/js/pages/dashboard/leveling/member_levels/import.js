@@ -140,6 +140,10 @@ for (const type of ['htmx:responseError', 'htmx:sendError']) {
 }
 
 let timer;
+document.addEventListener('kotbo:leaves', () => {
+  clearTimeout(timer);
+  isBusy = false;
+});
 /** The bot still reads the ranking of the other one: asked again a little later. */
 function askAgain(form, deed) {
   // Each part drawn again says so.

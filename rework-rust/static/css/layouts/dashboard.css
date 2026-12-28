@@ -11,7 +11,7 @@
   padding: 1rem max(var(--side), env(safe-area-inset-right)) calc(var(--mobile-tabbar-clearance, 2.5rem) + 1.5rem) max(var(--side), env(safe-area-inset-left));
 }
 .dashboard__main:focus { outline: none; }
-/* The next page is being asked for: `js/shared/show_part.js`. A quick one changes nothing. */
+/* The next page is being asked for: `js/shared/navigation/show_part.js`. A quick one changes nothing. */
 .dashboard__main { transition: opacity 0.15s 0.15s; }
 .dashboard__main[aria-busy="true"] { opacity: 0.6; }
 /* Without weight: a component that decides otherwise keeps it. */
@@ -50,5 +50,5 @@
 .sheet-link { color: inherit; text-decoration: none; }
 .sheet-link:hover { color: var(--primary-color); text-decoration: underline; }
 
-/* A part of a page being asked again: `js/shared/swapped_forms.js`. */
+/* A part of a page being asked again: `js/shared/forms/swapped_forms.js`. */
 [data-page-part][aria-busy="true"] { opacity: 0.6; }

@@ -2,6 +2,7 @@
 // most, for Ctrl + Z and Ctrl + Y; the arrows move the layer picked, Delete removes it.
 import { imported } from 'kotbo/image-picker';
 import { notices } from 'kotbo/notices';
+import { onPage } from 'kotbo/page';
 import { bindFields, showFields } from 'kotbo/studio-bound-fields';
 import { addressOf } from 'kotbo/studio-image-files';
 import { STICKER_SIZE, boundsOf, isDrawn, newStickerId, newStickerLayer, stickerSvg } from 'kotbo/studio-sticker-drawing';
@@ -232,4 +233,4 @@ function start(root) {
   show();
 }
 
-document.querySelectorAll('[data-sticker]').forEach(start);
+onPage('[data-sticker]', start);

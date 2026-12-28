@@ -1,6 +1,7 @@
 // The bubble of the planning: an item in short, or the few fields of a new one,
 // beside what it is about. The server draws it alone when its address has `part`.
 import { onPage } from 'kotbo/page';
+import { readOrNull } from 'kotbo/read';
 import { openPage } from 'kotbo/show';
 import { applyComputedStyles } from 'kotbo/styles';
 import { draftOf, fillDraft, prepareForms, saveDraft, withDates } from 'kotbo/planning-forms';
@@ -27,11 +28,9 @@ async function partOf(address) {
   const asked = ++turn;
   const url = new URL(address, location.href);
   url.searchParams.set('part', '1');
-  const response = await fetch(url).catch(() => null);
-  const html = response?.ok && !response.redirected ? await response.text() : '';
+  const body = (await readOrNull(url, { as: 'page' }))?.body;
   if (asked !== turn) return undefined;
-  const { body } = new DOMParser().parseFromString(html, 'text/html');
-  if (!body.children.length) {
+  if (!body?.children.length) {
     openPage(address);
     return undefined;
   }

@@ -1,22 +1,25 @@
 // The one way to show something else without the browser loading a page: a part of the
 // page, or a whole page in the place of this one. Whoever asked, a link, a form of htmx,
 // a script or the server, what is put there is made ready by `dress`.
-//   data-in-place='["/", "/modules", "/analytics/*"]'   on the body: the pages opened so,
-//                          `/*` for the tabs of one; written by the server
-//                          (`dashboard_frame/layout/in_place_pages.rs`). To and from the
-//                          others, the browser loads the page
-//   data-page-root="/admin"   on the body too: what these addresses follow. Two pages with
-//                          the same one have the same frame
+//   data-in-place='["/", "/modules", "/members/*/case"]'   on the body: the pages opened
+//                          so, `*` for a part that changes; written by the server
+//                          (`dashboard_frame/layout/in_place_pages.rs`, or
+//                          `layouts/member.html`). To and from the others, the browser
+//                          loads the page
+//   data-page-root="/admin"   on the body too: what these addresses follow, `/` for
+//                          nothing. Two pages with the same one have the same frame
 //   data-follows-page="…"  a part of the frame that depends on the page: drawn again
 //                          with it
 import { guardNew } from 'kotbo/actions';
 import { loadScripts, prepareStyles } from 'kotbo/page-files';
 import { leavePage, startPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 import { applyComputedStyles } from 'kotbo/styles';
 
 const main = document.getElementById('main-content');
-const { pageRoot: ROOT = '', inPlace = '[]' } = document.body.dataset;
-const PAGES = JSON.parse(inPlace);
+const { pageRoot, inPlace = '[]' } = document.body.dataset;
+const ROOT = pageRoot === '/' ? '' : pageRoot;
+const PAGES = JSON.parse(inPlace).map((page) => page.split('/'));
 
 /** Makes ready what was just put in the page: its styles, its forms, its fields. */
 export function dress(part) {
@@ -37,9 +40,12 @@ export function showPart(address, place) {
 
 /** Whether the browser may be spared the page at `url`. */
 export function opensInPlace({ origin, pathname }) {
-  if (!ROOT || origin !== location.origin || !`${pathname}/`.startsWith(`${ROOT}/`)) return false;
+  if (ROOT === undefined || origin !== location.origin || !`${pathname}/`.startsWith(`${ROOT}/`)) return false;
   const path = pathname.slice(ROOT.length).replace(/\/$/, '') || '/';
-  return PAGES.includes(path) || PAGES.includes(path.replace(/\/[^/]+$/, '/*'));
+  const parts = path.split('/');
+  // A file has an extension: the browser saves it.
+  return !parts.at(-1).includes('.')
+    && PAGES.some((page) => page.length === parts.length && page.every((part, at) => part === '*' || part === parts[at]));
 }
 
 const isHere = Boolean(main) && opensInPlace(location);
@@ -60,12 +66,9 @@ export function wouldAsk() {
   return leaving.defaultPrevented;
 }
 
-async function read(url, signal) {
-  const response = await fetch(url, { signal, headers: { Accept: 'text/html' } });
-  // Sent elsewhere, such as to the sign-in.
-  if (!response.ok || response.redirected) throw new Error(`${url.pathname}: ${response.status}`);
-  const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-  if (!page.getElementById('main-content') || page.body.dataset.pageRoot !== ROOT) throw new Error(`${url.pathname}: not a page of this frame`);
+async function readPage(url, signal) {
+  const page = await read(url, { as: 'page', signal });
+  if (!page.getElementById('main-content') || page.body.dataset.pageRoot !== pageRoot) throw new Error(`${url.pathname}: not a page of this frame`);
   return page;
 }
 
@@ -88,7 +91,17 @@ function followTabs(page) {
   }
 }
 
-/** The menu, the bars and what the scripts read of the page on the body. */
+/** What the server wrote on the body for the page shown. */
+let written = Object.keys(document.body.dataset);
+
+/** What the scripts read of the page on the body. */
+function followBody({ body: { dataset } }) {
+  for (const name of written) if (!(name in dataset)) delete document.body.dataset[name];
+  Object.assign(document.body.dataset, dataset);
+  written = Object.keys(dataset);
+}
+
+/** The menu, the bars and the body. */
 function followFrame(page) {
   for (const part of document.querySelectorAll('[data-follows-page]')) {
     const next = page.querySelector(`[data-follows-page="${part.dataset.followsPage}"]`);
@@ -107,9 +120,7 @@ function followFrame(page) {
   }
   followTabs(page);
   document.getElementById('topbar-inbox')?.replaceWith(page.getElementById('topbar-inbox') ?? '');
-  const { countedPage } = page.body.dataset;
-  if (countedPage === undefined) delete document.body.dataset.countedPage;
-  else document.body.dataset.countedPage = countedPage;
+  followBody(page);
 }
 
 const stamp = (id) => history.replaceState({ ...history.state, kotboPage: id }, '');
@@ -165,7 +176,7 @@ async function open(url, how, load) {
   const since = performance.now();
   let styles;
   try {
-    const page = await read(url, mine.signal);
+    const page = await readPage(url, mine.signal);
     [styles] = await Promise.all([prepareStyles(page), loadScripts(page)]);
     // Another page was asked for, or something was written here, meanwhile.
     if (asking !== mine) return styles.drop();

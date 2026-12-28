@@ -440,7 +440,7 @@
                         </svg>
                         <div class="da-network__tip" data-tip hidden></div>
                     </div>
-                    <script type="application/json" data-network-data>{{ accounts.network | json_encode | safe }}</script>
+                    <script type="application/json" data-network-data>{{ accounts.network | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
                 </div>
                 {% </section_card> %}
             {% endif %}

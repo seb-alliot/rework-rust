@@ -13,7 +13,7 @@ const settled = (element) => new Promise((resolve, reject) => {
 function stylesOf(page) {
   const [start, end] = page.querySelectorAll('meta[name="page-styles"]');
   const links = [];
-  for (let next = start.nextElementSibling; next !== end; next = next.nextElementSibling) links.push(next);
+  for (let next = start.nextElementSibling; next !== end; next = next.nextElementSibling) if (next.matches('link')) links.push(next);
   return { links, end };
 }
 
@@ -63,6 +63,8 @@ export async function loadScripts(page) {
   const missing = [...page.querySelectorAll('script[type="module"][src]')].filter(({ src }) => !loaded.has(src));
   // The same file at another address: Kotbo was updated since this page was opened.
   if (missing.some(({ src }) => paths.has(new URL(src).pathname))) throw new Error('the scripts of the page are of another version');
+  // Those that aren't modules, as htmx, wait for a page the browser loads.
+  if ([...page.querySelectorAll('script[src]:not([type="module"])')].some(({ src }) => !paths.has(new URL(src).pathname))) throw new Error('a script of the page is loaded with it only');
   // The names are given once and for all, when the browser loads a page.
   const known = new Set(namesOf(document));
   if (missing.length && namesOf(page).some((name) => !known.has(name))) throw new Error('the scripts of the page import others, unknown here');

@@ -7,6 +7,8 @@
     <link rel="stylesheet"
           href='{% static "css/pages/public_server/giveaways.css" %}'>
 {% endblock styles %}
+{# The list and one of them take each other's place (`show_part.js`). #}
+{% block said %}data-page-root="/{{ lotteries.server.id }}" data-in-place='["/lotteries", "/lotteries/*"]'{% endblock said %}
 {% block content %}
     {% set text = lotteries.text %}
     <div data-server-page
@@ -14,7 +16,7 @@
          data-guild-name="{{ lotteries.server.name }}"
          data-guild-icon="{{ lotteries.server.icon or "" }}">
         {% <public_shell text={text} lang={lang} subtitle={text.lot_public_subtitle} icon="ticket" width="narrow" live={true}> %}
-        <div class="pub-page-content">
+        <main class="pub-page-content" id="main-content" tabindex="-1">
             {% if lotteries.is_one %}
                 <a class="pub-back" href="{{ lotteries.list_href }}">{{ <icon name="arrow-left" size={13} /> }}{{ text.lot_public_back }}</a>
             {% endif %}
@@ -34,12 +36,12 @@
                     </section>
                 {% endfor %}
             {% endif %}
-        </div>
+        </main>
         {% </public_shell> %}
     </div>
 {% endblock content %}
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/server_page.js" %}'></script>
+            src='{% static "js/shared/public/server_page.js" %}'></script>
 {% endblock scripts %}

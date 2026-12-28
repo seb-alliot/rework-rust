@@ -1,6 +1,7 @@
 // `components/studio/moving_text.html`. Drawn a moment after the last change: a GIF for
 // each key would hold the typing back.
 import { notices } from 'kotbo/notices';
+import { onPart } from 'kotbo/page';
 import { send } from 'kotbo/send';
 import { bindFields, showFields } from 'kotbo/studio-bound-fields';
 import { cleanName } from 'kotbo/studio-emoji-row-drawing';
@@ -65,8 +66,4 @@ function start(root) {
   changed();
 }
 
-document.querySelectorAll('[data-moving-text]').forEach(start);
-document.addEventListener('kotbo:added', ({ target }) => {
-  const root = target.matches('[data-moving-text]') ? target : target.querySelector('[data-moving-text]');
-  if (root) start(root);
-});
+onPart('[data-moving-text]', start);

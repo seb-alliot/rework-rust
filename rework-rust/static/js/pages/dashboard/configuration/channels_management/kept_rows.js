@@ -316,7 +316,7 @@ document.addEventListener('click', (event) => {
 
 // One more, which the server has at once.
 document.addEventListener('htmx:afterRequest', ({ target, detail }) => {
-  if (!detail.successful || !target.matches('[data-adds][hx-post]')) return;
+  if (!detail.successful || !target.matches(`${PAGE} [data-adds][hx-post]`)) return;
   target.closest('[data-rows]').dataset.rowsChanged = '';
   showWaiting();
 });

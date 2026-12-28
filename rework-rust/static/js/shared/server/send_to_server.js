@@ -5,6 +5,15 @@
 // the JSON answered otherwise, if any.
 const LARGEST_KEPT = 60_000;
 
+/** The error of an answer the server refused, for `send` and `read`. */
+export const refused = (method, url, { status }, answer) => Object.assign(new Error(`${method} ${url}: ${status}`), {
+  status,
+  reason: answer?.error,
+  explained: answer?.message,
+  code: answer?.code,
+  params: answer?.params ?? (answer?.detail === undefined ? undefined : { detail: answer.detail }),
+});
+
 export async function send(method, url, body) {
   const isForm = body instanceof FormData;
   const content = isForm ? body : JSON.stringify(body ?? {});
@@ -30,7 +39,7 @@ export async function send(method, url, body) {
   if (response.headers.has('X-Kotbo-Bot')) document.dispatchEvent(new Event('kotbo:bot-silent'));
   const answer = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = Object.assign(new Error(`${method} ${url}: ${response.status}`), { status: response.status, reason: answer?.error, explained: answer?.message, code: answer?.code, params: answer?.params ?? (answer?.detail === undefined ? undefined : { detail: answer.detail }) });
+    const error = refused(method, url, response, answer);
     tell({ status: response.status, code: answer?.code, error });
     throw error;
   }

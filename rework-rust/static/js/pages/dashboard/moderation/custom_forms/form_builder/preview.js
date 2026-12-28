@@ -1,7 +1,15 @@
 // The form as it is answered: its look, its sections and its questions.
-const root = document.getElementById('form-preview');
+import { onPage } from 'kotbo/page';
+
+/** Where it is shown, on the page of now. */
+let root;
 const own = new CSSStyleSheet();
 document.adoptedStyleSheets.push(own);
+
+onPage('#form-preview', (part) => {
+  root = part;
+  own.replaceSync('');
+});
 
 /** `Option {number}` with the place of a thing, the first being 1. */
 export const numbered = (text, at) => text.replace('{number}', at + 1);

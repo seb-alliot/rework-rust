@@ -5,6 +5,7 @@
 // Several tabs hear of the same one: the first to claim it announces it.
 import { followChanges } from 'kotbo/live';
 import { notices } from 'kotbo/notices';
+import { readOrNull } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { openPage } from 'kotbo/show';
 
@@ -127,9 +128,8 @@ const seen = () => JSON.parse(sessionStorage.getItem(SEEN_KEY) ?? 'null');
 
 async function update() {
   const shown = bell();
-  const response = await fetch(`${shown.getAttribute('href')}/bell`, { headers: { 'HX-Request': 'true' } }).catch(() => null);
-  if (!response?.ok || response.redirected) return;
-  const drawn = new DOMParser().parseFromString(await response.text(), 'text/html').getElementById('topbar-inbox');
+  const answer = await readOrNull(`${shown.getAttribute('href')}/bell`, { as: 'page', headers: { 'HX-Request': 'true' } });
+  const drawn = answer?.getElementById('topbar-inbox');
   if (!drawn) return;
   const news = JSON.parse(drawn.dataset.news);
   delete drawn.dataset.news;

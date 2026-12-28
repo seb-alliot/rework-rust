@@ -165,7 +165,7 @@ function setImage(name, url) {
 document.addEventListener('kotbo:image-picked', ({ detail }) => setImage(detail.for, detail.url));
 
 function connect(event) {
-  const found = document.querySelector('[data-look]');
+  const found = document.querySelector('[data-look][data-themes]');
   if (found === form) return;
   form = found;
   if (!form) return;

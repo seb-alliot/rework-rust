@@ -36,14 +36,6 @@ import {
 import { SlashMenu } from './slash_menu.js';
 import { m, siteErrorMessage } from './texts.js';
 
-const wrap = document.querySelector('[data-canvas-wrap]');
-const canvas = wrap.querySelector('[data-canvas]');
-const host = wrap.querySelector('[data-canvas-host]');
-const handle = wrap.querySelector('[data-block-handle]');
-const grip = handle.querySelector('.site-block-grip');
-const blockMenu = handle.querySelector('.site-block-menu');
-const bubble = document.querySelector('[data-bubble]');
-
 const pageHref = (page) => (page.kind === 'WIKI' ? `/~/wiki/${page.slug}` : page.kind === 'BLOG' ? `/~/blog/${page.slug}` : `/~/${page.slug}`);
 const imageFiles = (list) => [...(list ?? [])].filter((file) => file.type.startsWith('image/'));
 
@@ -62,6 +54,13 @@ function collaboratorCaret(user) {
  * server saves), `onStatus(status)`, `onPeers(peers)`, `onSectionSettings(pos)`.
  */
 export function createSiteEditor(given) {
+  const wrap = document.querySelector('[data-canvas-wrap]');
+  const canvas = wrap.querySelector('[data-canvas]');
+  const host = wrap.querySelector('[data-canvas-host]');
+  const handle = wrap.querySelector('[data-block-handle]');
+  const grip = handle.querySelector('.site-block-grip');
+  const blockMenu = handle.querySelector('.site-block-menu');
+  const bubble = document.querySelector('[data-bubble]');
   const { guildId, pageId, initialContent, collaborative = true, wide = false, user, catalog, pages, canManageAssets = false } = given;
 
   let editor = null;
@@ -97,7 +96,8 @@ export function createSiteEditor(given) {
     canvas.style.setProperty(declared.slice(0, at), declared.slice(at + 1));
   }
   canvas.classList.toggle('is-wide', wide);
-  document.head.append(h('link', { rel: 'stylesheet', href: siteFontStylesheetUrl(resolved) }));
+  const fonts = h('link', { rel: 'stylesheet', href: siteFontStylesheetUrl(resolved) });
+  document.head.append(fonts);
 
   function setEditor(next) {
     editor = next;
@@ -593,6 +593,7 @@ export function createSiteEditor(given) {
       editor?.destroy();
       editor = null;
       teardownCollab();
+      fonts.remove();
     },
   };
 }

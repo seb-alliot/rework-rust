@@ -1,5 +1,6 @@
 // The pictures of a Wrapped to share: drawn by the server when it is public,
 // else here on a canvas.
+import { readOrNull } from 'kotbo/read';
 import { FLAT, INK, drawHoloFlat, drawLogo, drawPearl } from 'kotbo/wrapped-art';
 import { isCustomEmoji } from 'kotbo/wrapped-texts';
 
@@ -32,13 +33,8 @@ function shareImageUrl(source, file) {
 /** The picture drawn by the server, `null` when it gives none. */
 export async function serverImage(source, file) {
   if (!source) return null;
-  try {
-    const response = await fetch(shareImageUrl(source, file), { signal: AbortSignal.timeout(15_000) });
-    const blob = response.ok ? await response.blob() : null;
-    return blob?.type.includes('png') && blob.size > 0 ? blob : null;
-  } catch {
-    return null;
-  }
+  const image = await readOrNull(shareImageUrl(source, file), { as: 'file', signal: AbortSignal.timeout(15_000) });
+  return image?.type.includes('png') && image.size > 0 ? image : null;
 }
 
 const LAYOUT_SIZE = {
@@ -192,21 +188,6 @@ export async function renderCard(spec) {
   else if (layout === 'list') drawList(ctx, spec);
   else drawRecap(ctx, spec);
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('png'))), 'image/png'));
-}
-
-export function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-
-  if (!('download' in HTMLAnchorElement.prototype)) {
-    window.open(url, '_blank', 'noopener');
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    return;
-  }
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 /** The picture of the recap, shaped like `layout`. */

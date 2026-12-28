@@ -50,7 +50,7 @@ function showSets() {
 }
 
 document.addEventListener('click', ({ target }) => {
-  if (target.closest('[data-copies-link]')) return copyLink();
+  if (target.closest('.tournament-panel [data-copies-link]')) return copyLink();
   const remove = target.closest('[data-removes-set]');
   if (!remove) return;
   // Its name and its two scores are just before it.

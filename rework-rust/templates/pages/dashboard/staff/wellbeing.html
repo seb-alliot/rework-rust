@@ -161,7 +161,7 @@
                                 <div class="wb-part"
                                      id="wb-signals"
                                      hx-get="{{ here }}?part=signals"
-                                     hx-trigger="wb:signals-changed from:document">
+                                     hx-trigger="wb:signals-changed">
                                     {% if cell.signals %}{{ <wb_signals waiting={cell.signals} here={here} text={text} /> }}{% endif %}
                                 </div>
                                 {{ <action_form
@@ -337,9 +337,6 @@
                 src='{% static "components/forms/member_search.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/staff/wellbeing/shown_tab.js" %}'></script>
-        <script {% csp %}
-                type="module"
                 src='{% static "js/pages/dashboard/staff/wellbeing/cell_review.js" %}'></script>
         {% if wellbeing.cell.log %}
             <script {% csp %}
@@ -376,12 +373,6 @@
             <script {% csp %}
                     type="module"
                     src='{% static "components/actions/menu.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/staff/wellbeing/case_list.js" %}'></script>
-            <script {% csp %}
-                    type="module"
-                    src='{% static "js/pages/dashboard/staff/wellbeing/open_case.js" %}'></script>
             <script {% csp %}
                     type="module"
                     src='{% static "js/pages/dashboard/staff/wellbeing/case_content.js" %}'></script>

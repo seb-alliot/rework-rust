@@ -56,7 +56,7 @@ document.addEventListener('click', ({ target }) => {
 
 document.addEventListener('htmx:afterRequest', ({ detail: { elt, successful, xhr } }) => {
   if (!successful) return;
-  if (elt.matches('[data-resets]')) elt.reset();
+  if (elt.matches('form[data-resets]')) elt.reset();
   // The window over a page reads its file again by itself.
   if (xhr.status === 204 && elt.matches('[data-changes-sheet]') && elt.closest('[data-sheet-window]')) {
     elt.dispatchEvent(new CustomEvent('kotbo:written', { bubbles: true, cancelable: true, detail: {} }));

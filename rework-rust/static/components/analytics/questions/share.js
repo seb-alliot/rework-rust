@@ -2,6 +2,7 @@
 // channel by the bot. Two buttons to copy: Discord ignores the text as soon as the
 // clipboard also holds an image.
 import { notices } from 'kotbo/notices';
+import { readOrNull } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { asChannels } from 'kotbo/server-channels';
 
@@ -64,7 +65,7 @@ function imageOf(body, { question, found, isCompared }) {
  * The buttons of `dialog` that copy the image and send the report. `current`: the
  * report shown, `{ question, found, isCompared }`; `textOf`: the report as text.
  */
-export function startSharing({ dialog, body, api, t, read, current, textOf }) {
+export function startSharing({ dialog, body, api, t, current, textOf }) {
   const copies = dialog.querySelector('[data-ask-copies-image]');
   const opens = dialog.querySelector('[data-ask-shares]');
   const panel = dialog.querySelector('[data-ask-sharing]');
@@ -93,7 +94,7 @@ export function startSharing({ dialog, body, api, t, read, current, textOf }) {
     const fill = async () => {
       if (filled) return;
       filled = true;
-      const channels = (await read('/channels').catch(() => null))?.textChannels;
+      const channels = (await readOrNull(`${api}/channels`))?.textChannels;
       if (!channels) {
         filled = false;
         notices.error(t('common_error'));

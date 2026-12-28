@@ -263,7 +263,7 @@ document.addEventListener('kotbo:replaced', ({ target }) => {
 
 document.addEventListener('click', ({ target }) => {
   const resets = target.closest('[data-resets]');
-  if (!resets) return;
+  if (!resets || !form?.isConnected) return;
   for (const [name, value] of Object.entries(JSON.parse(resets.dataset.resets))) form.elements[name].value = value;
   form.elements.ladderTierCount.dispatchEvent(new Event('input', { bubbles: true }));
 });

@@ -3,6 +3,7 @@
 // what the bot asks before it keeps it, as the form of `Sanctions.svelte`. Sent by
 // htmx in the sanctions page, by `data-writes` in the other ones.
 import { notices } from 'kotbo/notices';
+import { read, readOrNull } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { markdownOf } from 'kotbo/markdown';
 
@@ -148,7 +149,7 @@ function run(form) {
       found.replaceChildren(Object.assign(document.createElement('div'), { className: 'sc-spinner' }));
       const query = new URLSearchParams({ limit: '15' });
       if (search.value.trim()) query.set('q', search.value.trim());
-      const answer = await fetch(`${transcripts.dataset.api}/tickets/transcripts?${query}`).then((response) => (response.ok ? response.json() : null)).catch(() => null);
+      const answer = await readOrNull(`${transcripts.dataset.api}/tickets/transcripts?${query}`);
       const items = answer?.transcripts ?? [];
       if (!items.length) {
         found.replaceChildren(Object.assign(document.createElement('p'), { className: 'sc-quiet sc-centered', textContent: transcripts.dataset.empty }));
@@ -294,16 +295,14 @@ function run(form) {
       part('searching').hidden = false;
       part('error').hidden = true;
       try {
-        const response = await fetch(`${discord.dataset.api}/sanctions/reports/discord-messages?sanctionId=${encodeURIComponent(discord.dataset.sanction)}&limit=${limit}`);
-        const answer = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(answer?.error || discord.dataset.fetchError);
+        const answer = await read(`${discord.dataset.api}/sanctions/reports/discord-messages?sanctionId=${encodeURIComponent(discord.dataset.sanction)}&limit=${limit}`);
         found = { targetTag: answer?.targetTag ?? '', channels: answer?.channels ?? [], searchedChannelCount: answer?.searchedChannelCount ?? 0, failedChannelCount: answer?.failedChannelCount ?? 0, truncatedChannelCount: answer?.truncatedChannelCount ?? 0 };
         chosen = new Map();
         channel = 'all';
         draw();
         show('messages');
-      } catch (error) {
-        part('error').textContent = error.message || discord.dataset.fetchError;
+      } catch ({ reason }) {
+        part('error').textContent = reason || discord.dataset.fetchError;
         part('error').hidden = false;
       } finally {
         part('searching').hidden = true;

@@ -5,7 +5,7 @@
 
 /** Nothing ticked, nothing to apply; nothing picked, nothing to fill. */
 function show() {
-  const apply = document.querySelector('[data-applies]');
+  const apply = document.querySelector('#bot-migration [data-applies]');
   if (apply) {
     const ticked = document.querySelectorAll('#mg-apply input[name="keys"]:checked').length;
     apply.querySelector('span').textContent = ticked > 0 ? apply.dataset.countLabel.replace('{count}', ticked) : apply.dataset.label;

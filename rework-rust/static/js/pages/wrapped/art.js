@@ -140,8 +140,12 @@ export function drawLogoIn(holder, size) {
   holder.innerHTML = logo(size, `wr-logo-alone-${size}`);
 }
 
-/** The shine of the pearly stickers follows the pointer. */
+let isShining = false;
+
+/** The shine of the pearly stickers follows the pointer, from page to page. */
 export function shineUnderPointer() {
+  if (isShining) return;
+  isShining = true;
   addEventListener('pointermove', ({ target, clientX, clientY }) => {
     const sticker = target instanceof Element ? target.closest('.holo-sticker') : null;
     if (!sticker || isCalm()) return;

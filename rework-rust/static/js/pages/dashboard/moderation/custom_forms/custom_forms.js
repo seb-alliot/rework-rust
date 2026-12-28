@@ -21,6 +21,7 @@ function sayZone(within) {
 }
 
 const open = new Set();
+document.addEventListener('kotbo:leaves', () => open.clear());
 // This event doesn't bubble.
 document.addEventListener('toggle', ({ target }) => {
   if (!target.matches('.form-card__part')) return;

@@ -2,6 +2,8 @@
 // written, and keeps the id of the one picked. A name without a pick is refused.
 // With `data-takes-ids`, an id or a mention is taken as it is: they may have left.
 // Sends `kotbo:picked` with what the bot said of them.
+import { readOrNull } from 'kotbo/read';
+
 const PATIENCE = 300;
 const MOST = 15;
 
@@ -72,9 +74,7 @@ function start(box) {
     const query = new URLSearchParams({ q: input.value.trim(), limit: MOST, botFilter: 'human' });
     const turn = ++asked;
     say(loading);
-    const answer = await fetch(`${box.dataset.asks ?? `/api/dashboard/guilds/${document.body.dataset.guild}/members/search`}?${query}`)
-      .then((response) => (response.ok ? response.json() : null))
-      .catch(() => null);
+    const answer = await readOrNull(`${box.dataset.asks ?? `/api/dashboard/guilds/${document.body.dataset.guild}/members/search`}?${query}`);
     // Another name was written, or the field was left.
     if (turn !== asked) return;
     members = answer?.members ?? [];

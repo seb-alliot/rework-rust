@@ -7,16 +7,16 @@ import { allowSiteAgent, fetchSiteAgent, interruptSiteAgent, subscribeSiteSignal
 import { toast } from './notices.js';
 import { dateLocale, m, siteErrorMessage } from './texts.js';
 
-const banner = document.querySelector('[data-agent]');
-const title = banner.querySelector('[data-agent-title]');
-const detail = banner.querySelector('[data-agent-detail]');
-const interrupts = banner.querySelector('[data-agent-interrupts]');
-const allows = banner.querySelector('[data-agent-allows]');
-
 const time = (instant) => (instant ? new Date(instant).toLocaleTimeString(dateLocale(), { timeStyle: 'short' }) : '');
 
-/** `onChange(locked)` each time the lock is read; the answer's `refresh()` reads it now. */
-export function followAgent({ siteId, canManage, onChange }) {
+/** `onChange(locked)` each time the lock is read; the answer's `refresh()` reads it now.
+ * It ends with `signal`. */
+export function followAgent({ siteId, canManage, onChange, signal }) {
+  const banner = document.querySelector('[data-agent-lock]');
+  const title = banner.querySelector('[data-agent-title]');
+  const detail = banner.querySelector('[data-agent-detail]');
+  const interrupts = banner.querySelector('[data-agent-interrupts]');
+  const allows = banner.querySelector('[data-agent-allows]');
   let agent = null;
   let timer = null;
   let liveConnected = false;
@@ -40,10 +40,12 @@ export function followAgent({ siteId, canManage, onChange }) {
   async function poll() {
     try {
       agent = (await fetchSiteAgent()).agent;
+      if (signal.aborted) return;
       onChange?.(agent.active);
     } catch {
       // Without an answer, the last known state stays.
     }
+    if (signal.aborted) return;
     show();
     timer = setTimeout(poll, liveConnected ? 30_000 : agent?.active ? 3000 : 5000);
   }
@@ -51,7 +53,7 @@ export function followAgent({ siteId, canManage, onChange }) {
   /** Read again at once, after the API refused a write for instance. */
   function refresh() {
     if (timer) clearTimeout(timer);
-    poll();
+    if (!signal.aborted) poll();
   }
 
   async function write(ask, done, unlocks) {
@@ -72,11 +74,13 @@ export function followAgent({ siteId, canManage, onChange }) {
   allows.addEventListener('click', () => write(allowSiteAgent, m.ste_agent_allowed_toast(), false));
 
   poll();
+  signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
   if (siteId) {
     const live = subscribeSiteSignals(siteId, ['agent'], (channel) => {
       if (channel === 'agent') refresh();
     }, (connected) => (liveConnected = connected));
-    addEventListener('pagehide', () => live.close(), { once: true });
+    addEventListener('pagehide', () => live.close(), { once: true, signal });
+    signal.addEventListener('abort', () => live.close(), { once: true });
   }
   return { refresh };
 }

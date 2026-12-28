@@ -6,7 +6,10 @@
 // The report has its own period, set by the sentence or by its picker: the
 // page takes it when the report is closed.
 import { notices } from 'kotbo/notices';
+import { onPage } from 'kotbo/page';
+import { readOrNull } from 'kotbo/read';
 import { send } from 'kotbo/send';
+import { openPage } from 'kotbo/show';
 import { reportToText, reportsOf } from './report.js';
 import { curvesOf, startSharing } from './share.js';
 import { channelMention, memberMention, normalize, parseStatQuery, searchViews, targetView, titleWords } from './words.js';
@@ -119,7 +122,7 @@ function start(palette, dialog, signal) {
     searching = setTimeout(async () => {
       const members = await membersNamed(name, 4);
       if (input.value.trim() !== text || !palette.open) return;
-      people = members.map((member) => ({ id: `member-${member.id}`, group: t('an_tab_members'), label: member.displayName, about: `@${member.username}`, icon: 'user', run: () => location.assign(fileOf(member.id)) }));
+      people = members.map((member) => ({ id: `member-${member.id}`, group: t('an_tab_members'), label: member.displayName, about: `@${member.username}`, icon: 'user', run: () => openPage(fileOf(member.id)) }));
       selected = 0;
       drawRows();
     }, 400);
@@ -166,17 +169,12 @@ function start(palette, dialog, signal) {
   }, { signal });
 
   // ── What a sentence names ────────────────────────────────────────────────
-  async function read(path) {
-    const response = await fetch(`${asked.api}${path}`, { headers: { Accept: 'application/json' } });
-    return response.ok ? response.json() : null;
-  }
-
-  const membersNamed = async (word, limit) => (await read(`/members/search?q=${encodeURIComponent(word)}&limit=${limit}&botFilter=human`).catch(() => null))?.members ?? [];
+  const membersNamed = async (word, limit) => (await readOrNull(`${asked.api}/members/search?q=${encodeURIComponent(word)}&limit=${limit}&botFilter=human`))?.members ?? [];
 
   // The channels of the server, read once, and only when a sentence names one.
   let channels = null;
   async function channelIn(question) {
-    channels ??= ((await read('/analytics/filters').catch(() => null))?.categories ?? []).flatMap((category) => category.channels.map(({ id, name }) => ({ id, name })));
+    channels ??= ((await readOrNull(`${asked.api}/analytics/filters`))?.categories ?? []).flatMap((category) => category.channels.map(({ id, name }) => ({ id, name })));
     return channelMention(question, channels);
   }
 
@@ -276,7 +274,6 @@ function start(palette, dialog, signal) {
     body,
     api: asked.api,
     t,
-    read,
     current: () => ({ question: shown?.question, found: shown?.found, isCompared: Boolean(shown) && isCompared(shown) }),
     textOf: summary,
   });
@@ -301,7 +298,7 @@ function start(palette, dialog, signal) {
     button.addEventListener('click', () => {
       try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ name: question.slice(0, 60), ...rule, channelId: channel?.id ?? null })); } catch { /* storage refused: the form opens empty */ }
       isLeaving = true;
-      location.assign(views.find((view) => view.id === 'alerts').href);
+      openPage(views.find((view) => view.id === 'alerts').href);
     });
     return el('div', 'ask-report__alert', el('div', '', el('strong', '', t('anx_ask_alert_title')), sentence, el('small', '', t('anx_ask_alert_hint'))), button);
   }
@@ -403,7 +400,7 @@ function start(palette, dialog, signal) {
   dialog.addEventListener('close', () => {
     if (isLeaving || !shown) return;
     try { sessionStorage.setItem(LANDED_KEY, '1'); } catch { /* storage refused: the view isn't circled */ }
-    location.assign(addressOf(shown));
+    openPage(addressOf(shown));
   });
 }
 
@@ -443,5 +440,5 @@ function startAgain() {
 }
 
 startAgain();
-if (started) land();
 document.addEventListener('kotbo:added', startAgain);
+onPage('#ask-palette', land);

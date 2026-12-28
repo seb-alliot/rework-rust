@@ -5,6 +5,7 @@
 //
 // A control calls `onChange(value, quiet)`: `quiet` while one types, so that the
 // editor keeps the field (and its caret) instead of drawing everything again.
+import { readOrNull } from 'kotbo/read';
 import { tokensOfType, findToken } from '../../../../shared/workflow/library.js';
 import { DEFAULT_SCHEDULE, cronToSchedule, isValidCron, scheduleToCron } from '../../../../shared/workflow/cron.js';
 import { MAX_MEMBER_DAYS, parseMessageFilter } from '../../../../shared/workflow/catalog.js';
@@ -350,17 +351,9 @@ export async function funTriggerNotice(api, here) {
   const modules = { href: pageOf('/modules', here), label: text.wf_fun_notice_modules_link };
   if (editing.off.includes('fun')) return notice(true, text.wf_fun_notice_module_off, modules);
   // Quiet: a member without the fun page may still edit the automations.
-  let channels = null;
-  try {
-    const answer = await fetch(`${api}/fun`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-    const body = answer.ok ? await answer.json() : null;
-    if (body?.config) {
-      channels = { guessNumber: Boolean(body.config.funGuessNumberChannelId), emojiRiddle: Boolean(body.config.funEmojiRiddleChannelId) };
-    }
-  } catch {
-    channels = null;
-  }
-  if (!channels) return null;
+  const config = (await readOrNull(`${api}/fun`))?.config;
+  if (!config) return null;
+  const channels = { guessNumber: Boolean(config.funGuessNumberChannelId), emojiRiddle: Boolean(config.funEmojiRiddleChannelId) };
   const fun = { href: pageOf('/fun', here), label: text.wf_fun_notice_fun_link };
   if (!channels.guessNumber && !channels.emojiRiddle) return notice(true, text.wf_fun_notice_no_channel, fun);
   if (channels.guessNumber !== channels.emojiRiddle) {

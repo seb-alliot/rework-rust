@@ -9,9 +9,6 @@ import { openImageSources } from './image_sources.js';
 import { setSectionAttrs, setSectionLayout } from './section_commands.js';
 import { m } from './texts.js';
 
-const holder = document.querySelector('[data-section-inspector]');
-const none = document.querySelector('[data-section-none]');
-
 const GRADIENT_CSS = {
   accent: 'linear-gradient(135deg, var(--primary-color), color-mix(in srgb, var(--primary-color) 45%, #000))',
   sunset: 'linear-gradient(135deg, #c2410c, #9d174d)',
@@ -25,6 +22,8 @@ const cleanAnchor = (value) => folded(value).replace(/[^a-z0-9]+/g, '-').replace
 
 /** `editor()` gives the editor of the moment; the answer's `show(section)` draws the section, or none. */
 export function setupSectionInspector({ editor, canManageAssets }) {
+  const holder = document.querySelector('[data-section-inspector]');
+  const none = document.querySelector('[data-section-none]');
   let section = null;
 
   const set = (patch) => setSectionAttrs(editor(), section.pos, patch);

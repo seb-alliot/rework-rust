@@ -8,7 +8,7 @@ const USUAL_ENVIRONMENT: &str = "development";
 /// The share of the traces kept.
 const USUAL_RATE: f64 = 0.1;
 
-/// Read by `static/js/shared/error_tracking.js`.
+/// Read by `static/js/shared/tracking/error_tracking.js`.
 #[derive(Serialize)]
 pub struct ErrorTracking {
     /// Public: every browser holds it.

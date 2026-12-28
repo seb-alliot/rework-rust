@@ -3,12 +3,14 @@
 // of the browser, shows what follows a field, numbers the rows, and saves the
 // edited ones along with the settings.
 import { guardNew, isEdited, markSaved } from 'kotbo/actions';
+import { onPage } from 'kotbo/page';
 
 const rowsOf = (list) => [...list.querySelectorAll(':scope > [data-row]')];
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
-const settings = () => document.getElementById('event-form');
+// Another page has a form of this name.
+const settings = () => document.querySelector('.event-editor > #event-form');
 
 /** The dates are shown, and sent, on the clock of the browser. */
 function writeZone(form) {
@@ -34,14 +36,14 @@ function follow(form) {
 }
 
 document.addEventListener('input', ({ target }) => {
-  if (target.form === settings()) follow(target.form);
+  if (target.form && target.form === settings()) follow(target.form);
 });
 document.addEventListener('change', ({ target }) => {
-  const row = target.closest('[data-describes]');
+  const row = target.closest('.event-editor [data-describes]');
   if (row?.dataset.describes === target.name) describe(row);
 });
 document.addEventListener('kotbo:replaced', ({ target }) => {
-  if (target === settings()) writeZone(target);
+  if (target.id === 'event-form' && target === settings()) writeZone(target);
 });
 
 // ── Rows ─────────────────────────────────────────────────────────────────────
@@ -69,13 +71,12 @@ const lists = new MutationObserver((changes) => {
     guardNew(list);
   }
 });
-const rows = document.getElementById('event-rows');
-if (rows) {
-  document.querySelectorAll('[data-list]').forEach(number);
-  lists.observe(rows, { childList: true, subtree: true });
-  // A question just drawn: nothing in its own list changed.
-  document.addEventListener('kotbo:replaced', ({ target }) => target.querySelectorAll('[data-list]').forEach(number));
-}
+/** Those of the event shown, if it has any. */
+let rows = null;
+// A question just drawn: nothing in its own list changed.
+document.addEventListener('kotbo:replaced', ({ target }) => {
+  if (rows?.contains(target)) target.querySelectorAll('[data-list]').forEach(number);
+});
 
 document.addEventListener('click', ({ target }) => {
   const button = target.closest('[data-takes-off]');
@@ -109,7 +110,7 @@ const save = (row) => new Promise((done) => {
 // goes first, in their order.
 document.addEventListener('htmx:confirm', async (event) => {
   const { verb, elt, issueRequest } = event.detail;
-  if (verb !== 'post' || elt.id !== 'event-form' || !rows) return;
+  if (verb !== 'post' || elt !== settings() || !rows) return;
   const edited = rowsOf(rows).filter((row) => row.dataset.isNew !== undefined || isEdited(row));
   if (!edited.length) return;
   event.preventDefault();
@@ -117,7 +118,13 @@ document.addEventListener('htmx:confirm', async (event) => {
   issueRequest(true);
 });
 
-if (settings()) {
+onPage('.event-editor', (editor) => {
+  lists.disconnect();
+  rows = document.getElementById('event-rows');
+  if (rows) {
+    editor.querySelectorAll('[data-list]').forEach(number);
+    lists.observe(rows, { childList: true, subtree: true });
+  }
   writeZone(settings());
   follow(settings());
-}
+});

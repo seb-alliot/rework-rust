@@ -3,7 +3,7 @@
 // bot does. The tabs change in place: nothing is kept from one to the other.
 import { markdownOf } from 'kotbo/markdown';
 
-const previewOf = (form) => form?.querySelector('[data-message-preview]');
+const previewOf = (form) => form?.querySelector('[data-message-preview][data-words]');
 
 function draw(form) {
   const preview = previewOf(form);

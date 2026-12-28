@@ -3,6 +3,7 @@
 // identical tiers that follow each other as one line « × N » (`tierGroups.ts`).
 // Kept in the field `sanctionTables` of the settings.
 import { asks, notices } from 'kotbo/notices';
+import { saveFile } from 'kotbo/save-file';
 import { downloadSheet } from 'kotbo/xlsx';
 
 function edit(root) {
@@ -226,13 +227,6 @@ function edit(root) {
 
   // ── Exports ──
   const fileName = (table) => `kotbo_tableau_${table.name.toLowerCase()}`;
-  function save(blob, name) {
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  }
   function exportSheet(table) {
     const rows = table.tiers.map((tier) => ({
       [say('sc_xlsx_table')]: table.name,
@@ -247,9 +241,9 @@ function edit(root) {
     const quoted = (value) => `"${String(value).replace(/"/g, '""')}"`;
     const rows = [['sc_xlsx_table', 'sc_xlsx_tier', 'sc_xlsx_action', 'sc_xlsx_duration', 'sc_xlsx_custom_reason'].map(say).join(',')];
     for (const tier of table.tiers) rows.push([table.name, `T${tier.level}`, tier.action, tier.durationSeconds || '', tier.customReason || ''].map(quoted).join(','));
-    save(new Blob([`\uFEFF${rows.join('\n')}`], { type: 'text/csv;charset=utf-8;' }), `${fileName(table)}.csv`);
+    saveFile(`${fileName(table)}.csv`, `\uFEFF${rows.join('\n')}`, 'text/csv;charset=utf-8;');
   }
-  const exportJson = (table) => save(new Blob([JSON.stringify(table, null, 2)], { type: 'text/json;charset=utf-8' }), `${fileName(table)}.json`);
+  const exportJson = (table) => saveFile(`${fileName(table)}.json`, JSON.stringify(table, null, 2), 'text/json;charset=utf-8');
   function exportImage(table) {
     const width = 600;
     const height = 140 + table.tiers.length * 110 + 60;
@@ -341,7 +335,7 @@ function edit(root) {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
     ctx.textAlign = 'center';
     ctx.fillText(say('sc_canvas_footer'), width / 2, height - 35);
-    canvas.toBlob((blob) => blob && save(blob, `${fileName(table)}.png`));
+    canvas.toBlob((blob) => blob && saveFile(`${fileName(table)}.png`, blob));
   }
 
   draw();

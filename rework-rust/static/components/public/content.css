@@ -1,6 +1,8 @@
 /* What the public pages of a server share under their frame: a figure, a state
    with nothing to show, a member, a search, a pill, a list. */
 .pub-page-content, .pub-stack { display: grid; gap: 1.5rem; min-width: 0; }
+/* Focused by `show_part.js` once another page takes its place. */
+#main-content.pub-page-content:focus { outline: none; }
 .pub-page-content > *, .pub-stack > * { min-width: 0; }
 .pub-stack--tight { gap: 0.5rem; }
 .pub-shell :is(h2, h3, h4, ul, ol, p) { margin: 0; }

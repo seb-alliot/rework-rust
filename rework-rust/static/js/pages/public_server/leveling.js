@@ -1,6 +1,7 @@
 // `/{guild_id}/leveling/classement` (`pages/public_server/leveling.html`): reads
 // the ranking, which the bot only gives to a page open in a browser.
 import { filled, made, openShell } from 'kotbo/public-look';
+import { read } from 'kotbo/read';
 
 const root = document.querySelector('[data-leveling]');
 const said = JSON.parse(root.dataset.said);
@@ -164,9 +165,7 @@ part('share').addEventListener('click', async ({ currentTarget }) => {
 });
 
 async function start() {
-  const response = await fetch(`/api/public/guilds/${serverId}/leveling`, { headers: { Accept: 'application/json' } });
-  const answer = await response.json().catch(() => null);
-  if (!response.ok || !answer) throw Object.assign(new Error(String(response.status)), { reason: answer?.error });
+  const answer = await read(`/api/public/guilds/${serverId}/leveling`);
   const guildName = answer.guildName ?? 'Kotbo Server';
   document.title = filled(said.leveling_public_page_title, { guildName });
   openShell(root.querySelector('[data-public-shell]'), { serverId, guildName, guildIcon: answer.guildIcon });

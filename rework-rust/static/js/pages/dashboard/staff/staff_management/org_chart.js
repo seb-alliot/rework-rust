@@ -4,6 +4,7 @@
 // also in the menu of what moves; the exports of what is shown.
 import { confirms, notices } from 'kotbo/notices';
 import { onPart } from 'kotbo/page';
+import { saveFile } from 'kotbo/save-file';
 import { canAttach, move, siblingsOf } from 'kotbo/staff-moves';
 import { downloadSheet } from 'kotbo/xlsx';
 
@@ -286,7 +287,7 @@ function dress(chart) {
       if (asked.dataset.exports === 'xlsx') downloadSheet(file, sheet, rows);
       else {
         const drawn = drawing(cardsOf(tree()), layout, texts.noMemberText);
-        if (asked.dataset.exports === 'svg') save(new Blob([drawn.source], { type: 'image/svg+xml;charset=utf-8' }), `${safeName(file)}.svg`);
+        if (asked.dataset.exports === 'svg') saveFile(`${safeName(file)}.svg`, drawn.source, 'image/svg+xml;charset=utf-8');
         else await savePng(drawn, file);
       }
     } catch {
@@ -409,11 +410,6 @@ function drawing(cards, layout, noMember) {
 }
 
 const safeName = (name) => name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'organigramme';
-function save(blob, name) {
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
 /** At twice the size to stay sharp once shared, smaller if a canvas couldn't hold it. */
 async function savePng({ source, width, height }, file) {
   const image = new Image();
@@ -430,5 +426,5 @@ async function savePng({ source, width, height }, file) {
   context.drawImage(image, 0, 0);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('png');
-  save(blob, `${safeName(file)}.png`);
+  saveFile(`${safeName(file)}.png`, blob);
 }

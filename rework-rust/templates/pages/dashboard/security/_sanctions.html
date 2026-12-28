@@ -328,9 +328,9 @@
                                 </tbody>
                             </table>
                         </div>
-                        <script type="application/json" id="sc-export-rows">{{ history.export | json_encode | safe }}</script>
-                        <script type="application/json" id="sc-export-raw">{{ history.raw | json_encode | safe }}</script>
-                        <script type="application/json" id="sc-export-columns">["ID", {{ text.sc_col_date | json_encode | safe }}, {{ text.sc_col_type | json_encode | safe }}, {{ text.sc_col_status | json_encode | safe }}, {{ text.sc_col_target | json_encode | safe }}, {{ text.export_col_target_id | json_encode | safe }}, {{ text.sc_import_row_moderator | json_encode | safe }}, {{ text.sc_import_row_reason | json_encode | safe }}, {{ text.sc_col_duration | json_encode | safe }}]</script>
+                        <script type="application/json" id="sc-export-rows">{{ history.export | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
+                        <script type="application/json" id="sc-export-raw">{{ history.raw | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
+                        <script type="application/json" id="sc-export-columns">["ID", {{ text.sc_col_date | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_col_type | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_col_status | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_col_target | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.export_col_target_id | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_import_row_moderator | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_import_row_reason | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_col_duration | json_encode | replace(from="<", to="\\u003c") | safe }}]</script>
                     </form>
                     {% if sanctions.trash %}
                         {% set trash = sanctions.trash %}
@@ -392,7 +392,7 @@
                 {# ── Import ── #}
                 {% if sanctions.may_moderate %}
                     {% <modal id="sc-import" title={text.sc_import_title} description={text.sc_import_subtitle} close_label={text.common_close} size="xl"> %}
-                    <script type="application/json" id="sc-import-fields">{"type": {{ text.sc_import_row_type | json_encode | safe }}, "targetUserId": {{ text.sc_import_row_target | json_encode | safe }}, "targetTag": {{ text.sc_import_row_target | json_encode | safe }}, "moderatorUserId": {{ text.sc_import_row_moderator | json_encode | safe }}, "moderatorTag": {{ text.sc_import_row_moderator | json_encode | safe }}, "reason": {{ text.sc_import_row_reason | json_encode | safe }}, "createdAt": {{ text.sc_import_row_date | json_encode | safe }}, "durationSeconds": {{ text.sc_import_row_duration | json_encode | safe }}}</script>
+                    <script type="application/json" id="sc-import-fields">{"type": {{ text.sc_import_row_type | json_encode | replace(from="<", to="\\u003c") | safe }}, "targetUserId": {{ text.sc_import_row_target | json_encode | replace(from="<", to="\\u003c") | safe }}, "targetTag": {{ text.sc_import_row_target | json_encode | replace(from="<", to="\\u003c") | safe }}, "moderatorUserId": {{ text.sc_import_row_moderator | json_encode | replace(from="<", to="\\u003c") | safe }}, "moderatorTag": {{ text.sc_import_row_moderator | json_encode | replace(from="<", to="\\u003c") | safe }}, "reason": {{ text.sc_import_row_reason | json_encode | replace(from="<", to="\\u003c") | safe }}, "createdAt": {{ text.sc_import_row_date | json_encode | replace(from="<", to="\\u003c") | safe }}, "durationSeconds": {{ text.sc_import_row_duration | json_encode | replace(from="<", to="\\u003c") | safe }}}</script>
                     <form class="stack sc-import"
                          method="post"
                          action="{{ sanctions.page }}/import"

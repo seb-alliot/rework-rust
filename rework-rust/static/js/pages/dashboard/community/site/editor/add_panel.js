@@ -5,13 +5,12 @@ import { folded, h, icon } from './dom.js';
 import { PRESET_CATEGORIES, SECTION_PRESETS } from './section_presets.js';
 import { m } from './texts.js';
 
-const panel = document.querySelector('[data-add-panel]');
-const tabs = [...panel.querySelectorAll('[data-add-tab]')];
-const search = panel.querySelector('[data-add-search]');
-const shown = panel.querySelector('[data-add-shown]');
-
 /** `onAddSection(preset)` and `onAddElement(item)`; the answer's `show(elements)` draws it again. */
 export function setupAddPanel({ catalog, onAddSection, onAddElement }) {
+  const panel = document.querySelector('[data-add-panel]');
+  const tabs = [...panel.querySelectorAll('[data-add-tab]')];
+  const search = panel.querySelector('[data-add-search]');
+  const shown = panel.querySelector('[data-add-shown]');
   let tab = 'sections';
   let query = '';
   let elements = [];

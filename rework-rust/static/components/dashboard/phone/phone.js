@@ -3,6 +3,7 @@
 // sheets when one is first opened, the pages opened lately are added to the search, and
 // the bell follows the one of the top bar.
 import { notices } from 'kotbo/notices';
+import { read } from 'kotbo/read';
 
 // Of the same version as the style of the page (`kotbo_file` in `src/shared_ui/lib.rs`).
 const { search: VERSION } = new URL(document.querySelector('link[href^="/kotbo-ui/kotbo.css"]').href);
@@ -19,9 +20,7 @@ let loading;
 async function readSheets() {
   const { guild } = document.body.dataset;
   const address = `/dashboard/${encodeURIComponent(guild)}/phone-sheets?page=${encodeURIComponent(bar.dataset.page)}`;
-  const [response] = await Promise.all([fetch(address, { headers: { 'HX-Request': 'true' } }), import(LIBRARY)]);
-  if (!response.ok || response.redirected) throw new Error(`${address}: ${response.status}`);
-  const content = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const [content] = await Promise.all([read(address, { as: 'page', headers: { 'HX-Request': 'true' } }), import(LIBRARY)]);
   document.body.append(...[...content.body.children].map((sheet) => document.adoptNode(sheet)));
   document.dispatchEvent(new Event('kotbo:phone-sheets'));
 }

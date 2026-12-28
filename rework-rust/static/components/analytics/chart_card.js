@@ -2,6 +2,9 @@
 // big figure is swiped from one measure to the next. Out of Analytics, inside
 // `[data-keeps-chart]`, it is drawn as it last was: the browser keeps it for
 // both.
+import { onPage, pageBefore } from 'kotbo/page';
+import { openPage } from 'kotbo/show';
+
 const KEY = 'kotbo.analytics.chart';
 const DRAWN = ['step', 'view', 'smooth', 'forecast'];
 const SWIPE = 50;
@@ -18,7 +21,7 @@ function swipeMeasures(hero) {
     const next = moved < -SWIPE ? hero.dataset.swipeAfter : moved > SWIPE ? hero.dataset.swipeBefore : '';
     if (!next) return;
     if (hero.closest(WINDOW)) hero.dispatchEvent(new CustomEvent('sheet:open', { bubbles: true, detail: { address: next } }));
-    else location.assign(next);
+    else openPage(next);
   });
 }
 document.querySelectorAll('.chart-card__hero').forEach(swipeMeasures);
@@ -50,22 +53,25 @@ function keepDrawn(params) {
 function followChart() {
   const params = new URLSearchParams(location.search);
   const isAsked = DRAWN.some((name) => params.has(name));
-  const fromHere = document.referrer && new URL(document.referrer).pathname === location.pathname;
+  const before = pageBefore();
+  const fromHere = before && new URL(before).pathname === location.pathname;
   if (!isAsked && !fromHere) {
     const { step, view, smooth, forecast } = lastDrawn();
     if (step && step !== 'auto') params.set('step', step);
     if (view && view !== 'line') params.set('view', view);
     if (smooth) params.set('smooth', '1');
     if (forecast) params.set('forecast', '1');
-    if (DRAWN.some((name) => params.has(name))) location.replace(`${location.pathname}?${params}`);
+    if (DRAWN.some((name) => params.has(name))) openPage(`${location.pathname}?${params}`, { replaces: true });
     return;
   }
   keepDrawn(params);
 }
 
 // The address of the page says nothing of a card in a window over it.
-if ([...document.querySelectorAll('[data-keeps-chart]')].some((card) => !card.closest(WINDOW))) followChart();
+onPage('[data-keeps-chart]', () => {
+  if ([...document.querySelectorAll('[data-keeps-chart]')].some((card) => !card.closest(WINDOW))) followChart();
+});
 // Drawn again by htmx, at the address picked.
 document.addEventListener('kotbo:added', ({ target }) => {
-  if (target.querySelector('[data-keeps-chart]') && !target.closest(WINDOW)) keepDrawn(new URLSearchParams(location.search));
+  if (target.id !== 'main-content' && target.querySelector('[data-keeps-chart]') && !target.closest(WINDOW)) keepDrawn(new URLSearchParams(location.search));
 });

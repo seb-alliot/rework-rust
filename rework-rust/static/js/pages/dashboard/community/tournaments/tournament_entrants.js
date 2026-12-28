@@ -30,6 +30,7 @@ document.addEventListener('input', ({ target }) => {
 // ── What changes a row ──
 /** The row each form is open in, by the id of the form: one row at a time. */
 const opened = new Map();
+document.addEventListener('kotbo:leaves', () => { opened.clear(); });
 
 const formOf = (id) => opened.get(id)?.form ?? document.getElementById(id);
 

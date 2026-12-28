@@ -12,6 +12,6 @@ function check(button) {
   button.title = missing?.[1] ?? '';
 }
 
-const checkAll = () => document.querySelectorAll('button[data-needs]').forEach(check);
+const checkAll = () => document.querySelectorAll('button[data-needs^="{"]').forEach(check);
 for (const type of ['input', 'change', 'kotbo:added']) document.addEventListener(type, checkAll);
 checkAll();

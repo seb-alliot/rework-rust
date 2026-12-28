@@ -1,5 +1,7 @@
 // The welcome of the dashboard (`guided_tour.html`): once by server, and again from
 // `data-replays-tour`. What it keeps has the key and the shape of the Svelte dashboard.
+import { read } from 'kotbo/read';
+
 const USUAL = {
   welcomeSeen: false,
   checklistDismissed: false,
@@ -24,7 +26,7 @@ function kept(key) {
 }
 
 /** Those of an older tour have seen this one. */
-function read() {
+function readState() {
   const state = kept(KEY);
   if (state) return { ...USUAL, ...state };
   const older = [kept('tutorial-progress'), kept(`tutorial-${guild}`)];
@@ -44,7 +46,7 @@ function keep(state) {
 /** The logo of a server with its own bot. */
 async function showLogo() {
   try {
-    const { logoUrl } = await (await fetch('/api/branding')).json();
+    const { logoUrl } = await read('/api/branding');
     if (logoUrl) tour.querySelector('[data-tour-logo]').src = logoUrl;
   } catch {
     // Kotbo's stays.
@@ -58,7 +60,7 @@ function open() {
 }
 
 /** From its buttons, from Escape or from around it. */
-tour.addEventListener('close', () => keep({ ...read(), welcomeSeen: true, checklistMinimized: false }));
+tour.addEventListener('close', () => keep({ ...readState(), welcomeSeen: true, checklistMinimized: false }));
 tour.addEventListener('click', ({ target }) => {
   if (target === tour || target.closest('[data-ends-tour]')) tour.close();
 });
@@ -69,7 +71,7 @@ document.addEventListener('click', ({ target }) => {
 });
 
 if (guild) {
-  const state = read();
+  const state = readState();
   if (!state.welcomeSeen && !state.startedAt) {
     keep({ ...state, startedAt: Date.now() });
     open();

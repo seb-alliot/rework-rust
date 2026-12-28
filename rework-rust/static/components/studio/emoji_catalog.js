@@ -14,6 +14,8 @@ document.addEventListener('kotbo:picked', async ({ target, detail }) => {
   notices.success(said.replace('{emoji}', detail.value));
 });
 
+document.addEventListener('kotbo:leaves', () => { roleId = ''; });
+
 const libraryOf = (element) => element.closest('[data-emoji-library]');
 
 function showRole(library) {

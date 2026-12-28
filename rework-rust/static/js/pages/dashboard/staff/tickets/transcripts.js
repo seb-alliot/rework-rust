@@ -5,6 +5,7 @@
 //   `[data-more]` adds the next ones. The words looked for are highlighted.
 //   The reader looks in its conversation as it is typed, 200 messages at a time.
 import { onPage, onPart } from 'kotbo/page';
+import { read } from 'kotbo/read';
 import { openPage } from 'kotbo/show';
 
 const WAIT = 300;
@@ -73,12 +74,6 @@ function apply() {
 
 let turn = 0;
 
-async function read(address) {
-  const response = await fetch(address);
-  if (!response.ok) throw new Error(`${address}: ${response.status}`);
-  return new DOMParser().parseFromString(await response.text(), 'text/html');
-}
-
 function shown(fresh) {
   for (const event of ['kotbo:replaced', 'kotbo:added']) fresh.dispatchEvent(new Event(event, { bubbles: true }));
   apply();
@@ -90,7 +85,7 @@ async function ask(query) {
   const address = `${location.pathname}${query ? `?${new URLSearchParams({ q: query })}` : ''}`;
   list()?.setAttribute('aria-busy', 'true');
   try {
-    const fresh = (await read(address)).getElementById('ticket-transcripts');
+    const fresh = (await read(address, { as: 'page' })).getElementById('ticket-transcripts');
     if (now !== turn || !fresh) return;
     list().replaceWith(fresh);
     history.replaceState(null, '', address);
@@ -145,7 +140,7 @@ function dressList(box) {
     more.setAttribute('aria-busy', 'true');
     const now = turn;
     try {
-      const fresh = (await read(more.href)).getElementById('ticket-transcripts');
+      const fresh = (await read(more.href, { as: 'page' })).getElementById('ticket-transcripts');
       if (now !== turn) return;
       const added = [...fresh.querySelectorAll('[data-items] > *')];
       list().querySelector('[data-items]').append(...added);

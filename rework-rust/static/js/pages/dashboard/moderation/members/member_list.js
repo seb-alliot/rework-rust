@@ -2,13 +2,15 @@
 // them, two of them compared, or a file. And the address of the list, to share.
 import { downloadCsv, downloadJson } from 'kotbo/csv';
 import { notices } from 'kotbo/notices';
+import { onPage } from 'kotbo/page';
 
 /** By id, what the file holds of each. */
 const picked = new Map();
 let isPicking = false;
 
-const toggle = document.querySelector('[data-picks-members]');
-const usual = toggle.querySelector('span').textContent;
+/** The button of the page shown, and what it says while nothing is picked. */
+let toggle;
+let usual;
 const bar = () => document.getElementById('member-selection');
 const cards = () => document.querySelectorAll('#member-list [data-member]');
 
@@ -60,14 +62,14 @@ function pick(card) {
   return true;
 }
 
-toggle.addEventListener('click', () => {
+function switchPicking() {
   isPicking = !isPicking;
   if (!isPicking) {
     picked.clear();
     if (bar().elements.roleId) bar().elements.roleId.value = '';
   }
   follow();
-});
+}
 
 function exportPicked({ exportsPicked, columns }) {
   const members = [...picked.values()];
@@ -124,6 +126,8 @@ document.addEventListener('change', ({ target }) => {
 });
 
 document.addEventListener('kotbo:added', ({ target }) => {
+  // As its page comes, it is followed below.
+  if (!toggle?.isConnected) return;
   if (target.id === 'member-list' || target.querySelector?.('#member-list')) follow();
 });
 
@@ -132,4 +136,11 @@ document.addEventListener('htmx:afterRequest', ({ detail: { elt, successful, req
   if (successful && requestConfig.verb === 'post' && elt.id === 'member-selection') document.querySelector('.member-search').requestSubmit();
 });
 
-follow();
+onPage('button[data-picks-members]', (button) => {
+  toggle = button;
+  usual = button.querySelector('span').textContent;
+  picked.clear();
+  isPicking = false;
+  button.addEventListener('click', switchPicking);
+  follow();
+});

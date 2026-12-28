@@ -4,7 +4,10 @@
 // discreet, for a shared screen. Its forms go out by htmx: the server then says
 // what changed (`wb:case-…`), and the case is read again.
 import { notices } from 'kotbo/notices';
+import { every, onPage, visitSignal } from 'kotbo/page';
+import { readOrNull } from 'kotbo/read';
 import { caseOf, cases, redraw, refresh, remove, shownCases, showsBin } from './case_list.js';
+import { askWhyClosed } from './closing_reason.js';
 import { shownTab } from './shown_tab.js';
 
 const IDLE_BEFORE_LOCK = 5 * 60 * 1000;
@@ -12,22 +15,18 @@ const IDLE_CHECKED_EVERY = 15_000;
 const DISCREET = 'kotbo:wellbeing:discreet';
 const SHORTCUTS = { j: 'next', k: 'previous', d: 'discreet', n: 'note' };
 
-export const pane = document.getElementById('wb-file');
-export const shown = pane.querySelector('[data-when="open"]');
-const both = document.getElementById('wb-cases');
-const list = document.getElementById('wb-list');
-const closing = document.getElementById('wb-close-case');
-const { api, asked } = list.dataset;
-export const text = pane.dataset;
+// Those of the page shown.
+export let pane;
+export let shown;
+export let text;
+let both;
+let api;
 
-let opened = null;
-let isLocked = false;
-let isRevealed = false;
-let lastActivity = Date.now();
-let isDiscreet = true;
-try {
-  isDiscreet = localStorage.getItem(DISCREET) !== 'off';
-} catch { /* No storage: discreet, as on a first visit. */ }
+let opened;
+let isLocked;
+let isRevealed;
+let lastActivity;
+let isDiscreet;
 
 const file = () => shown.querySelector('[data-file]');
 const show = (state) => {
@@ -106,23 +105,17 @@ export function askToSignIn() {
 }
 
 /** Asks the server for the case, which asks the bot: the opening is written down. */
-async function read(id) {
-  let answer;
-  try {
-    const response = await fetch(`${location.pathname}?${new URLSearchParams({ part: 'case', open: id })}`);
-    answer = response.ok && await response.text();
-  } catch { /* Said below. */ }
-  if (opened !== id || isLocked) return;
-  const read = document.createElement('template');
-  // Written by the page's own server.
-  if (answer) read.innerHTML = answer;
-  if (read.content.querySelector('[data-sign-in-again]')) return void askToSignIn();
-  const fresh = read.content.querySelector('[data-file]');
+async function readCase(id) {
+  const signal = visitSignal();
+  const answer = await readOrNull(`${location.pathname}?${new URLSearchParams({ part: 'case', open: id })}`, { as: 'part' });
+  if (signal.aborted || opened !== id || isLocked) return;
+  if (answer?.querySelector('[data-sign-in-again]')) return void askToSignIn();
+  const fresh = answer?.querySelector('[data-file]');
   if (!fresh) {
     notices.error(text.loadFailed);
     return;
   }
-  const row = read.content.querySelector('template[data-row]')?.content.firstElementChild;
+  const row = answer.querySelector('template[data-row]')?.content.firstElementChild;
   // Read again after a write, the case stays on the part the member was on.
   const part = shown.querySelector('[role="tab"][aria-selected="true"]')?.id;
   shown.replaceChildren(fresh);
@@ -141,7 +134,7 @@ export function open(id, isShown = false) {
   shown.replaceChildren();
   mark();
   show('waits');
-  read(id);
+  readCase(id);
 }
 
 /** No case is opened any more. */
@@ -167,7 +160,7 @@ function unlock() {
   isLocked = false;
   lastActivity = Date.now();
   show('waits');
-  read(opened);
+  readCase(opened);
 }
 
 function setDiscreet(value) {
@@ -180,26 +173,13 @@ function setDiscreet(value) {
 }
 
 /** Reads the case opened again, after what changed it. */
-export const readAgain = () => read(opened);
+export const readAgain = () => readCase(opened);
 
 /** The address of the case opened, on the bot. */
 export const address = () => `${api}/cases/${encodeURIComponent(opened)}`;
 
 /** The case opened, if any. */
 export const openedCase = () => opened;
-
-/** Closing asks why first; leaving the question changes nothing. `address`: that of the case. */
-export function askWhyClosed(address) {
-  pickReason(closing.querySelector('[data-reason="RESOLVED"]'));
-  closing.querySelector('[type="submit"]').setAttribute('formaction', `${address}/change`);
-  closing.showModal();
-}
-
-function pickReason(picked) {
-  for (const reason of closing.querySelectorAll('[data-reason]')) reason.setAttribute('aria-pressed', String(reason === picked));
-  closing.querySelector('[name="closedReason"]').value = picked.dataset.reason;
-}
-closing?.addEventListener('htmx:beforeRequest', () => closing.close());
 
 const STEPS = {
   reveal() {
@@ -213,81 +193,101 @@ const STEPS = {
   'ask-why-closed': () => askWhyClosed(file().dataset.here),
 };
 
-document.addEventListener('click', ({ target }) => {
-  const row = target.closest('#wb-rows [data-case]');
-  if (row) {
-    open(row.dataset.case);
+onPage('#wb-file', (part, signal) => {
+  pane = part;
+  shown = pane.querySelector('[data-when="open"]');
+  text = pane.dataset;
+  both = document.getElementById('wb-cases');
+  const { asked } = document.getElementById('wb-list').dataset;
+  ({ api } = document.getElementById('wb-list').dataset);
+  opened = null;
+  isLocked = false;
+  isRevealed = false;
+  lastActivity = Date.now();
+  isDiscreet = true;
+  try {
+    isDiscreet = localStorage.getItem(DISCREET) !== 'off';
+  } catch { /* No storage: discreet, as on a first visit. */ }
+  // Nothing of a case stays once the page is left.
+  signal.addEventListener('abort', () => {
+    opened = null;
+    shown.replaceChildren();
+  }, { once: true });
+
+  document.addEventListener('click', ({ target }) => {
+    const row = target.closest('#wb-rows [data-case]');
+    if (row) {
+      open(row.dataset.case);
+      both.dataset.shows = 'file';
+      return;
+    }
+    const linked = target.closest('[data-opens-case]');
+    if (linked) return void open(linked.dataset.opensCase);
+    const step = target.closest('#wb-file [data-does]');
+    if (step) STEPS[step.dataset.does]?.();
+  }, { signal });
+
+  pane.addEventListener('change', ({ target }) => {
+    if (target.matches('[data-discreet]')) setDiscreet(target.checked);
+  });
+
+  document.addEventListener('wb:case-removed', ({ detail: { id } }) => {
+    remove(id);
+    if (id === opened) leave();
+  }, { signal });
+
+  // A case created, or put back from the bin: the page shows what the server does. Who
+  // has just written one still reads it.
+  document.addEventListener('wb:case-added', async ({ detail }) => {
+    if (!await refresh()) return;
+    if (!caseOf(detail.id)) return void notices.error(text.hiddenCase);
+    document.getElementById('tab-cases')?.click();
+    open(detail.id, 'fromSignal' in detail);
     both.dataset.shows = 'file';
-    return;
+  }, { signal });
+
+  // j and k: the next case and the one before; n: a new note; d: discreet or not.
+  document.addEventListener('keydown', (event) => {
+    const { target, key } = event;
+    const isTyping = target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+    const action = SHORTCUTS[key];
+    if (!action || isTyping || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (shownTab() !== 'cases' || isLocked || 'signIn' in both.dataset || document.querySelector('dialog[open]')) return;
+    if (action === 'discreet') {
+      setDiscreet(!isDiscreet);
+    } else if (action === 'note') {
+      // Writing a note shows nothing of the case: it stays possible while discreet.
+      if (!file()) return;
+      pane.dispatchEvent(new CustomEvent('wb:note-asked'));
+    } else {
+      if (showsBin()) return;
+      const around = shownCases();
+      const at = around.findIndex((row) => row.dataset.case === opened);
+      // From no case, the first one whichever way.
+      const next = at < 0 ? around[0] : around[at + (action === 'next' ? 1 : -1)];
+      if (next) open(next.dataset.case);
+    }
+    event.preventDefault();
+  }, { signal });
+
+  for (const type of ['pointerdown', 'pointermove', 'keydown', 'scroll']) {
+    window.addEventListener(type, () => { lastActivity = Date.now(); }, { passive: true, signal });
   }
-  const linked = target.closest('[data-opens-case]');
-  if (linked) return void open(linked.dataset.opensCase);
-  const reason = target.closest('#wb-close-case [data-reason]');
-  if (reason) return void pickReason(reason);
-  const step = target.closest('#wb-file [data-does]');
-  if (step) STEPS[step.dataset.does]?.();
-});
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && isDiscreet) lock();
+  }, { signal });
+  every(IDLE_CHECKED_EVERY, () => {
+    if (!isLocked && Date.now() - lastActivity > IDLE_BEFORE_LOCK) lock();
+  }, signal);
 
-pane.addEventListener('change', ({ target }) => {
-  if (target.matches('[data-discreet]')) setDiscreet(target.checked);
-});
-
-document.addEventListener('wb:case-removed', ({ detail: { id } }) => {
-  remove(id);
-  if (id === opened) leave();
-});
-
-// A case created, or put back from the bin: the page shows what the server does. Who
-// has just written one still reads it.
-document.addEventListener('wb:case-added', async ({ detail }) => {
-  if (!await refresh()) return;
-  if (!caseOf(detail.id)) return void notices.error(text.hiddenCase);
-  document.getElementById('tab-cases')?.click();
-  open(detail.id, 'fromSignal' in detail);
-  both.dataset.shows = 'file';
-});
-
-// j and k: the next case and the one before; n: a new note; d: discreet or not.
-document.addEventListener('keydown', (event) => {
-  const { target, key } = event;
-  const isTyping = target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-  const action = SHORTCUTS[key];
-  if (!action || isTyping || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (shownTab() !== 'cases' || isLocked || 'signIn' in both.dataset || document.querySelector('dialog[open]')) return;
-  if (action === 'discreet') {
-    setDiscreet(!isDiscreet);
-  } else if (action === 'note') {
-    // Writing a note shows nothing of the case: it stays possible while discreet.
-    if (!file()) return;
-    pane.dispatchEvent(new CustomEvent('wb:note-asked'));
-  } else {
-    if (showsBin()) return;
-    const around = shownCases();
-    const at = around.findIndex((row) => row.dataset.case === opened);
-    // From no case, the first one whichever way.
-    const next = at < 0 ? around[0] : around[at + (action === 'next' ? 1 : -1)];
-    if (next) open(next.dataset.case);
+  // A link leads to a case, read once: loading the page again doesn't come back
+  // to it. Otherwise the first case followed opens, on the tab of the cases only,
+  // since opening one is written down.
+  if (new URLSearchParams(location.search).has('case')) history.replaceState(history.state, '', location.pathname);
+  if (asked) {
+    open(asked);
+  } else if (shownTab() === 'cases') {
+    const first = cases().find((row) => ['OPEN', 'MONITORING'].includes(row.dataset.status)) ?? cases()[0];
+    if (first) open(first.dataset.case);
   }
-  event.preventDefault();
 });
-
-for (const type of ['pointerdown', 'pointermove', 'keydown', 'scroll']) {
-  window.addEventListener(type, () => { lastActivity = Date.now(); }, { passive: true });
-}
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && isDiscreet) lock();
-});
-setInterval(() => {
-  if (!isLocked && Date.now() - lastActivity > IDLE_BEFORE_LOCK) lock();
-}, IDLE_CHECKED_EVERY);
-
-// A link leads to a case, read once: loading the page again doesn't come back
-// to it. Otherwise the first case followed opens, on the tab of the cases only,
-// since opening one is written down.
-if (new URLSearchParams(location.search).has('case')) history.replaceState(history.state, '', location.pathname);
-if (asked) {
-  open(asked);
-} else if (shownTab() === 'cases') {
-  const first = cases().find((row) => ['OPEN', 'MONITORING'].includes(row.dataset.status)) ?? cases()[0];
-  if (first) open(first.dataset.case);
-}

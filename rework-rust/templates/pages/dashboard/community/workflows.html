@@ -48,10 +48,10 @@
                  data-zone="{{ workflows.zone }}"
                  data-guild="{{ shell.guild.name }}"
                  data-may-configure="{{ workflows.may_configure }}"></div>
-            <script type="application/json" id="wf-texts">{{ text | json_encode | safe }}</script>
+            <script type="application/json" id="wf-texts">{{ text | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
             {% if workflows.editing %}
-                <script type="application/json" id="wf-editing">{{ workflows.editing | json_encode | safe }}</script>
-                <script type="application/json" id="wf-template-names">{ {% for template in workflows.templates %}{{ template.id | json_encode | safe }}: {{ template.name | json_encode | safe }}{% if not loop.last %}, {% endif %}{% endfor %} }</script>
+                <script type="application/json" id="wf-editing">{{ workflows.editing | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
+                <script type="application/json" id="wf-template-names">{ {% for template in workflows.templates %}{{ template.id | json_encode | replace(from="<", to="\\u003c") | safe }}: {{ template.name | json_encode | replace(from="<", to="\\u003c") | safe }}{% if not loop.last %}, {% endif %}{% endfor %} }</script>
             {% endif %}
             {# What a message of a step shows, filled by `fields.js` and the replay. #}
             {% set embed -%}

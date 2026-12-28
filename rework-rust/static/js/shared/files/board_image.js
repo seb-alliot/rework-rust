@@ -3,6 +3,7 @@
 // `data-board`, the address that shows the board when another tab does.
 // `kotbo:image-failed` is sent to the document when it can't be made.
 import { show } from 'kotbo/live-parts';
+import { saveFile } from 'kotbo/save-file';
 
 const safeName = (name) => name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'tournoi';
 
@@ -29,11 +30,7 @@ async function exportBoard({ board: address, fileName }) {
   drawing.drawImage(image, 0, 0);
   const file = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/png'); });
   if (!file) throw new Error('png');
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = `${safeName(fileName)}.png`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  saveFile(`${safeName(fileName)}.png`, file);
 }
 
 document.addEventListener('click', ({ target }) => {

@@ -1,8 +1,8 @@
 // The planning in another calendar, and its absences and notes in a file.
 import { notices } from 'kotbo/notices';
 import { onPage } from 'kotbo/page';
-
-const MINUTE = 60_000;
+import { readOrNull } from 'kotbo/read';
+import { saveFile } from 'kotbo/save-file';
 
 onPage('[data-plan-link]', (link) => {
   const address = new URL(link.dataset.planLink, location.origin).href;
@@ -31,24 +31,18 @@ function rowsOf({ absences = [], notes = [] }) {
   ];
 }
 
-function download(name, type, content) {
-  const anchor = Object.assign(document.createElement('a'), { download: name, href: URL.createObjectURL(new Blob([content], { type })) });
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(anchor.href), MINUTE);
-}
-
 onPage('[data-plan-exports]', (exports) => exports.addEventListener('click', async ({ target }) => {
   const button = target.closest('[data-exports]');
   if (!button) return;
   const { planExports, columns, empty } = exports.dataset;
   button.disabled = true;
-  const found = await fetch(planExports).then((response) => (response.ok ? response.json() : null)).catch(() => null);
+  const found = await readOrNull(planExports);
   button.disabled = false;
   if (!found) return notices.error(document.body.dataset.saveFailed);
   const rows = rowsOf(found);
   if (!rows.length) return notices.error(empty);
   const name = `kotbo_absences_notes_staff_${new Date().toISOString().slice(0, 10)}`;
-  if (button.dataset.exports === 'json') return download(`${name}.json`, 'application/json', JSON.stringify(found, null, 2));
+  if (button.dataset.exports === 'json') return saveFile(`${name}.json`, JSON.stringify(found, null, 2), 'application/json');
   // The mark tells spreadsheets that it is UTF-8.
-  download(`${name}.csv`, 'text/csv', `\ufeff${[JSON.parse(columns), ...rows].map((row) => row.map(cell).join(',')).join('\r\n')}`);
+  saveFile(`${name}.csv`, `\ufeff${[JSON.parse(columns), ...rows].map((row) => row.map(cell).join(',')).join('\r\n')}`, 'text/csv');
 }));

@@ -113,3 +113,6 @@
 .wr-discord__sent { display: grid; gap: 0.75rem; }
 .wr-discord__sent p { margin: 0; font-weight: 600; }
 .wr-discord__sent > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* The ornaments of the season, drawn by another page of the member. */
+[data-seasonal-skin] { display: none; }

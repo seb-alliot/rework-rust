@@ -11,10 +11,13 @@
         <link rel="icon" type="image/svg+xml" href="/favicon.svg">
         {% include "includes/installed_app.html" %}
         {# Before the styles: the page is never painted in the wrong theme. #}
-        <script {% csp %} src='{% static "js/shared/theme.js" %}'></script>
+        <script {% csp %} src='{% static "js/shared/look/theme.js" %}'></script>
         <link rel="stylesheet" href='{% static "css/shared/base.css" %}'>
+        {# What `page_files.js` changes with the page is between the two. #}
+        <meta name="page-styles" content="start">
         {% block styles %}
         {% endblock styles %}
+        <meta name="page-styles" content="end">
     </head>
     <body {% block said %}{% endblock said %}>
         {% block content %}
@@ -22,7 +25,7 @@
         {% include "includes/import_map.html" %}
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/computed_styles.js" %}'></script>
+                src='{% static "js/shared/look/computed_styles.js" %}'></script>
         {% include "includes/error_tracking.html" %}
         {% block scripts %}
         {% endblock scripts %}

@@ -20,7 +20,7 @@ pub const TEXTS: &[&str] = &[
     "rpg_public_solo_title",
 ];
 
-/// The time left in a sentence, kept by `js/shared/server_page.js`.
+/// The time left in a sentence, kept by `js/shared/public/server_page.js`.
 #[derive(Clone, Serialize)]
 pub struct Clock {
     until: String,

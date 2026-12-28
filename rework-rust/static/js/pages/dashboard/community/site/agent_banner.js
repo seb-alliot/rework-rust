@@ -3,6 +3,8 @@
 // without them (3 while the agent works, 30 once the socket is open), and
 // leaves the tabs read-only meanwhile. Its buttons interrupt the agent, then
 // allow it again. The banner stays when the tabs change (`hx-preserve`).
+import { read } from 'kotbo/read';
+
 let banner = null;
 let agent = null;
 let timer = null;
@@ -41,8 +43,7 @@ async function ask() {
   clearTimeout(timer);
   const asking = banner;
   try {
-    const response = await fetch(`${pageOf().dataset.api}/agent`, { headers: { Accept: 'application/json' } });
-    if (response.ok) agent = (await response.json()).agent;
+    ({ agent } = await read(`${pageOf().dataset.api}/agent`));
   } catch {
     // Without an answer, the last known state stays.
   }

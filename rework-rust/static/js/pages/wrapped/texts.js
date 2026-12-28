@@ -3,7 +3,18 @@
 import { filled } from 'kotbo/public-look';
 import { applyComputedStyles } from 'kotbo/styles';
 
-const said = JSON.parse(document.querySelector('[data-wrapped]')?.dataset.said ?? '{}');
+/** The page they were read on, and they. */
+let readOn;
+let said = {};
+
+function texts() {
+  const page = document.querySelector('[data-wrapped]');
+  if (page && page !== readOn) {
+    readOn = page;
+    said = JSON.parse(page.dataset.said ?? '{}');
+  }
+  return said;
+}
 
 /** The language numbers and dates are written in. */
 const LOCALE = document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR';
@@ -11,7 +22,7 @@ const LOCALE = document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR';
 export const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The text `key`, each `{name}` replaced by its value; `undefined` when there is none. */
-export const told = (key, values = {}) => (said[key] === undefined ? undefined : filled(said[key], values));
+export const told = (key, values = {}) => (texts()[key] === undefined ? undefined : filled(said[key], values));
 
 export const archetypeLabel = (id) => told(`wr_arch_${id}_label`) ?? id;
 /** `isPublic`: told to someone else, where the phrase speaks to the member. */

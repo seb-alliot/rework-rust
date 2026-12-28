@@ -1,7 +1,7 @@
 // The member a trial is played with: a field that searches the server's
 // members as one types. `MemberSearchSelect.svelte`.
+import { read } from 'kotbo/read';
 import { el, icon, text } from './dom.js';
-import { read } from './read.js';
 
 const WAIT_BEFORE_SEARCH = 300;
 const MOST_FOUND = 15;

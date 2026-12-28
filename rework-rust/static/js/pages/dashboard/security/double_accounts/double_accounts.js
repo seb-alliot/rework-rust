@@ -1,6 +1,7 @@
 // Security > Multi-accounts (`pages/dashboard/security/_double_accounts.html`): the
 // direction of the sort, and the keeping of the messages offered once. The part is
 // drawn again by its forms: nothing is kept from it.
+import { onPage } from 'kotbo/page';
 
 // A new sort starts in its own direction. Before the form is sent by the same change.
 document.addEventListener('change', ({ target }) => {
@@ -18,5 +19,6 @@ document.addEventListener('close', ({ target }) => {
   if (offer) try { localStorage.setItem(keyOf(offer), '1'); } catch { /* not kept */ }
 }, { capture: true });
 
-const dialog = document.getElementById('da-telemetry');
-if (dialog && !wasAsked(offerIn(dialog))) dialog.showModal();
+onPage('#da-telemetry', (dialog) => {
+  if (!wasAsked(offerIn(dialog))) dialog.showModal();
+});

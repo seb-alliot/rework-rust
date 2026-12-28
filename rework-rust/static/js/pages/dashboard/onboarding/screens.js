@@ -1,5 +1,7 @@
 // The screens of the setup, each asked from the server when its step opens
 // (`?screen=<name>`). The script of a step says with `onScreen` what its screen does.
+import { onPage, visitSignal } from 'kotbo/page';
+import { read } from 'kotbo/read';
 import { applyComputedStyles } from 'kotbo/styles';
 import { readMarkdown } from 'kotbo/markdown';
 import { notices } from 'kotbo/notices';
@@ -8,10 +10,11 @@ import { wizard } from 'kotbo/onboarding-wizard';
 /** Past it, the page shows that it is waiting. */
 const SOON = 250;
 
-const page = document.querySelector('[data-onboarding]');
-const place = document.querySelector('[data-screens]');
-const waits = place.querySelector('[data-screen-waits]');
-const failure = place.querySelector('[data-screen-failed]');
+/** The page of this visit, and what it has around the screens. */
+let page;
+let place;
+let waits;
+let failure;
 
 const scripts = new Map();
 /** The parts asked before their step, then those kept for the visit. */
@@ -32,18 +35,29 @@ export function onScreen(name, setUp, { isKept = false } = {}) {
   scripts.set(name, { setUp, isKept });
 }
 
+onPage('[data-onboarding]', (setupPage) => {
+  page = setupPage;
+  place = page.querySelector('[data-screens]');
+  waits = place.querySelector('[data-screen-waits]');
+  failure = place.querySelector('[data-screen-failed]');
+  asked.clear();
+  shown = expected = null;
+});
+
 /** `{key}` replaced by its value. */
 export const filled = (text, values) => text.replace(/\{(\w+)\}/g, (whole, key) => values[key] ?? whole);
 
 async function ask(name) {
   const address = new URL(location.pathname, location.origin);
   address.searchParams.set('screen', name);
-  const response = await fetch(address);
-  // Signed out meanwhile: the page of the sign-in isn't a screen.
-  if (response.redirected) return location.reload();
-  if (!response.ok) throw new Error(`the screen ${name}: ${response.status}`);
   const root = Object.assign(document.createElement('div'), { className: 'onboarding__part' });
-  root.innerHTML = await response.text();
+  try {
+    root.append(await read(address, { as: 'part' }));
+  } catch (error) {
+    // Signed out meanwhile: the page of the sign-in isn't a screen.
+    if (error.isElsewhere) return location.reload();
+    throw error;
+  }
   return { name, root };
 }
 
@@ -85,12 +99,13 @@ function redraw() {
 }
 
 async function open(name) {
+  const visit = visitSignal();
   expected = name;
   failure.hidden = true;
   // What is still shown is answered already.
   if (shown) shown.root.inert = true;
   const waiting = setTimeout(() => {
-    if (expected !== name) return;
+    if (visit.aborted || expected !== name) return;
     shown?.root.remove();
     shown = null;
     for (const why of waits.querySelectorAll('[data-waits-for]')) why.hidden = why.dataset.waitsFor !== name;
@@ -98,20 +113,21 @@ async function open(name) {
   }, SOON);
   try {
     const part = await prepare(name);
+    if (visit.aborted) return;
     if (!scripts.get(name)?.isKept) asked.delete(name);
     if (!part || expected !== name) return;
     putOnPage(part);
     redraw();
   } catch (error) {
     console.warn(error);
-    if (expected !== name) return;
+    if (visit.aborted || expected !== name) return;
     shown?.root.remove();
     shown = null;
     failure.hidden = false;
     failure.querySelector('[data-does="goes-back"]').hidden = wizard.isFirst;
   } finally {
     clearTimeout(waiting);
-    if (expected === name) {
+    if (!visit.aborted && expected === name) {
       waits.hidden = true;
       expected = null;
     }

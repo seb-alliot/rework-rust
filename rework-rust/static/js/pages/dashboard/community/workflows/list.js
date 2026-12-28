@@ -4,13 +4,12 @@
 // `kotbo:workflow-replay`; the address opens them too. The list is drawn again by
 // htmx: the listeners are on the document.
 import { asks, notices } from 'kotbo/notices';
-import { read } from './read.js';
+import { read } from 'kotbo/read';
 import { decodeWorkflowShare, encodeWorkflowShare, moderationActions } from '../../../../shared/workflow/share.js';
 
-const app = document.querySelector('[data-workflow-app]');
-const api = app?.dataset.api;
+const apiOf = () => document.querySelector('[data-workflow-app]').dataset.api;
 const failure = (reason, fallback) => (typeof reason === 'string' && reason ? reason : fallback);
-const fetchWorkflow = async (id) => (await read(`${api}/workflows/${id}`))?.workflow;
+const fetchWorkflow = async (id) => (await read(`${apiOf()}/workflows/${id}`))?.workflow;
 
 // ── Copy ──
 document.addEventListener('click', async ({ target }) => {

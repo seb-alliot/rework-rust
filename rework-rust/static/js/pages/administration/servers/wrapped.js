@@ -4,6 +4,7 @@
 import { show } from 'kotbo/live-parts';
 import { confirms, notices } from 'kotbo/notices';
 import { onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { openExperience } from 'kotbo/wrapped-experience';
 
@@ -22,7 +23,7 @@ const STATUSES = {
   FAILED: 'adm_announce_failed',
 };
 
-onPage('[data-wrapped]', (root) => {
+onPage('[data-wrapped]', (root, signal) => {
   const words = JSON.parse(root.dataset.words);
   const form = document.getElementById('wrapped-target');
   const channel = document.getElementById('announcement-channel');
@@ -64,12 +65,9 @@ onPage('[data-wrapped]', (root) => {
   }
 
   // ---- A Wrapped as it was made ----
-  async function read() {
+  function readMade() {
     const asked = new URLSearchParams(Object.entries(target()).filter(([, value]) => value !== undefined));
-    const response = await fetch(`${API}/snapshot?${asked}`);
-    const answer = await response.json().catch(() => null);
-    if (!response.ok || !answer) throw Object.assign(new Error(`snapshot: ${response.status}`), { reason: answer?.error });
-    return answer;
+    return read(`${API}/snapshot?${asked}`);
   }
 
   const generate = (more = {}) => send('POST', `${API}/generate`, { ...target(), ...more });
@@ -123,16 +121,18 @@ onPage('[data-wrapped]', (root) => {
       const made = await generate(asOf.value ? { asOf: new Date(asOf.value).toISOString() } : {});
       showRaw(made);
       notices.success(told('wr_admin_generated', { kind: told(KINDS[kind]).toLowerCase(), ms: made.state.durationMs ?? '?' }));
-      await show(location.href, { isAsked: false });
+      if (!signal.aborted) await show(location.href, { isAsked: false });
     },
     async raw() {
-      showRaw(await read());
+      showRaw(await readMade());
     },
     async preview(button) {
       const { kind } = target();
       const viewerId = form.elements.user.value;
       // Made first when it never was.
-      const made = await read().catch(() => generate());
+      const made = await readMade().catch(() => generate());
+      // The page was left meanwhile.
+      if (signal.aborted) return;
       showRaw(made);
       play(made, kind, viewerId, button);
     },
@@ -205,7 +205,7 @@ onPage('[data-wrapped]', (root) => {
     note(text, how.isDone);
     if (how.isDone) notices.success(text);
     else notices.error(text);
-    await show(location.href, { isAsked: false });
+    if (!signal.aborted) await show(location.href, { isAsked: false });
   }
 
   root.addEventListener('click', async ({ target: clicked }) => {
@@ -219,7 +219,8 @@ onPage('[data-wrapped]', (root) => {
     try {
       await (announced ? announce(announced, does) : WORKS[does](button));
     } catch (failure) {
-      notices.error(why(failure));
+      // What was only to be seen here is of no use elsewhere.
+      if (!signal.aborted || !['raw', 'preview'].includes(does)) notices.error(why(failure));
     } finally {
       busy = null;
       draw();

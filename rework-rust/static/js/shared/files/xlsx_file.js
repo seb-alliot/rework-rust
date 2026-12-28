@@ -1,6 +1,7 @@
 // A spreadsheet, written in the browser: an `.xlsx` is a zip of a
 // few XML files, kept here uncompressed. `rows`: objects whose keys are the
 // columns, in the order of the first one.
+import { saveFile } from 'kotbo/save-file';
 
 const encoder = new TextEncoder();
 const TABLE = Array.from({ length: 256 }, (_, n) => {
@@ -97,12 +98,7 @@ export function downloadSheets(file, sheets) {
     ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${each((n) => `<Relationship Id="rId${n}" Type="${main}/worksheet" Target="worksheets/sheet${n}.xml"/>`)}</Relationships>`],
     ...sheets.map(({ rows }, index) => [`xl/worksheets/sheet${index + 1}.xml`, sheet(rows)]),
   ]);
-  const link = Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(blob),
-    download: `${file.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'export'}.xlsx`,
-  });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  saveFile(`${file.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'export'}.xlsx`, blob);
 }
 
 /** Downloads `rows` as `<file>.xlsx`, in a sheet named `name`. */

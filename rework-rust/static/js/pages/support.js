@@ -1,5 +1,6 @@
 // `/support/{guild_id}` and `/support/track/{token}` (`pages/support.html`):
 // opens a ticket without Discord, then follows it and answers the staff.
+import { read } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { readMarkdown } from 'kotbo/markdown';
 import { filled, made, openShell } from 'kotbo/public-look';
@@ -27,13 +28,6 @@ const reasonOf = (error, fallback) => (lang === 'fr' && error?.reason) || fallba
 function tell(callout, why) {
   callout.querySelector('.callout__text').textContent = why;
   callout.hidden = !why;
-}
-
-async function read(address) {
-  const response = await fetch(address, { headers: { Accept: 'application/json' } });
-  const answer = await response.json();
-  if (!response.ok) throw Object.assign(new Error(String(response.status)), { reason: answer?.error });
-  return answer;
 }
 
 /** Sends `form` once at a time; its button waits meanwhile. */

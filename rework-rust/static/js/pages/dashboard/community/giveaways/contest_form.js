@@ -315,6 +315,7 @@ document.addEventListener('kotbo:replaced', connect);
 document.addEventListener('click', ({ target }) => {
   const edits = target.closest('[data-edits-template]');
   const unfolds = target.closest('[data-template] [data-unfolds]');
+  if (!form?.isConnected) return;
   if (target.closest('[data-launches]')) openLaunch();
   else if (target.closest('[data-new-template]')) openTemplate(null);
   else if (edits) openTemplate(templateOf(edits.dataset.editsTemplate));

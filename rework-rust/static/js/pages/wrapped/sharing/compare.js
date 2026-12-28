@@ -1,13 +1,11 @@
 // The member's Wrapped beside the one of a friend who gives its public link: the
 // server only tells what the friend chose to share.
+import { onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 import { archetypeLabel, emojiHtml, html, number, putHtml, told } from 'kotbo/wrapped-texts';
 
-const dialog = document.getElementById('wrapped-compare');
-const form = dialog.querySelector('form');
-const button = form.querySelector('[type="submit"]');
-const error = form.querySelector('[data-compare-error]');
-const table = form.querySelector('table');
-let mine = null;
+/** `snapshot`: the member's. */
+export let openCompare;
 
 const dataOf = ({ slides }, id) => slides.find((slide) => slide.id === id)?.data;
 const ROWS = [
@@ -19,40 +17,42 @@ const ROWS = [
   ['wr_tile_archetype', (one) => archetypeLabel(one.archetype.id)],
 ];
 
-function fail(key) {
-  error.textContent = told(key);
-  error.hidden = false;
-}
+onPage('#wrapped-compare', (dialog) => {
+  const form = dialog.querySelector('form');
+  const button = form.querySelector('[type="submit"]');
+  const error = form.querySelector('[data-compare-error]');
+  const table = form.querySelector('table');
+  let mine = null;
 
-/** `snapshot`: the member's. */
-export function openCompare(snapshot) {
-  mine = snapshot;
-  dialog.showModal();
-}
-
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  error.hidden = table.hidden = true;
-  // The link, or its token alone.
-  const token = form.elements.link.value.trim().match(/(?:\/w\/)?([A-Za-z0-9_-]{8,})\/?$/)?.[1];
-  if (!token) {
-    fail('wr_cmp_invalid');
-    return;
+  function fail(key) {
+    error.textContent = told(key);
+    error.hidden = false;
   }
-  button.disabled = true;
-  try {
-    const response = await fetch(`/api/public/wrapped/share/${encodeURIComponent(token)}`, { headers: { Accept: 'application/json' } });
-    if (!response.ok) {
-      fail(response.status === 404 ? 'wr_cmp_private' : 'wr_cmp_invalid');
+
+  openCompare = (snapshot) => {
+    mine = snapshot;
+    dialog.showModal();
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    error.hidden = table.hidden = true;
+    // The link, or its token alone.
+    const token = form.elements.link.value.trim().match(/(?:\/w\/)?([A-Za-z0-9_-]{8,})\/?$/)?.[1];
+    if (!token) {
+      fail('wr_cmp_invalid');
       return;
     }
-    const { snapshot: friend } = await response.json();
-    table.querySelector('[data-friend]').textContent = friend.subject.displayName ?? '—';
-    putHtml(table.tBodies[0], html`${ROWS.map(([label, read]) => html`<tr><td>${told(label)}</td><td>${emojiHtml(read(mine) ?? '—')}</td><td>${emojiHtml(read(friend) ?? '—')}</td></tr>`)}`);
-    table.hidden = false;
-  } catch {
-    fail('wr_cmp_invalid');
-  } finally {
-    button.disabled = false;
-  }
+    button.disabled = true;
+    try {
+      const { snapshot: friend } = await read(`/api/public/wrapped/share/${encodeURIComponent(token)}`);
+      table.querySelector('[data-friend]').textContent = friend.subject.displayName ?? '—';
+      putHtml(table.tBodies[0], html`${ROWS.map(([label, read]) => html`<tr><td>${told(label)}</td><td>${emojiHtml(read(mine) ?? '—')}</td><td>${emojiHtml(read(friend) ?? '—')}</td></tr>`)}`);
+      table.hidden = false;
+    } catch ({ status }) {
+      fail(status === 404 ? 'wr_cmp_private' : 'wr_cmp_invalid');
+    } finally {
+      button.disabled = false;
+    }
+  });
 });

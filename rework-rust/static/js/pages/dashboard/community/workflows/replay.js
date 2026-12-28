@@ -4,17 +4,19 @@
 // (`?execution=&workflow=`, the link of the failure alerts); `editor.js` calls
 // `openTest` for a dry run of its draft.
 import { notices } from 'kotbo/notices';
+import { onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { el, fill, icon, text } from './dom.js';
 import { graphEditor } from './graph_editor.js';
 import { goTo } from './kept_filters.js';
-import { read } from './read.js';
 import { memberSearch } from './replay_member_search.js';
 import { failedNodeId, testReplayStatus } from './replay_reading.js';
 import { stepPanel } from './replay_step_panel.js';
 
-const app = document.querySelector('[data-workflow-app]');
-const list = document.querySelector('[data-workflow-list]');
+/** Those of the page shown. */
+let app;
+let list;
 
 function reasonOf(error) {
   return error?.explained || error?.reason || text.wf_error;
@@ -140,13 +142,14 @@ let isOpening = false;
 async function openRun({ id, workflowId }) {
   if (isOpening || !app || !id || !workflowId) return;
   isOpening = true;
+  const asking = app;
   try {
     const { api, here } = app.dataset;
     const [detail, workflow] = await Promise.all([
       read(`${api}/workflows/executions/${encodeURIComponent(id)}`),
       read(`${api}/workflows/${encodeURIComponent(workflowId)}`),
     ]);
-    if (!detail?.execution || !workflow?.workflow) return;
+    if (!detail?.execution || !workflow?.workflow || !asking.isConnected) return;
     const run = detail.execution;
     if (run.steps.length === 0) {
       notices.error(text.wf_replay_empty);
@@ -187,15 +190,19 @@ addEventListener('kotbo:workflow-replay', ({ detail }) => {
   openRun(detail ?? {});
 });
 
-const address = new URL(location.href);
-const linked = { id: address.searchParams.get('execution'), workflowId: address.searchParams.get('workflow') };
-if (linked.id && linked.workflowId) {
-  // Taken out at once: reloading the page must not open the replay again.
-  address.searchParams.delete('execution');
-  address.searchParams.delete('workflow');
-  history.replaceState(history.state, '', address);
-  openRun(linked);
-}
+onPage('[data-workflow-app]', (found) => {
+  app = found;
+  list = document.querySelector('[data-workflow-list]');
+  const address = new URL(location.href);
+  const linked = { id: address.searchParams.get('execution'), workflowId: address.searchParams.get('workflow') };
+  if (linked.id && linked.workflowId) {
+    // Taken out at once: reloading the page must not open the replay again.
+    address.searchParams.delete('execution');
+    address.searchParams.delete('workflow');
+    history.replaceState(history.state, '', address);
+    openRun(linked);
+  }
+});
 
 // ── The trial of a draft ────────────────────────────────────────────────────
 

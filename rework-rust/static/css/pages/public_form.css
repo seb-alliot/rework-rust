@@ -1,6 +1,6 @@
 /* The forms a server opens to anyone: `pages/public_form.html` and
    `pages/public_appeal.html`. `--form-color` and the other `--form-*` come
-   from the form's theme (`js/shared/public_look.js`). */
+   from the form's theme (`js/shared/public/public_look.js`). */
 .pf-root { --form-color: #6366f1; min-height: 100vh; padding: 2rem 1rem; background: linear-gradient(to bottom right, var(--surface), color-mix(in srgb, var(--surface-container-low) 50%, transparent)); }
 .pf-column { display: grid; gap: 1rem; max-width: 42rem; margin: 0 auto; }
 .pf-column--narrow { max-width: 32rem; }

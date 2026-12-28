@@ -9,6 +9,7 @@ const planOf = () => document.getElementById('clan-rebalance-plan');
 
 // What is being asked for: the plan, or its launch.
 let asked = '';
+document.addEventListener('kotbo:leaves', () => { asked = ''; });
 
 /** What a button says while it works, and otherwise. */
 function say(place, isBusy) {
@@ -66,7 +67,7 @@ document.addEventListener('input', ({ target }) => {
 });
 // Another draw, with everyone in it.
 document.addEventListener('click', ({ target }) => {
-  if (!target.closest('[data-redraws]')) return;
+  if (!formOf() || !target.closest('[data-redraws]')) return;
   forget();
   formOf().requestSubmit();
 });

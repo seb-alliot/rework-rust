@@ -2,7 +2,9 @@
 // window over this one. The sections of its menu, and the sheets it leads to, open in it
 // too. What is written in it reads it again.
 import { writeDates } from 'kotbo/dates';
+import { onPage } from 'kotbo/page';
 import { clearSize, magnet, sizeSheet } from 'kotbo/sheet-magnet';
+import { openPage } from 'kotbo/show';
 import { applyComputedStyles } from 'kotbo/styles';
 
 const SHEET = /^\/dashboard\/[^/]+\/(?:members\/[^/]+\/case(?:\/[^/]+)?|roles\/[^/]+(?:\/permissions)?)$/;
@@ -10,9 +12,10 @@ const SLIDE = { duration: 360, easing: 'cubic-bezier(0.3, 1.35, 0.5, 1)' };
 const phone = matchMedia('(max-width: 767px)');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-const dialog = document.querySelector('[data-sheet-window]');
+/** Those of the page shown. */
+let dialog;
+let content;
 const part = (name) => dialog.querySelector(`[data-sheet-part="${name}"]`);
-const content = part('content');
 
 let address = '';
 let detent = 'full';
@@ -98,11 +101,13 @@ async function bringFiles(page) {
     if (nonce) script.nonce = nonce;
     document.head.append(script);
   }
+  // Among those of the page, which leave with it (`page_files.js`).
+  const end = [...document.querySelectorAll('meta[name="page-styles"]')].at(-1);
   await Promise.all(links.map(({ href }) => new Promise((done) => {
     const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href });
     link.onload = done;
     link.onerror = done;
-    document.head.append(link);
+    end.before(link);
   })));
 }
 
@@ -155,7 +160,13 @@ function arrange() {
   if (kept.scroll) body.scrollTop = kept.scroll;
 }
 
-if (dialog) {
+onPage('[data-sheet-window]', (found, signal) => {
+  dialog = found;
+  content = part('content');
+  address = '';
+  kept = {};
+  signal.addEventListener('abort', () => gestures?.abort(), { once: true });
+
   document.addEventListener('click', (event) => {
     const link = event.target.closest('a[href]');
     if (!link || link.target || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -164,10 +175,10 @@ if (dialog) {
     event.preventDefault();
     event.stopPropagation();
     show(link.href);
-  }, { capture: true });
+  }, { capture: true, signal });
   dialog.addEventListener('sheet:open', ({ detail }) => {
     if (isShownHere(new URL(detail.address, location.href))) show(detail.address);
-    else location.assign(detail.address);
+    else openPage(detail.address);
   });
   dialog.addEventListener('click', ({ target }) => {
     const { sheetDoes } = target.closest('[data-sheet-does]')?.dataset ?? {};
@@ -206,25 +217,26 @@ if (dialog) {
     const page = new DOMParser().parseFromString(serverResponse, 'text/html');
     if (xhr.status >= 400 || !page.querySelector('.member-sheet')) {
       detail.shouldSwap = false;
-      location.assign(address);
+      openPage(address);
       return;
     }
     content.classList.add('is-dressing');
     bringFiles(page).then(() => content.classList.remove('is-dressing'));
   });
-  // Sent from each of the elements added.
-  content.addEventListener('htmx:afterSwap', ({ target }) => {
-    if (target.parentElement === content && target.matches('.member-sheet')) arrange();
+  // Both are sent from what was filled. A part of the sheet drawn again leaves it arranged.
+  const isSheet = ({ target }) => target === content && Boolean(content.querySelector(':scope > .member-sheet'));
+  content.addEventListener('htmx:afterSwap', (event) => {
+    if (isSheet(event)) arrange();
   });
-  content.addEventListener('kotbo:added', ({ target }) => {
-    if (target.parentElement !== content || !target.matches('.member-sheet')) return;
+  content.addEventListener('kotbo:added', (event) => {
+    if (!isSheet(event)) return;
     content.removeAttribute('aria-busy');
     writeDates(content);
     if (kept.nav >= 0) content.querySelectorAll('.sheet-window__nav .tabs')[kept.nav]?.querySelector('[aria-current]')?.focus({ preventScroll: true });
   });
-  content.addEventListener('htmx:sendError', () => location.assign(address));
+  content.addEventListener('htmx:sendError', () => openPage(address));
 
   phone.addEventListener('change', () => {
     if (dialog.open) follow();
-  });
-}
+  }, { signal });
+});

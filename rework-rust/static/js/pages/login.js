@@ -1,5 +1,7 @@
 // The way in: `pages/login.html`. The sign-in is a full page trip to Discord;
 // `/api/config` says first whether it can work.
+import { readOrNull } from 'kotbo/read';
+
 const RETURN_KEY = 'kotbo-login-return-to';
 
 const page = document.querySelector('.login');
@@ -84,6 +86,6 @@ if (failure) {
   tell(await refusal());
 }
 
-const branding = await fetch('/api/branding').then((response) => response.json()).catch(() => null);
+const branding = await readOrNull('/api/branding');
 if (branding?.name) for (const name of document.querySelectorAll('[data-brand-name]')) name.textContent = branding.name;
 if (branding?.logoUrl) for (const logo of document.querySelectorAll('[data-brand-logo]')) logo.src = branding.logoUrl;

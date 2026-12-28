@@ -84,7 +84,7 @@
         {% set tab = page.sheet.tab %}
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/local_dates.js" %}'></script>
+                src='{% static "js/shared/dates/local_dates.js" %}'></script>
         {% if tab == "resume" or tab == "activite" %}
             <script {% csp %}
                     type="module"

@@ -5,6 +5,7 @@
 import { notices } from 'kotbo/notices';
 import { show } from 'kotbo/live-parts';
 import { onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 import { dress } from 'kotbo/show';
 
 const TYPING_WAIT = 700;
@@ -39,12 +40,9 @@ onPage('#dl', (_, signal) => {
     return file.dataset.saveFailed;
   }
 
-  async function partOf(id) {
+  function partOf(id) {
     const { here } = document.getElementById('dl').dataset;
-    const address = `${here}?card=${encodeURIComponent(id)}&part=1`;
-    const response = await fetch(address);
-    if (!response.ok) throw new Error(`${address}: ${response.status}`);
-    return new DOMParser().parseFromString(await response.text(), 'text/html');
+    return read(`${here}?card=${encodeURIComponent(id)}&part=1`, { as: 'page' });
   }
 
   /** The fields take what is saved; `keepsText` leaves what is being typed. */

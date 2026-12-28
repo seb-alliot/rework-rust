@@ -1,6 +1,6 @@
 {# `servers`: a `ServersPage` of `pages/my_servers/mod.rs`. The list is read
-   and drawn by `js/pages/my_servers.js`, from the rows of the `<template>`. #}
-{% extends "layouts/public.html" %}
+   and drawn by `js/pages/my_servers/`, from the rows of the `<template>`. #}
+{% extends "layouts/member.html" %}
 {% block title %}
     {{ servers.text.srv_title_list }} · Kotbo
 {% endblock title %}
@@ -22,11 +22,10 @@
           href='{% static "components/feedback/notices.css" %}'>
     <link rel="stylesheet" href='{% static "css/pages/my_servers.css" %}'>
 {% endblock styles %}
-{% block said %}data-counted-page='{"page":"/servers","feature":"servers","tabs":[]}'{% endblock said %}
-{% block content %}
+{% block page_said %}data-counted-page='{"page":"/servers","feature":"servers","tabs":[]}'{% endblock page_said %}
+{% block page %}
     {% set text = servers.text %}
     <main class="servers" data-said="{{ servers.said | json_encode }}">
-        {% csrf %}
         {# The page has no menu around it: its head holds the way out too. #}
         <section class="section-card servers__head">
             <img class="servers__mark"
@@ -41,7 +40,7 @@
             <button class="btn btn-ghost btn-sm"
                     type="button"
                     aria-label="{{ text.cp_logout }}"
-                    data-signs-out>
+                    data-signs-out-anyway>
                 {{ <icon name="log-out" size={15} /> }}<span class="servers__wide">{{ text.cp_logout }}</span>
             </button>
         </section>
@@ -199,19 +198,21 @@
             <div class="section-card section-card--flush list-group__rows"></div>
         </section>
     </template>
+{% endblock page %}
+{% block notices %}
     {{ <notices text={servers.text} /> }}
-{% endblock content %}
-{% block scripts %}
+{% endblock notices %}
+{% block page_scripts %}
     <script {% csp %}
             type="module"
             src='{% static "components/layout/modal.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/my_servers.js" %}'></script>
+            src='{% static "js/pages/my_servers/my_servers.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/seasonal/seasonal_skin.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/page_usage.js" %}'></script>
-{% endblock scripts %}
+            src='{% static "js/shared/tracking/page_usage.js" %}'></script>
+{% endblock page_scripts %}

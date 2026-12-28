@@ -1,5 +1,6 @@
 // The Wrapped of the server, once it is open: its links in the menu and in the top
 // bar, the banner above the page, and the portal every link to it goes through.
+import { read } from 'kotbo/read';
 import { wouldAsk } from 'kotbo/show';
 
 const PORTAL_KEY = 'kotbo_wrapped_portal';
@@ -13,9 +14,7 @@ const SEEN_KEY = `kotbo_wrapped_seen_${guild}`;
 async function isOpen() {
   const kept = sessionStorage.getItem(OPEN_KEY);
   if (kept !== null) return kept === 'true';
-  const response = await fetch(`/api/user/wrapped/guilds/${guild}/status`, { headers: { Accept: 'application/json' } });
-  if (!response.ok) return false;
-  const { available, open, route } = await response.json();
+  const { available, open, route } = await read(`/api/user/wrapped/guilds/${guild}/status`);
   const answer = open && available && route !== 'none';
   sessionStorage.setItem(OPEN_KEY, String(answer));
   return answer;

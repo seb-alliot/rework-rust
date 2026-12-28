@@ -1,5 +1,7 @@
 // Points given or taken by the staff: one dialog, opened for a member of the
 // ranking or for one to look for.
+import { visitSignal } from 'kotbo/page';
+
 function start(dialog) {
   if (!dialog || dialog.dataset.isDressed !== undefined) return;
   dialog.dataset.isDressed = '';
@@ -30,7 +32,7 @@ function start(dialog) {
     part('who').textContent = name ?? said.anyone;
     check();
     dialog.showModal();
-  });
+  }, { signal: visitSignal() });
   form.addEventListener('kotbo:says', () => dialog.close());
   for (const type of ['input', 'change']) form.addEventListener(type, check);
 }

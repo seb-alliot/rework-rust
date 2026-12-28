@@ -1,6 +1,6 @@
 {# `wrapped`: a `MyWrapped` of `pages/my_wrapped/mod.rs`. Its script,
-   `js/pages/my_wrapped.js`, reads each Wrapped when it is played. #}
-{% extends "layouts/public.html" %}
+   `js/pages/wrapped/my_wrapped.js`, reads each Wrapped when it is played. #}
+{% extends "layouts/member.html" %}
 {% block title %}
     {{ wrapped.text.wr_title }}
 {% endblock title %}
@@ -38,11 +38,10 @@
     <link rel="stylesheet" href='{% static "css/pages/wrapped/portal.css" %}'>
     <link rel="stylesheet" href='{% static "css/pages/wrapped/hub.css" %}'>
 {% endblock styles %}
-{% block content %}
+{% block page %}
     {% set text = wrapped.text %}
     {% set server = wrapped.server %}
     {% set is_closed = wrapped.state == "locked" or wrapped.state == "unavailable" %}
-    {% csrf %}
     <div class="wr-hub"
          data-wrapped
          data-state="{{ wrapped.state }}"
@@ -179,9 +178,11 @@
         {{ <wrapped_discord text={text} /> }}
         {{ <wrapped_compare text={text} /> }}
     </div>
-    {{ <notices text={text} /> }}
-{% endblock content %}
-{% block scripts %}
+{% endblock page %}
+{% block notices %}
+    {{ <notices text={wrapped.text} /> }}
+{% endblock notices %}
+{% block page_scripts %}
     <script {% csp %}
             type="module"
             src='{% static "components/layout/modal.js" %}'></script>
@@ -193,5 +194,5 @@
             src='{% static "components/forms/search_select.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/my_wrapped.js" %}'></script>
-{% endblock scripts %}
+            src='{% static "js/pages/wrapped/my_wrapped.js" %}'></script>
+{% endblock page_scripts %}

@@ -3,6 +3,7 @@
 // `data-rereads` that read them.
 import { writeDates } from 'kotbo/dates';
 import { show } from 'kotbo/live-parts';
+import { read } from 'kotbo/read';
 
 const REFRESH = 30_000;
 /** What was read last, for the next page not to ask again. */
@@ -35,9 +36,7 @@ function tell({ tone, label }, health) {
 
 async function readHealth() {
   try {
-    const response = await fetch('/api/admin/stats');
-    if (!response.ok) throw new Error(`/api/admin/stats: ${response.status}`);
-    const { onlineShardCount: online = 0, shardCount: count = 0, averageShardPing: ping = 0, memoryUsage = {} } = await response.json();
+    const { onlineShardCount: online = 0, shardCount: count = 0, averageShardPing: ping = 0, memoryUsage = {} } = await read('/api/admin/stats');
     const { heapUsed = 0, heapTotal = 0, rss = 0 } = memoryUsage;
     // Bun counts in `heapUsed` memory that isn't in `heapTotal`: above it, the share means nothing.
     const heap = heapTotal > 0 && heapUsed <= heapTotal ? Math.round((heapUsed / heapTotal) * 100) : 0;

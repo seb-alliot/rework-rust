@@ -3,6 +3,7 @@
 const PART = 'drops-history';
 /** The drop whose winners are shown, kept through a part drawn again. */
 let opened = null;
+document.addEventListener('kotbo:leaves', () => { opened = null; });
 
 const rowOf = (id) => [...document.querySelectorAll(`#${PART} [data-drop]`)].find((row) => row.dataset.drop === id);
 const buttonOf = (id) => rowOf(id)?.querySelector('[data-shows-winners]');
@@ -46,7 +47,7 @@ document.addEventListener('htmx:afterRequest', (event) => {
 
 document.addEventListener('kotbo:added', ({ target }) => {
   // The link that asked for older drops is gone: the first of them takes over.
-  if (target.matches('[data-drop]') && document.activeElement === document.body) target.querySelector('button')?.focus({ preventScroll: true });
+  if (target.matches(`#${PART} [data-drop]`) && document.activeElement === document.body) target.querySelector('button')?.focus({ preventScroll: true });
   // Another filter, a drop that just fell or the page saved: a drop still open may
   // have been claimed again since.
   const shown = opened;

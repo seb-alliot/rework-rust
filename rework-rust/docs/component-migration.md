@@ -50,24 +50,24 @@ These are the current Tera component templates, grouped by domain:
 - **Our own routes:** a page calls their function, `read_answer(evaluations::read(visit.engine(), visit.member.clone()))` of `shared/route_answers.rs`, and `ask_bot` only for what the bot still answers
 - **Notices, confirmation:** `feedback/notices` (`notices.success`, `confirms` of `kotbo/notices`), in place of the browser's own boxes
 - **Boxes to check:** `forms/checkbox`, in a list that a script keeps in order; `forms/toggle` for a setting
-- **Dates:** `data/local_date` (`local_date`, `dated_text`), written again where the browser is by `js/shared/local_dates.js`
+- **Dates:** `data/local_date` (`local_date`, `dated_text`), written again where the browser is by `js/shared/dates/local_dates.js`
 - **Seasons:** `seasons/announcement_preview`, `head`, `prize_rows`, `prizes`, `standings`
 - **Clans:** `clans/{clan_list,clan_form,rebalance,seasons,points,bets,danger_zone}` (the tabs of `/clans`, one address each), with
   `js/pages/dashboard/leveling/clans/{clan_list,rebalance,seasons,points,bets}.js` (the task under way read again every five
   seconds; the plan of a rebalancing; the quick dates of a season; the points a level is worth and those given by hand;
   a debt cleared with or without what is still staked)
 - **Outside the dashboard:** `pages/my_servers/` (`/servers`: the list read at `/api/user/servers` and drawn by
-  `js/pages/my_servers.js`, the bot added from it), `pages/evidence_file/` (`/sanction-evidence/{id}`: the signed link
+  `js/pages/my_servers/`, the bot added from it), `pages/evidence_file/` (`/sanction-evidence/{id}`: the signed link
   asked by `js/pages/evidence_file.js` for each server the member may open), `pages/public_profile/` (`/profile/{id}`
   for who has no dashboard; the dates written by `js/pages/public_profile.js`).
 - **Signing in, « Mon espace » and `/`:** `pages/login/` (`/login`: where a visitor of the dashboard is sent, with
   `?returnTo=`), `pages/member_space/` (`/me`: the profile, birthdays, tournaments, tickets and rank card of who has no
   dashboard, and the site pages they may edit), `pages/last_server/` (`/`: the server kept in `kotbo_guild_id`, by
-  `js/pages/last_server.js`, else the first one, else `/me`), each with its script in `js/pages/`
+  `js/pages/last_server.js`, else the first one, else `/me`), each with its script in `js/pages/`, or its folder there when it has several
 - **A server's public pages:** `pages/public_pages/{form,appeal,transcript,support,verification}` (`/form/{id}`,
   `/appeal/{guild_id}`, `/transcripts/{id}`, `/support/{guild_id}`, `/support/track/{token}`, `/verify/{guild_id}/{token}`),
   each with its script in `js/pages/` (`public_form.js`, `public_appeal.js`, `transcript.js`, `support.js`,
-  `verification.js`) which reads the API by its address as the Svelte page did. `js/shared/public_look.js`
+  `verification.js`) which reads the API by its address as the Svelte page did. `js/shared/public/public_look.js`
   (`kotbo/public-look`) dresses them: the theme of a form, the look of a server's pages, the custom CSS adopted as a
   sheet without a `<style>`. `components/public/shell.html` is `PublicShell.svelte`: header, language, theme and footer
   around a public page, named and dressed by `openShell`. A transcript is drawn by `components/discord/conversation.html`
@@ -78,9 +78,9 @@ These are the current Tera component templates, grouped by domain:
   `clans/{war,rpg,board}` (`/clan`, `/rpg`, `/clan-rpg`, the lists they share by theme) and `events/{tournament,quiz}`,
   which have a header of their own. Shared by them: `components/public/{state,face}.html`,
   `components/public_server/{giveaways,lotteries,clans,adventures,events}.html`, `components/public/content.css`.
-  `js/shared/server_page.js` opens the frame, keeps the clocks (`data-until`), reads the page again (`data-refresh`, in
-  seconds) and writes the search in the address (`data-page-search`); `js/shared/list_search.js` searches a list already
-  there; `js/shared/board_image.js` saves the board of a tournament as an image, here and in `/events/control`
+  `js/shared/public/server_page.js` opens the frame, keeps the clocks (`data-until`), reads the page again (`data-refresh`, in
+  seconds) and writes the search in the address (`data-page-search`); `js/shared/public/list_search.js` searches a list already
+  there; `js/shared/files/board_image.js` saves the board of a tournament as an image, here and in `/events/control`
 - **The console of the bot's administrators:** `pages/administration/` (`/admin`, one crate for each section, what they share in `frame/`; `no_access.rs` answers who
   doesn't administer the bot). `visit.rs` lets an administrator in and asks the bot and our own routes, `console.rs` is the frame (`AdminShell.svelte` and `adminNav.ts`, drawn by
   `layouts/administration.html`), `figures.rs` writes the numbers (`format.ts`) and holds what
@@ -91,7 +91,7 @@ These are the current Tera component templates, grouped by domain:
   `components/admin/list_tools.html`, made by `searched_list.rs` and worked by `searched_list.js`, over a table of
   `components/admin/list.css`; `opened_drawer.js` is the drawer alone. `local_hours.js` writes hours where the browser is.
   `audit.js` opens a line from the `<template>` that came with it and joins the days of the lines added; `wrapped.js`
-  plays a Wrapped with `js/pages/wrapped/experience.js`, as the pages of the members do. `js/shared/shown_panels.js` goes between
+  plays a Wrapped with `js/pages/wrapped/experience.js`, as the pages of the members do. `js/shared/navigation/shown_panels.js` goes between
   panels that all came with the page (`data-shows-panels`, `data-panel`). `typed_search.js` searches a list on the server as
   one types, `components/admin/search_form.{html,js}` once it is validated; `opened_line.js` opens what a line holds in its
   `<template>`. `searched_list.js` also sorts its table (`sorted_heading.html`) and leaves out the rows `data-idle`.
@@ -118,15 +118,15 @@ These are the current Tera component templates, grouped by domain:
   `/dashboard/{guild_id}/palette`), `components/navigation/{command_palette,palette_search}.js` read them once and search them
   with `search_index.json`, a copy of `searchIndex.json` of the Svelte dashboard, to copy again when that one is generated.
   Both layouts hold it, with the feedback window (`components/feedback/feedback_dialog`) it opens
-- **A shared Wrapped:** `pages/public_pages/wrapped` (`/w/{token}`, `/w/s/{guild_id}`), read by `js/pages/wrapped.js` and
+- **A shared Wrapped:** `pages/public_pages/wrapped` (`/w/{token}`, `/w/s/{guild_id}`), read by `js/pages/wrapped/shared_wrapped.js` and
   played by the modules of `js/pages/wrapped/` (its slides in `slides/`, what is shared of it in `sharing/`;
-  named `kotbo/wrapped-…` in the import map of the pages of the Wrapped and of the dashboard):
+  named `kotbo/wrapped-…` in the import map):
   `experience` (`WrappedExperience.svelte` and its recap card), `player` (`StoryPlayer.svelte`), `slides` (`MemberSlide`,
   `ServerSlide`, `SmallSlide`, `TrailerSlide` and what they are made of), `stories`, `sound`, `recap`, `share`,
   `share_images`, `portal`, `art`, `texts`. The markup of the player and the recap is in `<template>`s of
   `components/wrapped/parts.html`, the portal's in `components/wrapped/portal.html`
 - **The member's Wrapped:** `pages/my_wrapped` (`/wrapped`, `?guild=`) is `Wrapped.svelte`: the server gives the state,
-  the servers and the covers, `js/pages/my_wrapped.js` reads each Wrapped when it is played. The modules above get what is
+  the servers and the covers, `js/pages/wrapped/my_wrapped.js` reads each Wrapped when it is played. The modules above get what is
   the member's as `own`: `sharing` (`ShareSheet.svelte`), `discord` (`DiscordSendModal.svelte`), `compare`
   (`CompareSheet.svelte`), `reactions` (`ReactionBar.svelte`); `slides` also has `GlobalSlide` and `StaffSlide`. Once it
   is open, `components/dashboard/wrapped_invite.js` shows its link in the menu and in the top bar of small screens, opens
@@ -141,8 +141,8 @@ These are the current Tera component templates, grouped by domain:
   confetti), `quick_setup.js` (what a step and the express setup both write, from `quick_setup.rs`), `shell.js`, and a
   script by screen in `steps/`. Written: `tracks`, `theme`, `migration` (what another bot left, its two steps), `map-access`
   (which channel is what) and `structure` (what the bot lays out, shown by `build_sequence.js` while it works)
-- **Asking to confirm:** `confirms` and `asks` of `js/shared/notices.js` (`kotbo/notices`), or `data-confirms` on what
-  `js/shared/declared_actions.js` runs, open the window of `components/feedback/notices.html`. `offer` opens
+- **Asking to confirm:** `confirms` and `asks` of `js/shared/messages/notices.js` (`kotbo/notices`), or `data-confirms` on what
+  `js/shared/forms/declared_actions.js` runs, open the window of `components/feedback/notices.html`. `offer` opens
   the same window on a text to copy
 - **Notices:** `notices.success`, `error`, `warning` and `info`; one said just before the page reloads is said again
   after it. What `declared_actions.js` runs warns when it fails (`data-warning-tone` for another tone). No page calls the
@@ -160,9 +160,9 @@ These are the current Tera component templates, grouped by domain:
   `m` of the Svelte dashboard over the texts the page gives in `data-said`; `notices.js` stands for the toasts and the
   confirmation window.
 - **User settings:** `user_settings/{preferences,widget}` (the two tabs of `/userSettings`), with
-  `js/pages/dashboard/general/user_settings/{preferences,widget}.js` and `js/shared/notification_sounds.js` (the preferences the browser keeps
+  `js/pages/dashboard/general/user_settings/{preferences,widget}.js` and `js/shared/messages/notification_sounds.js` (the preferences the browser keeps
   under the keys of the Svelte dashboard, shown and saved; the four sounds, played on `kotbo:play-sound`; the card
-  turned on and off and its token) and `js/shared/theme.js`, which applies the looks on every page (`kotboLooks`)
+  turned on and off and its token) and `js/shared/look/theme.js`, which applies the looks on every page (`kotboLooks`)
 - **Welcome:** `welcome/{message,auto_roles,thread,thread_step,thread_page,experiments}` (the tabs of `/announcement`, also
   opened as `/welcome`; `message` is the arrival, the departure and the boost), with
   `js/pages/dashboard/communication/welcome_messages/{message_form,auto_roles,thread_forms,thread_menu_preview,experiments}.js`
@@ -175,7 +175,7 @@ These are the current Tera component templates, grouped by domain:
   `js/pages/dashboard/staff/staff_management/{staff_directory,member_dialogs,roles_tab,org_chart,org_canvas}.js` (the views of the directory, kept in
   `localStorage`; the member a dialog is opened for; a grade moved by its handle, the live preview of a pole; the chart's
   type, layout, edit mode and exports; the free canvas). Shared: `kotbo/staff-moves` (`staff_moves.js`, how a grade, a pole
-  or a member is moved) and `kotbo/xlsx` (`shared/xlsx_file.js`, a one-sheet `.xlsx` written without a library)
+  or a member is moved) and `kotbo/xlsx` (`shared/files/xlsx_file.js`, a one-sheet `.xlsx` written without a library)
 - **Integrations:** `integrations/linked_server`; **campaigns:** `campaigns/step`
 - **Rules:** `regulation/{arrival,articles,captcha,identity,publication}`
 - **Forms:** `custom_forms/{builder_question,builder_tools,card,form_preview,panels,response_list,statistics}`; **alerts:** `alerts/switch`
@@ -279,9 +279,14 @@ a few pages read of another module in `src/pages/module_answers/`.
 
 ## Scripts
 
-- `static/js/shared/`: on every page, but `reload_later.js` (`data-reloads-in`, for
-  a page that follows a task). `declared_actions.js` sends what the HTML declares
-  (`data-writes`, `data-confirms`, …); its header lists the attributes.
+- `static/js/shared/`: what several pages use, one folder for each theme: `navigation`,
+  `forms`, `server`, `live`, `messages`, `dates`, `files`, `look`, `public`, `tracking`,
+  `site`, `workflow`. `live/reload_later.js` (`data-reloads-in`) is only for a page that
+  follows a task. `forms/declared_actions.js` sends what the HTML declares (`data-writes`,
+  `data-confirms`, …); its header lists the attributes.
+- Asking the server: `send` (`kotbo/send`) writes, `read` (`kotbo/read`) reads as JSON, a
+  page, a part of one, a text or a file, and `readOrNull` when a page does without. No
+  `fetch` by hand. `saveFile` (`kotbo/save-file`) gives the member a file.
 - `static/js/pages/`: one page only.
 - `static/components/**/*.js`: next to the styles of their component.
 - A module imports another by its name in `templates/includes/import_map.html`
@@ -346,6 +351,14 @@ a few pages read of another module in `src/pages/module_answers/`.
   opens it with the page, and gives the address shown once it is closed.
 - An entry of `actions/menu` may be a button: `writes`, `body`, `confirms`, `goes_to`,
   `opens` (a dialog) or `step` (read by the page's script).
+- The pages of the dashboard open in the place of one another (`dashboard_frame/layout/in_place_pages.rs`
+  lists them, `static/js/shared/navigation/show_part.js` shows them). A script stays there once its
+  page is left: its selectors must only match its own page, `target.form === form()` must first
+  check that there is a form, and its timers and listeners stop with the `signal` of `onPage`. The import
+  map is read once: a `kotbo/…` module used by one of these pages goes in its unconditional part.
+  `layouts/member.html` does the same for `/me`, `/servers`, `/wrapped` and the onboarding: what changes
+  from one to the next is in its `page` block and, for what the scripts read on the body, in `page_said`.
+  From one frame to the other, the browser loads the page.
 - A part of a page drawn again by the server goes through `Visit::show_part`; its
   script calls `kotbo/styles` on what it receives, since `data-style` is not
   applied by itself. The studio of the tournaments is the example: Rust alone
@@ -355,7 +368,7 @@ a few pages read of another module in `src/pages/module_answers/`.
 - A list of channels or roles goes through `form_choices::keeping`: without it, saving
   a form erases a choice that Discord no longer lists.
 - `data-zone` on a form: its `data-instants` dates are read in that time zone, or in the
-  one of its `timezone` field, through `kotbo/zoned-time` (`static/js/shared/zoned_time.js`).
+  one of its `timezone` field, through `kotbo/zoned-time` (`static/js/shared/dates/zoned_time.js`).
 - `kotbo:write`, dispatched by a form before it is sent, lets a page's script send several
   writes (`detail.bodies`); `data-stopped` says how many went through when one is refused.
   `planning` is the example of the three.
@@ -378,7 +391,7 @@ a few pages read of another module in `src/pages/module_answers/`.
 ## Rules for templates
 
 - No `style="…"`: the CSP refuses it. Write computed values in
-  `data-style="…"`; `static/js/shared/computed_styles.js`, loaded by both layouts,
+  `data-style="…"`; `static/js/shared/look/computed_styles.js`, loaded by both layouts,
   applies them and ignores any property outside its list.
 - `{{ body }}` is undefined in a component called without a body: write
   `{% if body %}{{ body }}{% endif %}`.

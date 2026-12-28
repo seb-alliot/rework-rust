@@ -10,6 +10,8 @@ const pending = new Set();
 /** The last failure of each step: what tries it again. */
 const failed = new Map();
 
+document.addEventListener('kotbo:leaves', () => failed.clear());
+
 /** Runs `task` and marks `step` as done once it has worked. */
 export function saveInBackground(step, task, failure) {
   const again = () => saveInBackground(step, task, failure);

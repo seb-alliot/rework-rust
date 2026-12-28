@@ -47,6 +47,10 @@ document.addEventListener('change', ({ target }) => {
   target.form.requestSubmit();
 });
 let sent = [];
+document.addEventListener('kotbo:leaves', () => {
+  changed.clear();
+  sent = [];
+});
 document.addEventListener('htmx:configRequest', ({ target, detail }) => {
   if (!isShop(target) || !changed.size) return;
   sent = [...changed];

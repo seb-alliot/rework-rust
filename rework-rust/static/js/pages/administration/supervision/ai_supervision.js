@@ -3,6 +3,7 @@
 // sent is said.
 import { notices } from 'kotbo/notices';
 import { every, onPage } from 'kotbo/page';
+import { readOrNull } from 'kotbo/read';
 import { dress } from 'kotbo/show';
 
 const PARTS = [
@@ -18,9 +19,8 @@ async function refresh({ only, ids }) {
   if (document.hidden || document.querySelector('dialog[open]')) return;
   const address = new URL(location.href);
   address.searchParams.set('only', only);
-  const response = await fetch(address);
-  if (!response.ok) return;
-  const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const page = await readOrNull(address, { as: 'page' });
+  if (!page) return;
   // Another period was picked meanwhile, or something is being asked.
   address.searchParams.delete('only');
   if (address.href !== new URL(location.href).href || document.querySelector('dialog[open]')) return;

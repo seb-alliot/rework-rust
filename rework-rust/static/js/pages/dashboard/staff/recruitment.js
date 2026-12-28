@@ -7,6 +7,7 @@
 import { notices } from 'kotbo/notices';
 import { show } from 'kotbo/live-parts';
 import { onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 
 const SEARCH_WAIT = 250;
 const PLACEHOLDER = 'YOUR_API_KEY';
@@ -140,11 +141,7 @@ onPage('#recruitment', (_, signal) => {
     const about = dialog.querySelector('[data-script-of]');
     button.disabled = true;
     try {
-      const response = await fetch(button.dataset.script);
-      if (signal.aborted) return;
-      if (!response.ok) throw new Error(`${button.dataset.script}: ${response.status}`);
-      const { script } = await response.json();
-      if (signal.aborted) return;
+      const { script } = await read(button.dataset.script, { signal });
       const key = fresh.get(button.dataset.form);
       const shown = key ? script.replace(PLACEHOLDER, () => key) : script;
       document.getElementById('rc-script-code').textContent = shown;

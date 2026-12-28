@@ -2,6 +2,10 @@
 // a link leads to is unfolded.
 const unfolded = new Set();
 let followed = '';
+document.addEventListener('kotbo:leaves', () => {
+  unfolded.clear();
+  followed = '';
+});
 
 document.addEventListener('toggle', ({ target }) => {
   if (!target.matches('.lottery-history > details') || !target.isConnected) return;

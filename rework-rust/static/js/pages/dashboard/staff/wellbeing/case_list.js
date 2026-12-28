@@ -1,12 +1,16 @@
 // The cases of the cell as a list, or in columns: kept by filter, search and
 // tag, sorted, and counted again when one changes. The bin is read when it is opened.
 import { notices } from 'kotbo/notices';
+import { onPage, visitSignal } from 'kotbo/page';
+import { readOrNull } from 'kotbo/read';
 
-const list = document.getElementById('wb-list');
-const rowsBox = document.getElementById('wb-rows');
-const bin = document.getElementById('wb-bin');
-const { loadFailed } = list.dataset;
-const [search, tagKept, sort] = ['[data-search]', '[data-tag-kept]', '[data-sort]'].map((field) => list.querySelector(field));
+// Those of the page shown.
+let list;
+let rowsBox;
+let bin;
+let search;
+let tagKept;
+let sort;
 
 const ACTIVE = ['OPEN', 'MONITORING'];
 const URGENT = ['HIGH', 'CRITICAL'];
@@ -27,8 +31,8 @@ const COUNTS = {
 };
 const BIN = 'trash';
 const VIEW = 'kotbo:wellbeing:view';
-let filter = 'active';
-let view = 'list';
+let filter;
+let view;
 
 export const cases = () => [...rowsBox.querySelectorAll('[data-case]')];
 export const caseOf = (id) => cases().find((row) => row.dataset.case === id);
@@ -155,21 +159,17 @@ export function remove(id) {
 }
 
 /** What the server answers for a part of the page, written by it. */
-async function part(name) {
-  const read = document.createElement('template');
-  try {
-    const response = await fetch(`${location.pathname}?${new URLSearchParams({ part: name })}`);
-    if (response.ok) read.innerHTML = await response.text();
-  } catch { /* Said by who asked. */ }
-  return read.content;
-}
+const part = async (name) => await readOrNull(`${location.pathname}?${new URLSearchParams({ part: name })}`, { as: 'part' })
+  ?? new DocumentFragment();
 
 /** The lines of the cases, and of the people, as they are now. Whether the server gave them. */
 export async function refresh() {
+  const signal = visitSignal();
   const fresh = await part('list');
+  if (signal.aborted) return false;
   const rows = fresh.querySelector('[data-rows]');
   if (!rows) {
-    notices.error(loadFailed);
+    notices.error(list.dataset.loadFailed);
     return false;
   }
   const opened = cases().find((row) => row.hasAttribute('aria-current'))?.dataset.case;
@@ -183,21 +183,30 @@ export async function refresh() {
 
 async function readBin() {
   const binned = bin.querySelector('[data-binned]');
+  const signal = visitSignal();
   const fresh = await part('bin');
+  if (signal.aborted) return;
   const isRead = fresh.childElementCount > 0 && !fresh.querySelector('[data-unread]');
   if (isRead) binned.replaceChildren(fresh);
-  else notices.error(loadFailed);
+  else notices.error(list.dataset.loadFailed);
 }
 
-list.addEventListener('click', ({ target }) => {
-  const picked = target.closest('[data-filter]');
-  if (!picked) return;
-  filter = picked.dataset.filter;
+onPage('#wb-list', (shown) => {
+  list = shown;
+  rowsBox = document.getElementById('wb-rows');
+  bin = document.getElementById('wb-bin');
+  [search, tagKept, sort] = ['[data-search]', '[data-tag-kept]', '[data-sort]'].map((field) => list.querySelector(field));
+  filter = 'active';
+  view = 'list';
+  list.addEventListener('click', ({ target }) => {
+    const picked = target.closest('[data-filter]');
+    if (!picked) return;
+    filter = picked.dataset.filter;
+    draw();
+    if (showsBin()) readBin();
+  });
+  search.addEventListener('input', draw);
+  tagKept?.addEventListener('change', draw);
+  sort.addEventListener('change', draw);
   draw();
-  if (showsBin()) readBin();
 });
-search.addEventListener('input', draw);
-tagKept?.addEventListener('change', draw);
-sort.addEventListener('change', draw);
-
-draw();

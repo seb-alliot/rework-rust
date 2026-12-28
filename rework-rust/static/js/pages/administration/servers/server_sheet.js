@@ -1,6 +1,7 @@
 // `/admin/servers/{id}` (`pages/administration/server_sheet.html`): copies the id
 // of the server, and says whom it shares with another one.
 import { notices } from 'kotbo/notices';
+import { read } from 'kotbo/read';
 
 /** The bot names no more of them. */
 const MOST_NAMED = 200;
@@ -25,10 +26,7 @@ async function showShared(button) {
   const box = document.querySelector('[data-shared]');
   button.disabled = true;
   try {
-    const response = await fetch(readsShared);
-    const answer = await response.json().catch(() => null);
-    if (!response.ok) throw Object.assign(new Error(`${readsShared}: ${response.status}`), { reason: answer?.error });
-    const { members } = answer;
+    const { members } = await read(readsShared);
     const title = members.length >= MOST_NAMED ? box.dataset.titleFirst : box.dataset.title;
     const values = { name: other, n: members.length };
     box.querySelector('p').textContent = title.replace(/\{(name|n)\}/g, (_, key) => values[key]);

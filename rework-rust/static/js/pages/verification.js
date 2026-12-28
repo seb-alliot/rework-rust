@@ -1,6 +1,7 @@
 // `/verify/{guild_id}/{token}` (`pages/verification.html`): reads the
 // verification session, sends the newcomer to Discord or checks a captcha,
 // and tells the answer that comes back in the address.
+import { read, readOrNull } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { filled } from 'kotbo/public-look';
 
@@ -161,19 +162,16 @@ async function load() {
   }
   if (!guild || !token) return refuse(said.vfy_err_link);
   try {
-    const response = await fetch(session, { headers: { Accept: 'application/json' } });
-    const answer = await response.json().catch(() => ({}));
-    if (response.ok) return open(answer);
-    return refuse(answer.error || said.vfy_err_session);
-  } catch {
-    return refuse(said.vfy_err_network);
+    return open(await read(session));
+  } catch ({ status, reason }) {
+    return refuse(status ? reason || said.vfy_err_session : said.vfy_err_network);
   }
 }
 
 // The name and the logo of a white-label bot.
-fetch('/api/branding').then((response) => response.json()).then((brand) => {
+readOrNull('/api/branding').then((brand) => {
   if (brand?.name) part('brand').textContent = brand.name;
   if (brand?.logoUrl && /^https:\/\//.test(brand.logoUrl)) part('brand-logo').src = brand.logoUrl;
-}).catch(() => {});
+});
 
 load();

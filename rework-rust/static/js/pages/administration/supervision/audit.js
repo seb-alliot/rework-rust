@@ -4,6 +4,7 @@ import { writeDates } from 'kotbo/dates';
 import { show } from 'kotbo/live-parts';
 import { notices } from 'kotbo/notices';
 import { onPage } from 'kotbo/page';
+import { saveFile } from 'kotbo/save-file';
 
 const written = new Intl.NumberFormat(document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-GB');
 
@@ -51,9 +52,7 @@ onPage('[data-journal]', (journal, signal) => {
 
   function exportLines({ header, says }) {
     const lines = linesIn(journal).map((line) => JSON.parse(line.dataset.cells).map((cell) => `"${cell.replaceAll('"', '""')}"`).join(','));
-    const file = URL.createObjectURL(new Blob([[header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8' }));
-    Object.assign(document.createElement('a'), { href: file, download: `kotbo-audit-${new Date().toISOString().slice(0, 10)}.csv` }).click();
-    URL.revokeObjectURL(file);
+    saveFile(`kotbo-audit-${new Date().toISOString().slice(0, 10)}.csv`, [header, ...lines].join('\n'), 'text/csv;charset=utf-8');
     notices.success(says.replace('{count}', lines.length));
   }
 

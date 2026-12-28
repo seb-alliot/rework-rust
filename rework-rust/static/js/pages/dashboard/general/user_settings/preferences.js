@@ -3,8 +3,9 @@
 // and the looks are saved on the server for their other devices.
 import { showColor } from 'kotbo/color-picker';
 import { notices } from 'kotbo/notices';
+import { saveFile } from 'kotbo/save-file';
 import { send } from 'kotbo/send';
-import { contrast } from '../../../../shared/contrast.js';
+import { contrast } from '../../../../shared/look/contrast.js';
 
 // Those of the tab shown: htmx draws it again.
 let root;
@@ -328,12 +329,7 @@ function expandLogs(on) {
 // ── The member's data ────────────────────────────────────────────────────────
 
 function exportPreferences() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ ...prefs, logsExpandAll: control('expand').checked }, null, 2)], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'kotbo-user-preferences.json';
-  link.click();
-  URL.revokeObjectURL(url);
+  saveFile('kotbo-user-preferences.json', JSON.stringify({ ...prefs, logsExpandAll: control('expand').checked }, null, 2), 'application/json');
   notices.success(said.us_export_started);
 }
 

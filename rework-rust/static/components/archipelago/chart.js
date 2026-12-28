@@ -1,5 +1,6 @@
 // `components/archipelago/chart.html`: the map of the sea, which is moved and enlarged,
 // and what lives on it, drawn here (`archipelago/sprites.ts` of the bot).
+import { visitSignal } from 'kotbo/page';
 import { applyComputedStyles } from 'kotbo/styles';
 
 // --- The drawings. Each stands on the ground at (0, 0) and goes up in the negative y;
@@ -565,6 +566,7 @@ function start(chart) {
     if (!chart.isConnected) clearInterval(timer);
     else if (!document.hidden && shownRevision) sheet.querySelector('[data-revision]').dispatchEvent(new Event('archipelago:refresh'));
   }, REFRESH_MS);
+  visitSignal().addEventListener('abort', () => clearInterval(timer), { once: true });
 
   drawLife();
   show(view);

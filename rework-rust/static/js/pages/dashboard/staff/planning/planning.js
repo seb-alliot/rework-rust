@@ -6,6 +6,7 @@ import { onPage } from 'kotbo/page';
 import { isDragging, drawGhost, followPointer, slotAt, writtenAt } from 'kotbo/planning-drag';
 import { askRemoval, closeWritten, fillAgain, keepWaiting, openBubble } from 'kotbo/planning-bubble';
 import { draftOf, fillDraft, prepareForms, saveDraft, sendForm, takeDraft, withDates } from 'kotbo/planning-forms';
+import { readOrNull } from 'kotbo/read';
 import { openPage } from 'kotbo/show';
 import { applyComputedStyles } from 'kotbo/styles';
 import { putOff, showInvite, stored } from 'kotbo/planning-invite';
@@ -140,12 +141,10 @@ onPage('#plan', (opened, signal) => {
   async function draw(address, { isAsked = false } = {}) {
     const turn = ++drawn;
     if (isAsked) page.setAttribute('aria-busy', 'true');
-    const response = await fetch(address).catch(() => null);
-    const html = response?.ok && !response.redirected ? await response.text() : '';
+    const whole = await readOrNull(address, { as: 'page' });
     if (turn !== drawn) return;
     page.removeAttribute('aria-busy');
-    const whole = new DOMParser().parseFromString(html, 'text/html');
-    const next = whole.querySelector('.plan');
+    const next = whole?.querySelector('.plan');
     if (!next) {
       if (isAsked) openPage(address);
       return;

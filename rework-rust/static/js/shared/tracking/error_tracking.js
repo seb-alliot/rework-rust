@@ -5,11 +5,12 @@
 import { failureOf, isDone, onAnswers, refusalOf } from 'kotbo/api-answers';
 
 const settings = JSON.parse(document.getElementById('error-tracking').dataset.settings);
-const page = JSON.parse(document.body.dataset.countedPage ?? 'null')?.page ?? '';
-const guildId = document.body.dataset.guild ?? '';
+/** Read when needed: a page may come in the place of another. */
+const pageHere = () => JSON.parse(document.body.dataset.countedPage ?? 'null')?.page ?? '';
+const guildHere = () => document.body.dataset.guild ?? '';
 
 /** An identifier of Discord, or one of ours: long, with letters and digits. */
-const isIdentifier = (part) => part !== guildId && (/^\d{15,}$/.test(part) || (part.length >= 20 && /\d/.test(part) && /[a-z]/i.test(part)));
+const isIdentifier = (part) => part !== guildHere() && (/^\d{15,}$/.test(part) || (part.length >= 20 && /\d/.test(part) && /[a-z]/i.test(part)));
 
 /** What follows is the token of a link: whoever has it opens the page. */
 const SHARED = /(\/(?:t|w|track|share|shared|broadcast-media|verify\/\d+)\/)[^\s/"']+/g;
@@ -18,7 +19,7 @@ const scrubbed = (text) => text
   .replace(/(\/[^\s?#"']*)[?#][^\s"']*/g, '$1')
   .replace(SHARED, '$1:id')
   .replace(/(?<=(?:^|[^/])\/)[\w.~%=-]+/g, (part) => (isIdentifier(part) ? ':id' : part))
-  .replace(/\d{15,}/g, (digits) => (digits === guildId ? digits : ':id'));
+  .replace(/\d{15,}/g, (digits) => (digits === guildHere() ? digits : ':id'));
 
 /** The same for every text `held` has. */
 function clean(held) {
@@ -56,7 +57,7 @@ function capture({ captureException, withScope }, { method, path, status, code, 
     if (status) scope.setTag('api.status', String(status));
     if (code) scope.setTag('api.code', code);
     scope.setFingerprint(['api', failure, method, route]);
-    scope.setExtras({ context: page });
+    scope.setExtras({ context: pageHere() });
     captureException(error ?? Object.assign(new Error(`${method} ${route}: ${status || failure}`), { name: 'DashboardApiError' }));
   });
 }

@@ -1,6 +1,7 @@
 // `/appeal/{guild_id}` (`pages/public_appeal.html`): reads what the member may
 // contest, shows where their appeal stands, and sends it or their answer to
 // the staff.
+import { read } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { dressForm, filled, made } from 'kotbo/public-look';
 
@@ -246,9 +247,7 @@ async function load() {
   part('loading').hidden = false;
   part('shown').hidden = true;
   try {
-    const answer = await fetch(`/api/public/appeal/${guild}`, { headers: { Accept: 'application/json' } });
-    if (!answer.ok) throw new Error(String(answer.status));
-    data = await answer.json();
+    data = await read(`/api/public/appeal/${guild}`);
   } catch {
     part('missing').hidden = false;
     return false;

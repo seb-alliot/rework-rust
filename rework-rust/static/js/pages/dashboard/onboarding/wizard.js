@@ -1,17 +1,22 @@
 // Where the member is in the setup, and what they answered. The browser keeps it at
 // each click, so that the setup never waits for the network; the server gets a copy a
 // second later, to go on from another device. `shell.js` draws again at each change.
+import { onPage } from 'kotbo/page';
 import { send } from 'kotbo/send';
 
 /** What `pages/dashboard/onboarding/mod.rs` gives: `Setup`. */
-export const setup = JSON.parse(document.querySelector('[data-onboarding]').dataset.setup);
+export let setup;
 
-const KEY = `kotbo-wizard-${setup.guildId}`;
+/** Where the browser keeps the answers for that server. */
+let key;
+/** The steps by their key. */
+let byKey;
+/** The answers. */
+let state;
+
 const SAVE_AFTER = 1000;
 /** Those of an older setup, still counted as done. */
 const RETIRED = ['welcome', 'identity', 'map-staff', 'map-tickets', 'map-welcome', 'map-stats', 'map-text', 'map-fun', 'map-voice', 'recap'];
-
-const byKey = new Map(setup.steps.map((step) => [step.key, step]));
 
 /** A question of a new step is added here, `null` until it is answered. */
 const NOTHING = {
@@ -87,7 +92,7 @@ function cleaned(kept) {
 
 function keptHere() {
   try {
-    return cleaned(JSON.parse(localStorage.getItem(KEY)));
+    return cleaned(JSON.parse(localStorage.getItem(key)));
   } catch {
     return { ...NOTHING };
   }
@@ -99,14 +104,12 @@ function furthest() {
   return there.done.length > here.done.length ? there : here;
 }
 
-let state = furthest();
-
 /* What is told and written. */
 
 const followers = new Set();
 let isTelling = false;
 
-/** Calls who follows, once for all that changes together. */
+/** Calls who follows this visit, once for all that changes together. */
 export function tell() {
   if (isTelling) return;
   isTelling = true;
@@ -133,7 +136,7 @@ function saveNow() {
 function change(changes) {
   state = { ...state, ...changes };
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem(key, JSON.stringify(state));
   } catch {
     // Private browsing or no room left: it holds for this visit.
   }
@@ -143,6 +146,7 @@ function change(changes) {
 }
 
 addEventListener('pagehide', saveNow);
+document.addEventListener('kotbo:leaves', saveNow);
 
 /* The steps. */
 
@@ -229,4 +233,12 @@ export const wizard = {
   },
 };
 
-if (!state.startedAt) change({ startedAt: Date.now() });
+// Before those that import it: they find the setup of their page.
+onPage('[data-onboarding]', (page) => {
+  setup = JSON.parse(page.dataset.setup);
+  key = `kotbo-wizard-${setup.guildId}`;
+  byKey = new Map(setup.steps.map((step) => [step.key, step]));
+  followers.clear();
+  state = furthest();
+  if (!state.startedAt) change({ startedAt: Date.now() });
+});

@@ -21,7 +21,7 @@ function letter(form) {
 }
 
 function prepare(within) {
-  for (const status of within.querySelectorAll('[data-since]')) {
+  for (const status of within.querySelectorAll('[data-since][data-running]')) {
     const { since, zone, running } = status.dataset;
     const day = new Date(since).toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'short', timeZone: zone });
     status.querySelector('.badge').textContent = running.replace('{date}', day);

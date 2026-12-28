@@ -34,7 +34,7 @@ function start(box) {
 
 const started = new WeakSet();
 function startAll(within) {
-  for (const box of within.querySelectorAll('[data-picks-members]')) {
+  for (const box of within.querySelectorAll('div[data-picks-members]')) {
     if (started.has(box)) continue;
     started.add(box);
     start(box);

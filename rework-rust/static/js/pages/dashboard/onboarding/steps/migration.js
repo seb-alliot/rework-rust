@@ -32,7 +32,7 @@ onScreen('migration', (root) => {
         for (const proposal of form.querySelectorAll('[name="keys"]')) proposal.disabled = dropped.has(proposal.value);
         // The server tells what the bot did, which isn't always all it was asked.
         const { applied } = await sendForm(form) ?? {};
-        if (applied) celebratePhase();
+        if (applied && root.isConnected) celebratePhase();
         // The structure would offer to make again what was just taken over.
         await server.refresh().catch((error) => console.warn(error));
         wizard.complete('migration-findings');

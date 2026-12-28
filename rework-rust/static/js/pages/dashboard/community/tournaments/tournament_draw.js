@@ -1,5 +1,6 @@
 // A live draw: the page is read again at each name (`data-follows`, in
 // milliseconds) and its content replaced; the whole part once the draw is over.
+import { read } from 'kotbo/read';
 import { showPart } from 'kotbo/show';
 import { applyComputedStyles } from 'kotbo/styles';
 
@@ -10,17 +11,21 @@ let timer;
 
 function wait(delay) {
   clearTimeout(timer);
-  timer = setTimeout(read, delay);
+  timer = setTimeout(readAgain, delay);
 }
 
-async function read() {
+async function readAgain() {
   const shown = part();
   // The member opened something else.
   if (!shown) return;
-  const html = await fetch(location.href, { headers: { 'HX-Request': 'true' } }).then((response) => (response.ok ? response.text() : null)).catch(() => null);
+  let next;
+  try {
+    next = (await read(location.href, { as: 'page', headers: { 'HX-Request': 'true' } })).querySelector('[data-follows]');
+  } catch ({ isElsewhere }) {
+    // Signed out meanwhile, the page is opened again below.
+    if (!isElsewhere) return part() === shown ? wait(RETRY) : undefined;
+  }
   if (part() !== shown) return;
-  if (html === null) return wait(RETRY);
-  const next = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-follows]');
   if (!next) return showPart(location.href, '#tournaments');
   const { follows } = next.dataset;
   // What the member is writing stays.

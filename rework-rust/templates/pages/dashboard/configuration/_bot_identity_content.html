@@ -539,7 +539,7 @@
                                                                 type="button"
                                                                 aria-label="{{ text.common_copy }}"
                                                                 data-copied="{{ text.pf_copied }}"
-                                                                data-copies="{{ identity.saved_host }}">
+                                                                data-copies-value="{{ identity.saved_host }}">
                                                             {{ <icon name="copy" size={14} /> }}
                                                         </button>
                                                     </span>
@@ -550,7 +550,7 @@
                                                                 type="button"
                                                                 aria-label="{{ text.common_copy }}"
                                                                 data-copied="{{ text.pf_copied }}"
-                                                                data-copies="{{ identity.domain.target }}">
+                                                                data-copies-value="{{ identity.domain.target }}">
                                                             {{ <icon name="copy" size={14} /> }}
                                                         </button>
                                                     </span>
@@ -566,7 +566,7 @@
                                                                 type="button"
                                                                 aria-label="{{ text.common_copy }}"
                                                                 data-copied="{{ text.pf_copied }}"
-                                                                data-copies="{% if verification %}{{ verification.name }}{% endif %}">
+                                                                data-copies-value="{% if verification %}{{ verification.name }}{% endif %}">
                                                             {{ <icon name="copy" size={14} /> }}
                                                         </button>
                                                     </span>
@@ -578,7 +578,7 @@
                                                                 type="button"
                                                                 aria-label="{{ text.common_copy }}"
                                                                 data-copied="{{ text.pf_copied }}"
-                                                                data-copies="{% if verification %}{{ verification.value }}{% endif %}">
+                                                                data-copies-value="{% if verification %}{{ verification.value }}{% endif %}">
                                                             {{ <icon name="copy" size={14} /> }}
                                                         </button>
                                                     </span>
@@ -614,7 +614,7 @@
                                         type="button"
                                         aria-label="{{ text.common_copy }}"
                                         data-copied="{{ text.pf_copied }}"
-                                                                data-copies="{{ identity.domain.redirect_uri }}">
+                                                                data-copies-value="{{ identity.domain.redirect_uri }}">
                                     {{ <icon name="copy" size={14} /> }}
                                 </button>
                             </div>

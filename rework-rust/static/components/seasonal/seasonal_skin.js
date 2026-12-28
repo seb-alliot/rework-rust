@@ -1,6 +1,8 @@
 // The ornaments of the season (`pages/seasonal_skin.html`), in December, around Easter and
 // at Halloween, unless the member turned them off, or the animations, or asked their system
 // for less movement. The first page of a season offers to turn them off.
+import { readOrNull } from 'kotbo/read';
+
 const DAY = 86_400_000;
 /** The season whose notice was answered, under the key of the Svelte dashboard. */
 const NOTICE_KEY = 'kotbo_season_notice';
@@ -37,9 +39,7 @@ function place(ornament, at) {
 }
 
 async function dress(season) {
-  const response = await fetch(`/seasonal-skin/${season}`).catch(() => null);
-  if (!response?.ok || response.redirected) return;
-  const drawn = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-seasonal-skin]');
+  const drawn = (await readOrNull(`/seasonal-skin/${season}`, { as: 'page' }))?.querySelector('[data-seasonal-skin]');
   if (!drawn) return;
   const skin = document.adoptNode(drawn);
   [...skin.querySelector('.seasonal-skin').children].forEach(place);

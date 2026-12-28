@@ -1,5 +1,5 @@
 //! The dates a page writes where the browser is, as the Svelte dashboard did:
-//! the server writes them in its own timezone, `js/shared/local_dates.js`
+//! the server writes them in its own timezone, `js/shared/dates/local_dates.js`
 //! writes them again. Shown by `components/data/local_date.html`.
 use chrono::{Datelike, NaiveDate};
 use chrono_tz::Tz;

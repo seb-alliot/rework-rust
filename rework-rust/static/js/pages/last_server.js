@@ -1,6 +1,8 @@
 // `/`, or a page without its server (`/billing`): opens it in the server the browser
 // opened last, under the same keys as the Svelte dashboard. `?guild=` asks for one; `?guild_id=` comes with a bot just
 // added, which may take a few seconds to be there.
+import { read } from 'kotbo/read';
+
 const GUILD_KEY = 'kotbo_guild_id';
 const PENDING_KEY = 'kotbo_pending_guild_id';
 const FORMER_TOKEN_KEY = 'kotbo_token';
@@ -34,8 +36,7 @@ async function migrate() {
 }
 
 async function guildsNow() {
-  const response = await fetch('/api/user/guilds', { headers: { Accept: 'application/json' } });
-  const answer = await response.json();
+  const answer = await read('/api/user/guilds');
   return (answer?.guilds ?? []).filter(({ botPresent }) => botPresent).map(({ id }) => id);
 }
 

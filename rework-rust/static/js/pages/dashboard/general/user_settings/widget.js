@@ -2,6 +2,7 @@
 // with, shown and copied. Its buttons are those of a form (`swapped_forms.js`), whose
 // answer draws the tab again.
 import { notices } from 'kotbo/notices';
+import { read } from 'kotbo/read';
 
 const HIDDEN_TOKEN = '•'.repeat(32);
 const COPIED_FOR = 1500;
@@ -11,6 +12,7 @@ let said;
 let token = '';
 // Still shown once it is renewed.
 let isTokenShown = false;
+document.addEventListener('kotbo:leaves', () => { isTokenShown = false; });
 
 const dataUrl = () => (token ? `${location.origin}/api/public/widget-data?token=${token}` : '');
 const iosParameter = () => `${token}|${location.origin}`;
@@ -42,9 +44,7 @@ async function copyScript(button) {
   button.disabled = true;
   label.textContent = said.pwp_copying;
   try {
-    const response = await fetch('/kotbo-widget-discord-v2.js', { cache: 'no-store' });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    await navigator.clipboard.writeText(await response.text());
+    await navigator.clipboard.writeText(await read('/kotbo-widget-discord-v2.js', { as: 'text', cache: 'no-store' }));
     notices.success(said.pwp_script_copied);
   } catch {
     notices.error(said.pwp_script_copy_failed);
@@ -65,7 +65,7 @@ function clicked({ target }) {
 }
 
 function dress(page) {
-  const found = page.querySelector('[data-widget]');
+  const found = page.querySelector('.us-widget');
   if (!found || found === root) return;
   root = found;
   said = JSON.parse(root.dataset.said);

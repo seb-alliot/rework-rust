@@ -3,6 +3,7 @@
 // they were pasted.
 import { notices } from 'kotbo/notices';
 import { onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 
 onPage('#support-server', (form) => {
   const { guildId, statusChannelId, betaRoleId, premiumRoleId } = form.elements;
@@ -26,27 +27,20 @@ onPage('#support-server', (form) => {
     return option;
   }
 
-  async function read(guild) {
-    const response = await fetch(`/api/admin/support-server?${new URLSearchParams({ guildId: guild })}`);
-    const answer = await response.json().catch(() => null);
-    if (!response.ok || !answer) throw new Error(answer?.error ?? document.body.dataset.saveFailed);
-    return answer;
-  }
-
   guildId.addEventListener('change', async () => {
     const picked = guildId.value;
     for (const select of [statusChannelId, betaRoleId, premiumRoleId]) fill(select, []);
     unreachable.hidden = true;
     if (!picked) return;
     try {
-      const answer = await read(picked);
+      const answer = await read(`/api/admin/support-server?${new URLSearchParams({ guildId: picked })}`);
       // Another one was picked meanwhile.
       if (guildId.value !== picked) return;
       fill(statusChannelId, answer.channels.map(optionOf));
       for (const select of [betaRoleId, premiumRoleId]) fill(select, answer.roles.map(roleOf));
       unreachable.hidden = !answer.unreachable;
-    } catch ({ message }) {
-      if (guildId.value === picked) notices.error(message);
+    } catch ({ reason }) {
+      if (guildId.value === picked) notices.error(reason ?? document.body.dataset.saveFailed);
     }
   });
 

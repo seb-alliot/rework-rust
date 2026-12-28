@@ -2,16 +2,13 @@
 // page, which says how it went; without this script the link downloads it too:
 //   <a href="/api/…" download="name.csv" data-exports data-done="…" data-failed="…">
 import { notices } from 'kotbo/notices';
+import { read } from 'kotbo/read';
+import { saveFile } from 'kotbo/save-file';
 
 async function keep(link) {
   link.setAttribute('aria-busy', 'true');
   try {
-    const response = await fetch(link.href);
-    if (!response.ok) throw new Error(response.statusText);
-    const address = URL.createObjectURL(await response.blob());
-    Object.assign(document.createElement('a'), { href: address, download: link.download }).click();
-    // The browser has to start reading it first.
-    setTimeout(() => URL.revokeObjectURL(address), 1000);
+    saveFile(link.download, await read(link.href, { as: 'file' }));
     notices.success(link.dataset.done);
   } catch {
     notices.error(link.dataset.failed);

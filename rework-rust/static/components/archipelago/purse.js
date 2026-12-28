@@ -1,5 +1,7 @@
 // `components/archipelago/purse.html`: the balance of the member picked is asked for, and
 // nothing is given or taken before it is known.
+import { onPage } from 'kotbo/page';
+
 function start(form) {
   const { member, amount } = form.elements;
   const [give, take] = ['give', 'take'].map((way) => form.querySelector(`button[value="${way}"]`));
@@ -32,4 +34,4 @@ function start(form) {
   form.addEventListener('kotbo:replaced', sync);
 }
 
-document.querySelectorAll('[data-archipelago-purse]').forEach(start);
+onPage('[data-archipelago-purse]', () => document.querySelectorAll('[data-archipelago-purse]').forEach(start));

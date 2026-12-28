@@ -22,8 +22,10 @@ const LONGEST_DIMENSION = 48;
 /** Asked by the page itself, over and over. */
 const ASKED_ALONE = /\/(bot-state|notifications\/bell|palette)(\?|$)/;
 
-let counted = JSON.parse(document.body.dataset.countedPage ?? 'null');
-const guildId = document.body.dataset.guild ?? '';
+const countedHere = () => JSON.parse(document.body.dataset.countedPage ?? 'null');
+let counted = countedHere();
+const guildHere = () => document.body.dataset.guild ?? '';
+let guildId = guildHere();
 const counters = new Map();
 let activeMs = 0;
 let lastTick = Date.now();
@@ -33,18 +35,21 @@ let staysHere = false;
 
 /** The tab in the address, only when it is one the page declares. */
 function openTab() {
+  if (!counted) return '';
   const root = guildId ? `/dashboard/${guildId}` : '';
   const under = `${root}${counted.page === '/' ? '' : counted.page}/`;
   if (!location.pathname.startsWith(under)) return '';
   const tab = decodeURIComponent(location.pathname.slice(under.length).split('/')[0]);
   return counted.tabs.includes(tab) ? tab.toLowerCase().replace(/[^a-z0-9_-]+/g, '-') : '';
 }
-let tab = counted ? openTab() : '';
+let tab = openTab();
 
 const slug = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9_:.-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, LONGEST_DIMENSION);
 
+/** Nothing for a page that isn't counted. */
 function count(event, dimension = '', value = 0) {
+  if (!counted) return;
   const isSession = event.startsWith('session_');
   const entry = {
     guildId,
@@ -111,10 +116,11 @@ function sourceOfVisit(isNew, navigation) {
 }
 
 /** The page shown in the place of the one before (`show_part.js`). */
-function countShown({ how, ms }) {
-  counted = JSON.parse(document.body.dataset.countedPage ?? 'null') ?? counted;
+function countShown({ how, ms }, isNew = false) {
+  counted = countedHere();
+  guildId = guildHere();
   const type = { history: 'back_forward', reload: 'reload' }[how];
-  count('page_view', sourceOfVisit(false, { type }));
+  count('page_view', sourceOfVisit(isNew, { type }));
   tab = openTab();
   if (tab) count('tab_view');
   count('route_load', bucketOf(ms), ms);
@@ -166,14 +172,18 @@ function countError(name) {
   count('js_error', name);
 }
 
-function follow() {
-  const [navigation] = performance.getEntriesByType('navigation');
+/** `shown`: how the page came, when the browser didn't load it. */
+function follow(shown) {
   const isNew = sessionStorage.getItem(SESSION_KEY) === null;
   sessionStorage.setItem(SESSION_KEY, '1');
   if (isNew) countSession();
-  count('page_view', sourceOfVisit(isNew, navigation));
-  if (tab) count('tab_view');
-  countSpeed(navigation);
+  if (shown) countShown(shown, isNew);
+  else {
+    const [navigation] = performance.getEntriesByType('navigation');
+    count('page_view', sourceOfVisit(isNew, navigation));
+    if (tab) count('tab_view');
+    countSpeed(navigation);
+  }
 
   for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) {
     addEventListener(type, () => { lastSign = Date.now(); }, { passive: true, capture: true });
@@ -217,4 +227,14 @@ function follow() {
   });
 }
 
+/** Not counted itself, a page may lead to one that is. */
+function wait({ detail }) {
+  counted = countedHere();
+  if (!counted) return;
+  document.removeEventListener('kotbo:shown', wait);
+  guildId = guildHere();
+  follow(detail);
+}
+
 if (counted) follow();
+else document.addEventListener('kotbo:shown', wait);

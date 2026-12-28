@@ -67,7 +67,7 @@ function showSubmit() {
 document.addEventListener('click', ({ target }) => {
   if (target.closest('[data-replaces-token]')) showEntry(true);
   if (target.closest('[data-cancels-token]')) showEntry(false);
-  const eye = target.closest('[data-shows-token]');
+  const eye = target.closest('[data-connects] [data-shows-token]');
   if (!eye) return;
   const { token } = eye.form.elements;
   const isShown = token.type === 'password';
@@ -98,10 +98,10 @@ document.addEventListener('input', ({ target }) => {
 });
 
 document.addEventListener('click', async ({ target }) => {
-  const button = target.closest('[data-copies]');
+  const button = target.closest('[data-copies-value]');
   if (!button) return;
   try {
-    await navigator.clipboard.writeText(button.dataset.copies);
+    await navigator.clipboard.writeText(button.dataset.copiesValue);
     button.title = button.dataset.copied;
     button.classList.add('cb-copied');
     setTimeout(() => button.classList.remove('cb-copied'), 1500);

@@ -49,7 +49,8 @@ function release(within) {
 }
 
 function followAll(within) {
-  within.querySelectorAll('[data-when]').forEach(follow);
+  // The well-being names its own parts this way, with neither.
+  within.querySelectorAll('[data-when]:is([data-is], [data-over])').forEach(follow);
   release(within);
 }
 

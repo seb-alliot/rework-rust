@@ -204,7 +204,7 @@
                         </table>
                     </div>
                     {% if not invites.rows %}<p class="iv-empty">{{ text.iv_no_match_filters }}</p>{% endif %}
-                    <script type="application/json" id="iv-export">{{ invites.export | json_encode | safe }}</script>
+                    <script type="application/json" id="iv-export">{{ invites.export | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
                 </section>
             {% endif %}
             {# ── Provenances ─────────────────────────────────────────────────────────── #}
@@ -853,7 +853,7 @@
                         <script type="application/json"
                                 id="iv-people"
                                 data-file="{{ people.file }}"
-                                data-empty="{{ text.d7_inv_export_empty }}">{{ people.export | json_encode | safe }}</script>
+                                data-empty="{{ text.d7_inv_export_empty }}">{{ people.export | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
                         {% </section_card> %}
                     {% endif %}
                 {% endif %}

@@ -10,6 +10,7 @@
 //       <… data-numbered="… {n}">   is read out with its number
 import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
+import { openAgain } from 'kotbo/show';
 
 /** The writes follow one another: the bot keeps the last order. */
 let writing = Promise.resolve();
@@ -30,7 +31,7 @@ function saveOrder(list) {
   const body = { [orderName]: rows.map((row) => row.dataset.id) };
   writing = writing.then(() => send(...order.split(' ', 2), body)).catch(({ reason }) => {
     notices.error(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
-    location.reload();
+    openAgain();
   });
 }
 

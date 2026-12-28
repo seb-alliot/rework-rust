@@ -4,6 +4,8 @@
 // preview and the PNG are the same drawing.
 import { notices } from 'kotbo/notices';
 import { onPage } from 'kotbo/page';
+import { readOrNull } from 'kotbo/read';
+import { saveFile } from 'kotbo/save-file';
 import { instantIn, writtenIn } from 'kotbo/zoned-time';
 
 const WIDTH = 1400;
@@ -136,7 +138,7 @@ onPage('[data-poster]', (part, signal) => {
     }
   }
 
-  async function read() {
+  async function readMonth() {
     const asked = ++turn;
     save.disabled = true;
     show();
@@ -145,7 +147,7 @@ onPage('[data-poster]', (part, signal) => {
       start: instantIn(zone, days[0]).toISOString(),
       end: new Date(instantIn(zone, dayOf(Date.parse(days.at(-1)) + DAY)) - 1).toISOString(),
     });
-    const found = await fetch(`${reads}?${span}`).then((response) => (response.ok ? response.json() : null)).catch(() => null);
+    const found = await readOrNull(`${reads}?${span}`);
     if (asked !== turn) return;
     items = found?.items ?? [];
     part.querySelector('[data-poster-failed]').hidden = Boolean(found);
@@ -166,9 +168,7 @@ onPage('[data-poster]', (part, signal) => {
     context.drawImage(image, 0, 0);
     const file = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/png'); });
     if (!file) throw new Error('The image is empty');
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: `${texts.file} ${monthName()}.png` });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    saveFile(`${texts.file} ${monthName()}.png`, file);
   }
 
   function restore() {
@@ -190,7 +190,7 @@ onPage('[data-poster]', (part, signal) => {
   /** It opens on the month of the planning, then turns by itself. */
   function open() {
     month = part.dataset.month;
-    read();
+    readMonth();
   }
   if (dialog) {
     document.addEventListener('click', ({ target }) => {
@@ -203,7 +203,7 @@ onPage('[data-poster]', (part, signal) => {
     const next = new Date(`${month}-01`);
     next.setUTCMonth(next.getUTCMonth() + Number(turns));
     month = dayOf(next).slice(0, 7);
-    read();
+    readMonth();
   });
   let timer;
   for (const kind of ['input', 'change']) {

@@ -1,5 +1,7 @@
 // Who a member talks with: a graph laid out once by forces, to move, zoom and
 // open, as `InteractionTree.svelte`.
+import { openPage } from 'kotbo/show';
+
 const SVG = 'http://www.w3.org/2000/svg';
 const STEPS = 300;
 const FARTHEST = 0.3;
@@ -210,7 +212,7 @@ function start(tree) {
     if (id === center.id) return;
     const address = `${tree.dataset.members}${id}/case`;
     if (tree.closest('[data-sheet-window]')) tree.dispatchEvent(new CustomEvent('sheet:open', { bubbles: true, detail: { address } }));
-    else location.assign(address);
+    else openPage(address);
   };
 
   const redraw = () => {

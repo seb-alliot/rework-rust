@@ -1,9 +1,14 @@
 // The texts of the page editor, as the `m` of the Svelte dashboard: `m.name()`
 // or `m.name({ key: value })`. The page gives them all in `data-said`, and in
 // `data-reasons` what to say for each code the bot refuses a write with.
-const page = document.querySelector('[data-editor]');
-const said = JSON.parse(page.dataset.said);
-const reasons = JSON.parse(page.dataset.reasons);
+import { onPage } from 'kotbo/page';
+
+let said = {};
+let reasons = {};
+onPage('[data-editor]', ({ dataset }) => {
+  said = JSON.parse(dataset.said);
+  reasons = JSON.parse(dataset.reasons);
+});
 
 const filled = (text, values) => Object.entries(values ?? {}).reduce((filledSoFar, [key, value]) => filledSoFar.replaceAll(`{${key}}`, String(value)), text);
 

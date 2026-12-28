@@ -3,17 +3,15 @@
 // from the address (`?edit=`, `?template=`) or on `kotbo:workflow-edit` (a
 // shared code imported by `list.js`); the list is hidden meanwhile.
 import { asks, notices } from 'kotbo/notices';
+import { onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { compileRecipe } from '../../../../shared/workflow/compile.js';
 import { RECIPE_TEMPLATES } from '../../../../shared/workflow/recipeTemplates.js';
 import { hasBlockingIssue } from '../../../../shared/workflow/validate.js';
 import { el, fill, icon, templateNames, text } from './dom.js';
 import { goTo } from './kept_filters.js';
-import { read } from './read.js';
 import { recipeEditor } from './recipe_editor.js';
-
-const app = document.querySelector('[data-workflow-app]');
-const list = document.querySelector('[data-workflow-list]');
 
 /**
  * What a save would change, positions left out: the canvas rewrites them by
@@ -37,7 +35,9 @@ function reasonOf(error) {
   return error?.explained || error?.reason || text.wf_error;
 }
 
-if (app && list && app.dataset.mayConfigure === 'true') {
+onPage('[data-workflow-app]', (app, signal) => {
+  const list = document.querySelector('[data-workflow-list]');
+  if (!list || app.dataset.mayConfigure !== 'true') return;
   const { api, here, zone } = app.dataset;
   const guildName = app.dataset.guild ?? '';
 
@@ -61,7 +61,8 @@ if (app && list && app.dataset.mayConfigure === 'true') {
 
   addEventListener('beforeunload', (event) => {
     if (isDirty()) event.preventDefault();
-  });
+  }, { signal });
+  signal.addEventListener('abort', () => editor?.destroy(), { once: true });
 
   // ── The page's frame ───────────────────────────────────────────────────
   const header = document.querySelector('.page-header');
@@ -161,7 +162,7 @@ if (app && list && app.dataset.mayConfigure === 'true') {
       return;
     }
     const { graphEditor } = await import('./graph_editor.js');
-    if (state.tab !== 'graph') return;
+    if (state.tab !== 'graph' || signal.aborted) return;
     editor = graphEditor(body, { graph: state.graph, focusNodeId: state.focusNodeId, onChange: changed, say });
   }
 
@@ -242,7 +243,7 @@ if (app && list && app.dataset.mayConfigure === 'true') {
       if (result?.workflow) {
         state.editingId = result.workflow.id;
         // Reloading the page opens the automation saved, not a new draft.
-        history.replaceState(history.state, '', `${here}?edit=${encodeURIComponent(state.editingId)}`);
+        if (!signal.aborted) history.replaceState(history.state, '', `${here}?edit=${encodeURIComponent(state.editingId)}`);
       }
       state.saved = draftKey(state.form, state.graph);
       state.warnings = result?.warnings ?? [];
@@ -299,7 +300,7 @@ if (app && list && app.dataset.mayConfigure === 'true') {
   async function edit(id, focusNodeId = null) {
     try {
       const result = await read(`${api}/workflows/${encodeURIComponent(id)}`);
-      if (!result?.workflow) return;
+      if (!result?.workflow || signal.aborted) return;
       open({
         id,
         form: { name: result.workflow.name, description: result.workflow.description ?? '', enabled: result.workflow.enabled },
@@ -323,12 +324,12 @@ if (app && list && app.dataset.mayConfigure === 'true') {
   addEventListener('kotbo:workflow-edit', ({ detail }) => {
     open({ form: { name: detail.name, description: detail.description ?? '', enabled: false }, graph: detail.graph });
     if (detail.notice) say(detail.notice);
-  });
+  }, { signal });
 
   /** For the replay's « fix in the editor ». */
   addEventListener('kotbo:workflow-fix', ({ detail }) => {
     edit(detail.workflowId, detail.nodeId ?? null);
-  });
+  }, { signal });
 
   const address = new URL(location.href);
   const templateId = address.searchParams.get('template');
@@ -341,4 +342,4 @@ if (app && list && app.dataset.mayConfigure === 'true') {
   } else if (editId) {
     edit(editId, address.searchParams.get('focus'));
   }
-}
+});

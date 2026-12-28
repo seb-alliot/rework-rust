@@ -2,6 +2,8 @@
 // the decisions and the settings of the last twelve months, nothing a case
 // holds. The bot writes down that it was taken.
 import { notices } from 'kotbo/notices';
+import { read } from 'kotbo/read';
+import { saveFile } from 'kotbo/save-file';
 
 let isTaking = false;
 
@@ -11,16 +13,10 @@ document.addEventListener('click', async ({ target }) => {
   isTaking = true;
   takes.disabled = true;
   try {
-    const response = await fetch(takes.dataset.takesJournal);
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? '');
-    const address = URL.createObjectURL(await response.blob());
-    const link = document.createElement('a');
-    link.href = address;
-    link.download = `journal-cellule-bien-etre-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(address);
-  } catch (error) {
-    notices.error(error.message || takes.dataset.failed);
+    const journal = await read(takes.dataset.takesJournal, { as: 'file' });
+    saveFile(`journal-cellule-bien-etre-${new Date().toISOString().slice(0, 10)}.csv`, journal);
+  } catch ({ reason }) {
+    notices.error(reason || takes.dataset.failed);
   } finally {
     isTaking = false;
     takes.disabled = false;

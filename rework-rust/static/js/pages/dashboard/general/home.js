@@ -6,6 +6,8 @@
 // (`general/home/writes.rs`).
 import { notices } from 'kotbo/notices';
 import { every, onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
+import { saveFile } from 'kotbo/save-file';
 import { applyComputedStyles } from 'kotbo/styles';
 import { writeDates } from 'kotbo/dates';
 
@@ -69,13 +71,10 @@ onPage('[data-home]', (home, signal) => {
     address.searchParams.set('layout', asked);
     address.searchParams.delete('importPreset');
     address.searchParams.delete('all');
-    const response = await fetch(address);
-    if (!response.ok) throw new Error(`blocks of the home page: ${response.status}`);
-    const drawn = document.createElement('template');
-    drawn.innerHTML = await response.text();
+    const drawn = await read(address, { as: 'part' });
     // Another change was made meanwhile: it asks for what it needs itself.
     if (turn !== latest) return;
-    for (const block of [...drawn.content.querySelectorAll('[data-block]')]) {
+    for (const block of [...drawn.querySelectorAll('[data-block]')]) {
       applyComputedStyles(block);
       writeDates(block);
       const old = blockOf(block.dataset.block);
@@ -270,11 +269,7 @@ onPage('[data-home]', (home, signal) => {
 
   const kept = () => document.getElementById('home-kept');
 
-  function download(name, content) {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' }));
-    Object.assign(document.createElement('a'), { href: url, download: name }).click();
-    URL.revokeObjectURL(url);
-  }
+  const download = (name, content) => saveFile(name, JSON.stringify(content, null, 2), 'application/json');
 
   /** Once the server did what the button of a kept layout asks. */
   const PRESET_ACTIONS = {
@@ -327,20 +322,20 @@ onPage('[data-home]', (home, signal) => {
   function fillImported(form) {
     const written = form.querySelector('[data-written]').value.trim();
     if (!written) return false;
-    let read;
+    let imported;
     try {
-      read = JSON.parse(written);
+      imported = JSON.parse(written);
     } catch {
       notices.error(TEXTS.home_json_import_error);
       return false;
     }
-    if (!read?.name || !Array.isArray(read.layout)) {
+    if (!imported?.name || !Array.isArray(imported.layout)) {
       notices.error(TEXTS.home_invalid_format);
       return false;
     }
-    form.elements.name.value = read.name;
-    form.elements.description.value = read.description || TEXTS.home_imported_label;
-    form.elements.layout.value = JSON.stringify(read.layout);
+    form.elements.name.value = imported.name;
+    form.elements.description.value = imported.description || TEXTS.home_imported_label;
+    form.elements.layout.value = JSON.stringify(imported.layout);
     return true;
   }
 

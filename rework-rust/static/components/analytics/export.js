@@ -6,6 +6,8 @@
 //   data-print-styles="/static/…"              the stylesheet of the printed document
 //   data-shown='[["engagement", "/api/…"]]'    what the open view was drawn
 //                                              from, kept for the visit
+import { read } from 'kotbo/read';
+import { saveFile } from 'kotbo/save-file';
 import { downloadSheets } from 'kotbo/xlsx';
 
 let form = null;
@@ -87,14 +89,6 @@ function toPrintHtml(sheets, title, styles) {
   return `<!doctype html><meta charset="utf-8"><title>${escaped(title)}</title><link rel="stylesheet" href="${escaped(new URL(styles, location.href).href)}"><h1>${escaped(title)}</h1>${tables.join('')}`;
 }
 
-function download(content, name, type) {
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([content], { type })), download: name });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
-
 /** Opens the browser's printing on a document of its own, which offers « Save as PDF ». */
 function print(html) {
   const frame = document.createElement('iframe');
@@ -131,7 +125,8 @@ async function imageOf(svg) {
   copy.setAttribute('width', width);
   copy.setAttribute('height', height);
   const image = new Image();
-  const address = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type: 'image/svg+xml' }));
+  // Not a `blob:` address, which the security policy refuses.
+  const address = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
   try {
     await new Promise((resolve, reject) => {
       image.addEventListener('load', resolve);
@@ -147,8 +142,6 @@ async function imageOf(svg) {
     return await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   } catch {
     return null;
-  } finally {
-    URL.revokeObjectURL(address);
   }
 }
 
@@ -170,7 +163,7 @@ async function exportImages() {
   for (const [index, chart] of charts.entries()) {
     const blob = await imageOf(chart);
     if (!blob) continue;
-    download(blob, `analytics_${form.dataset.category}_${String(index + 1).padStart(2, '0')}.png`, 'image/png');
+    saveFile(`analytics_${form.dataset.category}_${String(index + 1).padStart(2, '0')}.png`, blob);
     count += 1;
   }
   if (!charts.length) say(form.dataset.noChart, true);
@@ -189,12 +182,6 @@ function shownDuringVisit() {
   } catch {
     return [];
   }
-}
-
-async function read(address) {
-  const response = await fetch(address, { headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error(`GET ${address}: ${response.status}`);
-  return response.json();
 }
 
 async function collect() {
@@ -226,7 +213,7 @@ async function run() {
     }));
     done = form.dataset.xlsxDone;
   } else {
-    download(toCsv(sheets), `${name}.csv`, 'text/csv;charset=utf-8');
+    saveFile(`${name}.csv`, toCsv(sheets), 'text/csv;charset=utf-8');
     done = form.dataset.csvDone;
   }
   if (failed) say([done, filled(form.dataset.partial, { count: failed })].filter(Boolean).join(' '), true);

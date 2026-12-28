@@ -84,7 +84,7 @@ impl Failure {
     }
 
     /// The same with the `code` that names the refusal, if any, for the scripts of the
-    /// page: `static/js/shared/api_answers.js`.
+    /// page: `static/js/shared/server/api_answers.js`.
     pub fn refused_with(status: StatusCode, why: &str, code: Option<&str>) -> Self {
         let mut said = if status == StatusCode::BAD_GATEWAY && presence::is_silent() {
             serde_json::json!({ "error": presence::why_refused() })

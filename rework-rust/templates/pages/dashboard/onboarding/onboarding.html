@@ -1,7 +1,7 @@
 {# `onboarding`: a `SetupPage` of `pages/dashboard/onboarding/mod.rs`. What is around
    the screens of the setup; `shell.js` asks for them one at a time and puts them in
    `[data-screens]`. No menu: there is nothing to run until the server is set up. #}
-{% extends "layouts/public.html" %}
+{% extends "layouts/member.html" %}
 {% block title %}
     {{ shell.guild.name }} · Kotbo
 {% endblock title %}
@@ -56,12 +56,11 @@
         <link rel="stylesheet" href="{{ file | static }}">
     {% endfor %}
 {% endblock styles %}
-{% block said %}
+{% block page_said %}
     data-select-no-result="{{ shell.text.e6_searchable_select_no_results }}" data-select-clear="{{ shell.text.common_clear }}" data-select-create="{{ shell.text.e6_searchable_select_create }}" data-select-remove="{{ shell.text.announcements_role_action_remove }}" data-select-all-selected="{{ shell.text.e6_multi_select_all_selected }}" data-save-failed="{{ shell.text.save_failed }}"
-{% endblock said %}
-{% block content %}
+{% endblock page_said %}
+{% block page %}
     {% set text = onboarding.text %}
-    {% csrf %}
     <div class="onboarding"
          data-view="loading"
          data-onboarding
@@ -171,13 +170,15 @@
         hidden={true}
     /> }}
     {{ <onboarding_resume_prompt text={text} /> }}
+{% endblock page %}
+{% block notices %}
     {{ <notices text={shell.text} /> }}
-{% endblock content %}
-{% block scripts %}
+{% endblock notices %}
+{% block page_scripts %}
     <script {% csp %} src='{% runique_static "js/htmx.min.js" %}' defer></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/swapped_forms.js" %}'></script>
+            src='{% static "js/shared/forms/swapped_forms.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/layout/modal.js" %}'></script>
@@ -194,4 +195,4 @@
     <script {% csp %}
             type="module"
             src='{% static "components/onboarding/resume_prompt.js" %}'></script>
-{% endblock scripts %}
+{% endblock page_scripts %}

@@ -1,5 +1,6 @@
-// `components/studio/icon_picker.html`. The file of the icons is asked for once by page:
-// a name, and what its SVG holds.
+// `components/studio/icon_picker.html`. The file of the icons is asked for once, and
+// again after a failure: a name, and what its SVG holds.
+import { read } from 'kotbo/read';
 import { isFlat } from 'kotbo/studio-role-icon-drawing';
 
 const PAGE_SIZE = 48;
@@ -29,9 +30,9 @@ const CATEGORIES = {
 let asked;
 /** `{ name: drawing }`. */
 export function readIcons(address) {
-  asked ??= fetch(address).then((response) => {
-    if (!response.ok) throw new Error(`${address}: ${response.status}`);
-    return response.json();
+  asked ??= read(address).catch((error) => {
+    asked = undefined;
+    throw error;
   });
   return asked;
 }

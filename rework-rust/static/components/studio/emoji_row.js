@@ -1,6 +1,7 @@
 // `components/studio/emoji_row.html`: what is drawn, its tiles as Discord will show them,
 // then their emojis, made one by one: all at once, Discord refuses half of them.
 import { notices } from 'kotbo/notices';
+import { onPart } from 'kotbo/page';
 import { send } from 'kotbo/send';
 import { bindFields, showFields } from 'kotbo/studio-bound-fields';
 import { TILE, badgeSizes, badgeSvg, letterSvgs, mentionsOf, tagBadge, tileNames, usualBadge, usualLetters } from 'kotbo/studio-emoji-row-drawing';
@@ -125,8 +126,4 @@ async function start(root) {
   draw();
 }
 
-document.querySelectorAll('[data-emoji-row]').forEach(start);
-document.addEventListener('kotbo:added', ({ target }) => {
-  const root = target.matches('[data-emoji-row]') ? target : target.querySelector('[data-emoji-row]');
-  if (root) start(root);
-});
+onPart('[data-emoji-row]', start);

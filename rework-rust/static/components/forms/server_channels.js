@@ -4,6 +4,7 @@
 // lists marked `data-channel-list`. The words and the icons are those of
 // `<template id="channel-select-parts">`, in `layouts/dashboard.html`.
 import { start } from 'kotbo/channel-select';
+import { read } from 'kotbo/read';
 
 const CHANNEL = /^(?:<#)?\d{17,20}>?$/;
 const MARK = /^(?:#\s?|(?:🔊|💬|📷|🧵|📢|📁)\s)/u;
@@ -16,8 +17,7 @@ let asked;
 let unnamed = 0;
 /** The channels of the server by id and by mention, asked once for the page. */
 function serverChannels() {
-  asked ??= fetch(`/api/dashboard/guilds/${document.body.dataset.guild}/channels`)
-    .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+  asked ??= read(`/api/dashboard/guilds/${document.body.dataset.guild}/channels`)
     .then(({ textChannels, voiceChannels, categories }) => {
       const known = new Map();
       const add = (channel) => known.set(channel.id, channel).set(channel.mention, channel);

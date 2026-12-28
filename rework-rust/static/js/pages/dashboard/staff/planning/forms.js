@@ -1,6 +1,7 @@
 // The forms of the planning, in its dialogs and in its bubble: what they check
 // before they are sent, and what stays written from one to another.
 import { asUtc, prepareTimes, written, zoneOf } from 'kotbo/planning-times';
+import { readOrNull } from 'kotbo/read';
 import { instantIn } from 'kotbo/zoned-time';
 
 const MINUTE = 60_000;
@@ -64,7 +65,7 @@ function sayWhoIsBusy(form) {
     const end = until ? instantIn(zoneOf(form), until) : new Date(start.getTime() + 30 * MINUTE);
     if (end <= start) return;
     const span = new URLSearchParams({ start: new Date(start - LONGEST_MEETING).toISOString(), end: end.toISOString() });
-    const found = await fetch(`${form.dataset.planForm}?${span}`).then((response) => (response.ok ? response.json() : null)).catch(() => null);
+    const found = await readOrNull(`${form.dataset.planForm}?${span}`);
     if (asked !== turn || !found) return;
     const isThen = (from, to) => new Date(from) < end && (to ? new Date(to) : new Date(Date.parse(from) + 30 * MINUTE)) > start;
     const absents = (found.absences ?? []).filter((absence) => absence.status !== 'REJECTED' && isThen(absence.startDate, absence.endDate ?? (absence.isIndefinite ? end : null))).map(({ staffMember }) => nameOf(staffMember));

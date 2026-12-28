@@ -1,6 +1,7 @@
 // The reactions to the slides of a server's Wrapped: six emojis with their count,
 // the member's own marked. One counts at once, and is taken back when refused.
 import { notices } from 'kotbo/notices';
+import { readOrNull } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { told } from 'kotbo/wrapped-texts';
 
@@ -25,15 +26,14 @@ export class Reactions {
   }
 
   async #load() {
-    const response = await fetch(this.address, { headers: { Accept: 'application/json' } }).catch(() => null);
-    const read = response?.ok ? await response.json().catch(() => null) : null;
+    const answer = await readOrNull(this.address);
     // Without an answer there is no bar: one that does nothing would be worse.
-    if (!read) return;
-    if (read.emojis?.length) this.#emojis = read.emojis;
-    for (const [slide, counts] of Object.entries(read.counts ?? {})) {
+    if (!answer) return;
+    if (answer.emojis?.length) this.#emojis = answer.emojis;
+    for (const [slide, counts] of Object.entries(answer.counts ?? {})) {
       for (const [emoji, count] of Object.entries(counts ?? {})) this.#of(slide, emoji).count = Math.max(0, Math.floor(Number(count) || 0));
     }
-    for (const [slide, emojis] of Object.entries(read.mine ?? {})) {
+    for (const [slide, emojis] of Object.entries(answer.mine ?? {})) {
       for (const emoji of emojis) this.#of(slide, emoji).isMine = true;
     }
     this.#isRead = true;

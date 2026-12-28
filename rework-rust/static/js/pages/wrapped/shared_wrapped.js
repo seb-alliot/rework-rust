@@ -1,6 +1,7 @@
 // `/w/{token}` and `/w/s/{guild_id}` (`pages/wrapped.html`): reads the Wrapped a
 // member shares, or a server opens to everyone, then plays it.
 import { filled, openShell } from 'kotbo/public-look';
+import { read } from 'kotbo/read';
 import { shineUnderPointer } from 'kotbo/wrapped-art';
 import { openExperience } from 'kotbo/wrapped-experience';
 
@@ -14,12 +15,10 @@ function showState(state) {
   for (const one of root.querySelectorAll('[data-wrapped-state]')) one.hidden = one.dataset.wrappedState !== state;
 }
 
-async function read() {
-  const response = await fetch(address, { headers: { Accept: 'application/json' } });
-  const answer = await response.json().catch(() => null);
-  if (response.ok && answer?.snapshot?.guild) return answer.snapshot;
-  if (answer?.code === 'wrapped_locked') throw new Error('locked');
-  throw new Error([403, 404, 410].includes(response.status) ? 'not_found' : 'error');
+/** What the page says instead of a Wrapped. */
+function stateOf({ code, status }) {
+  if (code === 'wrapped_locked') return 'locked';
+  return [403, 404, 410].includes(status) ? 'not_found' : 'error';
 }
 
 function announce({ guild, subject }) {
@@ -36,9 +35,10 @@ async function load() {
   showState('loading');
   let snapshot;
   try {
-    snapshot = await read();
+    ({ snapshot } = await read(address));
+    if (!snapshot?.guild) throw new Error('a Wrapped without its server');
   } catch (failure) {
-    showState(['locked', 'not_found'].includes(failure.message) ? failure.message : 'error');
+    showState(stateOf(failure));
     return;
   }
   announce(snapshot);

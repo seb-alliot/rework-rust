@@ -128,7 +128,10 @@ function connect(target) {
   const isRedrawn = shown === place;
   place = shown;
   form = document.getElementById('tournament-studio');
-  if (!place) return;
+  if (!place) {
+    clearTimeout(timer);
+    return;
+  }
   submit = document.querySelector('button[form="tournament-studio"][type="submit"]');
   state = JSON.parse(drawn().dataset.state);
   if (isRedrawn) giveBack();

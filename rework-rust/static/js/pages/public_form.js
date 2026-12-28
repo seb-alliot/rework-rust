@@ -1,5 +1,6 @@
 // `/form/{id}` (`pages/public_form.html`): reads the form, shows one section at
 // a time, checks the answers and sends them.
+import { read } from 'kotbo/read';
 import { send } from 'kotbo/send';
 import { dressForm, filled, made } from 'kotbo/public-look';
 
@@ -256,9 +257,7 @@ function words(name, value) {
 
 async function load() {
   try {
-    const response = await fetch(`/api/public/forms/${encodeURIComponent(root.dataset.form)}`, { headers: { Accept: 'application/json' } });
-    if (!response.ok) throw new Error(String(response.status));
-    form = await response.json();
+    form = await read(`/api/public/forms/${encodeURIComponent(root.dataset.form)}`);
     if (!form?.structure) throw new Error('no structure');
   } catch {
     part('missing').hidden = false;

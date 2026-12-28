@@ -4,6 +4,7 @@ import { bodyOf } from 'kotbo/actions';
 import { drawCondition } from 'kotbo/auto-thread-conditions';
 import { acceptsAll, checkSettings, exampleName, readWritten, written } from 'kotbo/auto-thread-rules';
 import { notices } from 'kotbo/notices';
+import { saveFile } from 'kotbo/save-file';
 
 /** What a new name starts with. */
 const USUAL_RULES = ['{firstLine}', '{displayName}'].map((value) => ({ type: 'template', value }));
@@ -152,10 +153,8 @@ function ready(form) {
     download() {
       const text = textOfSettings();
       if (!text) return;
-      const href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const name = form.elements.name.value.toLowerCase().replace(/[^a-z0-9]+/gi, '-') || 'config';
-      Object.assign(document.createElement('a'), { href, download: `autothread-${name}.json` }).click();
-      URL.revokeObjectURL(href);
+      saveFile(`autothread-${name}.json`, text, 'application/json');
     },
     async paste() {
       try {

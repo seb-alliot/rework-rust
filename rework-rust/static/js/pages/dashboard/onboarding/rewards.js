@@ -6,8 +6,7 @@ const COLORS = ['#00E5FF', '#5865F2', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6'
 const LASTS = 2600;
 const FADES = 400;
 
-const { dataset } = document.querySelector('[data-onboarding]');
-const addresses = { step: dataset.soundStep, done: dataset.soundDone, error: dataset.soundError };
+const addressOf = (name) => document.querySelector('[data-onboarding]')?.dataset[{ step: 'soundStep', done: 'soundDone', error: 'soundError' }[name]];
 const players = new Map();
 
 function isWanted() {
@@ -22,8 +21,9 @@ let isOn = isWanted();
 
 /** `step`, `done` or `error`. */
 export function play(name) {
-  if (!isOn) return;
-  if (!players.has(name)) players.set(name, Object.assign(new Audio(addresses[name]), { volume: VOLUMES[name] }));
+  const address = isOn && addressOf(name);
+  if (!address) return;
+  if (!players.has(name)) players.set(name, Object.assign(new Audio(address), { volume: VOLUMES[name] }));
   const player = players.get(name);
   player.currentTime = 0;
   // Refused until the member did something in the page.

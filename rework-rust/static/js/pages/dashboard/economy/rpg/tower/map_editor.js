@@ -6,6 +6,7 @@
 //   data-room="foe"      a setting of the picked room; `data-for`: the rooms it is for
 //   data-shows="depth"   a line written here
 import { asks, notices } from 'kotbo/notices';
+import { saveFile } from 'kotbo/save-file';
 import { send } from 'kotbo/send';
 import { showPart } from 'kotbo/show';
 import {
@@ -235,12 +236,6 @@ function edit(editor, signal) {
 
   // The files.
 
-  function download(name, content) {
-    const address = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
-    Object.assign(document.createElement('a'), { href: address, download: name }).click();
-    URL.revokeObjectURL(address);
-  }
-
   function complain(place, message = '') {
     const line = find(`[data-shows="${place}"]`);
     line.textContent = message;
@@ -326,7 +321,7 @@ function edit(editor, signal) {
     'flip-x': turn('flip-x'),
     'flip-y': turn('flip-y'),
     rotate: turn('rotate'),
-    export: () => download(`tour-etage-${at + 1}.json`, JSON.stringify(open(), null, 2)),
+    export: () => saveFile(`tour-etage-${at + 1}.json`, JSON.stringify(open(), null, 2), 'application/json'),
     deaths: () => {
       showsDeaths = !showsDeaths;
       draw();
@@ -343,7 +338,7 @@ function edit(editor, signal) {
     up: () => move(1),
     down: () => move(-1),
     remove: removeFloor,
-    'export-all': () => download('tour.json', JSON.stringify({ floors })),
+    'export-all': () => saveFile('tour.json', JSON.stringify({ floors }), 'application/json'),
     jump,
     'next-wrong': () => {
       const order = floors.map((_, index) => (at + 1 + index) % floors.length);

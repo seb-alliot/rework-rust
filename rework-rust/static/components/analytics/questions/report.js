@@ -6,6 +6,7 @@
 //   an item of a list may `open` a member's file or a channel, and have a `mention`,
 //   which takes the place of its name in the text; `refs`: the mentions of the names
 //   the insights cite
+import { read } from 'kotbo/read';
 import { summarizeDays } from './words.js';
 
 /** `value` against `previous`, in percent; null when there was nothing before. */
@@ -56,13 +57,11 @@ export function reportsOf({ api, site, texts, zone }) {
   const scoreLabel = (score) => t(score >= 80 ? 'pulse_score_excellent' : score >= 60 ? 'pulse_score_good' : score >= 40 ? 'pulse_score_average' : score >= 20 ? 'pulse_score_weak' : 'pulse_score_critical');
   const DIMENSIONS = [['activityScore', 'pulse_sub_activity'], ['engagementScore', 'pulse_sub_engagement'], ['growthScore', 'pulse_sub_growth'], ['moderationScore', 'pulse_sub_moderation'], ['healthScore', 'pulse_sub_health']].map(([field, key]) => ({ field, label: () => t(key) }));
 
-  async function read(address) {
-    const response = await fetch(address, { headers: { Accept: 'application/json' } });
-    const answer = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(answer?.message ?? answer?.error ?? t('an_error_generic'));
-    return answer;
-  }
-  const at = (path, query = '') => read(`${api}${path}${query ? `?${query}` : ''}`);
+  /** Throws what the member is told. */
+  const readOrSay = (address) => read(address).catch(({ explained, reason }) => {
+    throw new Error(explained ?? reason ?? t('an_error_generic'));
+  });
+  const at = (path, query = '') => readOrSay(`${api}${path}${query ? `?${query}` : ''}`);
   const tz = `tz=${encodeURIComponent(zone)}`;
   const fetchActivityAnalytics = (query) => at('/analytics/activity', query.all);
   const fetchActivityRankings = (query, metric, dimension, limit) => at('/analytics/activity/rankings', `${query.all}&metric=${metric}&dimension=${dimension}&limit=${limit}`);
@@ -87,7 +86,7 @@ export function reportsOf({ api, site, texts, zone }) {
   const fetchServerTagAnalytics = (query) => at('/analytics/server-tags', query.includeBots ? 'includeBots=1' : '');
   const fetchGhostOverview = () => at('/ghost-members');
   const fetchClimateAnalytics = (query) => at('/analytics/climate', query.period);
-  const fetchSiteAnalytics = (days) => read(`${site}/analytics?days=${days}`);
+  const fetchSiteAnalytics = (days) => readOrSay(`${site}/analytics?days=${days}`);
   const fetchAlertRules = () => at('/analytics/alerts');
   const fetchReportSchedules = () => at('/analytics/reports');
 

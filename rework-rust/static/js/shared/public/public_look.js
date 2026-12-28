@@ -1,6 +1,8 @@
 // The looks a server gives to its public pages: the theme of a form
 // (`formTheme.ts` in the Svelte dashboard) and the one of the server's pages
 // (`publicTheme.ts`). The API checks both; they are only applied here.
+import { readOrNull } from 'kotbo/read';
+
 const sheets = new Map();
 
 /** The style sheet `name` of the page, replaced by `css`. A sheet made here needs no `<style>`. */
@@ -129,12 +131,10 @@ document.addEventListener('click', ({ target }) => {
 export async function openShell(shell, { serverId, guildName, guildIcon, subtitle }) {
   const part = (name) => shell.querySelector(`[data-shell="${name}"]`);
   if (subtitle) part('subtitle').textContent = subtitle;
-  const read = await fetch(`/api/public/guilds/${encodeURIComponent(serverId)}/theme`, { headers: { Accept: 'application/json' } })
-    .then((response) => (response.ok ? response.json() : null))
-    .catch(() => null);
-  const theme = read?.theme ?? null;
-  const name = theme?.siteTitle || guildName || read?.guildName || 'Kotbo';
-  const logo = theme?.logoUrl || guildIcon || read?.guildIcon || null;
+  const known = await readOrNull(`/api/public/guilds/${encodeURIComponent(serverId)}/theme`);
+  const theme = known?.theme ?? null;
+  const name = theme?.siteTitle || guildName || known?.guildName || 'Kotbo';
+  const logo = theme?.logoUrl || guildIcon || known?.guildIcon || null;
   part('name').textContent = name;
   part('initials').textContent = name.slice(0, 2).toUpperCase();
   part('initials').hidden = Boolean(logo);

@@ -2,8 +2,10 @@
 // Ctrl K, `/` or a `[data-opens-palette]`, it asks for its rows once, then
 // searches them here. Also keeps the pages visited last, and opens the window
 // that writes to Kotbo's team (`[data-opens-feedback]`), which comes with them.
+import { onPage, onPart } from 'kotbo/page';
 import { contentScore, fuzzyScore, isTab, normalize, score } from 'kotbo/palette-search';
 import { notices } from 'kotbo/notices';
+import { read } from 'kotbo/read';
 
 /** The keys of the Svelte dashboard. */
 const RECENTS_KEY = 'nav_recents';
@@ -12,10 +14,11 @@ const MOST_RECENTS = 6;
 const MOST_SUGGESTED = 5;
 const MOST_GUESSED = 8;
 
-const palette = document.getElementById('command-palette');
-const field = palette.querySelector('input');
-const found = document.getElementById('palette-found');
-const none = palette.querySelector('[data-none]');
+/** The palette of the page, and its parts. */
+let palette;
+let field;
+let found;
+let none;
 
 let loading;
 /** `{ element, label, about, group, words, path, does }`, once loaded. */
@@ -41,18 +44,14 @@ function noteVisit() {
   localStorage.setItem(RECENTS_KEY, JSON.stringify([path, ...readRecents().filter((other) => other !== path)].slice(0, MOST_RECENTS)));
 }
 
-async function read(address) {
-  const response = await fetch(address);
-  // Sent to another page: that server isn't open to them any more.
-  if (!response.ok || response.redirected) throw new Error(`${address}: ${response.status}`);
-  return new DOMParser().parseFromString(await response.text(), 'text/html');
-}
-
 async function readRows() {
+  const mine = palette;
   const guild = document.body.dataset.guild || localStorage.getItem(SERVER_KEY);
   const content = guild
-    ? await read(`/dashboard/${encodeURIComponent(guild)}/palette`).catch(() => read('/palette'))
-    : await read('/palette');
+    ? await read(`/dashboard/${encodeURIComponent(guild)}/palette`, { as: 'page' }).catch(() => read('/palette', { as: 'page' }))
+    : await read('/palette', { as: 'page' });
+  // Another page is there, with a palette of its own.
+  if (palette !== mine) return;
   kept = content.querySelector('[data-palette-rows]').dataset;
   rows = [...content.querySelectorAll('.palette__row')].map((element) => ({
     element: document.adoptNode(element),
@@ -174,8 +173,11 @@ function draw() {
 const counts = (dimension) => document.dispatchEvent(new CustomEvent('kotbo:counts', { detail: { event: 'palette', dimension } }));
 let settled;
 
+const isHere = () => Boolean(palette?.isConnected);
+
 async function open() {
-  if (palette.open) return;
+  if (!isHere() || palette.open) return;
+  const opened = palette;
   counts('open');
   field.value = '';
   found.replaceChildren();
@@ -183,15 +185,16 @@ async function open() {
   palette.showModal();
   try {
     await load();
-    draw();
+    if (palette === opened) draw();
   } catch {
+    if (palette !== opened) return;
     palette.close();
     notices.error(document.body.dataset.saveFailed);
   }
 }
 
 async function openFeedback() {
-  palette.close();
+  palette?.close();
   try {
     await load();
     document.getElementById('feedback').showModal();
@@ -205,38 +208,53 @@ async function readIndex() {
   if (index !== undefined || !normalize(field.value)) return;
   index = null;
   try {
-    index = await (await fetch(palette.dataset.index)).json();
+    index = await read(palette.dataset.index);
     draw();
   } catch {
     index = undefined;
   }
 }
 
-field.addEventListener('input', () => {
-  draw();
-  // Once the typing stops, whether it found something.
-  clearTimeout(settled);
-  if (field.value.trim().length >= 2) settled = setTimeout(() => palette.open && counts(none.hidden ? 'search_hit' : 'search_empty'), 800);
-  readIndex();
-});
-field.addEventListener('keydown', (event) => {
-  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-  if (step) {
-    event.preventDefault();
-    select(selected + step);
-  } else if (event.key === 'Enter') {
-    event.preventDefault();
-    shown()[selected]?.click();
-  }
-});
-found.addEventListener('mousemove', ({ target }) => {
-  const at = shown().indexOf(target.closest('.palette__row'));
-  if (at >= 0 && at !== selected) select(at, { scrolls: false });
-});
-palette.addEventListener('click', ({ target }) => {
-  const row = target.closest('.palette__row');
-  if (row) counts(`select:${row.dataset.group}`);
-  if (target === palette || row) palette.close();
+/** Its rows are those of the server the page is about. */
+function forget() {
+  loading = undefined;
+  rows = [];
+  kept = undefined;
+  document.getElementById('feedback')?.remove();
+}
+
+onPart('#command-palette', (dialog) => {
+  forget();
+  palette = dialog;
+  field = palette.querySelector('input');
+  found = palette.querySelector('#palette-found');
+  none = palette.querySelector('[data-none]');
+  field.addEventListener('input', () => {
+    draw();
+    // Once the typing stops, whether it found something.
+    clearTimeout(settled);
+    if (field.value.trim().length >= 2) settled = setTimeout(() => palette.open && counts(none.hidden ? 'search_hit' : 'search_empty'), 800);
+    readIndex();
+  });
+  field.addEventListener('keydown', (event) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step) {
+      event.preventDefault();
+      select(selected + step);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      shown()[selected]?.click();
+    }
+  });
+  found.addEventListener('mousemove', ({ target }) => {
+    const at = shown().indexOf(target.closest('.palette__row'));
+    if (at >= 0 && at !== selected) select(at, { scrolls: false });
+  });
+  palette.addEventListener('click', ({ target }) => {
+    const row = target.closest('.palette__row');
+    if (row) counts(`select:${row.dataset.group}`);
+    if (target === palette || row) palette.close();
+  });
 });
 
 document.addEventListener('click', ({ target }) => {
@@ -250,15 +268,14 @@ document.addEventListener('pointerover', ({ target }) => {
 addEventListener('keydown', (event) => {
   if (event.defaultPrevented) return;
   const isShortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
-  const isSlash = event.key === '/' && !palette.open && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
-  if (!isShortcut && !isSlash) return;
+  const isSlash = event.key === '/' && !palette?.open && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
+  if (!isHere() || (!isShortcut && !isSlash)) return;
   event.preventDefault();
   if (palette.open) palette.close();
   else open();
 });
 
 if (/Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent)) {
-  for (const key of document.querySelectorAll('[data-mod-key]')) key.textContent = '⌘';
+  onPart('[data-mod-key]', (key) => { key.textContent = '⌘'; });
 }
-noteVisit();
-document.addEventListener('kotbo:shown', noteVisit);
+onPage('body', noteVisit);

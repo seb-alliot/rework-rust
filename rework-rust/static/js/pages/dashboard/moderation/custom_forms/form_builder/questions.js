@@ -3,8 +3,6 @@
 // the form.
 import { numbered } from 'kotbo/form-preview';
 
-const template = document.getElementById('form-question').content;
-
 /** Leaves of `part` what is for a question of this kind. */
 export function keepFor(part, type) {
   for (const one of part.querySelectorAll('[data-for]')) if (!one.dataset.for.split(' ').includes(type)) one.remove();
@@ -73,7 +71,7 @@ function drawShown(card, question) {
 }
 
 export function drawQuestion(question, context) {
-  const card = template.firstElementChild.cloneNode(true);
+  const card = document.getElementById('form-question').content.firstElementChild.cloneNode(true);
   card.dataset.question = question.id;
   card.classList.add(`is-${question.type}`);
   if (question.type === 'section_header') card.querySelector('[data-for-questions]').remove();

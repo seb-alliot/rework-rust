@@ -43,7 +43,7 @@
 {% endblock content %}
 {% block scripts %}
     {% if nicknames.content %}
-        <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "js/shared/live/live_parts.js" %}'></script>
         {% if nicknames.may_manage %}
             <script {% csp %}
                     type="module"

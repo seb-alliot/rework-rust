@@ -3,6 +3,7 @@
 // again, and removes from it. The button that opens it says what the image is for, and
 // the page hears `kotbo:image-picked` with `{for, url}`.
 import { notices } from 'kotbo/notices';
+import { send } from 'kotbo/send';
 
 const libraryOf = (target) => target.closest?.('[data-images]');
 
@@ -20,15 +21,11 @@ function pick(library, url) {
   library.closest('dialog').close();
 }
 
-/** The browser sets the boundary of the multipart body itself. */
 async function sendOne(library, file) {
   const body = new FormData();
   body.append('file', file);
-  const token = document.querySelector('input[name="csrf_token"]')?.value ?? '';
-  const response = await fetch(library.dataset.api, { method: 'POST', headers: { 'X-CSRF-Token': token }, body });
-  const answer = await response.json().catch(() => ({}));
-  if (!response.ok || !answer.asset) throw { reason: answer.error, code: answer.code, params: answer.params ?? (answer.detail === undefined ? undefined : { detail: answer.detail }) };
-  return answer.asset;
+  const { asset } = await send('POST', library.dataset.api, body);
+  return asset;
 }
 
 async function upload(library, files) {

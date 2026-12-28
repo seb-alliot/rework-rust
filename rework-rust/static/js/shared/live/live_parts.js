@@ -15,6 +15,7 @@ import { isEdited } from 'kotbo/actions';
 import { followChanges } from 'kotbo/live';
 import { notices } from 'kotbo/notices';
 import { onPage } from 'kotbo/page';
+import { read } from 'kotbo/read';
 import { dress, openAgain, openPage } from 'kotbo/show';
 import { applyComputedStyles } from 'kotbo/styles';
 
@@ -22,12 +23,6 @@ const RETRY = 5000;
 const PARTS = '[data-live-part]';
 let turn = 0;
 let retry;
-
-async function read(address) {
-  const response = await fetch(address);
-  if (!response.ok) throw new Error(`${address}: ${response.status}`);
-  return new DOMParser().parseFromString(await response.text(), 'text/html');
-}
 
 /** Something is open or typed in, which a new part would close. */
 const isBusy = () => Boolean(document.querySelector('dialog[open], [popover]:popover-open')
@@ -63,7 +58,7 @@ export async function show(address = location.href, { isAsked = true, keepsAddre
   const now = ++turn;
   if (isAsked) setBusy(true);
   try {
-    const content = await read(address);
+    const content = await read(address, { as: 'page' });
     if (now !== turn) return;
     const settings = document.querySelector('form[data-version]');
     const version = settings && content.querySelector('form[data-version]')?.dataset.version;
@@ -89,7 +84,7 @@ async function addMore(link) {
   const now = ++turn;
   link.setAttribute('aria-busy', 'true');
   try {
-    const next = (await read(link.href)).getElementById(part.id);
+    const next = (await read(link.href, { as: 'page' })).getElementById(part.id);
     if (now !== turn) return;
     const added = [...next.querySelector('[data-items]').children];
     part.querySelector('[data-items]').append(...added);

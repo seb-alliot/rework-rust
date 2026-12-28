@@ -1,11 +1,12 @@
 // The window of the servers (`server_switcher.html`): a `[data-opens-servers]` opens it,
 // or closes it, and the arrows move in it.
+import { onPart } from 'kotbo/page';
 import { serverList } from 'kotbo/server-list';
 
-const switcher = document.getElementById('server-switcher');
-if (switcher) follow();
+/** Opens the window of the page, or closes it. */
+let toggle;
 
-function follow() {
+onPart('#server-switcher', (switcher) => {
   const field = switcher.querySelector('[data-server-search]');
   let selected = 0;
 
@@ -40,8 +41,7 @@ function follow() {
     if (row?.ariaCurrent) event.preventDefault();
     if (row || event.target === switcher) switcher.close();
   });
-  document.addEventListener('click', ({ target }) => {
-    if (!target.closest('[data-opens-servers]')) return;
+  toggle = () => {
     if (switcher.open) {
       switcher.close();
       return;
@@ -52,5 +52,7 @@ function follow() {
     switcher.showModal();
     field.focus();
     select(0);
-  });
-}
+  };
+});
+
+document.addEventListener('click', ({ target }) => { if (target.closest('[data-opens-servers]')) toggle?.(); });

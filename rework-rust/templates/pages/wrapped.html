@@ -1,5 +1,5 @@
 {# `wrapped`: a `WrappedPage` of `pages/public_pages/wrapped/mod.rs`. The Wrapped
-   is read by `js/pages/wrapped.js`. #}
+   is read by `js/pages/wrapped/shared_wrapped.js`. #}
 {% extends "layouts/public.html" %}
 {% block title %}
     {{ wrapped.text.wr_title }}
@@ -72,5 +72,5 @@
             src='{% static "components/layout/modal.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/wrapped.js" %}'></script>
+            src='{% static "js/pages/wrapped/shared_wrapped.js" %}'></script>
 {% endblock scripts %}

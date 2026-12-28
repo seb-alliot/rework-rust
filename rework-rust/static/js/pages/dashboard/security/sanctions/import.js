@@ -302,6 +302,6 @@ function run(box) {
   box.closest('dialog')?.addEventListener('close', reset);
 }
 
-const runThoseOf = (part) => part.querySelectorAll('[data-import]').forEach(run);
+const runThoseOf = (part) => part.querySelectorAll('[data-import]:has([data-import-sent])').forEach(run);
 runThoseOf(document);
 document.addEventListener('kotbo:added', ({ target }) => runThoseOf(target));

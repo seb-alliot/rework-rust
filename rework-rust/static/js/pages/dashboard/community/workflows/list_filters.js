@@ -1,6 +1,7 @@
 // The filters of the list of the automations, applied in the browser as
 // `Workflows.svelte` does: they stay as they are when htmx draws the list again, and
 // when the editor is left.
+import { onPage } from 'kotbo/page';
 import { kept } from './kept_filters.js';
 
 function show() {
@@ -37,9 +38,11 @@ document.addEventListener('click', ({ target }) => {
 });
 // Before the new list is painted.
 document.addEventListener('htmx:afterSwap', show);
-// The browser may fill the search again as it opens the page.
-kept.words ||= document.getElementById('wf-search')?.value ?? '';
-show();
+onPage('[data-workflow-app]', () => {
+  // The browser may fill the search again as it opens the page.
+  kept.words ||= document.getElementById('wf-search')?.value ?? '';
+  show();
+});
 
 // "Show the failures" leads to the journal once it is filtered.
 document.addEventListener('htmx:afterSettle', ({ detail }) => {

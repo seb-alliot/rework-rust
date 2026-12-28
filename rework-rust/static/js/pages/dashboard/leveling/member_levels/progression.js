@@ -1,5 +1,6 @@
 // The curve of the levels, drawn as it is set: `components/member_levels/progression.html`.
 // It is counted as `level_curve.rs` and the bot do.
+import { readOrNull } from 'kotbo/read';
 
 // Those of the tab, drawn again when it is saved.
 let form;
@@ -158,7 +159,7 @@ function ask(curve, isEdited) {
   clearTimeout(timer);
   const now = ++turn;
   timer = setTimeout(async () => {
-    const stats = await fetch(`${form.dataset.impact}?${query}`).then((response) => (response.ok ? response.json() : null)).catch(() => null);
+    const stats = await readOrNull(`${form.dataset.impact}?${query}`);
     if (now === turn && form) drawMembers(Array.isArray(stats?.distribution) ? stats : null, isEdited);
   }, PATIENCE);
 }
@@ -176,7 +177,7 @@ document.addEventListener('input', ({ target }) => form && target.form === form 
 
 document.addEventListener('click', ({ target }) => {
   const resets = target.closest('[data-resets]');
-  if (!resets) return;
+  if (!resets || !form?.isConnected) return;
   for (const [name, value] of Object.entries(JSON.parse(resets.dataset.resets))) form.elements[name].value = value;
   form.elements.maxLevel.dispatchEvent(new Event('input', { bubbles: true }));
 });

@@ -1,6 +1,7 @@
 // `components/studio/role_icon.html`: the shape, the layers, and what holds them on the
 // preview. Arrows move the one picked by 1, by 10 with Shift; Delete removes it.
 import { notices } from 'kotbo/notices';
+import { onPart } from 'kotbo/page';
 import { send } from 'kotbo/send';
 import { bindFields, showFields } from 'kotbo/studio-bound-fields';
 import { cleanName } from 'kotbo/studio-emoji-row-drawing';
@@ -278,8 +279,4 @@ async function start(root) {
   show();
 }
 
-document.querySelectorAll('[data-role-image]').forEach(start);
-document.addEventListener('kotbo:added', ({ target }) => {
-  const root = target.matches('[data-role-image]') ? target : target.querySelector('[data-role-image]');
-  if (root) start(root);
-});
+onPart('[data-role-image]', start);

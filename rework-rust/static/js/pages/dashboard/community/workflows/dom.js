@@ -1,5 +1,6 @@
 // What the automations' scripts share: building elements, the sprite's icons,
 // the page's texts and what the server gave the editor.
+import { onPage } from 'kotbo/page';
 import { spriteIcon } from './icons.js';
 
 /** `el('button', { class: 'x', onclick }, 'text', child)`; `null` children are skipped. */
@@ -51,13 +52,20 @@ function json(id, fallback) {
 }
 
 /** The page's texts, by key. */
-export const text = json('wf-texts', {});
+export let text = {};
 
 /** Roles, channels and module states: `Editing` in `workflows/mod.rs`. */
-export const editing = json('wf-editing', null) ?? { roles: [], channels: [], voice: [], categories: [], off: [] };
+export let editing;
 
 /** The names of the starting points, by id. */
-export const templateNames = json('wf-template-names', {});
+export let templateNames;
+
+// Read again at each visit, before the scripts that import them start.
+onPage('[data-workflow-app]', () => {
+  text = json('wf-texts', {});
+  editing = json('wf-editing', null) ?? { roles: [], channels: [], voice: [], categories: [], off: [] };
+  templateNames = json('wf-template-names', {});
+});
 
 /** Without the mark the server puts before a name (`#`, `@`, `📁 `, `🔊 `). */
 export function bare(name) {
