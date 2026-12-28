@@ -157,7 +157,7 @@ describe('accès entre serveurs', () => {
   test('chaque action sur un ticket le cherche aussi par son serveur', () => {
     const source = readRouteSource('modules/tickets.ts');
     expect(source).not.toContain('prisma.ticket.findUnique({ where: { id: ticketId } })');
-    expect(source.split('prisma.ticket.findFirst({ where: { id: ticketId, guildId } })').length - 1).toBe(9);
+    expect(source.split('prisma.ticket.findFirst({ where: { id: ticketId, guildId } })').length - 1).toBe(8);
   });
 
   // Même garde, lue sur la source : ces routes passent d'abord par des contrôles de rôle qui

@@ -6,7 +6,7 @@ pub mod server_content;
 
 use std::fmt;
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub enum DiscordError {
     /// Discord said no: a wrong code, a revoked token.
     Refused(u16),

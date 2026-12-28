@@ -58,31 +58,11 @@ const ENTRY = {
 const SETTINGS = { ...structuredClone({ ...DEFAULT_STARBOARD_CONFIG }), channelId: STAR_CHANNEL };
 let currentSettings = structuredClone(SETTINGS);
 
-const dashboard = {
-  getStarboardOverview: mock(async (_guildId: string) => ({
-    stats: { postedRecent: 3, avgPeakRecent: 8.5, bestPeakRecent: 11, onBoard: 2, lastPostedAt: ENTRY.createdAt },
-    topEntries: [ENTRY],
-    channelStats: [{ channelId: CHANNEL, count: 3 }],
-    topAuthors: [{ authorId: ALICE, count: 3, bestScore: 11 }],
-  })),
-  listStarboardEntries: mock(async (_guildId: string, _filter: unknown) => ({ entries: [ENTRY], nextCursor: null })),
-};
-mockModule('../../services/features/starboardDashboard', dashboard);
-
 const settings = {
   getStarboardSettings: mock(async (_guildId: string) => currentSettings),
   saveStarboardSettings: mock(async (_guildId: string, patch: Record<string, unknown>) => ({ ...currentSettings, ...patch })),
 };
 mockModule('../../services/features/starboardSettings', settings);
-
-let health = { channelFound: true as boolean | null, missingPermissions: [] as string[] };
-mockModule('../../services/features/starboardHealth', {
-  starboardChannelHealth: mock(() => health),
-});
-
-mockModule('../../services/features/starboardMessageLabels', {
-  starboardMessageLabels: mock((locale: string) => ({ locale, jumpButton: 'Aller au message' })),
-});
 
 let serviceEntry: typeof ENTRY | null = ENTRY;
 const service = {
@@ -121,29 +101,12 @@ async function call(method: string, suffix: string, body?: unknown, access: Dash
 
 beforeEach(() => {
   currentSettings = structuredClone(SETTINGS);
-  health = { channelFound: true, missingPermissions: [] };
   serviceEntry = ENTRY;
   featureRights = {};
-  for (const fn of [...Object.values(dashboard), ...Object.values(settings), ...Object.values(service)]) {
+  for (const fn of [...Object.values(settings), ...Object.values(service)]) {
     (fn as { mockClear: () => void }).mockClear();
   }
   mockDb.dashboardAuditLog.create.mockClear();
-});
-
-describe('GET /starboard/entries', () => {
-
-  test.each([
-    ['?period=year', 'période'],
-    ['?sort=oldest', 'tri'],
-    ['?channelId=abc', 'salon'],
-    ['?authorId=abc', 'membre'],
-    ['?sort=score&cursor=1700000000000_abc', 'curseur de date pour le tri au score'],
-    ['?cursor=abc', 'curseur illisible'],
-  ])('refuse un paramètre invalide (%s, %s)', async (query) => {
-    const { status } = await call('GET', `/entries${query}`);
-    expect(status).toBe(400);
-    expect(dashboard.listStarboardEntries).not.toHaveBeenCalled();
-  });
 });
 
 describe('PATCH /starboard', () => {

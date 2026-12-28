@@ -83,6 +83,7 @@ fn read_again(turn: Turn, key: String, staff: BTreeSet<String>, roles: BTreeSet<
             Ok(agents) => AGENTS.renew(&key, agents, asked_at).await,
             Err(error) => {
                 tracing::warn!(%error, "agents des tickets non relus, dernière liste gardée");
+                AGENTS.renewal_failed(&key, error).await;
             }
         }
     });

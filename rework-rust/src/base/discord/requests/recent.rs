@@ -5,12 +5,21 @@ use std::{
     time::{Duration, Instant},
 };
 
-use runique::{prelude::tracing, tokio::sync::Mutex};
+use runique::{
+    prelude::tracing,
+    tokio::{sync::Mutex, time::sleep},
+};
 
 use crate::DiscordError;
 
 /// How long an older answer still serves when Discord doesn't give a new one.
 pub const STALE_TTL: Duration = Duration::from_secs(600);
+/// How long Discord isn't asked again after a failure: a revoked token would send it
+/// a refusal per page, and too many refusals close Discord to the whole bot.
+const PAUSE_AFTER_FAILURE: Duration = Duration::from_secs(10);
+/// The least time between two questions when who asked the first left before its
+/// answer: nothing says whether Discord refused it.
+const PAUSE_AFTER_LEAVING: Duration = Duration::from_secs(1);
 /// Past this many answers, those too old to serve are dropped.
 const MAX_KEPT: usize = 500;
 
@@ -19,8 +28,62 @@ struct Known<T> {
     asked_at: Instant,
 }
 
-/// Locked while Discord is asked: simultaneous requests share one answer.
-type Slot<T> = Arc<Mutex<Option<Known<T>>>>;
+struct Failed {
+    error: DiscordError,
+    at: Instant,
+}
+
+struct Kept<T> {
+    known: Option<Known<T>>,
+    /// The last question, when Discord didn't answer it.
+    failed: Option<Failed>,
+    /// When the question without an answer yet was asked. Still there once the slot
+    /// is free: who asked it left.
+    left_at: Option<Instant>,
+}
+
+impl<T> Default for Kept<T> {
+    fn default() -> Self {
+        Self {
+            known: None,
+            failed: None,
+            left_at: None,
+        }
+    }
+}
+
+impl<T> Kept<T> {
+    /// Why Discord isn't asked again yet.
+    fn paused(&self) -> Option<&DiscordError> {
+        self.failed
+            .as_ref()
+            .filter(|failed| failed.at.elapsed() < PAUSE_AFTER_FAILURE)
+            .map(|failed| &failed.error)
+    }
+
+    fn fail(&mut self, error: DiscordError) {
+        let at = Instant::now();
+        self.failed = Some(Failed { error, at });
+    }
+
+    fn know(&mut self, value: Arc<T>, asked_at: Instant) {
+        self.known = Some(Known { value, asked_at });
+        self.failed = None;
+    }
+
+    /// The last answer while it still serves, else the `error`.
+    fn known_or(&self, stale: Duration, error: DiscordError) -> Result<Arc<T>, DiscordError> {
+        self.known
+            .as_ref()
+            .filter(|known| known.asked_at.elapsed() < stale)
+            .map(|known| Arc::clone(&known.value))
+            .ok_or(error)
+    }
+}
+
+/// Locked while Discord is asked: simultaneous requests share one answer, or one
+/// failure.
+type Slot<T> = Arc<Mutex<Kept<T>>>;
 
 pub struct Recent<T> {
     /// How long an answer serves without asking again.
@@ -40,7 +103,7 @@ impl<T> Recent<T> {
     }
 
     /// The answer kept for `key`, else what `ask` brings back. With `refresh`,
-    /// Discord is asked again at once.
+    /// Discord is asked again at once, unless it has just failed.
     pub async fn get(
         &self,
         key: &str,
@@ -52,29 +115,38 @@ impl<T> Recent<T> {
 
         let wanted_at = Instant::now();
         let mut slot = slot.lock().await;
-        if let Some(known) = slot.as_ref()
+        if let Some(known) = slot.known.as_ref()
             && (known.asked_at >= wanted_at || known.asked_at.elapsed() < ttl)
         {
             return Ok(Arc::clone(&known.value));
         }
 
+        if let Some(error) = slot.paused().cloned() {
+            return slot.known_or(self.stale, error);
+        }
+
+        if let Some(left_at) = slot.left_at {
+            sleep(PAUSE_AFTER_LEAVING.saturating_sub(left_at.elapsed())).await;
+        }
+
         let asked_at = Instant::now();
-        match ask.await {
+        slot.left_at = Some(asked_at);
+        let answer = ask.await;
+        slot.left_at = None;
+        match answer {
             Ok(value) => {
                 let value = Arc::new(value);
-                *slot = Some(Known {
-                    value: Arc::clone(&value),
-                    asked_at,
-                });
+                slot.know(Arc::clone(&value), asked_at);
                 Ok(value)
             }
-            Err(error) => match slot.as_ref() {
-                Some(known) if known.asked_at.elapsed() < self.stale => {
+            Err(error) => {
+                slot.fail(error.clone());
+                let known = slot.known_or(self.stale, error.clone());
+                if known.is_ok() {
                     tracing::warn!(%error, "Discord indisponible, dernière réponse reprise");
-                    Ok(Arc::clone(&known.value))
                 }
-                _ => Err(error),
-            },
+                known
+            }
         }
     }
 
@@ -89,10 +161,11 @@ impl<T> Recent<T> {
             let slots = self.slots.lock().unwrap_or_else(PoisonError::into_inner);
             Arc::clone(slots.get(key)?)
         };
-        let known = slot.try_lock().ok()?;
-        let known = known.as_ref()?;
+        let slot = slot.try_lock().ok()?;
+        let known = slot.known.as_ref()?;
         let age = known.asked_at.elapsed();
-        (age < self.stale).then(|| (Arc::clone(&known.value), age >= self.ttl))
+        let is_due = age >= self.ttl && slot.paused().is_none();
+        (age < self.stale).then(|| (Arc::clone(&known.value), is_due))
     }
 
     /// Keeps what was asked at `asked_at` without holding the answer back
@@ -100,10 +173,18 @@ impl<T> Recent<T> {
     pub async fn renew(&self, key: &str, value: T, asked_at: Instant) {
         let slot = self.slot(key);
         let mut slot = slot.lock().await;
-        if slot.as_ref().is_none_or(|known| known.asked_at < asked_at) {
-            let value = Arc::new(value);
-            *slot = Some(Known { value, asked_at });
+        if slot
+            .known
+            .as_ref()
+            .is_none_or(|known| known.asked_at < asked_at)
+        {
+            slot.know(Arc::new(value), asked_at);
         }
+    }
+
+    /// What was asked aside failed: it isn't due again for a moment.
+    pub async fn renewal_failed(&self, key: &str, error: DiscordError) {
+        self.slot(key).lock().await.fail(error);
     }
 
     fn slot(&self, key: &str) -> Slot<T> {
@@ -114,9 +195,10 @@ impl<T> Recent<T> {
         }
         if slots.len() > MAX_KEPT {
             slots.retain(|_, slot| match slot.try_lock() {
-                Ok(known) => known
-                    .as_ref()
-                    .is_some_and(|known| known.asked_at.elapsed() < self.stale),
+                Ok(slot) => {
+                    let serves = |known: &Known<T>| known.asked_at.elapsed() < self.stale;
+                    slot.known.as_ref().is_some_and(serves) || slot.paused().is_some()
+                }
                 Err(_) => true,
             });
         }
