@@ -85,10 +85,10 @@ async fn check_is_known(
     guild_id: &str,
     id: &str,
 ) -> Result<(), Failure> {
-    let known = Entity::find_by_id(id)
+    let known = search!(Entity => Id eq id, GuildId eq guild_id)
+        .into_select()
         .select_only()
         .column(Column::Id)
-        .filter(Column::GuildId.eq(guild_id))
         .into_tuple::<String>()
         .one(transaction)
         .await?;
@@ -96,9 +96,8 @@ async fn check_is_known(
 }
 
 async fn find_alert(db: &ADb, guild_id: &str, id: &str) -> Result<Model, Failure> {
-    Entity::find_by_id(id)
-        .filter(Column::GuildId.eq(guild_id))
-        .one(db)
+    search!(Entity => Id eq id, GuildId eq guild_id)
+        .first(db)
         .await?
         .ok_or_else(not_found)
 }

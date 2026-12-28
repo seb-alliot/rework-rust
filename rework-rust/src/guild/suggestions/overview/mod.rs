@@ -59,24 +59,21 @@ fn settings(saved: Option<&config::Model>, channel_id: Option<String>) -> OwnSet
 
 /// The channel of the suggestions, which `/suggestion-config` writes too.
 async fn channel(db: &ADb, guild_id: &str) -> Result<Option<String>, DbErr> {
-    let saved: Option<Option<String>> = feature::Entity::find()
-        .select_only()
-        .column(feature::Column::ChannelId)
-        .filter(feature::Column::GuildId.eq(guild_id))
-        .filter(feature::Column::FeatureKey.eq(SUGGESTIONS))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let saved: Option<Option<String>> = search!(feature::Entity =>
+        GuildId eq guild_id, FeatureKey eq SUGGESTIONS)
+    .into_select()
+    .select_only()
+    .column(feature::Column::ChannelId)
+    .into_tuple()
+    .one(db)
+    .await?;
     Ok(saved.flatten())
 }
 
 /// Those waiting, the oldest first: it waits the most.
 async fn queue(db: &ADb, data_id: &str) -> Result<Vec<Listed>, DbErr> {
-    Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.eq(PENDING))
-        .order_by_asc(Column::CreatedAt)
-        .order_by_asc(Column::Id)
+    search!(Entity => GuildId eq data_id, Status eq PENDING, asc CreatedAt, asc Id)
+        .into_select()
         .limit(LONGEST_QUEUE)
         .into_partial_model()
         .all(db)
@@ -229,7 +226,7 @@ pub async fn read(
     let data_id = data_server(db, guild_id).await;
 
     let (saved, channel_id, queue, arrivals, decisions, categories) = tokio::try_join!(
-        config::Entity::find_by_id(guild_id.to_string()).one(db),
+        search!(config::Entity => GuildId eq guild_id.to_string()).first(db),
         channel(db, guild_id),
         queue(db, &data_id),
         arrivals(db, &data_id),

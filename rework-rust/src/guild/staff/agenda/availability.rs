@@ -35,10 +35,10 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = staff_only(db, &member).await?;
-    let rows: Vec<(String, Option<Vec<i32>>)> = Entity::find()
+    let rows: Vec<(String, Option<Vec<i32>>)> = search!(Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([Column::UserId, Column::Cells])
-        .filter(Column::GuildId.eq(data_id))
         .into_tuple()
         .all(db)
         .await?;

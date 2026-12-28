@@ -223,7 +223,9 @@ pub async fn read_settings(
     let db = &engine.db;
     check_read(db, &member).await?;
     let guild_id = member.guild_id.as_str();
-    let saved = settings::Entity::find_by_id(guild_id).one(db).await?;
+    let saved = search!(settings::Entity => GuildId eq guild_id)
+        .first(db)
+        .await?;
     let config = match &saved {
         Some(saved) => Recording::Saved(whole_row(saved)),
         None => Recording::Usual(UsualRecording {

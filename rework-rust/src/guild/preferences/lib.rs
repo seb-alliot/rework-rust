@@ -170,9 +170,7 @@ async fn on_server<C: ConnectionTrait>(
 }
 
 fn line_of(guild_id: &str, user_id: &str) -> Select<Entity> {
-    Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::UserId.eq(user_id))
+    search!(Entity => GuildId eq guild_id, UserId eq user_id).into_select()
 }
 
 /// The looks of the dashboard, which follow the member on every server.
@@ -202,9 +200,8 @@ impl Looks {
 
 /// The last line written on any server: its looks are the member's.
 async fn latest<C: ConnectionTrait>(db: &C, user_id: &str) -> Result<Option<Looks>, DbErr> {
-    Entity::find()
-        .filter(Column::UserId.eq(user_id))
-        .order_by_desc(Column::UpdatedAt)
+    search!(Entity => UserId eq user_id, desc UpdatedAt)
+        .into_select()
         .into_partial_model::<Looks>()
         .one(db)
         .await

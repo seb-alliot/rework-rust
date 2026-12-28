@@ -29,7 +29,6 @@ use guild_community_site::{SiteMember, state as site_state};
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::translated_texts::{Texts, text, text_with, texts},
 };
@@ -91,18 +90,14 @@ pub(super) async fn show(
     making: Making,
 ) -> Result<Response, Failure> {
     let (framed, member, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         SiteMember::of(&engine.db, &visit.member),
         visit.timezone(engine),
     );
     let Some((shell, frame)) = framed? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
+    let template = if shell.is_some() { TEMPLATE } else { PART };
     let id = visit.guild_id();
     let api = format!("/api/site-admin/{id}");
     let page_address = link_to(id, PATH);
@@ -133,7 +128,13 @@ pub(super) async fn show(
     };
     let Some(state) = state else {
         page.is_off = frame.is_off(MODULE);
-        return Ok(render_page(request, template, shell, "site", &page));
+        return Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "site",
+            &page,
+        ));
     };
     let Some(site) = &state.site else {
         page.state = if !state.rights.manage {
@@ -144,7 +145,13 @@ pub(super) async fn show(
         } else {
             "composing"
         };
-        return Ok(render_page(request, template, shell, "site", &page));
+        return Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "site",
+            &page,
+        ));
     };
     let tab = shown_tab(segment, &state);
     let zone = zone?;
@@ -182,7 +189,13 @@ pub(super) async fn show(
     if let Some(asked) = asked.gallery.as_deref() {
         page.gallery = Some(gallery_of(&opened, asked).await);
     }
-    Ok(render_page(request, template, shell, "site", &page))
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "site",
+        &page,
+    ))
 }
 
 /// The tab of the address, an old one leading to the one that holds it now;

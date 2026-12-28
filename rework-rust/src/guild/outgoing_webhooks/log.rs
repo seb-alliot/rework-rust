@@ -1,9 +1,14 @@
 //! What became of the events sent to a webhook.
+use std::borrow::Cow;
+
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
-use super::sending::{FAILED, PENDING, SUCCESS};
+use super::{
+    failure_texts,
+    sending::{FAILED, PENDING, SUCCESS},
+};
 use base_writing::format::iso_date;
 use entities_channels::outgoing_webhook_delivery::{Column, Entity, Model};
 
@@ -70,11 +75,10 @@ pub async fn listed(db: &ADb, webhook_id: &str, asked: &Asked) -> Result<Deliver
         deliveries = deliveries.filter(Column::Event.eq(asked.event.as_str()));
     }
     if !asked.cursor.is_empty() {
-        let last = Entity::find()
+        let last = search!(Entity => Id eq asked.cursor.as_str(), WebhookId eq webhook_id)
+            .into_select()
             .select_only()
             .column(Column::CreatedAt)
-            .filter(Column::Id.eq(asked.cursor.as_str()))
-            .filter(Column::WebhookId.eq(webhook_id))
             .into_tuple::<NaiveDateTime>()
             .one(db)
             .await?;
@@ -159,7 +163,8 @@ pub struct ShownDelivery<'a> {
     attempts: i32,
     next_attempt_at: Option<String>,
     response_status: Option<i32>,
-    response_body: Option<&'a str>,
+    /// What was answered, or why nothing was.
+    response_body: Option<Cow<'a, str>>,
     duration_ms: Option<i32>,
     delivered_at: Option<String>,
     created_at: String,
@@ -177,7 +182,13 @@ impl<'a> ShownDelivery<'a> {
             attempts: delivery.attempts,
             next_attempt_at: delivery.next_attempt_at.as_ref().map(iso_date),
             response_status: delivery.response_status,
-            response_body: delivery.response_body.as_deref(),
+            response_body: delivery.response_body.as_deref().map(|body| {
+                if delivery.response_status.is_some() {
+                    body.into()
+                } else {
+                    failure_texts::translated(body)
+                }
+            }),
             duration_ms: delivery.duration_ms,
             delivered_at: delivery.delivered_at.as_ref().map(iso_date),
             created_at: iso_date(&delivery.created_at),

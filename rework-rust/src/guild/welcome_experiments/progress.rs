@@ -37,11 +37,10 @@ pub async fn start(
     if existing.status != DRAFT {
         return Err(refused(StatusCode::CONFLICT, "api.welcome_test_not_draft"));
     }
-    let running = experiment::Entity::find()
+    let running = search!(experiment::Entity => GuildId eq guild_id, Status eq RUNNING)
+        .into_select()
         .select_only()
         .column(experiment::Column::Name)
-        .filter(experiment::Column::GuildId.eq(guild_id))
-        .filter(experiment::Column::Status.eq(RUNNING))
         .into_tuple::<String>()
         .one(&transaction)
         .await?;

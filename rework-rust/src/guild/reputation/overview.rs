@@ -215,15 +215,14 @@ pub async fn read(
     let data_id = data_server(db, guild_id).await;
     let since = start_of(asked.period.as_deref());
 
-    let tiers = tier::Entity::find()
+    let tiers = search!(tier::Entity => GuildId eq data_id.as_str(), asc Threshold)
+        .into_select()
         .select_only()
         .columns([tier::Column::Threshold, tier::Column::RoleId])
-        .filter(tier::Column::GuildId.eq(data_id.as_str()))
-        .order_by_asc(tier::Column::Threshold)
         .into_tuple::<(i32, String)>()
         .all(db);
     let (saved, tiers, figures, leaders) = tokio::try_join!(
-        config::Entity::find_by_id(data_id.clone()).one(db),
+        search!(config::Entity => GuildId eq data_id.clone()).first(db),
         tiers,
         figures(db, &data_id, since),
         leaders(db, &data_id, since),

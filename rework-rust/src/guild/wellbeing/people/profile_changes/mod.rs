@@ -55,9 +55,8 @@ async fn profile_of<C: ConnectionTrait>(
     cell: &Cell,
     subject_id: &str,
 ) -> Result<PersonFile, Failure> {
-    profile::Entity::find()
-        .filter(profile::Column::GuildId.eq(cell.guild_id()))
-        .filter(profile::Column::SubjectUserId.eq(subject_id))
+    search!(profile::Entity => GuildId eq cell.guild_id(), SubjectUserId eq subject_id)
+        .into_select()
         .into_partial_model::<PersonFile>()
         .one(db)
         .await?

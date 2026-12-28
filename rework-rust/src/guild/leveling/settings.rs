@@ -113,7 +113,7 @@ pub async fn read(
         .into_tuple::<Totals>()
         .one(db);
     let (config, rewards, barred, totals) = tokio::try_join!(
-        config::Entity::find_by_id(guild_id).one(db),
+        search!(config::Entity => GuildId eq guild_id).first(db),
         search!(reward::Entity => GuildId eq guild_id, asc Level).all(db),
         barred,
         totals,

@@ -99,10 +99,8 @@ pub(super) async fn missing_reports(db: &ADb, data_id: &str, now: NaiveDateTime)
 /// nothing left to decide.
 pub(super) async fn suspects(db: &ADb, data_id: &str) -> Queue {
     use profile::{Column, Entity};
-    let queue = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::IsSuspectedDc.eq(true))
-        .filter(Column::GuildLeftAt.is_null());
+    let queue = search!(Entity => GuildId eq data_id, IsSuspectedDc eq true, GuildLeftAt isnull)
+        .into_select();
     type Row = (
         String,
         Option<String>,
@@ -138,9 +136,8 @@ pub(super) async fn suspects(db: &ADb, data_id: &str) -> Queue {
 /// Counted without naming anyone.
 pub(super) async fn links_to_confirm(db: &ADb, data_id: &str) -> Queue {
     use link::{Column, Entity};
-    let queue = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.eq(LinkedAccountStatus::Pending));
+    let queue =
+        search!(Entity => GuildId eq data_id, Status eq LinkedAccountStatus::Pending).into_select();
     let found: Waiting<(String, NaiveDateTime)> = first_of(
         db,
         queue,
@@ -164,9 +161,8 @@ pub(super) async fn links_to_confirm(db: &ADb, data_id: &str) -> Queue {
 
 pub(super) async fn health_alerts(db: &ADb, data_id: &str) -> Queue {
     use health_alert::{Column, Entity};
-    let queue = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.eq(ChannelHealthAlertStatus::Pending));
+    let queue = search!(Entity => GuildId eq data_id, Status eq ChannelHealthAlertStatus::Pending)
+        .into_select();
     let found: Waiting<(String, String, Option<String>, NaiveDateTime)> = first_of(
         db,
         queue,
@@ -195,10 +191,9 @@ pub(super) async fn health_alerts(db: &ADb, data_id: &str) -> Queue {
 /// The automations that failed since yesterday, the latest first.
 pub(super) async fn workflow_failures(db: &ADb, data_id: &str, now: NaiveDateTime) -> Queue {
     use execution::{Column, Entity};
-    let queue = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.eq("FAILED"))
-        .filter(Column::StartedAt.gte(now - TimeDelta::days(1)));
+    let queue = search!(Entity =>
+        GuildId eq data_id, Status eq "FAILED", StartedAt gte now - TimeDelta::days(1))
+    .into_select();
     let found: Waiting<(String, String, NaiveDateTime)> = first_of(
         db,
         queue,
@@ -209,10 +204,10 @@ pub(super) async fn workflow_failures(db: &ADb, data_id: &str, now: NaiveDateTim
     let mut names: HashMap<String, String> = HashMap::new();
     if !found.first.is_empty() {
         let ids: Vec<&str> = found.first.iter().map(|row| row.1.as_str()).collect();
-        let named: Vec<(String, String)> = workflow::Entity::find()
+        let named: Vec<(String, String)> = search!(workflow::Entity => Id in (ids))
+            .into_select()
             .select_only()
             .columns([workflow::Column::Id, workflow::Column::Name])
-            .filter(workflow::Column::Id.is_in(ids))
             .into_tuple()
             .all(db)
             .await?;

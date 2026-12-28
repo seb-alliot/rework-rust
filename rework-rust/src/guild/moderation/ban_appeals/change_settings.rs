@@ -2,7 +2,11 @@
 //! the bot, which knows the plan and the modules that follow: it then takes all
 //! the settings.
 use runique::prelude::serde_json::{Map, Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{
+    prelude::*,
+    translation::{Lang, t},
+    utils::aliases::ADb,
+};
 use sea_orm::{ActiveValue, TransactionTrait};
 
 use super::settings::{ShownSettings, shown_settings};
@@ -13,7 +17,7 @@ use base_web::response::Failure;
 use base_writing::sent_values::is_truthy;
 use entities_questionnaires::custom_form as form;
 use entities_sanctions::ban_appeal_config::{ActiveModel, Column, Entity};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, language, network::data_server};
 
 fn refused(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &t(why))
@@ -45,17 +49,18 @@ pub async fn save(
     if needs_form {
         let linked = match &changes.form_id {
             ActiveValue::Set(form_id) => form_id.clone(),
-            _ => Entity::find()
+            _ => search!(Entity => GuildId eq guild_id)
+                .into_select()
                 .select_only()
                 .column(Column::FormId)
-                .filter(Column::GuildId.eq(guild_id))
                 .into_tuple::<Option<String>>()
                 .one(&transaction)
                 .await?
                 .flatten(),
         };
         if linked.is_none() {
-            let form = usual_form(data_id).insert(&transaction).await?;
+            let lang = language::spoken_on(db, guild_id).await;
+            let form = usual_form(data_id, lang).insert(&transaction).await?;
             changes.form_id = Set(Some(form.id));
         }
     }
@@ -84,11 +89,10 @@ async fn check_forms(db: &ADb, data_id: &str, changes: &ActiveModel) -> Result<(
     if chosen.is_empty() {
         return Ok(());
     }
-    let known: Vec<String> = form::Entity::find()
+    let known: Vec<String> = search!(form::Entity => Id in (chosen), GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(form::Column::Id)
-        .filter(form::Column::Id.is_in(chosen))
-        .filter(form::Column::GuildId.eq(data_id))
         .into_tuple()
         .all(db)
         .await?;
@@ -103,36 +107,32 @@ async fn check_forms(db: &ADb, data_id: &str, changes: &ActiveModel) -> Result<(
 }
 
 /// The form a server starts with, to be changed as it likes. Its texts are
-/// kept in the database: they are the bot's, in French whatever the language.
-fn usual_form(data_id: String) -> form::ActiveModel {
-    let question = |id: &str, label: &str, is_required: bool| {
+/// kept in the database, in the language of the server.
+fn usual_form(data_id: String, lang: Lang) -> form::ActiveModel {
+    let question = |id: &str, is_required: bool| {
         json!({
             "id": id,
             "type": "paragraph",
-            "label": label,
+            "label": lang.get(&format!("defaults.{id}")),
             "required": is_required,
             "sectionIndex": 0,
         })
     };
     let structure = json!({
-        "title": "Demande de débannissement",
-        "description": "Réponds honnêtement : les réponses copiées-collées ou vides sont refusées.",
+        "title": lang.get("defaults.appeal_title"),
+        "description": lang.get("defaults.appeal_description"),
         "fields": [
-            question("appeal_why_banned", "Pourquoi as-tu été banni, selon toi ?", true),
-            question("appeal_why_unban", "Pourquoi devrions-nous te débannir ?", true),
-            question(
-                "appeal_changed",
-                "Qu'est-ce qui a changé / que feras-tu différemment ?",
-                true,
-            ),
-            question("appeal_extra", "Informations complémentaires (optionnel)", false),
+            question("appeal_why_banned", true),
+            question("appeal_why_unban", true),
+            question("appeal_changed", true),
+            question("appeal_extra", false),
         ],
     });
     form::ActiveModel {
         guild_id: Set(data_id),
-        name: Set("Demande de débannissement".to_string()),
+        name: Set(lang.get("defaults.appeal_title").into_owned()),
         description: Set(Some(
-            "Formulaire d'appel pour les membres bannis définitivement.".to_string(),
+            lang.get("defaults.appeal_form_description").into_owned(),
         )),
         requires_discord_auth: Set(true),
         structure: Set(structure),

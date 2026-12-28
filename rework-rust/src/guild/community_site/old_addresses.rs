@@ -114,10 +114,10 @@ async fn path_of_form(db: &ADb, form_id: &str) -> Result<Option<String>, DbErr> 
     if !has_shape {
         return Ok(None);
     }
-    let guild_id: Option<String> = form::Entity::find_by_id(form_id)
+    let guild_id: Option<String> = search!(form::Entity => Id eq form_id, IsActive eq true)
+        .into_select()
         .select_only()
         .column(form::Column::GuildId)
-        .filter(form::Column::IsActive.eq(true))
         .into_tuple()
         .one(db)
         .await?;
@@ -150,25 +150,22 @@ async fn path_of_block(
 
 /// The first public page holding the block, the home page before the others.
 async fn page_with(db: &ADb, site: &site::Model, block: &Block) -> Result<Option<String>, DbErr> {
-    let mut pages: Vec<(String, SitePageKind, String, Option<Value>)> = page::Entity::find()
-        .select_only()
-        .columns([
-            page::Column::Id,
-            page::Column::Kind,
-            page::Column::Slug,
-            page::Column::PublishedContent,
-        ])
-        .filter(page::Column::SiteId.eq(site.id.as_str()))
-        .filter(page::Column::PublishedAt.is_not_null())
-        .filter(page::Column::ArchivedAt.is_null())
-        .filter(page::Column::Visibility.eq(SiteVisibility::Public))
-        .filter(page::Column::Kind.is_in([SitePageKind::Page, SitePageKind::Wiki]))
-        .order_by_asc(page::Column::Kind)
-        .order_by_asc(page::Column::SortOrder)
-        .limit(MOST_PAGES)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let mut pages: Vec<(String, SitePageKind, String, Option<Value>)> = search!(page::Entity =>
+        SiteId eq site.id.as_str(), PublishedAt not_null, ArchivedAt isnull,
+        Visibility eq SiteVisibility::Public,
+        Kind in ([SitePageKind::Page, SitePageKind::Wiki]), asc Kind, asc SortOrder)
+    .into_select()
+    .select_only()
+    .columns([
+        page::Column::Id,
+        page::Column::Kind,
+        page::Column::Slug,
+        page::Column::PublishedContent,
+    ])
+    .limit(MOST_PAGES)
+    .into_tuple()
+    .all(db)
+    .await?;
     let home = site.home_page_id.as_deref();
     pages.sort_by_key(|(id, ..)| Some(id.as_str()) != home);
 

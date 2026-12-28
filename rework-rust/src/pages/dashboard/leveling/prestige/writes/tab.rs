@@ -110,7 +110,7 @@ pub(super) async fn loaded_with_answer(
     request: &Page,
     here: &str,
 ) -> Result<Result<Loaded, Response>, Failure> {
-    let Some(loaded) = load(engine, visit).await? else {
+    let Some(loaded) = load(engine, visit, &request.headers).await? else {
         return Ok(Err(StatusCode::NOT_FOUND.into_response()));
     };
     if loaded.overview.is_some() {
@@ -150,7 +150,7 @@ pub(super) async fn show_page_again(
         }
         return Ok(Redirect::to(&tab.address(visit.guild_id())).into_response());
     }
-    let Some(loaded) = load(engine, visit).await? else {
+    let Some(loaded) = load(engine, visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let part = show(engine, visit, request, tab, asked, loaded, None).await?;

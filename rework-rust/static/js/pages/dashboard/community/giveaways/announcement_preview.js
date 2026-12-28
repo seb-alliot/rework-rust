@@ -4,6 +4,7 @@
 import { markdownOf } from 'kotbo/markdown';
 import { known } from './known.js';
 
+const LANGUAGE = document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-GB';
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 // Around a mention while the words are replaced: absent from any name or text.
@@ -53,7 +54,7 @@ function filled(template, sample) {
     '{organisateur}': mention(sample.host),
     '{server}': sample.server,
     '{serveur}': sample.server,
-    '{endsAt}': sample.endsAt.toLocaleString(undefined, { timeZone: known.zone }),
+    '{endsAt}': sample.endsAt.toLocaleString(LANGUAGE, { timeZone: known.zone }),
     '{endsRelative}': timeLeft(sample.endsAt, labels),
     '{description}': sample.description ? `${sample.description}\n\n` : '',
     '{bonus}': rewards(sample, labels),

@@ -236,15 +236,14 @@ async fn copies_of<C: ConnectionTrait>(
         sanction.created_at - COPIED_WITHIN,
         sanction.created_at + COPIED_WITHIN,
     );
-    let mut copies: Vec<Given> = sanction::Entity::find()
-        .filter(sanction::Column::GuildId.eq(data_id))
-        .filter(sanction::Column::TargetUserId.is_in(others))
-        .filter(sanction::Column::Kind.eq(sanction.kind.clone()))
-        .filter(sanction::Column::ModeratorUserId.eq(sanction.moderator_user_id.as_str()))
-        .filter(sanction::Column::CreatedAt.between(after, before))
-        .into_partial_model()
-        .all(db)
-        .await?;
+    let mut copies: Vec<Given> = search!(sanction::Entity =>
+        GuildId eq data_id, TargetUserId in (others), Kind eq sanction.kind.clone(),
+        ModeratorUserId eq sanction.moderator_user_id.as_str(),
+        CreatedAt range (after, before))
+    .into_select()
+    .into_partial_model()
+    .all(db)
+    .await?;
     let bare = |reason: &str| reason.replacen(COPIED, "", 1).trim().to_string();
     let reason = bare(&sanction.reason);
     copies.retain(|copy| {

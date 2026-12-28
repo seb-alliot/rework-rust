@@ -73,14 +73,13 @@ pub async fn read(
     let cache_key = format!("guild:{guild_id}:analytics:insights:growth:{start}:{end}");
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
         let data_id = data_server(db, guild_id).await;
-        let labels = link::Entity::find()
-            .select_only()
-            .columns([link::Column::Code, link::Column::SourceLabel])
-            .filter(link::Column::GuildId.eq(guild_id))
-            .filter(link::Column::SourceLabel.is_not_null())
-            .filter(link::Column::SourceLabel.ne(""))
-            .into_tuple::<(String, String)>()
-            .all(db);
+        let labels = search!(link::Entity =>
+            GuildId eq guild_id, SourceLabel not_null, SourceLabel ne "")
+        .into_select()
+        .select_only()
+        .columns([link::Column::Code, link::Column::SourceLabel])
+        .into_tuple::<(String, String)>()
+        .all(db);
         let (departures, newcomers, arrivals, labels) = tokio::try_join!(
             departures(db, &data_id, &range),
             newcomers(db, &data_id, &range),

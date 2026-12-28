@@ -145,7 +145,7 @@ async fn link_answer(db: &ADb, link: &link::Model) -> Result<Response, DbErr> {
     let mappings = search!(mapping::Entity => LinkId eq link.id.as_str(), asc Id).all(db);
     let of_link = async {
         match link.hierarchy_id.as_deref() {
-            Some(id) => hierarchy::Entity::find_by_id(id).one(db).await,
+            Some(id) => search!(hierarchy::Entity => Id eq id).first(db).await,
             None => Ok(None),
         }
     };

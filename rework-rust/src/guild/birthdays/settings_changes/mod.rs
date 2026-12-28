@@ -127,7 +127,7 @@ pub async fn save_sent(
         Err(form) => return Err(why_refused(&form)),
     };
     let (before, asked, bot) = tokio::join!(
-        config::Entity::find_by_id(data_id.as_str()).one(db),
+        search!(config::Entity => GuildId eq data_id.as_str()).first(db),
         server::server(guild_id),
         bot_rights::on_server(guild_id),
     );
@@ -185,7 +185,7 @@ pub async fn save_settings(
     let mut changes = changes_in(&sent)?;
     let data_id = data_server(db, guild_id).await;
     let (before, asked, bot) = tokio::join!(
-        config::Entity::find_by_id(data_id.as_str()).one(db),
+        search!(config::Entity => GuildId eq data_id.as_str()).first(db),
         server::server(guild_id),
         bot_rights::on_server(guild_id),
     );

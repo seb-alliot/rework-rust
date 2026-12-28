@@ -10,10 +10,10 @@ use entities_progression::level_config::{Column, Entity};
 /// `guild:{id}:level_config` (`getOrCreateLevelConfig`), emptied after each
 /// write. Here the database is read each time, for now.
 pub async fn stacks_rewards(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
-    let stacks: Option<bool> = Entity::find()
+    let stacks: Option<bool> = search!(Entity => GuildId eq guild_id)
+        .into_select()
         .select_only()
         .column(Column::StackRewards)
-        .filter(Column::GuildId.eq(guild_id))
         .into_tuple()
         .one(db)
         .await?;

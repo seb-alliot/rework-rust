@@ -7,12 +7,13 @@ use super::{
     address::{Address, Length},
     part_names::{full_name_of, label_of},
 };
+use base_writing::journal_texts::translated;
 use guild_discord_logs::journal::{activity::Activity, periods::MOST_DAYS};
 use tools::{
     page::page_links::link_to,
     writing::{
         clock::{Clock, short_day},
-        translated_texts::{number, signed, text, text_with},
+        translated_texts::{labeled, number, signed, text, text_with},
     },
 };
 
@@ -123,10 +124,13 @@ impl Strip {
             let label = label_of(&bucket.part, unit, clock);
             let when = full_name_of(&bucket.part, unit, clock);
             let count = number(bucket.count);
-            let mut tip = format!("{when} : {count} {}", text(source.unit(bucket.count)));
+            let mut tip = labeled(
+                &when,
+                format!("{count} {}", text(source.unit(bucket.count))),
+            );
             if let Some(module) = bucket.top_module.as_ref().filter(|_| bucket.count > 0) {
                 tip.push_str(" · ");
-                tip.push_str(&text_with("lgj_mostly", &[("module", module)]));
+                tip.push_str(&text_with("lgj_mostly", &[("module", &translated(module))]));
             }
             let bar = (bucket.count * 100 + highest / 2) / highest;
             ShownPart {

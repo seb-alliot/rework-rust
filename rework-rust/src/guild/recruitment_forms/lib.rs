@@ -74,7 +74,7 @@ pub struct FormInPath {
 
 /// The form `form_id` of the server whose data is `data_id`.
 fn form_of(data_id: &str, form_id: &str) -> Select<form::Entity> {
-    form::Entity::find_by_id(form_id).filter(form::Column::GuildId.eq(data_id))
+    search!(form::Entity => Id eq form_id, GuildId eq data_id).into_select()
 }
 
 #[derive(Serialize)]
@@ -234,7 +234,7 @@ pub async fn read_one(
         .await?
         .ok_or_else(not_found)?;
     let key = match form.api_key_id.as_deref() {
-        Some(key_id) => api_key::Entity::find_by_id(key_id).one(db).await?,
+        Some(key_id) => search!(api_key::Entity => Id eq key_id).first(db).await?,
         None => None,
     };
     let key = key.map(|key| ShownFormKey {

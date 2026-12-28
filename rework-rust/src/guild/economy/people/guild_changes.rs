@@ -40,8 +40,8 @@ struct Founded {
 }
 
 async fn find(db: &ADb, member: &InGuild, data_id: &str, id: &str) -> Result<Founded, Failure> {
-    let guild = Entity::find_by_id(id)
-        .filter(Column::GuildId.eq(data_id))
+    let guild = search!(Entity => Id eq id, GuildId eq data_id)
+        .into_select()
         .into_partial_model()
         .one(db)
         .await?;

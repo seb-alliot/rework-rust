@@ -70,7 +70,7 @@ async fn listed(
     if !is_from_htmx(&request.headers) {
         return Ok(opened_again(visit, &request, said).await);
     }
-    let Some((_, page, _)) = load(engine, visit).await? else {
+    let Some((_, page, _)) = load(engine, visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let part = render_page(request, PART, None, NAME, &page);
@@ -92,7 +92,7 @@ async fn redraw_link_window(
     if !is_from_htmx(&request.headers) {
         return Ok(opened_again(visit, &request, Some(said)).await);
     }
-    let Some((_, page, links)) = load(engine, visit).await? else {
+    let Some((_, page, links)) = load(engine, visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = request.get_path("link_id");
@@ -126,7 +126,7 @@ async fn answered(
         }
         return Ok(opened_again(visit, &request, Some(said)).await);
     }
-    let Some((_, page, _)) = load(engine, visit).await? else {
+    let Some((_, page, _)) = load(engine, visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     Ok(with_failure_message(

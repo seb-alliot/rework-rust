@@ -1,7 +1,7 @@
 //! The scale of a score, from calm to dangerous.
 use runique::prelude::*;
 
-use tools::writing::translated_texts::text;
+use tools::writing::translated_texts::{labeled, text};
 
 /// The scale of toxicity, as `components/aegis/scale.html` takes it.
 #[derive(Serialize)]
@@ -71,11 +71,13 @@ impl Scale {
                 text("aegis_zone_review"),
                 text("aegis_zone_auto"),
             ],
-            aria_label: format!(
-                "{} : {} {review}, {} {auto}",
+            aria_label: labeled(
                 text("aegis_scale_label"),
-                text("aegis_zone_review"),
-                text("aegis_zone_auto")
+                format!(
+                    "{} {review}, {} {auto}",
+                    text("aegis_zone_review"),
+                    text("aegis_zone_auto")
+                ),
             ),
         }
     }

@@ -1,5 +1,5 @@
 //! What each tab gives, line by line.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{Row, Table};
 use crate::{
@@ -20,11 +20,28 @@ fn optional<T: ToString>(value: Option<T>) -> String {
 }
 
 fn yes_or_no(is_so: bool) -> String {
-    if is_so { "OUI" } else { "NON" }.to_string()
+    said(if is_so { "yes" } else { "no" })
 }
 
+/// The text `name` of these files.
+fn said(name: &str) -> String {
+    t(&format!("api.admin_csv_{name}")).into_owned()
+}
+
+/// A line of texts, by their names.
 pub(super) fn head<const COLUMNS: usize>(names: [&str; COLUMNS]) -> Row {
-    names.map(str::to_string).to_vec()
+    names.map(said).to_vec()
+}
+
+/// A group of servers, those without a value under a name of ours.
+fn group_name(bucket: &str) -> String {
+    let name = match bucket {
+        "inconnu" => "dashboard.cns_an_seg_unknown",
+        "principale" => "dashboard.cns_an_seg_main",
+        "aucun" => "dashboard.cns_none",
+        bucket => return bucket.to_string(),
+    };
+    t(name).into_owned()
 }
 
 pub(super) async fn funnel_table(db: &ADb, asked: &Asked) -> Result<Table, Failure> {
@@ -42,12 +59,12 @@ pub(super) async fn funnel_table(db: &ADb, asked: &Asked) -> Result<Table, Failu
     Ok(Table {
         name: "funnel",
         head: head([
-            "Étape",
-            "Libellé",
-            "Nombre",
-            "Conversion étape précédente (%)",
-            "Conversion sommet (%)",
-            "Délai médian (s)",
+            "step",
+            "label",
+            "count",
+            "conversion_previous",
+            "conversion_top",
+            "median",
         ]),
         rows: rows.collect(),
     })
@@ -69,13 +86,13 @@ pub(super) async fn setup_table(db: &ADb, asked: &Asked) -> Result<Table, Failur
     Ok(Table {
         name: "onboarding-funnel",
         head: head([
-            "Étape",
-            "Éligibles",
-            "Atteints",
-            "Abandons",
-            "Taux d'abandon (%)",
-            "Retours arrière",
-            "Délai médian (s)",
+            "step",
+            "eligible",
+            "reached",
+            "abandoned",
+            "abandon_rate",
+            "backtracks",
+            "median",
         ]),
         rows: rows.collect(),
     })
@@ -93,7 +110,7 @@ pub(super) async fn revenue_table(db: &ADb, asked: &Asked) -> Result<Table, Fail
     });
     Ok(Table {
         name: "revenue",
-        head: head(["Date", "MRR (€)", "Encaissé (€)", "Serveurs payants"]),
+        head: head(["date", "mrr", "collected", "paying_servers"]),
         rows: rows.collect(),
     })
 }
@@ -112,7 +129,7 @@ pub(super) async fn cohorts_table(db: &ADb) -> Result<Table, Failure> {
         }));
         row
     });
-    let mut head = head(["Cohorte", "Serveurs initiaux", "MRR initial (€)"]);
+    let mut head = head(["cohort", "first_servers", "first_mrr"]);
     head.extend((0..=cohorts::LAST_PERIOD).map(|period| format!("M{period} (%)")));
     Ok(Table {
         name: "cohorts",
@@ -125,7 +142,7 @@ pub(super) async fn segments_table(db: &ADb, asked: &Asked) -> Result<Table, Fai
     let segments = segments::count(db, asked).await?;
     let rows = segments.iter().map(|segment| {
         vec![
-            segment.bucket.clone(),
+            group_name(&segment.bucket),
             segment.guilds.to_string(),
             segment.paying.to_string(),
             segment.conversion_rate.to_string(),
@@ -138,14 +155,14 @@ pub(super) async fn segments_table(db: &ADb, asked: &Asked) -> Result<Table, Fai
     Ok(Table {
         name: "segments",
         head: head([
-            "Segment",
-            "Serveurs",
-            "Payants",
-            "Conversion (%)",
-            "MRR (€)",
-            "ARPA (€)",
-            "Churnés",
-            "Taux de churn (%)",
+            "segment",
+            "servers",
+            "paying",
+            "conversion",
+            "mrr",
+            "arpa",
+            "churned",
+            "churn_rate",
         ]),
         rows: rows.collect(),
     })
@@ -169,15 +186,15 @@ pub(super) async fn modules_table(db: &ADb) -> Result<Table, Failure> {
     Ok(Table {
         name: "modules",
         head: head([
-            "Module",
-            "Activé sur (serveurs)",
-            "Taux d'activation (%)",
-            "Utilisé (30j)",
-            "Conversion avec module (%)",
-            "Conversion sans module (%)",
-            "Échantillon avec",
-            "Échantillon sans",
-            "Échantillon faible",
+            "module",
+            "enabled_on",
+            "activation_rate",
+            "used",
+            "conversion_with",
+            "conversion_without",
+            "sample_with",
+            "sample_without",
+            "sample_low",
         ]),
         rows: rows.collect(),
     })
@@ -205,16 +222,16 @@ pub(super) async fn servers_table(db: &ADb, asked: &Asked) -> Result<Table, Fail
     Ok(Table {
         name: "guilds",
         head: head([
-            "Identifiant",
-            "Nom",
-            "Offre",
-            "Période",
-            "MRR (€)",
-            "Membres",
-            "Provenance",
-            "Statut",
-            "Hors palier",
-            "Arrivée",
+            "id",
+            "name",
+            "plan",
+            "period",
+            "mrr",
+            "members",
+            "source",
+            "status",
+            "out_of_tier",
+            "joined",
         ]),
         rows: rows.collect(),
     })
@@ -223,20 +240,20 @@ pub(super) async fn servers_table(db: &ADb, asked: &Asked) -> Result<Table, Fail
 pub(super) async fn risks_table(db: &ADb) -> Result<Table, Failure> {
     let risks = risks::find(db).await?;
     let kinds = [
-        ("Impayé", risks.past_due),
-        ("Résiliation programmée", risks.cancel_scheduled),
-        ("Essai expirant", risks.trial_expiring_soon),
-        ("Payé inactif", risks.paid_inactive),
+        ("unpaid", risks.past_due),
+        ("ending", risks.cancel_scheduled),
+        ("trial_ending", risks.trial_expiring_soon),
+        ("unused", risks.paid_inactive),
     ];
     let rows = kinds.into_iter().flat_map(|(kind, servers)| {
         servers.into_iter().map(move |server| {
             vec![
-                kind.to_string(),
+                said(kind),
                 server.guild_id,
                 server.name,
                 server.plan,
                 euros(i64::from(server.mrr_cents)),
-                server.reason.to_string(),
+                server.reason.into_owned(),
                 optional(server.due_at),
             ]
         })
@@ -244,13 +261,13 @@ pub(super) async fn risks_table(db: &ADb) -> Result<Table, Failure> {
     Ok(Table {
         name: "risks",
         head: head([
-            "Catégorie",
-            "Identifiant",
-            "Nom",
-            "Offre",
-            "MRR à risque (€)",
-            "Motif",
-            "Échéance / Détails",
+            "category",
+            "id",
+            "name",
+            "plan",
+            "mrr_at_risk",
+            "reason",
+            "due",
         ]),
         rows: rows.collect(),
     })

@@ -122,13 +122,11 @@ pub async fn read(
     let data_id = data_server(db, &member.guild_id).await;
     grades_from_discord::follow(&engine, &member.guild_id, &data_id).await;
 
-    let poles = pole::Entity::find()
-        .filter(pole::Column::GuildId.eq(data_id.as_str()))
-        .filter(pole::Column::Enabled.eq(true))
-        .order_by_asc(pole::Column::SortOrder)
-        .order_by_asc(pole::Column::CreatedAt)
-        .into_partial_model::<Pole>()
-        .all(db);
+    let poles = search!(pole::Entity =>
+        GuildId eq data_id.as_str(), Enabled eq true, asc SortOrder, asc CreatedAt)
+    .into_select()
+    .into_partial_model::<Pole>()
+    .all(db);
     let (chief, poles) = tokio::try_join!(staff_leader(db, &member.guild_id, &data_id), poles)?;
     let pole_ids: Vec<&str> = poles.iter().map(|pole| pole.id.as_str()).collect();
     if pole_ids.is_empty() {
@@ -139,22 +137,19 @@ pub async fn read(
         .into_response());
     }
 
-    let grades = grade::Entity::find()
-        .filter(grade::Column::HierarchyId.is_in(pole_ids.iter().copied()))
-        .filter(grade::Column::Enabled.eq(true))
-        .order_by_asc(grade::Column::SortOrder)
-        .order_by_asc(grade::Column::Level)
-        .into_partial_model::<Grade>()
-        .all(db);
-    let places = pole_grade::Entity::find()
+    let grades = search!(grade::Entity =>
+        HierarchyId in (pole_ids), Enabled eq true, asc SortOrder, asc Level)
+    .into_select()
+    .into_partial_model::<Grade>()
+    .all(db);
+    let places = search!(pole_grade::Entity => HierarchyId in (pole_ids), asc CreatedAt)
+        .into_select()
         .select_only()
         .columns([
             pole_grade::Column::HierarchyId,
             pole_grade::Column::StaffMemberId,
             pole_grade::Column::Grade,
         ])
-        .filter(pole_grade::Column::HierarchyId.is_in(pole_ids.iter().copied()))
-        .order_by_asc(pole_grade::Column::CreatedAt)
         .into_tuple::<(String, String, String)>()
         .all(db);
     let (grades, places) = tokio::try_join!(grades, places)?;
@@ -294,7 +289,8 @@ async fn people(
     if lines.is_empty() {
         return Ok(HashMap::new());
     }
-    let people: Vec<Person> = staff_member::Entity::find()
+    let people: Vec<Person> = search!(staff_member::Entity => Id in (lines))
+        .into_select()
         .select_only()
         .columns([
             staff_member::Column::Id,
@@ -303,7 +299,6 @@ async fn people(
             staff_member::Column::DisplayName,
             staff_member::Column::AvatarUrl,
         ])
-        .filter(staff_member::Column::Id.is_in(lines))
         .into_tuple()
         .all(db)
         .await?;

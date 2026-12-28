@@ -28,7 +28,6 @@ use guild_core::access::Own;
 use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
@@ -63,7 +62,7 @@ pub(super) fn show(
             .clamp(EVENTS_PAGE, MOST_EVENTS);
         let events_path = format!("/tag-automod/events?limit={shown_events}");
         let (shell, answer, events, channels, roles, zone, target) = tokio::join!(
-            page_frame::load(engine, &visit.member, FILTERS),
+            page_frame::load_asked(engine, &visit.member, FILTERS, &request.headers),
             read_answer::<Answer>(tag_automod::overview::read(
                 visit.engine(),
                 Own(visit.member.clone())
@@ -117,11 +116,13 @@ pub(super) fn show(
         request.context.insert("settings_form", &settings_form);
         let rule_form = blank::<TagRule>(&request, TagRule::NAME);
         request.context.insert("rule_form", &rule_form);
-        let (template, shell) = if is_from_htmx(&request.headers) {
-            (PARTS, None)
-        } else {
-            (TEMPLATE, Some(&shell))
-        };
-        Ok(render_page(request, template, shell, "tags", &page))
+        let template = if shell.is_some() { TEMPLATE } else { PARTS };
+        Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "tags",
+            &page,
+        ))
     })
 }

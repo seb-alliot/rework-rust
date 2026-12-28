@@ -78,10 +78,10 @@ impl Scope {
         }
 
         let excluded_ids = if without_staff {
-            staff::Entity::find()
+            search!(staff::Entity => GuildId eq data_server(db, guild_id).await)
+                .into_select()
                 .select_only()
                 .column(staff::Column::UserId)
-                .filter(staff::Column::GuildId.eq(data_server(db, guild_id).await))
                 .into_tuple()
                 .all(db)
                 .await?

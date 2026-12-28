@@ -14,7 +14,11 @@ pub use answers::{
     ShownPeriodSummaryStaff, ShownPeriodSummaryTotals, TopInviter, TopModerator, TopSanctioned,
 };
 use chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    prelude::*,
+    translation::{current_lang, t},
+};
+use std::borrow::Cow;
 
 use self::{
     members::Faces,
@@ -29,8 +33,11 @@ use base_web::response::Failure;
 use guild_core::{access::InGuild, network::data_server};
 
 const KEPT_SECONDS: u64 = 30;
-/// The name of who left none, as the bot writes it.
-const UNKNOWN: &str = "Inconnu";
+
+/// The name `known`, or that of who left none.
+fn name_or_unknown(known: Option<&str>) -> Cow<'_, str> {
+    known.map_or_else(|| t("dashboard.d7_unknown"), Cow::Borrowed)
+}
 
 /// Over `period` days, or from `startDate` to `endDate`; the half hours are
 /// read in the time zone `tz`.
@@ -47,12 +54,13 @@ pub async fn read(
     let sent = |name| text_asked(&asked, name).unwrap_or_default();
     // Not the bot's key: this answer lacks what its other readers expect.
     let cache_key = format!(
-        "analytics:summary:{guild_id}:{}:{}:{}:{}:{}",
+        "analytics:summary:{guild_id}:{}:{}:{}:{}:{}:{}",
         period.days,
         sent("startDate"),
         sent("endDate"),
         sent("granularity"),
         zone.name(),
+        current_lang().code(),
     );
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
         let data_id = data_server(db, guild_id).await;
@@ -133,14 +141,14 @@ impl Read {
         let recent = sanctions::sanctions_as_json(&self.latest, faces);
         let moderators = moderators.iter().map(|met| TopModerator {
             user_id: met.user_id,
-            moderator_tag: met.tag,
+            moderator_tag: met.tag.clone(),
             count: met.count,
             avatar_url: faces.picture(met.user_id),
         });
         let targets = targets.iter().map(|met| TopSanctioned {
             user_id: met.user_id,
             target_user_id: met.user_id,
-            target_tag: met.tag,
+            target_tag: met.tag.clone(),
             count: met.count,
             avatar_url: faces.picture(met.user_id),
         });

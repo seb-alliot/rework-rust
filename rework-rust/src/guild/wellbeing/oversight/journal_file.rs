@@ -1,9 +1,13 @@
 //! `GET /wellbeing/journal`: a year of what was done in the cell and of its
 //! emergency accesses, for a spreadsheet. Never what a case holds.
-use std::cmp::Reverse;
+use std::{borrow::Cow, cmp::Reverse};
 
 use chrono::TimeDelta;
-use runique::{axum::http::header, prelude::*};
+use runique::{
+    axum::http::header,
+    prelude::*,
+    translation::{t, tf},
+};
 
 use crate::{Cell, JOURNAL};
 use base_database::db::now;
@@ -16,31 +20,33 @@ use guild_core::{access::InGuild, journal};
 const DAYS: i64 = 365;
 const MOST_ENTRIES: u64 = 5000;
 const MOST_EMERGENCIES: u64 = 1000;
-const HEAD: &str = "date,source,auteur,action,details\r\n";
 
 struct Line {
     date: NaiveDateTime,
-    source: &'static str,
+    source: Cow<'static, str>,
     actor: String,
     action: String,
     details: String,
 }
 
 fn of_emergency(access: emergency::Model) -> Line {
-    let named = |label: &str, name: Option<String>| {
+    let named = |text: &str, name: Option<String>| {
         name.filter(|name| !name.is_empty())
-            .map(|name| format!("{label} : {name}"))
+            .map(|name| tf(text, &[name]))
     };
     let details = [
-        Some(format!("Motif : {}", access.reason)),
-        named("Décision", access.approved_by_name),
-        named("Arrêté par", access.ended_by_name),
-        Some(format!("Échéance : {}", iso_date(&access.expires_at))),
+        Some(tf("api.wellbeing_journal_reason", &[&access.reason])),
+        named("api.wellbeing_journal_decision", access.approved_by_name),
+        named("api.wellbeing_journal_ended_by", access.ended_by_name),
+        Some(tf(
+            "api.wellbeing_journal_ends_at",
+            &[iso_date(&access.expires_at)],
+        )),
     ];
     let details: Vec<String> = details.into_iter().flatten().collect();
     Line {
         date: access.created_at,
-        source: "acces-urgence",
+        source: t("api.wellbeing_journal_emergency"),
         actor: access.actor_name,
         action: access.status,
         details: details.join(" · "),
@@ -64,10 +70,11 @@ fn push_cell(file: &mut String, text: &str) {
 }
 
 fn lines_as_file(lines: &[Line]) -> String {
-    let mut file = String::from(HEAD);
+    let mut file = t("api.wellbeing_journal_head").into_owned();
+    file.push_str("\r\n");
     for line in lines {
         push_cell(&mut file, &iso_date(&line.date));
-        for text in [line.source, &line.actor, &line.action, &line.details] {
+        for text in [&*line.source, &line.actor, &line.action, &line.details] {
             file.push(',');
             push_cell(&mut file, text);
         }
@@ -84,21 +91,19 @@ pub async fn read(
     let cell = Cell::enter_as_team_or_director(db, member).await?;
     let since = now() - TimeDelta::days(DAYS);
     type Row = (NaiveDateTime, String, String, String);
-    let entries = entry::Entity::find()
-        .select_only()
-        .columns([
-            entry::Column::DateIso,
-            entry::Column::User,
-            entry::Column::Action,
-            entry::Column::Details,
-        ])
-        .filter(entry::Column::GuildId.eq(cell.guild_id()))
-        .filter(entry::Column::Module.eq(JOURNAL))
-        .filter(entry::Column::DateIso.gte(since))
-        .order_by_desc(entry::Column::DateIso)
-        .limit(MOST_ENTRIES)
-        .into_tuple::<Row>()
-        .all(db);
+    let entries = search!(entry::Entity =>
+        GuildId eq cell.guild_id(), Module eq JOURNAL, DateIso gte since, desc DateIso)
+    .into_select()
+    .select_only()
+    .columns([
+        entry::Column::DateIso,
+        entry::Column::User,
+        entry::Column::Action,
+        entry::Column::Details,
+    ])
+    .limit(MOST_ENTRIES)
+    .into_tuple::<Row>()
+    .all(db);
     let emergencies = search!(emergency::Entity =>
         GuildId eq cell.guild_id(), CreatedAt gte since, desc CreatedAt)
     .limit(MOST_EMERGENCIES)
@@ -109,7 +114,7 @@ pub async fn read(
         .into_iter()
         .map(|(date, actor, action, details)| Line {
             date,
-            source: "audit",
+            source: "audit".into(),
             actor,
             action,
             details,

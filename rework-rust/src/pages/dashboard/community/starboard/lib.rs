@@ -129,7 +129,7 @@ async fn show(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let (shell, zone, answer, channels) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         visit.timezone(engine),
         read_answer::<Answer>(guild_overview::read(visit.engine(), visit.member.clone())),
         server_choices::writable_channels(visit),
@@ -193,12 +193,14 @@ async fn show(
             }
         }
     }
-    let (template, shell) = if is_whole {
-        (TEMPLATE, Some(&shell))
-    } else {
-        (PART, None)
-    };
-    Ok(render_page(request, template, shell, "starboard", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "starboard",
+        &page,
+    ))
 }
 
 /// The address of a tab with its filters.

@@ -72,10 +72,10 @@ async fn answer(db: &ADb, member: &InGuild, open: &Sections) -> Result<Response,
     }
 
     let data_id = data_server(db, &member.guild_id).await;
-    let staff: Vec<(String, String)> = staff_member::Entity::find()
+    let staff: Vec<(String, String)> = search!(staff_member::Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([staff_member::Column::Id, staff_member::Column::UserId])
-        .filter(staff_member::Column::GuildId.eq(data_id))
         .into_tuple()
         .all(db)
         .await?;

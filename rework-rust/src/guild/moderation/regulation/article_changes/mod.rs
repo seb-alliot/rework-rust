@@ -115,11 +115,10 @@ pub async fn add(
     hold_server(&transaction, &data_id).await?;
     let rank = match asked {
         Some(rank) => rank,
-        None => Entity::find()
+        None => search!(Entity => GuildId eq data_id.as_str(), desc SortOrder)
+            .into_select()
             .select_only()
             .column(Column::SortOrder)
-            .filter(Column::GuildId.eq(data_id.as_str()))
-            .order_by_desc(Column::SortOrder)
             .into_tuple::<i32>()
             .one(&transaction)
             .await?
@@ -142,8 +141,8 @@ async fn article_of<C: ConnectionTrait>(
     data_id: &str,
     article_id: &str,
 ) -> Result<Model, Failure> {
-    Entity::find_by_id(article_id)
-        .filter(Column::GuildId.eq(data_id))
+    search!(Entity => Id eq article_id, GuildId eq data_id)
+        .into_select()
         .one(db)
         .await?
         .ok_or_else(article_not_found)

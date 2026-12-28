@@ -78,10 +78,10 @@ async fn is_role_taken(db: &ADb, role_id: &str, own: Option<&str>) -> Result<boo
 
 /// The name of the clan.
 async fn clan_of(db: &ADb, data_id: &str, clan_id: &str) -> Result<String, Failure> {
-    clan::Entity::find_by_id(clan_id)
+    search!(clan::Entity => Id eq clan_id, GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(clan::Column::Name)
-        .filter(clan::Column::GuildId.eq(data_id))
         .into_tuple()
         .one(db)
         .await?

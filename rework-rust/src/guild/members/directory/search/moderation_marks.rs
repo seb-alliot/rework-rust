@@ -57,14 +57,13 @@ async fn marks_of(db: &ADb, data_id: &str, ids: &[&str]) -> Result<HashMap<Strin
         .group_by(sanction::Column::TargetUserId)
         .into_tuple::<(String, i64, i64)>()
         .all(db);
-    let noted = profile::Entity::find()
-        .select_only()
-        .columns([profile::Column::UserId, profile::Column::ModeratorNote])
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::UserId.is_in(ids.iter().copied()))
-        .filter(profile::Column::ModeratorNote.is_not_null())
-        .into_tuple::<(String, String)>()
-        .all(db);
+    let noted = search!(profile::Entity =>
+        GuildId eq data_id, UserId in (ids), ModeratorNote not_null)
+    .into_select()
+    .select_only()
+    .columns([profile::Column::UserId, profile::Column::ModeratorNote])
+    .into_tuple::<(String, String)>()
+    .all(db);
     let (counted, noted) = tokio::try_join!(counted, noted)?;
     let mut marks: HashMap<String, Marks> = HashMap::new();
     for (user_id, active_sanctions, recent_warns) in counted {

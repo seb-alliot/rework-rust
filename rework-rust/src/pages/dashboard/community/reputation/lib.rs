@@ -199,7 +199,7 @@ async fn show(
     };
     let path = format!("{PATH}?period={}", ranked_over.code());
     let (shell, zone, answer) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         visit.timezone(engine),
         read_answer::<Answer>(async {
             Ok::<_, Failure>(
@@ -256,12 +256,14 @@ async fn show(
             Tab::Settings => page.settings = Some(settings::load(visit, &state, answer).await),
         }
     }
-    let (template, shell) = if is_whole {
-        (TEMPLATE, Some(&shell))
-    } else {
-        (PART, None)
-    };
-    Ok(render_page(request, template, shell, "reputation", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "reputation",
+        &page,
+    ))
 }
 
 /// The address of a tab with its filters.

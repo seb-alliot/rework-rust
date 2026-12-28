@@ -38,7 +38,6 @@ use sheet::{Known, Sheet};
 use studio::{FORMAT_TEXTS, Start, Studio};
 use tools::{
     answers::route_answers::{path_with, read_answer},
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
@@ -171,7 +170,7 @@ async fn show(
         server_choices::roles(visit).await.unwrap_or_default()
     };
     let (shell, answer, detail, channels, zone, roles) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(listing::read(visit.engine(), visit.member.clone())),
         detail,
         server_choices::writable_channels(visit),
@@ -226,12 +225,14 @@ async fn show(
         content,
         text,
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "tournaments", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "tournaments",
+        &page,
+    ))
 }
 
 /// The same tournament, for whoever has the link.

@@ -31,7 +31,6 @@ use tools::{
     answers::route_answers::read_answer,
     discord::emojis::Emojis,
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::translated_texts::{Texts, text, texts},
 };
@@ -134,7 +133,7 @@ async fn show(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let (shell, answer, zone, channels, confessions, riddles) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(fun::read(visit.engine(), visit.member.clone())),
         visit.timezone(engine),
         server_choices::writable_channels(visit),
@@ -217,10 +216,12 @@ async fn show(
             Tab::Settings => page.form = Some(Form::of(config, channels)),
         }
     }
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, MODULE, &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        MODULE,
+        &page,
+    ))
 }

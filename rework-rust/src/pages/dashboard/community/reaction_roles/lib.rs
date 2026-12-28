@@ -37,7 +37,7 @@ use guild_reaction_roles::{menus, presets};
 use tools::{
     answers::route_answers::{path_with, read_answer},
     discord::emojis::Emojis,
-    forms::{form_choices, htmx_forms::is_from_htmx},
+    forms::form_choices,
     page::page_links::{link_to, query_of},
     writing::translated_texts::{Texts, number, text, text_with, texts},
 };
@@ -127,7 +127,7 @@ async fn show(
     asked: &Asked,
 ) -> Result<Response, Failure> {
     let (shell, answer, server) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<MenusAnswer>(menus::read(visit.engine(), visit.member.clone())),
         server::server(visit.guild_id()),
     );
@@ -227,12 +227,14 @@ async fn show(
         here,
         text: texts(texts::TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "roles", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "roles",
+        &page,
+    ))
 }
 
 /// The roles the staff may pick, the highest first: neither the one everybody

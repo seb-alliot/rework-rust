@@ -20,7 +20,6 @@ use guild_core::access::Own;
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     writing::{
         kept_texts::kept_texts,
         translated_texts::{Texts, text, text_with},
@@ -91,7 +90,7 @@ pub(super) async fn show(
         .as_ref()
         .map(|source| format!("/emoji-bans/sources/{source}"));
     let (shell, answer, servers, assets) = tokio::join!(
-        page_frame::load(engine, &visit.member, FILTERS),
+        page_frame::load_asked(engine, &visit.member, FILTERS, &request.headers),
         read_answer::<Answer>(emoji_bans::read(visit.engine(), Own(visit.member.clone()))),
         async {
             if query.is_empty() {
@@ -162,12 +161,14 @@ pub(super) async fn show(
         form_fields.field_disabled(name, !may_manage);
     }
     request.context.insert(NEW_RULE, &form);
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (FRAGMENT, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "emojis", &page))
+    let template = if shell.is_some() { TEMPLATE } else { FRAGMENT };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "emojis",
+        &page,
+    ))
 }
 
 /// What the rules refuse already: its kind and its key.

@@ -2,7 +2,7 @@
 use std::borrow::Cow;
 
 use runique::prelude::Serialize;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use crate::{
@@ -285,7 +285,7 @@ impl ShownLotteries {
             user_id: &winner.user_id,
             prize: stored::prize(&winner.prize),
             display_name: who.map_or_else(
-                || format!("Utilisateur {}", winner.user_id).into(),
+                || tf("api.unnamed_user", &[&winner.user_id]).into(),
                 |who| who.name.as_str().into(),
             ),
             avatar_url: who.and_then(|who| who.avatar_url.as_deref()),

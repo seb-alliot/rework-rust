@@ -79,15 +79,14 @@ pub async fn risk_of_member(
         .expr_as(Func::sum(Expr::col(Column::Weight)).filter(alive), "score")
         .into_tuple::<(i64, Option<i64>)>()
         .one(db);
-    let sanctions = Entity::find()
-        .select_only()
-        .columns([Column::Kind, Column::CreatedAt])
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::TargetUserId.is_in(accounts.iter().copied()))
-        .order_by_desc(Column::CreatedAt)
-        .limit(MOST_SANCTIONS)
-        .into_tuple::<(SanctionType, NaiveDateTime)>()
-        .all(db);
+    let sanctions = search!(Entity =>
+        GuildId eq data_id, TargetUserId in (accounts), desc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([Column::Kind, Column::CreatedAt])
+    .limit(MOST_SANCTIONS)
+    .into_tuple::<(SanctionType, NaiveDateTime)>()
+    .all(db);
     let of_server = Entity::find()
         .select_only()
         .column_as(Column::Weight.sum(), "weight")

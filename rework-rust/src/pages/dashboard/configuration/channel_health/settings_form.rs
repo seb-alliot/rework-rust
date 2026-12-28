@@ -57,7 +57,7 @@ impl SettingsForm {
     pub(super) async fn of(request: &Page, visit: &Visit) -> Result<Self, DbErr> {
         let guild_id = visit.guild_id();
         let (row, channels) = tokio::join!(
-            config::Entity::find_by_id(guild_id).one(request.db()),
+            search!(config::Entity => GuildId eq guild_id).first(request.db()),
             writable_channels(visit),
         );
         let row = row?;

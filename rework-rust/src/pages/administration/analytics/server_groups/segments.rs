@@ -168,6 +168,7 @@ pub(crate) fn name_of(bucket: &str) -> Option<String> {
     match bucket {
         "" => None,
         "inconnu" => Some(text("cns_an_seg_unknown")),
+        "aucun" => Some(text("cns_none")),
         "principale" => Some(text("cns_an_seg_main")),
         bucket => Some(bucket.to_string()),
     }

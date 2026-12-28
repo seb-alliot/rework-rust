@@ -75,12 +75,10 @@ pub async fn add_events(
     if done.is_empty() {
         return Ok(());
     }
-    let last = event::Entity::find()
+    let last = search!(event::Entity => CaseId eq case_id, desc CreatedAt, desc Id)
+        .into_select()
         .select_only()
         .columns([event::Column::Hash, event::Column::CreatedAt])
-        .filter(event::Column::CaseId.eq(case_id))
-        .order_by_desc(event::Column::CreatedAt)
-        .order_by_desc(event::Column::Id)
         .into_tuple::<(Option<String>, NaiveDateTime)>()
         .one(transaction)
         .await?;
@@ -137,7 +135,7 @@ pub async fn case_answer(
     let attachments = search!(attachment::Entity => CaseId eq id, asc CreatedAt).all(db);
     let tasks = search!(task::Entity => CaseId eq id, asc CreatedAt).all(db);
     let messages = search!(message::Entity => CaseId eq id, asc CreatedAt).all(db);
-    let case = case::Entity::find_by_id(id).one(db);
+    let case = search!(case::Entity => Id eq id).first(db);
     let (case, notes, events, attachments, tasks, messages) =
         tokio::try_join!(case, notes, events, attachments, tasks, messages)?;
     let case = case.ok_or_else(not_found)?;

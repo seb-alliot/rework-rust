@@ -19,7 +19,10 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member).await?;
     let guild_id = member.guild_id.as_str();
-    if let Some(saved) = settings::Entity::find_by_id(guild_id).one(db).await? {
+    if let Some(saved) = search!(settings::Entity => GuildId eq guild_id)
+        .first(db)
+        .await?
+    {
         return Ok(Json(json!({ "config": shown_settings(&saved) })).into_response());
     }
 

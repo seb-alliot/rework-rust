@@ -126,11 +126,10 @@ pub async fn read(
     // The arrivals are counted server by server; the sanctions are shared
     // inside a network.
     let (arrivals, sanctioned) = tokio::join!(
-        invite::Entity::find()
+        search!(invite::Entity => GuildId eq member.guild_id.as_str(), desc JoinedAt)
+            .into_select()
             .select_only()
             .columns([invite::Column::UserId, invite::Column::InviterId])
-            .filter(invite::Column::GuildId.eq(member.guild_id.as_str()))
-            .order_by_desc(invite::Column::JoinedAt)
             .limit(MOST_ARRIVALS)
             .into_tuple::<(String, Option<String>)>()
             .all(db),
@@ -168,19 +167,20 @@ pub async fn read(
 /// some of the distrust. Nobody when the sanctions can't be read, as in the
 /// bot.
 async fn sanctioned(db: &ADb, data_id: &str) -> HashSet<String> {
-    let members: Result<Vec<String>, DbErr> = sanction::Entity::find()
-        .select_only()
-        .column(sanction::Column::TargetUserId)
-        .filter(sanction::Column::GuildId.eq(data_id))
-        .filter(sanction::Column::Kind.is_in([
-            SanctionType::Ban,
-            SanctionType::Softban,
-            SanctionType::Kick,
-            SanctionType::TempBan,
-        ]))
-        .limit(MOST_SANCTIONS)
-        .into_tuple()
-        .all(db)
-        .await;
+    let kinds = [
+        SanctionType::Ban,
+        SanctionType::Softban,
+        SanctionType::Kick,
+        SanctionType::TempBan,
+    ];
+    let members: Result<Vec<String>, DbErr> = search!(sanction::Entity =>
+        GuildId eq data_id, Kind in (kinds))
+    .into_select()
+    .select_only()
+    .column(sanction::Column::TargetUserId)
+    .limit(MOST_SANCTIONS)
+    .into_tuple()
+    .all(db)
+    .await;
     members.unwrap_or_default().into_iter().collect()
 }

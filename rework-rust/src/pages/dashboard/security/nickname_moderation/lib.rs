@@ -27,7 +27,6 @@ use page_content::{Config, Content, exempt};
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 use word_lists::{Language, Words};
@@ -101,7 +100,7 @@ async fn show(
     sent: Sent,
 ) -> Result<Response, Failure> {
     let (shell, config, words, language) = tokio::join!(
-        page_frame::load(engine, &visit.member, FILTERS),
+        page_frame::load_asked(engine, &visit.member, FILTERS, &request.headers),
         read_answer::<Config>(nickname_moderation::read(
             visit.engine(),
             visit.member.clone()
@@ -147,10 +146,12 @@ async fn show(
     request.context.insert("word_switch", &switch);
     request.context.insert("new_nickname", &nickname);
     request.context.insert("new_member", &member);
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PARTS, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "nicknames", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PARTS };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "nicknames",
+        &page,
+    ))
 }

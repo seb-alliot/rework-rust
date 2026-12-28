@@ -196,14 +196,14 @@ struct Counted {
 impl Counted {
     async fn read(db: &ADb, guild_id: &str, data_id: &str, range: &Range) -> Result<Self, DbErr> {
         let (start, end) = range.keys();
-        let settings = config::Entity::find()
+        let settings = search!(config::Entity => GuildId eq data_id)
+            .into_select()
             .select_only()
             .columns([
                 config::Column::Enabled,
                 config::Column::ReviewThreshold,
                 config::Column::AutoThreshold,
             ])
-            .filter(config::Column::GuildId.eq(data_id))
             .into_tuple::<(bool, i32, i32)>()
             .one(db);
         // The totals are those of the days, added up below.

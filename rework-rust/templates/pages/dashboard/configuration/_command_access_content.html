@@ -58,11 +58,11 @@
                                 > %}<div class="bare-fields">{% form.rule_form.blocked_role_ids %}</div>{% </field> %}
                                 {% <field
                                     id="id_command_rule-allowed_user_ids"
-                                    label={text.commands_sec_members ~ " : " ~ text.commands_users_allow_btn}
+                                    label={text.commands_sec_members ~ kotbo_text(key="common_colon") ~ " " ~ text.commands_users_allow_btn}
                                 > %}<div class="bare-fields">{% form.rule_form.allowed_user_ids %}</div>{% </field> %}
                                 {% <field
                                     id="id_command_rule-blocked_user_ids"
-                                    label={text.commands_sec_members ~ " : " ~ text.commands_users_block_btn}
+                                    label={text.commands_sec_members ~ kotbo_text(key="common_colon") ~ " " ~ text.commands_users_block_btn}
                                 > %}<div class="bare-fields">{% form.rule_form.blocked_user_ids %}</div>{% </field> %}
                             </div>
                         </div>

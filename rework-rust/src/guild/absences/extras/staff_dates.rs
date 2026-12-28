@@ -1,7 +1,7 @@
 //! What the staff follows: tasks, tutorings, sanctions, absences, reminders.
 use chrono::TimeDelta;
 use runique::prelude::*;
-use sea_orm::{Condition, DerivePartialModel};
+use sea_orm::DerivePartialModel;
 
 use super::{Item, Items, LONGEST_TITLE, MOST_RUNS_A_DAY, Meta, Period, name_of, said};
 use crate::named_staff::named_staff;
@@ -69,9 +69,8 @@ struct PlannedTask {
 
 /// The runs of the planned tasks, the server's own even inside a network.
 pub(super) async fn tasks(period: Period<'_>) -> Items {
-    let tasks = task::Entity::find()
-        .filter(task::Column::GuildId.eq(period.guild_id))
-        .filter(task::Column::Enabled.eq(true))
+    let tasks = search!(task::Entity => GuildId eq period.guild_id, Enabled eq true)
+        .into_select()
         .into_partial_model::<PlannedTask>()
         .all(period.db)
         .await?;
@@ -120,19 +119,19 @@ struct EndingTutoring {
 /// The ends of the tutorings going on: the date set, else the days planned
 /// from the start. A tutoring is the server's own, even inside a network.
 pub(super) async fn tutorings(period: Period<'_>) -> Items {
-    let mut ending: Vec<(NaiveDateTime, EndingTutoring)> = tutoring::Entity::find()
-        .filter(tutoring::Column::GuildId.eq(period.guild_id))
-        .filter(tutoring::Column::Status.eq(TestingPeriodStatus::Ongoing))
-        .into_partial_model::<EndingTutoring>()
-        .all(period.db)
-        .await?
-        .into_iter()
-        .map(|tutoring| {
-            let planned = TimeDelta::days(i64::from(tutoring.planned_duration_days));
-            let end = tutoring.end_date.unwrap_or(tutoring.start_date + planned);
-            (end, tutoring)
-        })
-        .collect();
+    let mut ending: Vec<(NaiveDateTime, EndingTutoring)> = search!(tutoring::Entity =>
+        GuildId eq period.guild_id, Status eq TestingPeriodStatus::Ongoing)
+    .into_select()
+    .into_partial_model::<EndingTutoring>()
+    .all(period.db)
+    .await?
+    .into_iter()
+    .map(|tutoring| {
+        let planned = TimeDelta::days(i64::from(tutoring.planned_duration_days));
+        let end = tutoring.end_date.unwrap_or(tutoring.start_date + planned);
+        (end, tutoring)
+    })
+    .collect();
     ending.retain(|(end, _)| period.holds(*end, None));
     let ids: HashSet<&str> = ending
         .iter()
@@ -175,15 +174,15 @@ struct EndingSanction {
 }
 
 pub(super) async fn sanctions(period: Period<'_>) -> Items {
-    let sanctions = sanction::Entity::find()
-        .filter(sanction::Column::GuildId.eq(period.data_id))
-        .filter(sanction::Column::Status.eq(SanctionStatus::Active))
-        .filter(sanction::Column::Kind.is_in([SanctionType::Timeout, SanctionType::TempBan]))
-        .filter(sanction::Column::ExpiresAt.between(period.start, period.end))
-        .limit(MOST_SANCTIONS)
-        .into_partial_model::<EndingSanction>()
-        .all(period.db)
-        .await?;
+    let sanctions = search!(sanction::Entity =>
+        GuildId eq period.data_id, Status eq SanctionStatus::Active,
+        Kind in ([SanctionType::Timeout, SanctionType::TempBan]),
+        ExpiresAt range (period.start, period.end))
+    .into_select()
+    .limit(MOST_SANCTIONS)
+    .into_partial_model::<EndingSanction>()
+    .all(period.db)
+    .await?;
     let shown = sanctions.into_iter().map(|sanction| Item {
         kind: "sanction_end",
         id: sanction.id,
@@ -216,28 +215,20 @@ pub(super) struct TeamAbsence {
 /// The absences of the whole team: the calendar only has the members ticked,
 /// and the page warns when too few are left.
 pub(super) async fn absences(period: Period<'_>) -> Result<Vec<TeamAbsence>, DbErr> {
-    let absences: Vec<AbsenceRow> = absence::Entity::find()
-        .select_only()
-        .columns([
-            absence::Column::StaffUserId,
-            absence::Column::StartDate,
-            absence::Column::EndDate,
-        ])
-        .filter(absence::Column::GuildId.eq(period.data_id))
-        .filter(absence::Column::Status.is_in([
-            AbsenceStatus::Approved,
-            AbsenceStatus::Acknowledged,
-            AbsenceStatus::Pending,
-        ]))
-        .filter(absence::Column::StartDate.lte(period.end))
-        .filter(
-            Condition::any()
-                .add(absence::Column::EndDate.gte(period.start))
-                .add(absence::Column::IsIndefinite.eq(true)),
-        )
-        .into_tuple()
-        .all(period.db)
-        .await?;
+    let absences: Vec<AbsenceRow> = search!(absence::Entity =>
+        GuildId eq period.data_id,
+        Status in ([AbsenceStatus::Approved, AbsenceStatus::Acknowledged, AbsenceStatus::Pending]),
+        StartDate lte period.end, or(EndDate gte period.start, IsIndefinite eq true))
+    .into_select()
+    .select_only()
+    .columns([
+        absence::Column::StaffUserId,
+        absence::Column::StartDate,
+        absence::Column::EndDate,
+    ])
+    .into_tuple()
+    .all(period.db)
+    .await?;
     // Collected first: a closure that lends a name, kept inside a future,
     // stops the handler from being `Send`.
     let ids: HashSet<&str> = absences.iter().map(|(away, ..)| away.as_str()).collect();

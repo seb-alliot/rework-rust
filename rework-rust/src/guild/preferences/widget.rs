@@ -126,14 +126,14 @@ pub async fn renew_token(
     Own(member): Own,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let Some(id) = Entity::find()
-        .select_only()
-        .column(Column::Id)
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(Column::UserId.eq(member.session.user_id.as_str()))
-        .into_tuple::<String>()
-        .one(db)
-        .await?
+    let Some(id) = search!(Entity =>
+        GuildId eq member.guild_id.as_str(), UserId eq member.session.user_id.as_str())
+    .into_select()
+    .select_only()
+    .column(Column::Id)
+    .into_tuple::<String>()
+    .one(db)
+    .await?
     else {
         let why = t("api.widget_not_subscribed");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));

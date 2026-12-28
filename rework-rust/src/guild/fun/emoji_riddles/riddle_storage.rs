@@ -37,14 +37,14 @@ pub(super) struct Written {
 
 /// The riddles of the server, the oldest first.
 pub(super) async fn of_server(db: &ADb, data_id: &str) -> Result<Vec<Riddle>, DbErr> {
-    let riddles: Vec<(String, String, Option<Vec<String>>)> = Entity::find()
-        .select_only()
-        .columns([Column::Id, Column::Emojis, Column::Answers])
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_asc(Column::CreatedAt)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let riddles: Vec<(String, String, Option<Vec<String>>)> = search!(Entity =>
+        GuildId eq data_id, asc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([Column::Id, Column::Emojis, Column::Answers])
+    .into_tuple()
+    .all(db)
+    .await?;
     Ok(riddles
         .into_iter()
         .map(|(id, emojis, answers)| Riddle {

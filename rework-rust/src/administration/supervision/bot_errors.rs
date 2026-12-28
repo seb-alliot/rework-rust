@@ -42,10 +42,10 @@ impl Asked {
         let Some(id) = &self.group else {
             return Ok(None);
         };
-        let found = Entity::find()
+        let found = search!(Entity => Id eq id.as_str())
+            .into_select()
             .select_only()
             .columns([Column::Message, Column::Source])
-            .filter(Column::Id.eq(id.as_str()))
             .into_tuple::<(String, Option<String>)>()
             .one(db)
             .await?;

@@ -65,17 +65,18 @@ fn cohort(month: NaiveDate, payers: &[Payer], today: NaiveDate) -> Cohort {
 }
 
 pub(super) async fn count(db: &ADb) -> Result<Vec<Cohort>, DbErr> {
-    let paid: Vec<(NaiveDateTime, Option<NaiveDateTime>, i32)> = lifecycle::Entity::find()
-        .select_only()
-        .columns([
-            lifecycle::Column::FirstPaidAt,
-            lifecycle::Column::ChurnedAt,
-            lifecycle::Column::MrrCents,
-        ])
-        .filter(lifecycle::Column::FirstPaidAt.is_not_null())
-        .into_tuple()
-        .all(db)
-        .await?;
+    let paid: Vec<(NaiveDateTime, Option<NaiveDateTime>, i32)> = search!(lifecycle::Entity =>
+        FirstPaidAt not_null)
+    .into_select()
+    .select_only()
+    .columns([
+        lifecycle::Column::FirstPaidAt,
+        lifecycle::Column::ChurnedAt,
+        lifecycle::Column::MrrCents,
+    ])
+    .into_tuple()
+    .all(db)
+    .await?;
     let mut by_month: BTreeMap<NaiveDate, Vec<Payer>> = BTreeMap::new();
     for (paid_at, lost_at, cents) in paid {
         let month = first_of_month(paid_at.date());

@@ -6,7 +6,7 @@ mod answers;
 pub use answers::{CreatedPreset, PresetAnswer, PresetsAnswer, ShareTokenAnswer, ShownPreset};
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::{Condition, TransactionTrait};
+use sea_orm::TransactionTrait;
 
 use super::{ActiveModel as SettingsChange, Column as SettingsColumn, Entity as Settings};
 use base_auth::signed_in::SignedIn;
@@ -114,15 +114,16 @@ pub async fn share(
     Path(PresetInPath { preset_id }): Path<PresetInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let shared_before = Entity::find_by_id(preset_id.as_str())
-        .select_only()
-        .column(Column::ShareToken)
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(Column::CreatorId.eq(member.session.user_id.as_str()))
-        .into_tuple::<Option<String>>()
-        .one(db)
-        .await?
-        .ok_or_else(not_found)?;
+    let shared_before = search!(Entity =>
+        Id eq preset_id.as_str(), GuildId eq member.guild_id.as_str(),
+        CreatorId eq member.session.user_id.as_str())
+    .into_select()
+    .select_only()
+    .column(Column::ShareToken)
+    .into_tuple::<Option<String>>()
+    .one(db)
+    .await?
+    .ok_or_else(not_found)?;
     let token = match shared_before {
         Some(token) => token,
         None => random_text::<TOKEN_BYTES>().ok_or_else(|| {
@@ -154,19 +155,16 @@ pub async fn apply(
     Path(PresetInPath { preset_id }): Path<PresetInPath>,
 ) -> Result<Response, Failure> {
     let (guild_id, user_id) = (member.guild_id.as_str(), member.session.user_id.as_str());
-    let layout = Entity::find_by_id(preset_id.as_str())
-        .select_only()
-        .column(Column::Layout)
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(
-            Condition::any()
-                .add(Column::CreatorId.eq(user_id))
-                .add(Column::IsPublic.eq(true)),
-        )
-        .into_tuple::<Value>()
-        .one(&engine.db)
-        .await?
-        .ok_or_else(not_found)?;
+    let layout = search!(Entity =>
+        Id eq preset_id.as_str(), GuildId eq guild_id,
+        or(CreatorId eq user_id, IsPublic eq true))
+    .into_select()
+    .select_only()
+    .column(Column::Layout)
+    .into_tuple::<Value>()
+    .one(&engine.db)
+    .await?
+    .ok_or_else(not_found)?;
 
     let answer = Json(json!({ "ok": true, "layout": layout })).into_response();
     let transaction = engine.db.begin().await?;

@@ -74,8 +74,8 @@ pub async fn read(
         .iter()
         .map(|resignation| resignation.staff_user_id.as_str())
         .collect();
-    let staff: Vec<StaffCard> = staff_member::Entity::find()
-        .filter(staff_member::Column::Id.is_in(staff_ids))
+    let staff: Vec<StaffCard> = search!(staff_member::Entity => Id in (staff_ids))
+        .into_select()
         .into_partial_model()
         .all(db)
         .await?;

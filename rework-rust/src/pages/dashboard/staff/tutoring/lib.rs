@@ -26,7 +26,6 @@ use dashboard_frame::{
     visit::member_visit::{Visit, render_page},
 };
 use tools::{
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
@@ -97,7 +96,7 @@ async fn show(
     asked: &Asked,
 ) -> Result<Response, Failure> {
     let (shell, zone, read) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         visit.timezone(engine),
         Read::ask(visit, name, asked),
     );
@@ -137,11 +136,8 @@ async fn show(
             }
         }
     }
-    Ok(if is_from_htmx(&request.headers) {
-        render_page(request, PART, None, NAME, &page)
-    } else {
-        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
-    })
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(request, template, shell.as_ref(), NAME, &page))
 }
 
 /// What the bot answers for a view; `None` when it doesn't.

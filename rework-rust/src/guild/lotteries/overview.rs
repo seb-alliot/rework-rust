@@ -106,20 +106,19 @@ type Drawn = (String, String, NaiveDateTime);
 
 /// The last lotteries drawn, the oldest first.
 async fn last_drawn(db: &ADb, data_id: &str) -> Result<Vec<Drawn>, DbErr> {
-    let drawn: Vec<(String, String, Option<NaiveDateTime>)> = lottery::Entity::find()
-        .select_only()
-        .columns([
-            lottery::Column::Id,
-            lottery::Column::Title,
-            lottery::Column::DrawnAt,
-        ])
-        .filter(lottery::Column::GuildId.eq(data_id))
-        .filter(lottery::Column::Status.eq("DRAWN"))
-        .order_by_desc(lottery::Column::DrawnAt)
-        .limit(LOTTERIES_COUNTED)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let drawn: Vec<(String, String, Option<NaiveDateTime>)> = search!(lottery::Entity =>
+        GuildId eq data_id, Status eq "DRAWN", desc DrawnAt)
+    .into_select()
+    .select_only()
+    .columns([
+        lottery::Column::Id,
+        lottery::Column::Title,
+        lottery::Column::DrawnAt,
+    ])
+    .limit(LOTTERIES_COUNTED)
+    .into_tuple()
+    .all(db)
+    .await?;
     let mut drawn: Vec<Drawn> = drawn
         .into_iter()
         .filter_map(|(id, title, drawn_at)| Some((id, title, drawn_at?)))

@@ -65,10 +65,10 @@ pub async fn have_changed(engine: &AEngine, member: &InGuild, id: &str) -> Resul
     let Some(saved) = thread_rows::last_saved(engine, guild_id, id).await? else {
         return Ok(false);
     };
-    let buttons: Option<Value> = Entity::find_by_id(id)
+    let buttons: Option<Value> = search!(Entity => Id eq id, GuildId eq guild_id)
+        .into_select()
         .select_only()
         .column(Column::Buttons)
-        .filter(Column::GuildId.eq(guild_id))
         .into_tuple()
         .one(&engine.db)
         .await?;
@@ -100,9 +100,8 @@ pub async fn hold_panel(
     }
     let turn = thread_rows::wait_for_turn(&member.guild_id, id).await;
     let transaction = engine.db.begin().await?;
-    let panel = Entity::find()
-        .filter(Column::Id.eq(id))
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
+    let panel = search!(Entity => Id eq id, GuildId eq member.guild_id.as_str())
+        .into_select()
         .lock_exclusive()
         .one(&transaction)
         .await?

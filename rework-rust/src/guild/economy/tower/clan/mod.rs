@@ -98,8 +98,8 @@ struct Contest {
 
 impl Contest {
     async fn of(db: &ADb, guild_id: &str, open: climb::Model) -> Result<Self, DbErr> {
-        let conquests = conquest::Entity::find()
-            .filter(conquest::Column::EventId.eq(open.id.as_str()))
+        let conquests = search!(conquest::Entity => EventId eq open.id.as_str())
+            .into_select()
             .into_partial_model()
             .all(db);
         let (conquests, climbed) = tokio::try_join!(conquests, floors_climbed(db, &open.id))?;
@@ -239,10 +239,10 @@ pub async fn read(
             GuildId eq data_id.as_str(), Status eq status, desc StartsAt)
         .first(db)
     };
-    let clans = clan::Entity::find()
+    let clans = search!(clan::Entity => GuildId eq data_id.as_str())
+        .into_select()
         .select_only()
         .columns([clan::Column::Id, clan::Column::Name])
-        .filter(clan::Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<(String, String)>()
         .all(db);
     // The settings and the clans being on are the server's own.
@@ -252,7 +252,7 @@ pub async fn read(
         (guild::Column::Id, guild_id),
     );
     let (settings, has_clans, open, last, clans, zone) = tokio::try_join!(
-        tower::Entity::find_by_id(guild_id.to_string()).one(db),
+        search!(tower::Entity => GuildId eq guild_id.to_string()).first(db),
         has_clans,
         climb_that_is("OPEN"),
         climb_that_is("CLOSED"),

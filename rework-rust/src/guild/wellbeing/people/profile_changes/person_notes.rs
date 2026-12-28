@@ -217,8 +217,8 @@ struct KeptNote {
 
 /// The note `id` of someone's file.
 async fn note_of(db: &ADb, person: &PersonFile, id: &str) -> Result<KeptNote, Failure> {
-    note::Entity::find_by_id(id)
-        .filter(note::Column::ProfileId.eq(person.id.as_str()))
+    search!(note::Entity => Id eq id, ProfileId eq person.id.as_str())
+        .into_select()
         .into_partial_model::<KeptNote>()
         .one(db)
         .await?

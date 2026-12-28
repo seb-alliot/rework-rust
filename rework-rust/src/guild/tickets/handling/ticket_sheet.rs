@@ -87,7 +87,8 @@ async fn archived(
         Option<NaiveDateTime>,
         NaiveDateTime,
     );
-    let kept: Option<Row> = transcript::Entity::find_by_id(transcript_id)
+    let kept: Option<Row> = search!(transcript::Entity => Id eq transcript_id, GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([
             transcript::Column::Format,
@@ -96,7 +97,6 @@ async fn archived(
             transcript::Column::EndTime,
             transcript::Column::CreatedAt,
         ])
-        .filter(transcript::Column::GuildId.eq(data_id))
         .into_tuple()
         .one(db)
         .await?;

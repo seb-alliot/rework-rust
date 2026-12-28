@@ -14,7 +14,7 @@ use server_analytics_frame::{
         chart_card::written_number,
         tenures::{Tenure, split},
     },
-    invitations::invite_sheet,
+    invitations::{invite_sheet, shown_code},
     overview::Ask,
 };
 use tools::writing::translated_texts::{text, text_with};
@@ -204,7 +204,7 @@ fn pressure(weeks: &[Week]) -> Option<Pressure> {
 
 fn source_shown(source: &Source, guild_id: &str) -> SourceShown {
     SourceShown {
-        code: source.invite_code.clone(),
+        code: shown_code(&source.invite_code),
         href: invite_sheet(guild_id, &source.invite_code),
         ratio: text_with(
             "an_adv_toxic_ratio",

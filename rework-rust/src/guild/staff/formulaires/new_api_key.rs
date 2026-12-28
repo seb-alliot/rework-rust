@@ -1,7 +1,10 @@
 //! `POST /dashboard/{guild_id}/profile/api_keys/create`: a key of the public API, made by
 //! a member of the staff for their own tools. `guild::staff::api_keys` makes the key, and
 //! holds its own route to the same rules.
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::*,
+    translation::{t, tf},
+};
 
 use entities_team::api_key;
 use form_shared::{
@@ -19,9 +22,13 @@ const PERMISSIONS: &str = "permissions";
 #[form(schema = api_key, fields = [name, permissions])]
 pub struct NewApiKey;
 
+/// The name of a key made without one.
+pub fn usual_name() -> String {
+    t("defaults.api_key_name").into_owned()
+}
+
 impl NewApiKey {
     pub const NAME: &'static str = "new_api_key";
-    pub const USUAL_NAME: &'static str = "Mon clé API";
 
     /// The permissions `sent`, each once, or why one of them is refused.
     pub fn permissions_in(sent: Vec<String>) -> Result<Vec<String>, String> {
@@ -34,10 +41,10 @@ impl NewApiKey {
         }
     }
 
-    /// What the key is called: `USUAL_NAME` without a name.
+    /// What the key is called: `usual_name` without a name.
     pub fn key_name(&self) -> String {
         match field_text(self.forms(), NAMED) {
-            "" => Self::USUAL_NAME.to_string(),
+            "" => usual_name(),
             name => name.to_string(),
         }
     }

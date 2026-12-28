@@ -33,14 +33,14 @@ pub(super) struct OwnTasks {
 
 pub(super) async fn read(reading: &Reading<'_>, user_id: &str) -> Section<OwnTasks> {
     let db = &reading.engine.db;
-    let staff_id: Option<String> = staff_member::Entity::find()
-        .select_only()
-        .column(staff_member::Column::Id)
-        .filter(staff_member::Column::GuildId.eq(reading.data_id))
-        .filter(staff_member::Column::UserId.eq(user_id))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let staff_id: Option<String> = search!(staff_member::Entity =>
+        GuildId eq reading.data_id, UserId eq user_id)
+    .into_select()
+    .select_only()
+    .column(staff_member::Column::Id)
+    .into_tuple()
+    .one(db)
+    .await?;
     let Some(staff_id) = staff_id else {
         return Ok(OwnTasks::default());
     };

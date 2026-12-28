@@ -199,12 +199,10 @@ async fn waits_of(
     data_id: &str,
     (from, over): (NaiveDateTime, NaiveDateTime),
 ) -> Result<Vec<Moments>, DbErr> {
-    Entity::find()
+    search!(Entity => GuildId eq data_id, CreatedAt gte from, CreatedAt lt over)
+        .into_select()
         .select_only()
         .columns([Column::CreatedAt, Column::FirstResponseAt, Column::ClosedAt])
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::CreatedAt.gte(from))
-        .filter(Column::CreatedAt.lt(over))
         .limit(MOST_TICKETS)
         .into_tuple()
         .all(db)
@@ -217,10 +215,8 @@ async fn tickets_opened(
     data_id: &str,
     (from, over): (NaiveDateTime, NaiveDateTime),
 ) -> Result<Vec<Ticket>, DbErr> {
-    Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::CreatedAt.gte(from))
-        .filter(Column::CreatedAt.lt(over))
+    search!(Entity => GuildId eq data_id, CreatedAt gte from, CreatedAt lt over)
+        .into_select()
         .limit(MOST_TICKETS)
         .into_partial_model()
         .all(db)

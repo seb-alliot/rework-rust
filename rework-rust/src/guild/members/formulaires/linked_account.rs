@@ -7,7 +7,9 @@ use entities_sanctions::linked_account;
 use form_shared::{leave_labels_to_page, name_field_as};
 
 /// The reason kept when none is given.
-const USUAL_REASON: &str = "Action Administrateur (Dashboard)";
+pub fn usual_reason() -> String {
+    t("defaults.link_reason").into_owned()
+}
 
 #[form(schema = linked_account, fields = [user2_id, reason, user1_id])]
 pub struct LinkedAccount;
@@ -46,7 +48,7 @@ impl RuniqueForm for LinkedAccount {
 
     async fn clean_field(&mut self, name: &str) -> bool {
         if name == "reason" && self.cleaned::<String>(name).is_none() {
-            self.add_value(name, USUAL_REASON);
+            self.add_value(name, &usual_reason());
         }
         true
     }

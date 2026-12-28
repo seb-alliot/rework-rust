@@ -154,14 +154,14 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let first_kills = first_kill::Entity::find()
+    let first_kills = search!(first_kill::Entity => GuildId eq data_id.as_str())
+        .into_select()
         .select_only()
         .columns([
             first_kill::Column::MonsterName,
             first_kill::Column::UserId,
             first_kill::Column::CreatedAt,
         ])
-        .filter(first_kill::Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<(String, String, NaiveDateTime)>()
         .all(db);
     let (bestiary, settings, battles, first_kills) = tokio::try_join!(

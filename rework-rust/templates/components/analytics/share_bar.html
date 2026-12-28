@@ -9,7 +9,7 @@
                 {% if segment.value > 0 %}
                     <span class="share-bar-component__segment"
                           data-style="width: {{ segment.percent }}%; background: {{ segment.color }};"
-                          title="{{ segment.label }} : {{ segment.percent_label }}"></span>
+                          title="{{ segment.label }}{{ kotbo_text(key="common_colon") }} {{ segment.percent_label }}"></span>
                 {% endif %}
             {% endfor %}
         {% endif %}

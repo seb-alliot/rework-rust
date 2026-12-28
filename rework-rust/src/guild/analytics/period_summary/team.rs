@@ -2,8 +2,9 @@
 //! candidates, and how each one moderates.
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{ActiveEnum, DerivePartialModel};
+use std::borrow::Cow;
 
-use super::{super::rounded, UNKNOWN, period::Period, sanctions::Given};
+use super::{super::rounded, name_or_unknown, period::Period, sanctions::Given};
 use entities_questionnaires::{
     recruitment_candidature as candidate, recruitment_candidature::CandidatureStatus,
 };
@@ -35,7 +36,7 @@ struct Teammate {
 #[serde(rename_all = "camelCase")]
 pub struct Leader<'a> {
     pub user_id: &'a str,
-    pub name: &'a str,
+    pub name: Cow<'a, str>,
     pub grade: &'a str,
     pub avatar_url: Option<&'a str>,
     pub messages: i64,
@@ -84,22 +85,21 @@ pub(super) async fn staff_of_period(
     data_id: &str,
     period: &Period,
 ) -> Result<Team, DbErr> {
-    let members = staff::Entity::find()
-        .filter(staff::Column::GuildId.eq(data_id))
+    let members = search!(staff::Entity => GuildId eq data_id)
+        .into_select()
         .into_partial_model::<Teammate>()
         .all(db);
-    let activities = activity::Entity::find()
-        .select_only()
-        .columns([
-            activity::Column::StaffUserId,
-            activity::Column::MessageCount,
-            activity::Column::VoiceMinutes,
-        ])
-        .filter(activity::Column::GuildId.eq(data_id))
-        .filter(activity::Column::ActivityDate.gte(period.start))
-        .filter(activity::Column::ActivityDate.lte(period.end))
-        .into_tuple::<(String, i32, i32)>()
-        .all(db);
+    let activities = search!(activity::Entity =>
+        GuildId eq data_id, ActivityDate gte period.start, ActivityDate lte period.end)
+    .into_select()
+    .select_only()
+    .columns([
+        activity::Column::StaffUserId,
+        activity::Column::MessageCount,
+        activity::Column::VoiceMinutes,
+    ])
+    .into_tuple::<(String, i32, i32)>()
+    .all(db);
     let reports = report::Entity::find()
         .select_only()
         .column(report::Column::CreatedByUserId)
@@ -156,15 +156,14 @@ pub(super) async fn staff_of_period(
 
 /// The meetings of the period, and how many come to one on average.
 async fn attendance(db: &ADb, data_id: &str, period: &Period) -> Result<(usize, f64), DbErr> {
-    let meetings: Vec<String> = meeting::Entity::find()
-        .select_only()
-        .column(meeting::Column::Id)
-        .filter(meeting::Column::GuildId.eq(data_id))
-        .filter(meeting::Column::ScheduledAt.gte(period.start))
-        .filter(meeting::Column::ScheduledAt.lte(period.end))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let meetings: Vec<String> = search!(meeting::Entity =>
+        GuildId eq data_id, ScheduledAt gte period.start, ScheduledAt lte period.end)
+    .into_select()
+    .select_only()
+    .column(meeting::Column::Id)
+    .into_tuple()
+    .all(db)
+    .await?;
     if meetings.is_empty() {
         return Ok((0, 0.0));
     }
@@ -209,7 +208,7 @@ impl Team {
                     .or(member.username.as_deref());
                 Leader {
                     user_id: &member.user_id,
-                    name: name.unwrap_or(UNKNOWN),
+                    name: name_or_unknown(name),
                     grade: &member.grade,
                     avatar_url: member.avatar_url.as_deref(),
                     messages,

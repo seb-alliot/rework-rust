@@ -1,4 +1,5 @@
 // Generated from `packages/shared/src/workflow/recipeTemplates.ts` by `scripts/workflow_from_shared.mjs`: do not edit.
+import * as T from 'kotbo/workflow-texts';
 
 
 /** Recette prête à l'emploi proposée à la création d'un workflow. */
@@ -26,7 +27,7 @@ export const RECIPE_TEMPLATES                   = [
           kind: 'action',
           action: 'SendMessage',
           values: {
-            text: { from: 'text', template: 'Bienvenue {member.displayName} sur {guild.name} !' },
+            text: { from: 'text', template: T.RECIPE_WELCOME_TEXT },
             channel: { from: 'channel', channelId: '' },
           },
         },
@@ -61,7 +62,7 @@ export const RECIPE_TEMPLATES                   = [
               kind: 'action',
               action: 'SendMessage',
               values: {
-                text: { from: 'text', template: '⚠️ Compte récent : {member.tag} ({member.accountAgeDays} jours)' },
+                text: { from: 'text', template: T.RECIPE_YOUNG_ACCOUNT_TEXT },
                 channel: { from: 'channel', channelId: '' },
               },
             },
@@ -92,7 +93,7 @@ export const RECIPE_TEMPLATES                   = [
               values: {
                 member: { from: 'context', path: 'member' },
                 minutes: { from: 'number', value: 10 },
-                reason: { from: 'text', template: 'Lien d\'invitation non autorisé' },
+                reason: { from: 'text', template: T.RECIPE_ANTI_INVITE_REASON },
               },
             },
           ],
@@ -112,7 +113,7 @@ export const RECIPE_TEMPLATES                   = [
           kind: 'action',
           action: 'SendMessage',
           values: {
-            text: { from: 'text', template: '🎉 {member.displayName} passe niveau {level} !' },
+            text: { from: 'text', template: T.RECIPE_LEVEL_REWARD_TEXT },
             channel: { from: 'channel', channelId: '' },
           },
         },
@@ -173,7 +174,7 @@ export const RECIPE_TEMPLATES                   = [
             member: { from: 'context', path: 'member' },
             text: {
               from: 'text',
-              template: '{giver.displayName} t\'a remercié sur {guild.name} : {reason}. Tu as maintenant {reputation} points de réputation.',
+              template: T.RECIPE_REPUTATION_THANKS_DM_TEXT,
             },
           },
         },
@@ -199,7 +200,7 @@ export const RECIPE_TEMPLATES                   = [
               kind: 'action',
               action: 'SendMessage',
               values: {
-                text: { from: 'text', template: '{member.displayName} atteint {reputation} points de réputation. Merci pour ton aide !' },
+                text: { from: 'text', template: T.RECIPE_REPUTATION_MILESTONE_TEXT },
                 channel: { from: 'channel', channelId: '' },
               },
             },
@@ -222,7 +223,7 @@ export const RECIPE_TEMPLATES                   = [
           values: {
             text: {
               from: 'text',
-              template: 'Bonjour {member.displayName}, décris ton problème en détail, un membre du staff arrive.',
+              template: T.RECIPE_TICKET_WELCOME_TEXT,
             },
             channel: { from: 'context', path: 'channel' },
           },
@@ -242,7 +243,7 @@ export const RECIPE_TEMPLATES                   = [
           kind: 'action',
           action: 'SendMessage',
           values: {
-            text: { from: 'text', template: 'Bienvenue {member.displayName} sur {guild.name} !' },
+            text: { from: 'text', template: T.RECIPE_WELCOME_FOLLOWUP_TEXT },
             channel: { from: 'channel', channelId: '' },
           },
         },
@@ -255,7 +256,7 @@ export const RECIPE_TEMPLATES                   = [
             member: { from: 'context', path: 'member' },
             text: {
               from: 'text',
-              template: 'Salut {member.displayName}, ça fait un jour que tu es sur {guild.name}. Pense à lire les règles et à te présenter, on a hâte de te connaître !',
+              template: T.RECIPE_WELCOME_FOLLOWUP_TEXT_2,
             },
           },
         },
@@ -292,7 +293,7 @@ export const RECIPE_TEMPLATES                   = [
           kind: 'action',
           action: 'SendMessage',
           values: {
-            text: { from: 'text', template: 'Merci {member.displayName} pour ton boost, tu fais vivre {guild.name} !' },
+            text: { from: 'text', template: T.RECIPE_BOOST_THANKS_TEXT },
             channel: { from: 'channel', channelId: '' },
           },
         },
@@ -331,7 +332,7 @@ export const RECIPE_TEMPLATES                   = [
             member: { from: 'context', path: 'member' },
             text: {
               from: 'text',
-              template: 'Salut {member.displayName}, on ne t\'a pas vu sur {guild.name} depuis {days} jours. Passe nous dire bonjour quand tu veux !',
+              template: T.RECIPE_INACTIVE_REMINDER_TEXT,
             },
           },
         },
@@ -349,7 +350,7 @@ export const RECIPE_TEMPLATES                   = [
           kind: 'action',
           action: 'SendMessage',
           values: {
-            text: { from: 'text', template: 'Cela fait un an que {member.displayName} est parmi nous, merci de faire vivre {guild.name} !' },
+            text: { from: 'text', template: T.RECIPE_TENURE_ANNIVERSARY_TEXT },
             channel: { from: 'channel', channelId: '' },
           },
         },
@@ -389,7 +390,7 @@ export const RECIPE_TEMPLATES                   = [
               values: {
                 member: { from: 'context', path: 'member' },
                 minutes: { from: 'number', value: 10 },
-                reason: { from: 'text', template: 'Trop de messages en une heure' },
+                reason: { from: 'text', template: T.RECIPE_ANTI_FLOOD_REASON },
               },
             },
             {
@@ -397,7 +398,7 @@ export const RECIPE_TEMPLATES                   = [
               kind: 'action',
               action: 'SendLogMessage',
               values: {
-                text: { from: 'text', template: '{member.tag} a posté 50 messages en une heure : exclu 10 minutes.' },
+                text: { from: 'text', template: T.RECIPE_ANTI_FLOOD_TEXT },
               },
             },
           ],
@@ -427,7 +428,7 @@ export const RECIPE_TEMPLATES                   = [
               kind: 'action',
               action: 'AddMemberNote',
               values: {
-                text: { from: 'text', template: 'Score de risque élevé à la vérification ({member.riskScore}).' },
+                text: { from: 'text', template: T.RECIPE_SUSPICIOUS_ACCOUNT_TEXT },
                 member: { from: 'context', path: 'member' },
               },
             },
@@ -436,7 +437,7 @@ export const RECIPE_TEMPLATES                   = [
               kind: 'action',
               action: 'SendLogMessage',
               values: {
-                text: { from: 'text', template: '{member.tag} vient d\'être vérifié avec un score de risque de {member.riskScore}.' },
+                text: { from: 'text', template: T.RECIPE_SUSPICIOUS_ACCOUNT_TEXT_2 },
               },
             },
           ],
@@ -463,7 +464,7 @@ export const RECIPE_TEMPLATES                   = [
               action: 'AddToVariable',
               values: {
                 amount: { from: 'number', value: 1 },
-                name: { from: 'text', template: 'avertissements' },
+                name: { from: 'text', template: T.RECIPE_WARN_ESCALATION_NAME },
                 member: { from: 'context', path: 'member' },
               },
             },
@@ -474,7 +475,7 @@ export const RECIPE_TEMPLATES                   = [
               tests: [{
                 id: 'escalation-threshold-test',
                 condition: 'variable.member',
-                name: 'avertissements',
+                name: T.RECIPE_WARN_ESCALATION_NAME,
                 operator: 'gte',
                 value: { from: 'number', value: 3 },
               }],
@@ -486,7 +487,7 @@ export const RECIPE_TEMPLATES                   = [
                   values: {
                     member: { from: 'context', path: 'member' },
                     minutes: { from: 'number', value: 1440 },
-                    reason: { from: 'text', template: 'Troisième avertissement' },
+                    reason: { from: 'text', template: T.RECIPE_WARN_ESCALATION_REASON },
                   },
                 },
                 {
@@ -494,7 +495,7 @@ export const RECIPE_TEMPLATES                   = [
                   kind: 'action',
                   action: 'SetVariable',
                   values: {
-                    name: { from: 'text', template: 'avertissements' },
+                    name: { from: 'text', template: T.RECIPE_WARN_ESCALATION_NAME },
                     member: { from: 'context', path: 'member' },
                     amount: { from: 'number', value: 0 },
                   },
@@ -525,7 +526,7 @@ export const RECIPE_TEMPLATES                   = [
               kind: 'action',
               action: 'CreateTicket',
               values: {
-                subject: { from: 'text', template: 'Soutien' },
+                subject: { from: 'text', template: T.RECIPE_DISTRESS_TICKET_SUBJECT },
                 member: { from: 'context', path: 'member' },
               },
             },
@@ -584,7 +585,7 @@ export const RECIPE_TEMPLATES                   = [
           kind: 'action',
           action: 'CreateThread',
           values: {
-            name: { from: 'text', template: 'Réponses à {member.displayName}' },
+            name: { from: 'text', template: T.RECIPE_AUTO_THREAD_NAME },
             channel: { from: 'context', path: 'channel' },
             message: { from: 'context', path: 'message' },
           },
@@ -628,7 +629,7 @@ export const RECIPE_TEMPLATES                   = [
           kind: 'action',
           action: 'SendMessage',
           values: {
-            text: { from: 'text', template: 'Bonne semaine sur {guild.name} ! Pensez à relire les règles et à consulter les annonces.' },
+            text: { from: 'text', template: T.RECIPE_WEEKLY_REMINDER_TEXT },
             channel: { from: 'channel', channelId: '' },
           },
         },
@@ -649,12 +650,12 @@ export const RECIPE_TEMPLATES                   = [
           kind: 'action',
           action: 'SendEmbed',
           values: {
-            title: { from: 'text', template: 'Inscriptions ouvertes' },
-            description: { from: 'text', template: 'Clique sur « S\'inscrire » pour participer à l\'événement de la semaine.' },
+            title: { from: 'text', template: T.RECIPE_BUTTON_SIGNUP_POST_TITLE },
+            description: { from: 'text', template: T.RECIPE_BUTTON_SIGNUP_POST_DESCRIPTION },
             channel: { from: 'channel', channelId: '' },
             buttons: {
               from: 'text',
-              template: 'S\'inscrire | inscription | Tu es inscrit !\nSe désinscrire | desinscription | Tu es désinscrit.',
+              template: T.RECIPE_BUTTON_SIGNUP_POST_BUTTONS,
             },
           },
         },
@@ -742,7 +743,7 @@ export const RECIPE_TEMPLATES                   = [
               kind: 'action',
               action: 'SendLogMessage',
               values: {
-                text: { from: 'text', template: '{member.tag} a noté {rating}/5 son ticket « {subject} ». À reprendre avec lui.' },
+                text: { from: 'text', template: T.RECIPE_TICKET_LOW_RATING_TEXT },
               },
             },
           ],
@@ -769,7 +770,7 @@ export const RECIPE_TEMPLATES                   = [
               action: 'SendDM',
               values: {
                 member: { from: 'context', path: 'member' },
-                text: { from: 'text', template: 'Bonne nouvelle {member.displayName} : ta suggestion « {title} » a été approuvée sur {guild.name}. Merci !' },
+                text: { from: 'text', template: T.RECIPE_SUGGESTION_APPROVED_TEXT },
               },
             },
             {
@@ -798,7 +799,7 @@ export const RECIPE_TEMPLATES                   = [
           id: 'keyword-check',
           kind: 'condition',
           match: 'all',
-          tests: [{ id: 'keyword-test', condition: 'message.contains', value: { from: 'text', template: 'comment rejoindre' } }],
+          tests: [{ id: 'keyword-test', condition: 'message.contains', value: { from: 'text', template: T.RECIPE_KEYWORD_REPLY_VALUE } }],
           then: [
             { id: 'keyword-cooldown', kind: 'cooldown', seconds: 60, scope: 'channel' },
             {
@@ -807,7 +808,7 @@ export const RECIPE_TEMPLATES                   = [
               action: 'ReplyToMessage',
               values: {
                 message: { from: 'context', path: 'message' },
-                text: { from: 'text', template: 'Bonjour {member.displayName}, tout est expliqué dans le salon des annonces.' },
+                text: { from: 'text', template: T.RECIPE_KEYWORD_REPLY_TEXT },
               },
             },
           ],

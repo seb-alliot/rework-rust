@@ -26,27 +26,27 @@ pub async fn names_of_servers(
 
     let missing = missing_in(&names, ids);
     if !missing.is_empty() {
-        let kept: Vec<(String, String)> = external::Entity::find()
-            .select_only()
-            .columns([external::Column::GuildId, external::Column::Name])
-            .filter(external::Column::GuildId.is_in(missing))
-            .filter(external::Column::Name.ne(""))
-            .into_tuple()
-            .all(db)
-            .await?;
+        let kept: Vec<(String, String)> = search!(external::Entity =>
+            GuildId in (missing), Name ne "")
+        .into_select()
+        .select_only()
+        .columns([external::Column::GuildId, external::Column::Name])
+        .into_tuple()
+        .all(db)
+        .await?;
         names.extend(kept);
     }
     let missing = missing_in(&names, ids);
     if !missing.is_empty() {
-        let kept: Vec<(String, String)> = asset::Entity::find()
-            .select_only()
-            .columns([asset::Column::SourceGuildId, asset::Column::SourceGuildName])
-            .filter(asset::Column::SourceGuildId.is_in(missing))
-            .filter(asset::Column::SourceGuildName.is_not_null())
-            .distinct()
-            .into_tuple()
-            .all(db)
-            .await?;
+        let kept: Vec<(String, String)> = search!(asset::Entity =>
+            SourceGuildId in (missing), SourceGuildName not_null)
+        .into_select()
+        .select_only()
+        .columns([asset::Column::SourceGuildId, asset::Column::SourceGuildName])
+        .distinct()
+        .into_tuple()
+        .all(db)
+        .await?;
         names.extend(kept);
     }
     Ok(names)

@@ -1,7 +1,7 @@
 //! The sanctions given.
 use entities_sanctions::sanction::SanctionStatus;
 use runique::prelude::Serialize;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 
 use crate::MAX;
 use base_writing::format::iso_date;
@@ -42,10 +42,10 @@ pub async fn latest(db: &ADb, guild_id: &str) -> Result<Vec<ShownLatest>, DbErr>
         .map(|entry| {
             let target = entry
                 .target_tag
-                .unwrap_or_else(|| format!("Utilisateur {}", entry.target_user_id));
+                .unwrap_or_else(|| tf("api.unnamed_user", &[&entry.target_user_id]));
             let moderator = entry
                 .moderator_tag
-                .unwrap_or_else(|| format!("Modérateur {}", entry.moderator_user_id));
+                .unwrap_or_else(|| tf("api.unnamed_moderator", &[&entry.moderator_user_id]));
             ShownLatest {
                 id: entry.id,
                 kind: entry.kind,

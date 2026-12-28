@@ -176,7 +176,7 @@ pub async fn change(
     hold_server(&transaction, &data_id)
         .await
         .map_err(not_changed)?;
-    let of_server = || Entity::find().filter(Column::GuildId.eq(data_id.as_str()));
+    let of_server = || search!(Entity => GuildId eq data_id.as_str()).into_select();
     let known = of_server()
         .select_only()
         .column(Column::Id)

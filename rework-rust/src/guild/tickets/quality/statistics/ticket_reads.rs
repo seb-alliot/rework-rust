@@ -49,30 +49,29 @@ pub(super) async fn opened_since(
         Option<NaiveDateTime>,
         i32,
     );
-    let rows = ticket::Entity::find()
-        .select_only()
-        .columns([
-            ticket::Column::Status,
-            ticket::Column::CreatedAt,
-            ticket::Column::FirstResponseAt,
-            ticket::Column::FirstResponderId,
-            ticket::Column::ClosedAt,
-            ticket::Column::ClaimedById,
-            ticket::Column::ClaimedByName,
-            ticket::Column::TicketTypeLabel,
-            ticket::Column::Tags,
-            ticket::Column::LastMemberMessageAt,
-            ticket::Column::LastStaffMessageAt,
-            ticket::Column::StaffReminderCount,
-        ])
-        .filter(ticket::Column::GuildId.eq(data_id))
-        .filter(ticket::Column::CreatedAt.gte(since))
-        .filter(ticket::Column::Status.ne(TicketStatus::Pending))
-        .filter(ticket::Column::Status.ne(TicketStatus::Rejected))
-        .limit(MOST_TICKETS)
-        .into_tuple::<Row>()
-        .all(db)
-        .await?;
+    let rows = search!(ticket::Entity =>
+        GuildId eq data_id, CreatedAt gte since, Status ne TicketStatus::Pending,
+        Status ne TicketStatus::Rejected)
+    .into_select()
+    .select_only()
+    .columns([
+        ticket::Column::Status,
+        ticket::Column::CreatedAt,
+        ticket::Column::FirstResponseAt,
+        ticket::Column::FirstResponderId,
+        ticket::Column::ClosedAt,
+        ticket::Column::ClaimedById,
+        ticket::Column::ClaimedByName,
+        ticket::Column::TicketTypeLabel,
+        ticket::Column::Tags,
+        ticket::Column::LastMemberMessageAt,
+        ticket::Column::LastStaffMessageAt,
+        ticket::Column::StaffReminderCount,
+    ])
+    .limit(MOST_TICKETS)
+    .into_tuple::<Row>()
+    .all(db)
+    .await?;
     Ok(rows
         .into_iter()
         .map(|row| Ticket {
@@ -98,11 +97,10 @@ pub(super) async fn closed_since(
     data_id: &str,
     since: NaiveDateTime,
 ) -> Result<Vec<(NaiveDateTime, NaiveDateTime)>, DbErr> {
-    let rows = ticket::Entity::find()
+    let rows = search!(ticket::Entity => GuildId eq data_id, ClosedAt gte since)
+        .into_select()
         .select_only()
         .columns([ticket::Column::CreatedAt, ticket::Column::ClosedAt])
-        .filter(ticket::Column::GuildId.eq(data_id))
-        .filter(ticket::Column::ClosedAt.gte(since))
         .limit(MOST_TICKETS)
         .into_tuple::<(NaiveDateTime, Option<NaiveDateTime>)>()
         .all(db)
@@ -165,15 +163,14 @@ pub(super) async fn ratings_since(
     data_id: &str,
     since: NaiveDateTime,
 ) -> Result<Vec<(i32, Option<String>, NaiveDateTime)>, DbErr> {
-    rating::Entity::find()
+    search!(rating::Entity => GuildId eq data_id, CreatedAt gte since)
+        .into_select()
         .select_only()
         .columns([
             rating::Column::Rating,
             rating::Column::StaffId,
             rating::Column::CreatedAt,
         ])
-        .filter(rating::Column::GuildId.eq(data_id))
-        .filter(rating::Column::CreatedAt.gte(since))
         .limit(MOST_TICKETS)
         .into_tuple()
         .all(db)

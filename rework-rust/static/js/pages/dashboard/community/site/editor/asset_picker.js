@@ -22,7 +22,7 @@ onPage('#spe-assets', (dialog) => {
   let canDelete = false;
   let onPick = null;
 
-  const formatSize = (bytes) => (bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} Mo` : `${Math.round(bytes / 1024)} Ko`);
+  const formatSize = (bytes) => (bytes > 1024 * 1024 ? m.cns_megabytes({ n: (bytes / 1024 / 1024).toFixed(1) }) : m.cns_kilobytes({ n: Math.round(bytes / 1024) }));
 
   function pick(asset) {
     onPick?.(asset);

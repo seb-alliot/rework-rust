@@ -41,15 +41,14 @@ struct Given {
 }
 
 pub async fn sanctions(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let sanctions = sanction::Entity::find()
-        .filter(sanction::Column::GuildId.eq(page.servers.data))
-        .filter(sanction::Column::TargetUserId.eq(page.user_id))
-        .filter(sanction::Column::CreatedAt.lt(page.before))
-        .order_by_desc(sanction::Column::CreatedAt)
-        .limit(page.size)
-        .into_partial_model::<Given>()
-        .all(db)
-        .await?;
+    let sanctions = search!(sanction::Entity =>
+        GuildId eq page.servers.data, TargetUserId eq page.user_id, CreatedAt lt page.before,
+        desc CreatedAt)
+    .into_select()
+    .limit(page.size)
+    .into_partial_model::<Given>()
+    .all(db)
+    .await?;
 
     let mut events = Vec::new();
     for sanction in sanctions {
@@ -167,15 +166,14 @@ struct Appealed {
 }
 
 pub async fn appeals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let appeals = appeal::Entity::find()
-        .filter(appeal::Column::GuildId.eq(page.servers.data))
-        .filter(appeal::Column::UserId.eq(page.user_id))
-        .filter(appeal::Column::CreatedAt.lt(page.before))
-        .order_by_desc(appeal::Column::CreatedAt)
-        .limit(page.size)
-        .into_partial_model::<Appealed>()
-        .all(db)
-        .await?;
+    let appeals = search!(appeal::Entity =>
+        GuildId eq page.servers.data, UserId eq page.user_id, CreatedAt lt page.before,
+        desc CreatedAt)
+    .into_select()
+    .limit(page.size)
+    .into_partial_model::<Appealed>()
+    .all(db)
+    .await?;
 
     let mut events = Vec::new();
     for appeal in appeals {
@@ -258,21 +256,20 @@ pub async fn linked_accounts(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbE
 }
 
 pub async fn verifications(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let checks: Vec<(String, VerificationStatus, NaiveDateTime)> = verification::Entity::find()
-        .select_only()
-        .columns([
-            verification::Column::Id,
-            verification::Column::Status,
-            verification::Column::CreatedAt,
-        ])
-        .filter(verification::Column::GuildId.eq(page.servers.own))
-        .filter(verification::Column::UserId.eq(page.user_id))
-        .filter(verification::Column::CreatedAt.lt(page.before))
-        .order_by_desc(verification::Column::CreatedAt)
-        .limit(page.size)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let checks: Vec<(String, VerificationStatus, NaiveDateTime)> = search!(verification::Entity =>
+        GuildId eq page.servers.own, UserId eq page.user_id, CreatedAt lt page.before,
+        desc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([
+        verification::Column::Id,
+        verification::Column::Status,
+        verification::Column::CreatedAt,
+    ])
+    .limit(page.size)
+    .into_tuple()
+    .all(db)
+    .await?;
     let events = checks.into_iter().map(|(id, status, asked_at)| {
         let (title, tone) = match status {
             VerificationStatus::Verified => ("api.member_event_check_verified", "success"),

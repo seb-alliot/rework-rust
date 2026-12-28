@@ -96,11 +96,10 @@ pub async fn data_servers(db: &ADb, ids: &[&str]) -> HashMap<String, String> {
 /// The main server of the network each of the servers `ids` joined, without
 /// those outside a network nor the main ones.
 async fn main_servers(db: &ADb, ids: &[&str]) -> Result<HashMap<String, String>, DbErr> {
-    let joined: Vec<(String, String)> = Entity::find()
+    let joined: Vec<(String, String)> = search!(Entity => GuildId in (ids), Role ne PRIMARY)
+        .into_select()
         .select_only()
         .columns([Column::GuildId, Column::NetworkId])
-        .filter(Column::GuildId.is_in(ids.iter().copied()))
-        .filter(Column::Role.ne(PRIMARY))
         .into_tuple()
         .all(db)
         .await?;

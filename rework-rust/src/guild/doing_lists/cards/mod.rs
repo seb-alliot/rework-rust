@@ -37,16 +37,14 @@ async fn place_card<C: ConnectionTrait>(
     step_id: &str,
     index: Option<i64>,
 ) -> Result<(), DbErr> {
-    let others: Vec<(String, i32)> = card::Entity::find()
-        .select_only()
-        .columns([card::Column::Id, card::Column::Position])
-        .filter(card::Column::ColumnId.eq(step_id))
-        .filter(card::Column::Id.ne(card_id))
-        .order_by_asc(card::Column::Position)
-        .order_by_asc(card::Column::CreatedAt)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let others: Vec<(String, i32)> = search!(card::Entity =>
+        ColumnId eq step_id, Id ne card_id, asc Position, asc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([card::Column::Id, card::Column::Position])
+    .into_tuple()
+    .all(db)
+    .await?;
     let last = others.len();
     let index = index.map_or(last, |index| usize::try_from(index).unwrap_or(0).min(last));
     let moved: Vec<(&str, i32)> = others

@@ -26,7 +26,7 @@ use page_regulation::{arrival::Lists, identity::Identity};
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::CountedTab,
-    forms::htmx_forms::{is_from_htmx, leaving_for},
+    forms::htmx_forms::leaving_for,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -98,7 +98,7 @@ pub(super) fn show(
 ) -> impl Future<Output = Result<Response, Failure>> {
     Box::pin(async move {
         let (shell, suspects, telemetry) = tokio::join!(
-            page_frame::load(engine, &visit.member, PATH),
+            page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
             visit.ask_bot::<Suspects>("/detections"),
             read_answer::<Telemetry>(message_logs::read_state(
                 visit.engine(),
@@ -199,12 +199,14 @@ pub(super) fn show(
         }
         let form = blank::<CardSettings>(&request, CardSettings::NAME);
         request.context.insert("cards_form", &form);
-        let (template, shell) = if is_from_htmx(&request.headers) {
-            (PARTS, None)
-        } else {
-            (TEMPLATE, Some(&shell))
-        };
-        Ok(render_page(request, template, shell, "accounts", &page))
+        let template = if shell.is_some() { TEMPLATE } else { PARTS };
+        Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "accounts",
+            &page,
+        ))
     })
 }
 

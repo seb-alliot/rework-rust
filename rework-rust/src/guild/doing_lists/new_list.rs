@@ -1,7 +1,7 @@
 //! Creating a list.
 use runique::{
     prelude::{serde_json::Value, *},
-    translation::tf,
+    translation::{Lang, tf},
     utils::aliases::ADb,
 };
 use sea_orm::TransactionTrait;
@@ -20,7 +20,7 @@ use base_web::{request::JsonBody, response::Failure};
 use entities_team::{doing_list as list, doing_list_column as step};
 use guild_core::{
     access::{InGuild, Own},
-    hold_server,
+    hold_server, language,
     network::data_server,
 };
 use unicode_normalization::UnicodeNormalization;
@@ -29,8 +29,12 @@ const MOST_LISTS: u64 = 50;
 
 pub(super) const LONGEST_KEY: usize = 10;
 
-/// The steps of a list made without any.
-const USUAL_STEPS: [&str; 3] = ["À faire", "En cours", "Terminé"];
+/// The steps of a list made without any, in the language of its server.
+fn usual_steps(lang: Lang) -> Vec<String> {
+    let keys = ["to_do", "doing", "done"];
+    keys.map(|key| lang.get(&format!("defaults.list_step_{key}")).into_owned())
+        .to_vec()
+}
 
 /// `POST /doing-lists`
 pub async fn create(
@@ -63,7 +67,7 @@ pub(super) async fn add(db: &ADb, member: &InGuild, body: &Value) -> Result<list
         .take(MOST_STEPS)
         .collect();
     if steps.is_empty() {
-        steps = USUAL_STEPS.map(String::from).to_vec();
+        steps = usual_steps(language::spoken_on(db, &member.guild_id).await);
     }
 
     let transaction = db.begin().await?;
@@ -106,6 +110,8 @@ pub struct NewBoard<'a> {
     /// The names to draw the key from, the first that gives a free one wins.
     pub wanted_keys: [String; 2],
     pub created_by_id: &'a str,
+    /// The language of its steps.
+    pub lang: Lang,
 }
 
 /// The longest name of a list.
@@ -135,7 +141,7 @@ pub async fn open_board<C: ConnectionTrait>(
     }
     .insert(db)
     .await?;
-    add_steps(db, &list, USUAL_STEPS.map(String::from).to_vec()).await?;
+    add_steps(db, &list, usual_steps(board.lang)).await?;
     Ok(list)
 }
 

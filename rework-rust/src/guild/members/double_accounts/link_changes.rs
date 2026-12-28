@@ -9,7 +9,7 @@ use base_database::db::now;
 use base_discord::server_content::server;
 use base_web::response::Failure;
 use entities_sanctions::linked_account::{ActiveModel, Column, Entity, LinkedAccountStatus, Model};
-use guild_core::{access::InGuild, journal, network::data_server};
+use guild_core::{access::InGuild, journal, language, network::data_server};
 use member_notifications::sending::{self, Kind, Notice, Severity};
 
 const JOURNAL: &str = "Membres";
@@ -69,8 +69,8 @@ pub async fn decide(
     if is_confirmed {
         let told = Told {
             kind: &sending::ACCOUNTS_LINKED,
-            title: "Comptes liés officiellement",
-            outcome: "reliés",
+            title: "api.accounts_linked_title",
+            message: "api.accounts_linked_message",
             severity: Severity::Success,
         };
         tell_both(db, member, [first.as_str(), second.as_str()], told).await;
@@ -101,8 +101,8 @@ pub async fn remove(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), 
     journal::note_about(db, member, entry, accounts_of(&first, &second)).await;
     let told = Told {
         kind: &sending::ACCOUNTS_UNLINKED,
-        title: "Comptes déliés",
-        outcome: "séparés",
+        title: "api.accounts_unlinked_title",
+        message: "api.accounts_unlinked_message",
         severity: Severity::Warning,
     };
     tell_both(db, member, [first.as_str(), second.as_str()], told).await;
@@ -130,32 +130,33 @@ fn accounts_of(first: &str, second: &str) -> String {
     format!("Comptes: {first} et {second}")
 }
 
-/// What both accounts of a link are told about it.
+/// What both accounts of a link are told about it, by the keys of its texts.
 struct Told {
     kind: &'static Kind,
     title: &'static str,
-    /// What happened to the accounts, as the message words it.
-    outcome: &'static str,
+    /// Given both accounts, then the server.
+    message: &'static str,
     severity: Severity,
 }
 
-/// A notification that can't be sent doesn't undo what it tells.
+/// Tells them in the language of the server. A notification that can't be sent
+/// doesn't undo what it tells.
 async fn tell_both(db: &ADb, member: &InGuild, accounts: [&str; 2], told: Told) {
     let guild_id = member.guild_id.as_str();
+    let lang = language::spoken_on(db, guild_id).await;
     let server = server::server(guild_id).await.ok();
     let named = server.as_deref().and_then(Option::as_ref);
-    let name = named.map_or("le serveur", |server| server.name.as_str());
+    let unnamed = lang.get("api.the_server");
+    let name = named.map_or(&*unnamed, |server| server.name.as_str());
     let [first, second] = accounts;
-    let message = format!(
-        "Vos comptes **<@{first}>** et **<@{second}>** ont été {} sur **{name}**.",
-        told.outcome
-    );
+    let title = lang.get(told.title);
+    let message = lang.format(told.message, &[first, second, name]);
     let tell = async |account: &str| {
         let notice = Notice {
             guild_id,
             user_id: account,
             kind: told.kind,
-            title: told.title,
+            title: &title,
             message: &message,
             severity: told.severity,
             link: None,

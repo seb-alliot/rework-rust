@@ -34,10 +34,10 @@ pub async fn remove(
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
 
-    let (role, network_id): (String, String) = Entity::find()
+    let (role, network_id): (String, String) = search!(Entity => GuildId eq guild_id)
+        .into_select()
         .select_only()
         .columns([Column::Role, Column::NetworkId])
-        .filter(Column::GuildId.eq(guild_id))
         .into_tuple()
         .one(db)
         .await?

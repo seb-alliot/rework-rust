@@ -170,8 +170,7 @@ impl<'a> About<'a> {
             let Some(id) = self.task_id else {
                 return Ok(1);
             };
-            task::Entity::find_by_id(id)
-                .filter(task::Column::GuildId.eq(data_id))
+            search!(task::Entity => Id eq id, GuildId eq data_id)
                 .count(db)
                 .await
         };
@@ -179,8 +178,7 @@ impl<'a> About<'a> {
             let Some(id) = self.call_id else {
                 return Ok(1);
             };
-            call::Entity::find_by_id(id)
-                .filter(call::Column::GuildId.eq(data_id))
+            search!(call::Entity => Id eq id, GuildId eq data_id)
                 .count(db)
                 .await
         };
@@ -188,8 +186,7 @@ impl<'a> About<'a> {
             let Some(id) = self.meeting_id else {
                 return Ok(1);
             };
-            meeting::Entity::find_by_id(id)
-                .filter(meeting::Column::GuildId.eq(data_id))
+            search!(meeting::Entity => Id eq id, GuildId eq data_id)
                 .count(db)
                 .await
         };

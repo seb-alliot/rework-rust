@@ -2,7 +2,7 @@
 //! much they carry.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::{prelude::*, translation::tf};
 use sea_orm::{Condition, QueryTrait};
 use std::borrow::Cow;
 
@@ -104,7 +104,7 @@ pub async fn read(
     let data_id = data_server(db, guild_id).await;
     let data_id = data_id.as_str();
 
-    let of_server = || Entity::find().filter(Column::GuildId.eq(data_id));
+    let of_server = || search!(Entity => GuildId eq data_id).into_select();
     let players = of_server()
         .order_by_desc(Column::Level)
         .order_by_desc(Column::Xp)
@@ -155,7 +155,7 @@ pub async fn read(
         .iter()
         .map(|player| {
             let who = known.get(&player.user_id);
-            let unnamed = || format!("Utilisateur {}", player.user_id).into();
+            let unnamed = || tf("api.unnamed_user", &[&player.user_id]).into();
             let team = player.rpg_guild_id.as_deref();
             let (weapon, armor, accessories) = worn_by(player, &items);
             WithRow {

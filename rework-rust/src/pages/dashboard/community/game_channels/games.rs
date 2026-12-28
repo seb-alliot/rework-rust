@@ -155,7 +155,7 @@ impl Game {
         names: &HashMap<String, Identity>,
     ) -> Running {
         let said = |label: &str, value: String| Fact {
-            label: format!("{} :", text(label)),
+            label: format!("{}{}", text(label), text("common_colon")),
             value,
         };
         let player = |label: &str, id: &Option<String>| {

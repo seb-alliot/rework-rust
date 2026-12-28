@@ -20,12 +20,10 @@ const MOST_LEVELS: u64 = 200;
 
 /// The member's XP on each server where they have some, the most first.
 async fn xp_by_server(db: &ADb, user_id: &str, most: u64) -> Result<Vec<(String, i32)>, DbErr> {
-    member_level::Entity::find()
+    search!(member_level::Entity => UserId eq user_id, Xp gt 0, desc Xp)
+        .into_select()
         .select_only()
         .columns([member_level::Column::GuildId, member_level::Column::Xp])
-        .filter(member_level::Column::UserId.eq(user_id))
-        .filter(member_level::Column::Xp.gt(0))
-        .order_by_desc(member_level::Column::Xp)
         .limit(most)
         .into_tuple()
         .all(db)

@@ -61,18 +61,19 @@ pub(super) async fn newcomers_of(
     guild_id: &str,
     experiment_id: &str,
 ) -> Result<Vec<Newcomer>, DbErr> {
-    let given: Vec<(String, String, NaiveDateTime)> = assignment::Entity::find()
-        .select_only()
-        .columns([
-            assignment::Column::UserId,
-            assignment::Column::VariantKey,
-            assignment::Column::AssignedAt,
-        ])
-        .filter(assignment::Column::ExperimentId.eq(experiment_id))
-        .limit(MOST_NEWCOMERS)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let given: Vec<(String, String, NaiveDateTime)> = search!(assignment::Entity =>
+        ExperimentId eq experiment_id)
+    .into_select()
+    .select_only()
+    .columns([
+        assignment::Column::UserId,
+        assignment::Column::VariantKey,
+        assignment::Column::AssignedAt,
+    ])
+    .limit(MOST_NEWCOMERS)
+    .into_tuple()
+    .all(db)
+    .await?;
     let Some(first_day) = given.iter().map(|(.., arrived)| arrived.date()).min() else {
         return Ok(Vec::new());
     };
@@ -96,26 +97,24 @@ pub(super) async fn newcomers_of(
     let data_id = data_server(db, guild_id).await;
     let user_ids: Vec<String> = newcomers.keys().cloned().collect();
     for user_ids in user_ids.chunks(MEMBERS_AT_ONCE) {
-        let left = profile::Entity::find()
+        let left = search!(profile::Entity => GuildId eq data_id.as_str(), UserId in (user_ids))
+            .into_select()
             .select_only()
             .columns([profile::Column::UserId, profile::Column::GuildLeftAt])
-            .filter(profile::Column::GuildId.eq(data_id.as_str()))
-            .filter(profile::Column::UserId.is_in(user_ids.iter().map(String::as_str)))
             .into_tuple::<(String, Option<NaiveDateTime>)>()
             .all(db);
-        let written = daily::Entity::find()
-            .select_only()
-            .columns([
-                daily::Column::UserId,
-                daily::Column::DateKey,
-                daily::Column::MessagesCount,
-            ])
-            .filter(daily::Column::GuildId.eq(guild_id))
-            .filter(daily::Column::UserId.is_in(user_ids.iter().map(String::as_str)))
-            .filter(daily::Column::DateKey.gte(first_day.as_str()))
-            .filter(daily::Column::MessagesCount.gt(0))
-            .into_tuple::<(String, String, i32)>()
-            .all(db);
+        let written = search!(daily::Entity =>
+            GuildId eq guild_id, UserId in (user_ids), DateKey gte first_day.as_str(),
+            MessagesCount gt 0)
+        .into_select()
+        .select_only()
+        .columns([
+            daily::Column::UserId,
+            daily::Column::DateKey,
+            daily::Column::MessagesCount,
+        ])
+        .into_tuple::<(String, String, i32)>()
+        .all(db);
         let (left, written) = tokio::try_join!(left, written)?;
 
         for (user_id, left_at) in left {

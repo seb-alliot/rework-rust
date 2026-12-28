@@ -80,10 +80,10 @@ async fn reset_items(
     data_id: &str,
     is_whole: bool,
 ) -> Result<(), DbErr> {
-    let items: Vec<(String, String)> = item::Entity::find()
+    let items: Vec<(String, String)> = search!(item::Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([item::Column::Id, item::Column::Name])
-        .filter(item::Column::GuildId.eq(data_id))
         .into_tuple()
         .all(db)
         .await?;
@@ -131,10 +131,10 @@ async fn reset_bestiary(db: &impl ConnectionTrait, data_id: &str) -> Result<(), 
 /// The titles of the server. The database takes them back everywhere but from
 /// the journeys, which keep them in JSON.
 async fn reset_titles(db: &impl ConnectionTrait, data_id: &str) -> Result<(), DbErr> {
-    let titles = title::Entity::find()
+    let titles = search!(title::Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(title::Column::Id)
-        .filter(title::Column::GuildId.eq(data_id))
         .into_tuple::<String>()
         .all(db)
         .await?;
@@ -168,14 +168,14 @@ async fn reset_players(db: &impl ConnectionTrait, data_id: &str) -> Result<(u64,
         .await?;
     clear::<player::Entity>(db, player::Column::GuildId, data_id).await?;
 
-    let climbed: Vec<(String, i32)> = member_level::Entity::find()
-        .select_only()
-        .columns([member_level::Column::UserId, member_level::Column::Level])
-        .filter(member_level::Column::GuildId.eq(data_id))
-        .filter(member_level::Column::Level.gt(0))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let climbed: Vec<(String, i32)> = search!(member_level::Entity =>
+        GuildId eq data_id, Level gt 0)
+    .into_select()
+    .select_only()
+    .columns([member_level::Column::UserId, member_level::Column::Level])
+    .into_tuple()
+    .all(db)
+    .await?;
     let (mut players, mut coins) = (0, 0);
     for some in climbed.chunks(ROWS_AT_ONCE) {
         let rows = some.iter().map(|(user_id, level)| {

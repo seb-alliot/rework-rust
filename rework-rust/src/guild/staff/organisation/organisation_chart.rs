@@ -180,7 +180,7 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let stored = Entity::find_by_id(data_id).one(db).await?;
+    let stored = search!(Entity => GuildId eq data_id).first(db).await?;
     let drawing = stored.map_or(Value::Null, |stored| stored.data);
     Ok(Json(CanvasAnswer {
         canvas: rebuilt(&drawing),

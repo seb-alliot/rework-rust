@@ -112,12 +112,12 @@ pub async fn load(
     }
     let ids: Vec<&str> = tournaments.iter().map(|one| one.id.as_str()).collect();
     let (entrants, results) = tokio::try_join!(
-        entrant::Entity::find()
-            .filter(entrant::Column::TournamentId.is_in(ids.iter().copied()))
+        search!(entrant::Entity => TournamentId in (ids))
+            .into_select()
             .into_partial_model::<Entered>()
             .all(db),
-        result::Entity::find()
-            .filter(result::Column::TournamentId.is_in(ids.iter().copied()))
+        search!(result::Entity => TournamentId in (ids))
+            .into_select()
             .into_partial_model::<Played>()
             .all(db),
     )?;

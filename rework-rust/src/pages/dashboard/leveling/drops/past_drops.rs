@@ -74,12 +74,12 @@ pub(super) async fn show_history(
     asked: &Asked,
     template: &str,
 ) -> Result<Response, Failure> {
-    let (shell, zone, answer) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+    let (state, zone, answer) = tokio::join!(
+        page_frame::load_state(engine, &visit.member),
         visit.timezone(engine),
         read_history(visit, asked),
     );
-    if shell?.is_none() {
+    if state?.is_none() {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
     let zone = zone?;
@@ -108,14 +108,14 @@ pub(super) async fn show_winners(
     request: Page,
     drop_id: &str,
 ) -> Result<Response, Failure> {
-    let (shell, answer) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+    let (state, answer) = tokio::join!(
+        page_frame::load_state(engine, &visit.member),
         read_answer::<WinnersAnswer>(async {
             let drop_id = path_with("drop_id", drop_id)?;
             drops::winners::read(visit.engine(), visit.member.clone(), drop_id).await
         }),
     );
-    if shell?.is_none() {
+    if state?.is_none() {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
     let part = WinnersPart {

@@ -49,11 +49,10 @@ pub struct Removed {
 
 /// The character `user_id` plays on the server.
 async fn find(db: &ADb, member: &InGuild, data_id: &str, user_id: &str) -> Result<String, Failure> {
-    let player = Entity::find()
+    let player = search!(Entity => GuildId eq data_id, UserId eq user_id)
+        .into_select()
         .select_only()
         .column(Column::Id)
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::UserId.eq(user_id))
         .into_tuple()
         .one(db)
         .await?;
@@ -162,17 +161,15 @@ async fn trim_copies(
     item_id: &str,
     left: i32,
 ) -> Result<(), DbErr> {
-    let copies: Vec<String> = copy::Entity::find()
-        .select_only()
-        .column(copy::Column::Id)
-        .filter(copy::Column::RpgProfileId.eq(profile_id))
-        .filter(copy::Column::ItemId.eq(item_id))
-        .order_by_asc(copy::Column::Equipped)
-        .order_by_asc(copy::Column::Upgrade)
-        .order_by_asc(copy::Column::CreatedAt)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let copies: Vec<String> = search!(copy::Entity =>
+        RpgProfileId eq profile_id, ItemId eq item_id, asc Equipped, asc Upgrade,
+        asc CreatedAt)
+    .into_select()
+    .select_only()
+    .column(copy::Column::Id)
+    .into_tuple()
+    .all(db)
+    .await?;
     let surplus = copies.len().saturating_sub(Ord::max(left, 0) as usize);
     if surplus > 0 {
         copy::Entity::delete_many()
@@ -212,12 +209,12 @@ pub async fn take(
         .into_tuple::<String>()
         .one(&transaction)
         .await?;
-    let line = owned::Entity::find()
-        .filter(owned::Column::RpgProfileId.eq(profile_id.as_str()))
-        .filter(owned::Column::ItemId.eq(item_id.as_str()))
-        .lock_exclusive()
-        .one(&transaction)
-        .await?;
+    let line = search!(owned::Entity =>
+        RpgProfileId eq profile_id.as_str(), ItemId eq item_id.as_str())
+    .into_select()
+    .lock_exclusive()
+    .one(&transaction)
+    .await?;
     let Some(line) = line.filter(|line| line.quantity > 0) else {
         let why = "x5_rpgplayeradm_item_not_owned";
         return Err(refused_by_bot(db, &member, StatusCode::NOT_FOUND, why, &[]).await);

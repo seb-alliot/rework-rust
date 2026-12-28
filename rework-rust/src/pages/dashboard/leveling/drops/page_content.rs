@@ -28,7 +28,6 @@ use guild_drops::{self as drops, formulaires::SHARED_PART};
 use guild_economy as economy;
 use tools::{
     answers::route_answers::read_answer,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -98,15 +97,17 @@ pub(super) async fn show(
     request: Page,
     asked: &Asked,
 ) -> Result<Response, Failure> {
-    let Some((shell, page)) = load(engine, visit, asked).await? else {
+    let Some((shell, page)) = load(engine, visit, asked, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "drops", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "drops",
+        &page,
+    ))
 }
 
 /// `None` for a server the database doesn't know.
@@ -114,7 +115,8 @@ pub(super) async fn load(
     engine: &AEngine,
     visit: &Visit,
     asked: &Asked,
-) -> Result<Option<(Shell, DropsPage)>, Failure> {
+    headers: &HeaderMap,
+) -> Result<Option<(Option<Shell>, DropsPage)>, Failure> {
     // The first drops of all kinds come with the settings.
     let is_asked = asked.kind().is_some() || asked.before.is_some();
     let older = async {
@@ -125,7 +127,7 @@ pub(super) async fn load(
         }
     };
     let (shell, zone, answer, older, channels, roles, catalogue, economy) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, headers),
         visit.timezone(engine),
         read_answer::<Answer>(drops::settings::read(visit.engine(), visit.member.clone())),
         older,

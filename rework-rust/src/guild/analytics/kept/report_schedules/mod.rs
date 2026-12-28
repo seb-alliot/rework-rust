@@ -176,9 +176,8 @@ async fn update(
     let guild_id = member.guild_id.as_str();
     let zone = reading_zone(db, guild_id, "").await?;
     let next_run_at = next_sending(&sent, zone, Utc::now().naive_utc());
-    let kept = Entity::find_by_id(id)
-        .filter(Column::GuildId.eq(guild_id))
-        .one(db)
+    let kept = search!(Entity => Id eq id, GuildId eq guild_id)
+        .first(db)
         .await?
         .ok_or_else(not_found)?;
     let mut schedule: ActiveModel = kept.into();

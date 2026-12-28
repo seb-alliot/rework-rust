@@ -3,6 +3,7 @@
 use runique::{prelude::*, translation::current_lang};
 
 use base_discord::server_content::server::{self, Server};
+use base_writing::journal_texts::translated;
 use dashboard_frame::visit::member_visit::Visit;
 use page_journal_table::details::Author;
 use state_answer::read_state;
@@ -145,7 +146,11 @@ impl Entry {
         } else {
             ""
         };
-        format!("{} · {}", Author::of(&self.user, details).name, self.action)
+        format!(
+            "{} · {}",
+            Author::of(&self.user, details).name,
+            translated(&self.action)
+        )
     }
 }
 

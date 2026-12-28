@@ -1,8 +1,9 @@
 //! `GET /api/admin/analytics/risks`: the servers Kotbo may lose: a payment
 //! failed, an end asked, a trial ending, or nobody using it anymore.
 use chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::QueryTrait;
+use std::borrow::Cow;
 
 use super::{Admin, Names};
 use base_database::db::now;
@@ -22,7 +23,7 @@ pub struct AtRisk {
     pub name: String,
     pub plan: String,
     pub mrr_cents: i32,
-    pub reason: &'static str,
+    pub reason: Cow<'static, str>,
     #[serde(rename = "dueDateOrDetails", skip_serializing_if = "Option::is_none")]
     pub due_at: Option<String>,
 }
@@ -42,20 +43,20 @@ type Trial = (String, String, i32, NaiveDateTime);
 type Unused = (String, String, i32);
 
 async fn ending_trials(db: &ADb, now: NaiveDateTime) -> Result<Vec<Trial>, DbErr> {
-    lifecycle::Entity::find()
-        .select_only()
-        .columns([
-            lifecycle::Column::GuildId,
-            lifecycle::Column::Plan,
-            lifecycle::Column::MrrCents,
-            lifecycle::Column::TrialEndsAt,
-        ])
-        .filter(lifecycle::Column::TrialEndsAt.between(now, now + TimeDelta::hours(TRIAL_HOURS)))
-        .filter(lifecycle::Column::TrialConvertedAt.is_null())
-        .filter(lifecycle::Column::ChurnedAt.is_null())
-        .into_tuple()
-        .all(db)
-        .await
+    search!(lifecycle::Entity =>
+        TrialEndsAt range (now, now + TimeDelta::hours(TRIAL_HOURS)), TrialConvertedAt isnull,
+        ChurnedAt isnull)
+    .into_select()
+    .select_only()
+    .columns([
+        lifecycle::Column::GuildId,
+        lifecycle::Column::Plan,
+        lifecycle::Column::MrrCents,
+        lifecycle::Column::TrialEndsAt,
+    ])
+    .into_tuple()
+    .all(db)
+    .await
 }
 
 async fn unused_servers(db: &ADb, now: NaiveDateTime) -> Result<Vec<Unused>, DbErr> {
@@ -82,10 +83,10 @@ async fn unused_servers(db: &ADb, now: NaiveDateTime) -> Result<Vec<Unused>, DbE
 
 pub(super) async fn find(db: &ADb) -> Result<Risks, DbErr> {
     let now = now();
-    let past_due = guild::Entity::find()
+    let past_due = search!(guild::Entity => StripeSubscriptionStatus in (["past_due", "unpaid"]))
+        .into_select()
         .select_only()
         .columns([guild::Column::Id, guild::Column::Plan])
-        .filter(guild::Column::StripeSubscriptionStatus.is_in(["past_due", "unpaid"]))
         .into_tuple::<(String, String)>()
         .all(db);
     let ending = search!(guild::Entity => StripeCancelAtPeriodEnd eq true, Plan ne FREE)
@@ -113,10 +114,10 @@ pub(super) async fn find(db: &ADb) -> Result<Risks, DbErr> {
     let mut ids = billed.clone();
     ids.extend(trials.iter().map(|(id, ..)| id.as_str()));
     ids.extend(unused.iter().map(|(id, ..)| id.as_str()));
-    let worth = lifecycle::Entity::find()
+    let worth = search!(lifecycle::Entity => GuildId in (billed))
+        .into_select()
         .select_only()
         .columns([lifecycle::Column::GuildId, lifecycle::Column::MrrCents])
-        .filter(lifecycle::Column::GuildId.is_in(billed.iter().copied()))
         .into_tuple::<(String, i32)>()
         .all(db);
     let (worth, names) = tokio::try_join!(worth, Names::of(db, &ids))?;
@@ -128,7 +129,7 @@ pub(super) async fn find(db: &ADb) -> Result<Risks, DbErr> {
         mrr_cents: worth_of(&guild_id),
         guild_id,
         plan,
-        reason: "Défaut de paiement Stripe",
+        reason: t("api.admin_risk_unpaid"),
         due_at: None,
     });
     let cancel_scheduled = ending.into_iter().map(|(guild_id, plan, ends_at)| AtRisk {
@@ -136,7 +137,7 @@ pub(super) async fn find(db: &ADb) -> Result<Risks, DbErr> {
         mrr_cents: worth_of(&guild_id),
         guild_id,
         plan,
-        reason: "Résiliation programmée au terme",
+        reason: t("api.admin_risk_ending"),
         due_at: ends_at.as_ref().map(iso_date),
     });
     let trial_expiring_soon = trials
@@ -146,7 +147,7 @@ pub(super) async fn find(db: &ADb) -> Result<Risks, DbErr> {
             guild_id,
             plan,
             mrr_cents,
-            reason: "Essai gratuit arrivant à échéance sous 48h",
+            reason: t("api.admin_risk_trial_ending"),
             due_at: Some(iso_date(&ends_at)),
         });
     let paid_inactive = unused
@@ -156,7 +157,7 @@ pub(super) async fn find(db: &ADb) -> Result<Risks, DbErr> {
             guild_id,
             plan,
             mrr_cents,
-            reason: "Aucune commande ni usage depuis 14 jours",
+            reason: t("api.admin_risk_unused"),
             due_at: None,
         });
     Ok(Risks {

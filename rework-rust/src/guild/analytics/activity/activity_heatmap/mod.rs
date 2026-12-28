@@ -145,15 +145,13 @@ async fn grid_of(
     end: NaiveDate,
 ) -> Result<ShownGrid, DbErr> {
     let zone = reading.zone;
-    let hours = hourly::Entity::find()
-        .filter(hourly::Column::GuildId.eq(reading.guild_id))
-        .filter(hourly::Column::DateKey.gte(key(moved(start, -ZONE_MARGIN))))
-        .filter(hourly::Column::DateKey.lte(key(moved(end, ZONE_MARGIN))))
-        .order_by_asc(hourly::Column::DateKey)
-        .order_by_asc(hourly::Column::Hour)
-        .into_partial_model::<Hour>()
-        .all(db)
-        .await?;
+    let hours = search!(hourly::Entity =>
+        GuildId eq reading.guild_id, DateKey gte key(moved(start, -ZONE_MARGIN)),
+        DateKey lte key(moved(end, ZONE_MARGIN)), asc DateKey, asc Hour)
+    .into_select()
+    .into_partial_model::<Hour>()
+    .all(db)
+    .await?;
     // Each hour at the reader's wall clock; those that fall outside the days
     // asked are left out.
     let placed: Vec<(&Hour, usize, usize)> = hours

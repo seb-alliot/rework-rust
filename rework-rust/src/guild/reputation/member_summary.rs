@@ -119,14 +119,12 @@ pub async fn read(
         Kind eq ReputationVoteKind::Vote
     )
     .count(db);
-    let latest = Entity::find()
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .filter(Column::ReceiverId.eq(user_id.as_str()))
-        .order_by_desc(Column::CreatedAt)
-        .order_by_desc(Column::Id)
-        .limit(LATEST)
-        .into_partial_model::<Received>()
-        .all(db);
+    let latest = search!(Entity =>
+        GuildId eq data_id.as_str(), ReceiverId eq user_id.as_str(), desc CreatedAt, desc Id)
+    .into_select()
+    .limit(LATEST)
+    .into_partial_model::<Received>()
+    .all(db);
     let (received, given, latest, rank) = tokio::try_join!(
         received(db, &data_id, &user_id),
         given,

@@ -48,12 +48,11 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let (profile_id, worn) = rpg_profile::Entity::find()
+    let (profile_id, worn) = search!(rpg_profile::Entity => GuildId eq data_id, UserId eq user_id)
+        .into_select()
         .select_only()
         .column(rpg_profile::Column::Id)
         .columns(SLOTS)
-        .filter(rpg_profile::Column::GuildId.eq(data_id))
-        .filter(rpg_profile::Column::UserId.eq(user_id))
         .into_tuple::<Player>()
         .one(db)
         .await?
@@ -61,9 +60,7 @@ pub async fn read(
         .ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.rpg_profile_not_found")))?;
 
     let owned_lines = || {
-        owned::Entity::find()
-            .filter(owned::Column::RpgProfileId.eq(profile_id.as_str()))
-            .filter(owned::Column::Quantity.gt(0))
+        search!(owned::Entity => RpgProfileId eq profile_id.as_str(), Quantity gt 0).into_select()
     };
     let owned_item_ids = owned_lines()
         .select_only()
@@ -79,11 +76,10 @@ pub async fn read(
         .order_by_asc(rpg_item::Column::Name)
         .all(db);
     // The most forged copy of an item first.
-    let copies = copy::Entity::find()
+    let copies = search!(copy::Entity => RpgProfileId eq profile_id.as_str(), desc Upgrade)
+        .into_select()
         .select_only()
         .columns([copy::Column::ItemId, copy::Column::Upgrade])
-        .filter(copy::Column::RpgProfileId.eq(profile_id.as_str()))
-        .order_by_desc(copy::Column::Upgrade)
         .into_tuple::<(String, i32)>()
         .all(db);
     let (quantities, items, copies) = tokio::try_join!(quantities, items, copies)?;

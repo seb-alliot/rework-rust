@@ -54,14 +54,14 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
         if used_by.is_empty() {
             return Ok(Vec::<Access>::new());
         }
-        guild::Entity::find()
+        search!(guild::Entity => Id in (used_by))
+            .into_select()
             .select_only()
             .columns([
                 guild::Column::Id,
                 guild::Column::AccessExpiresAt,
                 guild::Column::AccessExpiredAt,
             ])
-            .filter(guild::Column::Id.is_in(used_by.iter().copied()))
             .into_tuple()
             .all(db)
             .await
@@ -79,7 +79,7 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
             let server = code.used_by_guild_id.as_deref();
             let name = server.map(|id| match names.get(id) {
                 Some(name) => name.clone(),
-                None => format!("Serveur {id}"),
+                None => tf("api.unnamed_server", &[id]),
             });
             let (expires_at, expired_at) = server
                 .and_then(|id| accesses.get(id).copied())

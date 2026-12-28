@@ -156,15 +156,11 @@ pub async fn staff_server(
         return asked_window(&engine, &visit, request, mapped.as_deref()).await;
     }
     let asked = Asked::by(&request);
-    let Some((shell, page)) = load(&engine, &visit, &asked).await? else {
+    let Some((shell, page)) = load(&engine, &visit, &asked, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let (template, shell) = if is_part {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, NAME, &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(request, template, shell.as_ref(), NAME, &page))
 }
 
 /// The window that ties a server, or the one that pairs two roles of the tie `mapped`.
@@ -174,7 +170,7 @@ async fn asked_window(
     request: Page,
     mapped: Option<&str>,
 ) -> Result<Response, Failure> {
-    let Some((_, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let Some(state) = page_frame::load_state(engine, &visit.member).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     if !state.may_configure(MODULE) {
@@ -204,9 +200,10 @@ async fn load(
     engine: &AEngine,
     visit: &Visit,
     asked: &Asked,
-) -> Result<Option<(Shell, StaffServerPage)>, Failure> {
+    headers: &HeaderMap,
+) -> Result<Option<(Option<Shell>, StaffServerPage)>, Failure> {
     let (shell, links) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, headers),
         read_answer::<Vec<Link>>(linked_servers::read(visit.engine(), visit.member.clone())),
     );
     let Some((shell, state)) = shell? else {

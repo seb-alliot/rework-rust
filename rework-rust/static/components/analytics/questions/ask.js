@@ -5,6 +5,7 @@
 //   <dialog id="ask-report">
 // The report has its own period, set by the sentence or by its picker: the
 // page takes it when the report is closed.
+import { labeled } from 'kotbo/labeled';
 import { notices } from 'kotbo/notices';
 import { onPage } from 'kotbo/page';
 import { readOrNull } from 'kotbo/read';
@@ -252,7 +253,7 @@ function start(palette, dialog, signal) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', `${chart.label} : ${chart.format(Math.min(...chart.values))} – ${chart.format(Math.max(...chart.values))}`);
+    svg.setAttribute('aria-label', labeled(chart.label, `${chart.format(Math.min(...chart.values))} – ${chart.format(Math.max(...chart.values))}`));
     const line = (points, attributes) => {
       const drawn = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
       for (const [name, value] of Object.entries({ points: written(points), fill: 'none', 'stroke-linejoin': 'round', ...attributes })) drawn.setAttribute(name, value);

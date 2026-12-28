@@ -165,15 +165,14 @@ async fn days_around(
     guild_id: &str,
     (first, last): (NaiveDate, NaiveDate),
 ) -> Result<Vec<(NaiveDate, Day)>, DbErr> {
-    use daily::{Column, Entity};
-    let days: Vec<Counted> = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::DateKey.gte(key(moved(first, -HABIT_DAYS))))
-        .filter(Column::DateKey.lte(key(last)))
-        .order_by_asc(Column::DateKey)
-        .into_partial_model()
-        .all(db)
-        .await?;
+    use daily::Entity;
+    let days: Vec<Counted> = search!(Entity =>
+        GuildId eq guild_id, DateKey gte key(moved(first, -HABIT_DAYS)), DateKey lte key(last),
+        asc DateKey)
+    .into_select()
+    .into_partial_model()
+    .all(db)
+    .await?;
     Ok(days
         .into_iter()
         .filter_map(|day| {
@@ -205,16 +204,15 @@ async fn days_around(
 /// The latest first.
 async fn scores_before(db: &ADb, guild_id: &str, date: NaiveDate) -> Result<Vec<i32>, DbErr> {
     use snapshot::{Column, Entity};
-    Entity::find()
-        .select_only()
-        .column(Column::Score)
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::DateKey.gte(key(moved(date, -TREND_DAYS))))
-        .filter(Column::DateKey.lt(key(date)))
-        .order_by_desc(Column::DateKey)
-        .into_tuple()
-        .all(db)
-        .await
+    search!(Entity =>
+        GuildId eq guild_id, DateKey gte key(moved(date, -TREND_DAYS)), DateKey lt key(date),
+        desc DateKey)
+    .into_select()
+    .select_only()
+    .column(Column::Score)
+    .into_tuple()
+    .all(db)
+    .await
 }
 
 /// Who wrote or talked on `date`, and over the month it ends.

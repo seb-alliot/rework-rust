@@ -1,7 +1,7 @@
 //! The state as the dashboard reads it, made of what was read.
 use std::borrow::Cow;
 
-use runique::prelude::*;
+use runique::{prelude::*, translation::tf};
 
 use base_discord::server_content::server::{Member, Server};
 use base_settings::SETTINGS;
@@ -150,7 +150,7 @@ impl<'a, Moderation, Article> Known<'a, Moderation, Article> {
                 ReadModeration::Closed(NoModeration::default())
             },
             guild_name: server.map_or_else(
-                || format!("Serveur {}", self.member.guild_id).into(),
+                || tf("api.unnamed_server", &[&self.member.guild_id]).into(),
                 |server| server.name.as_str().into(),
             ),
             plan,

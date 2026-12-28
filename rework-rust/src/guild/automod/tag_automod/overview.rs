@@ -68,10 +68,10 @@ pub async fn read(
     let data_id = data_server(db, guild_id).await;
     let start = now() - chrono::TimeDelta::days(DAYS_COUNTED);
 
-    let own_tag = known_server::Entity::find()
+    let own_tag = search!(known_server::Entity => GuildId eq guild_id)
+        .into_select()
         .select_only()
         .columns([known_server::Column::Tag, known_server::Column::Badge])
-        .filter(known_server::Column::GuildId.eq(guild_id))
         .into_tuple::<(Option<String>, Option<String>)>()
         .one(db);
     let with_another_tag = search!(profile::Entity =>
@@ -90,7 +90,7 @@ pub async fn read(
         .into_tuple::<(String, i64)>()
         .all(db);
     let (saved, rules, own_tag, with_another_tag, by_status, waves, has_jail) = tokio::try_join!(
-        config::Entity::find_by_id(guild_id).one(db),
+        search!(config::Entity => GuildId eq guild_id).first(db),
         search!(rule::Entity => GuildId eq data_id.as_str(), asc CreatedAt).all(db),
         own_tag,
         with_another_tag,

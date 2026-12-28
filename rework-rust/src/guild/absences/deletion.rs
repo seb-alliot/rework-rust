@@ -22,19 +22,19 @@ pub async fn remove(
     let rights = Sections::of(db, &member, ABSENCES).await?.rights(ABSENCES);
     let refused = |status, why: &str| Failure::refused(status, &t(why));
     let data_id = data_server(db, &member.guild_id).await;
-    let away = absence::Entity::find_by_id(absence_id.as_str())
+    let away = search!(absence::Entity => Id eq absence_id.as_str(), GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(absence::Column::StaffUserId)
-        .filter(absence::Column::GuildId.eq(data_id))
         .into_tuple::<String>()
         .one(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.absence_not_found"))?;
     if !member.access.can_manage_settings() && !rights.can_delete {
-        let own = staff_member::Entity::find_by_id(away)
-            .filter(staff_member::Column::UserId.eq(member.session.user_id.as_str()))
-            .count(db)
-            .await?;
+        let own = search!(staff_member::Entity =>
+            Id eq away, UserId eq member.session.user_id.as_str())
+        .count(db)
+        .await?;
         if own == 0 {
             return Err(refused(StatusCode::FORBIDDEN, "api.absence_not_yours"));
         }

@@ -107,8 +107,8 @@ async fn warned_staff(db: &ADb, lines: HashSet<&str>) -> Result<Vec<Warned>, DbE
     if lines.is_empty() {
         return Ok(Vec::new());
     }
-    staff_member::Entity::find()
-        .filter(staff_member::Column::Id.is_in(lines))
+    search!(staff_member::Entity => Id in (lines))
+        .into_select()
         .into_partial_model()
         .all(db)
         .await
@@ -158,14 +158,14 @@ async fn kept_usernames(
     data_id: &str,
     user_ids: &HashSet<&str>,
 ) -> Result<HashMap<String, String>, DbErr> {
-    let names: Vec<(String, Option<String>)> = profile::Entity::find()
-        .select_only()
-        .columns([profile::Column::UserId, profile::Column::Username])
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::UserId.is_in(user_ids.iter().copied()))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let names: Vec<(String, Option<String>)> = search!(profile::Entity =>
+        GuildId eq data_id, UserId in (user_ids))
+    .into_select()
+    .select_only()
+    .columns([profile::Column::UserId, profile::Column::Username])
+    .into_tuple()
+    .all(db)
+    .await?;
     Ok(names
         .into_iter()
         .filter_map(|(user_id, name)| Some((user_id, name.filter(|name| !name.is_empty())?)))
@@ -187,13 +187,14 @@ pub async fn remove(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let Some((line, reason)) = warning::Entity::find_by_id(warning_id.as_str())
-        .select_only()
-        .columns([warning::Column::StaffUserId, warning::Column::Reason])
-        .filter(warning::Column::GuildId.eq(data_id))
-        .into_tuple::<(String, String)>()
-        .one(db)
-        .await?
+    let Some((line, reason)) = search!(warning::Entity =>
+        Id eq warning_id.as_str(), GuildId eq data_id)
+    .into_select()
+    .select_only()
+    .columns([warning::Column::StaffUserId, warning::Column::Reason])
+    .into_tuple::<(String, String)>()
+    .one(db)
+    .await?
     else {
         let why = "api.staff_warning_not_found";
         return Err(refused(StatusCode::NOT_FOUND, why));

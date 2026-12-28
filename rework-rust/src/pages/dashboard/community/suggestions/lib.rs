@@ -37,7 +37,7 @@ use settings::Settings;
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::CountedTab,
-    forms::{form_choices::Choice, htmx_forms::is_from_htmx},
+    forms::form_choices::Choice,
     page::{
         page_links::{link_to, query_of},
         side_status::StatusRow,
@@ -139,7 +139,7 @@ async fn show(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let (shell, zone, answer, channels) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         visit.timezone(engine),
         read_answer::<Answer>(guild_overview::read(visit.engine(), visit.member.clone())),
         server_choices::writable_channels(visit),
@@ -206,12 +206,14 @@ async fn show(
             }
         }
     }
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "suggestions", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "suggestions",
+        &page,
+    ))
 }
 
 /// The address of a tab with its filters.

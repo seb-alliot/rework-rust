@@ -33,12 +33,10 @@ pub(super) async fn renumber(
     data_id: &str,
     first: &[&str],
 ) -> Result<usize, DbErr> {
-    let known: Vec<String> = Entity::find()
+    let known: Vec<String> = search!(Entity => GuildId eq data_id, asc SortOrder, asc CreatedAt)
+        .into_select()
         .select_only()
         .column(Column::Id)
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_asc(Column::SortOrder)
-        .order_by_asc(Column::CreatedAt)
         .into_tuple()
         .all(transaction)
         .await?;

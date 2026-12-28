@@ -18,9 +18,8 @@ use sea_query::Order;
 
 pub(super) async fn tickets_to_validate(db: &ADb, data_id: &str, now: NaiveDateTime) -> Queue {
     use ticket::{Column, Entity};
-    let queue = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.eq(TicketStatus::Pending));
+    let queue =
+        search!(Entity => GuildId eq data_id, Status eq TicketStatus::Pending).into_select();
     let found: Waiting<(String, String, String, NaiveDateTime)> = first_of(
         db,
         queue,
@@ -48,10 +47,9 @@ pub(super) async fn tickets_to_validate(db: &ADb, data_id: &str, now: NaiveDateT
 
 pub(super) async fn tickets_unclaimed(db: &ADb, data_id: &str, now: NaiveDateTime) -> Queue {
     use ticket::{Column, Entity};
-    let queue = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.eq(TicketStatus::Open))
-        .filter(Column::ClaimedById.is_null());
+    let queue = search!(Entity =>
+        GuildId eq data_id, Status eq TicketStatus::Open, ClaimedById isnull)
+    .into_select();
     let found: Waiting<(String, String, String, Option<String>, NaiveDateTime)> = first_of(
         db,
         queue,
@@ -117,9 +115,9 @@ pub(super) async fn ban_appeals(db: &ADb, data_id: &str, now: NaiveDateTime) -> 
 
 pub(super) async fn admin_requests(db: &ADb, guild_id: &str) -> Queue {
     use admin_request::{Column, Entity};
-    let queue = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::Status.eq(AdminPermissionRequestStatus::Pending));
+    let queue = search!(Entity =>
+        GuildId eq guild_id, Status eq AdminPermissionRequestStatus::Pending)
+    .into_select();
     type Row = (
         String,
         Option<String>,
@@ -158,9 +156,8 @@ pub(super) async fn admin_requests(db: &ADb, guild_id: &str) -> Queue {
 
 pub(super) async fn candidatures(db: &ADb, data_id: &str, now: NaiveDateTime) -> Queue {
     use candidature::{Column, Entity};
-    let queue = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.eq(CandidatureStatus::Pending));
+    let queue =
+        search!(Entity => GuildId eq data_id, Status eq CandidatureStatus::Pending).into_select();
     let found: Waiting<(String, Option<String>, Option<String>, NaiveDateTime)> = first_of(
         db,
         queue,
@@ -188,9 +185,7 @@ pub(super) async fn candidatures(db: &ADb, data_id: &str, now: NaiveDateTime) ->
 
 pub(super) async fn suggestions(db: &ADb, data_id: &str) -> Queue {
     use suggestion::{Column, Entity};
-    let queue = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.eq("PENDING"));
+    let queue = search!(Entity => GuildId eq data_id, Status eq "PENDING").into_select();
     let found: Waiting<(String, String, NaiveDateTime)> = first_of(
         db,
         queue,

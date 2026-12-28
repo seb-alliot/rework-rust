@@ -68,7 +68,12 @@ impl RuniqueForm for FileRule {
 
     async fn clean_field(&mut self, name: &str) -> bool {
         if name == "target_id" && self.cleaned::<String>(name).is_none_or(|id| id.is_empty()) {
-            let why = format!("{} : {}", text("sff_target"), text("sff_choose"));
+            let why = format!(
+                "{}{} {}",
+                text("sff_target"),
+                text("common_colon"),
+                text("sff_choose")
+            );
             return refuse_saying(self.forms_mut(), name, why);
         }
         true

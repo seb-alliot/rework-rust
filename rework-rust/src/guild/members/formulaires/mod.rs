@@ -12,7 +12,7 @@ mod suspended_inviter;
 pub use bulk_role::BulkRole;
 pub use ghost_members_settings::GhostMembersSettings;
 pub use invite_source::{InviteSource, LONGEST_SOURCE};
-pub use linked_account::LinkedAccount;
+pub use linked_account::{LinkedAccount, usual_reason};
 pub use member_action::MemberAction;
 pub use moderator_note::ModeratorNote;
 pub use suspended_inviter::SuspendedInviter;

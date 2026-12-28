@@ -118,7 +118,8 @@ async fn show_page_again(
     let asked = read_browser_address(&request.headers);
     let closes = then == Then::Closes && asked.opens();
     let asked = if closes { asked.closed() } else { asked };
-    let shown = show(engine, visit, &asked, |_, shown| {
+    let headers = request.headers.clone();
+    let shown = show(engine, visit, &asked, &headers, |_, shown| {
         let page = match shown {
             Shown::Page(page) => page,
             Shown::Bubble(_) => return leaving_for(&request, &planning_of(visit)),

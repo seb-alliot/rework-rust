@@ -81,9 +81,8 @@ impl Board {
     ) -> Result<Self, Failure> {
         let rights = ListRights::to(db, member, doing).await?;
         let data_id = data_server(db, &member.guild_id).await;
-        let list = list::Entity::find_by_id(list_id)
-            .filter(list::Column::GuildId.eq(data_id.as_str()))
-            .one(db)
+        let list = search!(list::Entity => Id eq list_id, GuildId eq data_id.as_str())
+            .first(db)
             .await?
             .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.list_not_found"))?;
         Ok(Self {
@@ -116,9 +115,9 @@ impl Board {
     }
 
     fn card_named(&self, id: &str) -> Select<card::Entity> {
-        card::Entity::find_by_id(id)
-            .filter(card::Column::ListId.eq(self.list.id.as_str()))
-            .filter(card::Column::GuildId.eq(self.data_id.as_str()))
+        search!(card::Entity =>
+            Id eq id, ListId eq self.list.id.as_str(), GuildId eq self.data_id.as_str())
+        .into_select()
     }
 }
 

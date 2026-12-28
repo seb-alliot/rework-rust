@@ -21,10 +21,10 @@
                         <div class="wb-months__bars">
                             <span class="wb-months__bar wb-months__bar--opened"
                                   data-style="height: {{ month.opened_height }}%;"
-                                  title="{{ month.name }} · {{ text.wb_stats_opened }} : {{ month.opened }}"></span>
+                                  title="{{ month.name }} · {{ text.wb_stats_opened }}{{ kotbo_text(key="common_colon") }} {{ month.opened }}"></span>
                             <span class="wb-months__bar wb-months__bar--closed"
                                   data-style="height: {{ month.closed_height }}%;"
-                                  title="{{ month.name }} · {{ text.wb_stats_closed }} : {{ month.closed }}"></span>
+                                  title="{{ month.name }} · {{ text.wb_stats_closed }}{{ kotbo_text(key="common_colon") }} {{ month.closed }}"></span>
                         </div>
                         <span class="wb-months__name">{{ month.name }}</span>
                     </div>

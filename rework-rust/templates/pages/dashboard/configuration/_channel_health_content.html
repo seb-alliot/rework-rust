@@ -153,7 +153,7 @@
                                                     name="channel_id"
                                                     value="{{ channel.id }}"
                                                     data-confirms-label="{{ action }}"
-                                                    data-confirms="{{ action }} : #{{ channel.name }} ?">{{ action }}</button>
+                                                    data-confirms="{{ action }}{{ kotbo_text(key="common_colon") }} #{{ channel.name }}{% if kotbo_lang() == "fr" %} {% endif %}?">{{ action }}</button>
                                         {% endif %}
                                     </td>
                                 </tr>

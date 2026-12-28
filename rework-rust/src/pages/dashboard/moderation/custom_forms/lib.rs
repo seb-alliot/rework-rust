@@ -32,7 +32,6 @@ use guild_staff::organisation::poles;
 use panels::{PanelList, Panels};
 use tools::{
     answers::route_answers::{query_in, read_answer},
-    forms::htmx_forms::is_from_htmx,
     page::page_links::{home_of, link_to},
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
@@ -74,7 +73,9 @@ pub async fn custom_forms(
 
 /// The page, or its content for htmx.
 async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
-    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let Some((shell, state)) =
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers).await?
+    else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
@@ -118,12 +119,14 @@ async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response
         content,
         text: kept_texts(texts::FORMS),
     };
-    let template = if is_from_htmx(&request.headers) {
-        PART
-    } else {
-        TEMPLATE
-    };
-    Ok(render_page(request, template, Some(&shell), "forms", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "forms",
+        &page,
+    ))
 }
 
 fn address_of(guild_id: &str) -> String {

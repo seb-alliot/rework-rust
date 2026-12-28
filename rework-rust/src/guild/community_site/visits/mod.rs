@@ -71,13 +71,12 @@ pub async fn read(
     let before_from = (first_day - Days::new(span)).to_string();
 
     let visitors_in = |scope: &str, from: &str, to: &str| {
-        visitor::Entity::find()
-            .filter(visitor::Column::SiteId.eq(site_id))
-            .filter(visitor::Column::Scope.eq(scope))
-            .filter(visitor::Column::DateKey.between(from, to))
+        search!(visitor::Entity => SiteId eq site_id, Scope eq scope, DateKey range (from, to))
+            .into_select()
     };
     let (stats, by_day, by_page, views_before, visitors_before, clickers, arrivals) = tokio::try_join!(
-        stat::Entity::find()
+        search!(stat::Entity => SiteId eq site_id, DateKey range (from.as_str(), to.as_str()))
+            .into_select()
             .select_only()
             .columns([
                 stat::Column::DateKey,
@@ -85,8 +84,6 @@ pub async fn read(
                 stat::Column::Key,
                 stat::Column::Views,
             ])
-            .filter(stat::Column::SiteId.eq(site_id))
-            .filter(stat::Column::DateKey.between(from.as_str(), to.as_str()))
             .into_tuple::<(String, String, String, i32)>()
             .all(db),
         visitors_in(EVERYWHERE, &from, &to)

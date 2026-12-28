@@ -34,10 +34,11 @@ pub(super) async fn page_of(
     visit: &Visit,
     tab: Tab,
     asked: &Asked,
-) -> Result<Option<(Shell, StaffPage)>, Failure> {
+    headers: &HeaderMap,
+) -> Result<Option<(Option<Shell>, StaffPage)>, Failure> {
     let path = format!("{PATH}/{}", tab.name());
     let (shell, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, &path),
+        page_frame::load_asked(engine, &visit.member, &path, headers),
         visit.timezone(engine),
     );
     let Some((shell, state)) = shell? else {

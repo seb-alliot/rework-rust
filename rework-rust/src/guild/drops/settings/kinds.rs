@@ -73,8 +73,7 @@ pub(crate) fn usual_row(guild_id: &str, kind: &str) -> ActiveModel {
 /// the server's own, even inside a network. Two requests may write them at
 /// once: the second one leaves the rows of the first.
 pub(crate) async fn of_each_kind(db: &ADb, guild_id: &str) -> Result<Vec<Model>, DbErr> {
-    let of_server =
-        || drop_config::Entity::find().filter(drop_config::Column::GuildId.eq(guild_id));
+    let of_server = || search!(drop_config::Entity => GuildId eq guild_id);
     let known = of_server().all(db).await?;
     let missing: Vec<&str> = KINDS
         .into_iter()

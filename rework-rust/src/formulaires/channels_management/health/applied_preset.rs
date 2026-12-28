@@ -87,7 +87,9 @@ impl AppliedPreset {
             dead_msg_per_week: Set(limits.dead_msg_per_week),
             ..Default::default()
         };
-        let saved = config::Entity::find_by_id(guild_id).one(db).await?;
+        let saved = search!(config::Entity => GuildId eq guild_id)
+            .first(db)
+            .await?;
         if saved.is_none() {
             let trap: Option<Option<String>> = read_column::<guild::Entity, _>(
                 db,

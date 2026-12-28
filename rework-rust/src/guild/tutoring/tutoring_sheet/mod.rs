@@ -56,9 +56,8 @@ async fn of_server(
     guild_id: &str,
     period_id: &str,
 ) -> Result<Option<period::Model>, DbErr> {
-    period::Entity::find_by_id(period_id)
-        .filter(period::Column::GuildId.eq(guild_id))
-        .one(db)
+    search!(period::Entity => Id eq period_id, GuildId eq guild_id)
+        .first(db)
         .await
 }
 

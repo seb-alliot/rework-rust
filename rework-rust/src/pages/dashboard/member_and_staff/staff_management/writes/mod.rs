@@ -172,7 +172,7 @@ async fn answer(
         asked = opened.asked();
         asked.imported = done.imported;
         let tab = Tab::named(&opened.tab).unwrap_or(Tab::Members);
-        let Some((_, page)) = page_of(engine, visit, tab, &asked).await? else {
+        let Some((_, page)) = page_of(engine, visit, tab, &asked, &request.headers).await? else {
             return Ok(StatusCode::NOT_FOUND.into_response());
         };
         moved_to(render_page(request, CONTENT, None, NAME, &page), &address)

@@ -27,10 +27,10 @@ pub struct RewardInPath {
 
 /// The name of the reward.
 async fn find(db: &ADb, data_id: &str, reward_id: &str) -> Result<String, Failure> {
-    let reward = Entity::find_by_id(reward_id)
+    let reward = search!(Entity => Id eq reward_id, GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(Column::Name)
-        .filter(Column::GuildId.eq(data_id))
         .into_tuple()
         .one(db)
         .await?;
@@ -69,7 +69,7 @@ pub async fn save_reward(
         match id {
             Some(id) => find(db, &data_id, id).await.map(|_| 0),
             None => {
-                let of_server = Entity::find().filter(Column::GuildId.eq(data_id.as_str()));
+                let of_server = search!(Entity => GuildId eq data_id.as_str());
                 Ok(of_server.count(db).await?)
             }
         }

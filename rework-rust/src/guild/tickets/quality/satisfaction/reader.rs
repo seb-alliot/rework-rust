@@ -2,6 +2,7 @@
 use runique::{
     prelude::{Serialize, *},
     tokio::task::JoinSet,
+    translation::tf,
     utils::aliases::ADb,
 };
 use sea_orm::DerivePartialModel;
@@ -180,7 +181,8 @@ pub(super) async fn people(db: &ADb, data_id: &str, user_ids: &[&str]) -> Result
     if user_ids.is_empty() {
         return Ok(People::new());
     }
-    let profiles = profile::Entity::find()
+    let profiles = search!(profile::Entity => GuildId eq data_id, UserId in (user_ids))
+        .into_select()
         .select_only()
         .columns([
             profile::Column::UserId,
@@ -190,8 +192,6 @@ pub(super) async fn people(db: &ADb, data_id: &str, user_ids: &[&str]) -> Result
             profile::Column::UserTag,
             profile::Column::AvatarUrl,
         ])
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::UserId.is_in(user_ids.iter().copied()))
         .into_tuple::<Written>()
         .all(db);
     let files = search!(staff::Entity => GuildId eq data_id, UserId in (user_ids))
@@ -222,7 +222,9 @@ pub(super) async fn people(db: &ADb, data_id: &str, user_ids: &[&str]) -> Result
     for (id, shown, global, username, tag, picture) in files.chain(profiles) {
         let names = [&shown, &global, &username, &tag];
         let name = names.into_iter().flatten().find(|name| !name.is_empty());
-        let shown_name = name.cloned().unwrap_or_else(|| format!("Utilisateur {id}"));
+        let shown_name = name
+            .cloned()
+            .unwrap_or_else(|| tf("api.unnamed_user", &[&id]));
         let picture = picture.filter(|address| !address.is_empty());
         let person = Person {
             username: username.or(tag),
@@ -254,7 +256,7 @@ pub(super) async fn people(db: &ADb, data_id: &str, user_ids: &[&str]) -> Result
     for id in user_ids {
         people.entry(id.to_owned()).or_insert_with(|| Person {
             username: None,
-            shown_name: format!("Utilisateur {id}"),
+            shown_name: tf("api.unnamed_user", &[&id]),
             picture: None,
         });
     }

@@ -52,27 +52,25 @@ pub async fn activity_of_member(
     zone: Tz,
 ) -> Result<Activity, DbErr> {
     let since = now() - TimeDelta::days(days);
-    let counters = daily::Entity::find()
-        .select_only()
-        .columns([
-            daily::Column::DateKey,
-            daily::Column::MessagesCount,
-            daily::Column::VoiceMinutes,
-        ])
-        .filter(daily::Column::GuildId.eq(guild_id))
-        .filter(daily::Column::UserId.is_in(accounts.iter().copied()))
-        .filter(daily::Column::DateKey.gte(day_key(since.date())))
-        .into_tuple::<(String, i32, i32)>()
-        .all(db);
-    let sent_at = message::Entity::find()
-        .select_only()
-        .column(message::Column::CreatedAt)
-        .filter(message::Column::GuildId.eq(guild_id))
-        .filter(message::Column::AuthorId.is_in(accounts.iter().copied()))
-        .filter(message::Column::CreatedAt.gte(since))
-        .limit(MOST_MESSAGES)
-        .into_tuple::<NaiveDateTime>()
-        .all(db);
+    let counters = search!(daily::Entity =>
+        GuildId eq guild_id, UserId in (accounts), DateKey gte day_key(since.date()))
+    .into_select()
+    .select_only()
+    .columns([
+        daily::Column::DateKey,
+        daily::Column::MessagesCount,
+        daily::Column::VoiceMinutes,
+    ])
+    .into_tuple::<(String, i32, i32)>()
+    .all(db);
+    let sent_at = search!(message::Entity =>
+        GuildId eq guild_id, AuthorId in (accounts), CreatedAt gte since)
+    .into_select()
+    .select_only()
+    .column(message::Column::CreatedAt)
+    .limit(MOST_MESSAGES)
+    .into_tuple::<NaiveDateTime>()
+    .all(db);
     let (counters, sent_at) = tokio::try_join!(counters, sent_at)?;
 
     // Linked accounts may share a day: their counters add up.

@@ -68,11 +68,11 @@ pub async fn read(
     let data_id = data_server(db, &member.guild_id).await;
     let data_id = data_id.as_str();
     let lists = search!(list::Entity => GuildId eq data_id, asc CreatedAt).all(db);
-    let steps = step::Entity::find()
+    let steps = search!(step::Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([step::Column::Id, step::Column::ListId])
         .column(step::Column::IsDone)
-        .filter(step::Column::GuildId.eq(data_id))
         .into_tuple::<(String, String, bool)>()
         .all(db);
     let cards = card::Entity::find()
@@ -134,11 +134,10 @@ pub async fn read_assignees(
     let db = &engine.db;
     ListRights::to(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let members = staff_member::Entity::find()
+    let members = search!(staff_member::Entity => GuildId eq data_id, asc Username)
+        .into_select()
         .select_only()
         .columns(shown::ASSIGNEE)
-        .filter(staff_member::Column::GuildId.eq(data_id))
-        .order_by_asc(staff_member::Column::Username)
         .into_tuple()
         .all(db)
         .await?;

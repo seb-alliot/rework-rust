@@ -60,8 +60,8 @@ impl Links {
                 .iter()
                 .flat_map(|link| [link.from_id.as_str(), link.to_id.as_str()])
                 .collect();
-            let cards = card::Entity::find()
-                .filter(card::Column::Id.is_in(ids))
+            let cards = search!(card::Entity => Id in (ids))
+                .into_select()
                 .into_partial_model()
                 .all(db)
                 .await?;
@@ -110,10 +110,10 @@ pub async fn add_link(
         .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_link_kind_unknown"))?;
     let target = match body.get("targetId").and_then(Value::as_str) {
         Some(target_id) => {
-            card::Entity::find_by_id(target_id)
+            search!(card::Entity => Id eq target_id, GuildId eq data_id)
+                .into_select()
                 .select_only()
                 .column(card::Column::Id)
-                .filter(card::Column::GuildId.eq(data_id))
                 .into_tuple::<String>()
                 .one(db)
                 .await?

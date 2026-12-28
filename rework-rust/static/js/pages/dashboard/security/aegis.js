@@ -1,5 +1,7 @@
 // AegisAI (`pages/dashboard/security/_aegis.html`): the question asked before
 // the first start, the presets and the scales that follow the thresholds.
+import { COLON, labeled } from 'kotbo/labeled';
+
 const MIN_GAP = 8;
 const clamp = (value) => Math.min(100, Math.max(0, value));
 
@@ -32,9 +34,9 @@ function drawScale(scale, review, auto, marker) {
     return label;
   }));
   const [, warnedName, automaticName] = [...scale.querySelectorAll('.aegis-scale__legend span')].map((zone) => zone.textContent);
-  const name = scale.getAttribute('aria-label').split(' : ')[0];
+  const name = scale.getAttribute('aria-label').split(`${COLON} `)[0];
   const placed = marker !== undefined && pin ? `, ${marker}` : '';
-  scale.setAttribute('aria-label', `${name} : ${warnedName} ${review}, ${automaticName} ${auto}${placed}`);
+  scale.setAttribute('aria-label', labeled(name, `${warnedName} ${review}, ${automaticName} ${auto}${placed}`));
 }
 
 const zoneOf = (points, review, auto) => (points >= auto ? 'auto' : points >= review ? 'review' : 'none');

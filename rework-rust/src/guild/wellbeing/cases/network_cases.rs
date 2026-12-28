@@ -154,27 +154,25 @@ async fn entrusted(
     if others.is_empty() {
         return Ok(Vec::new());
     }
-    case::Entity::find()
-        .select_only()
-        .columns([
-            case::Column::Id,
-            case::Column::GuildId,
-            case::Column::Title,
-            case::Column::SubjectName,
-            case::Column::Category,
-            case::Column::Severity,
-            case::Column::Status,
-            case::Column::UpdatedAt,
-            case::Column::SubjectUserId,
-        ])
-        .filter(case::Column::NetworkReferentId.eq(user_id))
-        .filter(case::Column::NetworkReferentGuildId.eq(home))
-        .filter(case::Column::GuildId.is_in(others.iter().map(String::as_str)))
-        .filter(case::Column::DeletedAt.is_null())
-        .order_by_desc(case::Column::UpdatedAt)
-        .into_tuple()
-        .all(db)
-        .await
+    search!(case::Entity =>
+        NetworkReferentId eq user_id, NetworkReferentGuildId eq home, GuildId in (others),
+        DeletedAt isnull, desc UpdatedAt)
+    .into_select()
+    .select_only()
+    .columns([
+        case::Column::Id,
+        case::Column::GuildId,
+        case::Column::Title,
+        case::Column::SubjectName,
+        case::Column::Category,
+        case::Column::Severity,
+        case::Column::Status,
+        case::Column::UpdatedAt,
+        case::Column::SubjectUserId,
+    ])
+    .into_tuple()
+    .all(db)
+    .await
 }
 
 #[derive(Deserialize)]
@@ -198,16 +196,14 @@ pub async fn read_one(
     if others.is_empty() {
         return Err(not_shared());
     }
-    let case = case::Entity::find_by_id(case_id.as_str())
-        .filter(case::Column::NetworkReferentId.eq(cell.user_id()))
-        .filter(case::Column::NetworkReferentGuildId.eq(cell.guild_id()))
-        .filter(case::Column::GuildId.is_in(others))
-        .filter(case::Column::DeletedAt.is_null())
-        .one(db)
-        .await?
-        // Never one about them.
-        .filter(|case| case.subject_user_id.as_deref() != Some(cell.user_id()))
-        .ok_or_else(not_shared)?;
+    let case = search!(case::Entity =>
+        Id eq case_id.as_str(), NetworkReferentId eq cell.user_id(),
+        NetworkReferentGuildId eq cell.guild_id(), GuildId in (others), DeletedAt isnull)
+    .first(db)
+    .await?
+    // Never one about them.
+    .filter(|case| case.subject_user_id.as_deref() != Some(cell.user_id()))
+    .ok_or_else(not_shared)?;
     let server = server::server(&case.guild_id).await?;
     // The bot left the server: its cell shares nothing more.
     let Some(server) = &*server else {

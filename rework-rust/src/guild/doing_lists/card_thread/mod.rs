@@ -135,10 +135,8 @@ async fn comment_at(
     path: &CommentInPath,
 ) -> Result<event::Model, Failure> {
     let card_id = board.card_id(db, &path.item_id).await?;
-    event::Entity::find_by_id(path.event_id.as_str())
-        .filter(event::Column::ItemId.eq(card_id))
-        .filter(event::Column::Kind.eq(COMMENT))
-        .one(db)
+    search!(event::Entity => Id eq path.event_id.as_str(), ItemId eq card_id, Kind eq COMMENT)
+        .first(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.list_comment_not_found"))
 }

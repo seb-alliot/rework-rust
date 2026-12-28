@@ -1,5 +1,5 @@
 //! The bosses a raid is drawn from, and the form of one.
-use std::collections::HashMap;
+use std::{borrow::Cow, collections::HashMap};
 
 use runique::prelude::*;
 
@@ -15,6 +15,17 @@ use tools::{
 
 /// The bot's own limit.
 const STAT: (i64, i64) = (1, 1_000_000);
+/// The spells of the game, which the bot names in French only.
+const GAME_SPELLS: [&str; 8] = [
+    "crushing_blow",
+    "armor_breaker",
+    "devouring_maw",
+    "stone_carapace",
+    "terrifying_roar",
+    "burning_scales",
+    "frenzy",
+    "last_breath",
+];
 
 #[derive(Serialize)]
 pub struct Card<'a> {
@@ -34,7 +45,7 @@ pub struct Card<'a> {
 #[derive(Serialize)]
 struct Line<'a> {
     icon: &'static str,
-    name: &'a str,
+    name: Cow<'a, str>,
 }
 
 #[derive(Serialize)]
@@ -56,10 +67,10 @@ pub struct Form<'a> {
 struct Offer<'a> {
     id: &'a str,
     icon: &'static str,
-    name: &'a str,
+    name: Cow<'a, str>,
     /// When it only comes at the end of the fight.
     phase: Option<String>,
-    description: &'a str,
+    description: Cow<'a, str>,
     wait: String,
     is_picked: bool,
 }
@@ -75,6 +86,15 @@ fn icon(name: &str) -> &'static str {
         "Sun" => "sun",
         "Ghost" => "ghost",
         _ => "sparkles",
+    }
+}
+
+/// The `part` of a spell in the language of the page; `saved` for one that isn't the game's.
+fn spell_text<'a>(spell: &Spell, part: &str, saved: &'a str) -> Cow<'a, str> {
+    if GAME_SPELLS.contains(&spell.id.as_str()) {
+        text(&format!("eco_raid_spell_{}_{part}", spell.id)).into()
+    } else {
+        saved.into()
     }
 }
 
@@ -96,7 +116,7 @@ impl<'a> Card<'a> {
                 .iter()
                 .map(|spell| Line {
                     icon: icon(&spell.icon),
-                    name: &spell.name,
+                    name: spell_text(spell, "name", &spell.name),
                 })
                 .collect(),
             edit: format!("{}?edit={}", known.address, boss.id),
@@ -158,12 +178,12 @@ fn offers<'a>(picked: &[Spell], spells: &'a [Spell]) -> Vec<Offer<'a>> {
         .map(|spell| Offer {
             id: &spell.id,
             icon: icon(&spell.icon),
-            name: &spell.name,
+            name: spell_text(spell, "name", &spell.name),
             phase: spell.trigger_below_health.map(|health| {
                 let percent = (health * 100.0).round() as i64;
                 text_with("eco_raid_spell_phase", &[("percent", &percent.to_string())])
             }),
-            description: &spell.description,
+            description: spell_text(spell, "desc", &spell.description),
             wait: text_with(
                 "eco_raid_spell_cooldown",
                 &[("turns", &spell.cooldown_turns.to_string())],

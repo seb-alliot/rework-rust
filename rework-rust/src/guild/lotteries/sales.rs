@@ -154,20 +154,18 @@ pub async fn read(
         Id eq lottery_id.as_str(), GuildId eq data_id)
     .count(db);
     // In the order they were made: the first buyer and the first offer win a tie.
-    let sales = purchase::Entity::find()
-        .select_only()
-        .columns([
-            purchase::Column::UserId,
-            purchase::Column::Tickets,
-            purchase::Column::Offer,
-            purchase::Column::CreatedAt,
-        ])
-        .filter(purchase::Column::LotteryId.eq(lottery_id.as_str()))
-        .filter(purchase::Column::Status.eq("PAID"))
-        .order_by_asc(purchase::Column::CreatedAt)
-        .order_by_asc(purchase::Column::Id)
-        .into_tuple::<Row>()
-        .all(db);
+    let sales = search!(purchase::Entity =>
+        LotteryId eq lottery_id.as_str(), Status eq "PAID", asc CreatedAt, asc Id)
+    .into_select()
+    .select_only()
+    .columns([
+        purchase::Column::UserId,
+        purchase::Column::Tickets,
+        purchase::Column::Offer,
+        purchase::Column::CreatedAt,
+    ])
+    .into_tuple::<Row>()
+    .all(db);
     let (known, sales) = tokio::try_join!(known, sales)?;
     if known == 0 {
         let why = "Loterie introuvable.";

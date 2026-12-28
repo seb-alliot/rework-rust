@@ -59,14 +59,13 @@ pub async fn read_one(
     let period = days_asked(&asked, "period", USUAL_PERIOD, 7, 90);
 
     // The counters stay with their own server, even inside a network.
-    let days: Vec<Day> = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(Column::UserId.eq(user_id))
-        .filter(Column::DateKey.gte(key(moved(today(), -period))))
-        .order_by_asc(Column::DateKey)
-        .into_partial_model()
-        .all(db)
-        .await?;
+    let days: Vec<Day> = search!(Entity =>
+        GuildId eq member.guild_id.as_str(), UserId eq user_id,
+        DateKey gte key(moved(today(), -period)), asc DateKey)
+    .into_select()
+    .into_partial_model()
+    .all(db)
+    .await?;
 
     let total_messages: i64 = days.iter().map(|day| i64::from(day.messages_count)).sum();
     let total_voice: i64 = days.iter().map(|day| i64::from(day.voice_minutes)).sum();

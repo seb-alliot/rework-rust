@@ -64,10 +64,10 @@ pub async fn achievements_of_member(engine: &AEngine, user_id: &str) -> Result<V
         return Ok(kept);
     }
     let db = &engine.db;
-    let written: Vec<(String, NaiveDateTime)> = Entity::find()
+    let written: Vec<(String, NaiveDateTime)> = search!(Entity => UserId eq user_id)
+        .into_select()
         .select_only()
         .columns([Column::AchievementId, Column::UnlockedAt])
-        .filter(Column::UserId.eq(user_id))
         .into_tuple()
         .all(db)
         .await?;

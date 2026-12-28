@@ -194,13 +194,12 @@ pub async fn climate_of_member(
         DateKey range (day_key(start), day_key(end))
     )
     .all(db);
-    let detections = detection::Entity::find()
-        .filter(detection::Column::GuildId.eq(guild_id))
-        .filter(detection::Column::AuthorId.eq(user_id))
-        .order_by_desc(detection::Column::CreatedAt)
-        .limit(DETECTIONS_SHOWN)
-        .into_partial_model::<Detected>()
-        .all(db);
+    let detections = search!(detection::Entity =>
+        GuildId eq guild_id, AuthorId eq user_id, desc CreatedAt)
+    .into_select()
+    .limit(DETECTIONS_SHOWN)
+    .into_partial_model::<Detected>()
+    .all(db);
     let (counters, detections) = tokio::try_join!(counters, detections)?;
 
     let by_day: HashMap<&str, Counted> = counters

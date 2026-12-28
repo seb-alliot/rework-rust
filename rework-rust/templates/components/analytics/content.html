@@ -135,7 +135,7 @@
         <ul class="content-bars">
             {% for item in items %}
                 <li class="content-bars__row"
-                    title="{{ item.label }} : {{ item.value_label }}">
+                    title="{{ item.label }}{{ kotbo_text(key="common_colon") }} {{ item.value_label }}">
                     <span class="content-bars__glyph">
                         {% if item.image %}
                             <img src="{{ item.image }}"

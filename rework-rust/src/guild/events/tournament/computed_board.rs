@@ -37,16 +37,14 @@ pub(super) async fn own_tournament(
     event_id: &str,
 ) -> Result<Loaded, Failure> {
     let data_id = data_of(db, member).await?;
-    let event = event::Entity::find_by_id(event_id)
-        .filter(event::Column::GuildId.eq(data_id))
-        .one(db);
+    let event = search!(event::Entity => Id eq event_id, GuildId eq data_id).first(db);
     let (event, entries) = tokio::try_join!(event, entries_of(db, event_id))?;
     loaded(event.ok_or_else(event_not_found)?, entries)
 }
 
 /// The tournament `event_id`; refused for an event that isn't one.
 async fn tournament(db: &ADb, event_id: &str) -> Result<Loaded, Failure> {
-    let event = event::Entity::find_by_id(event_id).one(db);
+    let event = search!(event::Entity => Id eq event_id).first(db);
     let (event, entries) = tokio::try_join!(event, entries_of(db, event_id))?;
     loaded(event.ok_or_else(not_a_tournament)?, entries)
 }

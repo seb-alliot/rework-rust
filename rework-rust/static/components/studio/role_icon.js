@@ -65,7 +65,7 @@ async function start(root) {
   function showLayers() {
     match(list, 'li', part('layer-row'), (row, layer, at) => {
       row.classList.toggle('is-picked', layer.id === state.selectedId);
-      row.querySelector('[data-picks]').textContent = layer.kind === 'text' ? `« ${layer.text} »` : nameOf(layer);
+      row.querySelector('[data-picks]').textContent = layer.kind === 'text' ? said.quoted.replace('{title}', () => layer.text) : nameOf(layer);
       row.querySelector('[data-moves="1"]').disabled = at === state.layers.length - 1;
       row.querySelector('[data-moves="-1"]').disabled = at === 0;
     });

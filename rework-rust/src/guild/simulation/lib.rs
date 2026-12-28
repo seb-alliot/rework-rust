@@ -37,7 +37,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let settings = config::Entity::find_by_id(data_id.as_str()).one(db);
+    let settings = search!(config::Entity => GuildId eq data_id.as_str()).first(db);
     let scenarios =
         search!(scenario::Entity => GuildId eq data_id.as_str(), desc UpdatedAt).all(db);
     let (settings, scenarios) = tokio::try_join!(settings, scenarios)?;

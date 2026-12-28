@@ -2,8 +2,9 @@
 //! latest of the server.
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{ActiveEnum, DerivePartialModel};
+use std::borrow::Cow;
 
-use super::{UNKNOWN, members::Faces, period::Period};
+use super::{members::Faces, name_or_unknown, period::Period};
 use base_writing::format::iso_date;
 use entities_sanctions::sanction::{self, SanctionStatus, SanctionType};
 
@@ -41,21 +42,20 @@ impl Given {
 }
 
 pub(super) async fn given(db: &ADb, data_id: &str, period: &Period) -> Result<Vec<Given>, DbErr> {
-    let rows = sanction::Entity::find()
-        .select_only()
-        .columns([
-            sanction::Column::Kind,
-            sanction::Column::ModeratorUserId,
-            sanction::Column::ModeratorTag,
-            sanction::Column::TargetUserId,
-            sanction::Column::TargetTag,
-        ])
-        .filter(sanction::Column::GuildId.eq(data_id))
-        .filter(sanction::Column::CreatedAt.gte(period.start))
-        .filter(sanction::Column::CreatedAt.lte(period.end))
-        .into_tuple::<Row>()
-        .all(db)
-        .await?;
+    let rows = search!(sanction::Entity =>
+        GuildId eq data_id, CreatedAt gte period.start, CreatedAt lte period.end)
+    .into_select()
+    .select_only()
+    .columns([
+        sanction::Column::Kind,
+        sanction::Column::ModeratorUserId,
+        sanction::Column::ModeratorTag,
+        sanction::Column::TargetUserId,
+        sanction::Column::TargetTag,
+    ])
+    .into_tuple::<Row>()
+    .all(db)
+    .await?;
     Ok(rows
         .into_iter()
         .map(
@@ -107,7 +107,7 @@ impl Kinds {
 /// A member and how many sanctions name them.
 pub(super) struct Met<'a> {
     pub user_id: &'a str,
-    pub tag: &'a str,
+    pub tag: Cow<'a, str>,
     pub count: usize,
 }
 
@@ -122,7 +122,7 @@ pub(super) fn most_met<'a>(
         let place = *place_of.entry(user_id).or_insert_with(|| {
             ranking.push(Met {
                 user_id,
-                tag: tag.unwrap_or(UNKNOWN),
+                tag: name_or_unknown(tag),
                 count: 0,
             });
             ranking.len() - 1
@@ -155,9 +155,8 @@ impl Latest {
 }
 
 pub(super) async fn latest(db: &ADb, data_id: &str) -> Result<Vec<Latest>, DbErr> {
-    sanction::Entity::find()
-        .filter(sanction::Column::GuildId.eq(data_id))
-        .order_by_desc(sanction::Column::CreatedAt)
+    search!(sanction::Entity => GuildId eq data_id, desc CreatedAt)
+        .into_select()
         .limit(LATEST_SHOWN)
         .into_partial_model()
         .all(db)
@@ -172,10 +171,10 @@ pub struct ShownSanction<'a> {
     #[serde(rename = "type")]
     pub kind: String,
     pub target_user_id: &'a str,
-    pub target_tag: &'a str,
+    pub target_tag: Cow<'a, str>,
     pub target_avatar_url: Option<&'a str>,
     pub moderator_user_id: &'a str,
-    pub moderator_tag: &'a str,
+    pub moderator_tag: Cow<'a, str>,
     pub moderator_avatar_url: Option<&'a str>,
     pub reason: &'a str,
     pub created_at: String,
@@ -191,10 +190,10 @@ pub(super) fn sanctions_as_json<'a>(
             id: &sanction.id,
             kind: sanction.kind.to_value(),
             target_user_id: &sanction.target_user_id,
-            target_tag: sanction.target_tag.as_deref().unwrap_or(UNKNOWN),
+            target_tag: name_or_unknown(sanction.target_tag.as_deref()),
             target_avatar_url: faces.picture(&sanction.target_user_id),
             moderator_user_id: &sanction.moderator_user_id,
-            moderator_tag: sanction.moderator_tag.as_deref().unwrap_or(UNKNOWN),
+            moderator_tag: name_or_unknown(sanction.moderator_tag.as_deref()),
             moderator_avatar_url: faces.picture(&sanction.moderator_user_id),
             reason: &sanction.reason,
             created_at: iso_date(&sanction.created_at),

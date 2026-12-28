@@ -6,6 +6,7 @@
 //! The other forms are drawn whole, folded by theme: `bare_forms`.
 mod bare_forms;
 mod drawn_forms;
+mod page_texts;
 mod routes;
 mod shown_states;
 
@@ -77,6 +78,7 @@ pub async fn forms_page(mut page: Page) -> Response {
     }
 
     page.context.insert("names", NAMES);
+    page.context.insert("text", &page_texts::of_page());
 
     show_server_forms(&mut page).await;
     show_moderation_forms(&mut page).await;

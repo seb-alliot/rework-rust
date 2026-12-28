@@ -72,14 +72,14 @@ pub async fn reset(
 /// Takes the milestones back from the players, who may earn them again. What
 /// they bought once stays bought.
 async fn give_milestones_back(db: &impl ConnectionTrait, data_id: &str) -> Result<(), DbErr> {
-    let milestones: Vec<String> = reward::Entity::find()
-        .select_only()
-        .column(reward::Column::Id)
-        .filter(reward::Column::GuildId.eq(data_id))
-        .filter(reward::Column::Kind.eq("MILESTONE"))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let milestones: Vec<String> = search!(reward::Entity =>
+        GuildId eq data_id, Kind eq "MILESTONE")
+    .into_select()
+    .select_only()
+    .column(reward::Column::Id)
+    .into_tuple()
+    .all(db)
+    .await?;
     if milestones.is_empty() {
         return Ok(());
     }

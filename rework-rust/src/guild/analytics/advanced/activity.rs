@@ -102,9 +102,8 @@ pub async fn read(reading: &Reading<'_>) -> Result<ShownActivity, DbErr> {
     let db = reading.db;
     let (last_30, last_60) = (key_days_ago(30), key_days_ago(60));
     // One row a day over two months: they are added up here.
-    let days = day::Entity::find()
-        .filter(day::Column::GuildId.eq(reading.guild_id))
-        .filter(day::Column::DateKey.gte(last_60))
+    let days = search!(day::Entity => GuildId eq reading.guild_id, DateKey gte last_60)
+        .into_select()
         .into_partial_model::<Day>()
         .all(db);
     let highest = |column: day::Column| {

@@ -177,7 +177,7 @@
             {% <section_card title="Indicateur et informations" icon="activity"> %}
             <div class="demo-stack">
                 {{ <metric_card label="Membres actifs" value="248" note="Sur les 30 derniers jours" icon="users" tone_class="metric-card__icon--success" /> }}
-                {{ <metric_card label="Messages" value="" loading={true} /> }}
+                {{ <metric_card label="Messages" value="" loading={true} loading_label="Chargement…" /> }}
                 {{ <simple_mode_notice message="La valeur enregistrée ne correspond à aucun palier prédéfini." /> }}
                 {{ <privacy_notice
                     text="Vos données restent protégées."

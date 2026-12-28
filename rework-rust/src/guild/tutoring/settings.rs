@@ -51,7 +51,10 @@ fn days(name: &str, sent: &Value) -> Option<i32> {
 /// they are read. Two requests may write them at once: the second one
 /// changes nothing.
 pub(super) async fn of_server(db: &ADb, data_id: &str) -> Result<Model, DbErr> {
-    if let Some(settings) = Entity::find_by_id(data_id.to_string()).one(db).await? {
+    if let Some(settings) = search!(Entity => GuildId eq data_id.to_string())
+        .first(db)
+        .await?
+    {
         return Ok(settings);
     }
     Entity::insert_many([ActiveModel {
@@ -63,8 +66,8 @@ pub(super) async fn of_server(db: &ADb, data_id: &str) -> Result<Model, DbErr> {
     .on_conflict_do_nothing()
     .exec_without_returning(db)
     .await?;
-    Entity::find_by_id(data_id.to_string())
-        .one(db)
+    search!(Entity => GuildId eq data_id.to_string())
+        .first(db)
         .await?
         .ok_or_else(|| DbErr::RecordNotFound(format!("tutoring_configs {data_id}")))
 }

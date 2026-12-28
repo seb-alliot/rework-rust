@@ -196,7 +196,8 @@ pub async fn answer(
     }
     let db = &engine.db;
     let ticket: Option<(String, String, String, Option<String>, TicketStatus)> =
-        ticket::Entity::find()
+        search!(ticket::Entity => WebAccessToken eq token)
+            .into_select()
             .select_only()
             .columns([
                 ticket::Column::Id,
@@ -205,7 +206,6 @@ pub async fn answer(
                 ticket::Column::RequesterEmail,
                 ticket::Column::Status,
             ])
-            .filter(ticket::Column::WebAccessToken.eq(token))
             .into_tuple()
             .one(db)
             .await?;

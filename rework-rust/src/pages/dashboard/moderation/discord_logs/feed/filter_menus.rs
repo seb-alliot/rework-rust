@@ -8,6 +8,7 @@ use super::{
     presets,
     server_names::ServerNames,
 };
+use base_writing::journal_texts::translated;
 use tools::writing::translated_texts::{number, text, text_with};
 
 /// As `logs_filters` of `components/logs/filters.html` takes them.
@@ -91,7 +92,8 @@ impl Filter {
     fn name_of(self, value: &str, names: &ServerNames) -> String {
         match self {
             Self::Channel => names.channel(Some(value)).unwrap_or_default(),
-            Self::Who | Self::Module => value.to_string(),
+            Self::Who => value.to_string(),
+            Self::Module => translated(value),
         }
     }
 

@@ -218,11 +218,10 @@ async fn allowed_in_nicknames(db: &ADb, guild_id: &str) -> Result<Vec<String>, D
 /// The word `word_id` of the server's own list; `None` for Kotbo's and for
 /// another server's.
 async fn word_of_server(db: &ADb, data_id: &str, word_id: &str) -> Result<Option<String>, DbErr> {
-    Entity::find()
+    search!(Entity => Id eq word_id, GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(Column::Word)
-        .filter(Column::Id.eq(word_id))
-        .filter(Column::GuildId.eq(data_id))
         .into_tuple()
         .one(db)
         .await

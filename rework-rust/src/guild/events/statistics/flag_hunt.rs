@@ -45,7 +45,7 @@ pub(super) async fn of_flag_hunt(db: &ADb, event_id: &str) -> Result<FlagHunt, D
         Option<String>,
         Option<String>,
     );
-    let of_event = || challenge::Entity::find().filter(challenge::Column::EventId.eq(event_id));
+    let of_event = || search!(challenge::Entity => EventId eq event_id).into_select();
     let challenges = of_event()
         .select_only()
         .columns([

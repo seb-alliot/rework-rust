@@ -108,7 +108,7 @@ pub(super) async fn show(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let (shell, saved, read) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Saved>(economy::game_settings::settings::read(
             visit.engine(),
             visit.member.clone()
@@ -148,12 +148,14 @@ pub(super) async fn show(
         content,
         text: kept_texts(TEXTS),
     };
-    let (template, shell) = if is_whole {
-        (TEMPLATE, Some(&shell))
-    } else {
-        (PART, None)
-    };
-    Ok(render_page(request, template, shell, "economy", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "economy",
+        &page,
+    ))
 }
 
 /// What the open tab reads, beside the settings all of them show.

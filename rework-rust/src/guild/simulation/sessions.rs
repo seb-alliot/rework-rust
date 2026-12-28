@@ -78,9 +78,8 @@ pub async fn read_one(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let session = session::Entity::find_by_id(session_id)
-        .filter(session::Column::GuildId.eq(data_id))
-        .one(db)
+    let session = search!(session::Entity => Id eq session_id, GuildId eq data_id)
+        .first(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.simulation_session_not_found"))?;
     let answers =

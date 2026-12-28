@@ -227,7 +227,5 @@ pub async fn write_approval(
 
 /// The section's line on the server.
 fn settings_of(guild_id: &str) -> Select<settings::Entity> {
-    settings::Entity::find()
-        .filter(settings::Column::GuildId.eq(guild_id))
-        .filter(settings::Column::FeatureKey.eq(super::ABSENCES))
+    search!(settings::Entity => GuildId eq guild_id, FeatureKey eq super::ABSENCES).into_select()
 }

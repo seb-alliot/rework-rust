@@ -166,19 +166,17 @@ pub async fn read(
     let mut distribution = vec![0_i64; usize::try_from(columns).unwrap_or(0)];
     let (mut total, mut changed, mut lowered, mut beyond) = (0_i64, 0_i64, 0_i64, 0_i64);
 
-    let top = member_level::Entity::find()
+    let top = search!(member_level::Entity => GuildId eq data_id.as_str(), desc Xp)
+        .into_select()
         .select_only()
         .column(member_level::Column::Xp)
-        .filter(member_level::Column::GuildId.eq(data_id.as_str()))
-        .order_by_desc(member_level::Column::Xp)
         .into_tuple::<i32>()
         .one(db);
     // The roles belong to the server itself, even inside a network.
-    let rewards = reward::Entity::find()
+    let rewards = search!(reward::Entity => GuildId eq guild_id, asc Level)
+        .into_select()
         .select_only()
         .columns([reward::Column::Level, reward::Column::RoleId])
-        .filter(reward::Column::GuildId.eq(guild_id))
-        .order_by_asc(reward::Column::Level)
         .into_tuple::<(i32, String)>()
         .all(db);
     let (top, rewards, stacks) =

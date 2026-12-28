@@ -75,12 +75,10 @@ async fn staff_line(
     data_id: &str,
     user_id: &str,
 ) -> Result<Option<(String, bool)>, DbErr> {
-    staff_member::Entity::find()
+    search!(staff_member::Entity => GuildId eq data_id, UserId eq user_id, asc CreatedAt)
+        .into_select()
         .select_only()
         .columns([staff_member::Column::Id, staff_member::Column::IsTutor])
-        .filter(staff_member::Column::GuildId.eq(data_id))
-        .filter(staff_member::Column::UserId.eq(user_id))
-        .order_by_asc(staff_member::Column::CreatedAt)
         .into_tuple::<(String, bool)>()
         .one(db)
         .await

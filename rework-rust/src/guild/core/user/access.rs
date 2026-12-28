@@ -50,18 +50,19 @@ impl Rules {
 
 /// The settings of the servers `ids`, without those not recorded yet.
 pub async fn rules(db: &ADb, ids: &[&str]) -> Result<HashMap<String, Rules>, DbErr> {
-    let rows: Vec<(String, Option<String>, Option<String>, bool)> = guild::Entity::find()
-        .select_only()
-        .columns([
-            guild::Column::Id,
-            guild::Column::ModeratorRoleId,
-            guild::Column::BillingOwnerId,
-            guild::Column::BillingStaffAccess,
-        ])
-        .filter(guild::Column::Id.is_in(ids.iter().copied()))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let rows: Vec<(String, Option<String>, Option<String>, bool)> = search!(guild::Entity =>
+        Id in (ids))
+    .into_select()
+    .select_only()
+    .columns([
+        guild::Column::Id,
+        guild::Column::ModeratorRoleId,
+        guild::Column::BillingOwnerId,
+        guild::Column::BillingStaffAccess,
+    ])
+    .into_tuple()
+    .all(db)
+    .await?;
     Ok(rows
         .into_iter()
         .map(
@@ -193,12 +194,12 @@ async fn staff_places(
     user_id: &str,
     data_ids: &[&str],
 ) -> Result<Vec<StaffPlace>, DbErr> {
-    let mut places: Vec<StaffPlace> = staff_member::Entity::find()
-        .filter(staff_member::Column::UserId.eq(user_id))
-        .filter(staff_member::Column::GuildId.is_in(data_ids.iter().copied()))
-        .into_partial_model()
-        .all(db)
-        .await?;
+    let mut places: Vec<StaffPlace> = search!(staff_member::Entity =>
+        UserId eq user_id, GuildId in (data_ids))
+    .into_select()
+    .into_partial_model()
+    .all(db)
+    .await?;
     if places.is_empty() {
         return Ok(places);
     }

@@ -8,6 +8,7 @@ use crate::member_case::{
     Case, Profile,
     said::{Fact, day, lasting, time_since},
 };
+use base_writing::journal_texts::translated;
 use named_members::logged_messages::mentioned;
 use page_member_sheet::case_file::Role;
 use tools::{
@@ -160,8 +161,8 @@ impl SummaryTab {
                 .iter()
                 .take(LAST_LOGS)
                 .map(|log| LastLog {
-                    action: log.action.clone(),
-                    module: log.module.clone(),
+                    action: translated(&log.action),
+                    module: translated(&log.module),
                     date: relative(Some(&log.date), zone),
                 })
                 .collect(),

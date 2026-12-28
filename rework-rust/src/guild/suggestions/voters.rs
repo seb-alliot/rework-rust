@@ -73,13 +73,14 @@ pub async fn read(
         return Err(refused(StatusCode::FORBIDDEN, why));
     }
 
-    let voters: Option<Voters> = Entity::find_by_id(suggestion_id)
-        .select_only()
-        .columns([Column::Upvoters, Column::Downvoters])
-        .filter(Column::GuildId.eq(data_server(db, guild_id).await))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let voters: Option<Voters> = search!(Entity =>
+        Id eq suggestion_id, GuildId eq data_server(db, guild_id).await)
+    .into_select()
+    .select_only()
+    .columns([Column::Upvoters, Column::Downvoters])
+    .into_tuple()
+    .one(db)
+    .await?;
     let Some((up, down)) = voters else {
         return Err(refused(StatusCode::NOT_FOUND, "api.suggestion_not_found"));
     };

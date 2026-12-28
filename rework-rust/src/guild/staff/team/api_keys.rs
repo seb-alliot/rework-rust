@@ -6,7 +6,10 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{http::request::Request as Page, prelude::*};
 use sea_orm::TransactionTrait;
 
-use crate::{formulaires::NewApiKey, line_named, record_write, refused};
+use crate::{
+    formulaires::{NewApiKey, usual_name},
+    line_named, record_write, refused,
+};
 use base_database::db::now;
 use base_security::crypto::{hex, random_bytes, sha256_hex};
 use base_web::{request::JsonBody, response::Failure};
@@ -89,7 +92,7 @@ pub async fn add(
 ) -> Result<Response, Failure> {
     let name = sent.get("name").and_then(Value::as_str);
     let name = name.filter(|name| !name.is_empty());
-    let name = name.unwrap_or(NewApiKey::USUAL_NAME).to_string();
+    let name = name.map_or_else(usual_name, str::to_string);
     let permissions = permissions_in(sent.get("permissions"));
     make(&engine, &member, name, permissions).await
 }
@@ -189,13 +192,14 @@ pub async fn revoke(
     Path(KeyInPath { key_id }): Path<KeyInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let Some(made_by) = api_key::Entity::find_by_id(key_id.as_str())
-        .select_only()
-        .column(api_key::Column::CreatedByUserId)
-        .filter(api_key::Column::GuildId.eq(member.guild_id.as_str()))
-        .into_tuple::<String>()
-        .one(db)
-        .await?
+    let Some(made_by) = search!(api_key::Entity =>
+        Id eq key_id.as_str(), GuildId eq member.guild_id.as_str())
+    .into_select()
+    .select_only()
+    .column(api_key::Column::CreatedByUserId)
+    .into_tuple::<String>()
+    .one(db)
+    .await?
     else {
         return Err(refused(StatusCode::NOT_FOUND, "api.api_key_not_found"));
     };

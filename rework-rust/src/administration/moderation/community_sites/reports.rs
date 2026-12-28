@@ -126,7 +126,8 @@ async fn sites_of(db: &ADb, reports: &[report::Model]) -> Result<HashMap<String,
     if ids.is_empty() {
         return Ok(HashMap::new());
     }
-    let sites = site::Entity::find()
+    let sites = search!(site::Entity => Id in (ids))
+        .into_select()
         .select_only()
         .columns([
             site::Column::Id,
@@ -134,7 +135,6 @@ async fn sites_of(db: &ADb, reports: &[report::Model]) -> Result<HashMap<String,
             site::Column::Name,
             site::Column::SuspendedAt,
         ])
-        .filter(site::Column::Id.is_in(ids))
         .into_tuple::<(String, String, Option<String>, Option<NaiveDateTime>)>()
         .all(db)
         .await?;
@@ -166,8 +166,8 @@ pub async fn decide_report(
     let Some(status) = status_named(wanted) else {
         return Err(refused(StatusCode::BAD_REQUEST, "invalid_field"));
     };
-    let Some(found) = report::Entity::find_by_id(report_id.as_str())
-        .one(db)
+    let Some(found) = search!(report::Entity => Id eq report_id.as_str())
+        .first(db)
         .await?
     else {
         return Err(refused(StatusCode::NOT_FOUND, "report_missing"));

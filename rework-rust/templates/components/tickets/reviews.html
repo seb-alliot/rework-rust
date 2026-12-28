@@ -28,7 +28,7 @@
             {% <section_card> %}
             <div class="review-average">
                 {{ <ring
-                    label={text.tks2_avg ~ " : " ~ content.average.value ~ "/5"}
+                    label={text.tks2_avg ~ kotbo_text(key="common_colon") ~ " " ~ content.average.value ~ "/5"}
                     value={content.average.value}
                     most="5"
                     percent={content.average.percent}

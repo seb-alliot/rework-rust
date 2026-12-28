@@ -75,7 +75,7 @@ pub async fn read_one(
         return Err(not_found());
     }
     let (report, is_admin) = tokio::try_join!(
-        feedback::Entity::find_by_id(id.as_str()).one(db),
+        search!(feedback::Entity => Id eq id.as_str()).first(db),
         is_bot_admin(db, &session.user_id),
     )?;
     let Some(report) = report.filter(|report| is_admin || report.user_id == session.user_id) else {
@@ -85,15 +85,14 @@ pub async fn read_one(
         .limit(MOST_MESSAGES)
         .all(db);
     // Their bytes stay in the database.
-    let attachments = attachment::Entity::find()
+    let attachments = search!(attachment::Entity => FeedbackId eq id.as_str(), asc CreatedAt)
+        .into_select()
         .select_only()
         .columns([
             attachment::Column::Id,
             attachment::Column::FileName,
             attachment::Column::SizeBytes,
         ])
-        .filter(attachment::Column::FeedbackId.eq(id.as_str()))
-        .order_by_asc(attachment::Column::CreatedAt)
         .into_tuple::<(String, String, i32)>()
         .all(db);
     let (messages, attachments) = tokio::try_join!(messages, attachments)?;
@@ -142,13 +141,14 @@ pub async fn download_attachment(
     if !author.is_some_and(|author| is_admin || author == session.user_id) {
         return Err(missing());
     }
-    let file: Option<(String, Vec<u8>)> = attachment::Entity::find_by_id(attachment_id)
-        .select_only()
-        .columns([attachment::Column::FileName, attachment::Column::Data])
-        .filter(attachment::Column::FeedbackId.eq(id))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let file: Option<(String, Vec<u8>)> = search!(attachment::Entity =>
+        Id eq attachment_id, FeedbackId eq id)
+    .into_select()
+    .select_only()
+    .columns([attachment::Column::FileName, attachment::Column::Data])
+    .into_tuple()
+    .one(db)
+    .await?;
     let (name, bytes) = file.ok_or_else(missing)?;
     let name = urlencoding::encode(&name);
     let headers: [(HeaderName, String); 4] = [

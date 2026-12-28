@@ -89,15 +89,14 @@ pub async fn dashboard_roles(
     moderator_role: Option<String>,
     data_id: &str,
 ) -> Result<Vec<String>, DbErr> {
-    let mut roles: Vec<String> = staff_role::Entity::find()
-        .select_only()
-        .column(staff_role::Column::DiscordRoleId)
-        .filter(staff_role::Column::GuildId.eq(data_id))
-        .filter(staff_role::Column::Enabled.eq(true))
-        .filter(staff_role::Column::DiscordRoleId.is_not_null())
-        .into_tuple()
-        .all(db)
-        .await?;
+    let mut roles: Vec<String> = search!(staff_role::Entity =>
+        GuildId eq data_id, Enabled eq true, DiscordRoleId not_null)
+    .into_select()
+    .select_only()
+    .column(staff_role::Column::DiscordRoleId)
+    .into_tuple()
+    .all(db)
+    .await?;
     roles.extend(moderator_role);
     let mut known = HashSet::new();
     roles.retain(|role| !role.is_empty() && known.insert(role.clone()));

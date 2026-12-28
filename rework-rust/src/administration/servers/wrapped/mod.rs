@@ -76,13 +76,14 @@ pub async fn read_snapshot(
     let guild_id = of(needs_server, asked.guild_id, "api.server_id_invalid")?;
     let user_id = of(needs_member, asked.user_id, "api.member_id_invalid")?;
 
-    let row = snapshot::Entity::find_by_id((guild_id, user_id, YEAR, kind))
-        .one(&engine.db)
-        .await?
-        .ok_or_else(|| {
-            let why = t("api.wrapped_never_made");
-            Failure::refused(StatusCode::NOT_FOUND, &why)
-        })?;
+    let row = search!(snapshot::Entity =>
+        GuildId eq guild_id, UserId eq user_id, Year eq YEAR, Kind eq kind)
+    .first(&engine.db)
+    .await?
+    .ok_or_else(|| {
+        let why = t("api.wrapped_never_made");
+        Failure::refused(StatusCode::NOT_FOUND, &why)
+    })?;
     let made = Made {
         kind: &row.kind,
         guild_id: &row.guild_id,

@@ -153,7 +153,8 @@ pub async fn of_members(
         return Ok(identities);
     }
     let data_id = data_server(db, guild_id).await;
-    let profiles = profile::Entity::find()
+    let profiles = search!(profile::Entity => GuildId eq data_id, UserId in (user_ids))
+        .into_select()
         .select_only()
         .columns([
             profile::Column::UserId,
@@ -161,8 +162,6 @@ pub async fn of_members(
             profile::Column::GlobalName,
             profile::Column::AvatarUrl,
         ])
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::UserId.is_in(user_ids.iter().copied()))
         .into_tuple::<(String, Option<String>, Option<String>, Option<String>)>()
         .all(db)
         .await?;
@@ -207,14 +206,14 @@ pub async fn account_names(
     data_id: &str,
     user_ids: &[&str],
 ) -> Result<HashMap<String, String>, DbErr> {
-    let known: Vec<(String, Option<String>)> = profile::Entity::find()
-        .select_only()
-        .columns([profile::Column::UserId, profile::Column::Username])
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::UserId.is_in(user_ids.iter().copied()))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let known: Vec<(String, Option<String>)> = search!(profile::Entity =>
+        GuildId eq data_id, UserId in (user_ids))
+    .into_select()
+    .select_only()
+    .columns([profile::Column::UserId, profile::Column::Username])
+    .into_tuple()
+    .all(db)
+    .await?;
     let mut names: HashMap<String, String> = known
         .into_iter()
         .filter_map(|(user_id, name)| Some((user_id, name.filter(|name| !name.is_empty())?)))

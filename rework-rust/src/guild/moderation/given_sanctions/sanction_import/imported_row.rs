@@ -1,6 +1,7 @@
 //! A sanction read in the file.
 use runique::{
     prelude::{serde_json::Value, *},
+    translation::Lang,
     utils::aliases::ADb,
 };
 
@@ -11,10 +12,25 @@ use base_writing::{
 };
 use entities_sanctions::sanction::{ActiveModel, Column, Entity, SanctionStatus, SanctionType};
 use entities_settings::dashboard_audit_log as log;
-use guild_core::access::InGuild;
+use guild_core::{access::InGuild, language};
 
 /// The same sanction given this close to another one is the same.
 const SAME_WITHIN: chrono::Duration = chrono::Duration::seconds(60);
+
+/// What is written for a sanction whose reason the file doesn't say.
+const NO_REASON: &str = "defaults.imported_reason";
+
+/// Whether both say the same, `NO_REASON` in any language: the server may have
+/// changed its own since the first import.
+fn is_same_reason(one: &str, other: &str) -> bool {
+    let is_unsaid = |reason: &str| {
+        let languages = language::AVAILABLE.into_iter();
+        languages
+            .map(Lang::from)
+            .any(|lang| lang.get(NO_REASON) == reason)
+    };
+    one == other || (is_unsaid(one) && is_unsaid(other))
+}
 
 /// A row that can be added.
 pub(super) struct Row {
@@ -36,19 +52,19 @@ pub(super) struct Known(HashMap<String, Vec<(SanctionType, String, NaiveDateTime
 impl Known {
     pub(super) async fn of(db: &ADb, data_id: &str, rows: &[Row]) -> Result<Self, DbErr> {
         let targets: HashSet<&str> = rows.iter().map(|row| row.target_id.as_str()).collect();
-        let sanctions: Vec<(String, SanctionType, String, NaiveDateTime)> = Entity::find()
-            .select_only()
-            .columns([
-                Column::TargetUserId,
-                Column::Kind,
-                Column::Reason,
-                Column::CreatedAt,
-            ])
-            .filter(Column::GuildId.eq(data_id))
-            .filter(Column::TargetUserId.is_in(targets))
-            .into_tuple()
-            .all(db)
-            .await?;
+        let sanctions: Vec<(String, SanctionType, String, NaiveDateTime)> = search!(Entity =>
+            GuildId eq data_id, TargetUserId in (targets))
+        .into_select()
+        .select_only()
+        .columns([
+            Column::TargetUserId,
+            Column::Kind,
+            Column::Reason,
+            Column::CreatedAt,
+        ])
+        .into_tuple()
+        .all(db)
+        .await?;
         let mut known: HashMap<_, Vec<_>> = HashMap::new();
         for (target_id, kind, reason, created_at) in sanctions {
             let of_target = known.entry(target_id).or_default();
@@ -62,7 +78,7 @@ impl Known {
         let of_target = self.0.get(&row.target_id).map_or(&[][..], Vec::as_slice);
         let is_there = of_target.iter().any(|(kind, reason, created_at)| {
             *kind == row.kind
-                && *reason == row.reason
+                && is_same_reason(reason, &row.reason)
                 && (*created_at - row.created_at).abs() <= SAME_WITHIN
         });
         if !is_there {
@@ -74,7 +90,7 @@ impl Known {
 }
 
 impl Row {
-    pub(super) fn of(sent: &Value, member: &InGuild) -> Option<Self> {
+    pub(super) fn of(sent: &Value, member: &InGuild, lang: Lang) -> Option<Self> {
         let session = &member.session;
         let read = |name: &str| text(sent.get(name));
         let or = |text: &str, usual: &str| match text {
@@ -104,7 +120,7 @@ impl Row {
             target_id: target_id.to_string(),
             moderator_tag: or(read("moderatorTag"), unnamed),
             moderator_id: moderator_id.to_string(),
-            reason: or(read("reason"), "Sanction importée (raison non renseignée)."),
+            reason: or(read("reason"), &lang.get(NO_REASON)),
             created_at,
             seconds: seconds.map(|seconds| seconds as i32),
         })
@@ -116,24 +132,34 @@ impl Row {
         rows: &[Self],
         data_id: &str,
         source: &str,
+        lang: Lang,
     ) -> Result<(), DbErr> {
         if rows.is_empty() {
             return Ok(());
         }
-        Entity::insert_many(rows.iter().map(|row| row.as_sanction(data_id, source)))
+        Entity::insert_many(
+            rows.iter()
+                .map(|row| row.as_sanction(data_id, source, lang)),
+        )
+        .exec_without_returning(db)
+        .await?;
+        Ok(())
+    }
+
+    pub(super) async fn add(
+        &self,
+        db: &ADb,
+        data_id: &str,
+        source: &str,
+        lang: Lang,
+    ) -> Result<(), DbErr> {
+        Entity::insert(self.as_sanction(data_id, source, lang))
             .exec_without_returning(db)
             .await?;
         Ok(())
     }
 
-    pub(super) async fn add(&self, db: &ADb, data_id: &str, source: &str) -> Result<(), DbErr> {
-        Entity::insert(self.as_sanction(data_id, source))
-            .exec_without_returning(db)
-            .await?;
-        Ok(())
-    }
-
-    fn as_sanction(&self, data_id: &str, source: &str) -> ActiveModel {
+    fn as_sanction(&self, data_id: &str, source: &str, lang: Lang) -> ActiveModel {
         let ends_at = self
             .seconds
             .map(|seconds| self.created_at + chrono::Duration::seconds(seconds.into()));
@@ -157,9 +183,9 @@ impl Row {
             next_action_at: Set(ends_at.filter(|_| still_runs)),
             resolved_at: Set((!still_runs).then(|| ends_at.unwrap_or(self.created_at))),
             resolution_note: Set(Some(if source.is_empty() {
-                "Sanction importée depuis un fichier externe.".to_string()
+                lang.get("defaults.imported_from_file").into_owned()
             } else {
-                format!("Sanction importée depuis {source}.")
+                lang.format("defaults.imported_from", &[source])
             })),
             created_at: Set(self.created_at),
             updated_at: Set(now()),

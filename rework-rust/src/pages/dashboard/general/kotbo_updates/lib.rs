@@ -136,7 +136,7 @@ async fn show(
     asked: &Asked,
 ) -> Result<Response, Failure> {
     let (shell, latest, zone, channel) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         announcements::latest(&engine.db, &visit.member.session.user_id),
         visit.timezone(engine),
         ChannelChoice::read(engine, visit),
@@ -161,12 +161,14 @@ async fn show(
         here: link_to(visit.guild_id(), PATH),
         text: kept_texts(TEXTS),
     };
-    let (template, shell) = if is_part {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "updates", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "updates",
+        &page,
+    ))
 }
 
 impl ChannelChoice {

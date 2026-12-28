@@ -45,11 +45,10 @@ pub(super) async fn check_prerequisite(
             "api.quest_requires_itself",
         ));
     }
-    let waits_for = Entity::find()
+    let waits_for = search!(Entity => Id eq before.as_str(), GuildId eq guild_id)
+        .into_select()
         .select_only()
         .column(Column::PrerequisiteQuestId)
-        .filter(Column::Id.eq(before.as_str()))
-        .filter(Column::GuildId.eq(guild_id))
         .into_tuple::<Option<String>>()
         .one(db)
         .await?;

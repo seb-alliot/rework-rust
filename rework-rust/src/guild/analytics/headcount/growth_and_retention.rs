@@ -9,7 +9,7 @@ use crate::{
     rounded,
 };
 use base_web::response::Failure;
-use entities_measures::guild_daily_stat::{Column, Entity};
+use entities_measures::guild_daily_stat::Entity;
 use guild_core::access::InGuild;
 
 const USUAL_DAYS: i64 = 90;
@@ -82,14 +82,12 @@ pub async fn read(
         str::to_string,
     );
 
-    let stats: Vec<Day> = Entity::find()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(Column::DateKey.gte(start))
-        .filter(Column::DateKey.lte(end))
-        .order_by_asc(Column::DateKey)
-        .into_partial_model()
-        .all(db)
-        .await?;
+    let stats: Vec<Day> = search!(Entity =>
+        GuildId eq member.guild_id.as_str(), DateKey gte start, DateKey lte end, asc DateKey)
+    .into_select()
+    .into_partial_model()
+    .all(db)
+    .await?;
 
     let joins: i64 = stats.iter().map(|day| i64::from(day.members_joined)).sum();
     let leaves: i64 = stats.iter().map(|day| i64::from(day.members_left)).sum();

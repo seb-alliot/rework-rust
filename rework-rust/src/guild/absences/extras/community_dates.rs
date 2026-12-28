@@ -40,12 +40,12 @@ pub(super) async fn events(
     sees_tournaments: bool,
     sees_lotteries: bool,
 ) -> Items {
-    let ours = event::Entity::find()
-        .filter(event::Column::GuildId.eq(period.data_id))
-        .filter(event::Column::Kind.is_in([EventType::Custom, EventType::Tournament]))
-        .filter(event::Column::Status.ne(EventStatus::Cancelled))
-        .into_partial_model::<OwnEvent>()
-        .all(period.db);
+    let ours = search!(event::Entity =>
+        GuildId eq period.data_id, Kind in ([EventType::Custom, EventType::Tournament]),
+        Status ne EventStatus::Cancelled)
+    .into_select()
+    .into_partial_model::<OwnEvent>()
+    .all(period.db);
     let read = async {
         tokio::try_join!(
             ours,

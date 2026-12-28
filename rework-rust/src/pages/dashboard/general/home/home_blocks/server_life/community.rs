@@ -8,7 +8,7 @@ use tools::{
     page::page_links::link_to,
     writing::{
         local_dates::DatedText,
-        translated_texts::{signed, text},
+        translated_texts::{labeled, signed, text},
     },
 };
 
@@ -234,7 +234,7 @@ impl Sections {
                     };
                     let analyzed = text_with_count("home_climate_analyzed", climate.analyzed);
                     let title = text("home_climate_emotion");
-                    Said::new(format!("{title} : {emotion} · {analyzed}"), "")
+                    Said::new(labeled(title, format!("{emotion} · {analyzed}")), "")
                 })
                 .into_iter()
                 .collect(),

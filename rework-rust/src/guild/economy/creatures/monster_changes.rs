@@ -32,8 +32,8 @@ pub struct MonsterInPath {
 
 /// The monster, shipped or of the server.
 async fn find(db: &ADb, data_id: &str, monster_id: &str) -> Result<Model, Failure> {
-    let monster = Entity::find_by_id(monster_id)
-        .one(db)
+    let monster = search!(Entity => Id eq monster_id)
+        .first(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.monster_not_found"))?;
     if monster.guild_id.as_deref().is_some_and(|id| id != data_id) {

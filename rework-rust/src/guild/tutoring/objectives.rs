@@ -12,13 +12,15 @@ use entities_team::{
     staff_hierarchy as pole,
     tutoring_item::{ActiveModel, Column, Entity, Model},
 };
-use guild_core::access::{InGuild, Own};
+use guild_core::{
+    access::{InGuild, Own},
+    language,
+};
 
 const LONGEST_TITLE: usize = 200;
 const LONGEST_NAME: usize = 80;
 const LONGEST_DESCRIPTION: usize = 1000;
 const LONGEST_SECTION: usize = 60;
-const USUAL_CATEGORY: &str = "Général";
 
 #[derive(Deserialize)]
 pub struct ObjectiveInPath {
@@ -122,10 +124,10 @@ pub(super) async fn pole_sent(
     let Some(wanted) = wanted else {
         return Ok(None);
     };
-    pole::Entity::find_by_id(wanted)
+    search!(pole::Entity => Id eq wanted, GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(pole::Column::Id)
-        .filter(pole::Column::GuildId.eq(data_id))
         .into_tuple::<String>()
         .one(db)
         .await
@@ -145,12 +147,16 @@ pub async fn save_objective(
             &t("api.tutoring_objective_title_missing"),
         )
     })?;
-    let category = non_empty_text(body.get("category"), LONGEST_NAME)
-        .unwrap_or_else(|| USUAL_CATEGORY.to_string());
+    let category = match non_empty_text(body.get("category"), LONGEST_NAME) {
+        Some(category) => category,
+        None => {
+            let lang = language::spoken_on(db, &member.guild_id).await;
+            lang.get("defaults.tutoring_category").into_owned()
+        }
+    };
     let changed_id = body.get("id").and_then(Value::as_str);
     if let Some(id) = changed_id {
-        let known = Entity::find_by_id(id)
-            .filter(Column::GuildId.eq(data_id.as_str()))
+        let known = search!(Entity => Id eq id, GuildId eq data_id.as_str())
             .count(db)
             .await?;
         if known == 0 {
@@ -214,10 +220,10 @@ pub async fn remove(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Managing).await?;
 
-    let Some(title) = Entity::find_by_id(item_id.as_str())
+    let Some(title) = search!(Entity => Id eq item_id.as_str(), GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(Column::Title)
-        .filter(Column::GuildId.eq(data_id))
         .into_tuple::<String>()
         .one(db)
         .await?

@@ -8,7 +8,7 @@
 use std::borrow::Cow;
 
 use runique::prelude::serde_json::{Map, Value};
-use runique::prelude::*;
+use runique::{prelude::*, translation::t};
 
 use crate::{Cell, cases::network_cases::sharing_cells};
 use base_discord::server_content::server;
@@ -22,20 +22,14 @@ use guild_core::access::InGuild;
 const LONGEST_TEMPLATE: usize = 2000;
 const LONGEST_STEP: usize = 200;
 
-/// The steps of a crisis until the cell writes its own, and the hours each one
-/// may take.
+/// The steps of a crisis until the cell writes its own, by the key of their
+/// text, and the hours each one may take.
 const FIRST_CRISIS_STEPS: [(&str, i64); 5] = [
-    (
-        "Contacter la personne concernée et vérifier sa sécurité immédiate",
-        2,
-    ),
-    (
-        "Lui transmettre les ressources d'urgence (numéros d'écoute, secours)",
-        2,
-    ),
-    ("Prévenir la direction si un danger immédiat est en jeu", 4),
-    ("Consigner les échanges dans une note du dossier", 24),
-    ("Faire le point avec un autre membre de la cellule", 48),
+    ("api.wellbeing_crisis_contact", 2),
+    ("api.wellbeing_crisis_resources", 2),
+    ("api.wellbeing_crisis_management", 4),
+    ("api.wellbeing_crisis_note", 24),
+    ("api.wellbeing_crisis_review", 48),
 ];
 
 /// Something the cell named, with what goes with it.
@@ -78,7 +72,7 @@ pub struct OfNoteTemplate<'a> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Step<'a> {
-    label: &'a str,
+    label: Cow<'a, str>,
     due_hours: i64,
 }
 
@@ -101,7 +95,10 @@ impl<'a> Customization<'a> {
         let crisis_default = steps.is_empty();
         if crisis_default {
             let first = FIRST_CRISIS_STEPS.into_iter();
-            steps.extend(first.map(|(label, due_hours)| Step { label, due_hours }));
+            steps.extend(first.map(|(key, due_hours)| Step {
+                label: t(key),
+                due_hours,
+            }));
         }
         Self {
             categories: categories(read(|config| &config.case_categories)),
@@ -209,7 +206,7 @@ pub fn crisis_steps(list: &Value) -> Vec<Step<'_>> {
     objects(list)
         .filter_map(|raw| {
             Some(Step {
-                label: trimmed(raw.get("label"), LONGEST_STEP)?,
+                label: trimmed(raw.get("label"), LONGEST_STEP)?.into(),
                 due_hours: whole_number_within(raw.get("dueHours"), (1, 168), 24),
             })
         })

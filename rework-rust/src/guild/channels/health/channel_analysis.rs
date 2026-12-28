@@ -80,15 +80,14 @@ fn trend(by_day: &[i32]) -> &'static str {
 
 /// The hour of the day with the most messages, on the clocks of the server.
 async fn busiest_hour(db: &ADb, guild_id: &str, since: &str) -> Result<usize, DbErr> {
-    let hours = hourly::Entity::find()
+    let hours = search!(hourly::Entity => GuildId eq guild_id, DateKey gte since)
+        .into_select()
         .select_only()
         .columns([
             hourly::Column::DateKey,
             hourly::Column::Hour,
             hourly::Column::MessagesCount,
         ])
-        .filter(hourly::Column::GuildId.eq(guild_id))
-        .filter(hourly::Column::DateKey.gte(since))
         .into_tuple::<(String, i32, i32)>()
         .all(db);
     let (hours, zone) = tokio::try_join!(hours, reading_zone(db, guild_id, None))?;
@@ -159,7 +158,9 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
     let guild_id = member.guild_id.as_str();
-    let saved = settings::Entity::find_by_id(guild_id).one(db).await?;
+    let saved = search!(settings::Entity => GuildId eq guild_id)
+        .first(db)
+        .await?;
     let Some(settings) = saved.filter(|settings| settings.enabled) else {
         return Ok(answer_nothing());
     };
@@ -171,18 +172,17 @@ pub async fn read(
         .unwrap_or(today)
         .format(KEY)
         .to_string();
-    let days = stat::Entity::find()
-        .select_only()
-        .columns([
-            stat::Column::ChannelId,
-            stat::Column::MessagesCount,
-            stat::Column::UniqueAuthors,
-        ])
-        .filter(stat::Column::GuildId.eq(guild_id))
-        .filter(stat::Column::DateKey.gte(since.as_str()))
-        .order_by_asc(stat::Column::DateKey)
-        .into_tuple::<(String, i32, i32)>()
-        .all(db);
+    let days = search!(stat::Entity =>
+        GuildId eq guild_id, DateKey gte since.as_str(), asc DateKey)
+    .into_select()
+    .select_only()
+    .columns([
+        stat::Column::ChannelId,
+        stat::Column::MessagesCount,
+        stat::Column::UniqueAuthors,
+    ])
+    .into_tuple::<(String, i32, i32)>()
+    .all(db);
     let (days, busiest_hour) = tokio::try_join!(days, busiest_hour(db, guild_id, &since))?;
     if days.is_empty() {
         return Ok(answer_nothing());

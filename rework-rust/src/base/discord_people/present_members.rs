@@ -109,18 +109,18 @@ pub async fn written_accounts(
     if user_ids.is_empty() {
         return Ok(WrittenAccounts(HashMap::new()));
     }
-    let rows: Vec<(String, Option<String>, Option<String>)> = profile::Entity::find()
-        .select_only()
-        .columns([
-            profile::Column::UserId,
-            profile::Column::Username,
-            profile::Column::AvatarUrl,
-        ])
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::UserId.is_in(user_ids.iter().copied()))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let rows: Vec<(String, Option<String>, Option<String>)> = search!(profile::Entity =>
+        GuildId eq data_id, UserId in (user_ids))
+    .into_select()
+    .select_only()
+    .columns([
+        profile::Column::UserId,
+        profile::Column::Username,
+        profile::Column::AvatarUrl,
+    ])
+    .into_tuple()
+    .all(db)
+    .await?;
     let accounts = rows.into_iter().map(|(user_id, name, picture)| {
         let picture = picture.filter(|address| !address.is_empty());
         let picture = picture.map(|address| resized(address, size));
@@ -144,21 +144,21 @@ pub async fn known_members(
     // The servers of a network share the line of a member: the day it gives
     // may be about another one, and doesn't count.
     let is_alone = data_id == guild_id;
-    let profiles: Vec<Written> = profile::Entity::find()
-        .select_only()
-        .columns([
-            profile::Column::UserId,
-            profile::Column::DisplayName,
-            profile::Column::GlobalName,
-            profile::Column::Username,
-            profile::Column::AvatarUrl,
-            profile::Column::GuildLeftAt,
-        ])
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::UserId.is_in(user_ids.iter().copied()))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let profiles: Vec<Written> = search!(profile::Entity =>
+        GuildId eq data_id, UserId in (user_ids))
+    .into_select()
+    .select_only()
+    .columns([
+        profile::Column::UserId,
+        profile::Column::DisplayName,
+        profile::Column::GlobalName,
+        profile::Column::Username,
+        profile::Column::AvatarUrl,
+        profile::Column::GuildLeftAt,
+    ])
+    .into_tuple()
+    .all(db)
+    .await?;
     let mut known: HashMap<String, Known> = profiles
         .into_iter()
         .map(|(user_id, on_server, global, account, picture, left_at)| {

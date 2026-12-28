@@ -24,15 +24,14 @@ struct Suggested {
 }
 
 pub async fn suggestions(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let suggestions = suggestion::Entity::find()
-        .filter(suggestion::Column::GuildId.eq(page.servers.data))
-        .filter(suggestion::Column::UserId.eq(page.user_id))
-        .filter(suggestion::Column::CreatedAt.lt(page.before))
-        .order_by_desc(suggestion::Column::CreatedAt)
-        .limit(page.size)
-        .into_partial_model::<Suggested>()
-        .all(db)
-        .await?;
+    let suggestions = search!(suggestion::Entity =>
+        GuildId eq page.servers.data, UserId eq page.user_id, CreatedAt lt page.before,
+        desc CreatedAt)
+    .into_select()
+    .limit(page.size)
+    .into_partial_model::<Suggested>()
+    .all(db)
+    .await?;
     let events = suggestions.into_iter().map(|suggestion| {
         let votes = [&suggestion.upvoters, &suggestion.downvoters]
             .map(|voters| voters.as_ref().map_or(0, Vec::len));
@@ -52,21 +51,20 @@ pub async fn suggestions(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> 
 }
 
 pub async fn form_answers(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let answers: Vec<(String, String, NaiveDateTime)> = answer::Entity::find()
-        .select_only()
-        .columns([
-            answer::Column::Id,
-            answer::Column::FormId,
-            answer::Column::CreatedAt,
-        ])
-        .filter(answer::Column::GuildId.eq(page.servers.data))
-        .filter(answer::Column::UserId.eq(page.user_id))
-        .filter(answer::Column::CreatedAt.lt(page.before))
-        .order_by_desc(answer::Column::CreatedAt)
-        .limit(page.size)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let answers: Vec<(String, String, NaiveDateTime)> = search!(answer::Entity =>
+        GuildId eq page.servers.data, UserId eq page.user_id, CreatedAt lt page.before,
+        desc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([
+        answer::Column::Id,
+        answer::Column::FormId,
+        answer::Column::CreatedAt,
+    ])
+    .limit(page.size)
+    .into_tuple()
+    .all(db)
+    .await?;
     if answers.is_empty() {
         return Ok(Vec::new());
     }

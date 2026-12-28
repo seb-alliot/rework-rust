@@ -22,8 +22,8 @@ pub(crate) async fn named_staff(
     if lines.is_empty() {
         return Ok(HashMap::new());
     }
-    let members: Vec<Named> = staff_member::Entity::find()
-        .filter(staff_member::Column::Id.is_in(lines))
+    let members: Vec<Named> = search!(staff_member::Entity => Id in (lines))
+        .into_select()
         .into_partial_model()
         .all(db)
         .await?;

@@ -65,9 +65,7 @@ async fn sales(db: &ADb, data_id: &str) -> Result<HashMap<String, Sales>, DbErr>
 
 /// The latest orders of the server.
 fn orders(data_id: &str) -> Select<order::Entity> {
-    order::Entity::find()
-        .filter(order::Column::GuildId.eq(data_id))
-        .order_by_desc(order::Column::CreatedAt)
+    search!(order::Entity => GuildId eq data_id, desc CreatedAt).into_select()
 }
 
 /// The items an offer can give: the server's own, and those the game ships
@@ -169,7 +167,7 @@ pub async fn read(
     let data_id = data_id.as_str();
     let guild_id = member.guild_id.as_str();
 
-    let set = shop_settings::Entity::find_by_id(data_id).one(db);
+    let set = search!(shop_settings::Entity => GuildId eq data_id).first(db);
     let offers = search!(offer::Entity =>
         GuildId eq data_id, asc SortOrder, asc CreatedAt)
     .all(db);

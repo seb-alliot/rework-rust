@@ -48,11 +48,7 @@ pub async fn read(
     let data_id = enter(db, &member, Doing::Reading).await?;
     let (limit, offset) = asked.limit_and_offset();
 
-    let of_form = || {
-        Entity::find()
-            .filter(Column::FormId.eq(form_id.as_str()))
-            .filter(Column::GuildId.eq(data_id.as_str()))
-    };
+    let of_form = || search!(Entity => FormId eq form_id.as_str(), GuildId eq data_id.as_str());
     // Those of the same moment keep their order from one page to the next.
     let submissions = of_form()
         .order_by_desc(Column::CreatedAt)

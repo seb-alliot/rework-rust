@@ -6,6 +6,7 @@
 //   an item of a list may `open` a member's file or a channel, and have a `mention`,
 //   which takes the place of its name in the text; `refs`: the mentions of the names
 //   the insights cite
+import { COLON, labeled } from 'kotbo/labeled';
 import { read } from 'kotbo/read';
 import { summarizeDays } from './words.js';
 
@@ -28,8 +29,8 @@ export function reportToText(title, report, scope = []) {
   for (const line of report.insights ?? []) lines.push(`- ${mentioned(line)}`);
   for (const f of report.facts) lines.push(`${f.label} : ${f.value}${f.sub ? ` (${f.sub})` : ''}`);
   for (const section of report.lists.filter((l) => l.items.length)) {
-    lines.push('', `${section.title} :`);
-    section.items.forEach((it, i) => lines.push(`${i + 1}. ${it.mention ?? it.label} : ${it.value}`));
+    lines.push('', `${section.title}${COLON}`);
+    section.items.forEach((it, i) => lines.push(`${i + 1}. ${labeled(it.mention ?? it.label, it.value)}`));
   }
   return lines.join('\n').trim();
 }
@@ -327,7 +328,7 @@ export function reportsOf({ api, site, texts, zone }) {
       headline: compared(t('anx_staff_opened'), desk.opened, desk.previousOpened),
       insights: trend(t('anx_staff_opened'), desk.opened, desk.previousOpened),
       facts: [fact(t('anx_staff_first'), fmtDuration(desk.firstResponseMedianSec)), fact(t('anx_staff_within1h'), pctOrDash(desk.within1h)), fact(t('anx_staff_resolution'), fmtDuration(desk.resolutionMedianSec)), fact(t('anx_staff_unresolved'), desk.unresolved)],
-      lists: [list(t('anx_section_staff'), [...data.staff].sort((a, b) => b.closed - a.closed).slice(0, 5).map((s) => member(s.userId, s.name, s.closed, `${t('anx_staff_first_short')} : ${fmtDuration(s.firstResponseMedianSec)}`)))],
+      lists: [list(t('anx_section_staff'), [...data.staff].sort((a, b) => b.closed - a.closed).slice(0, 5).map((s) => member(s.userId, s.name, s.closed, labeled(t('anx_staff_first_short'), fmtDuration(s.firstResponseMedianSec)))))],
     };
   }
 

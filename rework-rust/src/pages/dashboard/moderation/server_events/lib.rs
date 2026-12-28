@@ -152,7 +152,7 @@ async fn show(
     shown: Shown,
 ) -> Result<Response, Failure> {
     let (shell, answer, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(events::reading::read(visit.engine(), visit.member.clone())),
         visit.timezone(engine),
     );
@@ -179,10 +179,12 @@ async fn show(
         form: request.form(NewEvent::NAME),
         text: kept_texts(TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "events", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "events",
+        &page,
+    ))
 }

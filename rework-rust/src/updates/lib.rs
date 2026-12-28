@@ -52,11 +52,10 @@ pub async fn latest(db: &ADb, user_id: &str) -> Result<Vec<Update>, DbErr> {
         return Ok(Vec::new());
     }
     let ids: Vec<&str> = updates.iter().map(|update| update.id.as_str()).collect();
-    let my_votes = vote::Entity::find()
+    let my_votes = search!(vote::Entity => BroadcastId in (ids), UserId eq user_id)
+        .into_select()
         .select_only()
         .columns([vote::Column::BroadcastId, vote::Column::OptionIndex])
-        .filter(vote::Column::BroadcastId.is_in(ids.iter().copied()))
-        .filter(vote::Column::UserId.eq(user_id))
         .into_tuple::<(String, i32)>()
         .all(db);
     let my_feedbacks = feedback::Entity::find()

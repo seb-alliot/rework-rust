@@ -53,11 +53,9 @@ pub(super) struct TopicCounts {
 impl TopicCounts {
     pub(super) async fn read(db: &ADb, guild_id: &str, range: &Range) -> Result<Self, DbErr> {
         let within = |(start, end): (String, String)| {
-            stat::Entity::find()
+            search!(stat::Entity => GuildId eq guild_id, DateKey gte start, DateKey lte end)
+                .into_select()
                 .select_only()
-                .filter(stat::Column::GuildId.eq(guild_id))
-                .filter(stat::Column::DateKey.gte(start))
-                .filter(stat::Column::DateKey.lte(end))
         };
         let rows = within(range.keys())
             .columns([

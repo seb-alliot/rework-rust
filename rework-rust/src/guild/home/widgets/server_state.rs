@@ -82,21 +82,19 @@ pub(super) struct QuickGuide {
 
 pub(super) async fn quick_guide(reading: &Reading<'_>) -> Section<QuickGuide> {
     let db = &reading.engine.db;
-    let settings = guild::Entity::find()
+    let settings = search!(guild::Entity => Id eq reading.guild_id)
+        .into_select()
         .select_only()
         .columns([
             guild::Column::LogChannelId,
             guild::Column::TicketChannelId,
             guild::Column::TicketCategoryId,
         ])
-        .filter(guild::Column::Id.eq(reading.guild_id))
         .into_tuple::<(Option<String>, Option<String>, Option<String>)>()
         .one(db);
     let staff_roles = counted(
         reading,
-        staff_role::Entity::find()
-            .filter(staff_role::Column::GuildId.eq(reading.data_id))
-            .filter(staff_role::Column::Enabled.eq(true)),
+        search!(staff_role::Entity => GuildId eq reading.data_id, Enabled eq true).into_select(),
     );
     let (settings, staff_roles, server) =
         tokio::join!(settings, staff_roles, server::server(reading.guild_id));
@@ -138,15 +136,12 @@ pub(super) async fn shield(reading: &Reading<'_>) -> Section<Shield> {
         .one(db);
     let waves = counted(
         reading,
-        tag_wave::Entity::find()
-            .filter(tag_wave::Column::GuildId.eq(reading.data_id))
-            .filter(tag_wave::Column::Status.eq("OPEN")),
+        search!(tag_wave::Entity => GuildId eq reading.data_id, Status eq "OPEN").into_select(),
     );
     let images = counted(
         reading,
-        vision_review::Entity::find()
-            .filter(vision_review::Column::GuildId.eq(reading.data_id))
-            .filter(vision_review::Column::Status.eq("PENDING")),
+        search!(vision_review::Entity => GuildId eq reading.data_id, Status eq "PENDING")
+            .into_select(),
     );
     let (configured, jailed, waves, images) = tokio::try_join!(configured, jailed, waves, images)?;
     let (jailed, lately) = jailed.unwrap_or_default();

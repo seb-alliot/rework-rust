@@ -75,13 +75,13 @@ impl Progress {
                 .into_partial_model::<Settings>()
                 .one(db),
             stored_module_states(db, id),
-            welcome_config::Entity::find()
+            search!(welcome_config::Entity => GuildId eq id)
+                .into_select()
                 .select_only()
                 .columns([
                     welcome_config::Column::WelcomeEnabled,
                     welcome_config::Column::WelcomeChannelId,
                 ])
-                .filter(welcome_config::Column::GuildId.eq(id))
                 .into_tuple::<(bool, Option<String>)>()
                 .one(db),
         )?;
@@ -110,11 +110,10 @@ impl Progress {
 
 /// The states of the `MODULES` the server has a line for.
 async fn stored_module_states(db: &ADb, guild_id: &str) -> Result<Vec<(String, bool)>, DbErr> {
-    feature::Entity::find()
+    search!(feature::Entity => GuildId eq guild_id, FeatureKey in (MODULES))
+        .into_select()
         .select_only()
         .columns([feature::Column::FeatureKey, feature::Column::Enabled])
-        .filter(feature::Column::GuildId.eq(guild_id))
-        .filter(feature::Column::FeatureKey.is_in(MODULES))
         .into_tuple()
         .all(db)
         .await

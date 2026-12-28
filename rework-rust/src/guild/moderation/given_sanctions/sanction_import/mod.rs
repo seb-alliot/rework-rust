@@ -16,7 +16,7 @@ use entities_measures::guild_daily_stat as stat;
 use entities_sanctions::sanction::SanctionType;
 use entities_servers::member_profile as profile;
 use entities_settings::dashboard_audit_log as log;
-use guild_core::{access::InGuild, journal, network::data_server};
+use guild_core::{access::InGuild, journal, language, network::data_server};
 use imported_row::{Known, Row};
 use sea_query::{ExprTrait, OnConflict};
 
@@ -48,11 +48,12 @@ pub async fn add(
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
     let source = source.trim();
+    let lang = language::spoken_on(db, &member.guild_id).await;
 
     let mut imported = Imported::default();
     let read: Vec<Row> = rows
         .iter()
-        .filter_map(|sent| Row::of(sent, member))
+        .filter_map(|sent| Row::of(sent, member, lang))
         .collect();
     imported.refused = rows.len() - read.len();
     let readable = read.len();
@@ -60,14 +61,14 @@ pub async fn add(
     let new: Vec<Row> = read.into_iter().filter(|row| known.is_new(row)).collect();
     imported.already_there = readable - new.len();
 
-    let added = match Row::add_all(db, &new, &data_id, source).await {
+    let added = match Row::add_all(db, &new, &data_id, source, lang).await {
         Ok(()) => new,
         // One bad row refuses them all: each is then tried on its own.
         Err(error) => {
             tracing::warn!(%error, "import groupé refusé, sanctions ajoutées une par une");
             let mut added = Vec::with_capacity(new.len());
             for row in new {
-                if let Err(error) = row.add(db, &data_id, source).await {
+                if let Err(error) = row.add(db, &data_id, source, lang).await {
                     tracing::warn!(%error, "sanction non importée");
                     imported.refused += 1;
                 } else {

@@ -154,11 +154,10 @@ pub async fn change(
         // Those just written, already from the lowest.
         tiers
     } else {
-        tier::Entity::find()
+        search!(tier::Entity => GuildId eq data_id.as_str(), asc Threshold)
+            .into_select()
             .select_only()
             .columns([tier::Column::Threshold, tier::Column::RoleId])
-            .filter(tier::Column::GuildId.eq(data_id.as_str()))
-            .order_by_asc(tier::Column::Threshold)
             .into_tuple::<(i32, String)>()
             .all(&transaction)
             .await?

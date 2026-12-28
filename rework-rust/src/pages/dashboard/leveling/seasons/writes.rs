@@ -50,7 +50,7 @@ pub async fn save_season(
     request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
-    let Some(loaded) = load(&engine, &visit).await? else {
+    let Some(loaded) = load(&engine, &visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let Some(answer) = loaded.answer.as_ref() else {
@@ -166,7 +166,7 @@ async fn show_page_again(
     if !is_from_htmx(&request.headers) {
         return Ok(Redirect::to(&address).into_response());
     }
-    let Some(loaded) = load(engine, visit).await? else {
+    let Some(loaded) = load(engine, visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let part = show(visit, request, asked, loaded, None).await?;
@@ -191,7 +191,7 @@ pub async fn new_line(
     request: Page,
 ) -> Result<Response, Failure> {
     let list = request.get_path("list").and_then(PrizeList::named);
-    let (Some(list), Some(loaded)) = (list, load(&engine, &visit).await?) else {
+    let (Some(list), Some(loaded)) = (list, load(&engine, &visit, &request.headers).await?) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let is_used = |at: &usize| written.contains_key(&list.field(*at, "from"));

@@ -133,9 +133,8 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?.data_id;
-    let workflows = workflow::Entity::find()
-        .filter(workflow::Column::GuildId.eq(data_id))
-        .order_by_desc(workflow::Column::UpdatedAt)
+    let workflows = search!(workflow::Entity => GuildId eq data_id, desc UpdatedAt)
+        .into_select()
         .into_partial_model::<Listed>()
         .all(db)
         .await?;
@@ -172,9 +171,8 @@ pub async fn read_one(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?.data_id;
-    let workflow = workflow::Entity::find_by_id(workflow_id)
-        .filter(workflow::Column::GuildId.eq(data_id))
-        .one(db)
+    let workflow = search!(workflow::Entity => Id eq workflow_id, GuildId eq data_id)
+        .first(db)
         .await?
         .ok_or_else(not_found)?;
     Ok(Json(WorkflowAnswer {

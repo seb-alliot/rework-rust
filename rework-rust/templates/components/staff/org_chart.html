@@ -165,7 +165,7 @@ and `canvas.rs`. #}
                                 </header>
                                 {% if node.responsable %}
                                     <p class="org-card__lead">
-                                        {{ text.staff_orgchart_resp_badge }} : <b>{{ node.responsable }}</b>
+                                        {{ text.staff_orgchart_resp_badge }}{{ kotbo_text(key="common_colon") }} <b>{{ node.responsable }}</b>
                                     </p>
                                 {% endif %}
                                 {% if node.sections %}

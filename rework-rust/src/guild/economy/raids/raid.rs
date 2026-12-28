@@ -2,7 +2,7 @@
 //! or how the last one went, and those before.
 use runique::axum::{body::Body, http};
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::QueryTrait;
 use std::borrow::Cow;
 
@@ -44,9 +44,7 @@ struct Raids {
 impl Raids {
     async fn of_server(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
         let raids = |status: &str| {
-            raid::Entity::find()
-                .filter(raid::Column::GuildId.eq(data_id))
-                .filter(raid::Column::Status.eq(status))
+            search!(raid::Entity => GuildId eq data_id, Status eq status).into_select()
         };
         let open = raids("OPEN").order_by_desc(raid::Column::OpensAt).one(db);
         let next = raids("SCHEDULED")
@@ -190,7 +188,7 @@ pub async fn read(
                     damage: damage.unwrap_or(0),
                     assaults: *assaults,
                     display_name: name
-                        .map_or_else(|| format!("Utilisateur {user_id}").into(), Cow::Borrowed),
+                        .map_or_else(|| tf("api.unnamed_user", &[user_id]).into(), Cow::Borrowed),
                 }
             });
             let recap = RaidRecap {

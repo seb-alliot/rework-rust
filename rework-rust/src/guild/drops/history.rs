@@ -106,10 +106,10 @@ pub(super) async fn page(
     let items = if item_ids.is_empty() {
         Vec::new()
     } else {
-        item::Entity::find()
+        search!(item::Entity => Id in (item_ids))
+            .into_select()
             .select_only()
             .columns([item::Column::Id, item::Column::Name, item::Column::Emoji])
-            .filter(item::Column::Id.is_in(item_ids))
             .into_tuple::<(String, String, String)>()
             .all(db)
             .await?

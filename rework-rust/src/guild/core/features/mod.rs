@@ -169,14 +169,14 @@ async fn completed(
 
 /// The sections the server has a line for.
 async fn stored(db: &ADb, guild_id: &str) -> Result<Vec<Feature>, DbErr> {
-    let rows: Vec<(String, String, bool)> = feature::Entity::find()
+    let rows: Vec<(String, String, bool)> = search!(feature::Entity => GuildId eq guild_id)
+        .into_select()
         .select_only()
         .columns([
             feature::Column::Id,
             feature::Column::FeatureKey,
             feature::Column::Enabled,
         ])
-        .filter(feature::Column::GuildId.eq(guild_id))
         .into_tuple()
         .all(db)
         .await?;

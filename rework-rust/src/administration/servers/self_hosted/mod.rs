@@ -48,10 +48,10 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
     let db = &engine.db;
     let instances = search!(instance::Entity => desc LastPingAt).all(db);
     let bans = search!(ban::Entity => UnbannedAt isnull, asc CreatedAt).all(db);
-    let allowed = allowed::Entity::find()
+    let allowed = search!(allowed::Entity => RevokedAt isnull)
+        .into_select()
         .select_only()
         .column(allowed::Column::BotClientId)
-        .filter(allowed::Column::RevokedAt.is_null())
         .into_tuple::<String>()
         .all(db);
     let (instances, bans, allowed) = tokio::try_join!(instances, bans, allowed)?;

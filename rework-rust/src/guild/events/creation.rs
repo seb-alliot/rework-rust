@@ -116,8 +116,7 @@ async fn check_form(db: &ADb, data_id: &str, row: &ActiveModel) -> Result<(), Fa
     let ActiveValue::Set(Some(form_id)) = &row.form_id else {
         return Ok(());
     };
-    let found = form::Entity::find_by_id(form_id.as_str())
-        .filter(form::Column::GuildId.eq(data_id))
+    let found = search!(form::Entity => Id eq form_id.as_str(), GuildId eq data_id)
         .count(db)
         .await?;
     if found == 0 {

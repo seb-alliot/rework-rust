@@ -212,9 +212,8 @@ fn sent_over_saved(before: &Model, mut body: Value) -> Value {
 async fn find_lottery(db: &ADb, member: &InGuild, id: &str) -> Result<(String, Model), Failure> {
     enter(db, member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let before = Entity::find_by_id(id)
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .one(db)
+    let before = search!(Entity => Id eq id, GuildId eq data_id.as_str())
+        .first(db)
         .await?;
     Ok((data_id, before.ok_or_else(unknown_lottery)?))
 }
@@ -229,10 +228,10 @@ fn unknown_lottery() -> Failure {
 pub async fn is_open(db: &ADb, member: &InGuild, id: &str) -> Result<bool, Failure> {
     enter(db, member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let status = Entity::find_by_id(id)
+    let status = search!(Entity => Id eq id, GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(Column::Status)
-        .filter(Column::GuildId.eq(data_id))
         .into_tuple::<String>()
         .one(db)
         .await?;

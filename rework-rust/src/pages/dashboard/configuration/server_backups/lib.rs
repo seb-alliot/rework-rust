@@ -21,7 +21,6 @@ use guild_backups as backups;
 use restoring::Restoring;
 use tools::{
     answers::route_answers::read_long_answer,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -120,7 +119,7 @@ async fn show(
     sent: Option<Sent>,
 ) -> Result<Response, Failure> {
     let (shell, backups, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_long_answer::<Vec<Backup>>(backups::read(visit.engine(), visit.member.clone())),
         visit.timezone(engine),
     );
@@ -169,10 +168,12 @@ async fn show(
         editor,
         text: kept_texts(TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "backups", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "backups",
+        &page,
+    ))
 }

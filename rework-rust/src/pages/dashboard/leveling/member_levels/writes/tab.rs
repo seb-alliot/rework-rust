@@ -102,7 +102,7 @@ pub async fn save(
     let sent = match sent {
         Ok(sent) => sent,
         Err(form) => {
-            let Some(loaded) = load(&engine, &visit).await? else {
+            let Some(loaded) = load(&engine, &visit, &request.headers).await? else {
                 return Ok(StatusCode::NOT_FOUND.into_response());
             };
             let asked = Asked::default();
@@ -186,7 +186,7 @@ async fn show_page_again(
         }
         return Ok(Redirect::to(&tab.address(visit.guild_id())).into_response());
     }
-    let Some(loaded) = load(engine, visit).await? else {
+    let Some(loaded) = load(engine, visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let part = Box::pin(show(visit, request, tab, &Asked::default(), loaded, None)).await;
@@ -227,7 +227,7 @@ pub(super) async fn loaded_with_answer(
     request: &Page,
     here: &str,
 ) -> Result<Result<Answer, Response>, Failure> {
-    let Some(Loaded { answer, .. }) = load(engine, visit).await? else {
+    let Some(Loaded { answer, .. }) = load(engine, visit, &request.headers).await? else {
         return Ok(Err(StatusCode::NOT_FOUND.into_response()));
     };
     Ok(match answer {

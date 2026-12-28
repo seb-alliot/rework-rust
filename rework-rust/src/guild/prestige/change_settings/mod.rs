@@ -228,11 +228,10 @@ async fn tied_roles<C: ConnectionTrait>(
     db: &C,
     guild_id: &str,
 ) -> Result<Vec<(String, String)>, DbErr> {
-    tier_role::Entity::find()
+    search!(tier_role::Entity => GuildId eq guild_id, asc Id)
+        .into_select()
         .select_only()
         .columns([tier_role::Column::TierKey, tier_role::Column::RoleId])
-        .filter(tier_role::Column::GuildId.eq(guild_id))
-        .order_by_asc(tier_role::Column::Id)
         .into_tuple()
         .all(db)
         .await

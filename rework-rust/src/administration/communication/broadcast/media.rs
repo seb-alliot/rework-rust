@@ -95,7 +95,8 @@ pub async fn read(
         NaiveDateTime,
     );
     // Their bytes stay in the database.
-    let pictures = Entity::find()
+    let pictures = search!(Entity => desc CreatedAt, desc Id)
+        .into_select()
         .select_only()
         .columns([
             Column::Id,
@@ -107,8 +108,6 @@ pub async fn read(
             Column::UsageCount,
             Column::CreatedAt,
         ])
-        .order_by_desc(Column::CreatedAt)
-        .order_by_desc(Column::Id)
         .limit(listed)
         .into_tuple::<Row>()
         .all(db);

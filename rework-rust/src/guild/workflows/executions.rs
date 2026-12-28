@@ -198,9 +198,8 @@ pub async fn read_one(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?.data_id;
-    let execution = execution::Entity::find_by_id(execution_id)
-        .filter(execution::Column::GuildId.eq(data_id))
-        .one(db)
+    let execution = search!(execution::Entity => Id eq execution_id, GuildId eq data_id)
+        .first(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.workflow_execution_not_found"))?;
     let steps = search!(step::Entity => ExecutionId eq execution.id.as_str(), asc Order)

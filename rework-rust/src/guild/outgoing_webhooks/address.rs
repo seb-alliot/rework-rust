@@ -12,6 +12,7 @@ use reqwest::{
 };
 use runique::tokio::net::lookup_host;
 
+use super::failure_texts;
 use base_writing::sent_values::length;
 
 const LONGEST: usize = 2048;
@@ -61,7 +62,8 @@ pub fn checked(sent: &str) -> Result<Url, &'static str> {
     Ok(url)
 }
 
-/// Why a name leads nowhere a webhook may go. Kept in the log of the deliveries.
+/// Why a name leads nowhere a webhook may go. Written as the log of the
+/// deliveries keeps it.
 #[derive(Debug)]
 pub enum Unreachable {
     /// Nobody knows this name, or not right now.
@@ -72,8 +74,13 @@ pub enum Unreachable {
 impl fmt::Display for Unreachable {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Unknown(host) => write!(f, "Le domaine {host} est introuvable."),
-            Self::Internal => write!(f, "Ce domaine pointe vers un réseau interne."),
+            Self::Unknown(host) => f.write_str(&failure_texts::kept_with(
+                "api.webhook_failed_unknown_domain",
+                host,
+            )),
+            Self::Internal => {
+                f.write_str(&failure_texts::kept("api.webhook_failed_internal_domain"))
+            }
         }
     }
 }

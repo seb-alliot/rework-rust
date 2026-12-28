@@ -75,8 +75,8 @@ pub async fn read(
         "risks" => risks_table(db).await?,
         _ => Table {
             name: "export",
-            head: head(["Information"]),
-            rows: vec![head(["Vue non reconnue"])],
+            head: head(["information"]),
+            rows: vec![head(["unknown_view"])],
         },
     };
     let today = paris_day(Utc::now().naive_utc());

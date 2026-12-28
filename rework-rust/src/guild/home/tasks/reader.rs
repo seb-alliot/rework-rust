@@ -29,14 +29,14 @@ pub(super) async fn waiting(
     sections: &Sections,
 ) -> Result<OfReader, DbErr> {
     let now = now();
-    let staff_id: Option<String> = staff_member::Entity::find()
-        .select_only()
-        .column(staff_member::Column::Id)
-        .filter(staff_member::Column::GuildId.eq(data_id))
-        .filter(staff_member::Column::UserId.eq(user_id))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let staff_id: Option<String> = search!(staff_member::Entity =>
+        GuildId eq data_id, UserId eq user_id)
+    .into_select()
+    .select_only()
+    .column(staff_member::Column::Id)
+    .into_tuple()
+    .one(db)
+    .await?;
     let staff_id_when = |module: &str| staff_id.as_deref().filter(|_| !sections.is_off(module));
 
     let reports = async {

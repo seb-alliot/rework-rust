@@ -32,13 +32,14 @@ pub async fn generate(
     }
 
     let data_id = data_server(db, &member.guild_id).await;
-    let staff: Vec<(String, String)> = staff_member::Entity::find()
-        .select_only()
-        .columns([staff_member::Column::Id, staff_member::Column::UserId])
-        .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let staff: Vec<(String, String)> = search!(staff_member::Entity =>
+        GuildId eq data_id.as_str())
+    .into_select()
+    .select_only()
+    .columns([staff_member::Column::Id, staff_member::Column::UserId])
+    .into_tuple()
+    .all(db)
+    .await?;
     let period = Period::of_last(days);
     let done = match done_by(db, &data_id, &staff, &period).await {
         Ok(done) => done,

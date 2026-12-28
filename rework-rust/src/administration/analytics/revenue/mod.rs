@@ -49,16 +49,15 @@ pub struct Day {
 
 /// The days of the period, as each night's snapshot counted them.
 pub(super) async fn days(db: &ADb, period: &Period) -> Result<Vec<Day>, DbErr> {
-    let kept: Vec<(String, Value)> = snapshot::Entity::find()
-        .select_only()
-        .columns([snapshot::Column::DateKey, snapshot::Column::Metrics])
-        .filter(snapshot::Column::Dimension.eq("global"))
-        .filter(snapshot::Column::Bucket.eq(""))
-        .filter(snapshot::Column::DateKey.between(paris_day(period.from), paris_day(period.to)))
-        .order_by_asc(snapshot::Column::DateKey)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let kept: Vec<(String, Value)> = search!(snapshot::Entity =>
+        Dimension eq "global", Bucket eq "",
+        DateKey range (paris_day(period.from), paris_day(period.to)), asc DateKey)
+    .into_select()
+    .select_only()
+    .columns([snapshot::Column::DateKey, snapshot::Column::Metrics])
+    .into_tuple()
+    .all(db)
+    .await?;
     let days = kept.into_iter().map(|(date_key, metrics)| Day {
         date_key,
         mrr_cents: cents(&metrics["mrrCents"]),
@@ -99,7 +98,8 @@ async fn last_invoices(db: &ADb) -> Result<Vec<ListedLastInvoice>, DbErr> {
         i32,
         Option<NaiveDateTime>,
     );
-    let last: Vec<Row> = invoice::Entity::find()
+    let last: Vec<Row> = search!(invoice::Entity => desc IssuedAt)
+        .into_select()
         .select_only()
         .columns([
             invoice::Column::Id,
@@ -110,7 +110,6 @@ async fn last_invoices(db: &ADb) -> Result<Vec<ListedLastInvoice>, DbErr> {
             invoice::Column::AmountPaidCents,
             invoice::Column::PaidAt,
         ])
-        .order_by_desc(invoice::Column::IssuedAt)
         .limit(MOST_INVOICES)
         .into_tuple()
         .all(db)
@@ -155,11 +154,10 @@ async fn moves_during(
     from: NaiveDateTime,
     to: NaiveDateTime,
 ) -> Result<Vec<(String, Option<Value>)>, DbErr> {
-    event::Entity::find()
+    search!(event::Entity => Step in ([UPGRADED, DOWNGRADED]), OccurredAt range (from, to))
+        .into_select()
         .select_only()
         .columns([event::Column::Step, event::Column::Metadata])
-        .filter(event::Column::Step.is_in([UPGRADED, DOWNGRADED]))
-        .filter(event::Column::OccurredAt.between(from, to))
         .into_tuple()
         .all(db)
         .await

@@ -29,10 +29,7 @@ use dashboard_frame::visit::member_visit::{Visit, render_page};
 use grades_and_poles::roles_forms::Imported;
 use page_content::page_of;
 use staff::Staff;
-use tools::{
-    forms::htmx_forms::is_from_htmx,
-    page::page_links::{link_to, query_of},
-};
+use tools::page::page_links::{link_to, query_of};
 
 pub use staff::StaffFile;
 pub use writes::*;
@@ -169,14 +166,11 @@ pub async fn staff_management(
     let Some(tab) = Tab::named(name) else {
         return Ok(Redirect::to(&link_of(visit.guild_id(), Tab::Members)).into_response());
     };
-    let Some((shell, page)) = page_of(&engine, &visit, tab, &asked).await? else {
+    let Some((shell, page)) = page_of(&engine, &visit, tab, &asked, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    Ok(if is_from_htmx(&request.headers) {
-        render_page(request, CONTENT, None, NAME, &page)
-    } else {
-        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
-    })
+    let template = if shell.is_some() { TEMPLATE } else { CONTENT };
+    Ok(render_page(request, template, shell.as_ref(), NAME, &page))
 }
 
 /// Where the forms of the staff are sent.

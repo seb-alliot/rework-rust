@@ -6,6 +6,7 @@ use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 use sea_orm::DerivePartialModel;
+use std::borrow::Cow;
 
 use crate::threads::auto_threads::{Doing, enter};
 use base_discord::{
@@ -38,7 +39,7 @@ struct Given {
     temp_voice_generators: Option<Value>,
 }
 
-/// A feature of the page: its key, its name, and the channels it was given.
+/// A feature of the page: its key, the text that names it, and the channels it was given.
 type Feature<'a> = (&'static str, &'static str, Vec<&'a str>);
 
 impl Given {
@@ -53,58 +54,62 @@ impl Given {
         [
             (
                 "autoThread",
-                "Fils automatiques",
+                "dashboard.at_title",
                 many(&self.auto_thread_channels),
             ),
             (
                 "logIgnored",
-                "Exclu des logs",
+                "dashboard.cm_bc_feature_log_ignored",
                 many(&self.log_ignored_channel_ids),
             ),
-            ("honeypot", "Salon piège", one(&self.honeypot_channel_id)),
+            (
+                "honeypot",
+                "dashboard.cm_tab_honeypot",
+                one(&self.honeypot_channel_id),
+            ),
             (
                 "funCounting",
-                "Comptage",
+                "dashboard.cm_bc_feature_counting",
                 one(&self.fun_counting_channel_id),
             ),
             (
                 "funOneWordStory",
-                "Histoire à un mot",
+                "dashboard.cm_bc_feature_one_word",
                 one(&self.fun_one_word_story_channel_id),
             ),
             (
                 "funGuessNumber",
-                "Devine le nombre",
+                "dashboard.eco_gambling_guess",
                 one(&self.fun_guess_number_channel_id),
             ),
             (
                 "funWordChain",
-                "Chaîne de mots",
+                "dashboard.fun_wordchain_title",
                 one(&self.fun_word_chain_channel_id),
             ),
             (
                 "funEmojiRiddle",
-                "Rébus emoji",
+                "dashboard.fun_emojiriddle_title",
                 one(&self.fun_emoji_riddle_channel_id),
             ),
             (
                 "funNeverSay",
-                "Ni oui ni non",
+                "dashboard.cm_bc_feature_never_say",
                 one(&self.fun_never_say_channel_id),
             ),
             (
                 "funEmojiOnly",
-                "Emoji uniquement",
+                "dashboard.fun_emojionly_title",
                 one(&self.fun_emoji_only_channel_id),
             ),
             (
                 "funImageOfDay",
-                "Image du jour",
+                "dashboard.fun_imageofday_title",
                 one(&self.fun_image_of_day_channel_id),
             ),
             (
                 "funConfession",
-                "Confessions",
+                "dashboard.fun_tab_confessions",
                 one(&self.fun_confession_channel_id),
             ),
         ]
@@ -137,7 +142,7 @@ fn kind_name(channel: &Channel) -> &'static str {
 pub struct ByChannelAnswer<'a> {
     pub channels: Vec<ListedChannel<'a>>,
     /// Their names, by key.
-    pub features: HashMap<&'static str, &'static str>,
+    pub features: HashMap<&'static str, Cow<'static, str>>,
 }
 
 #[derive(Serialize)]
@@ -173,10 +178,10 @@ pub async fn read(
     let given = guild::Entity::find_by_id(guild_id)
         .into_partial_model::<Given>()
         .one(db);
-    let stickies = sticky::Entity::find()
+    let stickies = search!(sticky::Entity => GuildId eq guild_id)
+        .into_select()
         .select_only()
         .column(sticky::Column::ChannelId)
-        .filter(sticky::Column::GuildId.eq(guild_id))
         .into_tuple::<String>()
         .all(db);
     let (bot, read) = tokio::join!(bot_rights::on_server(guild_id), async {
@@ -232,7 +237,7 @@ pub async fn read(
             features: in_use(&channel.id),
         })
         .collect();
-    let labels = features.iter().map(|(key, label, _)| (*key, *label));
+    let labels = features.iter().map(|(key, name, _)| (*key, t(name)));
     Ok(Json(ByChannelAnswer {
         channels,
         features: labels.collect(),

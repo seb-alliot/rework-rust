@@ -104,7 +104,7 @@ async fn joins_of(
 /// The page, or its part for htmx.
 async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
     let (shell, answer, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(campaigns::read(visit.engine(), visit.member.clone())),
         visit.timezone(engine),
     );
@@ -132,10 +132,12 @@ async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response
         });
         page.campaigns = Some(cards.collect());
     }
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "campaigns", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "campaigns",
+        &page,
+    ))
 }

@@ -137,8 +137,7 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let known = task::Entity::find_by_id(task_id.as_str())
-        .filter(task::Column::GuildId.eq(data_id.as_str()))
+    let known = search!(task::Entity => Id eq task_id.as_str(), GuildId eq data_id.as_str())
         .count(db)
         .await?;
     if known == 0 {
@@ -155,10 +154,10 @@ pub async fn change(
         ));
     }
     if let Set(assignee_id) = &changes.assignee_id {
-        let in_staff = staff_member::Entity::find_by_id(assignee_id.as_str())
-            .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
-            .count(db)
-            .await?;
+        let in_staff = search!(staff_member::Entity =>
+            Id eq assignee_id.as_str(), GuildId eq data_id.as_str())
+        .count(db)
+        .await?;
         if in_staff == 0 {
             return Err(refused(
                 StatusCode::BAD_REQUEST,

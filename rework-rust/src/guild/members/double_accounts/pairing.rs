@@ -9,6 +9,7 @@ use super::{
     decisions::{self, Decision, Server},
     refused,
 };
+use crate::formulaires::usual_reason;
 use base_bot::told::after_write::{self, tell_bot_about};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{create_or_change, now, set_if_present};
@@ -23,8 +24,6 @@ use entities_sanctions::linked_account::{
 use guild_core::{access::InGuild, language, network::data_server};
 use member_notifications::sending::{self, Kind, Notice, Severity};
 
-/// The reason kept when an administrator gives none.
-const USUAL_REASON: &str = "Action Administrateur (Dashboard)";
 /// Where a member reads their linked accounts.
 const PROFILE: &str = "/profile";
 
@@ -217,8 +216,9 @@ pub async fn link_member(
 
     let account = without_mark(&user_id);
     let other = text(body.get("targetAccountId"));
+    let usual_reason = usual_reason();
     let reason = match text(body.get("reason")) {
-        "" => USUAL_REASON,
+        "" => &usual_reason,
         given => given,
     };
     if other.is_empty() {

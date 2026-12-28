@@ -89,10 +89,10 @@ pub async fn save_rule(
         let why = t("api.file_rule_channel_not_found");
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     };
-    let ruled: Vec<String> = Entity::find()
+    let ruled: Vec<String> = search!(Entity => GuildId eq data_id.as_str())
+        .into_select()
         .select_only()
         .column(Column::TargetId)
-        .filter(Column::GuildId.eq(data_id.as_str()))
         .into_tuple()
         .all(db)
         .await?;

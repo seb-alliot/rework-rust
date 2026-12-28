@@ -94,16 +94,14 @@ pub(super) async fn curve_of_period(
     if period.by_half_hour {
         return half_hours(db, guild_id, (start, end), zone).await;
     }
-    let days = daily::Entity::find()
-        .filter(daily::Column::GuildId.eq(guild_id))
-        .filter(daily::Column::DateKey.gte(key(start)))
-        .filter(daily::Column::DateKey.lte(key(end)))
-        .order_by_asc(daily::Column::DateKey)
-        .into_partial_model::<Day>()
-        .all(db)
-        .await?
-        .into_iter()
-        .map(Point::from);
+    let days = search!(daily::Entity =>
+        GuildId eq guild_id, DateKey gte key(start), DateKey lte key(end), asc DateKey)
+    .into_select()
+    .into_partial_model::<Day>()
+    .all(db)
+    .await?
+    .into_iter()
+    .map(Point::from);
     Ok(if period.by_week() {
         weeks(days)
     } else {
@@ -118,16 +116,14 @@ async fn half_hours(
     (start, end): (NaiveDate, NaiveDate),
     zone: Tz,
 ) -> Result<Vec<Point>, DbErr> {
-    let mut hours = hourly::Entity::find()
-        .filter(hourly::Column::GuildId.eq(guild_id))
-        .filter(hourly::Column::DateKey.gte(key(moved(start, -ZONE_MARGIN))))
-        .filter(hourly::Column::DateKey.lte(key(moved(end, ZONE_MARGIN))))
-        .order_by_desc(hourly::Column::DateKey)
-        .order_by_desc(hourly::Column::Hour)
-        .limit(MOST_HOURS_READ)
-        .into_partial_model::<Hour>()
-        .all(db)
-        .await?;
+    let mut hours = search!(hourly::Entity =>
+        GuildId eq guild_id, DateKey gte key(moved(start, -ZONE_MARGIN)),
+        DateKey lte key(moved(end, ZONE_MARGIN)), desc DateKey, desc Hour)
+    .into_select()
+    .limit(MOST_HOURS_READ)
+    .into_partial_model::<Hour>()
+    .all(db)
+    .await?;
     hours.reverse();
     let placed: Vec<(Hour, String)> = hours
         .into_iter()

@@ -36,11 +36,10 @@ pub async fn clear(
 
     let transaction = db.begin().await?;
     // Held until the end: points borrowed or paid back meanwhile would be lost.
-    let debt = debt::Entity::find()
+    let debt = search!(debt::Entity => GuildId eq data_id.as_str(), UserId eq user_id.as_str())
+        .into_select()
         .select_only()
         .columns([debt::Column::Id, debt::Column::Amount])
-        .filter(debt::Column::GuildId.eq(data_id.as_str()))
-        .filter(debt::Column::UserId.eq(user_id.as_str()))
         .lock_exclusive()
         .into_tuple::<(String, i32)>()
         .one(&transaction)

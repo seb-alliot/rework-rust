@@ -64,9 +64,8 @@ pub(super) async fn traffic_of(
         .rev()
         .map(|back| (today - TimeDelta::days(back)).to_string())
         .collect();
-    let lines = traffic::Entity::find()
-        .filter(traffic::Column::GroupId.is_in(group_ids.iter().copied()))
-        .filter(traffic::Column::DateKey.is_in(days.iter().map(String::as_str)))
+    let lines = search!(traffic::Entity => GroupId in (group_ids), DateKey in (days))
+        .into_select()
         .limit(MOST_LINES)
         .into_partial_model::<Line>()
         .all(db)

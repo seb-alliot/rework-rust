@@ -1,5 +1,7 @@
 //! The texts the template reads, and those its scripts read in `data-said`.
 pub const TEXTS: &[&str] = &[
+    "cns_kilobytes",
+    "cns_megabytes",
     "common_cancel",
     "common_close",
     "common_delete",

@@ -6278,6 +6278,7 @@ version = "0.1.0"
 dependencies = [
  "base_auth",
  "base_web",
+ "base_writing",
  "chrono",
  "chrono-tz",
  "dashboard_frame",

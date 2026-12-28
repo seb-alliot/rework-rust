@@ -1,5 +1,6 @@
 // The curve of the levels, drawn as it is set: `components/member_levels/progression.html`.
 // It is counted as `level_curve.rs` and the bot do.
+import { labeled } from 'kotbo/labeled';
 import { readOrNull } from 'kotbo/read';
 
 // Those of the tab, drawn again when it is saved.
@@ -66,7 +67,7 @@ function drawCurve(curve, isEdited) {
   const highest = Math.max(...now, ...before, 1);
   find('curve-bars').replaceChildren(...now.map((xp, at) => {
     const old = before[at];
-    const title = `${filled('lv_curve_milestone', { level: at + 1 })} : ${number(xp)} XP`;
+    const title = labeled(filled('lv_curve_milestone', { level: at + 1 }), `${number(xp)} XP`);
     const column = bar(Math.max(2, xp / highest * 100), old === undefined ? title : `${title} · ${text.lv_curve_legend_saved} ${number(old)} XP`);
     if (old !== undefined) {
       const mark = made('b');

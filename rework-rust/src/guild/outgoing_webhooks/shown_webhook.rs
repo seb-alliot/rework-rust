@@ -2,7 +2,10 @@
 use runique::prelude::{serde_json::Value, *};
 use sea_orm::DerivePartialModel;
 
-use super::sending::{FAILED, PENDING, SUCCESS};
+use super::{
+    failure_texts,
+    sending::{FAILED, PENDING, SUCCESS},
+};
 use base_writing::format::iso_date;
 use entities_channels::outgoing_webhook::{Entity, Model};
 
@@ -66,6 +69,7 @@ pub struct ShownWebhook {
     #[serde(serialize_with = "or_none_chosen")]
     pub events: Option<Vec<String>>,
     pub enabled: bool,
+    #[serde(serialize_with = "translated_if_any")]
     pub disabled_reason: Option<String>,
     pub consecutive_failures: i32,
     #[serde(serialize_with = "date_if_any")]
@@ -96,6 +100,11 @@ impl From<Model> for ShownWebhook {
 
 fn or_none_chosen<S: Serializer>(events: &Option<Vec<String>>, to: S) -> Result<S::Ok, S::Error> {
     events.as_deref().unwrap_or_default().serialize(to)
+}
+
+fn translated_if_any<S: Serializer>(why: &Option<String>, to: S) -> Result<S::Ok, S::Error> {
+    let why = why.as_deref().map(failure_texts::translated);
+    why.serialize(to)
 }
 
 fn date<S: Serializer>(date: &NaiveDateTime, to: S) -> Result<S::Ok, S::Error> {

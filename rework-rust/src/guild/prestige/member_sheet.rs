@@ -76,22 +76,21 @@ pub struct ShownProfile<'a> {
 
 /// How their points moved, the oldest first.
 async fn history(db: &ADb, data_id: &str, user_id: &str) -> Result<Vec<ListedHistory>, DbErr> {
-    let movements = movement::Entity::find()
-        .select_only()
-        .columns([
-            movement::Column::Delta,
-            movement::Column::RpAfter,
-            movement::Column::Source,
-            movement::Column::CreatedAt,
-        ])
-        .filter(movement::Column::GuildId.eq(data_id))
-        .filter(movement::Column::UserId.eq(user_id))
-        .filter(movement::Column::CreatedAt.gte(now() - TimeDelta::days(DAYS_SHOWN)))
-        .order_by_asc(movement::Column::CreatedAt)
-        .limit(MOST_MOVEMENTS)
-        .into_tuple::<(i32, i32, String, NaiveDateTime)>()
-        .all(db)
-        .await?;
+    let movements = search!(movement::Entity =>
+        GuildId eq data_id, UserId eq user_id,
+        CreatedAt gte now() - TimeDelta::days(DAYS_SHOWN), asc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([
+        movement::Column::Delta,
+        movement::Column::RpAfter,
+        movement::Column::Source,
+        movement::Column::CreatedAt,
+    ])
+    .limit(MOST_MOVEMENTS)
+    .into_tuple::<(i32, i32, String, NaiveDateTime)>()
+    .all(db)
+    .await?;
     Ok(movements
         .into_iter()
         .map(|(delta, after, source, moved_at)| ListedHistory {

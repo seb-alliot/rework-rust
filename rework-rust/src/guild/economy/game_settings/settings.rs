@@ -22,7 +22,10 @@ use guild_core::{access::InGuild, network::data_server};
 /// first time they are read. Two requests may write them at once: the second
 /// one changes nothing.
 pub(crate) async fn of_server(db: &ADb, data_id: &str) -> Result<Model, DbErr> {
-    if let Some(settings) = Entity::find_by_id(data_id.to_string()).one(db).await? {
+    if let Some(settings) = search!(Entity => GuildId eq data_id.to_string())
+        .first(db)
+        .await?
+    {
         return Ok(settings);
     }
     Entity::insert_many([ActiveModel {
@@ -32,8 +35,8 @@ pub(crate) async fn of_server(db: &ADb, data_id: &str) -> Result<Model, DbErr> {
     .on_conflict_do_nothing()
     .exec_without_returning(db)
     .await?;
-    Entity::find_by_id(data_id.to_string())
-        .one(db)
+    search!(Entity => GuildId eq data_id.to_string())
+        .first(db)
         .await?
         .ok_or_else(|| DbErr::RecordNotFound(format!("economy_configs {data_id}")))
 }

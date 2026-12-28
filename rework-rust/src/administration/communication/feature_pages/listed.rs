@@ -47,7 +47,8 @@ pub async fn read_listed(
     let needed: Expr = CaseStatement::new()
         .case(is_needed, Expr::col(Column::Content))
         .into();
-    let pages: Vec<Listed> = Entity::find()
+    let pages: Vec<Listed> = search!(Entity => asc Position, asc Key)
+        .into_select()
         .select_only()
         .columns([
             Column::Id,
@@ -62,8 +63,6 @@ pub async fn read_listed(
         .column_as(name("fr"), "name_fr")
         .column_as(name("en"), "name_en")
         .column_as(needed, "needed_content")
-        .order_by_asc(Column::Position)
-        .order_by_asc(Column::Key)
         .into_tuple()
         .all(&engine.db)
         .await?;

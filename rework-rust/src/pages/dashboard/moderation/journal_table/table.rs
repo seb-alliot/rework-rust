@@ -9,11 +9,11 @@ use super::{
     entries::{AUTOMATIC, Line, by_id},
 };
 use crate::details::{Details, Names};
-use base_writing::format::name_sort_key;
+use base_writing::{format::name_sort_key, journal_texts::translated};
 use tools::{
     forms::form_choices::{Select, SelectOption},
     page::page_links::link_to,
-    writing::translated_texts::{day, number, text, text_with},
+    writing::translated_texts::{day, labeled, number, text, text_with},
 };
 
 /// As `components/dashboard/journal_table.html` takes it.
@@ -238,13 +238,13 @@ impl Journal {
                 .map(|id| link_to(guild_id, &format!("/members/{id}"))),
             channel,
             module_page: page.map(|(_, page)| link_to(guild_id, page)),
-            module: entry.module,
-            action: entry.action,
+            module: translated(&entry.module),
+            action: translated(&entry.action),
             details,
             kind: if is_automatic {
                 text("lg_type_auto")
             } else {
-                entry.event_type
+                translated(&entry.event_type)
             },
             is_automatic,
         }
@@ -264,15 +264,19 @@ fn select_of(column: &Column, of: fn(&Line) -> &str, lines: &[Line], asked: &Ask
     let picked = asked.filter(column.key);
     let label = text(column.label);
     let mut values: Vec<&str> = values_of(lines, of).into_iter().collect();
-    values.sort_by_cached_key(|value| name_sort_key(value));
+    values.sort_by_cached_key(|value| name_sort_key(&translated(value)));
     let everything = SelectOption {
         value: String::new(),
-        label: format!("{label} : {}", text("common_all").to_lowercase()),
+        label: labeled(&label, text("common_all").to_lowercase()),
         picked: picked.is_empty(),
     };
     let options = values.into_iter().map(|value| SelectOption {
         value: value.to_string(),
-        label: value.to_string(),
+        label: if column.key == "user" || column.key == "channel" {
+            value.to_string()
+        } else {
+            translated(value)
+        },
         picked: value == picked,
     });
     Select {

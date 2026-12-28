@@ -1,7 +1,7 @@
 //! Hiding the channels from those who haven't accepted the rules yet.
 use std::sync::{Mutex, PoisonError};
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
 use sea_orm::DerivePartialModel;
 
 use base_discord::{
@@ -12,12 +12,14 @@ use base_discord::{
 };
 use base_scheduling::background::run_in_background;
 use entities_servers::guild;
-use guild_core::save;
+use guild_core::{language, save};
 
-/// The role given with the acceptance when the server chose none.
-const VERIFIED: &str = "Vérifié";
+/// The role given with the acceptance when the server chose none, by the key of
+/// its name.
+const VERIFIED: &str = "defaults.verified_role";
 
-const REASON: &str = "Verrouillage du règlement";
+/// Why the channels change, in the journal of Discord.
+const REASON: &str = "defaults.rules_lock_reason";
 
 /// What the channel said of seeing it, before it was hidden: nothing else is
 /// ever put back.
@@ -82,7 +84,7 @@ pub async fn follow(db: &ADb, before: &Rules) -> Result<(), DbErr> {
         return Ok(());
     };
     if after.regulation_verification_enabled && after.regulation_role_id.is_none() {
-        match verified_role(guild_id).await {
+        match verified_role(db, guild_id).await {
             Ok(role) => {
                 let changes = guild::ActiveModel {
                     regulation_role_id: Set(Some(role.clone())),
@@ -114,19 +116,22 @@ fn is_wanted(rules: &Rules) -> bool {
     rules.regulation_verification_enabled && rules.regulation_lock_enabled
 }
 
-async fn verified_role(guild_id: &str) -> Result<String, DiscordError> {
+async fn verified_role(db: &ADb, guild_id: &str) -> Result<String, DiscordError> {
     let server = server::ask_server(guild_id).await?;
+    // The language may have changed since it was made.
+    let names = language::AVAILABLE.map(|language| Lang::from(language).get(VERIFIED));
     let known = server
         .iter()
         .flat_map(|server| &server.roles)
-        .find(|role| role.name == VERIFIED);
+        .find(|role| names.contains(&role.name.as_str().into()));
     if let Some(role) = known {
         return Ok(role.id.clone());
     }
+    let lang = language::spoken_on(db, guild_id).await;
     create_role(
         guild_id,
-        VERIFIED,
-        "Créé automatiquement pour le règlement du serveur.",
+        &lang.get(VERIFIED),
+        &lang.get("defaults.verified_role_reason"),
     )
     .await
 }
@@ -152,9 +157,11 @@ async fn apply(db: &ADb, guild_id: &str) -> Result<()> {
         .map(serde_json::from_value)
         .transpose()?
         .unwrap_or_default();
+    let lang = language::spoken_on(db, guild_id).await;
+    let reason = lang.get(REASON);
     let mut kept = Vec::new();
     if !hidden.is_empty() {
-        kept = restore_channels(guild_id, &bot_id, hidden).await?;
+        kept = restore_channels(guild_id, &bot_id, hidden, &reason).await?;
         remember(db, guild_id, &kept).await?;
     }
     if rules.regulation_verification_enabled
@@ -162,7 +169,7 @@ async fn apply(db: &ADb, guild_id: &str) -> Result<()> {
         && let Some(role_id) = &rules.regulation_role_id
         && let Some(rules_id) = &rules.regulation_channel_id
     {
-        hide(db, guild_id, &bot_id, role_id, rules_id, kept).await?;
+        hide(db, guild_id, &bot_id, role_id, rules_id, kept, &reason).await?;
     }
     Ok(())
 }
@@ -173,6 +180,7 @@ async fn restore_channels(
     guild_id: &str,
     bot_id: &str,
     hidden: Vec<Before>,
+    reason: &str,
 ) -> Result<Vec<Before>, DiscordError> {
     // Without the bot on the server, nothing can be undone, nor forgotten.
     let Some(server) = server::ask_server(guild_id).await? else {
@@ -194,7 +202,7 @@ async fn restore_channels(
         } else {
             Target::Role(&entry.target_id)
         };
-        if let Err(error) = show_channel(channel, target, entry.previous, REASON).await {
+        if let Err(error) = show_channel(channel, target, entry.previous, reason).await {
             tracing::warn!(%error, guild_id, channel = channel.name, "salon impossible à rétablir");
             kept.push(entry);
         }
@@ -211,6 +219,7 @@ async fn hide(
     role_id: &str,
     rules_id: &str,
     mut kept: Vec<Before>,
+    reason: &str,
 ) -> Result<()> {
     // Asked again: the channels have just been put back.
     let Some(server) = server::ask_server(guild_id).await? else {
@@ -267,7 +276,7 @@ async fn hide(
 
     for (channel, changes) in plan {
         for (target, visible) in changes {
-            if let Err(error) = show_channel(channel, target, Some(visible), REASON).await {
+            if let Err(error) = show_channel(channel, target, Some(visible), reason).await {
                 tracing::warn!(%error, guild_id, channel = channel.name, "salon impossible à masquer");
                 // Closed without being opened to the role, nobody would see it.
                 break;

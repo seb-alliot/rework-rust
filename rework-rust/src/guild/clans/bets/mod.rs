@@ -194,12 +194,8 @@ pub async fn read(
     }
     let data_id = data_server(db, &member.guild_id).await;
 
-    let bets = || bet::Entity::find().filter(bet::Column::GuildId.eq(data_id.as_str()));
-    let debts = || {
-        debt::Entity::find()
-            .filter(debt::Column::GuildId.eq(data_id.as_str()))
-            .filter(debt::Column::Amount.gt(0))
-    };
+    let bets = || search!(bet::Entity => GuildId eq data_id.as_str());
+    let debts = || search!(debt::Entity => GuildId eq data_id.as_str(), Amount gt 0);
     let (latest, bet_count, owed, debt_count) = tokio::try_join!(
         bets()
             .order_by_desc(bet::Column::CreatedAt)
@@ -225,10 +221,10 @@ pub async fn read(
         .iter()
         .filter_map(|one| one.clan_id.as_deref())
         .collect();
-    let clans = clan::Entity::find()
+    let clans = search!(clan::Entity => Id in (clan_ids))
+        .into_select()
         .select_only()
         .columns([clan::Column::Id, clan::Column::Name])
-        .filter(clan::Column::Id.is_in(clan_ids))
         .into_tuple::<(String, String)>()
         .all(db);
     let user_ids: HashSet<&str> = participants

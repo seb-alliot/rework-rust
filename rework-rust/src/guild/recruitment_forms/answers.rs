@@ -45,11 +45,8 @@ pub async fn read(
     }
     let (limit, offset) = asked.limit_and_offset();
 
-    let of_form = || {
-        candidature::Entity::find()
-            .filter(candidature::Column::FormId.eq(form_id.as_str()))
-            .filter(candidature::Column::GuildId.eq(data_id.as_str()))
-    };
+    let of_form =
+        || search!(candidature::Entity => FormId eq form_id.as_str(), GuildId eq data_id.as_str());
     let answers = of_form()
         .order_by_desc(candidature::Column::CreatedAt)
         .limit(limit)

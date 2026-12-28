@@ -76,7 +76,7 @@ pub struct Module {
 
 /// The servers that tried a paid plan.
 fn tried() -> Select<lifecycle::Entity> {
-    lifecycle::Entity::find().filter(lifecycle::Column::TrialStartedAt.is_not_null())
+    search!(lifecycle::Entity => TrialStartedAt not_null).into_select()
 }
 
 fn converted() -> Select<lifecycle::Entity> {
@@ -112,7 +112,7 @@ pub(super) async fn count(db: &ADb) -> Result<Vec<Module>, DbErr> {
         tried().count(db),
         converted().count(db),
         servers_by_module(db, Entity::find()),
-        servers_by_module(db, Entity::find().filter(Column::LastUsedAt.gte(lately))),
+        servers_by_module(db, search!(Entity => LastUsedAt gte lately).into_select()),
         servers_by_module(
             db,
             Entity::find().filter(Column::GuildId.in_subquery(ids(tried())))

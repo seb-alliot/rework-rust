@@ -1,5 +1,5 @@
 {# The page formats the delta and supplies direction/verdict; the tile only presents them. #}
-{% component kpi_tile(label: string, value: string, hint: string = "", compare: bool = false, delta_label: string = "", direction: string = "flat", verdict: string = "flat", compared_to: string = "Variation par rapport à la période précédente") %}
+{% component kpi_tile(label: string, value: string, hint: string = "", compare: bool = false, delta_label: string = "", direction: string = "flat", verdict: string = "flat", compared_to: string = "") %}
 <div class="kpi-tile"{% if hint %} title="{{ hint }}"{% endif %}>
     <span class="kpi-tile__label">{{ label }}</span>
     <span class="kpi-tile__value">{{ value }}</span>

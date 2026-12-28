@@ -60,10 +60,10 @@ pub struct EventInPath {
 /// an event of another server: an identifier alone opens nothing.
 async fn kind_of(db: &ADb, member: &InGuild, id: &str) -> Result<EventType, Failure> {
     let data_id = data_of(db, member).await?;
-    let kind: Option<EventType> = Entity::find_by_id(id)
+    let kind: Option<EventType> = search!(Entity => Id eq id, GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(Column::Kind)
-        .filter(Column::GuildId.eq(data_id))
         .into_tuple()
         .one(db)
         .await?;

@@ -19,7 +19,6 @@ use guild_economy::command_rules::Rule;
 use saving::{rule_of, save_access};
 use state_answer::read_state;
 use tools::{
-    forms::htmx_forms::is_from_htmx,
     page::page_links::{link_to, query_of},
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
@@ -119,7 +118,7 @@ async fn show(
     sent: Option<CommandRule>,
 ) -> Result<Response, Failure> {
     let (shell, answer) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_state::<State>(visit),
     );
     let Some((shell, state)) = shell? else {
@@ -171,15 +170,11 @@ async fn show(
             ));
         }
     }
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
+    let template = if shell.is_some() { TEMPLATE } else { PART };
     Ok(render_page(
         request,
         template,
-        shell,
+        shell.as_ref(),
         "command_access",
         &page,
     ))

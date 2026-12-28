@@ -5,7 +5,10 @@ use runique::{
     translation::{t, tf},
 };
 
-use crate::shown_states::{four, in_every_state, named, show};
+use crate::{
+    page_texts::shown,
+    shown_states::{four, in_every_state, named, show},
+};
 use form_shared::name_field_as;
 use forms_administration::{
     AchievementGrant, BrandServer, FeedbackReply, GlobalAdmin, GlobalBan, ServerPlan,
@@ -32,11 +35,11 @@ const ACCOUNT: &str = "100000000000000003";
 const ROLE: &str = "100000000000000004";
 
 const LINK_MODES: [(&str, &str); 3] = [
-    ("BOTH", "Dans les deux sens"),
-    ("SEND_ONLY", "Envoi seul"),
-    ("RECEIVE_ONLY", "Réception seule"),
+    ("BOTH", "both_ways"),
+    ("SEND_ONLY", "send_only"),
+    ("RECEIVE_ONLY", "receive_only"),
 ];
-const LINK_WRITINGS: [(&str, &str); 2] = [("WEBHOOK", "Webhook"), ("EMBED", "Encart")];
+const LINK_WRITINGS: [(&str, &str); 2] = [("WEBHOOK", "webhook"), ("EMBED", "embed")];
 
 /// Those of a server and its lists of tasks.
 pub async fn show_server_forms(page: &mut Page) {
@@ -50,7 +53,7 @@ pub async fn show_server_forms(page: &mut Page) {
         "attached_server",
         [("guild_id", "1")],
         |form: &mut AttachedServer| {
-            let servers = named(&[(SERVER, "Serveur d'essai")]);
+            let servers = named(&[(SERVER, "test_server")]);
             form.forms_mut().field_choices("guild_id", "", servers);
             name_field_as(form.forms_mut(), "guild_id", "targetGuildId");
         }
@@ -61,7 +64,7 @@ pub async fn show_server_forms(page: &mut Page) {
         [("broadcast_channel_id", "1")],
         |form: &mut NewsChannel| {
             form.add_value("broadcast_channel_id", CHANNEL);
-            let channels = named(&[(CHANNEL, "#annonces")]);
+            let channels = named(&[(CHANNEL, "announcements_channel")]);
             form.forms_mut()
                 .field_choices("broadcast_channel_id", "", channels);
             name_field_as(form.forms_mut(), "broadcast_channel_id", "channelId");
@@ -100,12 +103,12 @@ pub async fn show_server_forms(page: &mut Page) {
         "changed_comment",
         [("body", "")],
         |form: &mut CardComment| {
-            form.add_value("body", "Vu avec <@100000000000000003>.");
+            form.add_value("body", &shown("discussed_with"));
         }
     );
     show!(page, "bot_language", [], |form: &mut BotLanguage| {
         form.add_value("language", "fr");
-        let languages = [("", "Automatique"), ("fr", "Français"), ("en", "Anglais")];
+        let languages = [("", "automatic"), ("fr", "french"), ("en", "english")];
         form.forms_mut()
             .field_choices("language", "", named(&languages));
     });
@@ -154,7 +157,7 @@ pub async fn show_moderation_forms(page: &mut Page) {
         ))
     );
     show!(page, "moderator_note", [], |form: &mut ModeratorNote| {
-        form.add_value("moderator_note", "Déjà averti, voir <#100000000000000002>.");
+        form.add_value("moderator_note", &shown("already_warned_see"));
     });
     show!(
         page,
@@ -192,7 +195,7 @@ pub async fn show_channel_forms(page: &mut Page) {
         "renamed_open_channel",
         [("name", "")],
         |form: &mut RenamedOpenChannel| {
-            form.add_value("name", "Salon de Kotbo");
+            form.add_value("name", &shown("channel_of_kotbo"));
         }
     );
     // An unknown value is corrected, not refused.
@@ -226,7 +229,7 @@ pub async fn show_team_forms(page: &mut Page) {
         "shield_panel",
         [("shield_panel_channel_id", "1")],
         |form: &mut ShieldPanel| {
-            let channels = named(&[(CHANNEL, "#equipe")]);
+            let channels = named(&[(CHANNEL, "team_channel")]);
             form.forms_mut()
                 .field_choices("shield_panel_channel_id", "", channels);
             name_field_as(form.forms_mut(), "shield_panel_channel_id", "channelId");
@@ -237,10 +240,11 @@ pub async fn show_team_forms(page: &mut Page) {
         "imported_role",
         [("discordRoleId", ""), ("grade", "")],
         |form: &mut ImportedRole| {
-            form.add_value("grade", "Modérateur");
+            let grade = shown("moderator");
+            form.add_value("grade", &grade);
             let fields = form.forms_mut();
-            fields.field_choices("discordRoleId", "", named(&[(ROLE, "Modération")]));
-            fields.field_choices("grade", "", named(&[("Modérateur", "Modérateur")]));
+            fields.field_choices("discordRoleId", "", named(&[(ROLE, "moderation")]));
+            fields.field_choices("grade", "", named(&[(&*grade, "moderator")]));
         }
     );
     show!(
@@ -258,7 +262,7 @@ pub async fn show_team_forms(page: &mut Page) {
         [("plan", "GOLD")],
         |form: &mut ServerPlan| {
             form.add_value("plan", "PRO");
-            let plans = named(&[("FREE", "Gratuit"), ("PRO", "Pro")]);
+            let plans = named(&[("FREE", "free"), ("PRO", "pro")]);
             form.forms_mut().field_choices("plan", "", plans);
         }
     );
@@ -273,7 +277,7 @@ pub async fn show_team_forms(page: &mut Page) {
         "brand_server",
         [("guildId", "1")],
         |form: &mut BrandServer| {
-            let servers = named(&[(SERVER, "Serveur d'essai")]);
+            let servers = named(&[(SERVER, "test_server")]);
             form.forms_mut().field_choices("guildId", "", servers);
         }
     );
@@ -288,7 +292,7 @@ pub async fn show_team_forms(page: &mut Page) {
         "achievement_grant",
         [("user_id", "123"), ("achievement_id", "?")],
         |form: &mut AchievementGrant| {
-            let achievements = named(&[("pionnier", "Pionnier")]);
+            let achievements = named(&[("pionnier", "pioneer")]);
             form.forms_mut()
                 .field_choices("achievement_id", "", achievements);
             name_field_as(form.forms_mut(), "achievement_id", "achievementId");

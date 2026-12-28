@@ -43,18 +43,19 @@ struct Rules {
 
 impl Rules {
     async fn of(db: &ADb, guild_id: &str) -> Result<Self, DbErr> {
-        let rules: Option<(bool, bool, Option<i32>, bool)> = guild::Entity::find()
-            .select_only()
-            .columns([
-                guild::Column::MessageLoggingEnabled,
-                guild::Column::WarnWeightingEnabled,
-                guild::Column::WarnDecayDays,
-                guild::Column::CountArchivedInWarnScore,
-            ])
-            .filter(guild::Column::Id.eq(guild_id))
-            .into_tuple()
-            .one(db)
-            .await?;
+        let rules: Option<(bool, bool, Option<i32>, bool)> = search!(guild::Entity =>
+            Id eq guild_id)
+        .into_select()
+        .select_only()
+        .columns([
+            guild::Column::MessageLoggingEnabled,
+            guild::Column::WarnWeightingEnabled,
+            guild::Column::WarnDecayDays,
+            guild::Column::CountArchivedInWarnScore,
+        ])
+        .into_tuple()
+        .one(db)
+        .await?;
         Ok(rules.map_or_else(Self::default, |rules| Self {
             records_messages: rules.0,
             weighs_warns: rules.1,

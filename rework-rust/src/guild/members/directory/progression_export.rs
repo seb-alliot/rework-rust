@@ -65,17 +65,18 @@ struct Read {
 
 impl Read {
     async fn of_server(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
-        let levels = level::Entity::find()
+        let levels = search!(level::Entity => GuildId eq data_id)
+            .into_select()
             .select_only()
             .columns([
                 level::Column::UserId,
                 level::Column::Level,
                 level::Column::Xp,
             ])
-            .filter(level::Column::GuildId.eq(data_id))
             .into_tuple::<(String, i32, i32)>()
             .all(db);
-        let players = player::Entity::find()
+        let players = search!(player::Entity => GuildId eq data_id)
+            .into_select()
             .select_only()
             .columns([
                 player::Column::UserId,
@@ -84,7 +85,6 @@ impl Read {
                 player::Column::Xp,
                 player::Column::DailyStreak,
             ])
-            .filter(player::Column::GuildId.eq(data_id))
             .into_tuple::<(String, i32, i32, i32, i32)>()
             .all(db);
         let quests = quest::Entity::find()
@@ -98,7 +98,8 @@ impl Read {
             .all(db);
         // Every name at once: asked by identifier, a large server would send tens
         // of thousands of them. Who left shows their identifier.
-        let names = profile::Entity::find()
+        let names = search!(profile::Entity => GuildId eq data_id, GuildLeftAt isnull)
+            .into_select()
             .select_only()
             .columns([
                 profile::Column::UserId,
@@ -106,8 +107,6 @@ impl Read {
                 profile::Column::GlobalName,
                 profile::Column::Username,
             ])
-            .filter(profile::Column::GuildId.eq(data_id))
-            .filter(profile::Column::GuildLeftAt.is_null())
             .into_tuple::<Names>()
             .all(db);
         let (levels, players, quests, names) = tokio::try_join!(levels, players, quests, names)?;

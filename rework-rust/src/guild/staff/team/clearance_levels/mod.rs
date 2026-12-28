@@ -84,10 +84,10 @@ fn rank_in(sent: &Value) -> i32 {
 
 /// The name of the level `id`, `None` when the server has no such level.
 async fn name_of(db: &ADb, data_id: &str, id: &str) -> Result<Option<String>, DbErr> {
-    Entity::find_by_id(id)
+    search!(Entity => Id eq id, GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(Column::Name)
-        .filter(Column::GuildId.eq(data_id))
         .into_tuple()
         .one(db)
         .await
@@ -247,13 +247,13 @@ pub async fn remove(
 
     let transaction = db.begin().await?;
     // Locked: a clearance given meanwhile would be written over.
-    let members: Vec<(String, Value)> = staff_member::Entity::find()
+    let members: Vec<(String, Value)> = search!(staff_member::Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([
             staff_member::Column::Id,
             staff_member::Column::PoleClearances,
         ])
-        .filter(staff_member::Column::GuildId.eq(data_id))
         .lock_exclusive()
         .into_tuple()
         .all(&transaction)

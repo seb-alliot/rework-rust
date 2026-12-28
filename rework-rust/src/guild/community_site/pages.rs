@@ -39,9 +39,7 @@ fn page_of_site<'a>(
     let Some(site) = member.site.as_ref().filter(|_| is_row_id(page_id)) else {
         return Err(page_missing());
     };
-    let page = page::Entity::find()
-        .filter(page::Column::Id.eq(page_id))
-        .filter(page::Column::SiteId.eq(site.id.as_str()));
+    let page = search!(page::Entity => Id eq page_id, SiteId eq site.id.as_str()).into_select();
     Ok((site, page))
 }
 
@@ -117,22 +115,21 @@ pub async fn read_revisions(
     let data_id = data_server(db, &site.guild_id).await;
 
     let revisions: Vec<(String, String, String, Option<String>, NaiveDateTime)> =
-        revision::Entity::find()
-            .select_only()
-            .columns([
-                revision::Column::Id,
-                revision::Column::Title,
-                revision::Column::AuthorId,
-                revision::Column::Note,
-                revision::Column::CreatedAt,
-            ])
-            .filter(revision::Column::PageId.eq(page_id.as_str()))
-            .filter(revision::Column::GuildId.eq(data_id))
-            .order_by_desc(revision::Column::CreatedAt)
-            .limit(MOST_REVISIONS)
-            .into_tuple()
-            .all(db)
-            .await?;
+        search!(revision::Entity =>
+            PageId eq page_id.as_str(), GuildId eq data_id, desc CreatedAt)
+        .into_select()
+        .select_only()
+        .columns([
+            revision::Column::Id,
+            revision::Column::Title,
+            revision::Column::AuthorId,
+            revision::Column::Note,
+            revision::Column::CreatedAt,
+        ])
+        .limit(MOST_REVISIONS)
+        .into_tuple()
+        .all(db)
+        .await?;
     let revisions: Vec<_> = revisions
         .iter()
         .map(|(id, title, author_id, note, created_at)| ListedRevision {

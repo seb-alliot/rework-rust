@@ -24,19 +24,18 @@ pub(super) async fn identities_of(
     if unknown.is_empty() {
         return Ok(known);
     }
-    let accounts = profile::Entity::find()
-        .select_only()
-        .columns([
-            profile::Column::UserId,
-            profile::Column::Username,
-            profile::Column::AvatarUrl,
-        ])
-        .filter(profile::Column::GuildId.eq(data_server(db, guild_id).await))
-        .filter(profile::Column::UserId.is_in(unknown))
-        .filter(profile::Column::Username.is_not_null())
-        .into_tuple::<(String, String, Option<String>)>()
-        .all(db)
-        .await?;
+    let accounts = search!(profile::Entity =>
+        GuildId eq data_server(db, guild_id).await, UserId in (unknown), Username not_null)
+    .into_select()
+    .select_only()
+    .columns([
+        profile::Column::UserId,
+        profile::Column::Username,
+        profile::Column::AvatarUrl,
+    ])
+    .into_tuple::<(String, String, Option<String>)>()
+    .all(db)
+    .await?;
     for (user_id, name, avatar_url) in accounts {
         let avatar_url = avatar_url.map(|address| identities::resized(address, AVATAR_SIZE));
         known.insert(user_id, Identity { name, avatar_url });
@@ -54,15 +53,14 @@ pub(super) async fn identities_still_there(
     if user_ids.is_empty() {
         return Ok(HashMap::new());
     }
-    let gone: Vec<String> = profile::Entity::find()
-        .select_only()
-        .column(profile::Column::UserId)
-        .filter(profile::Column::GuildId.eq(data_server(db, guild_id).await))
-        .filter(profile::Column::UserId.is_in(user_ids.iter().copied()))
-        .filter(profile::Column::GuildLeftAt.is_not_null())
-        .into_tuple()
-        .all(db)
-        .await?;
+    let gone: Vec<String> = search!(profile::Entity =>
+        GuildId eq data_server(db, guild_id).await, UserId in (user_ids), GuildLeftAt not_null)
+    .into_select()
+    .select_only()
+    .column(profile::Column::UserId)
+    .into_tuple()
+    .all(db)
+    .await?;
     let there: Vec<&str> = user_ids
         .iter()
         .copied()

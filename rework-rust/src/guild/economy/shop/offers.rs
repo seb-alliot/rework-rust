@@ -60,10 +60,10 @@ pub async fn remove(
     let removed = json!({ "ok": true, "result": "deleted" });
     let transaction = db.begin().await?;
     // Held until the end: nobody subscribes to the offer meanwhile.
-    let found = offer::Entity::find_by_id(offer_id.as_str())
+    let found = search!(offer::Entity => Id eq offer_id.as_str(), GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(offer::Column::Id)
-        .filter(offer::Column::GuildId.eq(data_id))
         .lock_exclusive()
         .into_tuple::<String>()
         .one(&transaction)

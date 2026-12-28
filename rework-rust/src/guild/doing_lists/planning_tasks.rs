@@ -68,11 +68,10 @@ pub fn priority_of(card: &card::Model) -> TaskPriority {
 /// After the steps of a list changed (their order, the one marked as done, one
 /// removed), brings the tasks of its cards to where their step says.
 pub async fn follow_steps<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<(), DbErr> {
-    let given = card::Entity::find()
+    let given = search!(card::Entity => ListId eq list_id, StaffTaskId not_null)
+        .into_select()
         .select_only()
         .columns([card::Column::ColumnId, card::Column::StaffTaskId])
-        .filter(card::Column::ListId.eq(list_id))
-        .filter(card::Column::StaffTaskId.is_not_null())
         .into_tuple::<(String, Option<String>)>()
         .all(db)
         .await?;
@@ -125,17 +124,18 @@ pub async fn follow_steps<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<(
 /// After a task was changed from the planning, brings its card up to date, and
 /// to another step when the progress no longer matches the one it is in.
 pub async fn follow_task<C: ConnectionTrait>(db: &C, task: &task::Model) -> Result<(), DbErr> {
-    let Some((card_id, list_id, column_id)) = card::Entity::find()
-        .select_only()
-        .columns([
-            card::Column::Id,
-            card::Column::ListId,
-            card::Column::ColumnId,
-        ])
-        .filter(card::Column::StaffTaskId.eq(task.id.as_str()))
-        .into_tuple::<(String, String, String)>()
-        .one(db)
-        .await?
+    let Some((card_id, list_id, column_id)) = search!(card::Entity =>
+        StaffTaskId eq task.id.as_str())
+    .into_select()
+    .select_only()
+    .columns([
+        card::Column::Id,
+        card::Column::ListId,
+        card::Column::ColumnId,
+    ])
+    .into_tuple::<(String, String, String)>()
+    .one(db)
+    .await?
     else {
         return Ok(());
     };
@@ -151,11 +151,10 @@ pub async fn follow_task<C: ConnectionTrait>(db: &C, task: &task::Model) -> Resu
     if progress_in(&steps, &column_id) != task.status {
         let step = step_for(&steps, &task.status).filter(|step| *step != column_id);
         if let Some(step) = step {
-            let last = card::Entity::find()
+            let last = search!(card::Entity => ColumnId eq step, desc Position)
+                .into_select()
                 .select_only()
                 .column(card::Column::Position)
-                .filter(card::Column::ColumnId.eq(step))
-                .order_by_desc(card::Column::Position)
                 .into_tuple::<i32>()
                 .one(db)
                 .await?;
@@ -200,11 +199,10 @@ pub async fn give<C: ConnectionTrait>(
     let giver = &member.session.user_id;
     // An administrator outside the staff may give a card: the task is then
     // made in the name of who gets it.
-    let creator = staff_member::Entity::find()
+    let creator = search!(staff_member::Entity => GuildId eq data_id, UserId eq giver.as_str())
+        .into_select()
         .select_only()
         .columns([staff_member::Column::Id, staff_member::Column::UserId])
-        .filter(staff_member::Column::GuildId.eq(data_id))
-        .filter(staff_member::Column::UserId.eq(giver.as_str()))
         .into_tuple::<(String, String)>()
         .one(db)
         .await?;

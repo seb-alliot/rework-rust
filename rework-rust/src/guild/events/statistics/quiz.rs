@@ -186,10 +186,8 @@ fn latest_responses<'a>(
 
 /// `None` for a quiz without any question.
 pub(super) async fn of_quiz(db: &ADb, event_id: &str) -> Result<Option<Quiz>, DbErr> {
-    let questions = question::Entity::find()
-        .filter(question::Column::EventId.eq(event_id))
-        .order_by_asc(question::Column::SortOrder)
-        .order_by_asc(question::Column::Id)
+    let questions = search!(question::Entity => EventId eq event_id, asc SortOrder, asc Id)
+        .into_select()
         .into_partial_model::<Question>()
         .all(db);
     let (questions, answers) = tokio::try_join!(questions, answers_of(db, event_id))?;

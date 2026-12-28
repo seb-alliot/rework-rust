@@ -213,11 +213,9 @@ async fn read_rows(db: &ADb, guild_id: &str, range: &Range) -> Result<Rows, DbEr
     let (start, end) = range.keys();
     let (first_before, last_before) = range.previous_keys();
     let used_since = |first: &str| {
-        Entity::find()
+        search!(Entity => GuildId eq guild_id, DateKey gte first, DateKey lte end.as_str())
+            .into_select()
             .select_only()
-            .filter(Column::GuildId.eq(guild_id))
-            .filter(Column::DateKey.gte(first))
-            .filter(Column::DateKey.lte(end.as_str()))
     };
     // Both periods follow each other: one reading, added up by the
     // database, gives the days, the commands and their curves.

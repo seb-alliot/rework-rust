@@ -47,7 +47,7 @@ pub async fn read(
 /// all off the first time the page opens, and Discord's AutoMod is always on:
 /// the bot does both when it reads them.
 async fn of_server(db: &ADb, guild_id: &str) -> Result<Model, DbErr> {
-    if let Some(mut saved) = Entity::find_by_id(guild_id).one(db).await? {
+    if let Some(mut saved) = search!(Entity => GuildId eq guild_id).first(db).await? {
         if !saved.discord_auto_mod_enabled {
             Entity::update_many()
                 .col_expr(Column::DiscordAutoModEnabled, Expr::value(true))
@@ -66,8 +66,8 @@ async fn of_server(db: &ADb, guild_id: &str) -> Result<Model, DbErr> {
         .on_conflict_do_nothing()
         .exec_without_returning(db)
         .await?;
-    Entity::find_by_id(guild_id)
-        .one(db)
+    search!(Entity => GuildId eq guild_id)
+        .first(db)
         .await?
         .ok_or_else(|| DbErr::RecordNotFound(format!("automod_configs {guild_id}")))
 }

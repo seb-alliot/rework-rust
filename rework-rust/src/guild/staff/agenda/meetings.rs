@@ -69,8 +69,8 @@ pub async fn read(
     let staff: Vec<Answering> = if answering.is_empty() {
         Vec::new()
     } else {
-        staff_member::Entity::find()
-            .filter(staff_member::Column::Id.is_in(answering))
+        search!(staff_member::Entity => Id in (answering))
+            .into_select()
             .into_partial_model()
             .all(db)
             .await?

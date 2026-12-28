@@ -13,7 +13,7 @@ use base_database::db::now;
 use base_settings::SETTINGS;
 use base_web::{public_address::api_url, response::Failure};
 use entities_protection::security_verification::{
-    ActiveModel, Column, Entity, VerificationLevel, VerificationStatus,
+    ActiveModel, Entity, VerificationLevel, VerificationStatus,
 };
 
 const DISCORD_AUTHORIZE: &str = "https://discord.com/api/oauth2/authorize";
@@ -79,8 +79,8 @@ pub async fn start(
         return Err(Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &why));
     }
     let db = &engine.db;
-    let pending = Entity::find()
-        .filter(Column::Token.eq(token.as_str()))
+    let pending = search!(Entity => Token eq token.as_str())
+        .into_select()
         .into_partial_model::<Asking>()
         .one(db)
         .await?;

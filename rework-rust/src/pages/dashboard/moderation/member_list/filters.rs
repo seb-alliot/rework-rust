@@ -1,7 +1,7 @@
 //! The filters of the list, by the names the address gives them.
 use tools::{
     forms::form_choices::{Select, SelectOption},
-    writing::translated_texts::{text, text_with},
+    writing::translated_texts::{labeled, text, text_with},
 };
 
 /// A filter: its name in the address, its text, and its values with theirs. The
@@ -93,7 +93,7 @@ impl Filter {
             SelectOption {
                 value: (*value).to_string(),
                 label: if counts_days {
-                    format!("{label} : {said}")
+                    labeled(&label, said)
                 } else {
                     said
                 },

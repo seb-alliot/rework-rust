@@ -208,7 +208,7 @@ pub async fn read(
     let guild_id = member.guild_id.as_str();
 
     let (saved, figures, best, channels, authors) = tokio::try_join!(
-        config::Entity::find_by_id(guild_id.to_string()).one(db),
+        search!(config::Entity => GuildId eq guild_id.to_string()).first(db),
         figures(db, guild_id),
         best_messages(db, guild_id),
         channels(db, guild_id),

@@ -39,17 +39,18 @@ pub async fn duplicate(
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let entered = enter(db, member, Doing::Writing).await?;
-    let copied: Option<(String, Option<String>, Value)> = workflow::Entity::find_by_id(workflow_id)
-        .select_only()
-        .columns([
-            workflow::Column::Name,
-            workflow::Column::Description,
-            workflow::Column::Graph,
-        ])
-        .filter(workflow::Column::GuildId.eq(entered.data_id.as_str()))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let copied: Option<(String, Option<String>, Value)> = search!(workflow::Entity =>
+        Id eq workflow_id, GuildId eq entered.data_id.as_str())
+    .into_select()
+    .select_only()
+    .columns([
+        workflow::Column::Name,
+        workflow::Column::Description,
+        workflow::Column::Graph,
+    ])
+    .into_tuple()
+    .one(db)
+    .await?;
     let (name, description, graph) = copied.ok_or_else(not_found)?;
     let sent = Sent::read(&json!({
         "name": named(&name),

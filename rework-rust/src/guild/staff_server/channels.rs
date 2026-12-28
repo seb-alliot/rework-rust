@@ -62,15 +62,14 @@ pub async fn read(
 
 /// The server the staff of `guild_id` works on, while the module runs.
 async fn linked_server(db: &ADb, guild_id: &str) -> Result<Option<String>, DbErr> {
-    let staff_id = link::Entity::find()
-        .select_only()
-        .column(link::Column::StaffGuildId)
-        .filter(link::Column::MainGuildId.eq(guild_id))
-        .filter(link::Column::Enabled.eq(true))
-        .order_by_asc(link::Column::CreatedAt)
-        .into_tuple::<String>()
-        .one(db)
-        .await?;
+    let staff_id = search!(link::Entity =>
+        MainGuildId eq guild_id, Enabled eq true, asc CreatedAt)
+    .into_select()
+    .select_only()
+    .column(link::Column::StaffGuildId)
+    .into_tuple::<String>()
+    .one(db)
+    .await?;
     // Most servers have no link: whether the module runs isn't asked for them.
     let Some(staff_id) = staff_id else {
         return Ok(None);

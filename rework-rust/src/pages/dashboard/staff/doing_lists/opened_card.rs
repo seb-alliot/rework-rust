@@ -67,8 +67,8 @@ pub(super) async fn show_card(
     list_id: &str,
     card_id: &str,
 ) -> Result<Response, Failure> {
-    let (shell, zone, answer, assignees, thread) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+    let (state, zone, answer, assignees, thread) = tokio::join!(
+        page_frame::load_state(engine, &visit.member),
         visit.timezone(engine),
         read_board(visit, list_id),
         read_answer::<AssigneesAnswer>(doing_lists::read_assignees(
@@ -80,7 +80,7 @@ pub(super) async fn show_card(
             doing_lists::card_thread::read_thread(visit.engine(), visit.member.clone(), card).await
         }),
     );
-    let Some((_, state)) = shell? else {
+    let Some(state) = state? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let zone = zone?;

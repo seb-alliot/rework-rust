@@ -1,7 +1,7 @@
 //! What the page shows of what is asked.
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
-use runique::prelude::*;
+use runique::{prelude::*, translation::t};
 
 use super::{
     COMPOSE, VIEWS, channels,
@@ -21,8 +21,9 @@ use tools::{
     },
 };
 
-/// What an announcement starts with. It is sent as it is, in the language of the
-/// channel it goes to, whichever the one of the page.
+/// What an announcement starts with. It is sent as it is: in the language of the
+/// channel it goes to, or, for the button that has a single text, in the one of
+/// the page.
 #[derive(Serialize)]
 struct Usual {
     title: &'static str,
@@ -30,17 +31,19 @@ struct Usual {
     title_en: &'static str,
     footer_en: &'static str,
     color: &'static str,
-    feedback_label: &'static str,
+    feedback_label: Cow<'static, str>,
 }
 
-const USUAL: Usual = Usual {
-    title: "📢 Annonce Globale Kotbo",
-    footer: "Système d'annonce globale Kotbo",
-    title_en: "📢 Kotbo Global Announcement",
-    footer_en: "Kotbo global announcement system",
-    color: "#5865F2",
-    feedback_label: "Donner mon avis",
-};
+fn usual() -> Usual {
+    Usual {
+        title: "📢 Annonce Globale Kotbo",
+        footer: "Système d'annonce globale Kotbo",
+        title_en: "📢 Kotbo Global Announcement",
+        footer_en: "Kotbo global announcement system",
+        color: "#5865F2",
+        feedback_label: t("api.broadcast_feedback_label"),
+    }
+}
 
 /// What Discord takes in the card of a message, and the bot in a poll.
 #[derive(Serialize)]
@@ -195,7 +198,7 @@ impl BroadcastPage {
             view,
             views,
             known,
-            usual: USUAL,
+            usual: usual(),
             limits: LIMITS,
             picture_kinds: text_with("cns_bc_img_kinds", &[("n", &LIMITS.picture.to_string())]),
             colours,

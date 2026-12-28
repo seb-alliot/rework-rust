@@ -31,11 +31,10 @@ pub async fn reorder(
     let Some(asked) = sent.get("orderedRoleIds").filter(|sent| sent.is_array()) else {
         return Err(bad_request("api.staff_grades_order_invalid"));
     };
-    let grades: Vec<(String, i32)> = Entity::find()
+    let grades: Vec<(String, i32)> = search!(Entity => GuildId eq data_id, Enabled eq true)
+        .into_select()
         .select_only()
         .columns([Column::Id, Column::SortOrder])
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Enabled.eq(true))
         .into_tuple()
         .all(db)
         .await?;
@@ -82,10 +81,10 @@ pub(super) async fn update(
 ) -> Result<Response, Failure> {
     let transaction = engine.db.begin().await?;
     // Held: the members to move are those of the pole it leaves.
-    let (name_before, pole_before) = Entity::find_by_id(role_id.as_str())
+    let (name_before, pole_before) = search!(Entity => Id eq role_id.as_str(), GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([Column::Name, Column::HierarchyId])
-        .filter(Column::GuildId.eq(data_id))
         .lock_exclusive()
         .into_tuple::<(String, Option<String>)>()
         .one(&transaction)

@@ -159,8 +159,7 @@ pub async fn save_sent(
     }
     let form = checked(sent, request).await?;
     if let Some(id) = article_id {
-        let known = Entity::find_by_id(id)
-            .filter(Column::GuildId.eq(data_id))
+        let known = search!(Entity => Id eq id, GuildId eq data_id)
             .count(db)
             .await?;
         if known == 0 {
@@ -200,9 +199,8 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
-    let saved = Entity::find_by_id(article_id)
-        .filter(Column::GuildId.eq(data_id))
-        .one(db)
+    let saved = search!(Entity => Id eq article_id, GuildId eq data_id)
+        .first(db)
         .await?
         .ok_or_else(not_found)?;
     let mut changes = read_article(&sent, Some(&saved))?;

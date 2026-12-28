@@ -263,14 +263,13 @@ async fn voice_time(
     let Some(user_id) = user_id else {
         return Ok(None);
     };
-    let voice = profile::Entity::find()
+    let voice = search!(profile::Entity => GuildId eq data_id, UserId eq user_id)
+        .into_select()
         .select_only()
         .columns([
             profile::Column::VoiceTimeSeconds,
             profile::Column::VoiceSessionCount,
         ])
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::UserId.eq(user_id))
         .into_tuple::<(i32, i32)>()
         .one(db)
         .await?;
@@ -349,14 +348,13 @@ impl Missions {
             return Ok(None);
         };
         let (cards, steps) = tokio::try_join!(
-            card::Entity::find()
-                .filter(card::Column::ListId.eq(list_id))
-                .order_by_asc(card::Column::Number)
+            search!(card::Entity => ListId eq list_id, asc Number)
+                .into_select()
                 .limit(MOST_MISSIONS)
                 .into_partial_model::<Mission>()
                 .all(db),
-            step::Entity::find()
-                .filter(step::Column::ListId.eq(list_id))
+            search!(step::Entity => ListId eq list_id)
+                .into_select()
                 .into_partial_model::<Step>()
                 .all(db),
         )?;

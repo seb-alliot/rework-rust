@@ -34,9 +34,6 @@ const JOURNAL: &str = "Suivi confidentiel";
 /// Past this many hours, a session no longer opens what the cases hold.
 const LONGEST_SESSION: i64 = 12;
 
-/// A text sealed with another key, or moved from another server.
-const UNREADABLE: &str = "[contenu illisible]";
-
 const CLOSED: &str = "CLOSED";
 
 /// The cell of a server, as the member who asks sees it.
@@ -68,7 +65,7 @@ impl Cell {
             Ok::<_, Failure>(found)
         };
         let config = async {
-            let config = config::Entity::find_by_id(id).one(db).await?;
+            let config = search!(config::Entity => GuildId eq id).first(db).await?;
             Ok::<_, Failure>(config)
         };
         let (_, config, (server, me)) =
@@ -224,9 +221,11 @@ fn sealed(text: &str, context: &str) -> Result<String, Failure> {
     })
 }
 
-/// A sealed text as the cell reads it.
+/// A sealed text as the cell reads it; sealed with another key, or moved from another
+/// server, it can't be.
 fn readable_text(text: &str, context: &str) -> String {
-    secret_box::open_wellbeing(text, context).unwrap_or_else(|| UNREADABLE.to_owned())
+    secret_box::open_wellbeing(text, context)
+        .unwrap_or_else(|| t("api.wellbeing_unreadable").into_owned())
 }
 
 fn closed(why: &str) -> Failure {

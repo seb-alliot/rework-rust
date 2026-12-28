@@ -186,11 +186,10 @@ async fn tickets_of(
 
 /// The meetings held.
 async fn meetings_held(db: &ADb, data_id: &str, period: &Period) -> Result<Vec<String>, DbErr> {
-    meeting::Entity::find()
+    search!(meeting::Entity => GuildId eq data_id, ScheduledAt range (period.start, period.end))
+        .into_select()
         .select_only()
         .column(meeting::Column::Id)
-        .filter(meeting::Column::GuildId.eq(data_id))
-        .filter(meeting::Column::ScheduledAt.between(period.start, period.end))
         .into_tuple::<String>()
         .all(db)
         .await

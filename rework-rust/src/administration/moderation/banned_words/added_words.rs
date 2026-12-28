@@ -205,12 +205,10 @@ pub async fn clean_up(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let transaction = db.begin().await?;
-    let words: Vec<(String, String)> = Entity::find()
+    let words: Vec<(String, String)> = search!(Entity => GuildId isnull, asc CreatedAt, asc Id)
+        .into_select()
         .select_only()
         .columns([Column::Id, Column::Word])
-        .filter(Column::GuildId.is_null())
-        .order_by_asc(Column::CreatedAt)
-        .order_by_asc(Column::Id)
         .into_tuple()
         .all(&transaction)
         .await?;

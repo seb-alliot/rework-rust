@@ -170,10 +170,10 @@ pub async fn read(
         .group_by(run::Column::Status)
         .into_tuple::<(String, String, i64)>()
         .all(db);
-    let titles = title::Entity::find()
+    let titles = search!(title::Entity => GuildId eq data_id.as_str())
+        .into_select()
         .select_only()
         .columns([title::Column::Id, title::Column::Name])
-        .filter(title::Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<(String, String)>()
         .all(db);
     let (bestiary, dungeons, runs, titles) = tokio::try_join!(

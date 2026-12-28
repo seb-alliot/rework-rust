@@ -107,11 +107,10 @@ async fn trends(reading: &Reading<'_>) -> Result<Vec<ChannelTrend>, DbErr> {
 /// pair over thirty days.
 async fn shared_members(reading: &Reading<'_>) -> Result<SharedMembers, DbErr> {
     let recorded = || {
-        message::Entity::find()
-            .select_only()
-            .filter(message::Column::GuildId.eq(reading.guild_id))
-            .filter(message::Column::CreatedAt.gte(days_ago(30)))
-            .filter(message::Column::IsBot.eq(false))
+        search!(message::Entity =>
+            GuildId eq reading.guild_id, CreatedAt gte days_ago(30), IsBot eq false)
+        .into_select()
+        .select_only()
     };
     let busiest = recorded()
         .column(message::Column::ChannelId)

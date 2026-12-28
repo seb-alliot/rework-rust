@@ -16,7 +16,7 @@ use tools::{
         charts::{Chart, Layer, stacked},
         measures::{Change, Figure},
     },
-    writing::translated_texts::{change_in, duration, percent, text, text_with},
+    writing::translated_texts::{change_in, duration, labeled, percent, text, text_with},
 };
 
 pub(super) const TREND_COLOR: &str = "#f43f5e";
@@ -156,7 +156,7 @@ fn moderator_row(moderator: &Moderator, fallback: &str, members: &MemberFiles<'_
             mix.push(MixPart {
                 count,
                 color: SERIES[place],
-                title: format!("{label} : {written}"),
+                title: labeled(label, written),
             });
         }
     }

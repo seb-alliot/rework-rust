@@ -32,7 +32,6 @@ use guild_leveling::{
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::CountedTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
@@ -66,7 +65,8 @@ struct LevelsPage {
 
 /// What every answer of the page reads.
 pub(super) struct Loaded {
-    pub(super) shell: Shell,
+    /// `None` for a part, which htmx asks for.
+    pub(super) shell: Option<Shell>,
     pub(super) is_off: bool,
     pub(super) module: PageModule,
     pub(super) may_manage: bool,
@@ -84,8 +84,13 @@ pub(super) enum Refused {
 }
 
 /// `None` for a server the database doesn't know.
-pub(super) async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<Loaded>, Failure> {
-    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+pub(super) async fn load(
+    engine: &AEngine,
+    visit: &Visit,
+    headers: &HeaderMap,
+) -> Result<Option<Loaded>, Failure> {
+    let Some((shell, state)) = page_frame::load_asked(engine, &visit.member, PATH, headers).await?
+    else {
         return Ok(None);
     };
     let is_off = state.is_off(MODULE);
@@ -186,10 +191,6 @@ pub(super) async fn show(
             Tab::Import => page.ranking = Some(ImportTab::empty(&request)),
         }
     }
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    render_page(request, template, shell, "levels", &page)
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    render_page(request, template, shell.as_ref(), "levels", &page)
 }

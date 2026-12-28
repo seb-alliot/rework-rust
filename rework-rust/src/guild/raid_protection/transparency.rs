@@ -118,7 +118,7 @@ pub async fn of_server(db: &ADb, member: &InGuild) -> Result<Map<String, Value>,
 }
 
 async fn saved(db: &ADb, guild_id: &str) -> Result<Option<Model>, DbErr> {
-    Entity::find_by_id(guild_id).one(db).await
+    search!(Entity => GuildId eq guild_id).first(db).await
 }
 
 fn usual(guild_id: &str) -> Model {

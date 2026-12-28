@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::{prelude::*, translation::tf};
 
 use super::{Doing, enter, manages_draws};
 use base_database::whole_row::whole_row;
@@ -32,7 +32,7 @@ pub struct Profile<'a> {
 fn profile<'a>(user_id: &'a str, known: &'a HashMap<String, Known>) -> Profile<'a> {
     let who = known.get(user_id);
     let name = who.and_then(Known::shown_name);
-    let unnamed = || format!("Utilisateur {user_id}").into();
+    let unnamed = || tf("api.unnamed_user", &[user_id]).into();
     Profile {
         user_id,
         username: who.and_then(Known::account_name),

@@ -16,6 +16,7 @@ use super::{FAILED, FIRST_RETRY, PENDING, SUCCESS, count};
 use crate::{
     address::{self, OnlyPublic, Unreachable},
     events::API_VERSION,
+    failure_texts::{kept, kept_with},
 };
 use base_database::db::now;
 use base_security::{crypto::hex, secret_box};
@@ -45,6 +46,7 @@ static HTTP: LazyLock<Client> = LazyLock::new(|| {
 
 /// Why an event wasn't delivered.
 struct Undelivered {
+    /// As the database keeps it.
     why: String,
     /// Trying again would change nothing.
     for_good: bool,
@@ -125,15 +127,12 @@ async fn post(
     delivery: &delivery::Model,
 ) -> Result<(i32, Option<String>), Undelivered> {
     if !webhook.enabled {
-        return Err(Undelivered::for_good(
-            "Webhook désactivé : envoi abandonné.",
-        ));
+        return Err(Undelivered::for_good(kept("api.webhook_failed_disabled")));
     }
     let url = address::checked(&webhook.url)
-        .map_err(|_| Undelivered::for_good("Cette adresse n'est plus acceptée."))?;
-    let secret = secret_box::open(&webhook.secret).ok_or_else(|| {
-        Undelivered::for_now("Secret de signature illisible : régénère-le depuis le dashboard.")
-    })?;
+        .map_err(|_| Undelivered::for_good(kept("api.webhook_failed_address")))?;
+    let secret = secret_box::open(&webhook.secret)
+        .ok_or_else(|| Undelivered::for_now(kept("api.webhook_failed_secret")))?;
     let body = delivery.payload.to_string();
     let event_id = delivery.payload["id"].as_str().unwrap_or(&delivery.id);
     let request = HTTP
@@ -154,10 +153,9 @@ async fn post(
     let mut answer = match timeout_at(deadline, request.send()).await {
         Ok(answer) => answer.map_err(|error| undelivered(&error))?,
         Err(_) => {
-            let seconds = PATIENCE.as_secs();
-            return Err(Undelivered::for_now(format!(
-                "Pas de réponse en {seconds} s."
-            )));
+            let seconds = PATIENCE.as_secs().to_string();
+            let why = kept_with("api.webhook_failed_timeout", &seconds);
+            return Err(Undelivered::for_now(why));
         }
     };
     let code = i32::from(answer.status().as_u16());

@@ -13,7 +13,7 @@ use tools::{
     figures::tiles::KpiTile,
     writing::{
         local_dates::{LocalDate, Written},
-        translated_texts::{decimal, number, text, text_with},
+        translated_texts::{decimal, labeled, number, text, text_with},
     },
 };
 
@@ -185,7 +185,7 @@ fn bars(days: &[Day]) -> Vec<ShownDay> {
                 (day.count as f64 / most as f64 * 100.0).max(LOWEST_BAR)
             };
             ShownDay {
-                title: format!("{date} : {}", day.count),
+                title: labeled(date, day.count),
                 height: format!("{height:.2}"),
             }
         })

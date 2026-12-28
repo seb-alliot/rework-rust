@@ -38,7 +38,6 @@ use tab_pages::presets::Home;
 use tab_pages::{announcements, events, gains, ladder, leaderboard, presets};
 use tools::{
     figures::measures::CountedTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -144,7 +143,8 @@ struct PrestigePage<'a> {
 
 /// What every answer of the page reads.
 struct Loaded {
-    shell: Shell,
+    /// `None` for a part, which htmx asks for.
+    shell: Option<Shell>,
     is_off: bool,
     module: PageModule,
     may_manage: bool,
@@ -161,7 +161,7 @@ pub async fn prestige(
 ) -> Result<Response, Failure> {
     let tab = tab_in(in_path);
     let Query(asked) = asked.unwrap_or_default();
-    let Some(loaded) = load(&engine, &visit).await? else {
+    let Some(loaded) = load(&engine, &visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     show(&engine, &visit, request, tab, &asked, loaded, None).await
@@ -173,8 +173,13 @@ fn tab_in(in_path: Result<Path<InPath>, PathRejection>) -> Tab {
 }
 
 /// `None` for a server the database doesn't know.
-async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<Loaded>, Failure> {
-    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+async fn load(
+    engine: &AEngine,
+    visit: &Visit,
+    headers: &HeaderMap,
+) -> Result<Option<Loaded>, Failure> {
+    let Some((shell, state)) = page_frame::load_asked(engine, &visit.member, PATH, headers).await?
+    else {
         return Ok(None);
     };
     let is_off = state.is_off(MODULE);
@@ -273,12 +278,14 @@ fn show(
                 }
             }
         }
-        let (template, shell) = if is_from_htmx(&request.headers) {
-            (PART, None)
-        } else {
-            (TEMPLATE, Some(&shell))
-        };
-        Ok(render_page(request, template, shell, "prestige", &page))
+        let template = if shell.is_some() { TEMPLATE } else { PART };
+        Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "prestige",
+            &page,
+        ))
     })
 }
 

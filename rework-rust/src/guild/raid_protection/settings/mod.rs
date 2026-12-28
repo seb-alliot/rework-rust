@@ -75,7 +75,10 @@ pub async fn settings_of_server(db: &ADb, member: &InGuild) -> Result<settings::
 /// The settings of the server, written with every switch off the first time
 /// the page opens: nothing changes in what the bot does.
 pub async fn of_server(db: &ADb, guild_id: &str) -> Result<settings::Model, DbErr> {
-    if let Some(saved) = settings::Entity::find_by_id(guild_id).one(db).await? {
+    if let Some(saved) = search!(settings::Entity => GuildId eq guild_id)
+        .first(db)
+        .await?
+    {
         return Ok(saved);
     }
     let first = settings::ActiveModel {
@@ -88,8 +91,8 @@ pub async fn of_server(db: &ADb, guild_id: &str) -> Result<settings::Model, DbEr
         .on_conflict_do_nothing()
         .exec_without_returning(db)
         .await?;
-    settings::Entity::find_by_id(guild_id)
-        .one(db)
+    search!(settings::Entity => GuildId eq guild_id)
+        .first(db)
         .await?
         .ok_or_else(|| DbErr::RecordNotFound(format!("raid_protection_configs {guild_id}")))
 }

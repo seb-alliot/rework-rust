@@ -211,10 +211,10 @@ pub async fn change(
     locked(&transaction, &cell, &case_id)
         .await
         .map_err(as_unknown_task)?;
-    let done_at = Entity::find_by_id(task_id.as_str())
+    let done_at = search!(Entity => Id eq task_id.as_str(), CaseId eq case_id.as_str())
+        .into_select()
         .select_only()
         .column(Column::DoneAt)
-        .filter(Column::CaseId.eq(case_id.as_str()))
         .into_tuple::<Option<NaiveDateTime>>()
         .one(&transaction)
         .await?

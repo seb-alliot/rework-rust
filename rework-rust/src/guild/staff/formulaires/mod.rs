@@ -17,7 +17,7 @@ pub use discipline::{NewBlacklisted, NewWarning};
 pub use discipline_settings::DisciplineSettings;
 pub use imported_role::ImportedRole;
 pub use member_clearances::MemberClearances;
-pub use new_api_key::NewApiKey;
+pub use new_api_key::{NewApiKey, usual_name};
 pub use organisation::{ChartDrawing, DrawnPole, ListPanel, PoleDetails, StaffMove};
 pub use staff_grade::StaffGrade;
 pub use staff_members::{MemberGrade, MemberPole, NewPoll, NewStaffMember, named_with};

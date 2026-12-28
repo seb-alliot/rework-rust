@@ -46,15 +46,15 @@ pub enum Followed {
 /// Makes the servers of the staff of `main_guild_id` follow the plan it just
 /// got. One that can't doesn't keep the others from it.
 pub async fn follow_all(engine: &AEngine, main_guild_id: &str) -> Result<(), DbErr> {
-    let staff: Vec<String> = link::Entity::find()
-        .select_only()
-        .column(link::Column::StaffGuildId)
-        .distinct()
-        .filter(link::Column::MainGuildId.eq(main_guild_id))
-        .filter(link::Column::Enabled.eq(true))
-        .into_tuple()
-        .all(&engine.db)
-        .await?;
+    let staff: Vec<String> = search!(link::Entity =>
+        MainGuildId eq main_guild_id, Enabled eq true)
+    .into_select()
+    .select_only()
+    .column(link::Column::StaffGuildId)
+    .distinct()
+    .into_tuple()
+    .all(&engine.db)
+    .await?;
     for staff_guild_id in staff {
         if let Err(error) = follow(engine, &staff_guild_id).await {
             tracing::error!(%error, staff_guild_id, "offre du serveur staff non suivie");
@@ -67,7 +67,7 @@ pub async fn follow_all(engine: &AEngine, main_guild_id: &str) -> Result<(), DbE
 /// counts what it did to each: `None` for one that couldn't.
 pub async fn follow_every(engine: &AEngine) -> Result<Vec<Option<Followed>>, DbErr> {
     let db = &engine.db;
-    let links = || link::Entity::find().filter(link::Column::Enabled.eq(true));
+    let links = || search!(link::Entity => Enabled eq true).into_select();
     let linked = links()
         .select_only()
         .columns([link::Column::StaffGuildId, link::Column::MainGuildId])
@@ -204,16 +204,14 @@ pub(super) async fn follow_in<C: ConnectionTrait>(
     data_id: String,
 ) -> Result<Followed, DbErr> {
     // The oldest link decides when there are several.
-    let main = link::Entity::find()
-        .select_only()
-        .column(link::Column::MainGuildId)
-        .filter(link::Column::StaffGuildId.eq(staff_guild_id))
-        .filter(link::Column::Enabled.eq(true))
-        .order_by_asc(link::Column::CreatedAt)
-        .order_by_asc(link::Column::Id)
-        .into_tuple::<String>()
-        .one(db)
-        .await?;
+    let main = search!(link::Entity =>
+        StaffGuildId eq staff_guild_id, Enabled eq true, asc CreatedAt, asc Id)
+    .into_select()
+    .select_only()
+    .column(link::Column::MainGuildId)
+    .into_tuple::<String>()
+    .one(db)
+    .await?;
     // A link needs both its servers in the database.
     let Some(access) = access_of(db, staff_guild_id).await? else {
         return Ok(Followed::Unchanged);

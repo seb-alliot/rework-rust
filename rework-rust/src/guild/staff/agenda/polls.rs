@@ -31,12 +31,10 @@ type StaffLine = (String, String, Option<String>, Option<String>);
 /// The line of `user_id` in the staff of the server, the oldest one where an
 /// old database kept two.
 async fn staff_line(db: &ADb, data_id: &str, user_id: &str) -> Result<Option<String>, DbErr> {
-    staff_member::Entity::find()
+    search!(staff_member::Entity => GuildId eq data_id, UserId eq user_id, asc CreatedAt)
+        .into_select()
         .select_only()
         .column(staff_member::Column::Id)
-        .filter(staff_member::Column::GuildId.eq(data_id))
-        .filter(staff_member::Column::UserId.eq(user_id))
-        .order_by_asc(staff_member::Column::CreatedAt)
         .into_tuple::<String>()
         .one(db)
         .await
@@ -128,7 +126,8 @@ pub async fn read(
         .map(|poll| poll.author_user_id.as_str())
         .chain(votes.iter().map(|vote| vote.staff_user_id.as_str()))
         .collect();
-    let staff: Vec<StaffLine> = staff_member::Entity::find()
+    let staff: Vec<StaffLine> = search!(staff_member::Entity => Id in (staff_ids))
+        .into_select()
         .select_only()
         .columns([
             staff_member::Column::Id,
@@ -136,7 +135,6 @@ pub async fn read(
             staff_member::Column::Username,
             staff_member::Column::DisplayName,
         ])
-        .filter(staff_member::Column::Id.is_in(staff_ids))
         .into_tuple()
         .all(db)
         .await?;
@@ -242,11 +240,10 @@ pub async fn cast_vote(
 
     // Read together, then looked at one after the other: the first one missing
     // is the one refused.
-    let asked = poll::Entity::find()
+    let asked = search!(poll::Entity => Id eq poll_id, GuildId eq data_id.as_str())
+        .into_select()
         .select_only()
         .columns([poll::Column::Status, poll::Column::ClosesAt])
-        .filter(poll::Column::Id.eq(poll_id))
-        .filter(poll::Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<(PollStatus, Option<NaiveDateTime>)>()
         .one(db);
     let offered = search!(option::Entity => Id eq option_id, PollId eq poll_id).count(db);

@@ -214,3 +214,35 @@ function piecesOf(message, code) {
   }
   return entries;
 }
+
+/** Left as they are in every language: an address, and the identifiers of buttons a second automation compares. */
+const COMPARED = new Set(['discord.gg', 'inscription']);
+
+/**
+ * `code` with what the ready-made automations write (`{ from: 'text', template }`, and
+ * the names of their variables) replaced by constants: they start in the visitor's
+ * language, then are saved with the automation. The key names the automation, then the
+ * field. A text of the same name in the same automation is numbered.
+ */
+export function withRecipeTexts(code, parse, texts) {
+  const edits = [];
+  walk(parse(code), (node, parents) => {
+    if (node.type !== 'Property' || node.value.type !== 'Literal' || typeof node.value.value !== 'string') return;
+    const text = node.value.value;
+    const isWritten = nameOf(node) === 'template';
+    // `name: 'avertissements'`: the variable a condition reads.
+    const isVariable = nameOf(node) === 'name';
+    if ((!isWritten && !isVariable) || COMPARED.has(text) || !hasWords(text.replace(/\{[\w.]+\}/g, ''))) return;
+    const recipe = parents.filter((parent) => parent.type === 'ObjectExpression')
+      .map((parent) => parent.properties.find((property) => property.type === 'Property' && nameOf(property) === 'id')?.value.value)
+      .find(Boolean);
+    const field = isVariable ? 'name' : nameOf(parents.findLast((parent) => parent.type === 'Property'));
+    const base = `recipe_${snake(recipe)}_${snake(field)}`;
+    let key = base;
+    for (let at = 2; (texts.french.get(key) ?? text) !== text; at += 1) key = `${base}_${at}`;
+    texts.add(key, text);
+    edits.push([node.value.start, node.value.end, constant(key)]);
+  });
+  for (const [start, end, by] of edits.sort((a, b) => b[0] - a[0])) code = code.slice(0, start) + by + code.slice(end);
+  return code;
+}

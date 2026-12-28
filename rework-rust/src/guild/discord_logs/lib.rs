@@ -103,19 +103,18 @@ async fn event_settings(
     db: &ADb,
     guild_id: &str,
 ) -> Result<Vec<(String, bool, Option<String>)>, DbErr> {
-    event_setting::Entity::find()
-        .select_only()
-        .columns([
-            event_setting::Column::EventType,
-            event_setting::Column::Enabled,
-            event_setting::Column::ChannelId,
-        ])
-        .filter(event_setting::Column::GuildId.eq(guild_id))
-        .filter(event_setting::Column::EventType.is_in(EVENT_TYPES))
-        .order_by_asc(event_setting::Column::EventType)
-        .into_tuple()
-        .all(db)
-        .await
+    search!(event_setting::Entity =>
+        GuildId eq guild_id, EventType in (EVENT_TYPES), asc EventType)
+    .into_select()
+    .select_only()
+    .columns([
+        event_setting::Column::EventType,
+        event_setting::Column::Enabled,
+        event_setting::Column::ChannelId,
+    ])
+    .into_tuple()
+    .all(db)
+    .await
 }
 
 /// By kind of event, under its own name.

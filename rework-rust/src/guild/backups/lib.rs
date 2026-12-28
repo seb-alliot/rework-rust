@@ -39,7 +39,7 @@ async fn enter(member: &InGuild) -> Result<(), Failure> {
 
 /// The backup `id`, refused when it is another server's.
 async fn find_backup(db: &ADb, member: &InGuild, id: &str) -> Result<Model, Failure> {
-    let backup = Entity::find_by_id(id).one(db).await?;
+    let backup = search!(Entity => Id eq id).first(db).await?;
     let backup = backup.ok_or_else(not_found)?;
     check_owner(member, &backup.guild_id)?;
     Ok(backup)

@@ -51,13 +51,14 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Removing).await?;
-    let found: Option<Option<String>> = candidature::Entity::find_by_id(candidature_id.as_str())
-        .select_only()
-        .column(candidature::Column::CustomFormId)
-        .filter(candidature::Column::GuildId.eq(data_id))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let found: Option<Option<String>> = search!(candidature::Entity =>
+        Id eq candidature_id.as_str(), GuildId eq data_id)
+    .into_select()
+    .select_only()
+    .column(candidature::Column::CustomFormId)
+    .into_tuple()
+    .one(db)
+    .await?;
     let Some(form_id) = found else {
         let why = t("api.candidature_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));

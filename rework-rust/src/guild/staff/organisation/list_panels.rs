@@ -73,13 +73,14 @@ pub async fn remove(
     let db = &engine.db;
     enter(db, &member).await?;
 
-    let Some((channel_id, message_id)) = Entity::find_by_id(panel_id.as_str())
-        .select_only()
-        .columns([Column::ChannelId, Column::MessageId])
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .into_tuple::<(String, Option<String>)>()
-        .one(db)
-        .await?
+    let Some((channel_id, message_id)) = search!(Entity =>
+        Id eq panel_id.as_str(), GuildId eq member.guild_id.as_str())
+    .into_select()
+    .select_only()
+    .columns([Column::ChannelId, Column::MessageId])
+    .into_tuple::<(String, Option<String>)>()
+    .one(db)
+    .await?
     else {
         let why = "bot.x9_stafflist_err_panel_not_found";
         return Err(refused(StatusCode::NOT_FOUND, why));

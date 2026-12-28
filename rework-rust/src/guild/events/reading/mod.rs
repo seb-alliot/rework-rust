@@ -151,9 +151,8 @@ pub async fn read_one(
     Sections::of(db, &member, EVENTS).await?;
     let data_id = data_server(db, &member.guild_id).await;
     // An event of another server opens nothing: an identifier alone isn't enough.
-    let event = event::Entity::find_by_id(event_id.as_str())
-        .filter(event::Column::GuildId.eq(data_id))
-        .one(db)
+    let event = search!(event::Entity => Id eq event_id.as_str(), GuildId eq data_id)
+        .first(db)
         .await?;
     let Some(event) = event else {
         let why = t("api.event_not_found");
@@ -171,7 +170,7 @@ pub async fn read_one(
     )?;
     let form = async {
         match event.form_id.as_deref() {
-            Some(form_id) => form::Entity::find_by_id(form_id).one(db).await,
+            Some(form_id) => search!(form::Entity => Id eq form_id).first(db).await,
             None => Ok(None),
         }
     };

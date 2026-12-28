@@ -170,8 +170,7 @@ pub async fn save_sent(
     }
     let form = checked(sent, request).await?;
     if let Some(id) = macro_id {
-        let known = Entity::find_by_id(id)
-            .filter(Column::GuildId.eq(data_id))
+        let known = search!(Entity => Id eq id, GuildId eq data_id)
             .count(db)
             .await?;
         if known == 0 {

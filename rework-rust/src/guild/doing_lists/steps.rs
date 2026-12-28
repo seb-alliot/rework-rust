@@ -65,11 +65,10 @@ pub async fn check_room<C: ConnectionTrait>(
 
 /// Where the next card put in a step goes: after its last one.
 pub async fn end_of<C: ConnectionTrait>(db: &C, step_id: &str) -> Result<i32, DbErr> {
-    let last = card::Entity::find()
+    let last = search!(card::Entity => ColumnId eq step_id, desc Position)
+        .into_select()
         .select_only()
         .column(card::Column::Position)
-        .filter(card::Column::ColumnId.eq(step_id))
-        .order_by_desc(card::Column::Position)
         .into_tuple::<i32>()
         .one(db)
         .await?;
@@ -233,11 +232,10 @@ pub async fn remove(
 
     let transaction = db.begin().await?;
     hold_list(&transaction, &board.list.id).await?;
-    let moved: Vec<String> = card::Entity::find()
+    let moved: Vec<String> = search!(card::Entity => ColumnId eq step.id.as_str(), asc Position)
+        .into_select()
         .select_only()
         .column(card::Column::Id)
-        .filter(card::Column::ColumnId.eq(step.id.as_str()))
-        .order_by_asc(card::Column::Position)
         .into_tuple::<String>()
         .all(&transaction)
         .await?;

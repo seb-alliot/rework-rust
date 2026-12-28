@@ -11,12 +11,9 @@ use dashboard_frame::{
 };
 use page_journal_table::{Asked, Column, Entry, Journal, JournalTable, State};
 use state_answer::read_state;
-use tools::{
-    forms::htmx_forms::is_from_htmx,
-    writing::{
-        kept_texts::kept_texts,
-        translated_texts::{Texts, text_with},
-    },
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, text_with},
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/activity_log.html";
@@ -130,7 +127,7 @@ pub async fn activity_log(
 ) -> Result<Response, Failure> {
     let asked: Asked = request.query().unwrap_or_default();
     let (shell, state, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, JOURNAL.path),
+        page_frame::load_asked(&engine, &visit.member, JOURNAL.path, &request.headers),
         read_state::<State>(&visit),
         visit.timezone(&engine),
     );
@@ -145,10 +142,6 @@ pub async fn activity_log(
         table: state.map(|state| JOURNAL.table(state, asked, visit.guild_id(), &zone)),
         text: kept_texts(TEXTS),
     };
-    let template = if is_from_htmx(&request.headers) {
-        PART
-    } else {
-        TEMPLATE
-    };
-    Ok(render_page(request, template, Some(&shell), "log", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(request, template, shell.as_ref(), "log", &page))
 }

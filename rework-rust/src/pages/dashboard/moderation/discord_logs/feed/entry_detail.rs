@@ -12,6 +12,7 @@ use super::{
 };
 use crate::text_comparison::ChangedLine;
 use base_web::public_address::api_url;
+use base_writing::journal_texts::translated;
 use page_journal_table::details::Details;
 use tools::{
     page::page_links::link_to,
@@ -127,12 +128,13 @@ impl Detail {
         });
         let named = |name: &str, key: &str, value: &str| text_with(name, &[(key, value)]);
         let target_name = target.as_ref().map_or("", |target| &target.person.name);
+        let module = translated(&entry.module);
         let links = Links {
             actor: named("lgj_open_card", "name", &actor.name),
             target: named("lgj_open_card", "name", target_name),
             card: named("lgj_card_of", "name", &actor.name),
-            page: named("lgj_page_of", "module", &entry.module),
-            module: named("lgj_more_on_module", "module", &entry.module),
+            page: named("lgj_page_of", "module", &module),
+            module: named("lgj_more_on_module", "module", &module),
             by_actor: named("lgj_more_by_actor", "name", &actor.name),
         };
         let line = match &entry.said {
@@ -145,8 +147,8 @@ impl Detail {
             address: entry_address(address, guild_id, &other.id),
             time: clock.time(&other.at),
             said: match other.detail(&names.names) {
-                detail if detail.is_empty() => other.verb.clone(),
-                detail => format!("{} · {detail}", other.verb),
+                detail if detail.is_empty() => translated(&other.verb),
+                detail => format!("{} · {detail}", translated(&other.verb)),
             },
         });
         let roles = entry.role_ids.iter().filter_map(|id| {
@@ -186,9 +188,9 @@ impl Detail {
             is_undone: false,
             id: entry.id,
             actor,
-            verb: entry.verb,
+            verb: translated(&entry.verb),
             target,
-            module: entry.module,
+            module,
             changes: entry.changes.into_iter().map(ShownChange::of).collect(),
         }
     }

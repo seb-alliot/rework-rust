@@ -191,10 +191,8 @@ pub async fn read(
     let guild_id = member.guild_id.as_str();
     // The counters stay with their own server, even inside a network.
     let days = |from: NaiveDate, to: NaiveDate| {
-        daily::Entity::find()
-            .filter(daily::Column::GuildId.eq(guild_id))
-            .filter(daily::Column::DateKey.gte(key(from)))
-            .filter(daily::Column::DateKey.lte(key(to)))
+        search!(daily::Entity => GuildId eq guild_id, DateKey gte key(from), DateKey lte key(to))
+            .into_select()
             .into_partial_model::<Day>()
             .all(db)
     };

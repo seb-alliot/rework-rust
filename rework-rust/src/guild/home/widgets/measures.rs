@@ -28,20 +28,20 @@ pub(super) struct Pulse {
 
 pub(super) async fn pulse(reading: &Reading<'_>) -> Section<Pulse> {
     use pulse_of_day::{Column, Entity};
-    let days: Vec<(i32, String, i32, Option<Value>)> = Entity::find()
-        .select_only()
-        .columns([
-            Column::Score,
-            Column::Trend,
-            Column::TrendDelta,
-            Column::Alerts,
-        ])
-        .filter(Column::GuildId.eq(reading.guild_id))
-        .order_by_desc(Column::DateKey)
-        .limit(WINDOW_DAYS as u64)
-        .into_tuple()
-        .all(&reading.engine.db)
-        .await?;
+    let days: Vec<(i32, String, i32, Option<Value>)> = search!(Entity =>
+        GuildId eq reading.guild_id, desc DateKey)
+    .into_select()
+    .select_only()
+    .columns([
+        Column::Score,
+        Column::Trend,
+        Column::TrendDelta,
+        Column::Alerts,
+    ])
+    .limit(WINDOW_DAYS as u64)
+    .into_tuple()
+    .all(&reading.engine.db)
+    .await?;
     let latest = days.first();
     let alerts = latest
         .and_then(|(.., alerts)| alerts.as_ref()?.as_array())
@@ -70,23 +70,18 @@ pub(super) struct Boosts {
 pub(super) async fn boosts(reading: &Reading<'_>) -> Section<Boosts> {
     use boosts_of_day::{Column, Entity};
     let db = &reading.engine.db;
-    let latest = || {
-        Entity::find()
-            .filter(Column::GuildId.eq(reading.guild_id))
-            .order_by_desc(Column::DateKey)
-    };
+    let latest = || search!(Entity => GuildId eq reading.guild_id, desc DateKey);
     let lost = counted(
         reading,
-        boost_event::Entity::find()
-            .filter(boost_event::Column::GuildId.eq(reading.guild_id))
-            .filter(boost_event::Column::Kind.eq("STOP"))
-            .filter(boost_event::Column::CreatedAt.gte(reading.since)),
+        search!(boost_event::Entity =>
+            GuildId eq reading.guild_id, Kind eq "STOP", CreatedAt gte reading.since)
+        .into_select(),
     );
     let (latest, week_ago, lost) = tokio::try_join!(
-        latest().one(db),
+        latest().first(db),
         latest()
             .filter(Column::DateKey.lte(day_key(WINDOW_DAYS)))
-            .one(db),
+            .first(db),
         lost,
     )?;
     let latest = latest.as_ref();

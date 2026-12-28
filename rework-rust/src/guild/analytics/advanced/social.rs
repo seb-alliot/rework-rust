@@ -81,11 +81,10 @@ pub(super) async fn read(reading: &Reading<'_>) -> Result<Found, Failure> {
 
 /// The messages people wrote over the last thirty days.
 fn recent_messages(reading: &Reading<'_>) -> Select<message::Entity> {
-    message::Entity::find()
-        .select_only()
-        .filter(message::Column::GuildId.eq(reading.guild_id))
-        .filter(message::Column::CreatedAt.gte(days_ago(READ_DAYS)))
-        .filter(message::Column::IsBot.eq(false))
+    search!(message::Entity =>
+        GuildId eq reading.guild_id, CreatedAt gte days_ago(READ_DAYS), IsBot eq false)
+    .into_select()
+    .select_only()
 }
 
 /// One line for each member a message mentions.

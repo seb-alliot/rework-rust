@@ -33,16 +33,16 @@ pub(super) async fn arrivals_since(
     first_day: NaiveDate,
 ) -> Result<Arrivals, DbErr> {
     let guild_id = site.guild_id.as_str();
-    let mut codes: HashSet<String> = guild_invite::Entity::find()
-        .select_only()
-        .column(guild_invite::Column::Code)
-        .filter(guild_invite::Column::GuildId.eq(guild_id))
-        .filter(guild_invite::Column::SourceLabel.eq(SITE_INVITES))
-        .into_tuple::<String>()
-        .all(db)
-        .await?
-        .into_iter()
-        .collect();
+    let mut codes: HashSet<String> = search!(guild_invite::Entity =>
+        GuildId eq guild_id, SourceLabel eq SITE_INVITES)
+    .into_select()
+    .select_only()
+    .column(guild_invite::Column::Code)
+    .into_tuple::<String>()
+    .all(db)
+    .await?
+    .into_iter()
+    .collect();
     if let Some(code) = site.settings.get("joinInviteCode").and_then(Value::as_str) {
         codes.insert(code.to_string());
     }
@@ -50,19 +50,19 @@ pub(super) async fn arrivals_since(
         return Ok(Arrivals::default());
     }
 
-    let stays: Vec<(NaiveDateTime, Option<NaiveDateTime>)> = member_invite::Entity::find()
-        .select_only()
-        .columns([
-            member_invite::Column::JoinedAt,
-            member_invite::Column::LeftAt,
-        ])
-        .filter(member_invite::Column::GuildId.eq(guild_id))
-        .filter(member_invite::Column::InviteCode.is_in(codes))
-        .filter(member_invite::Column::JoinedAt.gte(first_day.and_time(NaiveTime::MIN)))
-        .limit(MOST_ARRIVALS)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let stays: Vec<(NaiveDateTime, Option<NaiveDateTime>)> = search!(member_invite::Entity =>
+        GuildId eq guild_id, InviteCode in (codes),
+        JoinedAt gte first_day.and_time(NaiveTime::MIN))
+    .into_select()
+    .select_only()
+    .columns([
+        member_invite::Column::JoinedAt,
+        member_invite::Column::LeftAt,
+    ])
+    .limit(MOST_ARRIVALS)
+    .into_tuple()
+    .all(db)
+    .await?;
 
     let today = now();
     let long_enough = chrono::Duration::days(KEPT_AFTER_DAYS);

@@ -40,7 +40,6 @@ pub use rebalance::{launch as launch_rebalance, preview as preview_rebalance};
 use seasons::Seasons;
 use tools::{
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -152,12 +151,14 @@ async fn show(
     let Some((shell, page)) = load(engine, visit, &request, tab).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "clans", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "clans",
+        &page,
+    ))
 }
 
 /// `None` for a server the database doesn't know.
@@ -166,8 +167,10 @@ async fn load(
     visit: &Visit,
     request: &Page,
     tab: Tab,
-) -> Result<Option<(Shell, ClansPage)>, Failure> {
-    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+) -> Result<Option<(Option<Shell>, ClansPage)>, Failure> {
+    let Some((shell, state)) =
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers).await?
+    else {
         return Ok(None);
     };
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);

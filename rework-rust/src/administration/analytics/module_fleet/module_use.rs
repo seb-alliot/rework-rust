@@ -34,9 +34,8 @@ pub(super) struct Used {
 
 fn used_during(days: UtcDays) -> Select<usage::Entity> {
     let (first, last) = days.keys();
-    usage::Entity::find()
-        .filter(usage::Column::DateKey.between(first, last))
-        .filter(usage::Column::GuildId.is_not_null())
+    search!(usage::Entity => DateKey range (first, last), GuildId not_null)
+        .into_select()
         .select_only()
 }
 

@@ -24,10 +24,9 @@ pub(super) struct Money {
 /// `None` for a member without a level.
 pub(super) async fn level(db: &ADb, data_id: &str, user_id: &str) -> Result<Option<Level>, DbErr> {
     let of_member = || {
-        level::Entity::find()
+        search!(level::Entity => GuildId eq data_id, UserId eq user_id)
+            .into_select()
             .select_only()
-            .filter(level::Column::GuildId.eq(data_id))
-            .filter(level::Column::UserId.eq(user_id))
     };
     let reached = of_member()
         .columns([level::Column::Level, level::Column::Xp])
@@ -52,11 +51,10 @@ pub(super) async fn economy(
     user_id: &str,
 ) -> Result<Option<Money>, DbErr> {
     let own_balance = || {
-        wallet::Entity::find()
+        search!(wallet::Entity => GuildId eq data_id, UserId eq user_id)
+            .into_select()
             .select_only()
             .column(wallet::Column::Balance)
-            .filter(wallet::Column::GuildId.eq(data_id))
-            .filter(wallet::Column::UserId.eq(user_id))
     };
     let balance = own_balance().into_tuple::<i32>().one(db);
     let ahead = search!(wallet::Entity => GuildId eq data_id)

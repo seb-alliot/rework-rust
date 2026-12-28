@@ -73,21 +73,21 @@ pub async fn read(
     );
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
         // One more day on each side: the time zone may move hours across.
-        let stats = Entity::find()
-            .select_only()
-            .columns([
-                Column::DateKey,
-                Column::Hour,
-                Column::MessagesCount,
-                Column::VoiceMinutes,
-                Column::ActiveMembers,
-            ])
-            .filter(Column::GuildId.eq(guild_id))
-            .filter(Column::DateKey.gte(key(moved(range.previous_start, -1))))
-            .filter(Column::DateKey.lte(key(moved(range.end, 1))))
-            .into_tuple::<(String, i32, i32, i32, i32)>()
-            .all(db)
-            .await?;
+        let stats = search!(Entity =>
+            GuildId eq guild_id, DateKey gte key(moved(range.previous_start, -1)),
+            DateKey lte key(moved(range.end, 1)))
+        .into_select()
+        .select_only()
+        .columns([
+            Column::DateKey,
+            Column::Hour,
+            Column::MessagesCount,
+            Column::VoiceMinutes,
+            Column::ActiveMembers,
+        ])
+        .into_tuple::<(String, i32, i32, i32, i32)>()
+        .all(db)
+        .await?;
         let mut hours: HashMap<(NaiveDate, usize), Hour> = HashMap::new();
         for (date_key, hour, messages, voice, active) in stats {
             let instant = u32::try_from(hour)

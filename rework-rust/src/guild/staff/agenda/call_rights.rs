@@ -74,7 +74,9 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let guild_id = member.guild_id.as_str();
     let user_id = member.session.user_id.as_str();
-    let config = Entity::find_by_id(guild_id).one(&engine.db).await?;
+    let config = search!(Entity => GuildId eq guild_id)
+        .first(&engine.db)
+        .await?;
 
     let can_create = match config.as_ref() {
         _ if member.access.can_manage_settings() => true,

@@ -1,7 +1,10 @@
 //! `GET /economy/guilds`: the guilds the players founded, with who is in them
 //! and what they built.
 use runique::prelude::Serialize;
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    prelude::*,
+    translation::{Lang, tf},
+};
 use sea_orm::QueryTrait;
 use std::borrow::Cow;
 
@@ -103,7 +106,7 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let of_server = || Entity::find().filter(Column::GuildId.eq(data_id.as_str()));
+    let of_server = || search!(Entity => GuildId eq data_id.as_str()).into_select();
     let ids = || of_server().select_only().column(Column::Id).into_query();
     let guilds = of_server()
         .order_by_desc(Column::Level)
@@ -147,7 +150,7 @@ pub async fn read(
     let known = known_members(db, &member.guild_id, &user_ids, PICTURE).await?;
     let name_of = |user_id: &str| {
         let shown = known.get(user_id).and_then(Known::shown_here);
-        shown.map_or_else(|| format!("Utilisateur {user_id}").into(), Cow::Borrowed)
+        shown.map_or_else(|| tf("api.unnamed_user", &[user_id]).into(), Cow::Borrowed)
     };
 
     let mut members_of: HashMap<&str, Vec<ListedTeammate<'_>>> = HashMap::new();

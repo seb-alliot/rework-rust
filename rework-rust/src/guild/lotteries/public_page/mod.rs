@@ -3,7 +3,10 @@
 //! them to anyone.
 mod shown_lotteries;
 
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::*,
+    translation::{current_lang, t},
+};
 
 use base_cache::shared_with_bot;
 use base_web::{
@@ -70,6 +73,15 @@ fn admitted(guild_id: &str, visitor: &VisitorIp) -> Result<(), Response> {
     Ok(())
 }
 
+/// Where an answer is kept for the visitor's language, in which a winner nobody
+/// knows is named. The bot's own `key` holds its French.
+fn in_language(key: String) -> String {
+    match current_lang().code() {
+        "fr" => key,
+        language => format!("{key}:{language}"),
+    }
+}
+
 fn answered(payload: impl Serialize) -> Response {
     (KEPT, Json(payload)).into_response()
 }
@@ -84,7 +96,7 @@ pub async fn read(
     if let Err(refusal) = admitted(&guild_id, &visitor) {
         return Ok(refusal);
     }
-    let key = format!("guild:{guild_id}:public-lotteries");
+    let key = in_language(format!("guild:{guild_id}:public-lotteries"));
     if let Some(kept) = shared_with_bot::kept(&engine, &key).await {
         return Ok(answered(kept));
     }
@@ -101,8 +113,7 @@ pub async fn read(
         return Ok(Json(closed).into_response());
     }
     let data_id = data_server(db, &guild_id).await;
-    let of_server =
-        || lottery::Entity::find().filter(lottery::Column::GuildId.eq(data_id.as_str()));
+    let of_server = || search!(lottery::Entity => GuildId eq data_id.as_str());
     let open = of_server()
         .filter(lottery::Column::Status.eq("OPEN"))
         .order_by_asc(lottery::Column::EndsAt)
@@ -145,7 +156,7 @@ pub async fn read_one(
     if let Err(refusal) = admitted(&guild_id, &visitor) {
         return Ok(refusal);
     }
-    let key = format!("guild:{guild_id}:public-lottery:{lottery_id}");
+    let key = in_language(format!("guild:{guild_id}:public-lottery:{lottery_id}"));
     if let Some(kept) = shared_with_bot::kept(&engine, &key).await {
         return Ok(answered(kept));
     }

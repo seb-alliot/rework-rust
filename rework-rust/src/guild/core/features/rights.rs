@@ -90,19 +90,18 @@ pub async fn of_member(
     let data_id = data_server(db, guild_id).await;
     let data_id = data_id.as_str();
     let (rules, grants) = tokio::try_join!(
-        role_rule::Entity::find()
-            .filter(role_rule::Column::GuildId.eq(guild_id))
+        search!(role_rule::Entity => GuildId eq guild_id)
+            .into_select()
             .into_partial_model::<RoleRule>()
             .all(db),
-        user_grant::Entity::find()
+        search!(user_grant::Entity => GuildId eq data_id, UserId eq user_id)
+            .into_select()
             .select_only()
             .columns([
                 user_grant::Column::FeatureKey,
                 user_grant::Column::CanView,
                 user_grant::Column::CanModerate,
             ])
-            .filter(user_grant::Column::GuildId.eq(data_id))
-            .filter(user_grant::Column::UserId.eq(user_id))
             .into_tuple::<(String, bool, bool)>()
             .all(db),
     )?;

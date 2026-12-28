@@ -77,7 +77,7 @@ pub async fn hide_template(
     let db = &engine.db;
     enter(db, &session).await?;
     let hidden = body.get("hidden").and_then(Value::as_bool) == Some(true);
-    let is_known = template::Entity::find_by_id(template_id.as_str())
+    let is_known = search!(template::Entity => Id eq template_id.as_str())
         .count(db)
         .await?
         > 0;

@@ -78,18 +78,18 @@ pub struct ShownPressure {
 
 /// Week by week, the sanctions for a thousand messages.
 async fn pressure(reading: &Reading<'_>) -> Result<Vec<ShownPressure>, DbErr> {
-    let days: Vec<(String, i32, i32)> = day::Entity::find()
-        .select_only()
-        .columns([
-            day::Column::DateKey,
-            day::Column::SanctionsCount,
-            day::Column::MessagesCount,
-        ])
-        .filter(day::Column::GuildId.eq(reading.guild_id))
-        .filter(day::Column::DateKey.gte(key_days_ago(PRESSURE_DAYS)))
-        .into_tuple()
-        .all(reading.db)
-        .await?;
+    let days: Vec<(String, i32, i32)> = search!(day::Entity =>
+        GuildId eq reading.guild_id, DateKey gte key_days_ago(PRESSURE_DAYS))
+    .into_select()
+    .select_only()
+    .columns([
+        day::Column::DateKey,
+        day::Column::SanctionsCount,
+        day::Column::MessagesCount,
+    ])
+    .into_tuple()
+    .all(reading.db)
+    .await?;
     // One row a day, 85 at most: the ISO weeks are made here.
     let mut weeks: BTreeMap<String, (i64, i64)> = BTreeMap::new();
     for (date_key, sanctions, messages) in days {

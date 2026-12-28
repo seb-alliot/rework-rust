@@ -83,9 +83,8 @@ pub struct Asked {
 
 /// The form `form_id` of the server whose data is `data_id`.
 async fn form_of(db: &ADb, data_id: &str, form_id: &str) -> Result<form::Model, Failure> {
-    form::Entity::find_by_id(form_id)
-        .filter(form::Column::GuildId.eq(data_id))
-        .one(db)
+    search!(form::Entity => Id eq form_id, GuildId eq data_id)
+        .first(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.custom_form_not_found"))
 }
@@ -210,14 +209,14 @@ pub async fn read_one(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
     let form = form_of(db, &data_id, &form_id).await?;
-    let events = event::Entity::find()
+    let events = search!(event::Entity => FormId eq form.id.as_str())
+        .into_select()
         .select_only()
         .columns([
             event::Column::Id,
             event::Column::Title,
             event::Column::Status,
         ])
-        .filter(event::Column::FormId.eq(form.id.as_str()))
         .into_tuple::<(String, String, EventStatus)>()
         .all(db);
     let answers = search!(answer::Entity => FormId eq form.id.as_str()).count(db);

@@ -235,15 +235,14 @@ async fn found_on_discord(
 /// Those of `user_ids` who refuse that their presence is followed: everyone
 /// when it can't be read, rather than betraying a refusal.
 async fn not_followed(db: &ADb, data_id: &str, user_ids: &[&str]) -> HashSet<String> {
-    let refusals = Entity::find()
-        .select_only()
-        .column(Column::UserId)
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::UserId.is_in(user_ids.iter().copied()))
-        .filter(Column::PresenceTrackingOptOut.eq(true))
-        .into_tuple::<String>()
-        .all(db)
-        .await;
+    let refusals = search!(Entity =>
+        GuildId eq data_id, UserId in (user_ids), PresenceTrackingOptOut eq true)
+    .into_select()
+    .select_only()
+    .column(Column::UserId)
+    .into_tuple::<String>()
+    .all(db)
+    .await;
     match refusals {
         Ok(refusals) => refusals.into_iter().collect(),
         Err(error) => {

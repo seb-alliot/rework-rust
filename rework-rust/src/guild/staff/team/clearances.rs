@@ -74,33 +74,33 @@ async fn save_clearances(
 
     // Held: a level removed meanwhile would be written back.
     let transaction = db.begin().await?;
-    let Some((line, general_kept, by_pole_kept)) = staff_member::Entity::find()
-        .select_only()
-        .columns([
-            staff_member::Column::Id,
-            staff_member::Column::GeneralClearanceId,
-            staff_member::Column::PoleClearances,
-        ])
-        .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
-        .filter(staff_member::Column::UserId.eq(user_id))
-        .lock_exclusive()
-        .into_tuple::<(String, Option<String>, Value)>()
-        .one(&transaction)
-        .await?
+    let Some((line, general_kept, by_pole_kept)) = search!(staff_member::Entity =>
+        GuildId eq data_id.as_str(), UserId eq user_id)
+    .into_select()
+    .select_only()
+    .columns([
+        staff_member::Column::Id,
+        staff_member::Column::GeneralClearanceId,
+        staff_member::Column::PoleClearances,
+    ])
+    .lock_exclusive()
+    .into_tuple::<(String, Option<String>, Value)>()
+    .one(&transaction)
+    .await?
     else {
         return Err(refused(StatusCode::NOT_FOUND, "api.staff_member_not_found"));
     };
-    let levels = level::Entity::find()
+    let levels = search!(level::Entity => GuildId eq data_id.as_str())
+        .into_select()
         .select_only()
         .columns([level::Column::Id, level::Column::Name])
-        .filter(level::Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<(String, String)>()
         .all(&transaction)
         .await?;
-    let poles = pole::Entity::find()
+    let poles = search!(pole::Entity => GuildId eq data_id.as_str())
+        .into_select()
         .select_only()
         .column(pole::Column::Id)
-        .filter(pole::Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<String>()
         .all(&transaction)
         .await?;

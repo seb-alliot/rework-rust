@@ -6,7 +6,7 @@ use sea_orm::DerivePartialModel;
 
 use super::SiteMember;
 use base_web::response::Failure;
-use entities_websites::site_asset::{Column, Entity};
+use entities_websites::site_asset::Entity;
 
 const MOST_IMAGES: u64 = 500;
 /// Where the site serves its images (`SITE_ASSET_PATH_PREFIX` of the bot).
@@ -25,9 +25,8 @@ pub async fn read(
     let Some(site) = &member.site else {
         return Ok(Json(json!({ "assets": [] })).into_response());
     };
-    let images = Entity::find()
-        .filter(Column::SiteId.eq(site.id.as_str()))
-        .order_by_desc(Column::CreatedAt)
+    let images = search!(Entity => SiteId eq site.id.as_str(), desc CreatedAt)
+        .into_select()
         .limit(MOST_IMAGES)
         .into_partial_model::<Listed>()
         .all(&engine.db)

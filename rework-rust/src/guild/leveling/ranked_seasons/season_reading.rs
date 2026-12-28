@@ -225,14 +225,14 @@ pub async fn read_leaderboard(
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;
 
-    let asked: Option<(SeasonStatus, NaiveDateTime)> = season::Entity::find()
-        .select_only()
-        .columns([season::Column::Status, season::Column::StartDate])
-        .filter(season::Column::Id.eq(season_id.as_str()))
-        .filter(season::Column::GuildId.eq(data_id.as_str()))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let asked: Option<(SeasonStatus, NaiveDateTime)> = search!(season::Entity =>
+        Id eq season_id.as_str(), GuildId eq data_id.as_str())
+    .into_select()
+    .select_only()
+    .columns([season::Column::Status, season::Column::StartDate])
+    .into_tuple()
+    .one(db)
+    .await?;
     let first = async {
         match asked {
             None => Ok(Vec::new()),

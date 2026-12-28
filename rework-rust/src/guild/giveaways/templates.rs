@@ -154,8 +154,8 @@ async fn check(
     let had = before.and_then(|before| before.preset_id.as_deref());
     let new_preset = preset_id.filter(|id| had != Some(*id));
     if let Some(preset_id) = new_preset {
-        let known = preset::Entity::find_by_id(preset_id)
-            .filter(preset::Column::GuildId.eq(data_id))
+        let known = search!(preset::Entity => Id eq preset_id, GuildId eq data_id)
+            .into_select()
             .count(transaction)
             .await
             .map_err(not_written)?;
@@ -239,8 +239,8 @@ pub async fn change(
     hold_server(&transaction, &data_id)
         .await
         .map_err(not_written)?;
-    let before = Entity::find_by_id(template_id)
-        .filter(Column::GuildId.eq(data_id.as_str()))
+    let before = search!(Entity => Id eq template_id, GuildId eq data_id.as_str())
+        .into_select()
         .into_partial_model::<Before>()
         .one(&transaction)
         .await

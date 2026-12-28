@@ -193,9 +193,7 @@ pub(super) fn summed(
 }
 
 pub(super) fn counted(guild_id: &str, start: &str, end: &str) -> Select<stat::Entity> {
-    stat::Entity::find()
+    search!(stat::Entity => GuildId eq guild_id, DateKey gte start, DateKey lte end)
+        .into_select()
         .select_only()
-        .filter(stat::Column::GuildId.eq(guild_id))
-        .filter(stat::Column::DateKey.gte(start))
-        .filter(stat::Column::DateKey.lte(end))
 }

@@ -43,7 +43,7 @@ pub async fn read(
     enter(db, &member).await?;
     let guild_id = member.guild_id.as_str();
     let (saved, steps, pages, role_menus) = tokio::try_join!(
-        thread::Entity::find_by_id(guild_id).one(db),
+        search!(thread::Entity => GuildId eq guild_id).first(db),
         search!(step::Entity => GuildId eq guild_id, asc Order).all(db),
         search!(page::Entity => GuildId eq guild_id, asc Order).all(db),
         search!(role_menu::Entity => GuildId eq guild_id, desc CreatedAt)

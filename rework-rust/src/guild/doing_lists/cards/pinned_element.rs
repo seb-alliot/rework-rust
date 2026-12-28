@@ -72,10 +72,10 @@ pub(super) async fn pinned_in(db: &ADb, board: &Board, body: &Value) -> Result<P
     let id = pinned.id.as_str();
     match module {
         "suggestions" => {
-            let content = suggestion::Entity::find_by_id(id)
+            let content = search!(suggestion::Entity => Id eq id, GuildId eq data_id)
+                .into_select()
                 .select_only()
                 .column(suggestion::Column::Content)
-                .filter(suggestion::Column::GuildId.eq(data_id))
                 .into_tuple::<String>()
                 .one(db)
                 .await?
@@ -83,10 +83,10 @@ pub(super) async fn pinned_in(db: &ADb, board: &Board, body: &Value) -> Result<P
             pinned.title = on_one_line(&content);
         }
         "tickets" => {
-            let (reason, username) = ticket::Entity::find_by_id(id)
+            let (reason, username) = search!(ticket::Entity => Id eq id, GuildId eq data_id)
+                .into_select()
                 .select_only()
                 .columns([ticket::Column::Reason, ticket::Column::Username])
-                .filter(ticket::Column::GuildId.eq(data_id))
                 .into_tuple::<(String, String)>()
                 .one(db)
                 .await?
@@ -94,20 +94,21 @@ pub(super) async fn pinned_in(db: &ADb, board: &Board, body: &Value) -> Result<P
             pinned.title = format!("{reason} ({username})");
         }
         _ => {
-            let (title, description, priority, due_date, status) = task::Entity::find_by_id(id)
-                .select_only()
-                .columns([
-                    task::Column::Title,
-                    task::Column::Description,
-                    task::Column::Priority,
-                    task::Column::DueDate,
-                    task::Column::Status,
-                ])
-                .filter(task::Column::GuildId.eq(data_id))
-                .into_tuple::<PlannedTask>()
-                .one(db)
-                .await?
-                .ok_or_else(missing)?;
+            let (title, description, priority, due_date, status) = search!(task::Entity =>
+                Id eq id, GuildId eq data_id)
+            .into_select()
+            .select_only()
+            .columns([
+                task::Column::Title,
+                task::Column::Description,
+                task::Column::Priority,
+                task::Column::DueDate,
+                task::Column::Status,
+            ])
+            .into_tuple::<PlannedTask>()
+            .one(db)
+            .await?
+            .ok_or_else(missing)?;
             pinned.title = title;
             pinned.description = description;
             pinned.priority = Some(priority.db_value());

@@ -116,17 +116,12 @@ async fn show(
     asked: &Asked,
     shown: Option<Shown>,
 ) -> Result<Response, Failure> {
-    let Some((shell, mut page)) = load(engine, visit, asked, shown).await? else {
+    let Some((shell, mut page)) = load(engine, visit, asked, shown, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let is_part = is_from_htmx(&request.headers);
-    page.closes_window = is_part && asked.delivery.is_some();
-    let (template, shell) = if is_part {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, NAME, &page))
+    page.closes_window = shell.is_none() && asked.delivery.is_some();
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(request, template, shell.as_ref(), NAME, &page))
 }
 
 /// The form or the delivery `asked` for, over the page.
@@ -202,11 +197,12 @@ async fn load(
     visit: &Visit,
     asked: &Asked,
     shown: Option<Shown>,
-) -> Result<Option<(Shell, WebhooksPage)>, Failure> {
+    headers: &HeaderMap,
+) -> Result<Option<(Option<Shell>, WebhooksPage)>, Failure> {
     let id = visit.guild_id();
     let may_manage = visit.member.access.can_manage_settings();
     let (shell, answer, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, headers),
         async {
             // The others may not even read them.
             if !may_manage {

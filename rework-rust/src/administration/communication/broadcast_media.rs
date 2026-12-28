@@ -24,10 +24,10 @@ pub async fn read(
         let why = t("api.broadcast_media_token_invalid");
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
-    let media: Option<(Vec<u8>, String)> = Entity::find()
+    let media: Option<(Vec<u8>, String)> = search!(Entity => Token eq token)
+        .into_select()
         .select_only()
         .columns([Column::Data, Column::MimeType])
-        .filter(Column::Token.eq(token))
         .into_tuple()
         .one(&engine.db)
         .await?;

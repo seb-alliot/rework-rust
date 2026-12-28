@@ -97,11 +97,10 @@ pub(super) async fn changes_in(
 
 /// The parent of each card of the list that has one: it is always in the same list.
 async fn parents_in(db: &ADb, list_id: &str) -> Result<HashMap<String, String>, DbErr> {
-    let parents = card::Entity::find()
+    let parents = search!(card::Entity => ListId eq list_id, ParentId not_null)
+        .into_select()
         .select_only()
         .columns([card::Column::Id, card::Column::ParentId])
-        .filter(card::Column::ListId.eq(list_id))
-        .filter(card::Column::ParentId.is_not_null())
         .into_tuple::<(String, String)>()
         .all(db)
         .await?;

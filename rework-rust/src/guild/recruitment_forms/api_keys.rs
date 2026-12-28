@@ -27,22 +27,20 @@ pub struct NewKey {
 /// The staff member a key is made in the name of: the member, else any of the
 /// server's staff, since a key belongs to one. `None` on a server without staff.
 pub async fn author(db: &ADb, data_id: &str, user_id: &str) -> Result<Option<String>, DbErr> {
-    let own = staff_member::Entity::find()
+    let own = search!(staff_member::Entity => GuildId eq data_id, UserId eq user_id)
+        .into_select()
         .select_only()
         .column(staff_member::Column::Id)
-        .filter(staff_member::Column::GuildId.eq(data_id))
-        .filter(staff_member::Column::UserId.eq(user_id))
         .into_tuple::<String>()
         .one(db)
         .await?;
     if own.is_some() {
         return Ok(own);
     }
-    staff_member::Entity::find()
+    search!(staff_member::Entity => GuildId eq data_id, asc CreatedAt)
+        .into_select()
         .select_only()
         .column(staff_member::Column::Id)
-        .filter(staff_member::Column::GuildId.eq(data_id))
-        .order_by_asc(staff_member::Column::CreatedAt)
         .into_tuple::<String>()
         .one(db)
         .await

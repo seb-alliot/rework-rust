@@ -1,5 +1,5 @@
 {# The server formats the delta and precomputes the optional sparkline SVG data. #}
-{% component admin_stat(label: string, value: string = "", hint: string = "", icon: string = "activity", tone: string = "primary", delta_label: string = "", delta_tone: string = "neutral", delta_icon: string = "", sparkline_id: string = "", sparkline_points: string = "", sparkline_area: string = "", loading: bool = false, href: string = "") %}
+{% component admin_stat(label: string, value: string = "", hint: string = "", icon: string = "activity", tone: string = "primary", delta_label: string = "", delta_tone: string = "neutral", delta_icon: string = "", sparkline_id: string = "", sparkline_points: string = "", sparkline_area: string = "", loading: bool = false, loading_label: string = "", href: string = "") %}
 {% if href %}
     <a class="admin-stat admin-stat--interactive" href="{{ href }}">
     {% else %}
@@ -9,7 +9,7 @@
             <div class="admin-stat__metric">
                 <p class="admin-stat__label">{{ label }}</p>
                 {% if loading %}
-                    <span class="admin-stat__skeleton" aria-label="Loading"></span>
+                    <span class="admin-stat__skeleton" aria-label="{{ loading_label }}"></span>
                 {% else %}
                     <p class="admin-stat__value">{{ value }}</p>
                 {% endif %}

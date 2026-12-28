@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use runique::prelude::*;
 
 use super::{Bar, HOUR_BAR, Slot};
-use tools::writing::translated_texts::{decimal, text};
+use tools::writing::translated_texts::{decimal, labeled, text};
 
 /// Monday first; the bot counts the days from Sunday, 0.
 pub(super) const ORDER: [usize; 7] = [1, 2, 3, 4, 5, 6, 0];
@@ -96,10 +96,9 @@ pub(super) fn table(slots: &[Slot], is_diverging: bool, against: Option<String>)
                         let value = shown(slot.value);
                         Cell {
                             style: cell_style(slot.value, highest, is_diverging),
-                            title: format!(
-                                "{name} {} h – {} h : {value}",
-                                slot.hour,
-                                slot.hour + 1,
+                            title: labeled(
+                                format!("{name} {} h – {} h", slot.hour, slot.hour + 1),
+                                &value,
                             ),
                             value: (slot.value.abs() >= 0.5).then_some(value),
                         }
@@ -133,7 +132,7 @@ pub(super) fn table(slots: &[Slot], is_diverging: bool, against: Option<String>)
             .iter()
             .enumerate()
             .map(|(hour, &total)| Bar {
-                title: Some(format!("{hour} h : {}", rounded_value(total))),
+                title: Some(labeled(format!("{hour} h"), rounded_value(total))),
                 size: (total.abs() / highest_hour * HOUR_BAR).round().max(2.0),
                 color: color(total),
             })

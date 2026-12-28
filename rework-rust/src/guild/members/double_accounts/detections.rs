@@ -20,10 +20,9 @@ use entities_sanctions::linked_account::LinkedAccountType;
 use entities_servers::member_profile as profile;
 use guild_core::{
     access::{InGuild, Own},
+    language,
     network::data_server,
 };
-
-const REASON: &str = "Lié depuis le dashboard (détection).";
 
 /// Refuses those who may not decide about a detection.
 pub async fn check_detection_decision(db: &ADb, member: &InGuild) -> Result<(), Failure> {
@@ -49,12 +48,13 @@ pub async fn link(
     }
 
     let pair = Pair::of(user_id, other);
+    let lang = language::spoken_on(db, &member.guild_id).await;
     let transaction = db.begin().await?;
     if let Some(pair) = &pair {
         let linking = Linking {
             pair,
             kind: LinkedAccountType::Automatic,
-            reason: REASON,
+            reason: &lang.get("defaults.detection_reason"),
             metadata: None,
         };
         pairing::write_link(&transaction, member, &data_id, linking).await?;

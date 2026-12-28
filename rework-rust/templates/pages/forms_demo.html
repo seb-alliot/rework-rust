@@ -3,7 +3,7 @@
    (`method="dialog"`) where the sheet of the page asks for one. #}
 {% extends "layouts/public.html" %}
 {% block title %}
-    Formulaires
+    {{ text.forms }}
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
@@ -45,56 +45,56 @@
     <main class="page">
         <div class="page-content">
             <header class="demo-row">
-                <h1>Formulaires</h1>
-                <button class="btn btn-secondary btn-sm" type="button" id="theme-switch">Clair / sombre</button>
+                <h1>{{ text.forms }}</h1>
+                <button class="btn btn-secondary btn-sm" type="button" id="theme-switch">{{ text.light_dark }}</button>
             </header>
-            {% <section_card title="Nom de chaque formulaire" icon="list-checks"> %}
+            {% <section_card title={text.name_of_each_form} icon="list-checks"> %}
             <ul>
                 {% for form_name in names %}
                     <li>{{ form_name[0] }} : <code>{{ form_name[1] }}</code></li>
                 {% endfor %}
             </ul>
             {% </section_card> %}
-            {% <section_card title="Réseau : nom" icon="network"> %}
+            {% <section_card title={text.network_name} icon="network"> %}
             <div class="demo-stack">
                 {% for sample in network_name %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="network__form bare-fields">
                         {% form.sample.name %}
-                        {{ <button label="Créer le réseau" variant="primary" /> }}
+                        {{ <button label={text.create_the_network} variant="primary" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Réseau : serveur à rattacher" icon="network"> %}
+            {% <section_card title={text.network_server_to_attach} icon="network"> %}
             <div class="demo-stack">
                 {% for sample in attached_server %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="network__form bare-fields">
                         {% form.sample.guild_id %}
-                        {{ <button label="Rattacher" /> }}
+                        {{ <button label={text.attach} /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Nouveautés : salon" icon="megaphone"> %}
+            {% <section_card title={text.updates_channel} icon="megaphone"> %}
             <div class="demo-stack">
                 {% for sample in news_channel %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="update__channel bare-fields">
                         {% form.sample.broadcast_channel_id %}
-                        {{ <button label="Enregistrer" variant="primary" /> }}
+                        {{ <button label={text.save} variant="primary" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Nouveautés : avis" icon="message-square"> %}
+            {% <section_card title={text.updates_feedback} icon="message-square"> %}
             <div class="demo-stack">
                 {% for sample in feedback %}
                     <div>
@@ -102,26 +102,26 @@
                         <div class="update__feedback bare-fields">
                         {% form.sample.guild_id %}
                         {% form.sample.content %}
-                        {{ <button label="Envoyer" variant="primary" size="sm" /> }}
+                        {{ <button label={text.send} variant="primary" size="sm" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Listes de tâches : nouvelle carte" icon="list-checks"> %}
+            {% <section_card title={text.to_do_lists_new_card} icon="list-checks"> %}
             <div class="demo-stack">
                 {% for sample in new_card %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="dl-add bare-fields">
                         {% form.sample.title %}
-                        <div class="dl-add__buttons">{{ <button label="Ajouter" variant="primary" size="sm" icon="plus" /> }}</div>
+                        <div class="dl-add__buttons">{{ <button label={text.add} variant="primary" size="sm" icon="plus" /> }}</div>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Listes de tâches : sous-tâche" icon="list-checks"> %}
+            {% <section_card title={text.to_do_lists_subtask} icon="list-checks"> %}
             <div class="demo-stack">
                 {% for sample in sub_task %}
                     <div>
@@ -129,62 +129,62 @@
                         <div class="dl-file__add bare-fields">
                         {% form.sample.title %}
                         {% form.sample.parent_id %}
-                        {{ <button label="Ajouter" size="sm" icon="plus" /> }}
+                        {{ <button label={text.add} size="sm" icon="plus" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Tutorat : mission" icon="list-checks"> %}
+            {% <section_card title={text.tutoring_assignment} icon="list-checks"> %}
             <div class="demo-stack">
                 {% for sample in mission %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="tu-inline bare-fields">
                         {% form.sample.title %}
-                        {{ <button label="Confier" size="sm" icon="plus" /> }}
+                        {{ <button label={text.assign} size="sm" icon="plus" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Listes de tâches : commentaire" icon="message-square"> %}
+            {% <section_card title={text.to_do_lists_comment} icon="message-square"> %}
             <div class="demo-stack">
                 {% for sample in card_comment %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="dl-comment-form bare-fields">
                         {% form.sample.body %}
-                        <div class="dl-comment-form__buttons">{{ <button label="Envoyer" size="sm" icon="message-square" /> }}</div>
+                        <div class="dl-comment-form__buttons">{{ <button label={text.send} size="sm" icon="message-square" /> }}</div>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Listes de tâches : commentaire modifié" icon="pencil"> %}
+            {% <section_card title={text.to_do_lists_edited_comment} icon="pencil"> %}
             <div class="demo-stack">
                 {% for sample in changed_comment %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="dl-comment__edit bare-fields">
                         {% form.sample.body %}
-                        <div class="dl-comment-form__buttons">{{ <button label="Enregistrer" variant="primary" size="sm" /> }}</div>
+                        <div class="dl-comment-form__buttons">{{ <button label={text.save} variant="primary" size="sm" /> }}</div>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Gestion : langue de Kotbo" icon="globe"> %}
+            {% <section_card title={text.management_kotbo_language} icon="globe"> %}
             <div class="demo-stack">
                 {% for sample in bot_language %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-language" %}
                         <div>
-                        {% <settings_row label="Langue de Kotbo" label_for={id}> %}
+                        {% <settings_row label={text.kotbo_language} label_for={id}> %}
                         <div class="management-pick bare-fields">
                         {% form.sample.language %}
-                        {{ <button label="Enregistrer" /> }}
+                        {{ <button label={text.save} /> }}
                         </div>
                         {% </settings_row> %}
                         </div>
@@ -192,17 +192,17 @@
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Gestion : fuseau horaire" icon="clock"> %}
+            {% <section_card title={text.management_time_zone} icon="clock"> %}
             <div class="demo-stack">
                 {% for sample in time_zone %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-timezone" %}
                         <div>
-                        {% <settings_row label="Fuseau horaire" label_for={id}> %}
+                        {% <settings_row label={text.time_zone} label_for={id}> %}
                         <div class="management-pick bare-fields">
                         {% form.sample.timezone %}
-                        {{ <button label="Enregistrer" /> }}
+                        {{ <button label={text.save} /> }}
                         </div>
                         {% </settings_row> %}
                         </div>
@@ -210,47 +210,47 @@
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Tickets : nom du salon" icon="pencil"> %}
+            {% <section_card title={text.tickets_channel_name} icon="pencil"> %}
             <div class="demo-stack">
                 {% for sample in channel_name %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="tk-rename bare-fields">
                         {% form.sample.name %}
-                        {{ <button label="Renommer" size="sm" icon="pencil" /> }}
+                        {{ <button label={text.rename} size="sm" icon="pencil" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Tickets : priorité" icon="info"> %}
+            {% <section_card title={text.tickets_priority} icon="info"> %}
             <div class="demo-stack">
                 {% for sample in priority %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-priority" %}
                         <div class="tp-row bare-fields">
-                        <label class="tp-label" for="{{ id }}">Priorité</label>
+                        <label class="tp-label" for="{{ id }}">{{ text.priority }}</label>
                         {% form.sample.priority %}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Administration : accès" icon="shield-check"> %}
+            {% <section_card title={text.administration_access} icon="shield-check"> %}
             <div class="demo-stack">
                 {% for sample in global_admin %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="security-form bare-fields">
                         {% form.sample.userId %}
-                        {{ <button label="Ajouter" variant="primary" icon="plus" /> }}
+                        {{ <button label={text.add} variant="primary" icon="plus" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Administration : blocage" icon="user-x"> %}
+            {% <section_card title={text.administration_block} icon="user-x"> %}
             <div class="demo-stack">
                 {% for sample in global_ban %}
                     <div>
@@ -258,13 +258,13 @@
                         <div class="security-form security-form--reasoned bare-fields">
                         {% form.sample.userId %}
                         {% form.sample.reason %}
-                        {{ <button label="Bloquer" variant="danger" icon="ban" /> }}
+                        {{ <button label={text.block} variant="danger" icon="ban" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Pseudos : mot interdit" icon="shield"> %}
+            {% <section_card title={text.nicknames_banned_word} icon="shield"> %}
             <div class="demo-stack">
                 {% for sample in banned_word %}
                     <div>
@@ -272,41 +272,41 @@
                         <div class="nickname-adder bare-fields">
                         {% form.sample.word %}
                         {% form.sample.category %}
-                        {{ <button label="Ajouter" variant="primary" icon="plus" /> }}
+                        {{ <button label={text.add} variant="primary" icon="plus" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Fiche membre : note" icon="pencil"> %}
+            {% <section_card title={text.member_sheet_note} icon="pencil"> %}
             <div class="demo-stack">
                 {% for sample in moderator_note %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-note" %}
                         <div class="stack bare-fields">
-                        <label class="sr-only" for="{{ id }}">Notes modérateur</label>
+                        <label class="sr-only" for="{{ id }}">{{ text.moderator_notes }}</label>
                         {% form.sample.moderator_note %}
-                        <div class="form-buttons">{{ <button label="Enregistrer" variant="primary" icon="check" /> }}</div>
+                        <div class="form-buttons">{{ <button label={text.save} variant="primary" icon="check" /> }}</div>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Tutorat : carnet" icon="pencil"> %}
+            {% <section_card title={text.tutoring_logbook} icon="pencil"> %}
             <div class="demo-stack">
                 {% for sample in logbook_entry %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="stack tu-log bare-fields">
                         {% form.sample.content %}
-                        <div class="form-buttons">{{ <button label="Ajouter" size="sm" /> }}</div>
+                        <div class="form-buttons">{{ <button label={text.add} size="sm" /> }}</div>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Statistiques : note datée" icon="calendar"> %}
+            {% <section_card title={text.analytics_dated_note} icon="calendar"> %}
             <div class="demo-stack">
                 {% for sample in chart_note %}
                     <div>
@@ -314,42 +314,42 @@
                         {% set day = "id_" ~ sample.form.fields.runique_form.value ~ "-dateKey" %}
                         {% set label = "id_" ~ sample.form.fields.runique_form.value ~ "-label" %}
                         <div class="chart-card__note">
-                        <div class="chart-card__note-field bare-fields"><label for="{{ day }}">Date</label>{% form.sample.date_key %}</div>
-                        <div class="chart-card__note-field chart-card__note-field--grow bare-fields"><label for="{{ label }}">Note</label>{% form.sample.label %}</div>
-                        <div class="chart-card__note-actions">{{ <button label="Annuler" variant="ghost" size="sm" /> }}{{ <button label="Ajouter" variant="primary" size="sm" /> }}</div>
-                        <p class="chart-card__note-hint">Visible sur toutes les courbes.</p>
+                        <div class="chart-card__note-field bare-fields"><label for="{{ day }}">{{ text.date }}</label>{% form.sample.date_key %}</div>
+                        <div class="chart-card__note-field chart-card__note-field--grow bare-fields"><label for="{{ label }}">{{ text.note }}</label>{% form.sample.label %}</div>
+                        <div class="chart-card__note-actions">{{ <button label={text.cancel} variant="ghost" size="sm" /> }}{{ <button label={text.add} variant="primary" size="sm" /> }}</div>
+                        <p class="chart-card__note-hint">{{ text.shown_on_every_chart }}</p>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Salons : nouveau nom" icon="pencil"> %}
+            {% <section_card title={text.channels_new_name} icon="pencil"> %}
             <div class="demo-stack">
                 {% for sample in renamed_channel %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="channel-rename bare-fields">
                         {% form.sample.name %}
-                        {{ <button label="Valider" variant="primary" size="sm" /> }}
+                        {{ <button label={text.confirm} variant="primary" size="sm" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Salons : salon vocal ouvert" icon="pencil"> %}
+            {% <section_card title={text.channels_open_voice_channel} icon="pencil"> %}
             <div class="demo-stack">
                 {% for sample in renamed_open_channel %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="open-channel__name bare-fields">
                         {% form.sample.name %}
-                        {{ <button label="Valider" variant="primary" size="sm" /> }}
+                        {{ <button label={text.confirm} variant="primary" size="sm" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Salons liés : réglages" icon="link"> %}
+            {% <section_card title={text.linked_channels_settings} icon="link"> %}
             <div class="demo-stack">
                 {% for sample in linked_channel %}
                     <div>
@@ -364,56 +364,56 @@
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Recrutement : candidature acceptée" icon="check"> %}
+            {% <section_card title={text.recruitment_application_accepted} icon="check"> %}
             <div class="demo-stack">
                 {% for sample in approved_candidate %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-discordUserId" %}
-                        {% <field id={id} label="Identifiant Discord" hint="Le compte qui reçoit les rôles." required={true}> %}<div class="bare-fields">{% form.sample.discord_id %}</div>{% </field> %}
+                        {% <field id={id} label={text.discord_id} hint={text.the_account_that_receives_the_roles} required={true}> %}<div class="bare-fields">{% form.sample.discord_id %}</div>{% </field> %}
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Recrutement : candidature refusée" icon="x"> %}
+            {% <section_card title={text.recruitment_application_rejected} icon="x"> %}
             <div class="demo-stack">
                 {% for sample in refused_candidate %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-reason" %}
-                        {% <field id={id} label="Motif"> %}<div class="bare-fields">{% form.sample.rejection_reason %}</div>{% </field> %}
+                        {% <field id={id} label={text.reason}> %}<div class="bare-fields">{% form.sample.rejection_reason %}</div>{% </field> %}
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Recrutement : oral raté" icon="x"> %}
+            {% <section_card title={text.recruitment_failed_interview} icon="x"> %}
             <div class="demo-stack">
                 {% for sample in failed_oral %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-reason" %}
-                        {% <field id={id} label="Motif"> %}<div class="bare-fields">{% form.sample.rejection_reason %}</div>{% </field> %}
+                        {% <field id={id} label={text.reason}> %}<div class="bare-fields">{% form.sample.rejection_reason %}</div>{% </field> %}
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Anti-raid : panneau" icon="shield"> %}
+            {% <section_card title={text.anti_raid_panel} icon="shield"> %}
             <div class="demo-stack">
                 {% for sample in shield_panel %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="shield-tool">
-                        <p class="shield-tool__title">Panneau</p>
+                        <p class="shield-tool__title">{{ text.panel }}</p>
                         <div class="shield-tool__row bare-fields">
                         {% form.sample.shield_panel_channel_id %}
-                        {{ <button label="Publier" size="sm" /> }}
+                        {{ <button label={text.publish} size="sm" /> }}
                         </div>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Équipe : rôle importé" icon="download"> %}
+            {% <section_card title={text.team_imported_role} icon="download"> %}
             <div class="demo-stack">
                 {% for sample in imported_role %}
                     <div>
@@ -421,17 +421,17 @@
                         <div class="stack">
                         <div class="stack" data-asks>
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-discordRoleId" %}
-                        {% <field id={id} label="Rôle Discord"> %}<div class="bare-fields">{% form.sample.discordRoleId %}</div>{% </field> %}
+                        {% <field id={id} label={text.discord_role}> %}<div class="bare-fields">{% form.sample.discordRoleId %}</div>{% </field> %}
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-grade" %}
-                        {% <field id={id} label="Grade"> %}<div class="bare-fields">{% form.sample.grade %}</div>{% </field> %}
+                        {% <field id={id} label={text.grade}> %}<div class="bare-fields">{% form.sample.grade %}</div>{% </field> %}
                         </div>
-                        <div class="form-buttons">{{ <button label="Importer" variant="primary" icon="download" /> }}</div>
+                        <div class="form-buttons">{{ <button label={text.import} variant="primary" icon="download" /> }}</div>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Fiche membre : compte lié" icon="link-2"> %}
+            {% <section_card title={text.member_sheet_linked_account} icon="link-2"> %}
             <div class="demo-stack">
                 {% for sample in linked_account %}
                     <div>
@@ -439,31 +439,31 @@
                         <div class="stack">
                         <div class="member-pair">
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-targetAccountId" %}
-                        {% <field id={id} label="Identifiant du compte" required={true}> %}<div class="bare-fields">{% form.sample.user2_id %}</div>{% </field> %}
+                        {% <field id={id} label={text.account_id} required={true}> %}<div class="bare-fields">{% form.sample.user2_id %}</div>{% </field> %}
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-reason" %}
-                        {% <field id={id} label="Motif"> %}<div class="bare-fields">{% form.sample.reason %}</div>{% </field> %}
+                        {% <field id={id} label={text.reason}> %}<div class="bare-fields">{% form.sample.reason %}</div>{% </field> %}
                         </div>
-                        <div class="form-buttons">{{ <button label="Lier les comptes" variant="primary" icon="link-2" /> }}</div>
+                        <div class="form-buttons">{{ <button label={text.link_the_accounts} variant="primary" icon="link-2" /> }}</div>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Tickets : fermeture" icon="x-circle"> %}
+            {% <section_card title={text.tickets_closing} icon="x-circle"> %}
             <div class="demo-stack">
                 {% for sample in ticket_closing %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-reason" %}
                         <div class="stack bare-fields">
-                        <label class="field-label" for="{{ id }}">Motif</label>
+                        <label class="field-label" for="{{ id }}">{{ text.reason }}</label>
                         {% form.sample.reason %}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Administration : offre" icon="credit-card"> %}
+            {% <section_card title={text.administration_plan} icon="credit-card"> %}
             <div class="demo-stack">
                 {% for sample in server_plan %}
                     <div>
@@ -471,17 +471,17 @@
                         <div class="billing-panel">
                         <form method="dialog">
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-plan" %}
-                        {% <field id={id} label="Nouvelle offre"> %}<div class="bare-fields">{% form.sample.plan %}</div>{% </field> %}
+                        {% <field id={id} label={text.new_plan}> %}<div class="bare-fields">{% form.sample.plan %}</div>{% </field> %}
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-reason" %}
-                        {% <field id={id} label="Motif"> %}<div class="bare-fields">{% form.sample.reason %}</div>{% </field> %}
-                        {{ <button label="Appliquer" variant="primary" /> }}
+                        {% <field id={id} label={text.reason}> %}<div class="bare-fields">{% form.sample.reason %}</div>{% </field> %}
+                        {{ <button label={text.apply} variant="primary" /> }}
                         </form>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Administration : abonnement déplacé" icon="arrow-left-right"> %}
+            {% <section_card title={text.administration_subscription_moved} icon="arrow-left-right"> %}
             <div class="demo-stack">
                 {% for sample in subscription_move %}
                     <div>
@@ -489,61 +489,61 @@
                         <div class="billing-panel">
                         <form method="dialog">
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-targetGuildId" %}
-                        {% <field id={id} label="Vers le serveur"> %}<div class="bare-fields">{% form.sample.targetGuildId %}</div>{% </field> %}
-                        {{ <button label="Déplacer" size="sm" icon="arrow-left-right" /> }}
+                        {% <field id={id} label={text.to_the_server}> %}<div class="bare-fields">{% form.sample.targetGuildId %}</div>{% </field> %}
+                        {{ <button label={text.move} size="sm" icon="arrow-left-right" /> }}
                         </form>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Administration : serveur de la marque" icon="server"> %}
+            {% <section_card title={text.administration_brand_server} icon="server"> %}
             <div class="demo-stack">
                 {% for sample in brand_server %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="brand-served">
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-guildId" %}
-                        {% <field id={id} label="Rattacher un serveur"> %}<div class="bare-fields">{% form.sample.guildId %}</div>{% </field> %}
+                        {% <field id={id} label={text.attach_a_server}> %}<div class="bare-fields">{% form.sample.guildId %}</div>{% </field> %}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Administration : réponse à un avis" icon="send"> %}
+            {% <section_card title={text.administration_reply_to_feedback} icon="send"> %}
             <div class="demo-stack">
                 {% for sample in feedback_reply %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="report-panel__reply bare-fields">
                         {% form.sample.content %}
-                        <div><small>Envoyée en message privé.</small>{{ <button label="Répondre" icon="send" /> }}</div>
+                        <div><small>{{ text.sent_as_a_direct_message }}</small>{{ <button label={text.reply} icon="send" /> }}</div>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Administration : succès donné" icon="award"> %}
+            {% <section_card title={text.administration_achievement_given} icon="award"> %}
             <div class="demo-stack">
                 {% for sample in achievement_grant %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="award-form">
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-userId" %}
-                        {% <field id={id} label="Compte"> %}<div class="bare-fields">{% form.sample.user_id %}</div>{% </field> %}
+                        {% <field id={id} label={text.account}> %}<div class="bare-fields">{% form.sample.user_id %}</div>{% </field> %}
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-achievementId" %}
-                        {% <field id={id} label="Succès"> %}<div class="bare-fields">{% form.sample.achievement_id %}</div>{% </field> %}
+                        {% <field id={id} label={text.achievement}> %}<div class="bare-fields">{% form.sample.achievement_id %}</div>{% </field> %}
                         <div class="award-form__wide">
                         {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-note" %}
-                        {% <field id={id} label="Note"> %}<div class="bare-fields">{% form.sample.note %}</div>{% </field> %}
+                        {% <field id={id} label={text.note}> %}<div class="bare-fields">{% form.sample.note %}</div>{% </field> %}
                         </div>
-                        {{ <button label="Donner" variant="primary" icon="plus" /> }}
+                        {{ <button label={text.give} variant="primary" icon="plus" /> }}
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Formulaires tirés des modèles, sans règle" icon="list-checks"> %}
+            {% <section_card title={text.forms_drawn_from_the_models_without_rules} icon="list-checks"> %}
             <div class="demo-stack">
                 {% for theme in bare_forms %}
                     <details>

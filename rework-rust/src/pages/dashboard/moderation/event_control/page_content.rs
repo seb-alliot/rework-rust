@@ -17,7 +17,6 @@ use dashboard_frame::{
 use guild_events::{self as events, formulaires::SeedSwap};
 use tools::{
     answers::route_answers::{path_with, read_answer},
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -84,7 +83,7 @@ pub(super) async fn show(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let (shell, answer, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(async {
             events::reading::read_one(
                 visit.engine(),
@@ -136,10 +135,12 @@ pub(super) async fn show(
         event: followed,
         text: kept_texts(TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "control", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "control",
+        &page,
+    ))
 }

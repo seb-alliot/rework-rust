@@ -93,8 +93,8 @@ async fn drawn_again(
     request: Page,
     template: &str,
 ) -> Result<Response, Failure> {
-    let (shell, answer, chart, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+    let (state, answer, chart, zone) = tokio::join!(
+        page_frame::load_state(engine, &visit.member),
         visit.ask_bot::<Answer>(PATH),
         async {
             match template {
@@ -104,7 +104,7 @@ async fn drawn_again(
         },
         visit.timezone(engine),
     );
-    let Some((_, state)) = shell? else {
+    let Some(state) = state? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     if answer.is_none() {

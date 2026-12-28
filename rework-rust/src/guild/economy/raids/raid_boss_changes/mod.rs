@@ -138,10 +138,10 @@ pub async fn restore(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let known: Vec<String> = Entity::find()
+    let known: Vec<String> = search!(Entity => GuildId eq data_id.as_str())
+        .into_select()
         .select_only()
         .column(Column::Name)
-        .filter(Column::GuildId.eq(data_id.as_str()))
         .into_tuple()
         .all(db)
         .await?;

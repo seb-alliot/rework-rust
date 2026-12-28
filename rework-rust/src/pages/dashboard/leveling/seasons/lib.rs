@@ -84,7 +84,7 @@ pub async fn seasons(
     request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
-    let Some(loaded) = load(&engine, &visit).await? else {
+    let Some(loaded) = load(&engine, &visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     show(&visit, request, &asked, loaded, None).await

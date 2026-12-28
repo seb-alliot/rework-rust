@@ -23,11 +23,9 @@ fn texts(prints: &[String]) -> impl Iterator<Item = &str> {
 
 /// The climbs of the usual tower that ended.
 fn finished(data_id: &str) -> Select<Entity> {
-    Entity::find()
+    search!(Entity => GuildId eq data_id, Mode eq CLASSIC, Status in ([DEAD, LEFT]))
+        .into_select()
         .select_only()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Mode.eq(CLASSIC))
-        .filter(Column::Status.is_in([DEAD, LEFT]))
 }
 
 /// The deaths by the print of a floor, then by room.

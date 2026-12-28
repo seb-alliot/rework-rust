@@ -69,29 +69,26 @@ type PoleGrade = (Option<String>, String, Option<String>, i32);
 type Place = (String, String, String, String);
 
 async fn bring_up_to_date(db: &ADb, guild_id: &str, data_id: &str) -> Result<(), DbErr> {
-    let staff = staff_member::Entity::find()
+    let staff = search!(staff_member::Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([staff_member::Column::Id, staff_member::Column::UserId])
-        .filter(staff_member::Column::GuildId.eq(data_id))
         .into_tuple::<(String, String)>()
         .all(db);
     // The highest first: it is the one a member gets in the pole.
-    let grades = grade::Entity::find()
-        .select_only()
-        .columns([
-            grade::Column::HierarchyId,
-            grade::Column::Name,
-            grade::Column::DiscordRoleId,
-            grade::Column::Level,
-        ])
-        .filter(grade::Column::GuildId.eq(data_id))
-        .filter(grade::Column::Enabled.eq(true))
-        .filter(grade::Column::HierarchyId.is_not_null())
-        .order_by_desc(grade::Column::Level)
-        .order_by_asc(grade::Column::SortOrder)
-        .order_by_asc(grade::Column::CreatedAt)
-        .into_tuple::<PoleGrade>()
-        .all(db);
+    let grades = search!(grade::Entity =>
+        GuildId eq data_id, Enabled eq true, HierarchyId not_null, desc Level, asc SortOrder,
+        asc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([
+        grade::Column::HierarchyId,
+        grade::Column::Name,
+        grade::Column::DiscordRoleId,
+        grade::Column::Level,
+    ])
+    .into_tuple::<PoleGrade>()
+    .all(db);
     let (staff, grades) = tokio::try_join!(staff, grades)?;
     let has_role = grades.iter().any(|(_, _, role_id, _)| role_id.is_some());
     if staff.is_empty() || !has_role {

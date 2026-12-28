@@ -1,6 +1,8 @@
 // The copy of a case to print, in a window of its own: each page carries the
 // name of who printed it and when, and the bot writes the printing down. Built
 // element by element: nothing a member wrote is read as HTML.
+import { labeled } from 'kotbo/labeled';
+
 const MARKS = 12;
 
 /**
@@ -45,7 +47,7 @@ export function print(copy, printed, mark, titles, stylesheet) {
   }
   if (part(titles.documents, printed.documents.length)) {
     const documents = add(page.body, 'ul');
-    for (const held of printed.documents) add(documents, 'li', `${held.label} : ${held.url}`);
+    for (const held of printed.documents) add(documents, 'li', labeled(held.label, held.url));
   }
   add(page.body, 'footer', printed.by);
 

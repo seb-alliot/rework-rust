@@ -2,7 +2,7 @@
 // `@kotbo/contracts`, which say which ones are paused) into the browser's
 // JavaScript: the bot reads the same files, so the editor never says otherwise.
 // The types are taken out, and the texts of the catalogue (`catalog.js`,
-// `library.js`) become constants; the rest of the code is kept as it is.
+// `library.js`) and of the ready-made automations become constants; the rest of the code is kept as it is.
 //
 // The French goes to `locales/fr/workflows.json`, written again at each run. The
 // English is read from `locales/en/workflows.json`, never written: the keys it
@@ -15,7 +15,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Texts, messagesOf, reader, withConstants } from './workflow_texts.mjs';
+import { Texts, messagesOf, reader, withConstants, withRecipeTexts } from './workflow_texts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const kotbo = join(here, '..', '..');
@@ -41,7 +41,7 @@ function withoutParameterProperties(code) {
   });
 }
 
-/** Whose texts are only shown. Those of `recipeTemplates.js` are saved with the automation. */
+/** Whose texts are only shown. */
 const TRANSLATED = new Set(['catalog.js', 'library.js']);
 const MODULE = 'kotbo/workflow-texts';
 const locale = (lang) => join(here, '..', 'locales', lang, 'workflows.json');
@@ -59,6 +59,7 @@ for (const [path, name] of sources) {
     .replace(/[ \t]+$/gm, '')
     .replace(/\n{3,}/g, '\n\n');
   if (TRANSLATED.has(file)) code = `import * as T from '${MODULE}';\n${withConstants(code, parse, texts, name.replace(/\.ts$/, ''))}`;
+  if (file === 'recipeTemplates.js') code = `import * as T from '${MODULE}';\n${withRecipeTexts(code, parse, texts)}`;
   if (file === 'validate.js') checks = messagesOf(code, parse, texts);
   written.set(file, `// Generated from \`${from}\` by \`scripts/workflow_from_shared.mjs\`: do not edit.\n${code}`);
 }

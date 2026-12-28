@@ -9,7 +9,7 @@ use super::{
     written_rate,
 };
 use server_analytics_frame::drawing::chart_card::written_number;
-use tools::writing::translated_texts::text;
+use tools::writing::translated_texts::{labeled, text};
 
 pub(super) fn hour_labels() -> Vec<String> {
     (0..24)
@@ -64,15 +64,18 @@ pub(super) fn heat_rows(heatmap: &[Vec<Slot>], zone: &Tz) -> Vec<HeatRow> {
                         HeatCell {
                             strength,
                             is_strong: strength.is_some_and(|strength| strength > 55),
-                            title: format!(
-                                "{day} {hour} h : {} ({} / {})",
-                                if slot.analyzed > 0.0 {
-                                    written_rate(rate_of(slot) * 100.0)
-                                } else {
-                                    "—".to_string()
-                                },
-                                written_number(slot.toxic),
-                                written_number(slot.analyzed)
+                            title: labeled(
+                                format!("{day} {hour} h"),
+                                format!(
+                                    "{} ({} / {})",
+                                    if slot.analyzed > 0.0 {
+                                        written_rate(rate_of(slot) * 100.0)
+                                    } else {
+                                        "—".to_string()
+                                    },
+                                    written_number(slot.toxic),
+                                    written_number(slot.analyzed)
+                                ),
                             ),
                         }
                     })

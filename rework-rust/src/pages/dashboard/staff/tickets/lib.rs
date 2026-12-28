@@ -40,7 +40,6 @@ use settings::Settings;
 use tabs::{Tab, tabs};
 use tools::{
     figures::measures::CountedTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
@@ -127,12 +126,10 @@ pub async fn tickets(
     let Some(tab) = Tab::named(&name) else {
         return Ok(Redirect::to(&link_to(visit.guild_id(), PATH)).into_response());
     };
-    let shown = show(&engine, &visit, tab, &uri, |shell, page| {
-        if is_from_htmx(&request.headers) {
-            render_page(request, CONTENT, None, NAME, page)
-        } else {
-            render_page(request, TEMPLATE, Some(shell), NAME, page)
-        }
+    let headers = request.headers.clone();
+    let shown = show(&engine, &visit, tab, &uri, &headers, |shell, page| {
+        let template = if shell.is_some() { TEMPLATE } else { CONTENT };
+        render_page(request, template, shell, NAME, page)
     });
     let shown = shown.await?;
     Ok(shown.unwrap_or_else(|| StatusCode::NOT_FOUND.into_response()))
@@ -190,12 +187,13 @@ async fn show(
     visit: &Visit,
     tab: Tab,
     address: &Uri,
-    draw: impl FnOnce(&Shell, &TicketsPage) -> Response,
+    headers: &HeaderMap,
+    draw: impl FnOnce(Option<&Shell>, &TicketsPage) -> Response,
 ) -> Result<Option<Response>, Failure> {
     let id = visit.guild_id();
     let path = format!("{PATH}/{}", tab.name());
     let (shell, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, path.trim_end_matches('/')),
+        page_frame::load_asked(engine, &visit.member, path.trim_end_matches('/'), headers),
         visit.timezone(engine),
     );
     let Some((shell, state)) = shell? else {
@@ -249,7 +247,7 @@ async fn show(
             page.settings = answers.map(|answers| answers.shown(visit, &rights, asked));
         }
     }
-    Ok(Some(draw(&shell, &page)))
+    Ok(Some(draw(shell.as_ref(), &page)))
 }
 
 /// What the address asks of the tab, the usual when it can't be read.

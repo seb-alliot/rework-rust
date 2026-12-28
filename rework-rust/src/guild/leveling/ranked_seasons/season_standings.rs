@@ -187,23 +187,22 @@ pub(crate) async fn at_the_end(
     guild_id: &str,
     season_id: &str,
 ) -> Result<Vec<SeasonLine>, DbErr> {
-    let rows: Vec<(String, i32, i32, i32, i32, i32)> = archived::Entity::find()
-        .select_only()
-        .columns([
-            archived::Column::UserId,
-            archived::Column::Rank,
-            archived::Column::Xp,
-            archived::Column::Level,
-            archived::Column::MessagesCount,
-            archived::Column::VoiceMinutes,
-        ])
-        .filter(archived::Column::GuildId.eq(guild_id))
-        .filter(archived::Column::SeasonId.eq(season_id))
-        .order_by_asc(archived::Column::Rank)
-        .limit(SHOWN)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let rows: Vec<(String, i32, i32, i32, i32, i32)> = search!(archived::Entity =>
+        GuildId eq guild_id, SeasonId eq season_id, asc Rank)
+    .into_select()
+    .select_only()
+    .columns([
+        archived::Column::UserId,
+        archived::Column::Rank,
+        archived::Column::Xp,
+        archived::Column::Level,
+        archived::Column::MessagesCount,
+        archived::Column::VoiceMinutes,
+    ])
+    .limit(SHOWN)
+    .into_tuple()
+    .all(db)
+    .await?;
     Ok(rows
         .into_iter()
         .map(|(user_id, rank, xp, level, messages, voice)| SeasonLine {

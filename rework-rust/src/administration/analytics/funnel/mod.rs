@@ -2,9 +2,9 @@
 //! Kotbo's website to a first payment, and where they come from.
 mod answer;
 
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::{JoinType, RelationDef};
 
 use super::{Admin, Asked, Period, Unmeasured, compares, median, percent, seconds_between};
@@ -20,17 +20,18 @@ const OPENED: &str = "dashboard_first_open";
 const SET_UP: &str = "onboarding_completed";
 const PAID: &str = "first_payment";
 
+/// Each step, and the text that names it.
 const STEPS: [(&str, &str); 10] = [
-    (VISITED, "Visite du site"),
-    ("pricing_viewed", "Consultation des tarifs"),
-    (CLICKED, "Clic d'invitation"),
-    ("invite_redirected", "Redirection d'invitation"),
-    (JOINED, "Installation du bot"),
-    (OPENED, "Premier accès dashboard"),
-    ("onboarding_started", "Démarrage configuration"),
-    (SET_UP, "Configuration terminée"),
-    ("checkout_started", "Session de paiement ouverte"),
-    (PAID, "Premier paiement encaissé"),
+    (VISITED, "dashboard.cns_an_step_visited"),
+    ("pricing_viewed", "dashboard.cns_an_step_pricing"),
+    (CLICKED, "dashboard.cns_an_step_clicked"),
+    ("invite_redirected", "dashboard.cns_an_step_redirected"),
+    (JOINED, "dashboard.cns_an_step_joined"),
+    (OPENED, "dashboard.cns_an_step_opened"),
+    ("onboarding_started", "dashboard.cns_an_step_setup_started"),
+    (SET_UP, "dashboard.cns_an_step_set_up"),
+    ("checkout_started", "dashboard.cns_an_step_checkout"),
+    (PAID, "dashboard.cns_an_step_paid"),
 ];
 
 const LONGEST_CONTENT: usize = 64;
@@ -39,8 +40,8 @@ const LONGEST_CONTENT: usize = 64;
 #[serde(rename_all = "camelCase")]
 pub struct Step {
     pub step: &'static str,
-    pub label: &'static str,
-    name: &'static str,
+    pub label: Cow<'static, str>,
+    name: Cow<'static, str>,
     pub count: i64,
     pub conversion_previous: f64,
     conversion_from_prev: f64,
@@ -126,7 +127,8 @@ async fn count(db: &ADb, from: NaiveDateTime, to: NaiveDateTime) -> Result<Count
         Option<NaiveDateTime>,
         Option<NaiveDateTime>,
     );
-    let journeys = lifecycle::Entity::find()
+    let journeys = search!(lifecycle::Entity => InvitedAt gte from, InvitedAt lte to)
+        .into_select()
         .select_only()
         .columns([
             lifecycle::Column::InvitedAt,
@@ -135,7 +137,6 @@ async fn count(db: &ADb, from: NaiveDateTime, to: NaiveDateTime) -> Result<Count
             lifecycle::Column::CheckoutStartedAt,
             lifecycle::Column::FirstPaidAt,
         ])
-        .filter(lifecycle::Column::InvitedAt.between(from, to))
         .into_tuple::<Journey>()
         .all(db);
     let (events, journeys) = tokio::try_join!(events, journeys)?;
@@ -186,7 +187,7 @@ impl Counts {
         STEPS
             .into_iter()
             .enumerate()
-            .map(|(at, (step, label))| {
+            .map(|(at, (step, name))| {
                 let reached = count(step);
                 let of_previous = if at == 0 {
                     100.0
@@ -198,10 +199,11 @@ impl Counts {
                 if reached > 0 {
                     previous = reached;
                 }
+                let label = t(name);
                 Step {
                     step,
+                    name: label.clone(),
                     label,
-                    name: label,
                     count: reached,
                     conversion_previous: of_previous,
                     conversion_from_prev: of_previous,

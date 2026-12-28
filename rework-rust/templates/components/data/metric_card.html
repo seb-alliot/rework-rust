@@ -1,11 +1,11 @@
 {# `tone_class` and `card_class` are optional presentation classes from the caller. #}
-{% component metric_card(label: string, value: string, icon: string = "activity", tone_class: string = "", card_class: string = "", note: string = "", loading: bool = false) %}
+{% component metric_card(label: string, value: string, icon: string = "activity", tone_class: string = "", card_class: string = "", note: string = "", loading: bool = false, loading_label: string = "") %}
 <div class="metric-card {{ card_class }}">
     <span class="metric-card__icon {{ tone_class }}">{{ <icon name={icon} size={20} /> }}</span>
     <span class="metric-card__content">
         <span class="metric-card__label">{{ label }}</span>
         {% if loading %}
-            <span class="metric-card__skeleton" aria-label="Loading"></span>
+            <span class="metric-card__skeleton" aria-label="{{ loading_label }}"></span>
         {% else %}
             <span class="metric-card__value">{{ value }}</span>
         {% endif %}

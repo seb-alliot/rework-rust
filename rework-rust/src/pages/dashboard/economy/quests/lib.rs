@@ -27,7 +27,6 @@ use guild_quests::{QuestRights, shown_to};
 use page_texts::TEXTS;
 use quest_list::{HOURS_PER_DAY, HOURS_PER_WEEK, List, Starter, starters};
 use tools::{
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
@@ -84,7 +83,7 @@ async fn show(
     asked: &Asked,
 ) -> Result<Response, Failure> {
     let (shell, answer) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read(engine, &visit.member),
     );
     let Some((shell, state)) = shell? else {
@@ -122,12 +121,14 @@ async fn show(
         form,
         text: texts(TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "quests", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "quests",
+        &page,
+    ))
 }
 
 /// The quests, with what the member may do; `None` when they are closed to them.

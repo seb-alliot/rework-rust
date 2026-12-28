@@ -34,21 +34,20 @@ pub(super) async fn read_rows(
 ) -> Result<Rows, DbErr> {
     let (from, over) = range.instants();
     let (from_before, over_before) = range.previous_instants();
-    let arrivals = arrival::Entity::find()
-        .select_only()
-        .columns([
-            arrival::Column::InviteCode,
-            arrival::Column::InviterId,
-            arrival::Column::InviterTag,
-            arrival::Column::JoinedAt,
-            arrival::Column::LeftAt,
-        ])
-        .filter(arrival::Column::GuildId.eq(guild_id))
-        .filter(arrival::Column::JoinedAt.gte(from))
-        .filter(arrival::Column::JoinedAt.lt(over))
-        .limit(MOST_ARRIVALS)
-        .into_tuple::<Arrival>()
-        .all(db);
+    let arrivals = search!(arrival::Entity =>
+        GuildId eq guild_id, JoinedAt gte from, JoinedAt lt over)
+    .into_select()
+    .select_only()
+    .columns([
+        arrival::Column::InviteCode,
+        arrival::Column::InviterId,
+        arrival::Column::InviterTag,
+        arrival::Column::JoinedAt,
+        arrival::Column::LeftAt,
+    ])
+    .limit(MOST_ARRIVALS)
+    .into_tuple::<Arrival>()
+    .all(db);
     let brought_before = arrival::Entity::find()
         .select_only()
         .column(arrival::Column::InviterId)
@@ -61,19 +60,17 @@ pub(super) async fn read_rows(
         .into_tuple::<(String, i64)>()
         .all(db);
     // A link without a label needs no line.
-    let labels = link::Entity::find()
+    let labels = search!(link::Entity => GuildId eq guild_id, SourceLabel not_null)
+        .into_select()
         .select_only()
         .columns([link::Column::Code, link::Column::SourceLabel])
-        .filter(link::Column::GuildId.eq(guild_id))
-        .filter(link::Column::SourceLabel.is_not_null())
         .into_tuple::<(String, String)>()
         .all(db);
     // The bots are counted each day: Discord's own count holds them.
-    let bots = day::Entity::find()
+    let bots = search!(day::Entity => GuildId eq guild_id, desc DateKey)
+        .into_select()
         .select_only()
         .column(day::Column::TotalBots)
-        .filter(day::Column::GuildId.eq(guild_id))
-        .order_by_desc(day::Column::DateKey)
         .into_tuple::<i32>()
         .one(db);
     let (now, before, arrivals, brought_before, labels, newcomers, bots) = tokio::try_join!(

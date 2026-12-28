@@ -27,7 +27,6 @@ use state_answer::read_state;
 use tools::{
     discord::emojis::Emojis,
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -105,7 +104,9 @@ async fn show(
     let Some((asked, ..)) = Tab::ALL.into_iter().find(|(_, each, ..)| *each == tab) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let Some((shell, state)) =
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers).await?
+    else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
@@ -165,10 +166,6 @@ async fn show(
         access: access.filter(|_| tab == Tab::Access),
         text: kept_texts(texts::TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, NAME, &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(request, template, shell.as_ref(), NAME, &page))
 }

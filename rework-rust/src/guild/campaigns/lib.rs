@@ -108,9 +108,8 @@ pub async fn read_report(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
-    let campaign = campaign::Entity::find_by_id(campaign_id.as_str())
-        .filter(campaign::Column::GuildId.eq(data_id))
-        .one(db)
+    let campaign = search!(campaign::Entity => Id eq campaign_id.as_str(), GuildId eq data_id)
+        .first(db)
         .await?
         .ok_or_else(not_found)?;
     let totals = step::Entity::find()

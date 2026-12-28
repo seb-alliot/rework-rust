@@ -125,7 +125,7 @@ pub async fn read(
     let (bestiary, zone, tower) = tokio::try_join!(
         Bestiary::<Creature>::of_server(db, data_id),
         reading_zone(db, guild_id, ""),
-        tower::Entity::find_by_id(guild_id.to_string()).one(db),
+        search!(tower::Entity => GuildId eq guild_id.to_string()).first(db),
     )?;
     if bestiary.shipped().next().is_none() {
         // The bot writes the monsters of its game the first time.

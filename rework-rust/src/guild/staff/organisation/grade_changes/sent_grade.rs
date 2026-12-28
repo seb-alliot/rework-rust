@@ -92,8 +92,7 @@ async fn check_pole(
     let Set(Some(id)) = pole else {
         return Ok(());
     };
-    let known = pole::Entity::find_by_id(id.as_str())
-        .filter(pole::Column::GuildId.eq(data_id))
+    let known = search!(pole::Entity => Id eq id.as_str(), GuildId eq data_id)
         .count(db)
         .await?;
     if known == 0 {

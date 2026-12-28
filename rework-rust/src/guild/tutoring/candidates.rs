@@ -87,39 +87,32 @@ pub async fn read(
     // The sections are the server's own, and so are its tutorings; the staff
     // is shared inside a network. `enter` added the sections the server missed.
     let (staff, in_tutoring, poles, grades, sections) = tokio::try_join!(
-        staff_member::Entity::find()
-            .filter(staff_member::Column::GuildId.eq(data_id))
-            .order_by_asc(staff_member::Column::Username)
+        search!(staff_member::Entity => GuildId eq data_id, asc Username)
+            .into_select()
             .into_partial_model::<StaffLine>()
             .all(db),
-        period::Entity::find()
+        search!(period::Entity => GuildId eq guild_id, Status eq TestingPeriodStatus::Ongoing)
+            .into_select()
             .select_only()
             .column(period::Column::StaffUserId)
-            .filter(period::Column::GuildId.eq(guild_id))
-            .filter(period::Column::Status.eq(TestingPeriodStatus::Ongoing))
             .into_tuple::<String>()
             .all(db),
-        pole::Entity::find()
+        search!(pole::Entity => GuildId eq data_id, asc Name)
+            .into_select()
             .select_only()
             .columns([pole::Column::Id, pole::Column::Name])
-            .filter(pole::Column::GuildId.eq(data_id))
-            .order_by_asc(pole::Column::Name)
             .into_tuple::<(String, String)>()
             .all(db),
-        grade::Entity::find()
+        search!(grade::Entity => GuildId eq data_id, Enabled eq true, asc Level, asc SortOrder)
+            .into_select()
             .select_only()
             .columns([grade::Column::Name, grade::Column::HierarchyId])
-            .filter(grade::Column::GuildId.eq(data_id))
-            .filter(grade::Column::Enabled.eq(true))
-            .order_by_asc(grade::Column::Level)
-            .order_by_asc(grade::Column::SortOrder)
             .into_tuple::<(String, Option<String>)>()
             .all(db),
-        section::Entity::find()
+        search!(section::Entity => GuildId eq guild_id, asc CreatedAt)
+            .into_select()
             .select_only()
             .columns([section::Column::FeatureKey, section::Column::FeatureName])
-            .filter(section::Column::GuildId.eq(guild_id))
-            .order_by_asc(section::Column::CreatedAt)
             .into_tuple::<(String, String)>()
             .all(db),
     )?;

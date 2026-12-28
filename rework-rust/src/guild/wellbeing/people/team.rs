@@ -202,15 +202,13 @@ pub async fn suggest(
 
 /// Who follows each open case of the server, and how severe it is.
 async fn followed(db: &ADb, guild_id: &str) -> Result<Vec<(String, String)>, DbErr> {
-    case::Entity::find()
-        .select_only()
-        .columns([case::Column::AssigneeId, case::Column::Severity])
-        .filter(case::Column::GuildId.eq(guild_id))
-        .filter(case::Column::DeletedAt.is_null())
-        .filter(case::Column::Status.ne(CLOSED))
-        .filter(case::Column::AssigneeId.is_not_null())
-        .filter(case::Column::AssigneeId.ne(""))
-        .into_tuple()
-        .all(db)
-        .await
+    search!(case::Entity =>
+        GuildId eq guild_id, DeletedAt isnull, Status ne CLOSED, AssigneeId not_null,
+        AssigneeId ne "")
+    .into_select()
+    .select_only()
+    .columns([case::Column::AssigneeId, case::Column::Severity])
+    .into_tuple()
+    .all(db)
+    .await
 }

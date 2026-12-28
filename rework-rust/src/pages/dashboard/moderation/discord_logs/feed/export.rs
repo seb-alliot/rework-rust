@@ -12,6 +12,7 @@ use super::{
     entries::LogEntry,
     server_names::ServerNames,
 };
+use base_writing::journal_texts::translated;
 use tools::{
     figures::csv_file::CsvFile,
     writing::translated_texts::{decimal, number, text, text_with},
@@ -114,10 +115,10 @@ impl FileChoices {
                 "date" => entry.at.to_rfc3339_opts(SecondsFormat::Millis, true),
                 "who" => aliases.of(entry),
                 "action" => aliases.hide_in(match target {
-                    Some(target) => format!("{} {}", entry.verb, target.name),
-                    None => entry.verb.clone(),
+                    Some(target) => format!("{} {}", translated(&entry.verb), target.name),
+                    None => translated(&entry.verb),
                 }),
-                "module" => entry.module.clone(),
+                "module" => translated(&entry.module),
                 "channel" => names
                     .channel(entry.channel_id.as_deref())
                     .unwrap_or_default(),

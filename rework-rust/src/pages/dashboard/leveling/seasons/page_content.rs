@@ -31,7 +31,7 @@ use guild_leveling::{formulaires::SeasonDetails, ranked_seasons::season_reading}
 use tools::{
     answers::route_answers::{path_with, read_answer},
     figures::measures::PageTab,
-    forms::{form_choices::Choice, htmx_forms::is_from_htmx},
+    forms::form_choices::Choice,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -76,7 +76,8 @@ pub(super) struct Head {
 
 /// What every answer of the page reads.
 pub(super) struct Loaded {
-    shell: Shell,
+    /// `None` for a part, which htmx asks for.
+    shell: Option<Shell>,
     state: Overview,
     /// `None` when it can't be read.
     pub(super) answer: Option<Answer>,
@@ -89,9 +90,13 @@ pub(super) struct Loaded {
 }
 
 /// `None` for a server the database doesn't know.
-pub(super) async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<Loaded>, Failure> {
+pub(super) async fn load(
+    engine: &AEngine,
+    visit: &Visit,
+    headers: &HeaderMap,
+) -> Result<Option<Loaded>, Failure> {
     let (shell, answer, channels, roles, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, headers),
         read_answer::<Answer>(season_reading::read(
             visit.engine(),
             Own(visit.member.clone())
@@ -173,12 +178,18 @@ pub(super) async fn show(
         asked: asked.query(),
         text: kept_texts(TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
+    let template = if loaded.shell.is_some() {
+        TEMPLATE
     } else {
-        (TEMPLATE, Some(&loaded.shell))
+        PART
     };
-    Ok(render_page(request, template, shell, "seasons", &page))
+    Ok(render_page(
+        request,
+        template,
+        loaded.shell.as_ref(),
+        "seasons",
+        &page,
+    ))
 }
 
 impl Head {

@@ -70,7 +70,9 @@ impl Settings {
     }
 
     pub(super) async fn of(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
-        let saved = settings::Entity::find_by_id(data_id).one(db).await?;
+        let saved = search!(settings::Entity => GuildId eq data_id)
+            .first(db)
+            .await?;
         Ok(saved.map_or_else(Self::usual, Self::from))
     }
 

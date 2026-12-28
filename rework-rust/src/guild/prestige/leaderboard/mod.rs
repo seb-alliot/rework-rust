@@ -66,9 +66,7 @@ fn whole_number_or_usual(sent: &str, usual: f64) -> f64 {
 
 /// The members with points, among `user_ids` when there are some.
 fn ranked(data_id: &str, user_ids: Option<&[String]>) -> Select<Entity> {
-    let ranked = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Rp.gt(0));
+    let ranked = search!(Entity => GuildId eq data_id, Rp gt 0).into_select();
     match user_ids {
         Some(user_ids) => ranked.filter(Column::UserId.is_in(user_ids.iter().map(String::as_str))),
         None => ranked,

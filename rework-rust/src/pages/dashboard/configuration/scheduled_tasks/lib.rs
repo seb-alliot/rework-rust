@@ -209,7 +209,7 @@ async fn show(
     sent: Option<TaskDetails>,
 ) -> Result<Response, Failure> {
     let (shell, tasks, channels, templates, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         tasks_of(visit),
         server_choices::writable_channels(visit),
         templates_of(visit),
@@ -260,12 +260,14 @@ async fn show(
         }),
         text: kept_texts(TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "schedules", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "schedules",
+        &page,
+    ))
 }
 
 impl Asked {

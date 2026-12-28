@@ -8,51 +8,32 @@ use entities_sanctions::{
     sanction_table,
     sanction_tier::{self, SanctionType as Action},
 };
+use guild_core::language;
 
-/// A sanction, its length in seconds when it has one, and its reason.
-type DefaultTier = (Action, Option<i32>, &'static str);
+/// A sanction, and its length in seconds when it has one.
+type DefaultTier = (Action, Option<i32>);
 
-/// What a server starts with: for each offence, a sanction per repetition, its
-/// length in seconds when it has one.
+/// What a server starts with: for each offence, a sanction per repetition. The
+/// reason of each is the text `defaults.<offence>_<repetition>`.
 static DEFAULT_TABLES: [(&str, [DefaultTier; 5]); 2] = [
     (
-        "Spam",
+        "spam",
         [
-            (Action::Warn, None, "Avertissement automatique pour Spam"),
-            (Action::Timeout, Some(3600), "Spam excessif (Timeout 1h)"),
-            (
-                Action::Timeout,
-                Some(86_400),
-                "Récidive de Spam (Timeout 24h)",
-            ),
-            (Action::Kick, None, "Spam persistant après avertissements"),
-            (Action::Ban, None, "Bannissement pour Spam"),
+            (Action::Warn, None),
+            (Action::Timeout, Some(3600)),
+            (Action::Timeout, Some(86_400)),
+            (Action::Kick, None),
+            (Action::Ban, None),
         ],
     ),
     (
-        "Insultes",
+        "insults",
         [
-            (
-                Action::Warn,
-                None,
-                "Avertissement pour langage inapproprié / insultes",
-            ),
-            (
-                Action::Timeout,
-                Some(43_200),
-                "Insultes / langage agressif (Timeout 12h)",
-            ),
-            (
-                Action::Timeout,
-                Some(259_200),
-                "Récidive d'insultes (Timeout 3 jours)",
-            ),
-            (Action::Kick, None, "Comportement toxique répété"),
-            (
-                Action::Ban,
-                None,
-                "Bannissement définitif pour toxicité extrême",
-            ),
+            (Action::Warn, None),
+            (Action::Timeout, Some(43_200)),
+            (Action::Timeout, Some(259_200)),
+            (Action::Kick, None),
+            (Action::Ban, None),
         ],
     ),
 ];
@@ -115,13 +96,16 @@ async fn tables_of(db: &ADb, guild_id: &str) -> Result<Vec<sanction_table::Model
 }
 
 async fn add_default_tables(db: &ADb, guild_id: &str) -> Result<(), DbErr> {
+    // In the language of the server: they are its own from then on.
+    let lang = language::spoken_on(db, guild_id).await;
+    let named = |offence: &str| lang.get(&format!("defaults.table_{offence}"));
     let transaction = db.begin().await?;
     let tables = DEFAULT_TABLES
         .iter()
-        .map(|(name, _)| sanction_table::ActiveModel {
+        .map(|(offence, _)| sanction_table::ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
             guild_id: Set(guild_id.to_string()),
-            name: Set((*name).to_string()),
+            name: Set(named(offence).into_owned()),
             updated_at: Set(now()),
             ..Default::default()
         });
@@ -137,16 +121,23 @@ async fn add_default_tables(db: &ADb, guild_id: &str) -> Result<(), DbErr> {
         let tiers = added.iter().flat_map(|table| {
             DEFAULT_TABLES
                 .iter()
-                .filter(move |(name, _)| *name == table.name)
-                .flat_map(|(_, tiers)| (1..).zip(tiers))
+                .filter(move |(offence, _)| named(offence) == table.name)
+                .flat_map(|(offence, tiers)| {
+                    (1..)
+                        .zip(tiers)
+                        .map(move |(level, tier)| (offence, level, tier))
+                })
                 .map(
-                    move |(level, (action, seconds, reason))| sanction_tier::ActiveModel {
+                    move |(offence, level, (action, seconds))| sanction_tier::ActiveModel {
                         id: Set(Uuid::now_v7().to_string()),
                         table_id: Set(table.id.clone()),
                         level: Set(level),
                         action: Set(action.clone()),
                         duration_seconds: Set(*seconds),
-                        custom_reason: Set(Some((*reason).to_string())),
+                        custom_reason: Set(Some(
+                            lang.get(&format!("defaults.{offence}_{level}"))
+                                .into_owned(),
+                        )),
                         updated_at: Set(now()),
                         ..Default::default()
                     },

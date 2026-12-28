@@ -119,14 +119,14 @@ pub(super) async fn economy(reading: &Reading<'_>) -> Section<Economy> {
         .filter(Column::GuildId.eq(reading.data_id))
         .into_tuple::<(Option<i64>, i64, i64)>()
         .one(db);
-    let config = economy_config::Entity::find()
+    let config = search!(economy_config::Entity => GuildId eq reading.data_id)
+        .into_select()
         .select_only()
         .columns([
             economy_config::Column::Enabled,
             economy_config::Column::CurrencyName,
             economy_config::Column::CurrencyEmoji,
         ])
-        .filter(economy_config::Column::GuildId.eq(reading.data_id))
         .into_tuple::<(bool, String, String)>()
         .one(db);
     let (players, config) = tokio::try_join!(players, config)?;

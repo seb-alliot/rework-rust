@@ -52,11 +52,11 @@ pub async fn relations_of_member(
     days: i64,
 ) -> Result<ShownRelationsOfMember, DbErr> {
     let posted = || {
-        message::Entity::find()
-            .select_only()
-            .filter(message::Column::GuildId.eq(servers.own))
-            .filter(message::Column::AuthorId.is_in(accounts.iter().copied()))
-            .filter(message::Column::CreatedAt.gte(now() - TimeDelta::days(days)))
+        search!(message::Entity =>
+            GuildId eq servers.own, AuthorId in (accounts),
+            CreatedAt gte now() - TimeDelta::days(days))
+        .into_select()
+        .select_only()
     };
     let channel_lines = posted()
         .columns([message::Column::ChannelId, message::Column::ChannelName])

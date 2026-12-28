@@ -8,7 +8,7 @@ use guild_analytics::headcount::newcomer_cohorts;
 use server_analytics_frame::{
     advanced,
     drawing::chart_card::{day_and_month, written_number},
-    invitations::invite_sheet,
+    invitations::{invite_sheet, shown_code},
     overview::Ask,
 };
 use tools::{
@@ -169,7 +169,7 @@ pub async fn load(ask: &Ask<'_>) -> Cohorts {
                 .retention_by_source
                 .iter()
                 .map(|source| SourceShown {
-                    code: source.invite_code.clone(),
+                    code: shown_code(&source.invite_code),
                     href: invite_sheet(guild_id, &source.invite_code),
                     invited_by: source
                         .inviter_tag

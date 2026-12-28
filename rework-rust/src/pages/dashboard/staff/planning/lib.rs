@@ -41,7 +41,6 @@ use guild_staff as staff;
 use rights::Rights;
 use tools::{
     answers::route_answers::{query_in, read_answer},
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
@@ -142,12 +141,20 @@ pub async fn planning(
 ) -> Result<Response, Failure> {
     let Query(mut asked) = asked.unwrap_or_default();
     asked.tab = request.get_path("tab").map(str::to_owned);
-    let is_from_htmx = is_from_htmx(&request.headers);
-    let shown = show(&engine, &visit, &asked, |shell, shown| match shown {
-        Shown::Bubble(bubble) => render_page(request, PART, None, NAME, bubble),
-        Shown::Page(page) if is_from_htmx => render_page(request, CONTENT, None, NAME, page),
-        Shown::Page(page) => render_page(request, TEMPLATE, Some(shell), NAME, page),
-    });
+    let headers = request.headers.clone();
+    let shown = show(
+        &engine,
+        &visit,
+        &asked,
+        &headers,
+        |shell, shown| match shown {
+            Shown::Bubble(bubble) => render_page(request, PART, None, NAME, bubble),
+            Shown::Page(page) => {
+                let template = if shell.is_some() { TEMPLATE } else { CONTENT };
+                render_page(request, template, shell, NAME, page)
+            }
+        },
+    );
     let shown = shown.await?;
     Ok(shown.unwrap_or_else(|| StatusCode::NOT_FOUND.into_response()))
 }
@@ -183,12 +190,13 @@ async fn show(
     engine: &AEngine,
     visit: &Visit,
     asked: &Asked,
-    draw: impl FnOnce(&Shell, Shown) -> Response,
+    headers: &HeaderMap,
+    draw: impl FnOnce(Option<&Shell>, Shown) -> Response,
 ) -> Result<Option<Response>, Failure> {
     let is_part = asked.part.is_some();
     let member = &visit.member;
     let (shell, staff, grades, zone) = tokio::join!(
-        page_frame::load(engine, member, PATH),
+        page_frame::load_asked(engine, member, PATH, headers),
         read_answer::<Staff>(staff::team::members::read(visit.engine(), member.clone())),
         answer_if_needed(
             !is_part,
@@ -253,7 +261,7 @@ async fn show(
             content: planning.as_ref().map(Planning::bubble),
             text,
         };
-        return Ok(Some(draw(&shell, Shown::Bubble(&page))));
+        return Ok(Some(draw(shell.as_ref(), Shown::Bubble(&page))));
     }
     let content = planning.as_ref().zip(windows);
     let page = PlanningPage {
@@ -266,7 +274,7 @@ async fn show(
         content: content.map(|(planning, windows)| planning.content(windows)),
         text,
     };
-    Ok(Some(draw(&shell, Shown::Page(&page))))
+    Ok(Some(draw(shell.as_ref(), Shown::Page(&page))))
 }
 
 /// Where the script and the forms read, without writing.

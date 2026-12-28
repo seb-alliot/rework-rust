@@ -54,8 +54,7 @@ pub async fn create(
         Some(sent) => Some(sent.as_str().ok_or_else(invalid)?).filter(|id| !id.is_empty()),
     };
     if let Some(pole_id) = pole_id {
-        let is_of_server = pole::Entity::find_by_id(pole_id)
-            .filter(pole::Column::GuildId.eq(data_id.as_str()))
+        let is_of_server = search!(pole::Entity => Id eq pole_id, GuildId eq data_id.as_str())
             .count(db)
             .await?
             > 0;
@@ -172,14 +171,15 @@ async fn added(
             )
         } else {
             // Each server of a network has its own ban appeals.
-            let of_appeals = appeal_settings::Entity::find()
-                .select_only()
-                .column(appeal_settings::Column::FormId)
-                .filter(appeal_settings::Column::GuildId.eq(member.guild_id.as_str()))
-                .into_tuple::<Option<String>>()
-                .one(&transaction)
-                .await?
-                .flatten();
+            let of_appeals = search!(appeal_settings::Entity =>
+                GuildId eq member.guild_id.as_str())
+            .into_select()
+            .select_only()
+            .column(appeal_settings::Column::FormId)
+            .into_tuple::<Option<String>>()
+            .one(&transaction)
+            .await?
+            .flatten();
             let mut counted = search!(form::Entity => GuildId eq data_id, IsRecruitment eq false);
             if let Some(of_appeals) = of_appeals {
                 counted = counted.filter(form::Column::Id.ne(of_appeals));

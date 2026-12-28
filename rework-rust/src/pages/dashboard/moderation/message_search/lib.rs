@@ -147,7 +147,7 @@ fn show(
     Box::pin(async move {
         let may_manage = visit.member.access.can_manage_settings();
         let (shell, recording, zone, places) = tokio::join!(
-            page_frame::load(engine, &visit.member, PATH),
+            page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
             recording(engine, visit),
             visit.timezone(engine),
             async {
@@ -213,11 +213,13 @@ fn show(
                 page.form = Some(form.await?);
             }
         }
-        let (template, shell) = if is_from_htmx(&request.headers) {
-            (PART, None)
-        } else {
-            (TEMPLATE, Some(&shell))
-        };
-        Ok(render_page(request, template, shell, "search", &page))
+        let template = if shell.is_some() { TEMPLATE } else { PART };
+        Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "search",
+            &page,
+        ))
     })
 }

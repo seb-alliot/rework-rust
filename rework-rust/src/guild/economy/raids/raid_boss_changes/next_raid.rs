@@ -48,15 +48,14 @@ pub(crate) async fn follow_in_next_raid(db: &ADb, chosen: &config::Model) {
 }
 
 async fn try_follow(db: &ADb, chosen: &config::Model) -> Result<(), DbErr> {
-    let next = raid::Entity::find()
-        .filter(raid::Column::GuildId.eq(chosen.guild_id.as_str()))
-        .filter(raid::Column::Status.eq(SCHEDULED))
-        .order_by_asc(raid::Column::OpensAt)
-        .select_only()
-        .columns([raid::Column::Id, raid::Column::BossId])
-        .into_tuple::<(String, Option<String>)>()
-        .one(db)
-        .await?;
+    let next = search!(raid::Entity =>
+        GuildId eq chosen.guild_id.as_str(), Status eq SCHEDULED, asc OpensAt)
+    .into_select()
+    .select_only()
+    .columns([raid::Column::Id, raid::Column::BossId])
+    .into_tuple::<(String, Option<String>)>()
+    .one(db)
+    .await?;
     let Some((next_id, drawn)) = next else {
         return Ok(());
     };

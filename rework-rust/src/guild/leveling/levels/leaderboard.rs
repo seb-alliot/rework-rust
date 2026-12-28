@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::{prelude::*, translation::tf};
 
 use crate::{LEVELING, enter_to_read};
 use base_database::whole_row::whole_row;
@@ -50,7 +50,7 @@ pub struct LeaderboardAnswer<'a> {
 }
 
 fn ranked(data_id: &str, user_ids: Option<&[String]>) -> Select<Entity> {
-    let ranked = Entity::find().filter(Column::GuildId.eq(data_id));
+    let ranked = search!(Entity => GuildId eq data_id).into_select();
     match user_ids {
         Some(user_ids) => ranked.filter(Column::UserId.is_in(user_ids.iter().map(String::as_str))),
         None => ranked,
@@ -105,7 +105,7 @@ pub async fn read(
             ShownLevel {
                 row: whole_row(row),
                 display_name: who.map_or_else(
-                    || format!("Utilisateur {}", row.user_id).into(),
+                    || tf("api.unnamed_user", &[&row.user_id]).into(),
                     |who| who.name.as_str().into(),
                 ),
                 avatar_url: picture.filter(|url| !url.is_empty()),

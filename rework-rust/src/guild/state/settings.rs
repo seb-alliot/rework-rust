@@ -165,11 +165,10 @@ pub async fn own_settings(db: &ADb, guild_id: &str) -> Result<OwnSettings, DbErr
             auto_mod_config::Column::AdminLockEnabled,
             (auto_mod_config::Column::GuildId, guild_id),
         ),
-        staff_server_link::Entity::find()
+        search!(staff_server_link::Entity => StaffGuildId eq guild_id, Enabled eq true)
+            .into_select()
             .select_only()
             .column(staff_server_link::Column::Id)
-            .filter(staff_server_link::Column::StaffGuildId.eq(guild_id))
-            .filter(staff_server_link::Column::Enabled.eq(true))
             .into_tuple::<String>()
             .one(db),
     )?;

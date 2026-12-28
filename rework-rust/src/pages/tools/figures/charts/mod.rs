@@ -7,6 +7,8 @@ use std::fmt::Write;
 
 use runique::prelude::Serialize;
 
+use crate::writing::translated_texts::labeled;
+
 pub use chart_kinds::{grouped, lines, stacked};
 pub use sparkline::{moving_average, spark, spark_within};
 
@@ -267,7 +269,7 @@ fn joined(points: impl Iterator<Item = (f64, f64)>) -> String {
 fn title_of<'a>(name: &str, values: impl Iterator<Item = (&'a str, String)>) -> String {
     let mut title = name.to_owned();
     for (label, value) in values {
-        let _ = write!(title, "\n{label} : {value}");
+        let _ = write!(title, "\n{}", labeled(label, value));
     }
     title
 }

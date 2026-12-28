@@ -1,5 +1,7 @@
 //! The texts of the dashboard: `locales/{fr,en}/dashboard.json`, under the names
 //! the Svelte dashboard gives them.
+use std::fmt::Display;
+
 use chrono::NaiveDate;
 use chrono_tz::Tz;
 use runique::{
@@ -46,6 +48,11 @@ pub fn filled(mut said: String, key: &str, value: &str) -> String {
         };
     }
     said
+}
+
+/// `label: value`, with the space French puts before the colon.
+pub fn labeled(label: impl Display, value: impl Display) -> String {
+    format!("{label}{} {value}", text("common_colon"))
 }
 
 /// `one` for a single thing, else `many` with its `{n}`.

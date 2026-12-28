@@ -88,7 +88,8 @@ async fn answer(
     }
     let tab = Tab::named(&opened.tab).unwrap_or(Tab::Inbox);
     let asked = address.parse::<Uri>().unwrap_or_default();
-    let shown = show(engine, visit, tab, &asked, |_, page| {
+    let headers = request.headers.clone();
+    let shown = show(engine, visit, tab, &asked, &headers, |_, page| {
         let part = moved_to(render_page(request, CONTENT, None, NAME, page), &address);
         match done.said {
             Some(said) => with_failure_message(part, &said),

@@ -250,15 +250,15 @@ pub async fn switch_tutor(
 
     // Held: two requests at once would both read the same state.
     let transaction = db.begin().await?;
-    let Some((line, is_tutor)) = staff_member::Entity::find()
-        .select_only()
-        .columns([staff_member::Column::Id, staff_member::Column::IsTutor])
-        .filter(staff_member::Column::GuildId.eq(data_id))
-        .filter(staff_member::Column::UserId.eq(user_id.as_str()))
-        .lock_exclusive()
-        .into_tuple::<(String, bool)>()
-        .one(&transaction)
-        .await?
+    let Some((line, is_tutor)) = search!(staff_member::Entity =>
+        GuildId eq data_id, UserId eq user_id.as_str())
+    .into_select()
+    .select_only()
+    .columns([staff_member::Column::Id, staff_member::Column::IsTutor])
+    .lock_exclusive()
+    .into_tuple::<(String, bool)>()
+    .one(&transaction)
+    .await?
     else {
         return Err(refused(StatusCode::NOT_FOUND, "api.staff_member_not_found"));
     };

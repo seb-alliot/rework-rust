@@ -5,7 +5,7 @@ use runique::{
 };
 
 use super::{
-    Asked, PATH, Tab,
+    Asked, Tab,
     page_content::{Addresses, may_manage, read_config},
     page_texts::TEXTS,
     tabs::Read,
@@ -48,11 +48,11 @@ pub async fn line(
         Some("events") => (Tab::Adventures, CHOICES, MOST_CHOICES),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let (shell, config) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+    let (state, config) = tokio::join!(
+        page_frame::load_state(&engine, &visit.member),
         read_config(&visit),
     );
-    let Some((_, state)) = shell? else {
+    let Some(state) = state? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     if !may_manage(&visit, &state) {

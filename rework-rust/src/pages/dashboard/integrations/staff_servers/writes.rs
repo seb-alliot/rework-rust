@@ -235,7 +235,7 @@ async fn close_window(
     if !is_from_htmx(&request.headers) {
         return show_page_again(engine, visit, request, asked, Some(notified)).await;
     }
-    let Some((_, page)) = load(engine, visit, asked).await? else {
+    let Some((_, page)) = load(engine, visit, asked, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let page = StaffServerPage {
@@ -288,7 +288,7 @@ async fn drawn(
     request: Page,
     asked: &Asked,
 ) -> Result<Response, Failure> {
-    let Some((_, page)) = load(engine, visit, asked).await? else {
+    let Some((_, page)) = load(engine, visit, asked, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let part = render_page(request, PART, None, NAME, &page);

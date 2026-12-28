@@ -153,8 +153,8 @@ pub async fn read(
         .iter()
         .map(|place| place.staff_member_id.as_str())
         .collect();
-    let members: Vec<MemberCard> = staff_member::Entity::find()
-        .filter(staff_member::Column::Id.is_in(member_ids))
+    let members: Vec<MemberCard> = search!(staff_member::Entity => Id in (member_ids))
+        .into_select()
         .into_partial_model()
         .all(db)
         .await?;

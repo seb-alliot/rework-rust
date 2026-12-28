@@ -18,11 +18,10 @@ pub(super) async fn birthday(
     data_id: &str,
     user_id: &str,
 ) -> Result<Option<(i32, i32)>, DbErr> {
-    birthday::Entity::find()
+    search!(birthday::Entity => GuildId eq data_id, UserId eq user_id)
+        .into_select()
         .select_only()
         .columns([birthday::Column::Day, birthday::Column::Month])
-        .filter(birthday::Column::GuildId.eq(data_id))
-        .filter(birthday::Column::UserId.eq(user_id))
         .into_tuple()
         .one(db)
         .await
@@ -34,18 +33,15 @@ pub(super) async fn sanction_end(
     data_id: &str,
     user_id: &str,
 ) -> Result<Option<(SanctionType, NaiveDateTime)>, DbErr> {
-    sanction::Entity::find()
-        .select_only()
-        .columns([sanction::Column::Kind, sanction::Column::ExpiresAt])
-        .filter(sanction::Column::GuildId.eq(data_id))
-        .filter(sanction::Column::TargetUserId.eq(user_id))
-        .filter(sanction::Column::Status.eq(SanctionStatus::Active))
-        .filter(sanction::Column::ArchivedAt.is_null())
-        .filter(sanction::Column::ExpiresAt.gt(now()))
-        .order_by_asc(sanction::Column::ExpiresAt)
-        .into_tuple()
-        .one(db)
-        .await
+    search!(sanction::Entity =>
+        GuildId eq data_id, TargetUserId eq user_id, Status eq SanctionStatus::Active,
+        ArchivedAt isnull, ExpiresAt gt now(), asc ExpiresAt)
+    .into_select()
+    .select_only()
+    .columns([sanction::Column::Kind, sanction::Column::ExpiresAt])
+    .into_tuple()
+    .one(db)
+    .await
 }
 
 /// A date to remember, with what its kind tells more.

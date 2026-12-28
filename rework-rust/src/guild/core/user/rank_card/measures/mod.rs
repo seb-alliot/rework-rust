@@ -97,8 +97,8 @@ pub async fn read_together(
 
 /// The months a member has paid for a server without a break.
 async fn supporter_months(db: &ADb, user_id: &str) -> Result<i64, DbErr> {
-    let known = supporter::Entity::find_by_id(user_id.to_string())
-        .one(db)
+    let known = search!(supporter::Entity => UserId eq user_id.to_string())
+        .first(db)
         .await?;
     let known = match known {
         Some(known) => Some(known),
@@ -117,15 +117,15 @@ async fn supporter_months(db: &ADb, user_id: &str) -> Result<i64, DbErr> {
 /// across servers the oldest of those wins, so that a new paid server doesn't
 /// start a long-time payer over.
 async fn first_seen_paying(db: &ADb, user_id: &str) -> Result<Option<supporter::Model>, DbErr> {
-    let paid: Vec<(String, Option<NaiveDateTime>)> = guild::Entity::find()
-        .select_only()
-        .columns([guild::Column::Id, guild::Column::StripeCurrentPeriodEnd])
-        .filter(guild::Column::BillingOwnerId.eq(user_id))
-        .filter(guild::Column::StripeSubscriptionStatus.eq(PAYING))
-        .filter(guild::Column::StripeCurrentPeriodEnd.is_not_null())
-        .into_tuple()
-        .all(db)
-        .await?;
+    let paid: Vec<(String, Option<NaiveDateTime>)> = search!(guild::Entity =>
+        BillingOwnerId eq user_id, StripeSubscriptionStatus eq PAYING,
+        StripeCurrentPeriodEnd not_null)
+    .into_select()
+    .select_only()
+    .columns([guild::Column::Id, guild::Column::StripeCurrentPeriodEnd])
+    .into_tuple()
+    .all(db)
+    .await?;
     let Some(covered_until) = paid.iter().filter_map(|(_, end)| *end).max() else {
         return Ok(None);
     };
@@ -157,8 +157,8 @@ async fn first_seen_paying(db: &ADb, user_id: &str) -> Result<Option<supporter::
     .on_conflict_do_nothing()
     .exec_without_returning(db)
     .await?;
-    supporter::Entity::find_by_id(user_id.to_string())
-        .one(db)
+    search!(supporter::Entity => UserId eq user_id.to_string())
+        .first(db)
         .await
 }
 

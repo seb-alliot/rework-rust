@@ -23,7 +23,7 @@ use tools::{
     },
     writing::{
         kept_texts::kept_texts,
-        translated_texts::{Texts, number, text, text_with},
+        translated_texts::{Texts, labeled, number, text, text_with},
     },
 };
 
@@ -275,7 +275,7 @@ fn shown_plan(plan: Plan) -> PlanShown {
             .map(|(reason, count)| {
                 let known = REASONS.iter().find(|(name, _)| *name == reason);
                 let said = known.map_or(reason, |(_, said)| text(said));
-                format!("{said} : {count}")
+                labeled(said, count)
             })
             .collect(),
         heading: text_with("clan_rebalance_moves_heading", &[("count", &count)]),

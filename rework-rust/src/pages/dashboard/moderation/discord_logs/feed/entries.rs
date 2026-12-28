@@ -6,7 +6,7 @@ use super::{
     changes::{Change, ChangedValues, KeptChange},
 };
 use crate::text_comparison::ChangedLine;
-use base_writing::format::is_discord_id;
+use base_writing::{format::is_discord_id, journal_texts::translated};
 use entities_measures::audit_event;
 use entities_protection::discord_auto_mod_event;
 use guild_discord_logs::journal::entries::Entry;
@@ -226,7 +226,11 @@ impl LogEntry {
             Said::Text { short, .. } => short,
             Said::Line(line) => line,
         };
-        [&self.actor.name, &self.verb, target, short, &self.module]
+        // As written, and as shown.
+        let [verb, module] = [&self.verb, &self.module].map(|written| translated(written));
+        let written = [&self.actor.name, &self.verb, target, short, &self.module];
+        [&written.join(" "), &verb, &module]
+            .map(String::as_str)
             .join(" ")
             .to_lowercase()
             .contains(&searched.to_lowercase())

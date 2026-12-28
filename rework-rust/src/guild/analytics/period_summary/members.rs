@@ -2,10 +2,11 @@
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{Condition, ExprTrait};
 use sea_query::{Asterisk, Func};
+use std::borrow::Cow;
 
 use super::{
     super::rounded,
-    UNKNOWN,
+    name_or_unknown,
     period::{Period, before},
 };
 use base_writing::format::iso_date;
@@ -31,10 +32,9 @@ pub(super) struct Loyalty {
 
 pub(super) async fn loyalty(db: &ADb, data_id: &str, period: &Period) -> Result<Loyalty, DbErr> {
     let humans = || {
-        profile::Entity::find()
+        search!(profile::Entity => GuildId eq data_id, IsBot eq false)
+            .into_select()
             .select_only()
-            .filter(profile::Column::GuildId.eq(data_id))
-            .filter(profile::Column::IsBot.eq(false))
     };
     let there = || profile::Column::GuildLeftAt.is_null();
     let silent = Condition::any()
@@ -142,7 +142,7 @@ pub(super) async fn movements(db: &ADb, data_id: &str) -> Result<Movements, DbEr
                 let name = display.or(global).or(username);
                 MemberMoved {
                     user_id,
-                    name: name.unwrap_or_else(|| UNKNOWN.to_string()),
+                    name: name_or_unknown(name.as_deref()).into_owned(),
                     avatar_url: picture,
                     date: iso_date(&date),
                 }
@@ -188,7 +188,8 @@ impl Faces {
             return Ok(Self(HashMap::new()));
         }
         let wanted: HashSet<&str> = user_ids.iter().copied().collect();
-        let known = profile::Entity::find()
+        let known = search!(profile::Entity => GuildId eq data_id, UserId in (wanted))
+            .into_select()
             .select_only()
             .columns([
                 profile::Column::UserId,
@@ -196,8 +197,6 @@ impl Faces {
                 profile::Column::Username,
                 profile::Column::AvatarUrl,
             ])
-            .filter(profile::Column::GuildId.eq(data_id))
-            .filter(profile::Column::UserId.is_in(wanted))
             .into_tuple::<Face>()
             .all(db)
             .await?;
@@ -211,11 +210,9 @@ impl Faces {
         ))
     }
 
-    pub fn name(&self, user_id: &str) -> &str {
-        self.0
-            .get(user_id)
-            .and_then(|(name, _)| name.as_deref())
-            .unwrap_or(UNKNOWN)
+    pub fn name(&self, user_id: &str) -> Cow<'_, str> {
+        let known = self.0.get(user_id);
+        name_or_unknown(known.and_then(|(name, _)| name.as_deref()))
     }
 
     pub fn picture(&self, user_id: &str) -> Option<&str> {

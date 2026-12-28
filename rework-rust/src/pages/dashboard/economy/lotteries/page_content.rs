@@ -86,7 +86,7 @@ pub(super) async fn show(
     asked: &Asked,
 ) -> Result<Response, Failure> {
     let (shell, answer, channels, roles, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(listing::read(visit.engine(), visit.member.clone())),
         server_choices::writable_channels(visit),
         AssignableRoles::ask(visit),
@@ -150,12 +150,14 @@ pub(super) async fn show(
         content,
         text: texts(TEXTS),
     };
-    let (template, shell) = if is_whole {
-        (TEMPLATE, Some(&shell))
-    } else {
-        (PART, None)
-    };
-    Ok(render_page(request, template, shell, "lotteries", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "lotteries",
+        &page,
+    ))
 }
 
 impl<'a> Opened<'a> {

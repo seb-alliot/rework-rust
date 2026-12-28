@@ -51,12 +51,11 @@ pub async fn read(
     // The server's filter keeps a tournament from being read from another
     // server's address; a draft stays private until the staff publishes it.
     let data_id = data_server(db, &guild_id).await;
-    let event = event::Entity::find_by_id(event_id)
-        .filter(event::Column::GuildId.eq(data_id))
-        .filter(event::Column::Kind.eq(EventType::Tournament))
-        .one(db)
-        .await?
-        .filter(|event| event.status.db_value() != DRAFT);
+    let event = search!(event::Entity =>
+        Id eq event_id, GuildId eq data_id, Kind eq EventType::Tournament)
+    .first(db)
+    .await?
+    .filter(|event| event.status.db_value() != DRAFT);
     let shown = match event {
         Some(event) if runs(db, &guild_id).await? => event,
         _ => {

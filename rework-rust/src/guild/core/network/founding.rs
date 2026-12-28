@@ -21,8 +21,6 @@ use entities_servers::guild;
 use entities_support::{guild_network as network, guild_network_member as joined};
 
 const PRIMARY: &str = "PRIMARY";
-/// The name kept for a network founded without one.
-const USUAL_NAME: &str = "Réseau multi-serveurs";
 const LONGEST_NAME: usize = 80;
 
 /// The line of a network, as the bot's own answer writes it.
@@ -77,17 +75,19 @@ pub async fn save(
         return Ok((StatusCode::FORBIDDEN, why).into_response());
     }
     let body: Value = serde_json::from_slice(&body).unwrap_or_default();
+    // Kept for a network founded without one.
+    let usual_name = t("defaults.network_name");
     let name = Some(cut_text(text(body.get("name")), LONGEST_NAME))
         .filter(|name| !name.is_empty())
-        .unwrap_or(USUAL_NAME);
+        .unwrap_or(&usual_name);
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
     let user_id = member.session.user_id.as_str();
 
-    let already: Option<(String, String)> = joined::Entity::find()
+    let already: Option<(String, String)> = search!(joined::Entity => GuildId eq guild_id)
+        .into_select()
         .select_only()
         .columns([joined::Column::Role, joined::Column::NetworkId])
-        .filter(joined::Column::GuildId.eq(guild_id))
         .into_tuple()
         .one(db)
         .await?;

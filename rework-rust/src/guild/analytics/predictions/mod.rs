@@ -134,22 +134,20 @@ async fn predicted(db: &ADb, guild_id: &str, days: i64) -> Result<Found, Failure
 
 async fn full_days(db: &ADb, guild_id: &str, start: &str, today: &str) -> Result<Vec<Day>, DbErr> {
     use daily::{Column, Entity};
-    let days: Vec<(String, i32, i32, i32, i32)> = Entity::find()
-        .select_only()
-        .columns([
-            Column::DateKey,
-            Column::TotalMembers,
-            Column::MessagesCount,
-            Column::VoiceMinutes,
-            Column::MembersLeft,
-        ])
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::DateKey.gte(start))
-        .filter(Column::DateKey.lt(today))
-        .order_by_asc(Column::DateKey)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let days: Vec<(String, i32, i32, i32, i32)> = search!(Entity =>
+        GuildId eq guild_id, DateKey gte start, DateKey lt today, asc DateKey)
+    .into_select()
+    .select_only()
+    .columns([
+        Column::DateKey,
+        Column::TotalMembers,
+        Column::MessagesCount,
+        Column::VoiceMinutes,
+        Column::MembersLeft,
+    ])
+    .into_tuple()
+    .all(db)
+    .await?;
     Ok(days
         .into_iter()
         .filter_map(|(date, members, messages, voice_minutes, left)| {

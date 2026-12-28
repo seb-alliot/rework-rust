@@ -77,7 +77,9 @@ pub(super) fn show(
     asked: Asked,
 ) -> impl Future<Output = Result<Response, Failure>> {
     Box::pin(async move {
-        let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+        let Some((shell, state)) =
+            page_frame::load_asked(engine, &visit.member, PATH, &request.headers).await?
+        else {
             return Ok(StatusCode::NOT_FOUND.into_response());
         };
         let access = visit.member.access;
@@ -167,12 +169,14 @@ pub(super) fn show(
             }
         }
         insert_forms(&mut request);
-        let (template, shell) = if is_part {
-            (PARTS, None)
-        } else {
-            (TEMPLATE, Some(&shell))
-        };
-        Ok(render_page(request, template, shell, "sanctions", &page))
+        let template = if shell.is_some() { TEMPLATE } else { PARTS };
+        Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "sanctions",
+            &page,
+        ))
     })
 }
 

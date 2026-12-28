@@ -250,8 +250,8 @@ pub async fn read(
         guild::Entity::find_by_id(guild_id)
             .into_partial_model::<ChannelSettings>()
             .one(db),
-        access_requests::Entity::find_by_id(guild_id).one(db),
-        staff_rights::Entity::find_by_id(guild_id).one(db),
+        search!(access_requests::Entity => GuildId eq guild_id).first(db),
+        search!(staff_rights::Entity => GuildId eq guild_id).first(db),
     )?;
     let Some(server) = server else {
         return Err(Failure::Refused(

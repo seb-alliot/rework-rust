@@ -6,6 +6,7 @@
 {% set save_file = "js/shared/files/save_file.js" %}
 {% set place = "js/shared/look/place_by_button.js" %}
 {% set styles = "js/shared/look/computed_styles.js" %}
+{% set labels = "js/shared/look/labeled.js" %}
 {% set zones = "js/shared/dates/zoned_time.js" %}
 {% set dates = "js/shared/dates/local_dates.js" %}
 {% set floors = "js/pages/dashboard/economy/rpg/tower/floors.js" %}
@@ -100,6 +101,7 @@
     "kotbo/save-file": "{{ save_file | static | safe }}",
     "kotbo/place": "{{ place | static | safe }}",
     "kotbo/styles": "{{ styles | static | safe }}",
+    "kotbo/labeled": "{{ labels | static | safe }}",
     "kotbo/zoned-time": "{{ zones | static | safe }}",
     "kotbo/dates": "{{ dates | static | safe }}",
     "kotbo/tower-floors": "{{ floors | static | safe }}",
@@ -161,6 +163,7 @@
     "{{ save_file | static | safe }}": "{{ save_file | static_integrity | safe }}",
     "{{ place | static | safe }}": "{{ place | static_integrity | safe }}",
     "{{ styles | static | safe }}": "{{ styles | static_integrity | safe }}",
+    "{{ labels | static | safe }}": "{{ labels | static_integrity | safe }}",
     "{{ zones | static | safe }}": "{{ zones | static_integrity | safe }}",
     "{{ dates | static | safe }}": "{{ dates | static_integrity | safe }}",
     "{{ floors | static | safe }}": "{{ floors | static_integrity | safe }}",

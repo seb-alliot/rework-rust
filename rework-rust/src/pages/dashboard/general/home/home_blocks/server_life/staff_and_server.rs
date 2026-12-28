@@ -14,7 +14,10 @@ use crate::{
 };
 use tools::{
     page::page_links::link_to,
-    writing::{local_dates::DatedText, translated_texts::text},
+    writing::{
+        local_dates::DatedText,
+        translated_texts::{labeled, text},
+    },
 };
 
 /// In milliseconds: under the first the bot is quick, under the second it is slow.
@@ -217,7 +220,7 @@ impl Sections {
                 ("home_shield_vision", shield.pending_vision),
             ] {
                 if waiting > 0 {
-                    notes.push(Said::new(format!("{} : {waiting}", text(name)), "warning"));
+                    notes.push(Said::new(labeled(text(name), waiting), "warning"));
                 }
             }
             if notes.is_empty() {

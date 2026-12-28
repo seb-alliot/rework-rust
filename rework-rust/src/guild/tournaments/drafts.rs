@@ -244,19 +244,20 @@ pub async fn remove(
     let data_id = enter(db, &member, |rights| rights.can_delete).await?;
     let transaction = db.begin().await?;
     // Held until the end: it may be published or started meanwhile.
-    let tournament: Option<Held> = Entity::find_by_id(tournament_id.as_str())
-        .select_only()
-        .columns([
-            Column::Title,
-            Column::Status,
-            Column::MessageId,
-            Column::DiscordEventId,
-        ])
-        .filter(Column::GuildId.eq(data_id))
-        .lock_exclusive()
-        .into_tuple()
-        .one(&transaction)
-        .await?;
+    let tournament: Option<Held> = search!(Entity =>
+        Id eq tournament_id.as_str(), GuildId eq data_id)
+    .into_select()
+    .select_only()
+    .columns([
+        Column::Title,
+        Column::Status,
+        Column::MessageId,
+        Column::DiscordEventId,
+    ])
+    .lock_exclusive()
+    .into_tuple()
+    .one(&transaction)
+    .await?;
     let Some(tournament) = tournament else {
         let why = t("api.tournament_not_found");
         return Err(refused(StatusCode::NOT_FOUND, "tournament_not_found", &why));

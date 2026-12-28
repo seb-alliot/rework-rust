@@ -102,8 +102,8 @@ impl Channels {
     };
 
     async fn chosen(db: &ADb, user_id: &str, category: &str) -> Result<Self, DbErr> {
-        let chosen = preference::Entity::find_by_id((user_id.to_string(), category.to_string()))
-            .one(db)
+        let chosen = search!(preference::Entity => UserId eq user_id, Category eq category)
+            .first(db)
             .await?;
         Ok(chosen.map_or(Self::USUAL, |chosen| Self {
             dashboard: chosen.dashboard,
@@ -204,16 +204,15 @@ async fn queue(db: &ADb, message: &PrivateMessage, leaving: Leaving) -> Result<(
         Leaving::AsSoonAsPossible => at,
         Leaving::Grouped => {
             // Joins the messages already waiting, to leave with them.
-            let waiting = queued::Entity::find()
-                .select_only()
-                .column(queued::Column::SendAfter)
-                .filter(queued::Column::UserId.eq(message.user_id.as_str()))
-                .filter(queued::Column::Digest.eq(false))
-                .filter(queued::Column::ClaimedAt.is_null())
-                .order_by_asc(queued::Column::SendAfter)
-                .into_tuple::<NaiveDateTime>()
-                .one(db)
-                .await?;
+            let waiting = search!(queued::Entity =>
+                UserId eq message.user_id.as_str(), Digest eq false, ClaimedAt isnull,
+                asc SendAfter)
+            .into_select()
+            .select_only()
+            .column(queued::Column::SendAfter)
+            .into_tuple::<NaiveDateTime>()
+            .one(db)
+            .await?;
             waiting.unwrap_or(at + GROUPED_WITHIN)
         }
     };

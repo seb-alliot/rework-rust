@@ -67,18 +67,14 @@ pub async fn read(
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let latest = || {
-        alert::Entity::find()
-            .filter(alert::Column::GuildId.eq(data_id.as_str()))
-            .order_by_desc(alert::Column::CreatedAt)
-    };
+    let latest = || search!(alert::Entity => GuildId eq data_id.as_str(), desc CreatedAt);
     let waiting = latest()
         .filter(alert::Column::Status.eq(AlertStatus::Pending))
         .limit(MOST_WAITING)
         .all(db);
     let history = latest().limit(MOST_OF_HISTORY).all(db);
     // Each server of a network keeps its own settings.
-    let saved = settings::Entity::find_by_id(member.guild_id.as_str()).one(db);
+    let saved = search!(settings::Entity => GuildId eq member.guild_id.as_str()).first(db);
     let archived = search!(
         archive::Entity => GuildId eq data_id.as_str(), RestoredAt isnull, desc ArchivedAt
     )

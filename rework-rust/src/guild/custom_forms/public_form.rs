@@ -44,8 +44,8 @@ struct OpenForm {
 type FormerForm = (String, String, Option<String>, Value, String);
 
 async fn open_custom_form(db: &ADb, form_id: &str) -> Result<Option<OpenForm>, DbErr> {
-    custom_form::Entity::find_by_id(form_id)
-        .filter(custom_form::Column::IsActive.eq(true))
+    search!(custom_form::Entity => Id eq form_id, IsActive eq true)
+        .into_select()
         .into_partial_model()
         .one(db)
         .await
@@ -106,7 +106,8 @@ pub async fn read_any(
     Path(FormInPath { form_id }): Path<FormInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let former = recruitment_form::Entity::find_by_id(form_id.as_str())
+    let former = search!(recruitment_form::Entity => Id eq form_id.as_str(), IsActive eq true)
+        .into_select()
         .select_only()
         .columns([
             recruitment_form::Column::Id,
@@ -115,7 +116,6 @@ pub async fn read_any(
             recruitment_form::Column::Structure,
             recruitment_form::Column::GuildId,
         ])
-        .filter(recruitment_form::Column::IsActive.eq(true))
         .into_tuple::<FormerForm>()
         .one(db);
     let (former, custom) = tokio::try_join!(former, open_custom_form(db, &form_id))?;

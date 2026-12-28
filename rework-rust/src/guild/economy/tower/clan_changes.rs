@@ -23,7 +23,9 @@ pub async fn save_clan_tower(
     if body.is_null() {
         return Err(refused(WRONG, "api.body_missing"));
     }
-    let before = Entity::find_by_id(member.guild_id.clone()).one(db).await?;
+    let before = search!(Entity => GuildId eq member.guild_id.clone())
+        .first(db)
+        .await?;
     let before = clan::Settings::of(before.as_ref());
     let Some(columns) = clan_tower::read(&body, &before) else {
         return Err(refused(WRONG, "api.tower_milestones_order"));

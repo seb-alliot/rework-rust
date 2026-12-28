@@ -112,25 +112,21 @@ pub async fn linked_channels(
     if let Some(link) = link.filter(|_| is_part) {
         return configured(&engine, &visit, request, &link).await;
     }
-    let Some((shell, page, _)) = load(&engine, &visit).await? else {
+    let Some((shell, page, _)) = load(&engine, &visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let (template, shell) = if is_part {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, NAME, &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(request, template, shell.as_ref(), NAME, &page))
 }
 
 /// The window that links channels.
 async fn new_link(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
-    let (shell, channels, servers) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+    let (state, channels, servers) = tokio::join!(
+        page_frame::load_state(engine, &visit.member),
         server_choices::writable_channels(visit),
         servers_managed(visit)
     );
-    let Some((_, state)) = shell? else {
+    let Some(state) = state? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     check_may_manage(state.may_configure(MODULE))?;
@@ -164,7 +160,7 @@ async fn configured(
     request: Page,
     id: &str,
 ) -> Result<Response, Failure> {
-    let Some((_, page, links)) = load(engine, visit).await? else {
+    let Some((_, page, links)) = load(engine, visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     check_may_manage(page.may_manage)?;
@@ -193,9 +189,10 @@ fn check_may_manage(may_manage: bool) -> Result<(), Failure> {
 async fn load(
     engine: &AEngine,
     visit: &Visit,
-) -> Result<Option<(Shell, LinkedChannelsPage, Vec<Link>)>, Failure> {
+    headers: &HeaderMap,
+) -> Result<Option<(Option<Shell>, LinkedChannelsPage, Vec<Link>)>, Failure> {
     let (shell, links) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, headers),
         read_answer::<Vec<Link>>(channel_links::read(visit.engine(), visit.member.clone())),
     );
     let Some((shell, state)) = shell? else {

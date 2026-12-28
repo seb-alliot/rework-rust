@@ -226,7 +226,7 @@ async fn show(
     asked: InAddress,
 ) -> Result<Response, Failure> {
     let (shell, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         visit.timezone(engine)
     );
     let Some((shell, state)) = shell? else {
@@ -277,10 +277,12 @@ async fn show(
         editing,
         text: texts(texts::TEXTS),
     };
-    let (template, shell) = if is_whole {
-        (TEMPLATE, Some(&shell))
-    } else {
-        (PART, None)
-    };
-    Ok(render_page(request, template, shell, "workflows", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "workflows",
+        &page,
+    ))
 }

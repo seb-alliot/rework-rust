@@ -72,15 +72,13 @@ pub async fn guild_status(
     let data_id = data_server(db, guild_id).await;
     let data_id = data_id.as_str();
     let snapshot = |kind: &'static str, user_id: &str| {
-        wrapped_snapshot::Entity::find()
-            .select_only()
-            .column(wrapped_snapshot::Column::Route)
-            .filter(wrapped_snapshot::Column::GuildId.eq(data_id))
-            .filter(wrapped_snapshot::Column::UserId.eq(user_id))
-            .filter(wrapped_snapshot::Column::Year.eq(YEAR))
-            .filter(wrapped_snapshot::Column::Kind.eq(kind))
-            .into_tuple::<String>()
-            .one(db)
+        search!(wrapped_snapshot::Entity =>
+            GuildId eq data_id, UserId eq user_id, Year eq YEAR, Kind eq kind)
+        .into_select()
+        .select_only()
+        .column(wrapped_snapshot::Column::Route)
+        .into_tuple::<String>()
+        .one(db)
     };
     let (analytics, lock_override, server_route, member_route, announcement) = tokio::try_join!(
         guild::Entity::find_by_id(guild_id)
@@ -96,13 +94,13 @@ pub async fn guild_status(
         // `server` and `staff` snapshots have no member.
         snapshot("server", ""),
         snapshot("member", user_id),
-        wrapped_announcement::Entity::find()
+        search!(wrapped_announcement::Entity => GuildId eq data_id)
+            .into_select()
             .select_only()
             .columns([
                 wrapped_announcement::Column::Enabled,
                 wrapped_announcement::Column::ChannelId,
             ])
-            .filter(wrapped_announcement::Column::GuildId.eq(data_id))
             .into_tuple::<(bool, Option<String>)>()
             .one(db),
     )?;
@@ -177,19 +175,16 @@ pub async fn global_status(
     }
     let db = &engine.db;
     let is_bot_admin = access::is_bot_admin(db, user_id).await?;
-    let active: Vec<String> = member_daily_stat::Entity::find()
-        .select_only()
-        .column(member_daily_stat::Column::GuildId)
-        .distinct()
-        .filter(member_daily_stat::Column::UserId.eq(user_id))
-        .filter(
-            member_daily_stat::Column::DateKey
-                .between(format!("{YEAR}-01-01"), format!("{YEAR}-12-31")),
-        )
-        .limit(MOST_SERVERS)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let active: Vec<String> = search!(member_daily_stat::Entity =>
+        UserId eq user_id, DateKey range (format!("{YEAR}-01-01"), format!("{YEAR}-12-31")))
+    .into_select()
+    .select_only()
+    .column(member_daily_stat::Column::GuildId)
+    .distinct()
+    .limit(MOST_SERVERS)
+    .into_tuple()
+    .all(db)
+    .await?;
 
     let mut servers = Vec::new();
     if !active.is_empty() {
@@ -199,31 +194,28 @@ pub async fn global_status(
         let data_ids = data_servers(db, &ids).await;
         let shared: Vec<&str> = ids.iter().map(|id| data_id_of(id, &data_ids)).collect();
         let (with_analytics, overrides, with_snapshot) = tokio::try_join!(
-            guild::Entity::find()
+            search!(guild::Entity => Id in (ids), AnalyticsEnabled eq true)
+                .into_select()
                 .select_only()
                 .column(guild::Column::Id)
-                .filter(guild::Column::Id.is_in(ids.iter().copied()))
-                .filter(guild::Column::AnalyticsEnabled.eq(true))
                 .into_tuple::<String>()
                 .all(db),
-            wrapped_guild_setting::Entity::find()
+            search!(wrapped_guild_setting::Entity => GuildId in (shared))
+                .into_select()
                 .select_only()
                 .columns([
                     wrapped_guild_setting::Column::GuildId,
                     wrapped_guild_setting::Column::LockOverride,
                 ])
-                .filter(wrapped_guild_setting::Column::GuildId.is_in(shared.iter().copied()))
                 .into_tuple::<(String, Option<bool>)>()
                 .all(db),
-            wrapped_snapshot::Entity::find()
-                .select_only()
-                .column(wrapped_snapshot::Column::GuildId)
-                .filter(wrapped_snapshot::Column::UserId.eq(user_id))
-                .filter(wrapped_snapshot::Column::Year.eq(YEAR))
-                .filter(wrapped_snapshot::Column::Kind.eq("member"))
-                .filter(wrapped_snapshot::Column::GuildId.is_in(shared.iter().copied()))
-                .into_tuple::<String>()
-                .all(db),
+            search!(wrapped_snapshot::Entity =>
+                UserId eq user_id, Year eq YEAR, Kind eq "member", GuildId in (shared))
+            .into_select()
+            .select_only()
+            .column(wrapped_snapshot::Column::GuildId)
+            .into_tuple::<String>()
+            .all(db),
         )?;
         let overrides: HashMap<String, Option<bool>> = overrides.into_iter().collect();
         let with_snapshot: HashSet<String> = with_snapshot.into_iter().collect();

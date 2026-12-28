@@ -126,7 +126,7 @@ pub async fn read(
 
     let data_id = data_server(db, &member.guild_id).await;
     let (page, size) = (paged.page(), paged.size());
-    let of_server = || Entity::find().filter(Column::GuildId.eq(data_id.as_str()));
+    let of_server = || search!(Entity => GuildId eq data_id.as_str());
     let links = of_server()
         .order_by_desc(Column::CreatedAt)
         .offset((page - 1) * size)
@@ -141,15 +141,14 @@ pub async fn read(
     let profiles: Vec<(String, Option<String>, Option<String>)> = if accounts.is_empty() {
         Vec::new()
     } else {
-        profile::Entity::find()
+        search!(profile::Entity => GuildId eq data_id.as_str(), UserId in (accounts))
+            .into_select()
             .select_only()
             .columns([
                 profile::Column::UserId,
                 profile::Column::Username,
                 profile::Column::AvatarUrl,
             ])
-            .filter(profile::Column::GuildId.eq(data_id.as_str()))
-            .filter(profile::Column::UserId.is_in(accounts))
             .into_tuple()
             .all(db)
             .await?

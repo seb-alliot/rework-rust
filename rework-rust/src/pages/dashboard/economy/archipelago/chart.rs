@@ -82,11 +82,11 @@ pub async fn whole_chart(
     asked: Result<Query<Asked>, QueryRejection>,
     request: Page,
 ) -> Result<Response, Failure> {
-    let (shell, chart) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+    let (state, chart) = tokio::join!(
+        page_frame::load_state(&engine, &visit.member),
         Chart::ask(&visit, is_foggy(asked)),
     );
-    let Some((_, state)) = shell? else {
+    let Some(state) = state? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let may_lift = state.may_configure(MODULE) || manages(&visit);

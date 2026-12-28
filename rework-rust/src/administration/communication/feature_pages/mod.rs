@@ -196,7 +196,7 @@ pub async fn edit(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let current = Entity::find_by_id(page_id).one(db).await?;
+    let current = search!(Entity => Id eq page_id).first(db).await?;
     let current = current.ok_or_else(not_found)?;
 
     let content = Content::read(body.get("content").unwrap_or(&current.content));

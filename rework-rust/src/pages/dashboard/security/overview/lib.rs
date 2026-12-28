@@ -37,7 +37,7 @@ use tools::{
     page::page_links::{link_to, query_of},
     writing::{
         kept_texts::kept_texts,
-        translated_texts::{Texts, text, text_with},
+        translated_texts::{Texts, labeled, text, text_with},
     },
 };
 
@@ -161,11 +161,7 @@ pub async fn fix_all(
             return Said::Done(text_with("sa_fixes_applied", &[("count", &count)]));
         }
         let failed: Vec<&str> = failed.iter().map(|fix| fix.title.as_str()).collect();
-        Said::Partly(format!(
-            "{} : {}",
-            text("sax_bulk_result"),
-            failed.join(", ")
-        ))
+        Said::Partly(labeled(text("sax_bulk_result"), failed.join(", ")))
     });
     answer(&engine, &visit, request, said).await
 }
@@ -228,7 +224,7 @@ async fn show(
     asked: Asked,
 ) -> Result<Response, Failure> {
     let (shell, zone, answer) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         visit.timezone(engine),
         read_answer::<Answer>(async {
             security_audit::read(
@@ -259,10 +255,12 @@ async fn show(
         shown,
         text: kept_texts(texts::TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PARTS, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "overview", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PARTS };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "overview",
+        &page,
+    ))
 }

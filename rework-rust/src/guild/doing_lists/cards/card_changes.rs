@@ -239,9 +239,8 @@ async fn given_in(
     let Some(id) = sent.as_str() else {
         return Ok(None);
     };
-    let assignee = staff_member::Entity::find_by_id(id)
-        .filter(staff_member::Column::GuildId.eq(board.data_id.as_str()))
-        .one(db)
+    let assignee = search!(staff_member::Entity => Id eq id, GuildId eq board.data_id.as_str())
+        .first(db)
         .await?
         .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_assignee_not_staff"))?;
     Ok(Some(Given::To(Box::new(assignee))))

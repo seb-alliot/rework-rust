@@ -50,10 +50,10 @@ fn not_found() -> Failure {
 /// Whether the server holds the file. Its bytes stay in the database.
 async fn is_held(db: &ADb, guild_id: &str, file_id: &str) -> Result<bool, DbErr> {
     let data_id = data_server(db, guild_id).await;
-    let held: Option<String> = Entity::find_by_id(file_id)
+    let held: Option<String> = search!(Entity => Id eq file_id, GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(Column::Id)
-        .filter(Column::GuildId.eq(data_id))
         .into_tuple()
         .one(db)
         .await?;
@@ -164,8 +164,8 @@ pub async fn add(
     // The server is held meanwhile: two files at once could pass the limits.
     hold_server(&transaction, data_id.as_str()).await?;
     if !sanction_id.is_empty() {
-        let known = sanction::Entity::find_by_id(sanction_id)
-            .filter(sanction::Column::GuildId.eq(data_id.as_str()))
+        let known = search!(sanction::Entity => Id eq sanction_id, GuildId eq data_id.as_str())
+            .into_select()
             .count(&transaction)
             .await?;
         if known == 0 {

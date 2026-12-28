@@ -59,14 +59,24 @@ pub async fn spoken(guild_id: &str, chosen: Option<&str>) -> Lang {
     Lang::from(language)
 }
 
+/// [`spoken`], for who hasn't read the setting of the server.
+pub async fn spoken_on(db: &ADb, guild_id: &str) -> Lang {
+    spoken(guild_id, setting(db, guild_id).await.as_deref()).await
+}
+
 /// The language the server chose for the bot, the usual one without a choice:
 /// what the bot writes in when it doesn't ask Discord.
 pub async fn chosen(db: &ADb, guild_id: &str) -> Lang {
+    let chosen = setting(db, guild_id).await;
+    Lang::from(chosen.as_deref().and_then(known).unwrap_or(FALLBACK))
+}
+
+/// What the server chose; a failed read counts as no choice.
+async fn setting(db: &ADb, guild_id: &str) -> Option<String> {
     let chosen: Result<Option<Option<String>>, DbErr> =
         read_column::<guild::Entity, _>(db, guild::Column::Language, (guild::Column::Id, guild_id))
             .await;
-    let chosen = chosen.ok().flatten().flatten();
-    Lang::from(chosen.as_deref().and_then(known).unwrap_or(FALLBACK))
+    chosen.ok().flatten().flatten()
 }
 
 /// The language to speak for the one the server declares; `None` when Discord

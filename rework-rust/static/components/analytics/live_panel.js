@@ -1,6 +1,8 @@
 // Fills `components/analytics/live_panel.html` from what the bot says every 5
 // seconds on the dashboard's WebSocket, once the page asked it for the server. The
 // panel may leave the page, replaced by htmx: it is then followed no more.
+import { labeled } from 'kotbo/labeled';
+
 const FIRST_WAIT = 2000;
 const LONGEST_WAIT = 60_000;
 
@@ -38,7 +40,7 @@ function show(panel, snap) {
   bars.replaceChildren(...snap.minutes.map((minute) => {
     const bar = Object.assign(document.createElement('span'), { className: 'live__bar' });
     bar.style.height = `${Math.max(4, (minute.messages / most) * 100)}%`;
-    bar.title = `${timeOf(minute.at)} : ${number(minute.messages)}`;
+    bar.title = labeled(timeOf(minute.at), number(minute.messages));
     return bar;
   }));
 

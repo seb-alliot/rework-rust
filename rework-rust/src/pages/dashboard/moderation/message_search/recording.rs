@@ -153,8 +153,8 @@ pub(super) async fn settings_form(
     request: &Page,
     visit: &Visit,
 ) -> Result<RecordingSettings, DbErr> {
-    let row = guild::Entity::find_by_id(visit.guild_id())
-        .one(request.db())
+    let row = search!(guild::Entity => Id eq visit.guild_id())
+        .first(request.db())
         .await?;
     let mut form = match &row {
         Some(row) => RecordingSettings::from_model(request, RecordingSettings::NAME, row),

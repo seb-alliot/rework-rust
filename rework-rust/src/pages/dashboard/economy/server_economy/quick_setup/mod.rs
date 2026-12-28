@@ -21,7 +21,6 @@ use paces::PRESETS;
 use tiles::{Setup, setup_of};
 use tools::{
     answers::route_answers::read_answer,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
@@ -92,7 +91,7 @@ pub async fn quick_setup(
 /// The whole page, or its part for htmx.
 pub async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
     let (shell, answer) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Saved>(economy::game_settings::settings::read(
             visit.engine(),
             visit.member.clone()
@@ -115,10 +114,12 @@ pub async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Resp
         setup,
         text: kept_texts(TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "quick_setup", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "quick_setup",
+        &page,
+    ))
 }

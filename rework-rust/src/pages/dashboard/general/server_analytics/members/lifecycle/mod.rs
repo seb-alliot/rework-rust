@@ -16,7 +16,7 @@ use server_analytics_frame::{
 };
 use tools::{
     page::filter_links::CountedFilter,
-    writing::translated_texts::{percent, text, text_with},
+    writing::translated_texts::{labeled, percent, text, text_with},
 };
 
 /// The segments, in the order of the bar.
@@ -133,7 +133,7 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
             .map(|segment| Part {
                 grow: count(segment),
                 color: color(segment),
-                title: format!("{} : {}", label(segment), written_number(count(segment))),
+                title: labeled(label(segment), written_number(count(segment))),
             })
             .collect(),
         tiles: ORDER

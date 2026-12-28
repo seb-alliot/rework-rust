@@ -188,21 +188,21 @@ impl Ranking<'_> {
         if ids.is_empty() {
             return Ok(Known::default());
         }
-        let profiles: Vec<Row> = profile::Entity::find()
-            .select_only()
-            .columns([
-                profile::Column::UserId,
-                profile::Column::DisplayName,
-                profile::Column::GlobalName,
-                profile::Column::Username,
-                profile::Column::AvatarUrl,
-                profile::Column::IsBot,
-            ])
-            .filter(profile::Column::GuildId.eq(data_server(self.db, self.guild_id).await))
-            .filter(profile::Column::UserId.is_in(ids.iter().copied()))
-            .into_tuple()
-            .all(self.db)
-            .await?;
+        let profiles: Vec<Row> = search!(profile::Entity =>
+            GuildId eq data_server(self.db, self.guild_id).await, UserId in (ids))
+        .into_select()
+        .select_only()
+        .columns([
+            profile::Column::UserId,
+            profile::Column::DisplayName,
+            profile::Column::GlobalName,
+            profile::Column::Username,
+            profile::Column::AvatarUrl,
+            profile::Column::IsBot,
+        ])
+        .into_tuple()
+        .all(self.db)
+        .await?;
         let members: HashMap<String, Who> = profiles
             .into_iter()
             .map(|(id, shown, account, username, avatar_url, is_bot)| {

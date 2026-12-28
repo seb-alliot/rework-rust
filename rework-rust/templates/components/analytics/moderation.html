@@ -134,7 +134,7 @@
                     <circle class="mod-audit__ring-track" cx="18" cy="18" r="15.9155"></circle>
                     {% for kind in audit.kinds %}
                         {% if kind.arc > 0 %}
-                            <circle class="mod-audit__arc mod-audit--{{ kind.tone }}" cx="18" cy="18" r="15.9155" pathLength="100" stroke-dasharray="{{ kind.arc }} 100" stroke-dashoffset="-{{ kind.starts }}"><title>{{ kind.label }} : {{ kind.value }}</title></circle>
+                            <circle class="mod-audit__arc mod-audit--{{ kind.tone }}" cx="18" cy="18" r="15.9155" pathLength="100" stroke-dasharray="{{ kind.arc }} 100" stroke-dashoffset="-{{ kind.starts }}"><title>{{ kind.label }}{{ kotbo_text(key="common_colon") }} {{ kind.value }}</title></circle>
                         {% endif %}
                     {% endfor %}
                 </svg>

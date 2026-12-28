@@ -11,6 +11,7 @@ use super::{
     server_names::{Person, ServerNames},
 };
 use base_web::page_cursor;
+use base_writing::journal_texts::translated;
 use tools::{
     page::page_links::link_to,
     writing::{
@@ -190,7 +191,7 @@ impl Row {
             is_on: entry.id == opened,
             time: clock.time(&entry.at),
             actor: names.author(&entry.actor),
-            verb: entry.verb.clone(),
+            verb: translated(&entry.verb),
             target: entry.target.as_ref().map(|target| RowTarget {
                 kind: target.kind,
                 color: color_of(&target.name),
@@ -202,8 +203,8 @@ impl Row {
             detail: entry.detail(&names.names),
             color: color_of(&entry.module),
             module_href: module_link(entry, guild_id),
-            module_label: text_with("lgj_open_module", &[("module", &entry.module)]),
-            module: entry.module.clone(),
+            module_label: text_with("lgj_open_module", &[("module", &translated(&entry.module))]),
+            module: translated(&entry.module),
             channel: names.channel(entry.channel_id.as_deref()),
             is_sensitive: entry.is_sensitive,
             is_undone: false,

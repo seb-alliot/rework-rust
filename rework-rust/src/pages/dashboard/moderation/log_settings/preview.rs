@@ -8,7 +8,7 @@ use runique::prelude::{
 
 use tools::{
     discord::discord_conversation::{Conversation, ShownMessage},
-    writing::translated_texts::text,
+    writing::translated_texts::{labeled, text},
 };
 
 const BOT_ID: &str = "log-preview-bot";
@@ -49,7 +49,7 @@ fn written(format: &str) -> Value {
             format!("{WRITTEN_BY} {author}"),
             description,
         ];
-        let fields = fields.map(|(name, value)| format!("{name} : {value}"));
+        let fields = fields.map(|(name, value)| labeled(name, value));
         let parts = parts.iter().chain(&fields).map(|part| on_one_line(part));
         return json!({ "content": parts.collect::<Vec<_>>().join(" · ") });
     }

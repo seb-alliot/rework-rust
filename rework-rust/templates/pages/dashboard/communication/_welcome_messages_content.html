@@ -20,7 +20,7 @@
                     <ul>
                         {% for word in welcome.guide.words %}
                             <li>
-                                <code>{{ word.code }}</code> : {{ word.means }}
+                                <code>{{ word.code }}</code>{{ kotbo_text(key="common_colon") }} {{ word.means }}
                             </li>
                         {% endfor %}
                     </ul>

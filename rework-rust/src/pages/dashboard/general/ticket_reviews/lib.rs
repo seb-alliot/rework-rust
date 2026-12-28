@@ -26,7 +26,6 @@ use guild_tickets::quality::satisfaction;
 use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     writing::translated_texts::Texts,
 };
 
@@ -117,18 +116,20 @@ pub async fn ticket_reviews(
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
     let (shell, page) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load_asked(&engine, &visit.member, PATH, &request.headers),
         load(&visit, asked, PATH, None),
     );
     let Some((shell, _)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "reviews", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "reviews",
+        &page,
+    ))
 }
 
 /// The reviews, at `path`; their authors lead to their file when `files` is

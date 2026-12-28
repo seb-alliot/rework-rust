@@ -40,8 +40,8 @@ pub(super) async fn staff_cards(
     if lines.is_empty() {
         return Ok(HashMap::new());
     }
-    let cards = staff_member::Entity::find()
-        .filter(staff_member::Column::Id.is_in(lines))
+    let cards = search!(staff_member::Entity => Id in (lines))
+        .into_select()
         .into_partial_model::<StaffCard>()
         .all(db)
         .await?;
@@ -127,14 +127,14 @@ impl Followed {
             .iter()
             .map(|tutoring| tutoring.id.as_str())
             .collect();
-        let states = progress::Entity::find()
+        let states = search!(progress::Entity => PeriodId in (ids))
+            .into_select()
             .select_only()
             .columns([
                 progress::Column::PeriodId,
                 progress::Column::ItemId,
                 progress::Column::State,
             ])
-            .filter(progress::Column::PeriodId.is_in(ids.iter().copied()))
             .into_tuple::<(String, String, TutoringItemState)>()
             .all(db);
         let reports = report::Entity::find()

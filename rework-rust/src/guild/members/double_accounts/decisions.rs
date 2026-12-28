@@ -65,16 +65,14 @@ async fn label_latest(
     decision: Decision,
     moderator_id: &str,
 ) -> Result<bool, DbErr> {
-    let waiting: Vec<(String, String)> = Entity::find()
-        .select_only()
-        .columns([Column::Id, Column::UserId])
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::UserId.is_in(accounts.iter().copied()))
-        .filter(Column::Label.is_null())
-        .order_by_desc(Column::CreatedAt)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let waiting: Vec<(String, String)> = search!(Entity =>
+        GuildId eq data_id, UserId in (accounts), Label isnull, desc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([Column::Id, Column::UserId])
+    .into_tuple()
+    .all(db)
+    .await?;
     let mut seen: Vec<&str> = Vec::new();
     let mut latest: Vec<&str> = Vec::new();
     for (id, account) in &waiting {
@@ -98,16 +96,15 @@ async fn label_latest(
 
 /// Whether the account had a dismissal to take back.
 async fn unlabel_last_dismissal(db: &ADb, data_id: &str, account: &str) -> Result<bool, DbErr> {
-    let last: Option<String> = Entity::find()
-        .select_only()
-        .column(Column::Id)
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::UserId.eq(account))
-        .filter(Column::Label.eq(Decision::Dismissed.label()))
-        .order_by_desc(Column::DecidedAt)
-        .into_tuple()
-        .one(db)
-        .await?;
+    let last: Option<String> = search!(Entity =>
+        GuildId eq data_id, UserId eq account, Label eq Decision::Dismissed.label(),
+        desc DecidedAt)
+    .into_select()
+    .select_only()
+    .column(Column::Id)
+    .into_tuple()
+    .one(db)
+    .await?;
     let Some(last) = last else {
         return Ok(false);
     };

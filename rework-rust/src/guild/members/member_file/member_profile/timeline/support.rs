@@ -31,15 +31,14 @@ struct Opened {
 }
 
 pub async fn tickets(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
-    let tickets = ticket::Entity::find()
-        .filter(ticket::Column::GuildId.eq(page.servers.data))
-        .filter(ticket::Column::UserId.eq(page.user_id))
-        .filter(ticket::Column::CreatedAt.lt(page.before))
-        .order_by_desc(ticket::Column::CreatedAt)
-        .limit(page.size)
-        .into_partial_model::<Opened>()
-        .all(db)
-        .await?;
+    let tickets = search!(ticket::Entity =>
+        GuildId eq page.servers.data, UserId eq page.user_id, CreatedAt lt page.before,
+        desc CreatedAt)
+    .into_select()
+    .limit(page.size)
+    .into_partial_model::<Opened>()
+    .all(db)
+    .await?;
 
     let mut events = Vec::new();
     for ticket in tickets {

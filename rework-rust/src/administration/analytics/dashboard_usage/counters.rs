@@ -17,7 +17,7 @@ pub(super) struct Scope<'a> {
 impl Scope<'_> {
     pub(super) fn stats(&self) -> Select<stat::Entity> {
         let (first, last) = self.days.keys();
-        let rows = stat::Entity::find().filter(stat::Column::DateKey.between(first, last));
+        let rows = search!(stat::Entity => DateKey gte first, DateKey lte last).into_select();
         match self.guild_id {
             Some(guild_id) => rows.filter(stat::Column::GuildId.eq(guild_id)),
             None => rows,
@@ -26,7 +26,7 @@ impl Scope<'_> {
 
     pub(super) fn visitors(&self) -> Select<visitor::Entity> {
         let (first, last) = self.days.keys();
-        let rows = visitor::Entity::find().filter(visitor::Column::DateKey.between(first, last));
+        let rows = search!(visitor::Entity => DateKey gte first, DateKey lte last).into_select();
         match self.guild_id {
             Some(guild_id) => rows.filter(visitor::Column::GuildId.eq(guild_id)),
             None => rows,

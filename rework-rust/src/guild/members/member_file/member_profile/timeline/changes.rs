@@ -25,26 +25,24 @@ pub async fn discord_changes(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbE
         NaiveDateTime,
     );
     // The values before and after stay in the database: the sheet names the fields.
-    let changes: Vec<Change> = change::Entity::find()
-        .select_only()
-        .columns([
-            change::Column::Id,
-            change::Column::EventType,
-            change::Column::ChangedFields,
-            change::Column::ExecutorId,
-            change::Column::ExecutorName,
-            change::Column::Reason,
-            change::Column::CreatedAt,
-        ])
-        .filter(change::Column::GuildId.eq(page.servers.own))
-        .filter(change::Column::TargetType.eq(MEMBER))
-        .filter(change::Column::TargetId.eq(page.user_id))
-        .filter(change::Column::CreatedAt.lt(page.before))
-        .order_by_desc(change::Column::CreatedAt)
-        .limit(page.size)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let changes: Vec<Change> = search!(change::Entity =>
+        GuildId eq page.servers.own, TargetType eq MEMBER, TargetId eq page.user_id,
+        CreatedAt lt page.before, desc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([
+        change::Column::Id,
+        change::Column::EventType,
+        change::Column::ChangedFields,
+        change::Column::ExecutorId,
+        change::Column::ExecutorName,
+        change::Column::Reason,
+        change::Column::CreatedAt,
+    ])
+    .limit(page.size)
+    .into_tuple()
+    .all(db)
+    .await?;
     let events = changes.into_iter().map(
         |(id, kind, fields, executor_id, executor_name, reason, changed_at)| {
             let kind = kind.to_lowercase();

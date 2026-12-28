@@ -142,10 +142,10 @@ async fn status_and_slots(
     data_id: &str,
     id: &str,
 ) -> Result<(String, Option<Vec<NaiveDateTime>>), Failure> {
-    let poll = poll::Entity::find_by_id(id)
+    let poll = search!(poll::Entity => Id eq id, GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([poll::Column::Status, poll::Column::Slots])
-        .filter(poll::Column::GuildId.eq(data_id))
         .into_tuple()
         .one(db)
         .await?;

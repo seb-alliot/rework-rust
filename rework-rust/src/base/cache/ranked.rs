@@ -10,7 +10,7 @@ use entities_progression::ranked_config;
 /// `guild:{id}:ranked_config` (`getOrCreateRankedConfig`), emptied after each
 /// write. Here the database is read each time, for now.
 pub async fn settings(db: &ADb, data_id: &str) -> Result<Option<ranked_config::Model>, DbErr> {
-    ranked_config::Entity::find_by_id(data_id.to_string())
-        .one(db)
+    search!(ranked_config::Entity => GuildId eq data_id.to_string())
+        .first(db)
         .await
 }

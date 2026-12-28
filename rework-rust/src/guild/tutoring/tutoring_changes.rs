@@ -19,7 +19,7 @@ use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use entities_settings::dashboard_feature_user_access as granted;
 use entities_team::{staff_member, testing_period as period, tutoring_log as log};
-use guild_core::{access::Own, features, modules};
+use guild_core::{access::Own, features, language, modules};
 use guild_doing_lists as doing_lists;
 
 const LONGEST_TEXT: usize = 4000;
@@ -121,11 +121,10 @@ async fn mentor_sent(
         Some("") => return Ok(None),
         None => None,
         Some(wanted) => {
-            staff_member::Entity::find()
+            search!(staff_member::Entity => Id eq wanted, GuildId eq data_id)
+                .into_select()
                 .select_only()
                 .column(staff_member::Column::Id)
-                .filter(staff_member::Column::Id.eq(wanted))
-                .filter(staff_member::Column::GuildId.eq(data_id))
                 .into_tuple::<String>()
                 .one(db)
                 .await?
@@ -203,12 +202,14 @@ pub async fn open_missions(
         return Err(refused(StatusCode::CONFLICT, "api.tutoring_board_exists"));
     }
 
-    let name = format!("Tutorat · {}", entered.newcomer_name);
+    let lang = language::spoken_on(db, &member.guild_id).await;
+    let name = lang.format("defaults.tutoring_board_name", &[&entered.newcomer_name]);
     let board = doing_lists::NewBoard {
         name: cut_text(&name, doing_lists::LONGEST_BOARD_NAME).to_string(),
-        description: "Missions confiées pendant le tutorat.",
+        description: &lang.get("defaults.tutoring_board_description"),
         wanted_keys: [format!("T{}", entered.newcomer_name), "TUTO".to_string()],
         created_by_id: &member.session.user_id,
+        lang,
     };
     let transaction = db.begin().await?;
     let list = doing_lists::open_board(&transaction, &entered.data_id, board).await?;

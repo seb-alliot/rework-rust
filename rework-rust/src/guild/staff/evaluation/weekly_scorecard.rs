@@ -117,15 +117,14 @@ pub async fn read(
     }
 
     let data_id = data_server(db, &member.guild_id).await;
-    let line = staff_member::Entity::find()
-        .select_only()
-        .column(staff_member::Column::Id)
-        .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
-        .filter(staff_member::Column::UserId.eq(user_id.as_str()))
-        .order_by_asc(staff_member::Column::CreatedAt)
-        .into_tuple::<String>()
-        .one(db)
-        .await?;
+    let line = search!(staff_member::Entity =>
+        GuildId eq data_id.as_str(), UserId eq user_id.as_str(), asc CreatedAt)
+    .into_select()
+    .select_only()
+    .column(staff_member::Column::Id)
+    .into_tuple::<String>()
+    .one(db)
+    .await?;
     let Some(line) = line else {
         let why = t("api.staff_scorecard_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
@@ -232,12 +231,11 @@ async fn both_weeks(
         .filter(ActivityDate.gte(two_weeks_ago))
         .into_tuple::<(Option<i64>, Option<i64>, Option<i64>, Option<i64>)>()
         .one(db);
-    let sanctions = sanction::Entity::find()
-        .filter(sanction::Column::GuildId.eq(who.data_id))
-        .filter(sanction::Column::ModeratorUserId.eq(who.account));
-    let tickets = ticket::Entity::find()
-        .filter(ticket::Column::GuildId.eq(who.data_id))
-        .filter(ticket::Column::ClosedById.eq(who.account));
+    let sanctions = search!(sanction::Entity =>
+        GuildId eq who.data_id, ModeratorUserId eq who.account)
+    .into_select();
+    let tickets =
+        search!(ticket::Entity => GuildId eq who.data_id, ClosedById eq who.account).into_select();
     let attended = presence::Entity::find()
         .select_only()
         .column(presence::Column::MeetingId)

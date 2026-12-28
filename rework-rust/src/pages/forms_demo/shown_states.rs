@@ -1,8 +1,10 @@
 //! A form in each of its states.
+use super::page_texts::shown as shown_text;
 use form_shared::refuse_saying;
 use runique::{
     http::request::Request as Page,
     prelude::{RuniqueForm, Serialize, StatusCode},
+    translation::tf,
 };
 
 #[derive(Serialize)]
@@ -37,7 +39,7 @@ pub async fn in_every_state<F: RuniqueForm>(
     stored: Option<Stored>,
 ) -> Vec<Shown<F>> {
     let mut shown = vec![Shown {
-        state: "Normal".to_string(),
+        state: shown_text("normal").into_owned(),
         form: opened,
     }];
     if !sent.is_empty() {
@@ -47,12 +49,12 @@ pub async fn in_every_state<F: RuniqueForm>(
         }
         refused.is_valid().await;
         shown.push(Shown {
-            state: "En erreur".to_string(),
+            state: shown_text("with_errors").into_owned(),
             form: refused,
         });
     }
     if let Some((status, field, why)) = stored {
-        let state = format!("Refusé par la base ({})", status.as_u16());
+        let state = tf("forms_demo.refused_by_the_database", &[status.as_u16()]);
         refuse_saying(full.forms_mut(), field, why);
         shown.push(Shown { state, form: full });
     }
@@ -60,7 +62,7 @@ pub async fn in_every_state<F: RuniqueForm>(
         field.set_disabled(true, None);
     }
     shown.push(Shown {
-        state: "Verrouillé".to_string(),
+        state: shown_text("locked").into_owned(),
         form: locked,
     });
     shown
@@ -84,10 +86,11 @@ macro_rules! show {
     };
 }
 
+/// The choices of a list, each with the key of its text.
 pub fn named(options: &[(&str, &str)]) -> Vec<(String, String)> {
     options
         .iter()
-        .map(|(value, label)| ((*value).to_string(), (*label).to_string()))
+        .map(|(value, label)| ((*value).to_string(), shown_text(label).into_owned()))
         .collect()
 }
 

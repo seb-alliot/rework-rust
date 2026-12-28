@@ -64,9 +64,8 @@ pub async fn read(
 
 /// The files of the server, but the member's own.
 pub fn profiles_of_others(cell: &Cell) -> Select<profile::Entity> {
-    profile::Entity::find()
-        .filter(profile::Column::GuildId.eq(cell.guild_id()))
-        .filter(profile::Column::SubjectUserId.ne(cell.user_id()))
+    search!(profile::Entity => GuildId eq cell.guild_id(), SubjectUserId ne cell.user_id())
+        .into_select()
 }
 
 /// For each file, how many notes it holds and when the first one is erased:

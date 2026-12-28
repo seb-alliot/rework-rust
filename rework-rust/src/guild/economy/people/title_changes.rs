@@ -27,10 +27,10 @@ pub struct OwnerInPath {
 
 /// The name of the title.
 async fn find(db: &ADb, data_id: &str, title_id: &str) -> Result<String, Failure> {
-    Entity::find_by_id(title_id)
+    search!(Entity => Id eq title_id, GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(Column::Name)
-        .filter(Column::GuildId.eq(data_id))
         .into_tuple()
         .one(db)
         .await?
@@ -106,10 +106,10 @@ pub(crate) async fn forget_in_journeys(
     data_id: &str,
     is_gone: impl Fn(&str) -> bool,
 ) -> Result<(), DbErr> {
-    let adventures: Vec<(String, Value)> = adventure::Entity::find()
+    let adventures: Vec<(String, Value)> = search!(adventure::Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([adventure::Column::Id, adventure::Column::Choices])
-        .filter(adventure::Column::GuildId.eq(data_id))
         .into_tuple()
         .all(db)
         .await?;
@@ -153,11 +153,10 @@ async fn character(db: &ADb, data_id: &str, user_id: &str) -> Result<String, Fai
     if !is_discord_id(user_id) {
         return Err(refused(StatusCode::BAD_REQUEST, "api.game_member_invalid"));
     }
-    player::Entity::find()
+    search!(player::Entity => GuildId eq data_id, UserId eq user_id)
+        .into_select()
         .select_only()
         .column(player::Column::Id)
-        .filter(player::Column::GuildId.eq(data_id))
-        .filter(player::Column::UserId.eq(user_id))
         .into_tuple::<String>()
         .one(db)
         .await?

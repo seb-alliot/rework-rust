@@ -3,6 +3,7 @@
 // (`rpgTowerPolicy.ts`). Its sections are drawn again in place: each is dressed as it
 // comes.
 import { bodyOf, forgetParked, isEdited, markSaved, parkedForms } from 'kotbo/actions';
+import { labeled } from 'kotbo/labeled';
 import { asks } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { showPart } from 'kotbo/show';
@@ -31,7 +32,7 @@ function keepPlace({ dataset: { towerPlace } }) {
 function dressMore(part) {
   const recap = part.querySelector('[data-recap]');
   const show = () => {
-    recap.textContent = [...part.querySelectorAll('.field')].map((field) => `${field.querySelector('label').textContent.trim()} : ${field.querySelector('input').value}`).join(' · ');
+    recap.textContent = [...part.querySelectorAll('.field')].map((field) => labeled(field.querySelector('label').textContent.trim(), field.querySelector('input').value)).join(' · ');
   };
   part.addEventListener('input', show);
   show();

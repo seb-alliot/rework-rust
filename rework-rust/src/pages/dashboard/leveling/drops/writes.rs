@@ -154,7 +154,7 @@ async fn show_page_again(
     if !is_from_htmx(&request.headers) {
         return Ok(Redirect::to(&asked.address(visit.guild_id())).into_response());
     }
-    let Some((_, page)) = load(engine, visit, asked).await? else {
+    let Some((_, page)) = load(engine, visit, asked, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     Ok(saved_form(render_page(request, PART, None, "drops", &page)))

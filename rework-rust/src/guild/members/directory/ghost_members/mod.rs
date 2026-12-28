@@ -67,10 +67,7 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> 
 
 /// The profiles of those still on the server, bots left out.
 fn present(data_id: &str) -> Select<profile::Entity> {
-    profile::Entity::find()
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::IsBot.eq(false))
-        .filter(profile::Column::GuildLeftAt.is_null())
+    search!(profile::Entity => GuildId eq data_id, IsBot eq false, GuildLeftAt isnull).into_select()
 }
 
 #[derive(Serialize)]

@@ -55,7 +55,8 @@ pub async fn state(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
 type Saved = (bool, i32, Option<Vec<String>>, Option<Value>, bool);
 
 async fn settings(db: &ADb, guild_id: &str) -> Result<Recording, DbErr> {
-    let saved: Option<Saved> = guild::Entity::find()
+    let saved: Option<Saved> = search!(guild::Entity => Id eq guild_id)
+        .into_select()
         .select_only()
         .columns([
             guild::Column::MessageLoggingEnabled,
@@ -64,7 +65,6 @@ async fn settings(db: &ADb, guild_id: &str) -> Result<Recording, DbErr> {
             guild::Column::MessageLoggingStatus,
             guild::Column::MessageCacheEnabled,
         ])
-        .filter(guild::Column::Id.eq(guild_id))
         .into_tuple()
         .one(db)
         .await?;

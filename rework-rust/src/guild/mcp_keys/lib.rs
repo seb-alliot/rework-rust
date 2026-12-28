@@ -99,13 +99,12 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
-    let keys = key::Entity::find()
-        .filter(key::Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(key::Column::IsActive.eq(true))
-        .order_by_desc(key::Column::CreatedAt)
-        .into_partial_model::<KeyInService>()
-        .all(db)
-        .await?;
+    let keys = search!(key::Entity =>
+        GuildId eq member.guild_id.as_str(), IsActive eq true, desc CreatedAt)
+    .into_select()
+    .into_partial_model::<KeyInService>()
+    .all(db)
+    .await?;
     let keys: Vec<_> = keys
         .iter()
         .map(|key| ListedKey {
@@ -226,14 +225,14 @@ pub async fn read_direct_link(
 ) -> Result<Response, Failure> {
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     enter(db, &member, Doing::Reading).await?;
-    let found: Option<String> = key::Entity::find_by_id(key_id)
-        .select_only()
-        .column(key::Column::Id)
-        .filter(key::Column::GuildId.eq(guild_id))
-        .filter(key::Column::IsActive.eq(true))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let found: Option<String> = search!(key::Entity =>
+        Id eq key_id, GuildId eq guild_id, IsActive eq true)
+    .into_select()
+    .select_only()
+    .column(key::Column::Id)
+    .into_tuple()
+    .one(db)
+    .await?;
     let Some(key_id) = found else {
         return Err(refused(StatusCode::NOT_FOUND, "api.mcp_key_not_found"));
     };

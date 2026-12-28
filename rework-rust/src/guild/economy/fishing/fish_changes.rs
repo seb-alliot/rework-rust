@@ -52,7 +52,7 @@ async fn find(db: &ADb, member: &InGuild, data_id: &str, key: &str) -> Result<Sp
         }
         (StatusCode::NOT_FOUND, "x5_fish_not_found")
     } else {
-        match Entity::find_by_id(key).one(db).await? {
+        match search!(Entity => Id eq key).first(db).await? {
             Some(row) if row.guild_id != data_id => (StatusCode::FORBIDDEN, "x5_fish_other_guild"),
             Some(row) if is_shipped(&row.name) => {
                 return Ok(Species::Shipped(row.name.clone(), Some(row)));

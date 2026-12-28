@@ -152,7 +152,8 @@ These are the current Tera component templates, grouped by domain:
   reads the site, the page and the catalogue from the bot. Beside it, one module per Svelte component: `site_editor.js`
   (`SiteEditor`), `add_panel.js`, `section_inspector.js`, `node_settings.js` (`NodeConfigModal`), `asset_picker.js`,
   `image_sources.js`, `agent_lock.js`; and the TypeScript files with their types removed, their logic untouched:
-  `slash_menu.js`, `section_commands.js`, `section_presets.js`, `site_blocks.js`, `site_nodes.js`, and
+  `slash_menu.js`, `section_commands.js`, `section_presets.js`, `site_blocks.js`, `site_nodes.js` (its parts, like
+  those of `page.js` and `site_editor.js`, are in the folder of the same name), and
   `js/shared/site/` (`kotbo/site`, the `site` folder of `packages/shared`). TipTap, ProseMirror and Yjs come from one
   file, `js/vendor/rich_editor.js` (`kotbo/rich-editor`), built from `static/js/vendor/rich_editor_entry.js`: **build it
   again each time that entry or a version of those libraries changes**, and convert the TypeScript files again when the

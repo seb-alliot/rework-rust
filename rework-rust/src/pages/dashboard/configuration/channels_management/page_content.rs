@@ -31,7 +31,6 @@ use forms_channels_management::{
 };
 use tools::{
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -97,7 +96,9 @@ pub(super) async fn show(
     tab: Tab,
     asked: &Asked,
 ) -> Result<Response, Failure> {
-    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let Some((shell, state)) =
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers).await?
+    else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
@@ -172,10 +173,12 @@ pub(super) async fn show(
             Tab::Honeypot => page.honeypot = honeypot::load(visit).await,
         }
     }
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "channels", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "channels",
+        &page,
+    ))
 }

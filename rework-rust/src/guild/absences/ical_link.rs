@@ -65,11 +65,10 @@ pub async fn renew(
 /// The version of the member's links; refuses someone who isn't in the staff.
 async fn version(db: &ADb, guild_id: &str, user_id: &str) -> Result<i32, Failure> {
     let data_id = data_server(db, guild_id).await;
-    let version: Option<i32> = Entity::find()
+    let version: Option<i32> = search!(Entity => GuildId eq data_id, UserId eq user_id)
+        .into_select()
         .select_only()
         .column(Column::IcalTokenVersion)
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::UserId.eq(user_id))
         .into_tuple()
         .one(db)
         .await?;

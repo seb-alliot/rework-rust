@@ -149,10 +149,10 @@ async fn check_cards_left<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<(
 
 /// The card `id` of the list, as the parent of another.
 pub(super) async fn parent_in(db: &ADb, list: &list::Model, id: &str) -> Result<String, Failure> {
-    card::Entity::find_by_id(id)
+    search!(card::Entity => Id eq id, ListId eq list.id.as_str())
+        .into_select()
         .select_only()
         .column(card::Column::Id)
-        .filter(card::Column::ListId.eq(list.id.as_str()))
         .into_tuple::<String>()
         .one(db)
         .await?

@@ -42,7 +42,6 @@ use guild_core::user;
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::{home_of, link_to},
     writing::{
         kept_texts::kept_texts,
@@ -126,7 +125,7 @@ async fn show(
 
     let staff_file = format!("/api/dashboard/users/{member_id}/profile?guildId={id}");
     let (shell, zone, staff) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         visit.timezone(engine),
         visit.ask_bot_at::<StaffAnswer>(&staff_file),
     );
@@ -208,12 +207,14 @@ async fn show(
         here: link_to(id, PATH),
         text: kept_texts(texts::TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "profile", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "profile",
+        &page,
+    ))
 }
 
 /// The tabs, `offered` telling in the order of `TABS` which the profile has.

@@ -190,7 +190,7 @@ async fn find(
     limit: u64,
 ) -> Result<Vec<Model>, DbErr> {
     let status = asked.status.as_deref();
-    let mine = || Entity::find().filter(Column::UserId.eq(user_id));
+    let mine = || search!(Entity => UserId eq user_id).into_select();
     let mut query = mine().filter(if status == Some("archived") {
         Column::ArchivedAt.is_not_null()
     } else {

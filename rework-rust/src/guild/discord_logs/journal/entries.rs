@@ -140,28 +140,26 @@ async fn complete(db: &ADb, guild_id: &str, entries: &mut [Entry]) -> Result<(),
         if grades.is_empty() {
             return Ok(Vec::new());
         }
-        staff_role::Entity::find()
-            .select_only()
-            .columns([staff_role::Column::Name, staff_role::Column::DiscordRoleId])
-            .filter(staff_role::Column::GuildId.eq(guild_id))
-            .filter(staff_role::Column::Name.is_in(grades))
-            .filter(staff_role::Column::DiscordRoleId.is_not_null())
-            .into_tuple::<(String, String)>()
-            .all(db)
-            .await
+        search!(staff_role::Entity =>
+            GuildId eq guild_id, Name in (grades), DiscordRoleId not_null)
+        .into_select()
+        .select_only()
+        .columns([staff_role::Column::Name, staff_role::Column::DiscordRoleId])
+        .into_tuple::<(String, String)>()
+        .all(db)
+        .await
     };
     let members = async {
         if names.is_empty() {
             return Ok(Vec::new());
         }
-        member_profile::Entity::find()
+        search!(member_profile::Entity => GuildId eq guild_id, Username in (names))
+            .into_select()
             .select_only()
             .columns([
                 member_profile::Column::Username,
                 member_profile::Column::UserId,
             ])
-            .filter(member_profile::Column::GuildId.eq(guild_id))
-            .filter(member_profile::Column::Username.is_in(names))
             .into_tuple::<(String, String)>()
             .all(db)
             .await

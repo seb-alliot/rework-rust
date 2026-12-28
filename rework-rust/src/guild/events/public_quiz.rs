@@ -95,16 +95,14 @@ struct ClosedQuestion<'a> {
 
 /// The players with the best scores, the first to sign up first when equal.
 async fn leaders_of(db: &ADb, event_id: &str) -> Result<Vec<LeaderboardLine>, DbErr> {
-    let leaders = participant::Entity::find()
+    let leaders = search!(participant::Entity => EventId eq event_id, desc Score, asc CreatedAt)
+        .into_select()
         .select_only()
         .columns([
             participant::Column::UserId,
             participant::Column::Username,
             participant::Column::Score,
         ])
-        .filter(participant::Column::EventId.eq(event_id))
-        .order_by_desc(participant::Column::Score)
-        .order_by_asc(participant::Column::CreatedAt)
         .limit(MOST_LEADERS)
         .into_tuple::<(String, Option<String>, i32)>()
         .all(db)
@@ -126,22 +124,20 @@ async fn answer_of(
     question_id: &str,
     viewer: String,
 ) -> Result<Option<i32>, DbErr> {
-    let me = participant::Entity::find()
+    let me = search!(participant::Entity => EventId eq event_id, UserId eq viewer)
+        .into_select()
         .select_only()
         .column(participant::Column::Id)
-        .filter(participant::Column::EventId.eq(event_id))
-        .filter(participant::Column::UserId.eq(viewer))
         .into_tuple::<String>()
         .all(db)
         .await?;
     if me.is_empty() {
         return Ok(None);
     }
-    response::Entity::find()
+    search!(response::Entity => QuestionId eq question_id, ParticipantId in (me))
+        .into_select()
         .select_only()
         .column(response::Column::OptionIndex)
-        .filter(response::Column::QuestionId.eq(question_id))
-        .filter(response::Column::ParticipantId.is_in(me))
         .into_tuple::<i32>()
         .one(db)
         .await
@@ -167,12 +163,11 @@ pub async fn read(
     // The server's filter keeps a quiz from being read from another server's
     // address; a draft stays private.
     let data_id = data_server(db, &guild_id).await;
-    let event = event::Entity::find_by_id(event_id.as_str())
-        .filter(event::Column::GuildId.eq(data_id))
-        .filter(event::Column::Kind.eq(EventType::Quiz))
-        .one(db)
-        .await?
-        .filter(|event| event.status.db_value() != DRAFT);
+    let event = search!(event::Entity =>
+        Id eq event_id.as_str(), GuildId eq data_id, Kind eq EventType::Quiz)
+    .first(db)
+    .await?
+    .filter(|event| event.status.db_value() != DRAFT);
     let event = match event {
         Some(event) if runs(db, &guild_id).await? => event,
         _ => {

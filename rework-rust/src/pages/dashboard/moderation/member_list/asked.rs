@@ -10,7 +10,7 @@ use base_writing::format::is_discord_id;
 use tools::{
     forms::form_choices::{Choice, Select, SelectOption},
     page::page_links::link_to,
-    writing::translated_texts::text,
+    writing::translated_texts::{labeled, text},
 };
 
 const PAGE_SIZES: [u32; 3] = [12, 24, 48];
@@ -195,7 +195,7 @@ impl Search {
                 .iter()
                 .map(|size| SelectOption {
                     value: size.to_string(),
-                    label: format!("{} : {size}", text("mb_per_page")),
+                    label: labeled(text("mb_per_page"), size),
                     picked: *size == self.size,
                 })
                 .collect(),
@@ -220,7 +220,7 @@ impl Search {
             picked: value == self.role,
         };
         let mut options = vec![
-            option("", format!("{label} : {}", text("common_all"))),
+            option("", labeled(&label, text("common_all"))),
             option(NO_ROLE, text("mb_filter_role_none")),
         ];
         options.extend(roles.iter().map(|role| option(&role.id, role.name.clone())));

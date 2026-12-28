@@ -16,10 +16,9 @@ const MEETING_SOON_HOURS: i64 = 2;
 
 pub(super) async fn absences(db: &ADb, data_id: &str) -> Queue {
     use absence::{Column, Entity};
-    let queue = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.eq(AbsenceStatus::Pending))
-        .filter(Column::IsVoid.eq(false));
+    let queue = search!(Entity =>
+        GuildId eq data_id, Status eq AbsenceStatus::Pending, IsVoid eq false)
+    .into_select();
     let found: Waiting<(String, String, NaiveDateTime, NaiveDateTime)> = first_of(
         db,
         queue,
@@ -79,11 +78,10 @@ async fn staff_names(db: &ADb, staff_ids: Vec<&str>) -> Result<HashMap<String, S
 /// The meetings to come: something due, not something that waits.
 pub(super) async fn meetings(db: &ADb, data_id: &str, now: NaiveDateTime) -> Queue {
     use meeting::{Column, Entity};
-    let queue = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::Status.eq(MeetingStatus::Scheduled))
-        .filter(Column::ScheduledAt.gte(now))
-        .filter(Column::ScheduledAt.lte(now + TimeDelta::days(MEETINGS_AHEAD_DAYS)));
+    let queue = search!(Entity =>
+        GuildId eq data_id, Status eq MeetingStatus::Scheduled, ScheduledAt gte now,
+        ScheduledAt lte now + TimeDelta::days(MEETINGS_AHEAD_DAYS))
+    .into_select();
     let found: Waiting<(String, String, NaiveDateTime)> = first_of(
         db,
         queue,

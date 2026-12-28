@@ -230,8 +230,8 @@ pub async fn read_one(
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
 
-    let transcript = Entity::find_by_id(transcript_id.as_str())
-        .filter(Column::GuildId.eq(data_id))
+    let transcript = search!(Entity => Id eq transcript_id.as_str(), GuildId eq data_id)
+        .into_select()
         .into_partial_model::<Kept>()
         .one(db)
         .await?;

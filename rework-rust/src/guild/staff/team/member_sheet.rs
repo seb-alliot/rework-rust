@@ -121,7 +121,7 @@ impl Rows {
                 .await
         };
         let (staff, warnings, activities, periods) = tokio::try_join!(
-            staff_member::Entity::find_by_id(line).one(db),
+            search!(staff_member::Entity => Id eq line).first(db),
             warnings,
             search!(activity::Entity => GuildId eq data_id, StaffUserId eq line, desc ActivityDate)
                 .limit(DAYS_SHOWN)

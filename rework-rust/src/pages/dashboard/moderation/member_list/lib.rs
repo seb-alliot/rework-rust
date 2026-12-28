@@ -27,10 +27,7 @@ use guild_members::directory::{progression_export, search};
 use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::csv_file::CsvFile,
-    forms::{
-        form_choices::{Choice, Select},
-        htmx_forms::is_from_htmx,
-    },
+    forms::form_choices::{Choice, Select},
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -151,7 +148,7 @@ pub async fn members(
     let search = Search::checked(request.query().unwrap_or_default());
     let path = search.route();
     let (shell, answer, zone, roles) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load_asked(&engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(async {
             search::read(visit.engine(), visit.member.clone(), query_in(&path)?).await
         }),
@@ -192,15 +189,11 @@ pub async fn members(
         query: search.text,
         text: kept_texts(TEXTS),
     };
-    let template = if is_from_htmx(&request.headers) {
-        PART
-    } else {
-        TEMPLATE
-    };
+    let template = if shell.is_some() { TEMPLATE } else { PART };
     Ok(render_page(
         request,
         template,
-        Some(&shell),
+        shell.as_ref(),
         "members",
         &page,
     ))

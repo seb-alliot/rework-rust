@@ -56,7 +56,7 @@
                     </h2>
                     {% if bot.covers %}
                         <p>
-                            <span class="found-bot__covers">{{ text.onb_migration_bots_covers }} :</span>
+                            <span class="found-bot__covers">{{ text.onb_migration_bots_covers }}{{ kotbo_text(key="common_colon") }}</span>
                             {% for cover in bot.covers %}{{ cover.label }}{% if not loop.last %}, {% endif %}{% endfor %}
                         </p>
                     {% endif %}

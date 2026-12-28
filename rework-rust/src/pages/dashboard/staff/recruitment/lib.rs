@@ -41,7 +41,6 @@ use guild_staff::organisation::poles;
 use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::{link_to, query_of},
     writing::translated_texts::{Texts, text, text_with, texts},
 };
@@ -185,7 +184,7 @@ async fn show(
     let view = View::of(asked);
     let manages = visit.member.access.can_manage_settings();
     let (shell, known, zone, settings) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         Known::ask(visit, view.shows_forms),
         visit.timezone(engine),
         async {
@@ -248,9 +247,6 @@ async fn show(
         save_step: text_with("recruit_script_step5", &[("mod", "{mod}")]),
         text: texts(texts::TEXTS),
     };
-    Ok(if is_from_htmx(&request.headers) {
-        render_page(request, CONTENT, None, NAME, &page)
-    } else {
-        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
-    })
+    let template = if shell.is_some() { TEMPLATE } else { CONTENT };
+    Ok(render_page(request, template, shell.as_ref(), NAME, &page))
 }

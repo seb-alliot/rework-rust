@@ -15,7 +15,7 @@ use runique::{
 use sea_orm::{DatabaseTransaction, TransactionTrait};
 use tokio::sync::OwnedMutexGuard;
 
-use super::{ActiveModel, Column, Entity, Model, changed};
+use super::{ActiveModel, Entity, Model, changed};
 use crate::threads::{
     thread_drafts::{self, HeldDraft, Making, is_draft},
     thread_rows,
@@ -56,9 +56,8 @@ pub async fn hold_configuration(
     }
     let turn = thread_rows::wait_for_turn(&member.guild_id, id).await;
     let transaction = engine.db.begin().await?;
-    let config = Entity::find()
-        .filter(Column::Id.eq(id))
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
+    let config = search!(Entity => Id eq id, GuildId eq member.guild_id.as_str())
+        .into_select()
         .lock_exclusive()
         .one(&transaction)
         .await?

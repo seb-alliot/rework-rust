@@ -33,23 +33,23 @@ pub(super) async fn events(reading: &Reading<'_>) -> Section<Events> {
         Option<String>,
         Option<String>,
     );
-    let rows: Vec<Row> = Entity::find()
-        .select_only()
-        .columns([
-            Column::Id,
-            Column::Title,
-            Column::Kind,
-            Column::Status,
-            Column::TriggerType,
-            Column::TriggerValue,
-        ])
-        .filter(Column::GuildId.eq(reading.data_id))
-        .filter(Column::Status.is_in([EventStatus::Published, EventStatus::Ongoing]))
-        .order_by_desc(Column::CreatedAt)
-        .limit(MOST_LISTED * 2)
-        .into_tuple()
-        .all(&reading.engine.db)
-        .await?;
+    let rows: Vec<Row> = search!(Entity =>
+        GuildId eq reading.data_id, Status in ([EventStatus::Published, EventStatus::Ongoing]),
+        desc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([
+        Column::Id,
+        Column::Title,
+        Column::Kind,
+        Column::Status,
+        Column::TriggerType,
+        Column::TriggerValue,
+    ])
+    .limit(MOST_LISTED * 2)
+    .into_tuple()
+    .all(&reading.engine.db)
+    .await?;
 
     // The dated ones first, the nearest ahead; those a number of members
     // starts close the list.
@@ -99,10 +99,9 @@ pub(super) struct Polls {
 pub(super) async fn polls(reading: &Reading<'_>) -> Section<Polls> {
     use poll::{Column, Entity};
     let db = &reading.engine.db;
-    let open = Entity::find()
-        .select_only()
-        .filter(Column::GuildId.eq(reading.data_id))
-        .filter(Column::Status.eq(PollStatus::Open));
+    let open = search!(Entity => GuildId eq reading.data_id, Status eq PollStatus::Open)
+        .into_select()
+        .select_only();
     let counted = open
         .clone()
         .expr_as(count(), "polls")

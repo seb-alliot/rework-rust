@@ -9,10 +9,14 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    translation::t,
     utils::aliases::ADb,
 };
 
-use super::events::{API_VERSION, PING};
+use super::{
+    events::{API_VERSION, PING},
+    failure_texts,
+};
 use attempt::attempt;
 use base_database::db::now;
 use base_security::crypto::random_text;
@@ -51,7 +55,7 @@ pub async fn ping(db: &ADb, webhook: webhook::Model) -> Result<Value, Failure> {
         "createdAt": iso_date(&now()),
         "guildId": webhook.guild_id,
         "data": {
-            "message": "Ceci est un envoi de test depuis le dashboard Kotbo.",
+            "message": t("api.webhook_test_message"),
             "webhookId": webhook.id,
         },
     });
@@ -80,8 +84,14 @@ pub async fn send(
     // bot would send the event a second time.
     let db = db.clone();
     let sent = tokio::spawn(async move { attempt(&db, &webhook, delivery).await }).await;
-    let sent = sent.map_err(|error| DbErr::Custom(error.to_string()))?;
-    Ok(sent?)
+    let mut sent = sent.map_err(|error| DbErr::Custom(error.to_string()))??;
+    // Here and not in the task, which doesn't know the visitor's language.
+    if sent["responseStatus"].is_null()
+        && let Some(why) = sent["responseBody"].as_str()
+    {
+        sent["responseBody"] = json!(failure_texts::translated(why));
+    }
+    Ok(sent)
 }
 
 /// Counts the failures in a row, and turns the webhook off when there are too
@@ -110,7 +120,7 @@ async fn count(
             let enabled = Expr::col(webhook::Column::Enabled);
             enabled.eq(true).and(failures().gte(MOST_FAILURES))
         };
-        let why = format!("Coupé automatiquement après {MOST_FAILURES} échecs d'affilée.");
+        let why = failure_texts::kept_with("api.webhook_cut", &MOST_FAILURES.to_string());
         let enabled: Expr = CaseStatement::new()
             .case(is_too_many(), false)
             .finally(Expr::col(webhook::Column::Enabled))

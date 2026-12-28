@@ -41,7 +41,7 @@ fn bad_request(why: &str) -> Failure {
 }
 
 async fn find_instance(db: &ADb, id: &str) -> Result<Model, Failure> {
-    let instance = Entity::find_by_id(id).one(db).await?;
+    let instance = search!(Entity => Id eq id).first(db).await?;
     instance.ok_or_else(not_found)
 }
 
@@ -205,10 +205,10 @@ pub async fn read_one(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let instance = find_instance(db, &instance_id).await?;
-    let servers: Vec<(String, bool)> = guild::Entity::find()
+    let servers: Vec<(String, bool)> = search!(guild::Entity => InstanceId eq instance_id)
+        .into_select()
         .select_only()
         .columns([guild::Column::Id, guild::Column::Activated])
-        .filter(guild::Column::InstanceId.eq(instance_id))
         .into_tuple()
         .all(db)
         .await?;

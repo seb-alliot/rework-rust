@@ -31,8 +31,8 @@ pub(crate) struct ServerSettings {
 /// The settings of the drops of the whole server; `None` for a server the
 /// database doesn't know.
 pub(crate) async fn of_server(db: &ADb, guild_id: &str) -> Result<Option<ServerSettings>, DbErr> {
-    guild::Entity::find()
-        .filter(guild::Column::Id.eq(guild_id))
+    search!(guild::Entity => Id eq guild_id)
+        .into_select()
         .into_partial_model()
         .one(db)
         .await

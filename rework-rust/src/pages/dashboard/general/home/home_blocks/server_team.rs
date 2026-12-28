@@ -11,6 +11,7 @@ use crate::{
     },
     layout::Item,
 };
+use base_writing::journal_texts::translated;
 use dashboard_frame::layout::page_frame::AuditEntry;
 use entities_settings::notification;
 use tools::writing::clock::{Clock, long_day};
@@ -135,11 +136,11 @@ pub fn last_changes(entries: &[AuditEntry], item: &Item, guild_id: &str) -> Card
             "user"
         },
         about: Some(About {
-            label: entry.module.clone(),
+            label: translated(&entry.module),
             tone: None,
             when: entry.date_iso.as_ref().map(age).unwrap_or_default(),
         }),
-        title: entry.action.clone(),
+        title: translated(&entry.action),
         aside: (item.col_span >= 2 && !entry.user.is_empty())
             .then(|| text_with("home_by_user", &[("user", &entry.user)])),
         ..Line::default()

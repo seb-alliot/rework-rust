@@ -30,7 +30,6 @@ use health::{Health, Locked};
 use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -169,7 +168,9 @@ async fn show(
     tab: Tab,
     asked: &Asked,
 ) -> Result<Response, Failure> {
-    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let Some((shell, state)) =
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers).await?
+    else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let is_free = state.plan == FREE;
@@ -190,12 +191,14 @@ async fn show(
         Tab::Predictions => page.show_forecast(visit, asked).await,
         Tab::Apercu | Tab::Sante => page.show_scores(visit, tab, asked).await,
     }
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "pulse", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "pulse",
+        &page,
+    ))
 }
 
 fn tabs(guild_id: &str, current: Tab, is_free: bool) -> Vec<PageTab> {

@@ -51,10 +51,8 @@ impl<'a> Contents<'a> {
         let db = &engine.db;
         Sections::of(db, member, EVENTS).await?;
         let data_id = data_server(db, &member.guild_id).await;
-        let event = event::Entity::find_by_id(id)
-            .filter(event::Column::GuildId.eq(data_id))
-            .filter(event::Column::Kind.eq(kind))
-            .one(db)
+        let event = search!(event::Entity => Id eq id, GuildId eq data_id, Kind eq kind)
+            .first(db)
             .await?;
         Ok(Self {
             engine,

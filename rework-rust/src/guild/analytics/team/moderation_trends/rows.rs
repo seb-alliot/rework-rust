@@ -34,12 +34,10 @@ pub(super) async fn read_rows(
     range: &Range,
 ) -> Result<(Vec<Given>, Counted, Counted, Vec<Report>), DbErr> {
     let given = |(from, over): (NaiveDateTime, NaiveDateTime)| {
-        sanction::Entity::find()
-            .select_only()
-            .filter(sanction::Column::GuildId.eq(data_id))
-            .filter(sanction::Column::CreatedAt.gte(from))
-            .filter(sanction::Column::CreatedAt.lt(over))
-            .filter(sanction::Column::ArchivedAt.is_null())
+        search!(sanction::Entity =>
+            GuildId eq data_id, CreatedAt gte from, CreatedAt lt over, ArchivedAt isnull)
+        .into_select()
+        .select_only()
     };
     let sanctions = given(range.instants())
         .columns([
@@ -65,16 +63,14 @@ pub(super) async fn read_rows(
             .all(db)
     };
     let (from, over) = range.instants();
-    let reports = report::Entity::find()
-        .select_only()
-        .columns([report::Column::SanctionId, report::Column::IncidentAt])
-        .filter(report::Column::GuildId.eq(data_id))
-        .filter(report::Column::CreatedAt.gte(from))
-        .filter(report::Column::CreatedAt.lt(over))
-        .filter(report::Column::SanctionId.is_not_null())
-        .limit(MOST_REPORTS)
-        .into_tuple::<(String, NaiveDateTime)>()
-        .all(db);
+    let reports = search!(report::Entity =>
+        GuildId eq data_id, CreatedAt gte from, CreatedAt lt over, SanctionId not_null)
+    .into_select()
+    .select_only()
+    .columns([report::Column::SanctionId, report::Column::IncidentAt])
+    .limit(MOST_REPORTS)
+    .into_tuple::<(String, NaiveDateTime)>()
+    .all(db);
     tokio::try_join!(
         sanctions,
         counted_before(sanction::Column::ModeratorUserId),

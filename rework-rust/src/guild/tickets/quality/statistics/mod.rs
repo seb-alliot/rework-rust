@@ -15,7 +15,7 @@ mod ticket_reads;
 pub use answers::*;
 use chrono::{NaiveDate, TimeDelta};
 use chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{prelude::*, translation::t};
 
 use crate::enter;
 use agents::agents_shown;
@@ -36,8 +36,6 @@ const DAYS: (f64, f64) = (7.0, 90.0);
 const MOST_AGENTS: usize = 30;
 
 const MOST_TAGS: usize = 20;
-
-const NO_TYPE: &str = "Sans type";
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -241,7 +239,7 @@ pub async fn read(
         backlog: backlog(&active, &objectives, now),
         unanswered: current.unanswered(),
         agents: agents_shown(&current.opened, &active, &ratings, since),
-        by_type: by_type(&current.opened),
+        by_type: by_type(&current.opened, &t("dashboard.th_type_none")),
         by_tag: by_tag(&current.opened),
     })
     .into_response())
@@ -259,10 +257,11 @@ fn volume_by_day(days: &[NaiveDate], curves: &ShownDailyCurves) -> Vec<VolumeOfD
         .collect()
 }
 
-fn by_type<'a>(opened: &[&'a Ticket]) -> Vec<ListedByType<'a>> {
+/// The tickets without a type are listed under a name of ours.
+fn by_type<'a>(opened: &[&'a Ticket], untyped: &'a str) -> Vec<ListedByType<'a>> {
     let mut types: InOrder<(usize, Vec<f64>)> = InOrder::new();
     for ticket in opened.iter().copied() {
-        let (count, lasted) = types.entry(ticket.type_label.as_deref().unwrap_or(NO_TYPE));
+        let (count, lasted) = types.entry(ticket.type_label.as_deref().unwrap_or(untyped));
         *count += 1;
         if let Some(closed_at) = ticket.closed_at {
             lasted.push(minutes_between(ticket.created_at, closed_at));

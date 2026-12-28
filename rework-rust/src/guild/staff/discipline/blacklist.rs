@@ -34,19 +34,19 @@ pub async fn remove(
     let data_id = data_server(db, &member.guild_id).await;
 
     let accounts = of_member_or_alone(db, &data_id, &user_id).await;
-    let staff: Vec<StaffLine> = staff_member::Entity::find()
-        .select_only()
-        .columns([
-            staff_member::Column::Id,
-            staff_member::Column::Grade,
-            staff_member::Column::Username,
-            staff_member::Column::UserId,
-        ])
-        .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
-        .filter(staff_member::Column::UserId.is_in(accounts))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let staff: Vec<StaffLine> = search!(staff_member::Entity =>
+        GuildId eq data_id.as_str(), UserId in (accounts))
+    .into_select()
+    .select_only()
+    .columns([
+        staff_member::Column::Id,
+        staff_member::Column::Grade,
+        staff_member::Column::Username,
+        staff_member::Column::UserId,
+    ])
+    .into_tuple()
+    .all(db)
+    .await?;
     if staff.is_empty() {
         return Err(refused(StatusCode::NOT_FOUND, "api.staff_member_not_found"));
     }

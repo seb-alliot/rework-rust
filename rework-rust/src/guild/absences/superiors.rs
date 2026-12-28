@@ -118,11 +118,10 @@ pub async fn read(
     let data_id = data_server(db, &member.guild_id).await;
     let data_id = data_id.as_str();
     let my_id = member.session.user_id.as_str();
-    let mine = staff::Entity::find()
+    let mine = search!(staff::Entity => GuildId eq data_id, UserId eq my_id)
+        .into_select()
         .select_only()
         .columns([staff::Column::Id, staff::Column::Grade])
-        .filter(staff::Column::GuildId.eq(data_id))
-        .filter(staff::Column::UserId.eq(my_id))
         .into_tuple::<(String, String)>()
         .one(db);
     let team = staff::Entity::find()
@@ -131,11 +130,10 @@ pub async fn read(
         .filter(staff::Column::Id.not_in_subquery(blacklisted()))
         .into_partial_model::<Colleague>()
         .all(db);
-    let grades = grade::Entity::find()
+    let grades = search!(grade::Entity => GuildId eq data_id, Enabled eq true)
+        .into_select()
         .select_only()
         .columns([grade::Column::Name, grade::Column::SortOrder])
-        .filter(grade::Column::GuildId.eq(data_id))
-        .filter(grade::Column::Enabled.eq(true))
         .into_tuple::<(String, i32)>()
         .all(db);
     let read = async { tokio::try_join!(mine, team, grades, tutorings(db, data_id)) };

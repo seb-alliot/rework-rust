@@ -150,8 +150,8 @@ impl Read {
                 protection::Entity::find_by_id(id)
                     .into_partial_model::<Protection>()
                     .one(db),
-                auto_mod::Entity::find()
-                    .filter(auto_mod::Column::GuildId.eq(id))
+                search!(auto_mod::Entity => GuildId eq id)
+                    .into_select()
                     .into_partial_model::<AutoMod>()
                     .one(db),
             )
@@ -236,16 +236,16 @@ async fn dormant(db: &ADb, data_id: &str, admins: &[&str]) -> Result<HashSet<Str
         return Ok(HashSet::new());
     }
     let limit = now() - TimeDelta::days(DORMANT_DAYS);
-    let rows: Vec<(String, Option<NaiveDateTime>, NaiveDateTime)> = profile::Entity::find()
-        .select_only()
-        .column(profile::Column::UserId)
-        .column(profile::Column::LastMessageAt)
-        .column(profile::Column::LastSeenAt)
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::UserId.is_in(admins.iter().copied()))
-        .into_tuple()
-        .all(db)
-        .await?;
+    let rows: Vec<(String, Option<NaiveDateTime>, NaiveDateTime)> = search!(profile::Entity =>
+        GuildId eq data_id, UserId in (admins))
+    .into_select()
+    .select_only()
+    .column(profile::Column::UserId)
+    .column(profile::Column::LastMessageAt)
+    .column(profile::Column::LastSeenAt)
+    .into_tuple()
+    .all(db)
+    .await?;
     Ok(rows
         .into_iter()
         .filter(|(_, message, seen)| message.unwrap_or(*seen) < limit)

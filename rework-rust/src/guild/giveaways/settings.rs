@@ -123,7 +123,7 @@ impl InForce {
 /// a network.
 pub(super) async fn in_force(engine: &AEngine, guild_id: &str) -> Result<InForce, DbErr> {
     let (settings, chosen) = tokio::join!(
-        Entity::find_by_id(guild_id.to_string()).one(&engine.db),
+        search!(Entity => GuildId eq guild_id.to_string()).first(&engine.db),
         cache::server_language::chosen(engine, guild_id)
     );
     Ok(InForce {

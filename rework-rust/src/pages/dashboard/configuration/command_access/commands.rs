@@ -8,7 +8,7 @@ use guild_economy::command_rules::Rule;
 use tools::{
     forms::form_choices::{Choice, with_missing_choices},
     page::filter_links::FilterLink,
-    writing::translated_texts::{number, text, text_with},
+    writing::translated_texts::{labeled, number, text, text_with},
 };
 
 /// The filters: how the address or the bot names them, and their text.
@@ -192,8 +192,7 @@ impl Commands {
             .find(|filter| asked.filter.as_deref() == Some(filter))
             .unwrap_or(ALL);
         let off = rules.iter().filter(|rule| !rule.enabled).count();
-        let figure =
-            |name: &str, count: usize| format!("{} : {}", text(name), number(count as i64));
+        let figure = |name: &str, count: usize| labeled(text(name), number(count as i64));
         let figures = vec![
             figure("commands_kpi_total", catalog.len()),
             figure("commands_kpi_restrictions", rules.len() - off),

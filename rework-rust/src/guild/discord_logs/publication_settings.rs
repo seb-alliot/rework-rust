@@ -28,7 +28,8 @@ pub struct PublicationSettings {
 
 /// Whatever isn't expected is the usual value.
 pub async fn saved(db: &ADb, guild_id: &str) -> Result<PublicationSettings, DbErr> {
-    let row: Option<(String, Value, bool, i32)> = Entity::find()
+    let row: Option<(String, Value, bool, i32)> = search!(Entity => Id eq guild_id)
+        .into_select()
         .select_only()
         .columns([
             Column::LogFormat,
@@ -36,7 +37,6 @@ pub async fn saved(db: &ADb, guild_id: &str) -> Result<PublicationSettings, DbEr
             Column::LogAttachmentCopy,
             Column::LogMessageCacheHours,
         ])
-        .filter(Column::Id.eq(guild_id))
         .into_tuple()
         .one(db)
         .await?;
@@ -69,10 +69,10 @@ pub struct Places {
 }
 
 pub async fn places(db: &ADb, guild_id: &str) -> Result<Places, DbErr> {
-    let row: Option<(Option<String>, Option<Vec<String>>)> = Entity::find()
+    let row: Option<(Option<String>, Option<Vec<String>>)> = search!(Entity => Id eq guild_id)
+        .into_select()
         .select_only()
         .columns([Column::LogChannelId, Column::LogIgnoredChannelIds])
-        .filter(Column::Id.eq(guild_id))
         .into_tuple()
         .one(db)
         .await?;

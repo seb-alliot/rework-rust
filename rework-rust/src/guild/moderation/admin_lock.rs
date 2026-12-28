@@ -94,7 +94,7 @@ pub async fn read_one(
 }
 
 fn of_server(guild_id: &str) -> Select<Entity> {
-    Entity::find().filter(Column::GuildId.eq(guild_id))
+    search!(Entity => GuildId eq guild_id).into_select()
 }
 
 async fn find_request(db: &ADb, guild_id: &str, request_id: &str) -> Result<Option<Model>, DbErr> {

@@ -1,5 +1,6 @@
 //! What this page answers, as sent in JSON.
 use runique::prelude::Serialize;
+use std::borrow::Cow;
 
 use super::{
     days,
@@ -33,7 +34,7 @@ pub struct ShownPeriodSummary<'a> {
 #[serde(rename_all = "camelCase")]
 pub struct TopInviter<'a> {
     pub inviter_id: &'a str,
-    pub tag: &'a str,
+    pub tag: Cow<'a, str>,
     pub count: i64,
 }
 
@@ -41,7 +42,7 @@ pub struct TopInviter<'a> {
 #[serde(rename_all = "camelCase")]
 pub struct TopModerator<'a> {
     pub user_id: &'a str,
-    pub moderator_tag: &'a str,
+    pub moderator_tag: Cow<'a, str>,
     pub count: usize,
     pub avatar_url: Option<&'a str>,
 }
@@ -52,7 +53,7 @@ pub struct TopModerator<'a> {
 pub struct TopSanctioned<'a> {
     pub user_id: &'a str,
     pub target_user_id: &'a str,
-    pub target_tag: &'a str,
+    pub target_tag: Cow<'a, str>,
     pub count: usize,
     pub avatar_url: Option<&'a str>,
 }

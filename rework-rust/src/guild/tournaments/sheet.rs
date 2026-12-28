@@ -11,9 +11,8 @@ use base_discord_people::present_members::{Known, known_members, usual_picture};
 use base_web::response::Failure;
 use base_writing::{format::iso_date, name_order::place_of};
 use entities_community_life::{
-    tournament::{Column, Entity},
-    tournament_match_slot as slot, tournament_team as team, tournament_team_member as player,
-    tournament_waiter as waiter,
+    tournament::Entity, tournament_match_slot as slot, tournament_team as team,
+    tournament_team_member as player, tournament_waiter as waiter,
 };
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
@@ -35,27 +34,24 @@ pub struct Player {
 
 /// The teams that hold a place, by entrant.
 async fn teams(db: &ADb, tournament_id: &str) -> Result<HashMap<String, Team>, DbErr> {
-    let teams = team::Entity::find()
+    let teams = search!(team::Entity => TournamentId eq tournament_id, EntrantId not_null)
+        .into_select()
         .select_only()
         .columns([
             team::Column::Id,
             team::Column::EntrantId,
             team::Column::Code,
         ])
-        .filter(team::Column::TournamentId.eq(tournament_id))
-        .filter(team::Column::EntrantId.is_not_null())
         .into_tuple::<(String, Option<String>, String)>()
         .all(db);
-    let players = player::Entity::find()
+    let players = search!(player::Entity => TournamentId eq tournament_id, asc CreatedAt, asc Id)
+        .into_select()
         .select_only()
         .columns([
             player::Column::TeamId,
             player::Column::UserId,
             player::Column::Name,
         ])
-        .filter(player::Column::TournamentId.eq(tournament_id))
-        .order_by_asc(player::Column::CreatedAt)
-        .order_by_asc(player::Column::Id)
         .into_tuple::<(String, String, String)>()
         .all(db);
     let (teams, players) = tokio::try_join!(teams, players)?;
@@ -119,17 +115,18 @@ pub async fn read(
     let db = &engine.db;
     Sections::to_see(db, &member, TOURNAMENTS).await?;
     let guild_id = member.guild_id.as_str();
-    let tournament = Entity::find_by_id(tournament_id.as_str())
-        .filter(Column::GuildId.eq(data_server(db, guild_id).await))
-        .one(db)
-        .await?;
+    let tournament = search!(Entity =>
+        Id eq tournament_id.as_str(), GuildId eq data_server(db, guild_id).await)
+    .first(db)
+    .await?;
     let Some(tournament) = tournament else {
         let why = json!({ "error": t("api.tournament_not_found"), "code": "tournament_not_found" });
         return Err(Failure::Refused(StatusCode::NOT_FOUND, why));
     };
 
     let asked = [&tournament];
-    let slots = slot::Entity::find()
+    let slots = search!(slot::Entity => TournamentId eq tournament_id.as_str())
+        .into_select()
         .select_only()
         .columns([
             slot::Column::Phase,
@@ -139,17 +136,15 @@ pub async fn read(
             slot::Column::StartsAt,
             slot::Column::Place,
         ])
-        .filter(slot::Column::TournamentId.eq(tournament_id.as_str()))
         .into_tuple::<(i32, String, i32, i32, Option<NaiveDateTime>, String)>()
         .all(db);
-    let waiters = waiter::Entity::find()
-        .select_only()
-        .columns([waiter::Column::UserId, waiter::Column::Name])
-        .filter(waiter::Column::TournamentId.eq(tournament_id.as_str()))
-        .order_by_asc(waiter::Column::CreatedAt)
-        .order_by_asc(waiter::Column::Id)
-        .into_tuple::<(String, String)>()
-        .all(db);
+    let waiters = search!(waiter::Entity =>
+        TournamentId eq tournament_id.as_str(), asc CreatedAt, asc Id)
+    .into_select()
+    .select_only()
+    .columns([waiter::Column::UserId, waiter::Column::Name])
+    .into_tuple::<(String, String)>()
+    .all(db);
     let (mut loaded, mut teams, slots, waiters) =
         tokio::try_join!(load(db, &asked), teams(db, &tournament_id), slots, waiters)?;
     // `load` answers for each tournament it is given.

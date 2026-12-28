@@ -31,16 +31,15 @@ pub(super) async fn changed(engine: &AEngine, guild_id: &str) {
 async fn mirror_channels(db: &ADb, guild_id: &str) -> Result<(), DbErr> {
     let transaction = db.begin().await?;
     hold_server(&transaction, guild_id).await?;
-    let channels: Vec<String> = Entity::find()
-        .select_only()
-        .column(Column::ChannelId)
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::Enabled.eq(true))
-        .distinct()
-        .order_by_asc(Column::ChannelId)
-        .into_tuple()
-        .all(&transaction)
-        .await?;
+    let channels: Vec<String> = search!(Entity =>
+        GuildId eq guild_id, Enabled eq true, asc ChannelId)
+    .into_select()
+    .select_only()
+    .column(Column::ChannelId)
+    .distinct()
+    .into_tuple()
+    .all(&transaction)
+    .await?;
     let changes = guild::ActiveModel {
         auto_thread_channels: Set(Some(channels)),
         ..Default::default()
@@ -51,9 +50,7 @@ async fn mirror_channels(db: &ADb, guild_id: &str) -> Result<(), DbErr> {
 
 /// Each server of a network keeps its own configurations.
 pub(super) fn of_channel(guild_id: &str, channel_id: &str) -> Select<Entity> {
-    Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::ChannelId.eq(channel_id))
+    search!(Entity => GuildId eq guild_id, ChannelId eq channel_id).into_select()
 }
 
 /// The configuration `id` of the server; refused when it has none.

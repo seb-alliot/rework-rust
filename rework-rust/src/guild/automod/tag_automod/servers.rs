@@ -39,12 +39,10 @@ struct KnownServer {
 /// The members still on the server who display the tag of another one. The
 /// profiles are shared by the servers of a network.
 fn wearing_a_tag(data_id: &str) -> Select<profile::Entity> {
-    profile::Entity::find()
+    search!(profile::Entity => GuildId eq data_id, GuildLeftAt isnull, PrimaryGuildId not_null)
+        .into_select()
         .select_only()
         .column(profile::Column::PrimaryGuildId)
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::GuildLeftAt.is_null())
-        .filter(profile::Column::PrimaryGuildId.is_not_null())
 }
 
 fn servers_worn(data_id: &str) -> SelectStatement {
@@ -54,7 +52,7 @@ fn servers_worn(data_id: &str) -> SelectStatement {
 /// The servers a search names, by name, tag or identifier. Every other server
 /// without one.
 fn listed(guild_id: &str, searched: &str) -> Select<Entity> {
-    let servers = Entity::find().filter(Column::GuildId.ne(guild_id));
+    let servers = search!(Entity => GuildId ne guild_id).into_select();
     if searched.is_empty() {
         return servers;
     }

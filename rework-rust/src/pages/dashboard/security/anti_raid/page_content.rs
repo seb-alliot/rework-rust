@@ -26,7 +26,6 @@ use named_members::Identity;
 use page_settings_cards::{Card, Config, is_on, setting_text};
 use tools::{
     figures::measures::CountedTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -95,7 +94,7 @@ pub(super) fn show(
         let list = asked.list;
         let is_vision = tab == "vision";
         let (shell, zone, settings, waiting, tab_answers) = tokio::join!(
-            page_frame::load(engine, &visit.member, PATH),
+            page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
             visit.timezone(engine),
             Saved::read(visit),
             read_waiting(visit),
@@ -184,12 +183,14 @@ pub(super) fn show(
             text: kept_texts(TEXTS),
         };
         insert_forms(&mut request);
-        let (template, shell) = if is_from_htmx(&request.headers) {
-            (PARTS, None)
-        } else {
-            (TEMPLATE, Some(&shell))
-        };
-        Ok(render_page(request, template, shell, "raid", &page))
+        let template = if shell.is_some() { TEMPLATE } else { PARTS };
+        Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "raid",
+            &page,
+        ))
     })
 }
 

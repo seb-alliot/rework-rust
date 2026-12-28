@@ -34,10 +34,8 @@ pub(super) async fn days(
     guild_id: &str,
     (start, end): (String, String),
 ) -> Result<HashMap<String, Day>, DbErr> {
-    let days = day::Entity::find()
-        .filter(day::Column::GuildId.eq(guild_id))
-        .filter(day::Column::DateKey.gte(start))
-        .filter(day::Column::DateKey.lte(end))
+    let days = search!(day::Entity => GuildId eq guild_id, DateKey gte start, DateKey lte end)
+        .into_select()
         .into_partial_model::<Day>()
         .all(db)
         .await?;

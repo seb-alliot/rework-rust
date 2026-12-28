@@ -17,7 +17,6 @@ use bot_administrators::{Admin, Decision};
 use entities_kotbo_admin::{global_admin, global_blacklist};
 
 const IMAGES: &str = "https://cdn.discordapp.com";
-const UNKNOWN: &str = "Inconnu";
 /// Accounts asked to Discord at the same time: one answered, the next is asked.
 const CONCURRENCY: usize = 8;
 
@@ -83,7 +82,7 @@ async fn with_accounts(rows: Vec<(String, Value)>) -> Vec<WithAccount> {
             // Listed by their account: each comes once.
             let (username, avatar_url) = match known.remove(&user_id) {
                 Some((name, picture)) => (name, Some(picture)),
-                None => (UNKNOWN.to_string(), None),
+                None => (t("dashboard.d7_unknown").into_owned(), None),
             };
             WithAccount {
                 row,

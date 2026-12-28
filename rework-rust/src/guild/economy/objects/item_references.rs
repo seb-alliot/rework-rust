@@ -123,14 +123,14 @@ pub(crate) async fn follow_in_rewards(
             .await?;
     }
 
-    let monsters = monster::Entity::find()
+    let monsters = search!(monster::Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([
             monster::Column::Id,
             monster::Column::Drops,
             monster::Column::FirstKillItemName,
         ])
-        .filter(monster::Column::GuildId.eq(data_id))
         .into_tuple::<(String, Value, Option<String>)>()
         .all(db)
         .await?;
@@ -166,10 +166,10 @@ pub(crate) async fn follow_in_recipes(
     data_id: &str,
     change: &Change<'_>,
 ) -> Result<(), DbErr> {
-    let recipes = recipe::Entity::find()
+    let recipes = search!(recipe::Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([recipe::Column::Id, recipe::Column::Ingredients])
-        .filter(recipe::Column::GuildId.eq(data_id))
         .into_tuple::<(String, Value)>()
         .all(db)
         .await?;

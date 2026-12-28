@@ -127,10 +127,10 @@ async fn drawable(engine: &AEngine, user_id: &str) -> Result<HashSet<String>, Db
         return Ok(kept);
     }
     let db = &engine.db;
-    let written: Vec<String> = user_achievement::Entity::find()
+    let written: Vec<String> = search!(user_achievement::Entity => UserId eq user_id)
+        .into_select()
         .select_only()
         .column(user_achievement::Column::AchievementId)
-        .filter(user_achievement::Column::UserId.eq(user_id))
         .into_tuple()
         .all(db)
         .await?;
@@ -146,7 +146,9 @@ async fn drawable(engine: &AEngine, user_id: &str) -> Result<HashSet<String>, Db
 }
 
 async fn line_of(db: &ADb, user_id: &str) -> Result<Option<Model>, DbErr> {
-    Entity::find_by_id(user_id.to_string()).one(db).await
+    search!(Entity => UserId eq user_id.to_string())
+        .first(db)
+        .await
 }
 
 /// The member's card. What is kept for some is checked again at each read: a

@@ -44,7 +44,8 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let confessions: Vec<Shown> = Entity::find()
+    let confessions: Vec<Shown> = search!(Entity => GuildId eq data_id, desc Number)
+        .into_select()
         .select_only()
         .columns([
             Column::Number,
@@ -53,8 +54,6 @@ pub async fn read(
             Column::RevealedAt,
             Column::DeletedAt,
         ])
-        .filter(Column::GuildId.eq(data_id))
-        .order_by_desc(Column::Number)
         .limit(MOST_CONFESSIONS)
         .into_tuple()
         .all(db)

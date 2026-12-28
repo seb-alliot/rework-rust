@@ -45,11 +45,10 @@ pub async fn search(
     let mut wanted =
         Condition::any().add(card::Column::Title.ilike(like_pattern("%", searched, "%")));
     if let Some((key, number)) = reference_in(searched) {
-        let list_id = list::Entity::find()
+        let list_id = search!(list::Entity => GuildId eq data_id, Key eq key)
+            .into_select()
             .select_only()
             .column(list::Column::Id)
-            .filter(list::Column::GuildId.eq(data_id))
-            .filter(list::Column::Key.eq(key))
             .into_tuple::<String>()
             .one(db)
             .await?;
@@ -125,11 +124,10 @@ pub async fn read_for_source(
     }
     let data_id = data_server(db, &member.guild_id).await;
     let data_id = data_id.as_str();
-    let lists = list::Entity::find()
+    let lists = search!(list::Entity => GuildId eq data_id, asc CreatedAt)
+        .into_select()
         .select_only()
         .columns([list::Column::Id, list::Column::Name, list::Column::Modules])
-        .filter(list::Column::GuildId.eq(data_id))
-        .order_by_asc(list::Column::CreatedAt)
         .into_tuple::<(String, String, Option<Vec<String>>)>()
         .all(db)
         .await?;

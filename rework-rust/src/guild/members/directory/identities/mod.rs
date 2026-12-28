@@ -128,7 +128,8 @@ async fn named_in_database(
     if user_ids.is_empty() {
         return Ok(HashMap::new());
     }
-    let rows: Vec<Row> = Entity::find()
+    let rows: Vec<Row> = search!(Entity => GuildId eq data_id, UserId in (user_ids))
+        .into_select()
         .select_only()
         .columns([
             Column::UserId,
@@ -141,8 +142,6 @@ async fn named_in_database(
             Column::PrimaryGuildBadge,
             Column::BoostingSince,
         ])
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::UserId.is_in(user_ids.iter().copied()))
         .into_tuple()
         .all(db)
         .await?;

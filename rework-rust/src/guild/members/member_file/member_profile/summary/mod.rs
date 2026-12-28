@@ -182,7 +182,8 @@ type Identity = Option<(
 )>;
 
 async fn identity(db: &ADb, data_id: &str, user_id: &str) -> Result<Identity, DbErr> {
-    profile::Entity::find()
+    search!(profile::Entity => GuildId eq data_id, UserId eq user_id)
+        .into_select()
         .select_only()
         .columns([
             profile::Column::AccountCreatedAt,
@@ -190,8 +191,6 @@ async fn identity(db: &ADb, data_id: &str, user_id: &str) -> Result<Identity, Db
             profile::Column::GuildLeftAt,
             profile::Column::IsSuspectedDc,
         ])
-        .filter(profile::Column::GuildId.eq(data_id))
-        .filter(profile::Column::UserId.eq(user_id))
         .into_tuple()
         .one(db)
         .await
@@ -221,11 +220,10 @@ async fn reputation(db: &ADb, data_id: &str, user_id: &str) -> Result<Reputation
 type Invited = Vec<(NaiveDateTime, Option<NaiveDateTime>)>;
 
 async fn invited(db: &ADb, guild_id: &str, user_id: &str) -> Result<Invited, DbErr> {
-    arrival::Entity::find()
+    search!(arrival::Entity => GuildId eq guild_id, InviterId eq user_id)
+        .into_select()
         .select_only()
         .columns([arrival::Column::JoinedAt, arrival::Column::LeftAt])
-        .filter(arrival::Column::GuildId.eq(guild_id))
-        .filter(arrival::Column::InviterId.eq(user_id))
         .limit(MOST_INVITED)
         .into_tuple()
         .all(db)

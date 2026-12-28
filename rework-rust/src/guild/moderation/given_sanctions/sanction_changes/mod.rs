@@ -92,18 +92,18 @@ pub async fn check_removal(db: &ADb, member: &InGuild) -> Result<(), Failure> {
 pub async fn delete_one(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let found: Option<(SanctionType, Option<String>, String)> = sanction::Entity::find()
-        .select_only()
-        .columns([
-            sanction::Column::Kind,
-            sanction::Column::TargetTag,
-            sanction::Column::TargetUserId,
-        ])
-        .filter(sanction::Column::Id.eq(id))
-        .filter(sanction::Column::GuildId.eq(data_id.as_str()))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let found: Option<(SanctionType, Option<String>, String)> = search!(sanction::Entity =>
+        Id eq id, GuildId eq data_id.as_str())
+    .into_select()
+    .select_only()
+    .columns([
+        sanction::Column::Kind,
+        sanction::Column::TargetTag,
+        sanction::Column::TargetUserId,
+    ])
+    .into_tuple()
+    .one(db)
+    .await?;
     let Some((kind, target_tag, target_user_id)) = found else {
         let why = t("api.sanction_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));

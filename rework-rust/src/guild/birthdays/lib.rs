@@ -213,7 +213,7 @@ pub async fn read(
         .date_naive();
 
     let (saved, soon, (total, visible), signups, gifts) = tokio::try_join!(
-        config::Entity::find_by_id(data_id.clone()).one(db),
+        search!(config::Entity => GuildId eq data_id.clone()).first(db),
         upcoming(db, &data_id, today),
         counts(db, &data_id),
         signups(db, &data_id),

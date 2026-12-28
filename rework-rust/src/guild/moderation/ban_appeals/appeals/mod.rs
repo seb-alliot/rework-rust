@@ -114,9 +114,8 @@ pub async fn read_one(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let found = appeal::Entity::find_by_id(appeal_id.as_str())
-        .filter(appeal::Column::GuildId.eq(data_id.as_str()))
-        .one(db)
+    let found = search!(appeal::Entity => Id eq appeal_id.as_str(), GuildId eq data_id.as_str())
+        .first(db)
         .await?;
     let Some(found) = found else {
         let why = t("api.appeal_not_found");
@@ -165,25 +164,24 @@ async fn record_of(
         Option<NaiveDateTime>,
         bool,
     );
-    let record: Vec<Row> = sanction::Entity::find()
-        .select_only()
-        .columns([
-            sanction::Column::Id,
-            sanction::Column::Kind,
-            sanction::Column::Status,
-            sanction::Column::Reason,
-            sanction::Column::CreatedAt,
-            sanction::Column::ModeratorTag,
-            sanction::Column::ArchivedAt,
-            sanction::Column::Appealable,
-        ])
-        .filter(sanction::Column::GuildId.eq(data_id))
-        .filter(sanction::Column::TargetUserId.eq(user_id))
-        .order_by_desc(sanction::Column::CreatedAt)
-        .limit(MOST_OF_RECORD)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let record: Vec<Row> = search!(sanction::Entity =>
+        GuildId eq data_id, TargetUserId eq user_id, desc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([
+        sanction::Column::Id,
+        sanction::Column::Kind,
+        sanction::Column::Status,
+        sanction::Column::Reason,
+        sanction::Column::CreatedAt,
+        sanction::Column::ModeratorTag,
+        sanction::Column::ArchivedAt,
+        sanction::Column::Appealable,
+    ])
+    .limit(MOST_OF_RECORD)
+    .into_tuple()
+    .all(db)
+    .await?;
     Ok(record
         .into_iter()
         .map(
@@ -216,22 +214,21 @@ async fn earlier_appeals(
         Option<NaiveDateTime>,
         Option<String>,
     );
-    let earlier: Vec<Row> = appeal::Entity::find()
-        .select_only()
-        .columns([
-            appeal::Column::Id,
-            appeal::Column::Status,
-            appeal::Column::CreatedAt,
-            appeal::Column::DecidedAt,
-            appeal::Column::DecisionReason,
-        ])
-        .filter(appeal::Column::GuildId.eq(data_id))
-        .filter(appeal::Column::UserId.eq(appeal.user_id.as_str()))
-        .filter(appeal::Column::Id.ne(appeal.id.as_str()))
-        .order_by_desc(appeal::Column::CreatedAt)
-        .into_tuple()
-        .all(db)
-        .await?;
+    let earlier: Vec<Row> = search!(appeal::Entity =>
+        GuildId eq data_id, UserId eq appeal.user_id.as_str(), Id ne appeal.id.as_str(),
+        desc CreatedAt)
+    .into_select()
+    .select_only()
+    .columns([
+        appeal::Column::Id,
+        appeal::Column::Status,
+        appeal::Column::CreatedAt,
+        appeal::Column::DecidedAt,
+        appeal::Column::DecisionReason,
+    ])
+    .into_tuple()
+    .all(db)
+    .await?;
     Ok(earlier
         .into_iter()
         .map(

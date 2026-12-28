@@ -43,9 +43,8 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
-    let existing = Entity::find_by_id(code_id.as_str())
-        .filter(Column::GuildId.eq(data_id))
-        .one(db)
+    let existing = search!(Entity => Id eq code_id.as_str(), GuildId eq data_id)
+        .first(db)
         .await?;
     let Some(existing) = existing else {
         return Err(refused(StatusCode::NOT_FOUND, "invalid_code"));

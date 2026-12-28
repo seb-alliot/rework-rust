@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use crate::member_case::{Case, said};
-use base_writing::format::name_sort_key;
+use base_writing::{format::name_sort_key, journal_texts::translated};
 use dashboard_frame::visit::server_choices;
 use page_journal_table::details::{Details, Names};
 use tools::{
@@ -59,8 +59,8 @@ impl LogsTab {
                 .collect(),
         };
         Self {
-            modules: values(logs.iter().map(|log| log.module.as_str())),
-            sources: values(logs.iter().map(|log| log.source.as_str())),
+            modules: values(logs.iter().map(|log| translated(&log.module))),
+            sources: values(logs.iter().map(|log| translated(&log.source))),
             count: said::shown_count_text(logs.len()),
             logs: logs
                 .iter()
@@ -69,20 +69,26 @@ impl LogsTab {
                     let details = written
                         .map(|details| Details::of(details, log.channel_id.as_deref(), &names));
                     let channel = details.as_ref().and_then(Details::channel_id);
+                    let [action, module, source] =
+                        [&log.action, &log.module, &log.source].map(|written| translated(written));
                     ShownLog {
-                        action: log.action.clone(),
-                        module: log.module.clone(),
-                        source: log.source.clone(),
                         date: LocalDate::of(&log.date, Written::Precise, case.zone),
                         at: log.date.timestamp_millis(),
                         searched: [
+                            // As written, and as shown.
                             log.action.as_str(),
                             log.module.as_str(),
                             log.source.as_str(),
+                            &action,
+                            &module,
+                            &source,
                             written.unwrap_or_default(),
                         ]
                         .join("\n")
                         .to_lowercase(),
+                        action,
+                        module,
+                        source,
                         channel: channel.map(|id| said::channel(id, &names.channels)),
                         details,
                     }
@@ -92,11 +98,8 @@ impl LogsTab {
     }
 }
 
-fn values<'a>(of: impl Iterator<Item = &'a str>) -> Vec<String> {
-    let mut values: Vec<String> = of
-        .filter(|value| !value.is_empty())
-        .map(str::to_string)
-        .collect();
+fn values(of: impl Iterator<Item = String>) -> Vec<String> {
+    let mut values: Vec<String> = of.filter(|value| !value.is_empty()).collect();
     values.sort_by_cached_key(|value| name_sort_key(value));
     values.dedup();
     values

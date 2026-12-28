@@ -166,10 +166,10 @@ pub async fn remove(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let name = Entity::find_by_id(role_id.as_str())
+    let name = search!(Entity => Id eq role_id.as_str(), GuildId eq data_id)
+        .into_select()
         .select_only()
         .column(Column::Name)
-        .filter(Column::GuildId.eq(data_id))
         .into_tuple::<String>()
         .one(db)
         .await?

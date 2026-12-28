@@ -229,22 +229,21 @@ async fn shown_elsewhere(
     sees_lotteries: bool,
 ) -> Result<HashSet<String>, DbErr> {
     type Ids = Result<Vec<String>, DbErr>;
-    let of_meetings = meeting::Entity::find()
-        .select_only()
-        .column(meeting::Column::DiscordEventId)
-        .filter(meeting::Column::GuildId.eq(period.data_id))
-        .filter(meeting::Column::DiscordEventId.is_not_null())
-        .into_tuple::<String>()
-        .all(period.db);
+    let of_meetings = search!(meeting::Entity =>
+        GuildId eq period.data_id, DiscordEventId not_null)
+    .into_select()
+    .select_only()
+    .column(meeting::Column::DiscordEventId)
+    .into_tuple::<String>()
+    .all(period.db);
     let of_tournaments = async {
         if !sees_tournaments {
             return Ids::Ok(Vec::new());
         }
-        tournament::Entity::find()
+        search!(tournament::Entity => GuildId eq period.data_id, DiscordEventId not_null)
+            .into_select()
             .select_only()
             .column(tournament::Column::DiscordEventId)
-            .filter(tournament::Column::GuildId.eq(period.data_id))
-            .filter(tournament::Column::DiscordEventId.is_not_null())
             .into_tuple()
             .all(period.db)
             .await
@@ -253,11 +252,10 @@ async fn shown_elsewhere(
         if !sees_lotteries {
             return Ids::Ok(Vec::new());
         }
-        lottery::Entity::find()
+        search!(lottery::Entity => GuildId eq period.data_id, DiscordEventId not_null)
+            .into_select()
             .select_only()
             .column(lottery::Column::DiscordEventId)
-            .filter(lottery::Column::GuildId.eq(period.data_id))
-            .filter(lottery::Column::DiscordEventId.is_not_null())
             .into_tuple()
             .all(period.db)
             .await

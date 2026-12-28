@@ -16,7 +16,11 @@ pub mod setup_funnel;
 
 use chrono::{Days, TimeDelta};
 use chrono_tz::Europe::Paris;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{
+    prelude::*,
+    translation::{t, tf},
+    utils::aliases::ADb,
+};
 
 use base_cache::shared_with_bot::{keep_text, kept_text};
 use base_web::request::text_asked;
@@ -209,7 +213,7 @@ impl Names {
     fn get(&self, id: &str) -> String {
         match self.0.get(id) {
             Some(name) => name.clone(),
-            None => format!("Serveur {id}"),
+            None => tf("api.unnamed_server", &[id]),
         }
     }
 }

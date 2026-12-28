@@ -2,7 +2,6 @@
 //! against, for the dialog that shows it.
 use runique::{http::request::Request as Page, prelude::*};
 
-use super::PATH;
 use base_web::response::Failure;
 use dashboard_frame::{
     community::bot_deeds::refused_by,
@@ -57,9 +56,9 @@ pub async fn voters(
         let named = path_with("suggestion_id", suggestion)?;
         guild_voters::read(visit.engine(), visit.member.clone(), named).await
     });
-    let (shell, read) = tokio::join!(page_frame::load(&engine, &visit.member, PATH), read);
+    let (state, read) = tokio::join!(page_frame::load_state(&engine, &visit.member), read);
     let Answer { up, down } = read.map_err(refused_by)?;
-    let Some((_, state)) = shell? else {
+    let Some(state) = state? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let files = MemberFiles::of(&visit, &state);

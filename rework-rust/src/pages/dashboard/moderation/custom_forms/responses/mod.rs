@@ -25,7 +25,6 @@ use saved::{Answer, every, read};
 use shown_responses::Content;
 use tools::{
     answers::route_answers::{path_with, read_answer},
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -95,10 +94,10 @@ pub async fn responses(
         Some(_) => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let from = asked.map(|Query(asked)| asked.from).unwrap_or_default();
-    let (Some((shell, state)), zone) =
-        tokio::try_join!(page_frame::load(&engine, &visit.member, PATH), async {
-            Ok(visit.timezone(&engine).await?)
-        },)?
+    let (Some((shell, state)), zone) = tokio::try_join!(
+        page_frame::load_asked(&engine, &visit.member, PATH, &request.headers),
+        async { Ok(visit.timezone(&engine).await?) },
+    )?
     else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
@@ -168,15 +167,11 @@ pub async fn responses(
         content,
         text: kept_texts(texts::RESPONSES),
     };
-    let template = if is_from_htmx(&request.headers) {
-        PART
-    } else {
-        TEMPLATE
-    };
+    let template = if shell.is_some() { TEMPLATE } else { PART };
     Ok(render_page(
         request,
         template,
-        Some(&shell),
+        shell.as_ref(),
         "responses",
         &page,
     ))

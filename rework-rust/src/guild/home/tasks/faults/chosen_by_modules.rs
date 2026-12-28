@@ -15,7 +15,8 @@ pub(super) type Chosen = (
 
 pub(super) async fn chosen_by_modules(db: &ADb, guild_id: &str) -> Result<Vec<Chosen>, DbErr> {
     use feature::{Column, Entity};
-    Entity::find()
+    search!(Entity => GuildId eq guild_id, Enabled eq true)
+        .into_select()
         .select_only()
         .columns([
             Column::FeatureKey,
@@ -24,8 +25,6 @@ pub(super) async fn chosen_by_modules(db: &ADb, guild_id: &str) -> Result<Vec<Ch
             Column::RequiredRoleId,
             Column::NotificationRoleId,
         ])
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(Column::Enabled.eq(true))
         .into_tuple()
         .all(db)
         .await

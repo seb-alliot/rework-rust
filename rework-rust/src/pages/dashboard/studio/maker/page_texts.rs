@@ -165,4 +165,5 @@ pub(super) const TEXTS: &[&str] = &[
     "studio_weight_bold",
     "studio_weight_regular",
     "studio_where_to_use",
+    "wr_credits_track",
 ];

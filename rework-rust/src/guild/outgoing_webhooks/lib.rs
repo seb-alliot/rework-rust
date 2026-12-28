@@ -3,6 +3,7 @@
 //! members' data goes, and the log holds this data.
 mod address;
 mod events;
+mod failure_texts;
 pub mod formulaires;
 pub mod log;
 mod routes;
@@ -25,7 +26,7 @@ use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_web::response::Failure;
 use entities_channels::{
-    outgoing_webhook::{Column, Entity, Model},
+    outgoing_webhook::{Entity, Model},
     outgoing_webhook_delivery as delivery,
 };
 use guild_core::{access::InGuild, journal};
@@ -56,9 +57,8 @@ pub async fn all_webhooks(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
 
 /// The webhooks of the server and what the form of one offers.
 pub async fn listed(db: &ADb, guild_id: &str) -> Result<WebhooksAnswer, DbErr> {
-    let webhooks = Entity::find()
-        .filter(Column::GuildId.eq(guild_id))
-        .order_by_asc(Column::CreatedAt)
+    let webhooks = search!(Entity => GuildId eq guild_id, asc CreatedAt)
+        .into_select()
         .into_partial_model::<ShownWebhook>()
         .all(db);
     let last_day = delivery::Entity::find()

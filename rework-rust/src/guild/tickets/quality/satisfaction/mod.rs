@@ -117,7 +117,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let reader = enter(db, &member).await?;
-    let of_server = || Entity::find().filter(Column::GuildId.eq(reader.data_id.as_str()));
+    let of_server = || search!(Entity => GuildId eq reader.data_id.as_str()).into_select();
 
     let by_rating = of_server()
         .select_only()

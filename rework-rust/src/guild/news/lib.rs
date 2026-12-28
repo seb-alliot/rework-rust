@@ -78,7 +78,7 @@ pub async fn read_public(
     // keeps every id it is asked, and anyone may send any here.
     let believed = known_server(guild_id).unwrap_or_else(|| guild_id.to_string());
     let (servers, mut articles) = tokio::try_join!(
-        guild::Entity::find_by_id(guild_id).count(db),
+        search!(guild::Entity => Id eq guild_id).count(db),
         published_articles(db, &believed),
     )?;
     if servers == 0 {

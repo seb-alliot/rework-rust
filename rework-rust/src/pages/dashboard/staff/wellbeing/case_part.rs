@@ -1,7 +1,7 @@
 //! A case opened over the page.
 use runique::{http::request::Request as Page, prelude::*};
 
-use super::{CASE, PART, PATH, SIGN_IN_AGAIN, person_part::written_with, texts::TEXTS};
+use super::{CASE, PART, SIGN_IN_AGAIN, person_part::written_with, texts::TEXTS};
 use crate::{
     cases::{
         case_content::Held,
@@ -41,8 +41,8 @@ pub(super) async fn opened_case(
     id: &str,
 ) -> Result<Response, Failure> {
     let case = format!("/wellbeing/cases/{}", urlencoding::encode(id));
-    let (shell, zone, status, opened, resources) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+    let (state, zone, status, opened, resources) = tokio::join!(
+        page_frame::load_state(engine, &visit.member),
         visit.timezone(engine),
         read_answer::<Status>(wellbeing::status::read(
             visit.engine(),
@@ -54,7 +54,7 @@ pub(super) async fn opened_case(
             visit.member.clone()
         )),
     );
-    let Some((_, state)) = shell? else {
+    let Some(state) = state? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let zone = zone?;

@@ -108,7 +108,9 @@ impl AlertsPage {
 
 impl Places {
     pub(super) async fn of(engine: &AEngine, guild_id: &str) -> Result<Self, DbErr> {
-        let saved = guild::Entity::find_by_id(guild_id).one(&engine.db).await?;
+        let saved = search!(guild::Entity => Id eq guild_id)
+            .first(&engine.db)
+            .await?;
         Ok(saved.map(Self::saved).unwrap_or_default())
     }
 

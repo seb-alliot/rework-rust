@@ -33,7 +33,6 @@ use page_content::{Content, Shown, content};
 use page_settings_cards::Config;
 use scale::{Scale, zone_of};
 use tools::{
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
@@ -177,7 +176,7 @@ fn show(
 ) -> impl Future<Output = Result<Response, Failure>> {
     Box::pin(async move {
         let (shell, answer) = tokio::join!(
-            page_frame::load(engine, &visit.member, PATH),
+            page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
             visit.ask_bot::<Answer>("/aegis"),
         );
         let Some((shell, state)) = shell? else {
@@ -231,11 +230,13 @@ fn show(
         };
         let form = blank::<AegisSettings>(&request, AegisSettings::NAME);
         request.context.insert("aegis_form", &form);
-        let (template, shell) = if is_from_htmx(&request.headers) {
-            (PARTS, None)
-        } else {
-            (TEMPLATE, Some(&shell))
-        };
-        Ok(render_page(request, template, shell, "aegis", &page))
+        let template = if shell.is_some() { TEMPLATE } else { PARTS };
+        Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "aegis",
+            &page,
+        ))
     })
 }

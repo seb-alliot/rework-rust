@@ -104,13 +104,14 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_write(db, &member).await?;
-    let author: Option<String> = Entity::find_by_id(id.as_str())
-        .select_only()
-        .column(Column::AuthorId)
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .into_tuple()
-        .one(db)
-        .await?;
+    let author: Option<String> = search!(Entity =>
+        Id eq id.as_str(), GuildId eq member.guild_id.as_str())
+    .into_select()
+    .select_only()
+    .column(Column::AuthorId)
+    .into_tuple()
+    .one(db)
+    .await?;
     let Some(author_id) = author else {
         let why = t("api.annotation_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
@@ -171,7 +172,8 @@ pub async fn read(
             return Ok(Vec::new());
         }
         let data_id = data_server(db, guild_id).await;
-        profile::Entity::find()
+        search!(profile::Entity => GuildId eq data_id, UserId in (author_ids))
+            .into_select()
             .select_only()
             .columns([
                 profile::Column::UserId,
@@ -179,8 +181,6 @@ pub async fn read(
                 profile::Column::GlobalName,
                 profile::Column::Username,
             ])
-            .filter(profile::Column::GuildId.eq(data_id))
-            .filter(profile::Column::UserId.is_in(author_ids.iter().copied()))
             .into_tuple::<Names>()
             .all(db)
             .await

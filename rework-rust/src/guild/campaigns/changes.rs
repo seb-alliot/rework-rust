@@ -63,11 +63,11 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
-    let existing = campaign::Entity::find_by_id(campaign_id.as_str())
-        .filter(campaign::Column::GuildId.eq(data_id.as_str()))
-        .one(db)
-        .await?
-        .ok_or_else(not_found)?;
+    let existing = search!(campaign::Entity =>
+        Id eq campaign_id.as_str(), GuildId eq data_id.as_str())
+    .first(db)
+    .await?
+    .ok_or_else(not_found)?;
     let sent_steps = body.get("steps");
     if sent_steps.is_some() {
         check_draft(&existing)?;
@@ -184,8 +184,8 @@ async fn locked(
     campaign_id: &str,
     data_id: &str,
 ) -> Result<campaign::Model, Failure> {
-    campaign::Entity::find_by_id(campaign_id)
-        .filter(campaign::Column::GuildId.eq(data_id))
+    search!(campaign::Entity => Id eq campaign_id, GuildId eq data_id)
+        .into_select()
         .lock_exclusive()
         .one(transaction)
         .await?
@@ -219,14 +219,14 @@ async fn check_audience(
     {
         return Ok(());
     }
-    let direct_step: Option<String> = step::Entity::find()
-        .select_only()
-        .column(step::Column::Id)
-        .filter(step::Column::CampaignId.eq(campaign.id.as_str()))
-        .filter(step::Column::Delivery.eq(CampaignDelivery::Dm))
-        .into_tuple()
-        .one(transaction)
-        .await?;
+    let direct_step: Option<String> = search!(step::Entity =>
+        CampaignId eq campaign.id.as_str(), Delivery eq CampaignDelivery::Dm)
+    .into_select()
+    .select_only()
+    .column(step::Column::Id)
+    .into_tuple()
+    .one(transaction)
+    .await?;
     if direct_step.is_some() {
         return Err(bad_request(&t("api.campaign_direct_without_audience")));
     }

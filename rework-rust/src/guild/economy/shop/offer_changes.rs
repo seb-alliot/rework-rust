@@ -11,7 +11,7 @@ use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::merged;
 use entities_games::{
     rpg_item as item,
-    shop_offer::{ActiveModel, Column, Entity, Model},
+    shop_offer::{ActiveModel, Entity, Model},
 };
 use guild_core::access::Own;
 
@@ -100,10 +100,10 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
-    let before: Option<Model> = Entity::find_by_id(offer_id.as_str())
-        .filter(Column::GuildId.eq(data_id.as_str()))
-        .one(db)
-        .await?;
+    let before: Option<Model> = search!(Entity =>
+        Id eq offer_id.as_str(), GuildId eq data_id.as_str())
+    .first(db)
+    .await?;
     let Some(before) = before else {
         return Err(refused(StatusCode::NOT_FOUND, "offer_missing"));
     };

@@ -16,7 +16,6 @@ use guild_economy::objects::marketplace;
 use market::{Content, Market};
 use tools::{
     answers::route_answers::read_answer,
-    forms::htmx_forms::is_from_htmx,
     writing::translated_texts::{Texts, texts, without_custom_emoji},
 };
 
@@ -133,7 +132,7 @@ pub async fn marketplace(
         Some(_) => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let (shell, answer, zone) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load_asked(&engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(marketplace::read(visit.engine(), visit.member.clone())),
         visit.timezone(&engine),
     );
@@ -155,12 +154,14 @@ pub async fn marketplace(
             .map(|answer| market.content(answer, is_history, &zone)),
         text: texts(TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "market", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "market",
+        &page,
+    ))
 }
 
 impl Entry {

@@ -105,7 +105,7 @@ pub async fn read(
         desc CreatedAt)
     .limit(LISTINGS_SHOWN)
     .all(db);
-    let of_server = || sale::Entity::find().filter(sale::Column::GuildId.eq(data_id.as_str()));
+    let of_server = || search!(sale::Entity => GuildId eq data_id.as_str()).into_select();
     let sales = of_server()
         .order_by_desc(sale::Column::CreatedAt)
         .limit(SALES_SHOWN)
@@ -124,14 +124,14 @@ pub async fn read(
         .map(|listing| listing.item_id.as_str())
         .chain(sales.iter().map(|sale| sale.item_id.as_str()))
         .collect();
-    let items = rpg_item::Entity::find()
+    let items = search!(rpg_item::Entity => Id in (item_ids))
+        .into_select()
         .select_only()
         .columns([
             rpg_item::Column::Id,
             rpg_item::Column::Name,
             rpg_item::Column::Emoji,
         ])
-        .filter(rpg_item::Column::Id.is_in(item_ids))
         .into_tuple::<(String, String, String)>()
         .all(db);
     let user_ids = traders(&listings, &sales);

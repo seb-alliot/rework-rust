@@ -147,9 +147,14 @@ pub async fn load_asked(
         let loaded = load(engine, member, path).await?;
         return Ok(loaded.map(|(shell, state)| (Some(shell), state)));
     }
-    let state = state::overview(&engine.db, member).await?;
-    let state = state.map(serde_json::from_value::<Overview>).transpose()?;
+    let state = load_state(engine, member).await?;
     Ok(state.map(|state| (None, state)))
+}
+
+/// What the bot knows of the server alone, for what is never shown in the shell.
+pub async fn load_state(engine: &AEngine, member: &InGuild) -> Result<Option<Overview>, Failure> {
+    let state = state::overview(&engine.db, member).await?;
+    Ok(state.map(serde_json::from_value).transpose()?)
 }
 
 async fn read_shell(

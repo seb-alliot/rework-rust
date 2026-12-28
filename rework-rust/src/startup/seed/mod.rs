@@ -26,10 +26,10 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), Box<dyn std::error::Erro
 
     let transaction = db.begin().await?;
 
-    let mut known: HashSet<String> = developer_excuse::Entity::find()
+    let mut known: HashSet<String> = search!(developer_excuse::Entity => Language eq "fr")
+        .into_select()
         .select_only()
         .column(developer_excuse::Column::Text)
-        .filter(developer_excuse::Column::Language.eq("fr"))
         .into_tuple::<String>()
         .all(&transaction)
         .await?
@@ -54,10 +54,10 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), Box<dyn std::error::Erro
         .await?;
 
     // Without a server, a word is banned for all of them.
-    let mut known: HashSet<String> = banned_word::Entity::find()
+    let mut known: HashSet<String> = search!(banned_word::Entity => GuildId isnull)
+        .into_select()
         .select_only()
         .column(banned_word::Column::Word)
-        .filter(banned_word::Column::GuildId.is_null())
         .into_tuple::<String>()
         .all(&transaction)
         .await?

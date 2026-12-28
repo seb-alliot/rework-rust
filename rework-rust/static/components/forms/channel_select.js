@@ -2,6 +2,8 @@
 // which stays what the form sends. The menu is a `popover`: neither a dialog nor a card
 // that hides what overflows cuts it. The arrows, Home, End and Enter move and pick;
 // Escape closes the menu alone.
+import { labeled } from 'kotbo/labeled';
+
 const NARROWEST = 320;
 const TALLEST = 352;
 const ROOM = 260;
@@ -65,7 +67,7 @@ export function start(select) {
       const text = option?.text || said.placeholder || said.notPicked;
       shown.textContent = text;
       button.classList.toggle('is-empty', !option);
-      button.setAttribute('aria-label', `${label} : ${text}`);
+      button.setAttribute('aria-label', labeled(label, text));
       return;
     }
     for (const chip of box.querySelectorAll('[data-chip]')) chip.remove();

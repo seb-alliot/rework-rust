@@ -60,13 +60,13 @@ pub async fn read(
         Id eq lottery_id.as_str(), GuildId eq data_id)
     .count(db);
 
-    let held = entry::Entity::find()
-        .select_only()
-        .column(entry::Column::Tickets)
-        .filter(entry::Column::LotteryId.eq(lottery_id.as_str()))
-        .filter(entry::Column::UserId.eq(user_id.as_str()))
-        .into_tuple::<i32>()
-        .one(db);
+    let held = search!(entry::Entity =>
+        LotteryId eq lottery_id.as_str(), UserId eq user_id.as_str())
+    .into_select()
+    .select_only()
+    .column(entry::Column::Tickets)
+    .into_tuple::<i32>()
+    .one(db);
     let bought = search!(purchase::Entity =>
         LotteryId eq lottery_id.as_str(),
         UserId eq user_id.as_str(),

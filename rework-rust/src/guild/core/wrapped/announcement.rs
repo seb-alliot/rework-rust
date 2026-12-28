@@ -38,7 +38,8 @@ pub async fn read(
 
     // The setting of a server in a network is kept on the one whose data it uses.
     let data_id = data_server(db, guild_id).await;
-    let saved: Option<(bool, Option<String>, String, i32)> = Entity::find()
+    let saved: Option<(bool, Option<String>, String, i32)> = search!(Entity => GuildId eq data_id)
+        .into_select()
         .select_only()
         .columns([
             Column::Enabled,
@@ -46,7 +47,6 @@ pub async fn read(
             Column::Status,
             Column::Attempts,
         ])
-        .filter(Column::GuildId.eq(data_id))
         .into_tuple()
         .one(db)
         .await?;

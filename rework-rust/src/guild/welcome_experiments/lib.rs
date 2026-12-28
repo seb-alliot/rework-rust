@@ -85,8 +85,8 @@ async fn experiment_of<C: ConnectionTrait>(
     guild_id: &str,
     experiment_id: &str,
 ) -> Result<experiment::Model, Failure> {
-    experiment::Entity::find_by_id(experiment_id)
-        .filter(experiment::Column::GuildId.eq(guild_id))
+    search!(experiment::Entity => Id eq experiment_id, GuildId eq guild_id)
+        .into_select()
         .one(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.welcome_test_not_found"))

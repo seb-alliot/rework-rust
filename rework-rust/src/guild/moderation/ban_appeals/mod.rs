@@ -146,15 +146,14 @@ pub async fn read_moderators(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
     let sanctions: Vec<(Option<String>, Option<String>, AppealItemOutcome)> =
-        contested::Entity::find()
+        search!(contested::Entity => GuildId eq data_id, ModeratorUserId not_null)
+            .into_select()
             .select_only()
             .columns([
                 contested::Column::ModeratorUserId,
                 contested::Column::ModeratorTag,
                 contested::Column::Outcome,
             ])
-            .filter(contested::Column::GuildId.eq(data_id))
-            .filter(contested::Column::ModeratorUserId.is_not_null())
             .into_tuple()
             .all(db)
             .await?;

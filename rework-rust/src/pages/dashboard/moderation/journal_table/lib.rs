@@ -7,6 +7,7 @@ mod table;
 
 use runique::prelude::*;
 
+use base_writing::journal_texts::translated;
 use entries::{Line, Named};
 
 pub use entries::Entry;
@@ -100,7 +101,11 @@ impl Asked {
     fn accepts(&self, line: &Line, columns: &[Column]) -> bool {
         let searched = self.q.trim().to_lowercase();
         let entry = &line.entry;
+        // As written, and as shown.
+        let [action, module] = [&entry.action, &entry.module].map(|written| translated(written));
         let is_found = [
+            &action,
+            &module,
             &entry.action,
             &entry.details,
             &entry.module,

@@ -180,7 +180,7 @@ fn show(
     sent: Option<EventSettings>,
 ) -> impl Future<Output = Result<Response, Failure>> {
     Box::pin(async move {
-        let shell = page_frame::load(engine, &visit.member, PATH);
+        let shell = page_frame::load_asked(engine, &visit.member, PATH, &request.headers);
         let (shell, zone) = tokio::join!(shell, visit.timezone(engine));
         let (Some((shell, state)), zone) = (shell?, zone?) else {
             return Ok(StatusCode::NOT_FOUND.into_response());
@@ -226,12 +226,14 @@ fn show(
             }
             page.event = Some(Edition::of(form, &event, visit.guild_id()));
         }
-        let (template, shell) = if is_htmx {
-            (SETTINGS, None)
-        } else {
-            (TEMPLATE, Some(&shell))
-        };
-        Ok(render_page(request, template, shell, "editor", &page))
+        let template = if shell.is_some() { TEMPLATE } else { SETTINGS };
+        Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "editor",
+            &page,
+        ))
     })
 }
 
