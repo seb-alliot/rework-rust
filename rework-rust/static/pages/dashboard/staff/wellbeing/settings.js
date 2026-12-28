@@ -1,6 +1,7 @@
 // The settings of the cell as they are being edited: how safe they are, who
 // may do what, what is left to do in each part, and the steps a cell never set
 // up goes through. Saving is the form's own.
+import { isEdited, markSaved } from 'kotbo/actions';
 import { markdownOf } from 'kotbo/markdown';
 import { onPage } from 'kotbo/page';
 
@@ -137,5 +138,8 @@ onPage('#wb-settings', (form, signal) => {
 
   // What the bot would post, as Discord shows it.
   for (const message of form.querySelectorAll('[data-markdown]')) message.replaceChildren(markdownOf(message.textContent));
+  // The button it turns off is no edit.
+  const wasEdited = isEdited(form);
   show();
+  if (!wasEdited) markSaved(form);
 });

@@ -9,6 +9,8 @@ pub const TEXTS: &[&str] = &[
     "common_error_occurred",
     "common_none",
     "common_reason_fill_field",
+    "common_reason_no_changes",
+    "common_reason_no_permission",
     "common_reason_pick_channel",
     "common_save",
     "d7_ts_show_more",

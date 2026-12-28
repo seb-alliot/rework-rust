@@ -32,7 +32,7 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/staff-management/blacklist/{user_id}/lift" => post(staff_management::lift_blacklisted), name = "server_staff_management_lift_blacklisted",
         "/dashboard/{guild_id}/staff-management/polls/{poll_id}/close" => post(staff_management::close_poll), name = "server_staff_management_close_poll",
         "/dashboard/{guild_id}/staff-management/polls/{poll_id}/vote/{option_id}" => post(staff_management::vote), name = "server_staff_management_vote",
-        "/dashboard/{guild_id}/staff-management/discipline" => post(staff_management::change_discipline), name = "server_staff_management_change_discipline",
+        "/dashboard/{guild_id}/staff-management/discipline" => page(staff_management::staff_management).post(staff_management::change_discipline), name = "server_staff_management_change_discipline",
         "/dashboard/{guild_id}/staff-management/places" => post(staff_management::change_places), name = "server_staff_management_change_places",
         "/dashboard/{guild_id}/staff-management/separators" => post(staff_management::apply_separators), name = "server_staff_management_apply_separators",
         "/dashboard/{guild_id}/staff-management/members/{user_id}/grade/{way}" => post(staff_management::shift_grade), name = "server_staff_management_shift_grade",

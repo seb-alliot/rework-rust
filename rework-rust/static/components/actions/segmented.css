@@ -1,4 +1,6 @@
 .segmented {
+  /* Holds its hidden radios: they would widen the page on a phone. */
+  position: relative;
   display: inline-flex;
   max-width: 100%;
   gap: 0.125rem;

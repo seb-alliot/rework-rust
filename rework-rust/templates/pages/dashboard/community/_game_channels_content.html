@@ -65,9 +65,13 @@
             {% if not fun.is_answered %}
                 {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="smile" /> }}{% </section_card> %}
             {% elif fun.overview %}
+                {% include "pages/dashboard/community/game_channels/overview.html" %}
             {% elif fun.confessions %}
+                {% include "pages/dashboard/community/game_channels/confessions.html" %}
             {% elif fun.riddles %}
+                {% include "pages/dashboard/community/game_channels/riddles.html" %}
             {% elif fun.form %}
+                {% include "pages/dashboard/community/game_channels/settings.html" %}
             {% endif %}
             </div>
             {% if fun.status %}

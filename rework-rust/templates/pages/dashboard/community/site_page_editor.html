@@ -37,6 +37,7 @@
             {% </empty_state> %}
         </div>
         <div class="spe" data-shown hidden>
+            {% include "pages/dashboard/community/site_page_editor/top_bar.html" %}
             {# ── An MCP agent editing the site: filled by `site/editor/agent_lock.js` ── #}
             <div class="spe-agent" role="status" hidden data-agent-lock>
                 <span class="spe-agent__dot" aria-hidden="true"></span>
@@ -59,6 +60,9 @@
                 {{ <callout text={text.ste_module_off_desc} level="warning" title={text.ste_module_off_title} /> }}
             </div>
             <div class="spe-body">
+                {% include "pages/dashboard/community/site_page_editor/add_panel.html" %}
+                {% include "pages/dashboard/community/site_page_editor/canvas.html" %}
+                {% include "pages/dashboard/community/site_page_editor/settings_panel.html" %}
             </div>
             <nav class="spe-dock" aria-label="{{ text.ste_toolbar_label }}">
                 <button type="button" aria-pressed="false" data-dock="add">
@@ -74,6 +78,7 @@
             <p class="spe-notice" hidden data-notice></p>
         </div>
     </div>
+    {% include "pages/dashboard/community/site_page_editor/dialogs.html" %}
 {% endblock content %}
 {% block scripts %}
     <script {% csp %}

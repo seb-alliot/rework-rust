@@ -19,9 +19,13 @@
             <div class="birthdays">
                 <div class="stack">
                     {% if content.overview %}
+                        {% include "pages/dashboard/community/birthdays/overview.html" %}
                 {% elif content.announcement %}
+                    {% include "pages/dashboard/community/birthdays/announcement.html" %}
                 {% elif content.rewards %}
+                    {% include "pages/dashboard/community/birthdays/rewards.html" %}
                 {% elif content.members %}
+                    {% include "pages/dashboard/community/birthdays/members.html" %}
                 {% endif %}
             </div>
             <aside id="birthday-status">

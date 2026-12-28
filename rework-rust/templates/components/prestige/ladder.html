@@ -10,6 +10,7 @@
       action="{{ address }}/echelle"
       hx-post="{{ address }}/echelle"
       hx-disabled-elt="find .save-bar button[type=submit]"
+      hx-disinherit="hx-disabled-elt"
       data-saved="{{ text.prg_saved }}"
       data-guards
       data-drawn="{{ ladder.drawn | json_encode }}">
