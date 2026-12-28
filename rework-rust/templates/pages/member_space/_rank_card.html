@@ -1,0 +1,5 @@
+{# The card of `/rank`, and what its form is answered. `space`: what the page shows, or a
+   `Shown` of `pages/member_space/rank_card.rs`. #}
+<div class="me-card" hx-target="this" hx-swap="outerHTML">
+    {{ <profile_rank_card card={space.rank_card} text={space.text} here="/me" /> }}
+</div>

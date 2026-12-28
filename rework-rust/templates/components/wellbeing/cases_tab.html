@@ -1,0 +1,92 @@
+{# The cases of the cell, or why they are closed to the member. `cell`: a `Cell` of
+   `pages/dashboard/staff/wellbeing/cell_home.rs`. #}
+{% component wb_cases_tab(cell, here: string, text, @csrf_token: string) %}
+{% if cell.cases == "off" %}
+    {% <section_card flush={true}> %}{% <empty_state
+        title={text.wb_disabled_title}
+        description={text.wb_disabled_desc}
+        icon="shield"
+    > %}
+    {% if cell.may_configure %}
+        <button class="btn btn-primary btn-sm"
+                type="button"
+                data-shows-tab="settings">{{ text.wb_configure }}</button>
+    {% endif %}
+    {% </empty_state> %}{% </section_card> %}
+{% elif cell.cases == "sign_in_again" %}
+    <section class="wb-door wb-door--centered">
+        <span class="wb-door__icon">{{ <icon name="lock" size={22} /> }}</span>
+        <h2>{{ text.wb_reauth_title }}</h2>
+        <p>{{ text.wb_reauth_desc }}</p>
+        <button class="btn btn-primary" type="submit" form="sign-out">
+            {{ <icon name="log-in" size={15} /> }}{{ text.wb_reauth_action }}
+        </button>
+    </section>
+{% elif cell.cases == "closed" %}
+    <section class="wb-door">
+        <span class="wb-door__icon">{{ <icon name="lock" size={20} /> }}</span>
+        <div class="wb-door__body">
+            <h2>{{ text.wb_locked_title }}</h2>
+            <p>{{ text.wb_locked_desc }}</p>
+            {% if cell.is_director %}
+                <p>{{ text.wb_locked_director }}</p>
+                <button class="btn btn-primary" type="button" data-opens="wb-emergency">
+                    {{ <icon name="lock" size={15} /> }}{{ text.wb_break_glass_open }}
+                </button>
+            {% endif %}
+        </div>
+    </section>
+{% elif cell.list %}
+    {% if cell.may_write %}
+        <div class="wb-part"
+             id="wb-signals"
+             hx-get="{{ here }}?part=signals"
+             hx-trigger="wb:signals-changed">
+            {% if cell.signals %}{{ <wb_signals waiting={cell.signals} here={here} text={text} /> }}{% endif %}
+        </div>
+        {{ <action_form
+            id="wb-signal-deeds"
+            address={here}
+            only_htmx={true}
+            target="#wb-signals"
+            sync="this:drop"
+            disables="[form=wb-signal-deeds]"
+            hidden={true}
+        /> }}
+    {% endif %}
+    {% if cell.entrusted %}{{ <wb_network_cases entrusted={cell.entrusted} here={here} text={text} /> }}{% endif %}
+    <div class="wb-figures">
+        {% for figure in cell.list.figures %}
+            <div data-counts="{{ figure.counts }}">
+                {{ <stat label={figure.label} value={figure.value} icon={figure.icon} tone={figure.tone} /> }}
+            </div>
+        {% endfor %}
+    </div>
+    <div class="wb-views">
+        <div class="wb-views__switch"
+             role="group"
+             aria-label="{{ text.wb_view_label }}">
+            <button type="button" data-view="list" aria-pressed="true">
+                {{ <icon
+                    name="list"
+                    size={16}
+                /> }}<span><strong>{{ text.wb_view_list }}</strong><small>{{ text.wb_view_list_hint }}</small></span>
+            </button>
+            <button type="button" data-view="board" aria-pressed="false">
+                {{ <icon
+                    name="columns"
+                    size={16}
+                /> }}<span><strong>{{ text.wb_view_board }}</strong><small>{{ text.wb_view_board_hint }}</small></span>
+            </button>
+        </div>
+        <p class="wb-note">
+            {{ <icon name="keyboard" size={12} /> }}{{ text.wb_shortcuts_hint }}
+        </p>
+    </div>
+    {{ <wb_case_board board={cell.board} tags={cell.list.tags} here={here} text={text} /> }}
+    <div class="wb-cases" id="wb-cases">
+        {{ <wb_case_list list={cell.list} here={here} text={text} /> }}
+        {{ <wb_opened_case cell={cell} here={here} text={text} /> }}
+    </div>
+{% endif %}
+{% endcomponent wb_cases_tab %}

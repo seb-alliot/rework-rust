@@ -12,9 +12,7 @@
           href='{% static "components/analytics/series_chart.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/administration/server_sheet.css" %}'>
+          href='{% static "pages/administration/server_sheet/server_sheet.css" %}'>
 {% endblock styles %}
 {% block lead %}
     <span class="sheet-icon">
@@ -37,10 +35,9 @@
     </button>
     {% if server.links %}
         <button class="btn btn-secondary btn-md"
-                type="button"
-                data-invites="{{ server.id }}"
-                data-no-invite="{{ server.text.asrv_no_invite }}"
-                data-invite-failed="{{ server.text.asrv_invite_error }}">
+                type="submit"
+                form="console-action"
+                formaction="/admin/servers/{{ server.id }}/invite">
             {{ <icon name="link" size={15} /> }}
             {{ server.text.cns_invite }}
         </button>
@@ -118,14 +115,14 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/navigation/shown_panels.js" %}'></script>
+            src='{% static "shared/navigation/shown_panels.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/servers/server_invite.js" %}'></script>
+            src='{% static "pages/administration/servers/server_invite.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/servers/server_sheet.js" %}'></script>
+            src='{% static "pages/administration/server_sheet/server_sheet.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/local_hours.js" %}'></script>
+            src='{% static "pages/administration/shared/local_hours.js" %}'></script>
 {% endblock scripts %}

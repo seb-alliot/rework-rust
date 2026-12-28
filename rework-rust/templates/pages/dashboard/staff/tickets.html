@@ -6,13 +6,9 @@
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     {% if tickets.inbox %}
-        <link rel="stylesheet"
-              href='{% static "components/actions/segmented.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/data/origin_badge.css" %}'>
         <link rel="stylesheet" href='{% static "components/data/server_tag.css" %}'>
@@ -20,10 +16,12 @@
               href='{% static "components/data/booster_badge.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/discord/conversation.css" %}'>
-        <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-        <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
         <link rel="stylesheet"
-              href='{% static "css/pages/dashboard/staff/ticket_inbox.css" %}'>
+              href='{% static "pages/dashboard/staff/tickets/inbox.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "pages/dashboard/staff/tickets/conversation.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "pages/dashboard/staff/tickets/side.css" %}'>
     {% endif %}
     {% if tickets.performance %}
         <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
@@ -47,18 +45,14 @@
         <link rel="stylesheet"
               href='{% static "components/analytics/series_chart.css" %}'>
         <link rel="stylesheet" href='{% static "components/dashboard/score.css" %}'>
-        <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
         <link rel="stylesheet"
-              href='{% static "css/pages/dashboard/general/ticket_reviews.css" %}'>
+              href='{% static "pages/dashboard/general/ticket_reviews/ticket_reviews.css" %}'>
     {% endif %}
     {% if tickets.macros or tickets.blacklist %}
         <link rel="stylesheet" href='{% static "components/data/stat.css" %}'>
         <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/discord/message_preview.css" %}'>
-        <link rel="stylesheet"
-              href='{% static "components/actions/segmented.css" %}'>
-        <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/forms/member_search.css" %}'>
         <link rel="stylesheet"
@@ -69,7 +63,6 @@
         <link rel="stylesheet"
               href='{% static "components/forms/settings_row.css" %}'>
         <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-        <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
         {% if tickets.macros %}
             <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
             <link rel="stylesheet"
@@ -77,13 +70,10 @@
         {% endif %}
     {% endif %}
     {% if tickets.settings %}
-        <link rel="stylesheet"
-              href='{% static "components/actions/segmented.css" %}'>
         <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/discord/embed_preview.css" %}'>
         <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
-        <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/forms/multi_select.css" %}'>
         <link rel="stylesheet"
@@ -96,27 +86,25 @@
         <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/layout/list_group.css" %}'>
-        <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
         <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/tickets/connections.css" %}'>
         <link rel="stylesheet"
-              href='{% static "css/pages/dashboard/staff/ticket_settings.css" %}'>
+              href='{% static "pages/dashboard/staff/tickets/ticket_settings.css" %}'>
     {% endif %}
     {% if tickets.transcripts %}
         <link rel="stylesheet"
               href='{% static "components/discord/conversation.css" %}'>
-        <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     {% endif %}
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/staff/tickets.css" %}'>
+          href='{% static "pages/dashboard/staff/tickets/tickets.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/staff/_tickets_content.html" %}
     {% if tickets.macros %}{{ <emojis emojis={tickets.macros.emojis} lang={lang} /> }}{% endif %}
     {% if tickets.settings %}
         {{ <emojis emojis={tickets.settings.emojis} lang={lang} /> }}
-        {% if tickets.settings.may_import %}{{ <ticket_import server={"/api/dashboard/guilds/" ~ shell.guild_id ~ "/tickets"} text={tickets.text} /> }}{% endif %}
+        {% if tickets.settings.may_import %}{{ <ticket_import here={tickets.here} text={tickets.text} /> }}{% endif %}
     {% endif %}
 {% endblock content %}
 {% block scripts %}
@@ -127,10 +115,10 @@
         <script {% csp %}
                 type="module"
                 src='{% static "components/discord/conversation.js" %}'></script>
-        <script {% csp %} type="module" src='{% static "js/shared/live/live_parts.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "shared/live/live_parts.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/staff/tickets/inbox.js" %}'></script>
+                src='{% static "pages/dashboard/staff/tickets/inbox.js" %}'></script>
     {% endif %}
     {% if tickets.settings %}
         <script {% csp %}
@@ -162,11 +150,11 @@
                 src='{% static "components/actions/copy.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/staff/tickets/ticket_settings.js" %}'></script>
+                src='{% static "pages/dashboard/staff/tickets/ticket_settings.js" %}'></script>
         {% if tickets.settings.may_import %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/tickets/ticket_import.js" %}'></script>
+                    src='{% static "pages/dashboard/staff/tickets/ticket_import.js" %}'></script>
         {% endif %}
     {% endif %}
     {% if tickets.transcripts %}
@@ -181,7 +169,7 @@
                 src='{% static "components/discord/conversation.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/staff/tickets/transcripts.js" %}'></script>
+                src='{% static "pages/dashboard/staff/tickets/transcripts.js" %}'></script>
     {% endif %}
     {% if tickets.macros or tickets.blacklist %}
         <script {% csp %}
@@ -192,7 +180,7 @@
                 src='{% static "components/forms/dependent_fields.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/staff/tickets/search_list.js" %}'></script>
+                src='{% static "pages/dashboard/staff/tickets/search_list.js" %}'></script>
     {% endif %}
     {% if tickets.blacklist %}
         <script {% csp %}
@@ -200,12 +188,12 @@
                 src='{% static "components/forms/member_search.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/staff/tickets/ban_form.js" %}'></script>
+                src='{% static "pages/dashboard/staff/tickets/ban_form.js" %}'></script>
     {% endif %}
     {% if tickets.macros %}
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/staff/tickets/macros.js" %}'></script>
+                src='{% static "pages/dashboard/staff/tickets/macros.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/forms/multi_select.js" %}'></script>

@@ -1,0 +1,55 @@
+{# The message of a panel. Its fields name the form `thread-panel`. #}
+{% component panel_message(edited, settings, limits, text) %}
+<div class="field-pair">
+    {% <field
+        id="panel-channel"
+        label={text.tp_channel_label}
+    > %}{{ <searchable_select form="thread-panel"
+        id="panel-channel"
+        name="channelId"
+        options={edited.channels}
+        options_from="channels"
+        value={settings.channel_id or ""}
+        placeholder={text.cm_select_channel_placeholder}
+        clearable={false}
+        show_id={false}
+    /> }}{% </field> %}
+    {% <field id="panel-name" label={text.tp_name_label} hint={text.tp_name_hint}> %}
+    <input form="thread-panel" class="input"
+           id="panel-name"
+           type="text"
+           name="name"
+           maxlength="{{ limits.name }}"
+           value="{{ settings.name }}"
+           aria-describedby="panel-name-help">
+    {% </field> %}
+    {% <field id="panel-title" label={text.tp_embed_title_label}> %}
+    <input form="thread-panel" class="input"
+           id="panel-title"
+           type="text"
+           name="title"
+           maxlength="{{ limits.title }}"
+           value="{{ settings.title }}">
+    {% </field> %}
+    {% <field id="panel-color" label={text.tp_color_label}> %}
+    <input form="thread-panel" class="color-input"
+           id="panel-color"
+           type="color"
+           name="color"
+           value="{{ settings.color }}">
+    {% </field> %}
+    {% <field
+        id="panel-description"
+        label={text.tp_embed_description_label}
+    > %}<textarea form="thread-panel" class="input" id="panel-description" name="description" rows="3" maxlength="{{ limits.description }}">{{ settings.description }}</textarea>{% </field> %}
+    {% <field id="panel-image" label={text.tp_image_label} hint={text.tp_image_hint}> %}
+    <input form="thread-panel" class="input"
+           id="panel-image"
+           type="url"
+           name="imageUrl"
+           value="{{ settings.image_url or "" }}"
+           placeholder="https://…"
+           aria-describedby="panel-image-help">
+    {% </field> %}
+</div>
+{% endcomponent panel_message %}

@@ -57,16 +57,42 @@ impl Opened {
         mut items: Vec<Item>,
     ) -> Result<Vec<Block>, Failure> {
         items.retain(|item| self.is_open(visit, item.id));
-        let from = Sources {
+        let from = self.sources(engine, visit, asked);
+        // On the heap: with every block of the page in it, it is the largest.
+        Box::pin(blocks::load(&from, &items)).await
+    }
+
+    /// The same as the page opens: the script asks for those that take time. All of them
+    /// come at once when a whole ranking is asked for, which one of them opens.
+    pub(super) async fn first_blocks(
+        &self,
+        engine: &AEngine,
+        visit: &Visit,
+        asked: &Asked,
+        mut items: Vec<Item>,
+    ) -> Result<Vec<Block>, Failure> {
+        if asked.all.is_some() {
+            return self.blocks(engine, visit, asked, items).await;
+        }
+        items.retain(|item| self.is_open(visit, item.id));
+        let from = self.sources(engine, visit, asked);
+        Box::pin(blocks::load_first(&from, &items)).await
+    }
+
+    fn sources<'a>(
+        &'a self,
+        engine: &'a AEngine,
+        visit: &'a Visit,
+        asked: &'a Asked,
+    ) -> Sources<'a> {
+        Sources {
             engine,
             visit,
             state: &self.state,
             zone: &self.zone,
             asked,
             unread: self.unread(),
-        };
-        // On the heap: with every block of the page in it, it is the largest.
-        Box::pin(blocks::load(&from, &items)).await
+        }
     }
 
     /// What there is to do, and the sentence that counts it.

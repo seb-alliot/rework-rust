@@ -1,0 +1,92 @@
+{# The form that opens a ticket. `support.desk`: a `Desk` of
+   `pages/public_pages/support/mod.rs`. #}
+{% set desk = support.desk %}
+<div class="support-desk" data-support>
+    {# Read as Markdown by `support.js`. #}
+    {% if desk.intro %}<div class="discord-scope public-ticket-intro" data-support-intro>{{ desk.intro }}</div>{% endif %}
+    {% if not desk.is_open %}
+        {{ <callout level="warning" text={text.pub_ticket_disabled} /> }}
+    {% else %}
+        <div class="callout callout--danger"
+             role="alert"
+             data-support-refusal
+             hidden>
+            <span class="callout__icon">{{ <icon name="alert-octagon" /> }}</span>
+            <div class="callout__body">
+                <p class="callout__text"></p>
+            </div>
+        </div>
+        {% <section_card title={text.pub_ticket_new} description={text.pub_ticket_new_desc} icon="life-buoy"> %}
+        <form class="support-form"
+              method="post"
+              hx-post="{{ desk.submits }}"
+              hx-target="closest .support-desk"
+              hx-swap="outerHTML"
+              hx-disabled-elt="find [type='submit']"
+              data-support-sends="{{ text.pub_ticket_create_failed }}">
+            {% csrf %}
+            <input type="hidden" name="runique_form" value="web_ticket">
+            <div class="support-form__pair">
+                <div class="field">
+                    <label class="field__label" for="sup-name">{{ text.pub_ticket_name }}</label>
+                    <input class="input"
+                           id="sup-name"
+                           name="name"
+                           required
+                           maxlength="80"
+                           placeholder="{{ text.pub_ticket_name_ph }}">
+                </div>
+                <div class="field">
+                    <label class="field__label" for="sup-email">{{ text.pub_ticket_email }}</label>
+                    <input class="input"
+                           id="sup-email"
+                           name="email"
+                           type="email"
+                           maxlength="160"
+                           placeholder="{{ text.pub_ticket_email_ph }}">
+                </div>
+            </div>
+            <div class="support-form__pair">
+                <div class="field">
+                    <label class="field__label" for="sup-discord">{{ text.pub_ticket_discord_id }}</label>
+                    <input class="input support-form__id"
+                           id="sup-discord"
+                           name="discordId"
+                           maxlength="20"
+                           placeholder="{{ text.pub_ticket_discord_id_ph }}">
+                </div>
+                {% if desk.kinds %}
+                    <div class="field">
+                        <label class="field__label" for="sup-type">{{ text.lg_col_category }}</label>
+                        <select class="input" id="sup-type" name="ticketTypeId">
+                            {% for kind in desk.kinds %}<option value="{{ kind.id }}">{{ kind.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="field">
+                <label class="field__label" for="sup-subject">{{ text.pub_ticket_subject }}</label>
+                <input class="input"
+                       id="sup-subject"
+                       name="subject"
+                       required
+                       maxlength="200"
+                       placeholder="{{ text.pub_ticket_subject_ph }}">
+            </div>
+            <div class="field">
+                <label class="field__label" for="sup-desc">{{ text.pub_ticket_description }}</label>
+                <textarea class="input"
+                          id="sup-desc"
+                          name="description"
+                          required
+                          rows="5"
+                          maxlength="4000"
+                          placeholder="{{ text.pub_ticket_description_ph }}"></textarea>
+            </div>
+            <div class="support-end">
+                <button type="submit" class="btn btn-primary btn-md">{{ text.pub_ticket_submit }}</button>
+            </div>
+        </form>
+        {% </section_card> %}
+    {% endif %}
+</div>

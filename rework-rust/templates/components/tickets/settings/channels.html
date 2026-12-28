@@ -1,0 +1,195 @@
+{# Where the tickets go and who answers them. `settings`: a `Settings` of `pages/dashboard/staff/tickets/settings/mod.rs`. #}
+{% component tkc_section_channels(settings, here: string, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="channels"
+         {% if s.section != "channels" %}hidden{% endif %}>
+    {{ <tkc_head title={text.e1_tickets_sec_channels_title} description={text.e1_tickets_sec_channels_desc} /> }}
+    <div class="tkc-eq">
+        {% <list_group title={text.tkc2_group_channels}> %}
+        {% <settings_row
+            label={text.e1_tickets_field_category}
+            label_for="tkc-category"
+            stacked={true}
+        > %}{{ <tkc_select
+            id="tkc-category"
+            name="ticketCategoryId"
+            settings={s}
+            list="categories"
+            placeholder={text.e1_tickets_select_ph}
+            text={text}
+        /> }}{% </settings_row> %}
+        {% <settings_row
+            label={text.e1_tickets_field_panel_channel}
+            label_for="tkc-panel"
+            stacked={true}
+        > %}{{ <tkc_select
+            id="tkc-panel"
+            name="ticketChannelId"
+            settings={s}
+            list="channels"
+            placeholder={text.e1_tickets_select_ph}
+            text={text}
+        /> }}{% </settings_row> %}
+        {% <settings_row
+            label={text.e1_tickets_field_log_channel}
+            label_for="tkc-log"
+            stacked={true}
+        > %}{{ <tkc_select
+            id="tkc-log"
+            name="ticketLogChannelId"
+            settings={s}
+            list="channels"
+            placeholder={text.e1_tickets_select_ph}
+            text={text}
+        /> }}{% </settings_row> %}
+        {% <settings_row
+            label={text.e1_tickets_field_dm_relay}
+            label_for="tkc-dm-relay"
+            stacked={true}
+        > %}{{ <tkc_select
+            id="tkc-dm-relay"
+            name="ticketDmRelayChannelId"
+            settings={s}
+            list="channels"
+            placeholder={text.e1_tickets_select_channel_ph}
+            text={text}
+        /> }}{% </settings_row> %}
+        {% </list_group> %}
+        {% <list_group title={text.tkc2_group_roles}> %}
+        {% <settings_row
+            label={text.e1_tickets_field_staff_role}
+            label_for="tkc-staff"
+            stacked={true}
+        > %}{{ <tkc_select
+            id="tkc-staff"
+            name="ticketStaffRoleId"
+            settings={s}
+            list="roles"
+            placeholder={text.e1_tickets_select_ph}
+            text={text}
+        /> }}{% </settings_row> %}
+        {% <settings_row
+            label={text.tkr_extra_staff}
+            description={text.tkr_extra_staff_hint}
+            label_for="tkc-staff-more"
+            stacked={true}
+        > %}{{ <tkc_roles
+            id="tkc-staff-more"
+            name="ticketStaffRoleIds"
+            settings={s}
+            placeholder={text.tq_no_role}
+        /> }}{% </settings_row> %}
+        {% <settings_row
+            label={text.tkr_supervisors}
+            description={text.tkr_supervisors_hint}
+            label_for="tkc-supervisors"
+            stacked={true}
+        > %}{{ <tkc_roles
+            id="tkc-supervisors"
+            name="ticketSupervisorRoleIds"
+            settings={s}
+            placeholder={text.tq_no_role}
+        /> }}{% </settings_row> %}
+        {% <settings_row
+            label={text.tkr_ping}
+            description={text.tkr_ping_hint}
+            label_for="tkc-ping"
+            stacked={true}
+        > %}{{ <tkc_roles
+            id="tkc-ping"
+            name="ticketPingRoleIds"
+            settings={s}
+            placeholder={text.tq_no_role}
+        /> }}{% </settings_row> %}
+        {% </list_group> %}
+    </div>
+    <div class="tkc-eq">
+        {% <list_group title={text.tkc2_group_claim}> %}
+        {% <settings_row
+            label={text.e1_tickets_overclaim_label}
+            description={text.e1_tickets_overclaim_desc}
+        > %}{{ <toggle
+            name="ticketAllowOverclaim"
+            label={text.e1_tickets_overclaim_label}
+            checked={v.ticketAllowOverclaim}
+        /> }}{% </settings_row> %}
+        <div data-when="ticketAllowOverclaim" data-is="on" data-stays-sent>
+            {% <settings_row label={text.e1_tickets_overclaim_who} label_for="tkc-overclaim"> %}
+            <select class="input tkc-w56"
+                    id="tkc-overclaim"
+                    name="ticketOverclaimPermission">
+                {% for option in s.overclaim %}
+                    <option value="{{ option.value }}"
+                            {% if option.value == v.ticketOverclaimPermission %}selected{% endif %}>
+                        {{ option.label }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% </settings_row> %}
+        </div>
+        {% <settings_row
+            label={text.e1_tickets_autoclaim_label}
+            description={text.e1_tickets_autoclaim_desc}
+        > %}{{ <toggle
+            name="ticketAutoClaimOnReply"
+            label={text.e1_tickets_autoclaim_label}
+            checked={v.ticketAutoClaimOnReply}
+        /> }}{% </settings_row> %}
+        {% <settings_row label={text.tkaa_label} description={text.tkaa_desc}> %}{{ <toggle
+            name="ticketAutoAssignEnabled"
+            label={text.tkaa_label}
+            checked={v.ticketAutoAssignEnabled}
+        /> }}{% </settings_row> %}
+        {% </list_group> %}
+        {% <list_group title={text.tickets_reply_profiles} footer={text.tickets_reply_profiles_hint}> %}
+        <div class="tkc-profiles" data-rows data-most="10">
+            <input type="hidden" name="ticketReplyProfiles" value="">
+            {% for profile in s.profiles %}{{ <tkc_profile profile={profile} text={text} /> }}{% endfor %}
+            <div class="tkc-profiles__add">
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-adds
+                        hx-get="{{ here }}/config/profiles/line"
+                        hx-include="[name='ticketReplyProfiles']"
+                        hx-target="closest .tkc-profiles__add"
+                        hx-swap="beforebegin"
+                        hx-sync="this:queue all">
+                    {{ <icon name="plus" size={14} /> }}{{ text.tickets_reply_profile_add }}
+                </button>
+            </div>
+        </div>
+        {% </list_group> %}
+    </div>
+</section>
+{% endcomponent tkc_section_channels %}
+{# A name the staff answers under: the line `profile.at` of the form. #}
+{% component tkc_profile(profile, text) %}
+{% set n = "ticketReplyProfiles_" ~ profile.at ~ "_" %}
+<fieldset class="tk-unboxed tkc-profile"
+          data-row>
+    <input type="hidden" name="ticketReplyProfiles" value="{{ profile.at }}">
+    <input type="hidden" name="{{ n }}id" value="{{ profile.id }}">
+    <span class="tkc-profile__avatar">
+        {% if profile.avatar_url %}<img src="{{ profile.avatar_url }}" alt="">{% endif %}
+    </span>
+    <input class="input"
+           name="{{ n }}name"
+           value="{{ profile.name }}"
+           aria-label="{{ text.tk_profile_name_label }}"
+           placeholder="{{ text.tickets_reply_profile_name_ph }}">
+    <input class="input"
+           type="url"
+           name="{{ n }}avatarUrl"
+           value="{{ profile.avatar_url }}"
+           aria-label="{{ text.tk_profile_avatar_label }}"
+           placeholder="https://..."
+           data-avatar>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-removes
+            aria-label="{{ text.tickets_reply_profile_remove }}">
+        {{ <icon name="trash-2" size={14} /> }}
+    </button>
+</fieldset>
+{% endcomponent tkc_profile %}

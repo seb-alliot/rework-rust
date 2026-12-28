@@ -10,12 +10,7 @@
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/general/profile.css" %}'>
+          href='{% static "pages/dashboard/general/profile/profile.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/general/_profile_content.html" %}
@@ -26,8 +21,8 @@
                 src='{% static "components/actions/copy.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/general/profile.js" %}'></script>
+                src='{% static "pages/dashboard/general/profile/profile.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/general/profile_rank_card.js" %}'></script>
+                src='{% static "pages/dashboard/general/profile/profile_rank_card.js" %}'></script>
     {% endblock scripts %}

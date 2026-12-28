@@ -1,0 +1,16 @@
+.currency-step { display: grid; gap: 1.75rem; }
+.currency-step > * { min-width: 0; }
+.currency-step__identity { display: flex; gap: 0.75rem; }
+.currency-step__identity > div:first-child { flex: none; width: 8.75rem; }
+.currency-step__identity > div:last-child { flex: 1; min-width: 0; }
+.currency-step__identity label { display: block; margin-bottom: 0.375rem; font-size: 0.8125rem; font-weight: 600; }
+.currency-step__identity .input { min-height: 2.75rem; }
+.currency-step__emoji { display: flex; align-items: center; gap: 0.375rem; }
+.currency-step__emoji > :first-child, .currency-step__emoji > [data-server-emoji] { flex: 1; min-width: 0; }
+.currency-step__emoji .input { font-size: 1.25rem; line-height: 1; text-align: center; }
+.currency-step__emoji > [data-server-emoji] { display: grid; height: 2.75rem; padding: 0; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); color: inherit; cursor: pointer; place-items: center; }
+.currency-step__emoji > [data-server-emoji] img { width: 1.5rem; height: 1.5rem; }
+.currency-step__hint { margin-bottom: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.currency-step__suggestions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.currency-step__suggestions button { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 999px; background: none; color: var(--on-surface-variant); font: inherit; font-size: 0.75rem; font-weight: 500; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.currency-step__suggestions button:hover { border-color: color-mix(in srgb, var(--primary-color) 45%, transparent); color: var(--on-surface); }

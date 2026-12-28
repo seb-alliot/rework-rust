@@ -30,10 +30,7 @@ use cell_answers::read_answers;
 use cell_home::{Cell, Known, mentioned};
 use confidential_lists::{list, show_bin, show_signals};
 use dashboard_frame::{
-    layout::{
-        page_frame::{self, Shell},
-        page_module::PageModule,
-    },
+    layout::{page_frame, page_module::PageModule},
     people::shown_members::MemberFiles,
     visit::member_visit::{Visit, render_page},
 };
@@ -52,7 +49,13 @@ pub use setup::lines::{entrusted_case, new_plan_task, new_resource, new_word};
 
 const TEMPLATE: &str = "pages/dashboard/staff/wellbeing.html";
 
+/// What a write draws again, for htmx.
+const CONTENT: &str = "pages/dashboard/staff/_wellbeing_content.html";
+
 const CASE: &str = "pages/dashboard/staff/wellbeing_case.html";
+
+/// The copy of a case, in the window it is printed from.
+const PRINTED_COPY: &str = "pages/dashboard/staff/wellbeing_printed_copy.html";
 
 const PROFILE: &str = "pages/dashboard/staff/wellbeing_profile.html";
 
@@ -124,23 +127,18 @@ pub async fn wellbeing(
         }
         _ => {}
     }
-    let shown = show(&engine, &visit, &asked, |shell, page| {
-        render_page(request, TEMPLATE, Some(shell), NAME, page)
-    });
-    let shown = shown.await?;
-    Ok(shown.unwrap_or_else(|| StatusCode::NOT_FOUND.into_response()))
+    show(&engine, &visit, request, &asked).await
 }
 
-/// Has `draw` answer with the page and what surrounds it; `None` for a server that
-/// isn't there.
+/// The page, or its content alone for htmx.
 async fn show(
     engine: &AEngine,
     visit: &Visit,
+    request: Page,
     asked: &Asked,
-    draw: impl FnOnce(&Shell, &WellbeingPage) -> Response,
-) -> Result<Option<Response>, Failure> {
+) -> Result<Response, Failure> {
     let (shell, zone, status) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         visit.timezone(engine),
         read_answer_or_why::<Status>(wellbeing::status::read(
             visit.engine(),
@@ -148,7 +146,7 @@ async fn show(
         )),
     );
     let Some((shell, state)) = shell? else {
-        return Ok(None);
+        return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let zone = zone?;
     let is_off = state.is_off(MODULE);
@@ -187,5 +185,6 @@ async fn show(
         cell,
         text: texts(texts::TEXTS),
     };
-    Ok(Some(draw(&shell, &page)))
+    let template = if shell.is_some() { TEMPLATE } else { CONTENT };
+    Ok(render_page(request, template, shell.as_ref(), NAME, &page))
 }

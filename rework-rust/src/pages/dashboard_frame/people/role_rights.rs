@@ -1,12 +1,23 @@
 //! What each role may do in a section, for the page of this section to change it.
 //! The management centre shows them for all the sections.
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
-use crate::visit::{member_visit::Visit, server_choices};
+use crate::{
+    economy::page_writes::{ask_bot_to_change, sent_form_values},
+    visit::{
+        member_visit::{Visit, render_page},
+        server_choices,
+    },
+};
+use base_web::response::Failure;
+use form_shared::role_access::RoleAccess;
 use guild_core::notifications::feature_settings;
 use tools::{
     answers::route_answers::read_answer,
-    forms::form_choices::{Choice, with_missing_ids},
+    forms::{
+        form_choices::{Choice, with_missing_ids},
+        htmx_forms::{is_from_htmx, refused, saved_form},
+    },
     writing::{
         kept_texts::kept_texts,
         translated_texts::{Texts, text, text_with},
@@ -21,6 +32,9 @@ const RIGHTS: [(&str, &str); 4] = [
     ("canDelete", "rp_perm_delete"),
 ];
 
+/// The form alone, once it is saved.
+const PART: &str = "pages/dashboard/_role_rights.html";
+
 const TEXTS: &[&str] = &[
     "rp_add_role",
     "rp_delete_rule_title",
@@ -29,6 +43,7 @@ const TEXTS: &[&str] = &[
     "rp_save_permissions",
     "rp_select_role_placeholder",
     "rp_title",
+    "sc_settings_saved",
 ];
 
 /// `/notifications/features`, as the bot answers it.
@@ -62,7 +77,9 @@ struct Rule {
 /// As `components/forms/role_rights.html` takes it.
 #[derive(Serialize)]
 pub struct RoleRights {
-    writes: String,
+    section: String,
+    /// Where the form is sent.
+    address: String,
     count: Option<String>,
     roles: Vec<Choice>,
     rows: Vec<Row>,
@@ -97,10 +114,8 @@ impl RoleRights {
             .find(|feature| feature.feature_key == section)?;
         let rules = feature.role_access_by_role;
         Some(Self {
-            writes: format!(
-                "PUT /api/dashboard/guilds/{}/management/features/{section}/role-access",
-                visit.guild_id()
-            ),
+            section: section.to_string(),
+            address: format!("/dashboard/{}/role-rights/{section}/save", visit.guild_id()),
             count: (!rules.is_empty()).then(|| {
                 text_with(
                     "rp_configured_count",
@@ -140,4 +155,33 @@ fn rights(values: [bool; RIGHTS.len()]) -> Vec<Right> {
             is_on,
         })
         .collect()
+}
+
+/// `POST /dashboard/{guild_id}/role-rights/{section}/save`. The bot keeps them, and checks
+/// that the member may change them.
+pub async fn save(visit: Visit, request: Page) -> Response {
+    let section = request.get_path("section").unwrap_or_default();
+    let written = async {
+        let body = sent_form_values::<RoleAccess>(&request).await?;
+        let section = urlencoding::encode(section);
+        let path = format!("/management/features/{section}/role-access");
+        ask_bot_to_change(&visit, Method::PUT, &path, &body).await
+    };
+    let written: Result<_, Failure> = written.await;
+    // Without htmx, the page it comes from is opened again.
+    let back = visit.headers().get("referer");
+    let back = back.and_then(|page| page.to_str().ok()).unwrap_or("/");
+    if let Err(failure) = written {
+        return refused(&request, failure, back).await;
+    }
+    if !is_from_htmx(&request.headers) {
+        return Redirect::to(back).into_response();
+    }
+    match RoleRights::ask(&visit, section).await {
+        Some(rights) => {
+            let part = render_page(request, PART, None, "rights", &rights);
+            saved_form(part)
+        }
+        None => StatusCode::BAD_GATEWAY.into_response(),
+    }
 }

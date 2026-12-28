@@ -1,0 +1,82 @@
+{# What the sections of the settings of the tickets are made of. #}
+{# The title of a section, and what tells it is on. #}
+{% component tkc_head(title: string, description: string, badge: string = "") %}
+<header class="tkc-head">
+    <div>
+        <h3 class="tkc-head__title">{{ title }}</h3>
+        <p class="tkc-head__text">{{ description }}</p>
+    </div>
+    {% if badge %}<span class="tkc-pill tkc-pill--green" data-badge-of="{{ badge }}" hidden></span>{% endif %}
+</header>
+{% endcomponent tkc_head %}
+{% component tkc_missing(shown: bool, text: string) %}
+{% if shown %}<p class="tkc-missing" data-missing>{{ text }}</p>{% endif %}
+{% endcomponent tkc_missing %}
+{% component tkc_number(id: string, name: string, label: string, value, min: integer, max: integer, unit: string = "", step: integer = 0, placeholder: string = "", description: string = "") %}
+{% <settings_row label={label} description={description} label_for={id}> %}
+<span class="tkc-number">
+    <input class="input"
+           id="{{ id }}"
+           type="number"
+           name="{{ name }}"
+           value="{{ value }}"
+           min="{{ min }}"
+           max="{{ max }}"
+           {% if step %}step="{{ step }}"{% endif %}
+           {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}>
+    {% if unit %}<span>{{ unit }}</span>{% endif %}
+</span>
+{% </settings_row> %}
+{% endcomponent tkc_number %}
+{% component tkc_copy(id: string, label: string, url: string, copy: string, copied: string) %}
+{% <settings_row label={label}> %}
+<span class="tkc-copy"><code id="{{ id }}">{{ url }}</code>
+<button class="btn btn-secondary btn-sm"
+        type="button"
+        data-copies="{{ id }}"
+        data-copied="{{ copied }}">
+    {{ <icon name="copy" size={14} /> }}{{ copy }}
+</button>
+</span>
+{% </settings_row> %}
+{% endcomponent tkc_copy %}
+{# An embed drawn by the script from the fields. #}
+{% component tkc_preview(name: string, label: string) %}
+<div class="tkc-preview">
+    <span class="tkc-label">{{ label }}</span>
+    {% <discord_scope> %}
+    <article class="discord-embed-preview" data-preview="{{ name }}">
+        <div class="discord-embed-preview__author" data-part="author" hidden>
+            <img data-part="author-icon" alt="" hidden>
+            <span data-part="author-name"></span>
+        </div>
+        <img class="discord-embed-preview__thumbnail"
+             data-part="thumbnail"
+             alt=""
+             hidden>
+        <h3 class="discord-embed-preview__title" data-part="title"></h3>
+        <div class="discord-embed-preview__body" data-part="body"></div>
+        <img class="discord-embed-preview__image" data-part="image" alt="" hidden>
+        <p class="discord-embed-preview__footer" data-part="footer" hidden></p>
+    </article>
+    {% </discord_scope> %}
+</div>
+{% endcomponent tkc_preview %}
+{# A list that names what it holds, within `settings_row`. #}
+{% component tkc_select(id: string, name: string, settings, list: string, placeholder: string, text) %}
+{{ <searchable_select
+    id={id}
+    name={name}
+    options={settings.picks[name]}
+    value={settings.values[name]}
+    placeholder={placeholder}
+    options_from={list}
+    show_id={false}
+/> }}{{ <tkc_missing
+    shown={name in settings.missing}
+    text={text.e1_tickets_missing_ref}
+/> }}
+{% endcomponent tkc_select %}
+{% component tkc_roles(id: string, name: string, settings, placeholder: string) %}
+{{ <multi_select id={id} name={name} options={settings.picks[name]} values={settings.values[name]} placeholder={placeholder} options_from="roles" /> }}
+{% endcomponent tkc_roles %}

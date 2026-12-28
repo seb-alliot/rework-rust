@@ -1,0 +1,79 @@
+{# The report of a sanction, read. `report`: a `ShownReport` of
+   `pages/dashboard/security/sanctions/dossier/shown_report.rs`. #}
+{% component sanction_report_view(report, text) %}
+<section class="section-card sc-facts">
+    <dl>
+        <div>
+            <dt>{{ text.mcm_incident }}</dt>
+            <dd>
+                {{ report.incident }}
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.mcm_duration }}</dt>
+            <dd>
+                {{ report.duration }}
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.mcm_evidence }}</dt>
+            <dd>
+                {{ report.proof_count }}
+            </dd>
+        </div>
+    </dl>
+</section>
+<div class="sc-report-view">
+    <div class="stack">
+        {% <section_card title={text.mcm_detailed_reason}> %}
+        <p class="sc-prose">{{ report.reason }}</p>
+        {% </section_card> %}
+        {% <section_card title={text.mcm_broken_rules}> %}
+        {% if report.rules %}
+            {{ <selected_rule_chips rules={report.rules} /> }}
+        {% else %}
+            <p class="sc-quiet">–</p>
+        {% endif %}
+        {% </section_card> %}
+        {% if report.notes %}
+            {% <section_card title={text.mcm_extra_notes}> %}
+            <p class="sc-prose">{{ report.notes }}</p>
+            {% </section_card> %}
+        {% endif %}
+    </div>
+    {% <section_card title={text.mcm_evidence}> %}
+    {% if report.evidence %}
+        <ul class="sc-evidence">
+            {% for item in report.evidence %}
+                <li>
+                    <a class="sc-evidence__item"
+                       href="{{ item.link }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       {% if item.kind == "file" %}data-opens-evidence="{{ item.label }}"{% endif %}>
+                        {% if item.kind == "image" %}<img src="{{ item.link }}" alt="" loading="lazy">{% endif %}
+                        <span class="sc-evidence__row">{{ <icon
+                            name={item.icon}
+                            size={16}
+                        /> }}<span class="sc-evidence__text"><span>{{ item.label }}</span><span class="sc-quiet">{{ item.kind_label }}</span></span>{{ <icon
+                            name="arrow-up-right"
+                            size={14}
+                        /> }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="sc-quiet">{{ text.fiche_evidence_none }}</p>
+    {% endif %}
+    {% </section_card> %}
+</div>
+<p class="sc-quiet sc-author">
+    {{ text.sc_report_by }}
+    {% if report.author_file %}
+        <a href="{{ report.author_file }}">{{ report.author }}</a>
+    {% else %}
+        {{ report.author }}
+    {% endif %}
+</p>
+{% endcomponent sanction_report_view %}

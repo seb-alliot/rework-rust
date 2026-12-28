@@ -1,4 +1,5 @@
-// From a drawing to a file, in the browser: SVG to PNG, tiles, ZIP, download.
+// From a drawing to a file, in the browser: SVG to PNG, tiles, ZIP, download, or a form
+// that takes it to the server.
 
 /** Discord takes no more, for an emoji as for the icon of a role. */
 export const HEAVIEST = 256 * 1024;
@@ -55,6 +56,24 @@ export function widthOf(text, { font, weight, italic = false, size, letterSpacin
 
 export async function download(blob, name) {
   Object.assign(document.createElement('a'), { href: await contentOf(blob), download: name }).click();
+}
+
+/** Sends the form `studio_sent_drawing` of `root` called `name`, with `fields`: `{name:
+ * value}`, or several values under a name. Ends once the server answered, with whether it
+ * took them; what it says of it is told by `swapped_forms.js`. */
+export function sendDrawn(root, name, fields) {
+  const form = root.querySelector(`[data-sent-drawing="${name}"]`);
+  const written = Object.entries(fields).flatMap(([field, values]) => [values].flat()
+    .map((value) => Object.assign(document.createElement('input'), { type: 'hidden', name: field, value })));
+  const drawn = form.querySelector('[data-drawn]');
+  drawn.replaceChildren(...written);
+  return new Promise((resolve) => {
+    form.addEventListener('htmx:afterRequest', ({ detail }) => {
+      drawn.replaceChildren();
+      resolve(detail.successful);
+    }, { once: true });
+    form.requestSubmit();
+  });
 }
 
 /* A ZIP without compression: a PNG already is. */

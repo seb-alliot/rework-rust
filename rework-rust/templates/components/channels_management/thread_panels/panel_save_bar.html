@@ -1,0 +1,61 @@
+{# What is done of a panel. A draft is dropped, a saved one is removed. #}
+{% component panel_save_bar(edited, settings, text) %}
+<div class="save-bar">
+    {% if not settings.is_draft %}
+        <button class="btn btn-danger"
+                type="submit"
+                form="panel-delete"
+                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}"
+                data-confirms-tone="danger"
+                data-confirms="{{ edited.delete_text }}">
+            {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
+        </button>
+    {% else %}
+        <button class="btn btn-danger"
+                type="submit"
+                form="panel-delete"
+                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}">
+            {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
+        </button>
+    {% endif %}
+    <span class="save-bar__space"></span>
+    <button class="btn btn-ghost"
+            {% if settings.is_draft %}
+                type="submit"
+                form="panel-delete"
+                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}"
+            {% else %}
+                type="button"
+                form="thread-panel"
+                data-reverts
+            {% endif %}
+            data-shown-edited
+            hidden>{{ text.common_cancel }}</button>
+    <button class="btn btn-secondary"
+            {% if not settings.is_draft %}
+                type="submit"
+                form="panel-publish"
+                formaction="{{ edited.list }}/{{ settings.id }}/publish{{ edited.shown }}"
+                data-needs-saved
+                title="{{ text.tp_publish_unsaved }}"
+            {% else %}
+                type="button"
+                disabled
+                title="{{ text.tp_publish_save_first }}"
+            {% endif %}>
+        {{ <icon name="send" size={15} /> }}
+        {% if settings.message_id %}
+            {{ text.tp_republish }}
+        {% else %}
+            {{ text.tp_publish }}
+        {% endif %}
+    </button>
+    <button class="btn btn-primary"
+            type="submit"
+            form="thread-panel"
+            data-needs-edits
+            title="{{ text.tp_nothing_to_save }}">
+        {{ <icon name="check" size={15} /> }}{{ text.common_save }}
+    </button>
+</div>
+{% endcomponent panel_save_bar %}

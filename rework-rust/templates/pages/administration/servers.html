@@ -6,27 +6,21 @@
     <link rel="stylesheet" href='{% static "components/admin/facts.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/servers.css" %}'>
+          href='{% static "pages/administration/servers/servers.css" %}'>
 {% endblock styles %}
 {% block actions %}
     <button class="btn btn-secondary btn-md"
-            type="button"
-            data-writes="POST /api/admin/staff-servers/reconcile"
-            data-tells-why
-            data-says="{{ servers.text.asrv_staff_synced }}">
+            type="submit"
+            form="console-action"
+            formaction="/admin/servers/staff/reconcile">
         {{ <icon name="refresh-cw" size={13} /> }}
         {{ servers.text.cns_reconcile }}
     </button>
 {% endblock actions %}
 {% block content %}
-    <div class="console__parts"
-         data-server-list
-         data-no-invite="{{ servers.text.asrv_no_invite }}"
-         data-invite-failed="{{ servers.text.asrv_invite_error }}">
+    <div class="console__parts" data-server-list>
         <div id="server-tiles" data-live-part="">
             {% if servers.failure %}{{ <callout level="danger" text={servers.failure} /> }}{% endif %}
             {{ <admin_tiles tiles={servers.tiles} /> }}
@@ -139,8 +133,9 @@
                             <td>
                                 <div class="server-table__actions">
                                     <button class="btn btn-ghost btn-sm btn-icon"
-                                            type="button"
-                                            data-invites="{{ server.id }}"
+                                            type="submit"
+                                            form="console-action"
+                                            formaction="/admin/servers/{{ server.id }}/invite"
                                             title="{{ servers.text.cns_invite_create }}"
                                             aria-label="{{ servers.text.cns_invite_create }}">{{ <icon name="link" size={13} /> }}</button>
                                     <a class="btn btn-ghost btn-sm btn-icon"
@@ -170,14 +165,14 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/followed_servers.js" %}'></script>
+            src='{% static "pages/administration/shared/followed_servers.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/servers/server_invite.js" %}'></script>
+            src='{% static "pages/administration/servers/server_invite.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/opened_drawer.js" %}'></script>
+            src='{% static "pages/administration/shared/opened_drawer.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/servers/servers.js" %}'></script>
+            src='{% static "pages/administration/servers/servers.js" %}'></script>
 {% endblock scripts %}

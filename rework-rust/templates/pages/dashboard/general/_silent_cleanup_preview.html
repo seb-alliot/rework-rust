@@ -1,0 +1,33 @@
+{# `preview`: a `CleanupPreview` of
+   `pages/dashboard/general/server_analytics/members/ghosts/cleanup_preview.rs`. The
+   window of the cleanup shows it; `ghosts.js` waits for its number to be written. #}
+{% set text = preview.text %}
+<div class="ghosts__summary">
+    <span>{{ preview.summary }}</span>
+    {% if preview.is_truncated %}<p>{{ text.ghost_prune_truncated }}</p>{% endif %}
+</div>
+{% if preview.candidates %}
+    <div data-ghost-found>
+        <div class="ghosts__candidates">
+            {% for member in preview.candidates %}
+                <div data-ghost-candidate="{{ member.id }}">
+                    <span>{{ member.name }}</span><span>{{ member.last_seen }}</span>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="ghosts__confirm">
+            <label for="ghost-confirm">
+                {{ text.ghost_prune_confirm_label }} <strong>{{ preview.candidates | length }}</strong>
+            </label>
+            <input class="input"
+                   id="ghost-confirm"
+                   type="text"
+                   inputmode="numeric"
+                   autocomplete="off"
+                   data-ghost-confirm>
+            <p data-ghost-mismatch hidden>{{ text.ghost_prune_confirm_mismatch }}</p>
+        </div>
+    </div>
+{% else %}
+    <p class="ghosts__safe">{{ text.ghost_prune_empty }}</p>
+{% endif %}

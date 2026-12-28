@@ -40,8 +40,6 @@ pub(super) struct Evidence {
 pub(super) struct ReportForm {
     /// The report changed; empty for a new one.
     pub(super) id: String,
-    /// `POST …/sanctions/reports` or `PATCH …/sanctions/reports/{id}`.
-    pub(super) writes: String,
     pub(super) is_new: bool,
     pub(super) incident_at: String,
     pub(super) duration: String,
@@ -155,15 +153,9 @@ impl ShownReport {
 
 impl ReportForm {
     /// A new report, filled with what the sanction says.
-    pub(super) fn blank(
-        sanction: &Sanction,
-        offered: &[ShownRule],
-        api: &str,
-        may_create: bool,
-    ) -> Self {
+    pub(super) fn blank(sanction: &Sanction, offered: &[ShownRule], may_create: bool) -> Self {
         Self {
             id: String::new(),
-            writes: format!("POST {api}/sanctions/reports"),
             is_new: true,
             incident_at: sanction
                 .created_at
@@ -189,11 +181,10 @@ impl ReportForm {
     }
 
     /// The report changed.
-    pub(super) fn filled(report: &Report, offered: &[ShownRule], api: &str) -> Self {
+    pub(super) fn filled(report: &Report, offered: &[ShownRule]) -> Self {
         let kept = named(&report.broken_rules, offered);
         Self {
             id: report.id.clone(),
-            writes: format!("PATCH {api}/sanctions/reports/{}", report.id),
             is_new: false,
             incident_at: report
                 .incident_at

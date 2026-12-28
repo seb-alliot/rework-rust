@@ -25,7 +25,7 @@ use rules::{Group, OtherServer, Rule, Rules, count_of, groups, targets};
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
+    forms::htmx_places::page_again,
     writing::{
         kept_texts::kept_texts,
         translated_texts::{Texts, text, text_with},
@@ -187,7 +187,7 @@ fn show(
 ) -> impl Future<Output = Result<Response, Failure>> {
     Box::pin(async move {
         let (shell, row, rules, targets) = tokio::join!(
-            page_frame::load(engine, &visit.member, FILTERS),
+            page_frame::load_asked(engine, &visit.member, FILTERS, &request.headers),
             settings::settings_of_server(&engine.db, &visit.member),
             read_answer::<SavedRules>(file_rules::read(visit.engine(), Own(visit.member.clone()))),
             targets(visit),
@@ -234,12 +234,17 @@ fn show(
             content,
             text: kept_texts(TEXTS),
         };
-        let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
-        let (template, shell) = if is_parts {
-            (PARTS, None)
-        } else {
-            (TEMPLATE, Some(&shell))
-        };
-        Ok(render_page(request, template, shell, "filters", &page))
+        if shell.is_none() && page.content.is_none() {
+            // The whole page says what can't be read.
+            return Ok(page_again());
+        }
+        let template = if shell.is_some() { TEMPLATE } else { PARTS };
+        Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "filters",
+            &page,
+        ))
     })
 }

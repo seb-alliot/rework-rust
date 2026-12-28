@@ -20,6 +20,14 @@ pub struct Role {
     /// Whether everybody may mention it.
     #[serde(default)]
     pub mentionable: bool,
+    /// Whether its members are listed apart.
+    #[serde(default)]
+    pub hoist: bool,
+    /// The hash of its icon, when it has one.
+    #[serde(default)]
+    pub icon: Option<String>,
+    #[serde(default)]
+    pub unicode_emoji: Option<String>,
 }
 
 impl Role {
@@ -31,6 +39,10 @@ impl Role {
     /// Whether the role gives nothing at all.
     pub fn is_harmless(&self) -> bool {
         self.permissions == 0
+    }
+
+    pub fn permissions(&self) -> u128 {
+        self.permissions
     }
 
     pub fn permission_names(&self) -> Vec<&'static str> {

@@ -7,10 +7,11 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 pub use self::{
     doing::Doing,
-    gate::{InGuild, Own},
+    gate::{BeingSetUp, InGuild, Own},
 };
-use crate::user::access as member_access;
+use crate::user::access::{self as member_access, Rules};
 use base_discord::server_content::server;
+use base_settings::SETTINGS;
 use base_web::response::Failure;
 
 /// What a member may do on a server's dashboard.
@@ -44,27 +45,57 @@ impl Access {
     }
 }
 
+/// Whether a server whose setup ended at `set_up_at` is still in it: it then has no
+/// dashboard, only its setup.
+pub fn is_being_set_up(set_up_at: Option<NaiveDateTime>) -> bool {
+    SETTINGS.onboarding && set_up_at.is_none()
+}
+
 /// The member's access to a server's dashboard; `None` when it is closed to
 /// them.
 pub async fn resolve(db: &ADb, guild_id: &str, user_id: &str) -> Result<Option<Access>, Failure> {
-    let (is_bot_admin, access) = tokio::join!(
+    let (access, _) = resolve_with_setup(db, guild_id, user_id).await?;
+    Ok(access)
+}
+
+/// The same, and whether the server is still being set up: both are read in its row. One
+/// the database doesn't know isn't.
+async fn resolve_with_setup(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+) -> Result<(Option<Access>, bool), Failure> {
+    let ids = [guild_id];
+    let (is_bot_admin, rules) = tokio::try_join!(
         member_access::is_bot_admin(db, user_id),
-        of_member(db, guild_id, user_id),
-    );
-    let is_bot_admin = is_bot_admin?;
-    match access {
-        Ok(Some(Access::Admin)) => Ok(Some(Access::Admin)),
-        _ if is_bot_admin => Ok(Some(Access::BotAdmin)),
-        access => access,
-    }
+        member_access::rules(db, &ids),
+    )?;
+    let Some(rules) = rules.get(guild_id) else {
+        return Ok((is_bot_admin.then_some(Access::BotAdmin), false));
+    };
+    let access = match by_rules(db, guild_id, user_id, rules).await {
+        Ok(Some(Access::Admin)) => Some(Access::Admin),
+        _ if is_bot_admin => Some(Access::BotAdmin),
+        access => access?,
+    };
+    Ok((access, is_being_set_up(rules.set_up_at)))
 }
 
 /// The access their place on the server gives them; `None` without any.
 pub async fn of_member(db: &ADb, guild_id: &str, user_id: &str) -> Result<Option<Access>, Failure> {
     let rules = member_access::rules(db, &[guild_id]).await?;
-    let Some(rules) = rules.get(guild_id) else {
-        return Ok(None);
-    };
+    match rules.get(guild_id) {
+        Some(rules) => by_rules(db, guild_id, user_id, rules).await,
+        None => Ok(None),
+    }
+}
+
+async fn by_rules(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+    rules: &Rules,
+) -> Result<Option<Access>, Failure> {
     let (server, member) =
         tokio::try_join!(server::server(guild_id), server::member(guild_id, user_id))?;
     let (Some(server), Some(member)) = (&*server, &*member) else {

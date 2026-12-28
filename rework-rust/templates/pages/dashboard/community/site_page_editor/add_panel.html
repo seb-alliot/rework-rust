@@ -1,0 +1,31 @@
+{# What can be added to the page: filled by `site/editor/add_panel.js`. #}
+<aside class="spe-left" aria-label="{{ text.ste_add }}" data-left>
+    <div class="spe-sheet-head">
+        <span>{{ text.ste_add }}</span>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                aria-label="{{ text.common_close }}"
+                data-left-closes>{{ <icon name="x" size={15} /> }}</button>
+    </div>
+    <div class="adp" data-add-panel>
+        <div class="tabs" role="tablist" aria-label="{{ text.ste_add }}">
+            <button class="tabs__tab"
+                    type="button"
+                    role="tab"
+                    aria-selected="true"
+                    data-add-tab="sections">{{ text.ste_add_sections }}</button>
+            <button class="tabs__tab"
+                    type="button"
+                    role="tab"
+                    aria-selected="false"
+                    tabindex="-1"
+                    data-add-tab="elements">{{ text.ste_add_elements }}</button>
+        </div>
+        <input class="input"
+               type="search"
+               placeholder="{{ text.ste_add_search }}"
+               aria-label="{{ text.ste_add_search }}"
+               data-add-search>
+        <div class="adp-shown" data-add-shown></div>
+    </div>
+</aside>

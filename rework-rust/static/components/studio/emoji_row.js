@@ -1,20 +1,18 @@
 // `components/studio/emoji_row.html`: what is drawn, its tiles as Discord will show them,
-// then their emojis, made one by one: all at once, Discord refuses half of them.
+// then their emojis, which the server has the bot make.
 import { notices } from 'kotbo/notices';
 import { onPart } from 'kotbo/page';
-import { send } from 'kotbo/send';
 import { bindFields, showFields } from 'kotbo/studio-bound-fields';
-import { TILE, badgeSizes, badgeSvg, letterSvgs, mentionsOf, tagBadge, tileNames, usualBadge, usualLetters } from 'kotbo/studio-emoji-row-drawing';
+import { TILE, badgeSizes, badgeSvg, letterSvgs, tagBadge, tileNames, usualBadge, usualLetters } from 'kotbo/studio-emoji-row-drawing';
 import { readIcons, startPicker } from 'kotbo/studio-icon-picker';
-import { HEAVIEST, addressOf, base64Of, download, painted, pngOf, stripOf, tilesOf, widthOf, zipOf } from 'kotbo/studio-image-files';
+import { HEAVIEST, addressOf, base64Of, download, painted, pngOf, sendDrawn, stripOf, tilesOf, widthOf, zipOf } from 'kotbo/studio-image-files';
 
 async function start(root) {
   const isBadge = root.dataset.emojiRow === 'badge';
-  const { address, icons: iconsAddress, canUpload } = root.dataset;
+  const { icons: iconsAddress, canUpload } = root.dataset;
   const said = JSON.parse(root.dataset.texts);
   const part = (name) => root.querySelector(`[data-${name}]`);
   const create = part('creates');
-  const made = part('made');
   const state = { step: 'main', prefix: 'kotbo', look: isBadge ? usualBadge() : usualLetters() };
   let free = root.dataset.free === undefined ? null : Number(root.dataset.free);
   let icons;
@@ -64,26 +62,20 @@ async function start(root) {
 
   async function createAll() {
     isBusy = true;
-    made.hidden = true;
+    part('made').hidden = true;
     showRow();
-    const created = [];
-    const row = tiles;
-    const names = tileNames(state.prefix, row.length);
+    const names = tileNames(state.prefix, tiles.length);
     try {
-      for (const [at, tile] of row.entries()) {
-        const blob = await pngOf(tile);
-        if (blob.size > HEAVIEST) throw new Error('too heavy');
-        const answer = await send('POST', address, { name: names[at], mimeType: blob.type, data: await base64Of(blob) });
-        if (answer.created) created.push(answer.created);
-        if (answer.slots) free = answer.slots.total - answer.slots.staticUsed;
-      }
-      notices.success(said.created.replace('{count}', created.length));
-    } catch ({ reason }) {
-      notices.error(typeof reason === 'string' ? reason : said.failed);
+      const images = await Promise.all(tiles.map(pngOf));
+      if (images.some(({ size }) => size > HEAVIEST)) throw new Error('too heavy');
+      const data = await Promise.all(images.map(base64Of));
+      // Those made before a refusal are on the server: the part `made` comes back with them.
+      await sendDrawn(root, 'drawn_emojis', { name: names, mimeType: 'image/png', data });
+      const { free: left } = part('made').dataset;
+      if (left !== undefined) free = Number(left);
+    } catch {
+      notices.error(said.failed);
     }
-    // Those made before a refusal are on the server.
-    made.hidden = !created.length;
-    made.querySelector('code').textContent = mentionsOf(created);
     isBusy = false;
     showRow();
   }
@@ -110,7 +102,7 @@ async function start(root) {
       changed();
       mark();
     } else if (target.closest('[data-copies-made]')) {
-      await navigator.clipboard.writeText(made.querySelector('code').textContent);
+      await navigator.clipboard.writeText(part('made').querySelector('code').textContent);
       notices.success(said.copied);
     }
   });

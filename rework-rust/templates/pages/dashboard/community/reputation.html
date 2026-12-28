@@ -14,10 +14,7 @@
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
@@ -34,13 +31,10 @@
     <link rel="stylesheet" href='{% static "components/forms/text_list.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/forms/member_search.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/beside.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/community/reputation.css" %}'>
+          href='{% static "pages/dashboard/community/reputation/reputation.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/community/_reputation_content.html" %}
@@ -52,10 +46,10 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/live/live_parts.js" %}'></script>
+            src='{% static "shared/live/live_parts.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/settings_changed_elsewhere.js" %}'></script>
+            src='{% static "pages/dashboard/community/shared/settings_changed_elsewhere.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/forms/live_errors.js" %}'></script>
@@ -88,13 +82,13 @@
             src='{% static "components/forms/member_search.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/reputation/tier_preview.js" %}'></script>
+            src='{% static "pages/dashboard/community/reputation/tier_preview.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/reputation/member_reset.js" %}'></script>
+            src='{% static "pages/dashboard/community/reputation/member_reset.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/reputation/adjustment.js" %}'></script>
+            src='{% static "pages/dashboard/community/reputation/adjustment.js" %}'></script>
     {% if reputation.emojis %}
         <script {% csp %}
                 type="module"

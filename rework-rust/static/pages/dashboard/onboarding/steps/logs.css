@@ -1,0 +1,2 @@
+.logs { display: grid; gap: 1.75rem; }
+.logs > * { min-width: 0; }

@@ -1,0 +1,45 @@
+{# The rules as JSON, copied, saved or read again by `auto_threads.js`. #}
+{% component rules_as_json(text) %}
+<div class="stack"
+     data-json-tools
+     data-copied="{{ text.at_json_copied }}"
+     data-refused="{{ text.at_clipboard_failed }}">
+    <div>
+        <p class="field__label">{{ text.at_json_title }}</p>
+        <p class="field__hint">{{ text.at_json_desc }}</p>
+    </div>
+    <div class="line">
+        <button class="btn btn-secondary btn-sm" type="button" data-does="copy">
+            {{ <icon name="copy" size={14} /> }}{{ text.at_json_copy }}
+        </button>
+        <button class="btn btn-secondary btn-sm" type="button" data-does="download">
+            {{ <icon name="download" size={14} /> }}{{ text.at_json_download }}
+        </button>
+        <button class="btn btn-secondary btn-sm" type="button" data-does="paste">
+            {{ <icon name="clipboard" size={14} /> }}{{ text.at_json_paste }}
+        </button>
+        <button class="btn btn-secondary btn-sm" type="button" data-does="open">
+            {{ <icon name="upload" size={14} /> }}{{ text.at_json_open }}
+        </button>
+        <input type="file"
+               accept=".json,application/json"
+               tabindex="-1"
+               aria-hidden="true"
+               hidden>
+    </div>
+    <textarea class="input input--code"
+              rows="6"
+              spellcheck="false"
+              aria-label="{{ text.at_json_area }}"></textarea>
+    <div class="line">
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-does="import"
+                disabled>{{ text.at_json_import }}</button>
+        <span class="field__hint"
+              role="status"
+              data-json-said
+              data-imported="{{ text.at_imported }}"></span>
+    </div>
+</div>
+{% endcomponent rules_as_json %}

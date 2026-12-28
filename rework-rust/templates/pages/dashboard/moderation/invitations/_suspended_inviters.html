@@ -1,0 +1,68 @@
+{# Who may no longer bring anyone, and the form that adds one. Of `_invitations_content.html`. #}
+<div class="iv-two">
+    {% <section_card title={text.iv_suspend_inviter} description={text.iv_suspend_inviter_desc} icon="user-minus"> %}
+    {% set suspends = invitations.suspends %}
+    <form class="stack iv-suspend"
+          method="post"
+          action="{{ inviters }}suspend{{ invitations.query }}"
+          hx-post="{{ inviters }}suspend{{ invitations.query }}"
+          hx-disabled-elt="find button[type=submit]"
+          data-asks-bot>
+        {% form.suspends.runique_form %}{% form.suspends.csrf_token %}
+        {% form.suspends.user_id %}
+        {% form.suspends.user_tag %}
+        {% form.suspends.reason %}
+        <label class="iv-check">
+            <input type="checkbox" name="cascade" value="true">
+            {{ text.iv_cascade_purge_label }}
+        </label>
+        <div>
+            <button class="btn btn-danger"
+                    type="submit"
+                    {% if not invitations.may_moderate %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>
+                {{ <icon name="pause" size={15} /> }}{{ text.iv_suspend_button }}
+            </button>
+        </div>
+    </form>
+    {% </section_card> %}
+    {% <section_card title={text.iv_suspended_inviters} description={text.iv_suspended_inviters_desc} icon="user-x"> %}
+    {% if invitations.suspended %}
+        <ul class="iv-suspended">
+            {% for inviter in invitations.suspended %}
+                <li>
+                    <div class="iv-suspended__who">
+                        {% if inviter.member.file %}
+                            <a class="iv-strong" href="{{ inviter.member.file }}">{{ inviter.member.name }}</a>
+                        {% else %}
+                            <span class="iv-strong">{{ inviter.member.name }}</span>
+                        {% endif %}
+                        <p class="iv-quiet">{{ inviter.reason }}</p>
+                        <p class="iv-faint">{{ inviter.since }}</p>
+                    </div>
+                    {% if invitations.may_moderate %}
+                        <div class="iv-suspended__actions">
+                            <button class="btn btn-danger btn-sm"
+                                    type="submit"
+                                    form="invitations-changes"
+                                    formaction="{{ inviters }}{{ inviter.id }}/purge{{ invitations.query }}"
+                                    data-confirms-label="{{ text.iv_purge }}"
+                                    data-confirms-tone="danger"
+                                    data-confirms="{{ text.iv_cascade_confirm }}&#10;&#10;{{ text.iv_cascade_confirm_desc }}">
+                                {{ <icon name="trash-2" size={14} /> }}{{ text.iv_purge }}
+                            </button>
+                            <button class="btn btn-secondary btn-sm iv-ok"
+                                    type="submit"
+                                    form="invitations-changes"
+                                    formaction="{{ inviters }}{{ inviter.id }}/restore{{ invitations.query }}">
+                                {{ <icon name="play" size={14} /> }}{{ text.iv_restore }}
+                            </button>
+                        </div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="iv-empty">{{ text.iv_no_suspended_inviter }}</p>
+    {% endif %}
+    {% </section_card> %}
+</div>

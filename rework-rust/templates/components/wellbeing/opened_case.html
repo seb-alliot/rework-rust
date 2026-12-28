@@ -1,0 +1,55 @@
+{# Where a case is opened: `open_case.js` asks for it when it is picked, and shows one of
+   its parts at a time. `cell`: as for `wb_cases_tab`. #}
+{% component wb_opened_case(cell, here: string, text, @csrf_token: string) %}
+<div class="wb-file"
+     id="wb-file"
+     data-load-failed="{{ text.toast_wb_load_failed }}"
+     data-hidden-case="{{ text.toast_wb_case_hidden }}"
+     data-print-blocked="{{ text.toast_wb_export_blocked }}">
+    {% if cell.may_write %}
+        {{ <action_form
+            id="wb-case-print"
+            address={here}
+            only_htmx={true}
+            asks_bot={true}
+            target="#wb-printed"
+            sync="this:drop"
+            disables="[form=wb-case-print]"
+            hidden={true}
+        /> }}
+        <div id="wb-printed" hidden></div>
+    {% endif %}
+    <button class="btn btn-ghost btn-sm wb-file__back"
+            type="button"
+            data-does="back">
+        {{ <icon name="arrow-left" size={15} /> }}{{ text.wb_mobile_back }}
+    </button>
+    <section class="wb-file__card" data-when="none">
+        {{ <empty_state title={text.wb_case_select} icon="file-text" /> }}
+    </section>
+    <section class="wb-file__card wb-file__waits"
+             data-when="waits"
+             hidden
+             aria-busy="true">
+        <span></span><span></span>
+    </section>
+    <section class="wb-file__card wb-file__locked" data-when="locked" hidden>
+        <span class="wb-door__icon">{{ <icon name="lock" size={22} /> }}</span>
+        <h2>{{ text.wb_locked_page_title }}</h2>
+        <p>{{ text.wb_locked_page_desc }}</p>
+        <button class="btn btn-primary" type="button" data-does="unlock">
+            {{ <icon name="unlock" size={15} /> }}{{ text.wb_unlock }}
+        </button>
+    </section>
+    <section class="wb-file__card wb-file__locked" data-when="sign-in" hidden>
+        <span class="wb-door__icon">{{ <icon name="lock" size={22} /> }}</span>
+        <h2>{{ text.wb_reauth_title }}</h2>
+        <p>{{ text.wb_reauth_desc }}</p>
+        <button class="btn btn-primary" type="submit" form="sign-out">
+            {{ <icon name="log-in" size={15} /> }}{{ text.wb_reauth_action }}
+        </button>
+    </section>
+    <section class="wb-file__card" data-when="open" hidden aria-live="polite">
+    </section>
+</div>
+{% endcomponent wb_opened_case %}

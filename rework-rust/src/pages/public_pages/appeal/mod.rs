@@ -1,47 +1,38 @@
 //! `/appeal/{guild_id}`: where a sanctioned member asks the staff to think
-//! again. Its script reads what the member may contest at
-//! `/api/public/appeal/{guild_id}`, which is still the bot's, and sends the
-//! appeal there.
+//! again. The bot says what they may contest, and takes their appeal.
+mod bot_answers;
+mod page_content;
+mod shown_parts;
 mod texts;
+pub mod writes;
 
-use runique::{axum::extract::Request, prelude::*};
+use runique::{
+    axum::{extract::Request, http::request::Parts},
+    prelude::*,
+};
 
 use super::{Visitor, rendered};
 use base_auth::signed_in::SignedIn;
+use base_bot::relay::read_from_bot;
 use base_writing::format::is_discord_id;
+use bot_answers::Appeals;
 use frontend::link_preview;
-use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
+use page_content::{Content, Done};
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, text_with},
+};
 
 const TEMPLATE: &str = "pages/public_appeal.html";
 
 /// What the script says.
 const SAID: &[&str] = &[
-    "pa_accepted_on",
-    "pa_ban_confirmed",
-    "pa_ban_confirmed_reason",
-    "pa_denied_recently_desc",
-    "pa_denied_recently_desc_reason",
     "pa_field_required",
-    "pa_head_title",
-    "pa_logged_in_as",
-    "pa_max_sanctions",
-    "pa_pending_desc",
-    "pa_pending_desc_dated",
-    "pa_pick_sanctions_desc",
-    "pa_reason",
-    "pa_sanctions_found",
-    "pa_select",
     "pa_select_sanction",
     "pa_send_error",
-    "pa_send_response",
     "pa_sending",
-    "pa_sent_desc",
     "pa_server_unreachable",
-    "pa_staff",
-    "pa_statement_placeholder",
-    "pa_submit",
     "pa_submit_error",
-    "pa_you",
 ];
 
 #[derive(Deserialize)]
@@ -49,18 +40,28 @@ pub struct InPath {
     guild_id: String,
 }
 
-/// What `pages/public_appeal.html` shows.
+/// `?sanction=`: the message of a sanction links here with it.
+#[derive(Deserialize)]
+pub struct Asked {
+    sanction: Option<String>,
+}
+
+/// What `pages/public_appeal.html` shows, and its part drawn again.
 #[derive(Serialize)]
 struct AppealPage {
     guild_id: String,
+    title: String,
     visitor: Option<Visitor>,
     sign_in: String,
+    /// `None` when the server takes no appeal.
+    content: Option<Content>,
     said: &'static Texts,
     text: &'static Texts,
 }
 
 pub async fn public_appeal(
     Path(InPath { guild_id }): Path<InPath>,
+    Query(asked): Query<Asked>,
     member: Result<SignedIn, Response>,
     request: Request,
 ) -> Response {
@@ -71,12 +72,37 @@ pub async fn public_appeal(
     if !is_discord_id(&guild_id) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let shown = AppealPage {
-        sign_in: format!("/api/auth/discord/login?returnTo=/appeal/{guild_id}"),
-        guild_id,
-        visitor: member.ok().map(|SignedIn(session)| Visitor::of(&session)),
-        said: kept_texts(SAID),
-        text: kept_texts(texts::TEXTS),
-    };
-    rendered(request, TEMPLATE, "appeal", &shown).await
+    let (parts, body) = request.into_parts();
+    let picked = Vec::from_iter(asked.sanction);
+    let page = AppealPage::read(&parts, guild_id, member, &picked, Done::Nothing).await;
+    rendered(Request::from_parts(parts, body), TEMPLATE, "appeal", &page).await
+}
+
+impl AppealPage {
+    async fn read(
+        parts: &Parts,
+        guild_id: String,
+        member: Result<SignedIn, Response>,
+        picked: &[String],
+        done: Done,
+    ) -> Self {
+        let visitor = member.ok().map(|SignedIn(session)| Visitor::of(&session));
+        let path = format!("/api/public/appeal/{guild_id}");
+        let appeals = read_from_bot::<Appeals>(parts, &path).await;
+        let content = appeals
+            .ok()
+            .map(|appeals| Content::of(appeals, visitor.as_ref(), picked, done));
+        Self {
+            title: content.as_ref().map_or_else(
+                || text_with("pa_head_title", &[("server", "Kotbo")]),
+                Content::title,
+            ),
+            sign_in: format!("/api/auth/discord/login?returnTo=/appeal/{guild_id}"),
+            guild_id,
+            visitor,
+            content,
+            said: kept_texts(SAID),
+            text: kept_texts(texts::TEXTS),
+        }
+    }
 }

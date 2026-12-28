@@ -8,6 +8,7 @@ use crate::{
     requests::{
         api::{as_bot, change},
         changes::{Target, write_rule},
+        checked_id,
     },
     rights::permissions,
 };
@@ -45,6 +46,14 @@ impl Found {
         self.kind == kind::TEXT
     }
 
+    /// What the channel allows and denies to a role or a member.
+    pub fn rule_of(&self, id: &str) -> (u128, u128) {
+        self.permission_overwrites
+            .iter()
+            .find(|rule| rule.id == id)
+            .map_or((0, 0), |rule| (rule.allow, rule.deny))
+    }
+
     /// Whether messages can be posted there.
     pub fn takes_messages(&self) -> bool {
         matches!(
@@ -62,6 +71,9 @@ impl Found {
 
 /// The channel `channel_id`; `None` when it is gone or hidden from the bot.
 pub async fn read(channel_id: &str) -> Result<Option<Found>, DiscordError> {
+    if !is_discord_id(channel_id) {
+        return Ok(None);
+    }
     match as_bot(&format!("/channels/{channel_id}")).await {
         Ok(found) => Ok(Some(found)),
         Err(DiscordError::Refused(_)) => Ok(None),
@@ -87,10 +99,14 @@ pub async fn is_of_server(channel_id: &str, guild_id: &str) -> Result<bool, Disc
     Ok(found.is_some_and(|found| found.guild_id.as_deref() == Some(guild_id)))
 }
 
+pub(super) fn path_of(channel_id: &str) -> Result<String, DiscordError> {
+    Ok(format!("/channels/{}", checked_id(channel_id)?))
+}
+
 /// Renames a channel. Discord allows it twice in ten minutes for each
 /// channel: beyond, the wait can outlast our patience and fail.
 pub async fn rename(channel_id: &str, name: &str, reason: &str) -> Result<(), DiscordError> {
-    let path = format!("/channels/{channel_id}");
+    let path = path_of(channel_id)?;
     change(Method::PATCH, &path, &json!({ "name": name }), reason).await?;
     Ok(())
 }
@@ -101,7 +117,7 @@ pub async fn move_under(
     category_id: &str,
     reason: &str,
 ) -> Result<(), DiscordError> {
-    let path = format!("/channels/{channel_id}");
+    let path = path_of(channel_id)?;
     let moved = json!({ "parent_id": category_id });
     change(Method::PATCH, &path, &moved, reason).await?;
     Ok(())
@@ -109,11 +125,7 @@ pub async fn move_under(
 
 /// Allows `granted` to `target` in the channel; its other rules stay.
 pub async fn allow(channel: &Found, target: Target<'_>, granted: u128) -> Result<(), DiscordError> {
-    let rule = channel
-        .permission_overwrites
-        .iter()
-        .find(|rule| rule.id == target.id());
-    let (allowed, denied) = rule.map_or((0, 0), |rule| (rule.allow, rule.deny));
+    let (allowed, denied) = channel.rule_of(target.id());
     write_rule(
         &channel.id,
         target,

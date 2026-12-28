@@ -1,0 +1,105 @@
+{# Who is of the cell, and who opens it in an emergency. `set`: as for `wb_settings`. #}
+{% component wb_setting_team(set, here: string, text, @csrf_token: string) %}
+{% <wb_setting_section id="review" title={text.wb_review_title} icon="shield-check" todo={text.wb_badge_todo} is_todo={set.is_review_due}> %}
+{% <settings_row label={set.reviewed} description={set.review_hint}> %}
+<button class="btn {% if set.is_review_due %}btn-primary{% else %}btn-secondary{% endif %}"
+        type="submit"
+        form="wb-access-deeds"
+        formaction="{{ here }}/access-review"
+        {% if set.is_review_due %}data-review-due{% endif %}>
+    {{ <icon name="check" size={15} /> }}{{ text.wb_review_confirm }}
+</button>
+{% </settings_row> %}
+<p class="wb-note">{{ text.wb_review_desc }}</p>
+{% </wb_setting_section> %}
+{% <wb_setting_section id="general" title={text.wb_set_general} icon="settings"> %}
+<div data-enabled-row
+     data-on="{{ text.wb_cfg_enabled_on_hint }}"
+     data-off="{{ text.wb_desc }}">
+    {{ <wb_setting_switch name="enabled" label={text.wb_cfg_enabled} checked={set.enabled} description={text.wb_desc} /> }}
+</div>
+<div data-off-later hidden>
+    {{ <callout text={text.wb_cfg_disable_deferred} level="warning" /> }}
+</div>
+{% </wb_setting_section> %}
+{% <wb_setting_section id="team" title={text.wb_set_team} icon="users" todo={text.wb_badge_todo}> %}
+{{ <callout text={text.wb_cfg_named_advice} /> }}
+{% <settings_row
+    label={text.wb_cfg_team_members}
+    description={text.wb_cfg_named_hint}
+    label_for="wb-team-users"
+    stacked={true}
+> %}{{ <picked_members
+    id="wb-team-users"
+    name="teamUserIds"
+    members={set.team}
+    text={text}
+    removes={text.wb_alerts_remove_user}
+    placeholder={text.wb_member_ph}
+    most={set.most_named}
+/> }}{% </settings_row> %}
+{% <settings_row
+    label={text.wb_cfg_team_roles}
+    description={text.wb_cfg_roles_hint}
+    label_for="wb-team-roles"
+    stacked={true}
+> %}{{ <multi_select
+    id="wb-team-roles"
+    name="teamRoleIds"
+    options={set.roles}
+    values={set.team_roles}
+    placeholder={text.wb_role_search_ph}
+/> }}{% </settings_row> %}
+{% <settings_row
+    label={text.wb_cfg_backup}
+    description={text.wb_cfg_backup_hint}
+    label_for="wb-backup-user"
+    stacked={true}
+> %}{{ <picked_members
+    id="wb-backup-user"
+    name="backupUserId"
+    members={set.backup}
+    text={text}
+    removes={text.wb_alerts_remove_user}
+    placeholder={text.wb_member_ph}
+    most={1}
+/> }}{% </settings_row> %}
+{% </wb_setting_section> %}
+{% endcomponent wb_setting_team %}
+{% component wb_setting_direction(set, text, @csrf_token: string) %}
+{% <wb_setting_section id="direction" title={text.wb_set_access} icon="lock"> %}
+{% <settings_row
+    label={text.wb_cfg_director_members}
+    description={text.wb_cfg_named_hint}
+    label_for="wb-director-users"
+    stacked={true}
+> %}{{ <picked_members
+    id="wb-director-users"
+    name="directorUserIds"
+    members={set.directors}
+    text={text}
+    removes={text.wb_alerts_remove_user}
+    placeholder={text.wb_member_ph}
+    most={set.most_named}
+/> }}{% </settings_row> %}
+{% <settings_row
+    label={text.wb_cfg_director_roles}
+    description={text.wb_cfg_roles_hint}
+    label_for="wb-director-roles"
+    stacked={true}
+> %}{{ <multi_select
+    id="wb-director-roles"
+    name="directorRoleIds"
+    options={set.roles}
+    values={set.director_roles}
+    placeholder={text.wb_role_search_ph}
+/> }}{% </settings_row> %}
+{{ <wb_setting_switch name="requireReason" label={text.wb_cfg_require_reason} checked={set.require_reason} /> }}
+{{ <wb_setting_switch
+    name="breakGlassApproval"
+    label={text.wb_cfg_break_glass_approval}
+    checked={set.break_glass_approval}
+    description={text.wb_bg_approval_hint}
+/> }}
+{% </wb_setting_section> %}
+{% endcomponent wb_setting_direction %}

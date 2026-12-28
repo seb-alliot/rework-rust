@@ -1,0 +1,101 @@
+{# The settings, their scales and the rights of the roles. Of `_sanctions.html`. #}
+<form id="sc-ban-notice"
+      hidden
+      method="post"
+      action="{{ sanctions.page }}/ban-notice"
+      hx-post="{{ sanctions.page }}/ban-notice"
+      hx-target="this"
+      hx-swap="none">
+    {% form.appeals_form.runique_form %}
+    {% form.appeals_form.csrf_token %}
+</form>
+<form class="stack"
+      id="sc-settings"
+      method="post"
+      action="{{ sanctions.here }}"
+      hx-post="{{ sanctions.here }}"
+      data-saved="{{ text.sc_settings_saved }}"
+      data-guards>
+    {% form.cards_form.runique_form %}
+    {% form.cards_form.csrf_token %}
+    {% <section_card> %}
+    <div class="sc-settings">
+        <div class="field">
+            <p class="sc-strong">{{ text.sc_mod_role }}</p>
+            <p class="sc-quiet">{{ text.sc_mod_role_desc }}</p>
+            {{ <searchable_select
+                id="sc-moderator-role"
+                name="moderatorRoleId"
+                options={settings.roles}
+                value={settings.moderator_role}
+                placeholder={text.sc_no_role_ph}
+                show_id={false}
+            /> }}
+        </div>
+        <div class="field">
+            <p class="sc-strong">{{ text.sc_alert_channel }}</p>
+            <p class="sc-quiet">{{ text.sc_alert_channel_desc }}</p>
+            {{ <searchable_select
+                id="sc-alert-channel"
+                name="sanctionAlertChannelId"
+                options={settings.channels}
+                value={settings.alert_channel}
+                placeholder={text.sc_alert_channel_ph}
+                show_id={false}
+            /> }}
+        </div>
+        {% <settings_row
+            label={text.sc_propagation}
+            description={text.sc_propagation_desc}
+        > %}{{ <toggle
+            name="propagateSanctions"
+            label={text.sc_propagation}
+            checked={settings.propagates}
+        /> }}{% </settings_row> %}
+        <div class="stack">
+            {% <settings_row
+                label={text.sc_reports}
+                description={text.sc_reports_desc}
+            > %}{{ <toggle
+                name="sanctionReportEnabled"
+                label={text.sc_reports}
+                checked={settings.reports}
+            /> }}{% </settings_row> %}
+            {% <settings_row
+                label={text.sc_skip_bots}
+                description={text.sc_skip_bots_desc}
+            > %}{{ <toggle
+                name="sanctionReportSkipBots"
+                label={text.sc_skip_bots}
+                checked={settings.skips_bots}
+            /> }}{% </settings_row> %}
+        </div>
+        {% if settings.dm_on_ban is not none %}
+            {% set dm_description -%}
+                {{ text.sc_dm_appeal_desc }} {{ text.sc_same_setting }}
+            {%- endset %}
+            {% <settings_row label={text.sc_dm_appeal} description={dm_description}> %}
+            <input class="toggle"
+                   type="checkbox"
+                   role="switch"
+                   aria-label="{{ text.sc_dm_appeal }}"
+                   name="notifyOnBanDM"
+                   form="sc-ban-notice"
+                   data-ban-notice
+                   {% if settings.dm_on_ban %}checked{% endif %}>
+            {% </settings_row> %}
+        {% endif %}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.sc_scales_title} description={text.sc_scales_desc} flush={true}> %}
+    <input type="hidden"
+           name="sanctionTables"
+           value="{{ settings.tables }}"
+           data-scales-saved>
+    <div class="sc-scales" data-scales data-words="{{ settings.words }}"></div>
+    {% </section_card> %}
+    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
+</form>
+{% if sanctions.rights %}
+    {% <section_card> %}{{ <role_rights rights={sanctions.rights} /> }}{% </section_card> %}
+{% endif %}

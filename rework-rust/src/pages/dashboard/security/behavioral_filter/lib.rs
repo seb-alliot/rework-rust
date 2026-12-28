@@ -37,7 +37,7 @@ use page_settings_cards::Config;
 use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,
-    forms::{form_choices::with_missing_ids, htmx_forms::is_from_htmx},
+    forms::{form_choices::with_missing_ids, htmx_places::page_again},
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 use writes::{judge_detection, save_settings};
@@ -152,7 +152,7 @@ fn show(
 ) -> impl Future<Output = Result<Response, Failure>> {
     Box::pin(async move {
         let (shell, mut content) = tokio::join!(
-            page_frame::load(engine, &visit.member, FILTERS),
+            page_frame::load_asked(engine, &visit.member, FILTERS, &request.headers),
             Content::of(visit, pending_only, true),
         );
         let Some((shell, state)) = shell? else {
@@ -174,13 +174,18 @@ fn show(
         };
         let form = blank::<CardSettings>(&request, CardSettings::NAME);
         request.context.insert("cards_form", &form);
-        let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
-        let (template, shell) = if is_parts {
-            (PARTS, None)
-        } else {
-            (TEMPLATE, Some(&shell))
-        };
-        Ok(render_page(request, template, shell, "behavioral", &page))
+        if shell.is_none() && page.content.is_none() {
+            // The whole page says what can't be read.
+            return Ok(page_again());
+        }
+        let template = if shell.is_some() { TEMPLATE } else { PARTS };
+        Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "behavioral",
+            &page,
+        ))
     })
 }
 

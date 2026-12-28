@@ -1,0 +1,30 @@
+{# `key`: a `ShownKey` of `pages/dashboard/onboarding/writes/mcp_key.rs`. The key and
+   the address are given once, here. `steps/mcp.js` copies them. #}
+{% set text = key.text %}
+<div class="mcp-key">
+    <div class="mcp-key__made">
+        <p class="mcp-key__title">{{ <icon name="check-circle" size={15} /> }}{{ text.onb_mcp_key_ready }}</p>
+        <div class="mcp-key__line">
+            <code>{{ key.secret }}</code>
+            {{ <mcp_copy text={text} /> }}
+        </div>
+        <p class="mcp-key__warning">{{ text.onb_mcp_key_warning }}</p>
+    </div>
+    {% if key.direct_url %}
+        <div>
+            <p class="mcp-key__title">{{ text.onb_mcp_url_label }}</p>
+            <div class="mcp-key__line">
+                <code>{{ key.direct_url }}</code>
+                {{ <mcp_copy text={text} /> }}
+            </div>
+        </div>
+    {% endif %}
+    <div>
+        <p class="mcp-key__title">{{ text.onb_mcp_try }}</p>
+        <ul>
+            {% for example in [text.onb_mcp_example_1, text.onb_mcp_example_2, text.onb_mcp_example_3] %}
+                <li>{{ <icon name="message-circle" size={12} /> }}<span>« {{ example }} »</span></li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>

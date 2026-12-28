@@ -1,0 +1,41 @@
+{# A meeting changed: an `Edited` of `pages/dashboard/staff/planning/forms/mod.rs`. #}
+{% component plan_edited(edited, lang: string, text, @csrf_token: string) %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary" type="submit" form="plan-edit-form">{{ text.common_save }}</button>
+{%- endset %}
+{% <modal
+    id="plan-edit"
+    title={text.planning_edit_meeting_title}
+    description={text.meetings_modal_subtitle}
+    close_label={text.planning_close_aria}
+    size="lg"
+    footer={footer}
+    closes_to={edited.after}
+> %}
+<form class="stack"
+      id="plan-edit-form"
+      method="post"
+      action="{{ edited.sends }}"
+      hx-post="{{ edited.sends }}"
+      hx-disabled-elt="[form=plan-edit-form]"
+      data-asks-bot
+      data-plan-form
+      data-zone="{{ edited.zone }}">
+    <input type="hidden" name="runique_form" value="meeting">
+    {% csrf %}
+    {{ <plan_title label={text.meetings_field_title_label} text={text} value={edited.title} /> }}
+    {{ <plan_times start_name="scheduledAt" end_name="endedAt" times={edited.times} text={text} /> }}
+    {{ <plan_zone value={edited.timezone} zone={edited.zone} text={text} /> }}
+    {{ <markdown_field
+        id="plan-description"
+        name="description"
+        label={text.meetings_field_agenda_label}
+        value={edited.description}
+        text={text}
+        templates={true}
+    /> }}
+</form>
+{{ <emojis emojis={edited.emojis} lang={lang} /> }}
+{% </modal> %}
+{% endcomponent plan_edited %}

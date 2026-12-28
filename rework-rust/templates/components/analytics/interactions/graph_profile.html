@@ -1,0 +1,66 @@
+{# The member picked on the graph, filled by `interaction_graph/profile.js`. #}
+{% component interactions_graph_profile(text) %}
+<div class="igraph__card" data-graph-profile hidden>
+    <div class="igraph__cover">
+        <button class="igraph__close"
+                type="button"
+                data-graph-unselects
+                aria-label="{{ text.common_close }}">
+            {{ <icon name="x" size={14} /> }}
+        </button>
+    </div>
+    <div class="igraph__profile">
+        <div class="igraph__portrait">
+            <img data-graph-avatar
+                 alt="{{ text.mcm_avatar_alt }}"
+                 crossorigin="anonymous"
+                 hidden>
+            <span class="igraph__portrait-letters"
+                  data-graph-initials
+                  aria-hidden="true"></span>
+            <span class="igraph__dot igraph__dot--big" data-graph-status-dot></span>
+        </div>
+        <div class="igraph__identity">
+            <div class="igraph__identity-name">
+                <span data-graph-name></span>
+                <span class="igraph__hub"
+                      data-graph-hub
+                      title="{{ text.d6_gig_hub }}"
+                      hidden>{{ <icon name="check" size={10} /> }}</span>
+            </div>
+            <span class="igraph__presence"><span class="igraph__dot igraph__dot--inline" data-graph-status-dot></span><span data-graph-status></span></span>
+        </div>
+        <div class="igraph__stats">
+            <div class="igraph__stat igraph__stat--mention">
+                {{ <icon
+                    name="at-sign"
+                    size={16}
+                /> }}<span class="igraph__stat-label">{{ text.d6_it_mentions }}</span><span class="igraph__stat-value" data-graph-count="mention"></span>
+            </div>
+            <div class="igraph__stat igraph__stat--reply">
+                {{ <icon
+                    name="message-square"
+                    size={16}
+                /> }}<span class="igraph__stat-label">{{ text.d6_it_replies }}</span><span class="igraph__stat-value" data-graph-count="reply"></span>
+            </div>
+            <div class="igraph__stat igraph__stat--reaction">
+                {{ <icon
+                    name="thumbs-up"
+                    size={16}
+                /> }}<span class="igraph__stat-label">{{ text.d6_it_reactions }}</span><span class="igraph__stat-value" data-graph-count="reaction"></span>
+            </div>
+        </div>
+        <div class="igraph__total">
+            <span>{{ text.d6_gig_total_interactions }}</span><span class="igraph__total-value" data-graph-count="total"></span>
+        </div>
+        <a class="igraph__open" data-graph-file hidden>{{ <icon name="compass" size={16} /> }}{{ text.d6_gig_view_activity }}</a>
+        <div class="igraph__list">
+            <span class="igraph__list-title">{{ text.d6_gig_top_interlocutors }}</span>
+            <div class="igraph__nobody" data-graph-nobody hidden>
+                {{ <icon name="shield-alert" size={16} /> }}{{ text.d6_gig_no_direct_interaction }}
+            </div>
+            <div class="igraph__interlocutors" data-graph-interlocutors></div>
+        </div>
+    </div>
+</div>
+{% endcomponent interactions_graph_profile %}

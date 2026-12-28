@@ -198,9 +198,9 @@ async fn open_again(
         title: said("unarchived_title"),
         description: Some(said("unarchived_desc").replace("{user}", actor.id)),
         color: journal::PRIMARY,
-        fields: Vec::new(),
         footer: Some(journal::message_footer(&ticket.id)),
         timestamp: journal::timestamp(now()),
+        ..Embed::default()
     };
     let button = |action: &str, label: String, style: u8, emoji: &str| {
         json!({

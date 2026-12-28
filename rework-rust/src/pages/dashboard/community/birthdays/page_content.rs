@@ -10,10 +10,7 @@ use super::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    layout::{
-        page_frame::{self, Shell},
-        page_module::PageModule,
-    },
+    layout::{page_frame, page_module::PageModule},
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
@@ -23,10 +20,7 @@ use guild_birthdays::{self, formulaires::BirthdaySettings};
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
-    forms::{
-        form_choices::{Choice, with_missing_choices},
-        htmx_forms::is_from_htmx,
-    },
+    forms::form_choices::{Choice, with_missing_choices},
     page::{page_links::link_to, side_status::StatusRow},
     writing::translated_texts::{
         Texts, number, percent, text, text_with, texts, without_custom_emoji,
@@ -76,7 +70,7 @@ pub(super) async fn show(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let (shell, answer, channels, roles) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(guild_birthdays::read(visit.engine(), visit.member.clone())),
         server_choices::writable_channels(visit),
         server_choices::roles(visit),
@@ -103,19 +97,23 @@ pub(super) async fn show(
                 channels,
                 roles,
                 guild_id: id,
+                server: &state.guild_name,
+                member: &visit.member.session.username,
             };
             let may_manage =
                 visit.member.access.can_manage_settings() || state.may_configure(MODULE);
-            known.content(answer, tab, &shell, may_manage)
+            known.content(answer, tab, may_manage)
         }),
         text: texts(TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "birthdays", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "birthdays",
+        &page,
+    ))
 }
 
 /// What Discord says of the server; `None` when it doesn't answer.
@@ -123,16 +121,21 @@ struct Known<'a> {
     channels: Option<Vec<Choice>>,
     roles: Option<Vec<Choice>>,
     guild_id: &'a str,
+    /// Whom the example of an announcement celebrates, and where.
+    server: &'a str,
+    member: &'a str,
 }
 
 impl Known<'_> {
-    fn content(self, answer: Answer, tab: Tab, shell: &Shell, may_manage: bool) -> Content {
+    fn content(self, answer: Answer, tab: Tab, may_manage: bool) -> Content {
         let settings = answer.config;
         let status = self.status(&settings, answer.total);
         let Self {
             channels,
             roles,
             guild_id,
+            server,
+            member,
         } = self;
         // Without Discord's answer, nothing says that they are gone.
         let gone = |label: &str, choices: &Option<Vec<Choice>>| match choices {
@@ -176,7 +179,8 @@ impl Known<'_> {
                 content.announcement = Some(Announcement::of(
                     &content.settings,
                     with_missing_choices(channels, &[&content.settings.channel_id], &gone_channel),
-                    shell,
+                    server,
+                    member,
                 ));
             }
             Tab::Rewards => {

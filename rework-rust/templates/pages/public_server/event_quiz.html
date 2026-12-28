@@ -2,13 +2,28 @@
 {% extends "layouts/public.html" %}
 {% block title %}{{ quiz.title }}{% endblock title %}
 {% block styles %}
+    <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false}'>
     {% include "pages/public_server/event_styles.html" %}
 {% endblock styles %}
 {% block content %}
     {% set text = quiz.text %}
     {% set shown = quiz.shown %}
     <div data-server-page data-server-id="{{ quiz.server_id }}">
-        {% csrf %}
+        {% if not quiz.is_presentation %}
+            {# Out of the part read again: its token would change it each time. Each option says
+               where it is sent. #}
+            <form id="quiz-answer"
+                  method="post"
+                  hx-post=""
+                  hx-swap="none"
+                  hx-sync="this:drop"
+                  hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'
+                  data-answers-parts
+                  hidden>
+                {% csrf %}
+                <input type="hidden" name="runique_form" value="quiz_answer">
+            </form>
+        {% endif %}
         <main class="event-page {% if quiz.is_presentation %}event-page--screen{% else %}event-page--narrow{% endif %}"
               id="event-page"
               data-live-part=""
@@ -33,9 +48,7 @@
                     <div>
                         {% if shown.question %}
                             {% set question = shown.question %}
-                            <section class="section-card quiz-question"
-                                     data-answers="{{ shown.api }}"
-                                     data-question="{{ question.id }}">
+                            <section class="section-card quiz-question">
                                 <h2>{{ question.text }}</h2>
                                 {% if question.image %}<img src="{{ question.image }}" alt="">{% endif %}
                                 <div class="quiz-options">
@@ -45,8 +58,11 @@
                                         {% else %}
                                             <button class="quiz-option"
                                                     id="option-{{ loop.index0 }}"
-                                                    type="button"
-                                                    data-option="{{ loop.index0 }}"
+                                                    type="submit"
+                                                    form="quiz-answer"
+                                                    formaction="{{ shown.answers }}"
+                                                    name="optionIndex"
+                                                    value="{{ loop.index0 }}"
                                                     aria-pressed="{% if option.is_picked %}true{% else %}false{% endif %}"
                                                     {% if not shown.playing_as %}disabled{% endif %}>
                                                 <span>{{ option.letter }}</span><b>{{ option.text }}</b>
@@ -100,10 +116,11 @@
     </div>
 {% endblock content %}
 {% block scripts %}
+    {% if not quiz.is_presentation %}<script {% csp %} src='{% runique_static "js/htmx.min.js" %}' defer></script>{% endif %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/public/server_page.js" %}'></script>
+            src='{% static "shared/public/server_page.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/public_server/events.js" %}'></script>
+            src='{% static "pages/public_server/shared/events.js" %}'></script>
 {% endblock scripts %}

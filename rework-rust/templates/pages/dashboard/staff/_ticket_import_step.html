@@ -1,0 +1,67 @@
+{# `step`: a `Step` of `pages/dashboard/staff/tickets/writes/foreign_tickets.rs`: what a
+   batch gave, and the form of the next one, sent as soon as it is in the page. #}
+{% for line in step.lines %}
+    <li>
+        <label>
+            <input type="checkbox"
+                   name="channelIds"
+                   value="{{ line.id }}"
+                   {% if line.is_sure %}checked{% endif %}>
+            <span><strong>#{{ line.name }}</strong><small>{{ line.about }}</small>
+                {% if not line.is_sure %}<em>{{ step.text.ti_unsure }}</em>{% endif %}
+            </span>
+            <span class="tki__status">{{ line.status }}</span>
+        </label>
+    </li>
+{% endfor %}
+{% if step.search %}
+    {% set search = step.search %}
+    <div id="ticket-import-next" hx-swap-oob="innerHTML">
+        {% if search.next %}
+            <form method="post"
+                  hx-post="{{ step.here }}/config/import/scan"
+                  hx-trigger="load"
+                  hx-target="#ticket-import-lines"
+                  hx-swap="beforeend"
+                  data-asks-bot
+                  hidden>
+                <input type="hidden" name="runique_form" value="foreign_ticket_search">
+                {% csrf %}
+                <input type="hidden" name="categoryIds" value="{{ search.categories }}">
+                <input type="hidden" name="offset" value="{{ search.next }}">
+                <input type="hidden" name="found" value="{{ search.found }}">
+                <input type="hidden" name="unreadable" value="{{ search.unreadable }}">
+            </form>
+        {% else %}
+            {% if search.warning %}{{ <callout text={search.warning} level="warning" /> }}{% endif %}
+            {% if not search.found %}<p class="tk-quiet">{{ step.text.ti_none }}</p>{% endif %}
+        {% endif %}
+    </div>
+    <input type="hidden"
+           name="categoryIds"
+           id="ticket-import-searched"
+           value="{{ search.categories }}"
+           hx-swap-oob="true">
+{% elif step.taking %}
+    {% set taking = step.taking %}
+    <form method="post"
+          hx-post="{{ step.here }}/config/import/apply"
+          hx-trigger="load"
+          hx-target="#ticket-import-next"
+          hx-swap="innerHTML"
+          data-asks-bot
+          data-imported="{{ taking.imported }}"
+          data-done="{{ taking.done }}"
+          hidden>
+        <input type="hidden" name="runique_form" value="foreign_tickets">
+        {% csrf %}
+        <input type="hidden" name="channelIds" value="{{ taking.channels }}">
+        <input type="hidden" name="categoryIds" value="{{ taking.categories }}">
+        {% if taking.posts_panel %}<input type="hidden" name="postPanel" value="on">{% endif %}
+        {% if taking.keeps_transcripts %}<input type="hidden" name="transcripts" value="on">{% endif %}
+        <input type="hidden" name="total" value="{{ taking.total }}">
+        <input type="hidden" name="imported" value="{{ taking.imported }}">
+        <input type="hidden" name="failed" value="{{ taking.failed }}">
+    </form>
+{% endif %}
+<p class="tk-quiet" id="ticket-import-progress" hx-swap-oob="innerHTML">{{ step.progress }}</p>

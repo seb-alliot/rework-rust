@@ -157,7 +157,7 @@ fn minutes_to(date: &DateTime<Utc>) -> i64 {
 }
 
 /// `15 jours`, `2 heures 30 minutes`: the two largest units.
-fn length(minutes: i64) -> String {
+pub(super) fn length(minutes: i64) -> String {
     let unit = |count: i64, name: &str| {
         let form = if count > 1 { "many" } else { "one" };
         text_with(

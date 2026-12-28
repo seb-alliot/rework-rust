@@ -36,10 +36,9 @@ pub struct Foe {
 pub struct MapEditor {
     /// What the script starts from, safe between the tags of a `script`.
     data: String,
-    writes: String,
-    /// What to say once they are saved.
-    saved: String,
-    /// Draws a floor as the players will see it.
+    /// Where the floors are saved.
+    saves: String,
+    /// Where one is drawn as the players will see it.
     previews: String,
     smallest: i64,
     largest: i64,
@@ -95,7 +94,11 @@ impl MapEditor {
             None => (&tower.settings.floors, &tower.settings.floors_after),
         };
         let loops = after == "LOOP";
-        let path = if is_clan { "tower/clan" } else { "tower" };
+        let what = if is_clan {
+            "clan-tower-floors"
+        } else {
+            "tower-floors"
+        };
         let data = Data {
             floors,
             foes: tower.foes.iter().map(Foe::choice).collect(),
@@ -115,13 +118,8 @@ impl MapEditor {
         let data = serde_json::to_string(&data).unwrap_or_default();
         Self {
             data: data.replace('<', "\\u003c"),
-            writes: format!("POST {}/{path}/layout", known.api),
-            saved: text(if is_clan {
-                "api_ok_save_rpg_clan_tower_layout"
-            } else {
-                "api_ok_save_rpg_tower_layout"
-            }),
-            previews: format!("POST {}/tower/preview", known.api),
+            saves: format!("{}/{what}/save", known.home),
+            previews: format!("{}/tower-preview/save", known.home),
             smallest: limits.map_size.min,
             largest: limits.map_size.max,
             most_floors: text_with(

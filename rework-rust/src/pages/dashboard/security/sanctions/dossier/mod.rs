@@ -7,6 +7,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
+    evidence,
     labels::{duration_label, status_label, type_label},
     rules::ShownRule,
     saved::{Report, Sanction},
@@ -57,9 +58,10 @@ pub struct Dossier {
     cancels: String,
     may_create: bool,
     may_delete: bool,
-    /// Where the sanctions page sends its report, which htmx then draws. `None`
-    /// in the other pages.
+    /// Where its report is sent, once `sent_to` says from which page.
     sends: Option<String>,
+    /// Where the proofs of its report are asked.
+    evidence: String,
     /// Where it is deleted from.
     removes: String,
     /// What the delete asks, then the word to write.
@@ -95,7 +97,6 @@ pub struct Opening<'a> {
     pub closes_to: String,
     /// The address of the dossier itself.
     pub opened: String,
-    pub api: &'a str,
 }
 
 impl Dossier {
@@ -113,7 +114,6 @@ impl Dossier {
             wants_edit,
             closes_to,
             opened,
-            api,
         } = opening;
         let author = report.map(|report| report.created_by_user_id.as_str());
         let ids: Vec<&str> = [
@@ -163,8 +163,8 @@ impl Dossier {
             Some(_) => "view",
         };
         let form = match (mode, report) {
-            ("create", _) => Some(ReportForm::blank(sanction, offered, api, may_create)),
-            ("edit", Some(report)) => Some(ReportForm::filled(report, offered, api)),
+            ("create", _) => Some(ReportForm::blank(sanction, offered, may_create)),
+            ("edit", Some(report)) => Some(ReportForm::filled(report, offered)),
             _ => None,
         };
         let shown = report
@@ -207,6 +207,7 @@ impl Dossier {
             may_create,
             may_delete: reader.is_admin,
             sends: None,
+            evidence: evidence::address(visit.guild_id()),
             removes: String::new(),
             transcripts,
         }

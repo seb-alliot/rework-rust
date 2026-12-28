@@ -2,6 +2,7 @@
 //! of; the rest is written here. Each route checks by itself who may write.
 mod articles;
 mod connections;
+mod foreign_tickets;
 mod handling;
 mod prepared_answers;
 mod properties;
@@ -26,6 +27,7 @@ use tools::{
 
 pub use articles::{copy_article, remove_article, save_article, switch_article};
 pub use connections::{connection, remove_connection, save_connection, test_connection};
+pub use foreign_tickets::{search_foreign_tickets, take_foreign_tickets};
 pub use handling::{act_on_ticket, answer_member, assign, close, reject, transfer, unarchive};
 pub use prepared_answers::{copy_macro, remove_macro, save_macro, save_signature, switch_macro};
 pub use properties::{change_priority, change_tags, lock, pin, rename, unlock, unpin};

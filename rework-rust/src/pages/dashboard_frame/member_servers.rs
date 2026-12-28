@@ -19,6 +19,13 @@ pub struct Servers {
     pub shell: Option<Shell>,
 }
 
+/// The ids of the servers whose dashboard the member opens.
+pub async fn open_servers(engine: &AEngine, session: &Session) -> Result<Vec<String>, Failure> {
+    let reachable = Reachable::ask(&engine.db, session, false).await?;
+    let guilds = reachable.open_guilds(&engine.db, session).await?;
+    Ok(guilds.iter().map(|guild| guild.id.to_string()).collect())
+}
+
 /// The servers of the member, and the bar of `asked`, else of the first one,
 /// over the page `path`.
 pub async fn servers_of(
@@ -27,9 +34,7 @@ pub async fn servers_of(
     asked: Option<&str>,
     path: &str,
 ) -> Result<Servers, Failure> {
-    let reachable = Reachable::ask(&engine.db, &session, false).await?;
-    let guilds = reachable.open_guilds(&engine.db, &session).await?;
-    let open: Vec<String> = guilds.iter().map(|guild| guild.id.to_string()).collect();
+    let open = open_servers(engine, &session).await?;
     let picked = open.iter().find(|id| Some(id.as_str()) == asked);
     let Some(guild_id) = picked.or(open.first()).cloned() else {
         return Ok(Servers::default());

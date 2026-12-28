@@ -1,0 +1,23 @@
+{# A role with more chances: an `entry` is a `Bonus` of the same module. #}
+{% component giveaway_bonus(entry, text) %}
+<li data-role="{{ entry.role_id }}">
+    <input type="hidden" name="bonusRole" value="{{ entry.role_id }}">
+    <span>{{ entry.name }}</span>
+    <label>
+        {{ text.giv_cfg_bonus_weight }}
+        <input class="input"
+               name="bonus_weight_{{ entry.role_id }}"
+               type="number"
+               min="2"
+               max="10"
+               value="{{ entry.weight }}">
+    </label>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-removes-bonus
+            title="{{ text.giv_cfg_bonus_remove }}"
+            aria-label="{{ text.giv_cfg_bonus_remove }}">
+        {{ <icon name="trash" size={14} /> }}
+    </button>
+</li>
+{% endcomponent giveaway_bonus %}

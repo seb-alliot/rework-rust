@@ -1,0 +1,46 @@
+{# The page as it is written, with the handle of its blocks. #}
+<div class="spe-canvas">
+    <div class="site-canvas-wrap" data-canvas-wrap>
+        <div class="site-canvas" data-canvas>
+            <div data-canvas-host></div>
+        </div>
+        <div class="site-block-handle" hidden data-block-handle>
+            <button class="site-block-grip"
+                    type="button"
+                    draggable="true"
+                    title="{{ text.ste_block_handle }}"
+                    aria-label="{{ text.ste_block_handle }}"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    data-site-icon="grip"
+                    data-size="16"></button>
+            <div class="site-block-menu" role="menu" hidden>
+                <button type="button" role="menuitem" data-block-action="up">
+                    <span data-site-icon="arrow-up" data-size="15"></span>{{ text.ste_move_up }}
+                </button>
+                <button type="button" role="menuitem" data-block-action="down">
+                    <span data-site-icon="arrow-down" data-size="15"></span>{{ text.ste_move_down }}
+                </button>
+                <button type="button" role="menuitem" data-block-action="left">
+                    <span data-site-icon="arrow-left" data-size="15"></span>{{ text.ste_move_left }}
+                </button>
+                <button type="button" role="menuitem" data-block-action="right">
+                    <span data-site-icon="arrow-right" data-size="15"></span>{{ text.ste_move_right }}
+                </button>
+                <button type="button" role="menuitem" data-block-action="duplicate">
+                    <span data-site-icon="copy" data-size="15"></span>{{ text.ste_duplicate }}
+                </button>
+                <button class="is-danger"
+                        type="button"
+                        role="menuitem"
+                        data-block-action="delete">
+                    <span data-site-icon="trash" data-size="15"></span>{{ text.common_delete }}
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="site-bubble"
+         role="toolbar"
+         aria-label="{{ text.ste_toolbar_label }}"
+         data-bubble></div>
+</div>

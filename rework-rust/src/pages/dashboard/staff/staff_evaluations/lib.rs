@@ -137,7 +137,7 @@ pub async fn evaluations(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    show(&engine, &visit, request, false).await
+    show(&engine, &visit, request).await
 }
 
 /// What `generate` answers.
@@ -165,7 +165,7 @@ pub async fn generate(
         success!(request.notices => said);
         return Ok(Redirect::to(&address).into_response());
     }
-    let part = show(&engine, &visit, request, true).await?;
+    let part = show(&engine, &visit, request).await?;
     Ok(if part.status() == StatusCode::NOT_FOUND {
         part
     } else {
@@ -174,14 +174,9 @@ pub async fn generate(
 }
 
 /// The page, or only its part for htmx.
-async fn show(
-    engine: &AEngine,
-    visit: &Visit,
-    request: Page,
-    is_part: bool,
-) -> Result<Response, Failure> {
+async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
     let (shell, answer, zone) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(evaluations::read(visit.engine(), visit.member.clone())),
         visit.timezone(engine),
     );
@@ -197,11 +192,8 @@ async fn show(
         content: answer.as_ref().map(|answer| Content::of(answer, &zone)),
         text: texts(TEXTS),
     };
-    Ok(if is_part {
-        render_page(request, PART, None, NAME, &page)
-    } else {
-        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
-    })
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(request, template, shell.as_ref(), NAME, &page))
 }
 
 impl<'a> Content<'a> {

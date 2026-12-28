@@ -1,0 +1,53 @@
+{# Who the bot tells, and of what. `set`: as for `wb_settings`. #}
+{% component wb_setting_alerts(set, text, @csrf_token: string) %}
+{% <wb_setting_section id="alerts" title={text.wb_alerts_title} icon="bell" todo={text.wb_badge_todo}> %}
+<p class="wb-note">{{ text.wb_alerts_desc }}</p>
+{% <settings_row label={text.wb_alerts_channel} label_for="wb-alert-channel" stacked={true}> %}
+<select class="input" id="wb-alert-channel" name="alertChannelId" data-channel-list>
+    <option value="">{{ text.wb_alerts_channel_none }}</option>
+    {% for channel in set.channels %}
+        <option value="{{ channel.id }}"
+                {% if channel.id == set.alert_channel %}selected{% endif %}>{{ channel.name }}</option>
+    {% endfor %}
+</select>
+{% </settings_row> %}
+{% <settings_row
+    label={set.alerted_label}
+    label_for="wb-alert-users"
+    stacked={true}
+> %}{{ <picked_members
+    id="wb-alert-users"
+    name="alertUserIds"
+    members={set.alerted}
+    text={text}
+    removes={text.wb_alerts_remove_user}
+    placeholder={text.wb_member_ph}
+    most={set.most_alerted}
+/> }}{% </settings_row> %}
+<ul class="wb-alerts">
+    {% for alert in set.alerts %}
+        <li>
+            <div class="wb-alerts__event">
+                <span>{{ alert.label }}</span>
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       name="alertEvents"
+                       value="{{ alert.code }}"
+                       aria-label="{{ alert.label }}"
+                       {% if alert.is_on %}checked{% endif %}>
+            </div>
+            {% if alert.shown %}
+                <div class="wb-alerts__shown">
+                    <p>{{ text.wb_alert_preview }}</p>
+                    <section class="discord-scope discord-scope--dark wb-alerts__message"
+                             data-markdown>
+                        {{ alert.shown }}
+                    </section>
+                </div>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>
+{% </wb_setting_section> %}
+{% endcomponent wb_setting_alerts %}

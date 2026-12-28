@@ -1,0 +1,50 @@
+{# What becomes of a message that opens no thread. Its fields name the form `auto-thread`. #}
+{% component rejected_messages(edited, settings, limits, text) %}
+<div class="stack"
+     id="reject-panel"
+     role="tabpanel"
+     aria-labelledby="reject-tab"
+     hidden>
+    <div>
+        <h4>{{ text.at_reject_title }}</h4>
+        <p class="field__hint">{{ text.at_reject_desc }}</p>
+    </div>
+    <div data-accepts-all hidden>
+        {{ <callout text={text.at_reject_disabled} /> }}
+    </div>
+    <div data-reject>
+        {{ <choice_cards form="auto-thread"
+            name="rejectAction"
+            label={text.at_reject_title}
+            options={edited.refused}
+            value={settings.reject_action}
+            stacked={true}
+        /> }}
+    </div>
+    <div data-reject-details>
+        <fieldset class="stack settings-form"
+                  data-when="rejectAction"
+                  data-is="warn delete"
+                  data-stays-sent
+                  {% if settings.reject_action == "keep" %}hidden{% endif %}>
+            {% <field id="reject-delay" label={text.at_reject_delay_label} hint={text.at_reject_delay_hint}> %}
+            <input form="auto-thread" class="input"
+                   id="reject-delay"
+                   type="number"
+                   name="rejectDelaySeconds"
+                   min="{{ limits.shortest_delay }}"
+                   max="{{ limits.longest_delay }}"
+                   value="{% if settings.reject_delay_seconds is not none %}{{ settings.reject_delay_seconds }}{% endif %}"
+                   data-number
+                   aria-describedby="reject-delay-help">
+            {% </field> %}
+            {% <field
+                id="reject-message"
+                label={text.at_reject_message_label}
+                hint={edited.warning_hint}
+            > %}<textarea form="auto-thread" class="input" id="reject-message" name="rejectMessage" rows="3" maxlength="{{ limits.warning }}" data-or-null data-warned="{{ edited.warned }}" data-deleted="{{ edited.deleted }}" aria-describedby="reject-message-help">{{ settings.reject_message or "" }}</textarea>{% </field> %}
+            <p class="field__hint">{{ text.at_reject_exempt }}</p>
+        </fieldset>
+    </div>
+</div>
+{% endcomponent rejected_messages %}

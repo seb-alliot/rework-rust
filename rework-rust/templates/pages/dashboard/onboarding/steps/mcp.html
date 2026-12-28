@@ -1,0 +1,63 @@
+{# `screen`: a `McpScreen` of `pages/dashboard/onboarding/steps/mcp.rs`.
+   `[data-when]`: shown before the key is made (`asked`), or after (`made`). #}
+{% set text = screen.text %}
+{% set preview %}
+    {# A conversation with the assistant, not a channel: that is where it is used. #}
+    <div class="mcp-talk">
+        <p class="mcp-talk__head">{{ <icon name="command" size={13} /> }}Kotbo MCP</p>
+        <div>
+            <p class="mcp-talk__asked">{{ text.onb_mcp_example_1 }}</p>
+            <p class="mcp-talk__answer">{{ text.onb_mcp_preview_answer }}</p>
+        </div>
+    </div>
+{% endset %}
+{% set footer %}
+    <div class="mcp-step__actions" data-when="asked">
+        <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+        <button class="btn btn-primary onboarding-action"
+                type="button"
+                data-does="creates"
+                data-waits>
+            <span class="onboarding-action__label">{{ text.onb_mcp_create }}</span>
+            <span class="onboarding-action__busy">{{ text.onb_mcp_creating }}</span>
+            {{ <icon name="key" size={15} /> }}
+        </button>
+    </div>
+    <div class="mcp-step__actions" data-when="made" hidden>
+        {{ <onboarding_action label={text.obx_continue} does="continues" /> }}
+    </div>
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.onb_mcp_title}
+    lead={text.onb_mcp_lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div data-mcp="{{ screen.choices | json_encode }}"
+     data-said="{{ screen.said | json_encode }}">
+    <div data-when="asked">
+        {% <onboarding_choices name="scope" label={text.onb_mcp_scope_label}> %}
+        {% for scope in screen.scopes %}
+            {% if scope.key == screen.choices.usualScope %}
+                {{ <onboarding_choice_card value={scope.key} label={scope.label} pitch={scope.pitch} detail={scope.detail} icon={scope.icon} badge={text.obx_recommended} /> }}
+            {% else %}
+                {{ <onboarding_choice_card value={scope.key} label={scope.label} pitch={scope.pitch} detail={scope.detail} icon={scope.icon} /> }}
+            {% endif %}
+        {% endfor %}
+        {% </onboarding_choices> %}
+    </div>
+    {# The key goes with the screen: it is nowhere else. #}
+    <div id="onboarding-mcp-key" data-when="made" hidden></div>
+    {% <action_form
+        id="onboarding-mcp"
+        address={screen.address ~ "/mcp-key"}
+        named={screen.form}
+        target="#onboarding-mcp-key"
+        swap="innerHTML show:none"
+        hidden={true}
+    > %}
+    {% for field in screen.sent %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+    {% </action_form> %}
+</div>
+{% </onboarding_screen> %}

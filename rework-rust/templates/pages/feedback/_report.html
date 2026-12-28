@@ -1,0 +1,31 @@
+{# A report and its conversation. `report`: a `Report` of `pages/dashboard_frame/feedback.rs`. #}
+{% set text = report.text %}
+{% <action_form named="reply" address={report.replies} class="feedback" target="#feedback-report" sync="this:drop" asks_bot={true}> %}
+<button class="feedback__back" type="button" data-lists-feedback>
+    {{ <icon name="arrow-left" size={12} /> }}{{ text.d1_fb_tab_mine }}
+</button>
+<div class="feedback__report">
+    <b data-status>{{ report.status }}</b>
+    <p>{{ <linked_text parts={report.message} /> }}</p>
+    {% if report.files %}
+        <div class="feedback-files"
+             data-download-failed="{{ text.d1_fb_download_failed }}">
+            {% for file in report.files %}
+                <a class="btn btn-secondary btn-sm" href="{{ file.href }}" download="{{ file.name }}">{{ <icon name="download" size={14} /> }}<span>{{ file.name }}</span></a>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+<ul class="feedback__messages">
+    {% for message in report.messages %}
+        <li {% if message.is_team %}class="is-team"{% endif %}>
+            <small>{{ message.author }} · {{ <local_date date={message.date} /> }}</small>
+            <p>{{ <linked_text parts={message.content} /> }}</p>
+        </li>
+    {% endfor %}
+</ul>
+<textarea class="input" name="content" rows="3" placeholder="{{ text.d1_fb_reply_ph }}" aria-label="{{ text.d1_fb_reply_ph }}"></textarea>
+<p class="feedback__answers">
+    <button class="btn btn-primary btn-sm" disabled>{{ text.d1_fb_reply_send }}</button>
+</p>
+{% </action_form> %}

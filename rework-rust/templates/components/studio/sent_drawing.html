@@ -1,0 +1,20 @@
+{# What a tool of the studio drew, on its way to the server: `sendDrawn` of `image_files.js`
+   writes its fields and sends it. `address`: where it goes; `name`: that of its form
+   (`src/formulaires/studio/drawn_images.rs`); `target`: the part its answer takes the
+   place of, else the page stays as it is. The body holds the fields that don't change. #}
+{% component studio_sent_drawing(address: string, name: string, target: string = "", @csrf_token: string) %}
+<form method="post"
+      action="{{ address }}"
+      enctype="multipart/form-data"
+      hx-post="{{ address }}"
+      hx-target="{% if target %}{{ target }}{% else %}this{% endif %}"
+      hx-swap="{% if target %}outerHTML show:none{% else %}none{% endif %}"
+      data-asks-bot
+      data-sent-drawing="{{ name }}"
+      hidden>
+    <input type="hidden" name="runique_form" value="{{ name }}">
+    {% csrf %}
+    {% if body %}{{ body }}{% endif %}
+    <div data-drawn></div>
+</form>
+{% endcomponent studio_sent_drawing %}

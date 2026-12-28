@@ -7,14 +7,11 @@
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/integrations/outgoing_webhooks.css" %}'>
+          href='{% static "pages/dashboard/integrations/outgoing_webhooks/outgoing_webhooks.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/integrations/_outgoing_webhooks_content.html" %}
@@ -29,8 +26,8 @@
             src='{% static "components/actions/copy.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/integrations/webhook_events.js" %}'></script>
+            src='{% static "pages/dashboard/integrations/outgoing_webhooks/webhook_events.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/integrations/refused_switches.js" %}'></script>
+            src='{% static "pages/dashboard/integrations/shared/refused_switches.js" %}'></script>
 {% endblock scripts %}

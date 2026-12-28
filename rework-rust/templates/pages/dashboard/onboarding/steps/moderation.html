@@ -1,0 +1,25 @@
+{# `screen`: a `ModerationScreen` of `pages/dashboard/onboarding/steps/moderation.rs`. #}
+{% set text = screen.text %}
+{% set preview %}{{ <onboarding_moderation_sim scene={screen.scene} text={text} /> }}{% endset %}
+{% set footer %}
+    {{ <onboarding_action label={text.obx_apply} busy_label={text.obx_saving} does="continues" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.obx_md_title}
+    lead={text.obx_md_lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div class="moderation-levels" data-usual-level="{{ screen.usual_level }}">
+    {% <onboarding_choices name="level"> %}
+    {% for level in screen.levels %}
+        {% if level.key == screen.usual_level %}
+            {{ <onboarding_choice_card value={level.key} label={level.label} pitch={level.pitch} detail={level.detail} icon={level.icon} badge={text.obx_recommended} /> }}
+        {% else %}
+            {{ <onboarding_choice_card value={level.key} label={level.label} pitch={level.pitch} detail={level.detail} icon={level.icon} /> }}
+        {% endif %}
+    {% endfor %}
+    {% </onboarding_choices> %}
+</div>
+{% </onboarding_screen> %}

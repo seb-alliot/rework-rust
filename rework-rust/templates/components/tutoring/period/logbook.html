@@ -1,0 +1,42 @@
+{# What the apprentice writes of their days. `shown`: as for `tutoring_period`. #}
+{% component tutoring_logbook(shown, text, @csrf_token: string) %}
+{% set address = shown.address %}
+{% set logbook = shown.logbook %}
+<div id="tu-logbook" hx-target="this" hx-select="#tu-logbook">
+{% <section_card title={text.tu_logbook_title}> %}
+<p class="tu-quiet">{{ logbook.hint }}</p>
+{% if logbook.may_write %}
+    <form class="stack tu-log"
+          method="post"
+          action="{{ address }}/logs"
+          hx-post="{{ address }}/logs"
+          hx-disabled-elt="find button[type=submit]">
+        <input type="hidden" name="runique_form" value="log">
+        {% csrf %}
+        <textarea class="input"
+                  name="content"
+                  rows="3"
+                  maxlength="4000"
+                  required
+                  placeholder="{{ text.tu_logbook_ph }}"
+                  aria-label="{{ text.tu_logbook_ph }}"></textarea>
+        <div class="form-buttons">
+            {{ <button label={text.tu_logbook_add} kind="submit" size="sm" /> }}
+        </div>
+    </form>
+{% endif %}
+{% if logbook.entries %}
+    <ol class="tu-entries">
+        {% for entry in logbook.entries %}
+            <li>
+                <small>{{ entry.day }}</small>
+                <p>{{ entry.content }}</p>
+            </li>
+        {% endfor %}
+    </ol>
+{% else %}
+    <p class="tu-quiet">{{ text.tu_logbook_empty }}</p>
+{% endif %}
+{% </section_card> %}
+</div>
+{% endcomponent tutoring_logbook %}

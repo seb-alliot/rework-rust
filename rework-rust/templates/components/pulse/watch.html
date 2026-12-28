@@ -1,0 +1,63 @@
+{# The alerts set on the score, and the form that adds one. #}
+{% component pulse_watch(watch, here: string, text, @csrf_token: string) %}
+{% set manage -%}
+    {{ <button label={text.pulse_watch_manage} href={watch.manage} variant="ghost" size="sm" icon="arrow-right" /> }}
+{%- endset %}
+{% <section_card title={text.pulse_watch_title} description={text.pulse_watch_desc} icon="bell" actions={manage}> %}
+<div class="pulse-watch">
+    {% if watch.rules %}
+        <ul class="pulse-watch__rules">
+            {% for rule in watch.rules %}
+                <li {% if not rule.enabled %}class="pulse-watch__paused"{% endif %}>
+                    {{ rule.text }}
+                    {% if not rule.enabled %}· {{ text.pulse_watch_paused }}{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if watch.form %}
+        <form class="pulse-watch"
+              method="post"
+              action="{{ here }}/watch"
+              hx-post="{{ here }}/watch"
+              hx-disabled-elt="find button[type=submit]">
+            <input type="hidden" name="runique_form" value="pulse_watch">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="pulse-watch__drop">
+                <span aria-hidden="true">{{ text.pulse_watch_drop }}</span>{{ <segmented
+                    name="threshold"
+                    label={text.pulse_watch_drop}
+                    options={watch.form.drops}
+                    value={watch.form.drop}
+                /> }}
+            </div>
+            {% <field
+                id="watch-channel"
+                label={text.anx_rcpt_channel}
+            > %}{{ <searchable_select
+                id="watch-channel"
+                name="notifyChannelId"
+                options={watch.form.channels}
+                placeholder={text.anx_rcpt_channel_placeholder}
+                show_id={false}
+            /> }}{% </field> %}
+            {% <field
+                id="watch-users"
+                label={text.anx_rcpt_users}
+                hint={text.anx_rcpt_users_hint}
+            > %}{{ <multi_select
+                id="watch-users"
+                name="notifyUserIds"
+                options={watch.form.staff}
+                values={[]}
+                placeholder={text.anx_rcpt_users_placeholder}
+                described_by="watch-users-help"
+            /> }}{% </field> %}
+            <div>
+                {{ <button label={text.pulse_watch_create} kind="submit" variant="primary" icon="bell" /> }}
+            </div>
+        </form>
+    {% endif %}
+</div>
+{% </section_card> %}
+{% endcomponent pulse_watch %}

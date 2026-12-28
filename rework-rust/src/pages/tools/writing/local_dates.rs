@@ -1,12 +1,12 @@
 //! The dates a page writes where the browser is, as the Svelte dashboard did:
-//! the server writes them in its own timezone, `js/shared/dates/local_dates.js`
+//! the server writes them in its own timezone, `shared/dates/local_dates.js`
 //! writes them again. Shown by `components/data/local_date.html`.
 use chrono::{Datelike, NaiveDate};
 use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
-    clock::short_month,
+    clock::{day_and_year, short_month},
     translated_texts::{text, text_with},
 };
 
@@ -17,6 +17,12 @@ pub enum Written {
     ShortDay,
     /// `21 déc. 2026`
     Day,
+    /// `21 décembre 2026`
+    LongDay,
+    /// `21/12/2026`
+    Numbers,
+    /// `21/12 18:30`
+    NumbersAndTime,
     /// `21 déc. 18:30`
     Moment,
     /// `21 déc. 2026 18:30`
@@ -41,6 +47,9 @@ impl LocalDate {
         let (form, text) = match written {
             Written::ShortDay => ("short", format!("{day} {month}")),
             Written::Day => ("day", format!("{day} {month} {}", local.format("%Y"))),
+            Written::LongDay => ("long", day_and_year(local.date_naive())),
+            Written::Numbers => ("numbers", local.format("%d/%m/%Y").to_string()),
+            Written::NumbersAndTime => ("numbers-time", local.format("%d/%m %H:%M").to_string()),
             Written::Moment => ("moment", format!("{day} {month} {}", local.format("%H:%M"))),
             Written::DayAndTime => (
                 "day-time",

@@ -1,0 +1,62 @@
+{# The library of images of the site, in a window. `assets`: its images; `here`: the
+   address of the tab, read again once one is sent; `api`: where `site/images.js` sends them. #}
+{% component site_images(assets, address: string, here: string, api: string, text) %}
+{# ── The site's library of images ────────────────────────────────────────── #}
+{% <modal id="st-images" title={text.ste_assets_title} description={text.ste_assets_subtitle} close_label={text.common_close} size="lg"> %}
+<div data-images data-api="{{ api }}/assets">
+    <div class="st-drop"
+         role="region"
+         aria-label="{{ text.ste_assets_drop }}"
+         data-drop>
+        <p class="st-quiet">{{ text.ste_assets_drop }}</p>
+        <button class="btn btn-secondary btn-sm" type="button" data-uploads>
+            {{ <icon name="upload" size={15} /> }}{{ text.ste_assets_upload }}
+        </button>
+        <input class="sr-only"
+               type="file"
+               accept="image/png,image/jpeg,image/gif,image/webp,image/avif"
+               multiple
+               aria-label="{{ text.ste_assets_upload }}">
+    </div>
+    <div id="st-image-list"
+         hx-get="{{ here }}"
+         hx-trigger="kotbo:image-sent"
+         hx-target="this"
+         hx-select="#st-image-list"
+         hx-sync="this:replace">
+        {% if assets %}
+            <ul class="st-images">
+                {% for image in assets %}
+                    <li>
+                        <button class="st-image" type="button" data-url="{{ image.url }}">
+                            <img src="{{ image.url }}" alt="" loading="lazy">
+                            <span class="st-image__said">{{ image.said }}</span>
+                        </button>
+                        <button class="st-image__remove"
+                                type="submit"
+                                form="st-image-deeds"
+                                formaction="{{ address }}/images/{{ image.id }}/delete"
+                                aria-label="{{ text.common_delete }}">×</button>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            {% <empty_state title={text.ste_assets_empty} description={text.ste_assets_empty_desc} icon="image"> %}
+            <button class="btn btn-secondary btn-sm" type="button" data-uploads>
+                {{ <icon name="upload" size={15} /> }}{{ text.ste_assets_upload }}
+            </button>
+            {% </empty_state> %}
+        {% endif %}
+    </div>
+    {{ <action_form
+        id="st-image-deeds"
+        address={address ~ "/images"}
+        target="#st-image-list"
+        select="#st-image-list"
+        only_htmx={true}
+        asks_bot={true}
+        hidden={true}
+    /> }}
+</div>
+{% </modal> %}
+{% endcomponent site_images %}

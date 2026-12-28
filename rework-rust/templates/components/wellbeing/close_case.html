@@ -1,0 +1,36 @@
+{# Asks why a case is closed: `closing_reason.js`. `cell`: a `Cell` of
+   `pages/dashboard/staff/wellbeing/cell_home.rs`. #}
+{% component wb_close_case(cell, here: string, text, @csrf_token: string) %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary" type="submit" form="wb-close-form">
+        {{ <icon name="check" size={15} /> }}{{ text.wb_close_case_confirm }}
+    </button>
+{%- endset %}
+{% <modal id="wb-close-case" title={text.wb_close_case_q} close_label={text.common_close} size="sm" footer={footer}> %}
+{# Its address is that of the case, which `open_case.js` gives. #}
+<form class="stack"
+      id="wb-close-form"
+      method="post"
+      hx-post="{{ here }}"
+      hx-sync="#wb-file:drop"
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="case_change">
+    {% csrf %}
+    <input type="hidden" name="status" value="CLOSED">
+    <input type="hidden" name="closedReason" value="RESOLVED">
+    <p class="wb-note">{{ text.wb_cases_retention }}</p>
+    <p class="wb-label">{{ text.wb_close_reason_label }}</p>
+    <div class="wb-reasons"
+         role="group"
+         aria-label="{{ text.wb_close_reason_label }}">
+        {% for reason in cell.close_reasons %}
+            <button class="wb-reason"
+                    type="button"
+                    data-reason="{{ reason.id }}"
+                    aria-pressed="{{ loop.first }}">{{ reason.label }}</button>
+        {% endfor %}
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent wb_close_case %}

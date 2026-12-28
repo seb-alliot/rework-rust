@@ -1,0 +1,27 @@
+{# Holds the place of the audit until the bot has looked at the server. Of
+   `_overview.html`. #}
+<div class="stack" role="status" aria-label="{{ text.common_loading }}">
+    <div class="sax-top">
+        {% <section_card> %}
+        <div class="sax-score">
+            <div class="sax-ring">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle cx="60" cy="60" r="52" class="sax-ring__track" />
+                </svg>
+            </div>
+            <div class="sax-awaited">{{ <skeleton shape="block" /> }}{{ <skeleton /> }}</div>
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.sax_by_category} description={text.sax_by_category_desc}> %}
+        <div class="sax-awaited">
+            {% for row in [1, 2, 3, 4, 5, 6] %}{{ <skeleton /> }}{% endfor %}
+            {{ <skeleton shape="block" /> }}
+        </div>
+        {% </section_card> %}
+    </div>
+    {% <section_card title={text.sax_findings}> %}
+    <div class="sax-awaited">
+        {{ <skeleton /> }}{{ <skeleton shape="block" /> }}{{ <skeleton shape="block" /> }}{{ <skeleton shape="block" /> }}
+    </div>
+    {% </section_card> %}
+</div>

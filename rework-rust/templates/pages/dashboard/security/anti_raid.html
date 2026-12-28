@@ -7,20 +7,15 @@
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/security/settings_cards.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/security/disabled_filter_banner.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/security/anti_raid.css" %}'>
+          href='{% static "pages/dashboard/security/anti_raid/anti_raid.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = raid.text %}
@@ -47,6 +42,6 @@
                 src='{% static "components/security/settings_cards.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/security/anti_raid.js" %}'></script>
+                src='{% static "pages/dashboard/security/anti_raid/anti_raid.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

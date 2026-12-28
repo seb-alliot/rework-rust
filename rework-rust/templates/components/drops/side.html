@@ -1,7 +1,7 @@
 {# What stays beside the settings: what the bot will do of each kind, and what
    the members will see. `status.js` and `preview.js` fill them from the fields,
    saved or not. `kinds`: the `KindForm`s of
-   `pages/dashboard/leveling/drops/kind_form.rs`. #}
+   `pages/dashboard/leveling/drops/kind_form/mod.rs`. #}
 {% component drop_status(kinds, is_on: bool, may_manage: bool, text) %}
 {% set said = {"next": text.drop_status_next, "unplanned": text.drop_next_unplanned, "soon": text.drop_next_soon, "waiting": text.drop_next_waiting_activity, "usualChannel": text.drop_option_default_channel, "noMode": text.drop_no_mode_short, "on": text.drop_state_on, "off": text.drop_state_off, "blocked": text.drop_state_blocked, "NO_CHANNEL": text.drop_no_channel_warning, "NO_MODE": text.drop_no_mode_warning, "RPG_OFF": text.drop_item_pool_rpg_off, "NO_ITEMS": text.drop_item_pool_empty, "advice": text.drop_advice_unclaimed, "first": text.drop_mode_first_title, "race": text.drop_mode_race_title, "window": text.drop_mode_window_title, "edited": text.drop_tab_modified} %}
 <div class="drops-status"

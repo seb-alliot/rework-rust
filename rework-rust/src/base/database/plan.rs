@@ -37,13 +37,17 @@ pub fn opened_plan(name: &str) -> &'static str {
     }
 }
 
-/// Whether the server already has what a subscription opens, or can't get one:
-/// the setup then ends without asking for a payment.
+/// Whether the server already has what a subscription opens, or can't get one, as
+/// nothing is sold here: the setup then ends without asking for a payment.
 pub fn is_served_by(
     plan: &str,
     subscription: Option<&str>,
     access_type: &str,
     code: Option<&str>,
 ) -> bool {
-    plan != FREE || subscription.is_some() || access_type != "PERMANENT" || code.is_some()
+    !SETTINGS.sells_plans
+        || plan != FREE
+        || subscription.is_some()
+        || access_type != "PERMANENT"
+        || code.is_some()
 }

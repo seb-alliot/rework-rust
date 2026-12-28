@@ -1,0 +1,93 @@
+{# How safe the cell is set, and who may do what: `settings.js` counts both again as the
+   form is edited. `set`: as for `wb_settings`. #}
+{% component wb_setting_score(set, text) %}
+<section class="wb-block wb-score" data-score>
+    <div class="wb-score__head">
+        <div class="wb-score__figure" data-score-figure></div>
+        <div>
+            <h3>{{ text.wb_score_title }}</h3>
+            <p class="wb-note" data-score-said data-text="{{ text.wb_score_desc }}"></p>
+        </div>
+    </div>
+    <ul class="wb-checks">
+        {% for check in set.checks %}
+            <li data-check="{{ check.id }}"
+                data-ok-text="{{ check.ok }}"
+                data-ko-text="{{ check.ko }}">
+                <span class="wb-checks__said"><span data-when-ok>{{ <icon
+                    name="check"
+                    size={14}
+                /> }}</span><span data-when-ko>{{ <icon
+                    name="alert-triangle"
+                    size={14}
+                /> }}</span><span data-check-said></span></span>
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-fixes="{{ check.section }}">{{ text.wb_score_fix }}</button>
+            </li>
+        {% endfor %}
+    </ul>
+    <div data-in-setup data-team-missing hidden>
+        {{ <callout text={text.wb_setup_team_missing} level="warning" /> }}
+    </div>
+</section>
+{% endcomponent wb_setting_score %}
+{% component wb_setting_access(text) %}
+<section class="wb-block"
+         data-who
+         data-count="{{ text.wb_who_count }}"
+         data-emergency="{{ text.wb_level_emergency }}"
+         data-emergency-two-keys="{{ text.wb_level_emergency_two_keys }}">
+    <h3>
+        {{ <icon name="users" size={16} /> }}{{ text.wb_who_title }}
+    </h3>
+    <div class="wb-who__scroll">
+        <table class="wb-who">
+            <thead>
+                <tr>
+                    <th scope="col">{{ text.wb_who_col_who }}</th>
+                    <th scope="col">{{ text.wb_who_col_read }}</th>
+                    <th scope="col">{{ text.wb_who_col_write }}</th>
+                    <th scope="col">{{ text.wb_who_col_configure }}</th>
+                    <th scope="col">{{ text.wb_who_col_reminders }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th scope="row">
+                        {{ text.wb_who_team }}<span data-who-count="team"></span>
+                    </th>
+                    <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                    <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                    <td>{{ text.wb_level_no }}</td>
+                    <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                </tr>
+                <tr>
+                    <th scope="row">
+                        {{ text.wb_who_direction }}<span data-who-count="direction"></span>
+                    </th>
+                    <td class="wb-who--emergency" data-emergency-read></td>
+                    <td>{{ text.wb_level_no }}</td>
+                    <td>{{ text.wb_level_no }}</td>
+                    <td>{{ text.wb_level_no }}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{{ text.wb_who_owner }}</th>
+                    <td class="wb-who--emergency" data-emergency-read></td>
+                    <td>{{ text.wb_level_no }}</td>
+                    <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                    <td>{{ text.wb_level_no }}</td>
+                </tr>
+                <tr data-who-backup hidden>
+                    <th scope="row">{{ text.wb_who_backup }}</th>
+                    <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                    <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                    <td>{{ text.wb_level_no }}</td>
+                    <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="wb-note">{{ text.wb_who_admins }}</p>
+</section>
+{% endcomponent wb_setting_access %}

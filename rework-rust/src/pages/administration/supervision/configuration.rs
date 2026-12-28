@@ -23,7 +23,7 @@ use tools::{
 use crate::bot_status::{self, BotStatus};
 
 const TEMPLATE: &str = "pages/administration/configuration.html";
-const PATH: &str = "/admin/config";
+pub const PATH: &str = "/admin/config";
 /// From how many times on an error is shown as serious.
 const MANY: i64 = 10;
 

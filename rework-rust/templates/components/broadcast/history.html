@@ -50,13 +50,12 @@
                                 <div class="admin-table__actions">
                                     {% if sent.is_scheduled %}
                                         <button class="btn btn-ghost btn-sm btn-icon"
-                                                type="button"
-                                                data-writes="POST /api/admin/broadcast/{{ sent.id }}/cancel"
+                                                type="submit"
+                                                form="console-action"
+                                                formaction="/admin/broadcast/announcements/{{ sent.id }}/cancel"
                                                 data-confirms="{{ sent.cancel_question }}"
                                                 data-confirms-label="{{ text.cns_bc_cancel }}"
                                                 data-confirms-tone="danger"
-                                                data-tells-why
-                                                data-says="{{ text.cns_bc_cancelled }}"
                                                 aria-label="{{ text.cns_bc_cancel }}"
                                                 title="{{ text.cns_bc_cancel }}">{{ <icon name="ban" size={13} /> }}</button>
                                     {% else %}
@@ -71,11 +70,11 @@
                                             aria-label="{{ text.cns_bc_reuse }}"
                                             title="{{ text.cns_bc_reuse }}">{{ <icon name="copy" size={13} /> }}</button>
                                     <button class="btn btn-danger btn-sm btn-icon"
-                                            type="button"
-                                            data-writes="DELETE /api/admin/broadcast/{{ sent.id }}"
+                                            type="submit"
+                                            form="console-action"
+                                            formaction="/admin/broadcast/announcements/{{ sent.id }}/remove"
                                             data-confirms="{{ text.cns_bc_entry_ask }}"
-                                            data-tells-why
-                                            data-says="{{ text.cns_bc_entry_deleted }}"
+                                            data-confirms-tone="danger"
                                             aria-label="{{ text.common_delete }}"
                                             title="{{ text.common_delete }}">{{ <icon name="trash" size={13} /> }}</button>
                                 </div>

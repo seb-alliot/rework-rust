@@ -9,8 +9,6 @@ use tools::forms::form_choices::Choice;
 pub struct Ghosts {
     pub(super) computed: String,
     pub(super) may_manage: bool,
-    /// Where the page previews a cleanup: `…/ghost-members`.
-    pub(super) api: String,
     /// Where it writes.
     pub(super) here: String,
     pub(super) tiles: Vec<Tile>,

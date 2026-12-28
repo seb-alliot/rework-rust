@@ -1,0 +1,21 @@
+{# An item that may fall, and its share of the draw. `share`: a `Picked` of
+   `pages/dashboard/leveling/drops/kind_form/mod.rs`. #}
+{% component drop_share(share) %}
+<div class="drops-share" data-item="items" data-share-of="{{ share.id }}">
+    <span class="drops-share__tint" aria-hidden="true"></span><span class="drops-share__name">{{ share.emoji }} {{ share.name }}</span>
+    <input type="hidden"
+           name="{{ share.id_field }}"
+           data-field="itemId"
+           value="{{ share.id }}">
+    <input class="input"
+           type="number"
+           name="{{ share.weight_field }}"
+           data-field="weight"
+           min="{{ share.weight_range.min }}"
+           max="{{ share.weight_range.max }}"
+           value="{{ share.weight }}"
+           aria-label="{{ share.weight_label }}"
+           data-number>
+    <span aria-hidden="true">%</span>
+</div>
+{% endcomponent drop_share %}

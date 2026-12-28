@@ -18,9 +18,9 @@ mod wording;
 use runique::{http::request::Request as Page, prelude::*};
 
 use self::{
-    offers::{Offer, offers, yearly_saving},
+    offers::{Offer, offers},
     paid_servers::{PaidServers, paid_servers},
-    saved::{Overview, Status},
+    saved::Overview,
     wording::{Badge, badge, period},
 };
 use after_payment::{Grown, Thanks, grown, thanks};
@@ -40,6 +40,12 @@ use tools::{
 };
 
 pub use self::payment_pages::{buy_plan, open_owned_portal, open_portal, transfer};
+/// For the last step of the setup of a server, which offers the same plan.
+pub use self::{
+    offers::yearly_saving,
+    saved::{PlanCard, Price, Status},
+    wording::price,
+};
 pub use routes::routes;
 
 const TEMPLATE: &str = "pages/dashboard/configuration/billing.html";

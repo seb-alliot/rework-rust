@@ -4,7 +4,7 @@
   "version": "5.74",
   "type": "module",
   "scripts": {
-    "build:editor": "bun build ../../rework-rust/static/js/vendor/rich_editor_entry.js --outfile ../../rework-rust/static/js/vendor/rich_editor.js --format esm --target browser --minify",
+    "build:editor": "bun build ../../rework-rust/static/vendor/rich_editor_entry.js --outfile ../../rework-rust/static/vendor/rich_editor.js --format esm --target browser --minify",
     "gen:studio-icons": "bun scripts/gen-studio-icons.mjs",
     "gen:prisma-defaults": "bun scripts/demo-prisma-defaults.mjs"
   },

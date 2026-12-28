@@ -1,8 +1,8 @@
 //! `/dashboard/{guild_id}`: the home page of a server. Under the greeting and what
 //! there is to do, the blocks the member chose, drawn from the layout they saved.
 //! `?layout=channels-1-2,…` answers these blocks alone: the script of the page asks
-//! for them while the member lays the page out, and what is changed in one of them is
-//! answered the same way (`writes`).
+//! for those that take time to read once it is there, for others while the member lays
+//! the page out, and what is changed in one of them is answered the same way (`writes`).
 mod blocks;
 mod cards;
 mod home_blocks;
@@ -172,7 +172,7 @@ pub async fn home(
     let ((todo, summary), agenda, blocks, owner) = tokio::join!(
         opened.waiting(&engine, &visit, saved.aside),
         Agenda::ask(&visit, &opened.state, &opened.zone),
-        opened.blocks(&engine, &visit, &asked, shown),
+        opened.first_blocks(&engine, &visit, &asked, shown),
         owner_visited(&engine.db, visit.headers()),
     );
     let blocks = blocks?;

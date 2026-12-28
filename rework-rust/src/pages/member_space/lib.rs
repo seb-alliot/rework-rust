@@ -1,14 +1,18 @@
 //! `/me`: the member's own space, whatever they may do on the servers: their
 //! public profile, birthdays, tournaments, tickets, the card of `/rank` and the
 //! sites they write for. No menu around it; the dashboard's bar is above for
-//! who has a server to go back to. The script reads the lists at
-//! `/api/user/me/…`.
+//! who has a server to go back to. Each section is asked for apart (`member.rs`).
+mod birthdays;
+mod member;
+mod public_profile;
+mod rank_card;
 mod routes;
+mod sites;
 mod texts;
+mod tickets;
+mod tournaments;
 
 pub use routes::routes;
-use std::time::Duration;
-
 use runique::{
     axum::{extract::Request, http::Uri},
     prelude::*,
@@ -23,7 +27,6 @@ use dashboard_frame::{
     rendered,
 };
 use page_profile::{rank_card::RankCard, saved::RankCardAnswer};
-use page_site::reasons::reasons;
 use tools::{
     people::initial_avatars::{color_of, initial_of},
     writing::{kept_texts::kept_texts, translated_texts::Texts},
@@ -31,40 +34,6 @@ use tools::{
 
 const TEMPLATE: &str = "pages/member_space.html";
 const PATH: &str = "/me";
-/// Past it, the card shows as unavailable.
-const BOT_PATIENCE: Duration = Duration::from_secs(4);
-const LONGEST_BIO: usize = 500;
-
-/// What the script says.
-const SAID: &[&str] = &[
-    "common_error",
-    "e1_tickets_status_archived",
-    "e1_tickets_status_claimed",
-    "e1_tickets_status_closed",
-    "e1_tickets_status_open",
-    "e1_tickets_status_pending",
-    "e1_tickets_status_rejected",
-    "me_bday_day",
-    "me_bday_month",
-    "me_bday_removed",
-    "me_load_error",
-    "me_save_error",
-    "me_saved",
-    "me_trn_in_play",
-    "me_trn_placement",
-    "me_trn_record",
-    "me_trn_registered",
-    "me_trn_title",
-    "me_trn_totals",
-    "save_failed",
-    "ste_err_generic",
-    "ste_status_changes",
-    "ste_status_draft",
-    "ste_status_published",
-    "ste_untitled_article",
-    "ste_untitled_wiki",
-    "toast_reply_sent",
-];
 
 /// `?guild=`: the server the bar above names.
 #[derive(Deserialize)]
@@ -84,13 +53,9 @@ struct MemberSpace {
     has_dashboard: bool,
     /// The bar above; `None` without a server.
     shell: Option<Shell>,
-    /// The servers whose dashboard they open: a site's page is edited there.
+    /// The servers whose dashboard they open: the bar names the one opened last.
     open_guilds: Vec<String>,
-    longest_bio: usize,
     rank_card: RankCard,
-    /// Why a page of a site isn't created.
-    site_reasons: String,
-    said: &'static Texts,
     text: &'static Texts,
 }
 
@@ -117,10 +82,10 @@ pub async fn member_space(
         format!("https://cdn.discordapp.com/avatars/{user_id}/{avatar}.{kind}?size=256")
     });
 
-    let card = read_from_bot::<RankCardAnswer>(&parts, "/api/user/rank-card");
+    let card = read_from_bot::<RankCardAnswer>(&parts, rank_card::ADDRESS);
     let (servers, card) = tokio::join!(
         servers_of(&engine, session, asked.guild.as_deref(), PATH),
-        tokio::time::timeout(BOT_PATIENCE, card),
+        tokio::time::timeout(rank_card::BOT_PATIENCE, card),
     );
     // Discord doesn't answer: the space of someone without a server is still
     // worth showing.
@@ -142,10 +107,7 @@ pub async fn member_space(
         has_dashboard: !open.is_empty(),
         shell,
         open_guilds: open,
-        longest_bio: LONGEST_BIO,
         rank_card: RankCard::of(card.ok().and_then(Result::ok)),
-        site_reasons: reasons(),
-        said: kept_texts(SAID),
         text: kept_texts(texts::TEXTS),
     };
     let request = Request::from_parts(parts, body);

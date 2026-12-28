@@ -4,11 +4,9 @@
     <link rel="stylesheet" href='{% static "components/admin/stat.css" %}'>
     <link rel="stylesheet" href='{% static "components/admin/tiles.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/gdpr_export.css" %}'>
+          href='{% static "pages/administration/gdpr_export/gdpr_export.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = gdpr.text %}
@@ -111,5 +109,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/moderation/gdpr_export.js" %}'></script>
+            src='{% static "pages/administration/gdpr_export/gdpr_export.js" %}'></script>
 {% endblock scripts %}

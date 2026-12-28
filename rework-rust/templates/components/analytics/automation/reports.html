@@ -1,0 +1,81 @@
+{# The scheduled reports. Each one and each ready-made one has its own dialog. The
+   switches and the buttons send the forms of the page they name. #}
+{% component analytics_reports(reports, text, @csrf_token: string) %}
+<div class="automation">
+    {% set new_report -%}
+        {% if reports.may_edit %}
+            {{ <button label={text.anx_rep_new} variant="primary" size="sm" icon="plus" opens="report-new" /> }}
+        {% endif %}
+    {%- endset %}
+    {% <section_card title={text.anx_rep_title} description={text.anx_rep_desc} actions={new_report}> %}
+    {% if not reports.schedules %}
+        <p class="automation__empty">{{ text.anx_rep_empty }}</p>
+    {% else %}
+        <ul class="automation__list">
+            {% for schedule in reports.schedules %}
+                <li class="automation__row{% if not schedule.is_on %} automation__row--off{% endif %}">
+                    <div class="automation__about">
+                        <p class="automation__name">{{ schedule.name }}</p>
+                        <p class="automation__meta">{{ schedule.sections }}</p>
+                        <p class="automation__meta">{{ schedule.meta }}</p>
+                    </div>
+                    {% if reports.may_edit %}
+                        <div class="automation__actions">
+                            <button class="btn btn-ghost btn-sm"
+                                    type="submit"
+                                    form="analytics-ask"
+                                    formaction="{{ schedule.tests }}">{{ text.anx_rep_test }}</button>
+                            <button class="toggle"
+                                    type="submit"
+                                    role="switch"
+                                    form="analytics-change"
+                                    formaction="{{ schedule.switches }}"
+                                    aria-checked="{{ schedule.is_on }}"
+                                    aria-label="{{ text.anx_alert_enabled }}"></button>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-opens="{{ schedule.form.dialog }}"
+                                    aria-haspopup="dialog"
+                                    aria-label="{{ text.anx_alert_edit }}">
+                                {{ <icon name="pencil" size={15} /> }}
+                            </button>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="submit"
+                                    form="analytics-change"
+                                    formaction="{{ schedule.removes }}"
+                                    data-undo="{{ text.anx_rep_deleted }}"
+                                    aria-label="{{ text.anx_alert_delete }}">
+                                {{ <icon name="trash-2" size={15} /> }}
+                            </button>
+                        </div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% </section_card> %}
+    {% if reports.may_edit %}
+        {% <section_card title={text.anx_presets_title} description={text.anx_rep_presets_desc}> %}
+        <ul class="automation__list">
+            {% for preset in reports.presets %}
+                <li class="automation__row">
+                    <div class="automation__about">
+                        <p class="automation__name">{{ preset.name }}</p>
+                        <p class="automation__meta">{{ preset.sections }}</p>
+                    </div>
+                    {{ <button label={text.anx_preset_use} size="sm" opens={preset.form.dialog} /> }}
+                </li>
+            {% endfor %}
+        </ul>
+        {% </section_card> %}
+        {{ <analytics_recipient_options recipients={reports.recipients} /> }}
+        {{ <analytics_report_form form={reports.blank} reports={reports} text={text} /> }}
+        {% for schedule in reports.schedules %}
+            {{ <analytics_report_form form={schedule.form} reports={reports} text={text} /> }}
+        {% endfor %}
+        {% for preset in reports.presets %}
+            {{ <analytics_report_form form={preset.form} reports={reports} text={text} /> }}
+        {% endfor %}
+    {% endif %}
+</div>
+{% endcomponent analytics_reports %}

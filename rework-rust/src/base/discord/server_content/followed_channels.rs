@@ -5,7 +5,10 @@ use runique::prelude::{Deserialize, serde_json::json};
 
 use crate::{
     DiscordError,
-    requests::api::{as_bot, change, remove},
+    requests::{
+        api::{as_bot, change, remove},
+        checked_id,
+    },
 };
 
 /// The kind of webhook Discord makes for a followed channel.
@@ -35,6 +38,7 @@ impl Webhook {
 }
 
 async fn webhooks_of(channel_id: &str) -> Result<Vec<Webhook>, DiscordError> {
+    let channel_id = checked_id(channel_id)?;
     as_bot(&format!("/channels/{channel_id}/webhooks")).await
 }
 
@@ -45,7 +49,7 @@ pub async fn follow(channel_id: &str, source_id: &str, reason: &str) -> Result<(
         return Ok(());
     }
     let target = json!({ "webhook_channel_id": channel_id });
-    let path = format!("/channels/{source_id}/followers");
+    let path = format!("/channels/{}/followers", checked_id(source_id)?);
     change(Method::POST, &path, &target, reason).await?;
     Ok(())
 }

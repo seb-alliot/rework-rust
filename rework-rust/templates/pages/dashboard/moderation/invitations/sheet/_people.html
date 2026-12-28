@@ -1,0 +1,104 @@
+{# Those it brought, one by one. Of `_sheet.html`. #}
+{% set people = sheet.people %}
+{% set people_actions -%}
+    {{ <badge label={people.entries} /> }}
+    <button class="btn btn-ghost btn-sm" type="button" data-exports-people="csv">
+        {{ <icon name="download" size={14} /> }}CSV
+    </button>
+    <button class="btn btn-ghost btn-sm" type="button" data-exports-people="xlsx">
+        {{ <icon name="download" size={14} /> }}XLSX
+    </button>
+{%- endset %}
+{% <section_card title={text.d7_inv_invited_people} description={text.d7_inv_click_to_open} actions={people_actions} flush={true}> %}
+<form class="iv-people-filters"
+      action="{{ invitations.here }}"
+      hx-get="{{ invitations.here }}"
+      hx-push-url="true"
+      data-submits-on-change>
+    {% for kept in people.kept %}<input type="hidden" name="{{ kept.name }}" value="{{ kept.value }}">{% endfor %}
+    <label class="iv-search-field">
+        {{ <icon name="search" size={15} /> }}
+        <input class="input"
+               id="iv-jq"
+               type="search"
+               name="jq"
+               value="{{ people.search }}"
+               placeholder="{{ text.d7_inv_search_placeholder }}"
+               aria-label="{{ text.d7_inv_search_placeholder }}">
+    </label>
+    <select class="input iv-auto"
+            id="iv-jstatus"
+            name="jstatus"
+            aria-label="{{ text.d7_inv_status }}">
+        {% for choice in people.statuses %}
+            <option value="{{ choice.value }}"{% if choice.picked %} selected{% endif %}>{{ choice.label }}</option>
+        {% endfor %}
+    </select>
+    <select class="input iv-auto"
+            id="iv-jsort"
+            name="jsort"
+            aria-label="{{ text.d7_inv_sort_recent }}">
+        {% for choice in people.sorts %}
+            <option value="{{ choice.value }}"{% if choice.picked %} selected{% endif %}>{{ choice.label }}</option>
+        {% endfor %}
+    </select>
+</form>
+{% if people.rows %}
+    <ul class="iv-rows">
+        {% for row in people.rows %}
+            <li>
+                {% if row.member.file %}
+                    <a class="iv-row iv-person" href="{{ row.member.file }}">
+                    {% else %}
+                        <span class="iv-row iv-person">
+                        {% endif %}
+                        {{ <user name={row.member.name} avatar_url={row.member.avatar_url or ""} detail={row.joined} /> }}
+                        <span class="iv-person__messages"><strong>{{ row.messages }}</strong>{{ text.d7_inv_messages_label }}</span>
+                        {% if row.has_left %}
+                            {{ <badge label={text.d7_inv_left} tone="danger" /> }}
+                        {% else %}
+                            {{ <badge label={text.d7_inv_present} tone="success" /> }}
+                        {% endif %}
+                        {% if row.member.file %}
+                        </a>
+                    {% else %}
+                    </span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="iv-empty">{{ text.d7_inv_no_invited }}</p>
+{% endif %}
+{% if people.page %}
+    <nav class="iv-pages" hx-boost="true">
+        {% if people.page.previous %}
+            <a class="btn btn-ghost btn-sm" href="{{ people.page.previous }}">{{ <icon
+                name="chevron-left"
+                size={14}
+            /> }}{{ text.d7_inv_previous }}</a>
+        {% else %}
+            <span class="btn btn-ghost btn-sm" aria-disabled="true">{{ <icon
+                name="chevron-left"
+                size={14}
+            /> }}{{ text.d7_inv_previous }}</span>
+        {% endif %}
+        <span class="iv-quiet">{{ people.page.said }}</span>
+        {% if people.page.next %}
+            <a class="btn btn-ghost btn-sm" href="{{ people.page.next }}">{{ text.d7_inv_next }}{{ <icon
+                name="chevron-right"
+                size={14}
+            /> }}</a>
+        {% else %}
+            <span class="btn btn-ghost btn-sm" aria-disabled="true">{{ text.d7_inv_next }}{{ <icon
+                name="chevron-right"
+                size={14}
+            /> }}</span>
+        {% endif %}
+    </nav>
+{% endif %}
+<script type="application/json"
+        id="iv-people"
+        data-file="{{ people.file }}"
+        data-empty="{{ text.d7_inv_export_empty }}">{{ people.export | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
+{% </section_card> %}

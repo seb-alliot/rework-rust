@@ -1,0 +1,36 @@
+{# The configuration in a few words: `auto_threads.js` fills it in. #}
+{% component thread_summary(text) %}
+<aside class="summary" aria-label="{{ text.at_summary }}">
+    <h4>{{ text.at_summary }}</h4>
+    <dl>
+        <div>
+            <dt>{{ text.at_channel_label }}</dt>
+            <dd data-summary="channel" data-none="{{ text.at_no_channel }}">
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.at_summary_trigger }}</dt>
+            <dd data-summary="trigger">
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.at_summary_naming }}</dt>
+            <dd data-summary="naming">
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.at_tab_reject }}</dt>
+            <dd data-summary="reject" data-after="{{ text.at_seconds }}">
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.at_summary_state }}</dt>
+            <dd data-summary="state"
+                data-on="{{ text.at_state_on }}"
+                data-off="{{ text.at_state_off }}">
+            </dd>
+        </div>
+    </dl>
+    <p class="field__error" role="alert" data-refusal hidden></p>
+</aside>
+{% endcomponent thread_summary %}

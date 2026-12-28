@@ -11,9 +11,9 @@
     <link rel="stylesheet"
           href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/communication/news.css" %}'>
+          href='{% static "pages/dashboard/communication/news/news.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/public_server/news.css" %}'>
+          href='{% static "pages/public_server/news/news.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = news.text %}
@@ -163,11 +163,11 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/dates/local_dates.js" %}'></script>
+            src='{% static "shared/dates/local_dates.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/public/list_search.js" %}'></script>
+            src='{% static "shared/public/list_search.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/public_server/news.js" %}'></script>
+            src='{% static "pages/public_server/news/news.js" %}'></script>
 {% endblock scripts %}

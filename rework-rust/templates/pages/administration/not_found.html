@@ -7,7 +7,7 @@
         <link rel="stylesheet"
               href='{% static "components/seasonal/pixel_sprites.css" %}'>
     {% endif %}
-    <link rel="stylesheet" href='{% static "css/pages/not_found.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/not_found/not_found.css" %}'>
 {% endblock styles %}
 {% block content %}
     <div class="missing">{{ <missing_page text={missing.text} is_winter={missing.is_winter} /> }}</div>

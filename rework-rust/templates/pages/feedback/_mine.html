@@ -1,0 +1,27 @@
+{# The reports of the member. `mine`: a `Mine` of `pages/dashboard_frame/feedback.rs`. #}
+{% set text = mine.text %}
+{% if mine.is_unread %}
+    <p class="feedback__failed">{{ text.d1_fb_mine_load_failed }}</p>
+{% elif not mine.reports %}
+    <div class="feedback__empty">
+        {{ <icon name="message-circle" size={22} /> }}
+        <p>{{ text.d1_fb_mine_empty }}</p>
+        <button class="btn btn-primary btn-sm" type="button" data-writes-feedback>
+            {{ <icon name="pencil" size={14} /> }}{{ text.d1_fb_write }}
+        </button>
+    </div>
+{% else %}
+    <ul class="feedback__mine">
+        {% for report in mine.reports %}
+            <li>
+                <button class="feedback__one"
+                        type="button"
+                        hx-get="/feedback/{{ report.id }}"
+                        hx-target="#feedback-report">
+                    <span class="feedback__head"><b data-status>{{ report.status }}</b>{{ <local_date date={report.date} /> }}</span>
+                    <span class="feedback__message">{{ report.message }}</span>
+                </button>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

@@ -5,7 +5,6 @@ use super::{
     synced_groups::{STAFF, SyncedGroup, synced_groups},
     teams::TEAMS_PATH,
 };
-use dashboard_frame::layout::page_frame::Shell;
 use tools::{
     forms::form_choices::Choice,
     page::page_links::link_to,
@@ -83,7 +82,13 @@ struct Removal {
 }
 
 impl Group {
-    pub(super) fn of(network: Network, can_edit: bool, shell: &Shell, guild_id: &str) -> Self {
+    /// `opened`: the servers the member opens.
+    pub(super) fn of(
+        network: Network,
+        can_edit: bool,
+        opened: Vec<Choice>,
+        guild_id: &str,
+    ) -> Self {
         let has_room = network.members.len() < network.max_guilds;
         let is_in = |id: &str| network.members.iter().any(|server| server.guild_id == id);
         Self {
@@ -94,14 +99,9 @@ impl Group {
                     ("max", &network.max_guilds.to_string()),
                 ],
             ),
-            others: shell
-                .guilds
-                .iter()
-                .filter(|guild| can_edit && has_room && !is_in(&guild.id))
-                .map(|guild| Choice {
-                    id: guild.id.clone(),
-                    name: guild.name.clone(),
-                })
+            others: opened
+                .into_iter()
+                .filter(|server| can_edit && has_room && !is_in(&server.id))
                 .collect(),
             can_edit,
             teams: if can_edit {

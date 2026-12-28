@@ -119,7 +119,7 @@ impl SanctionsTab {
                     may_configure: false,
                     may_transcribe: case.state.may_transcribe(case.visit.member.access),
                 };
-                let (offered, api) = (rules::enabled_rules(&saved.regulation_rules), case.api());
+                let offered = rules::enabled_rules(&saved.regulation_rules);
                 let opening = Opening {
                     sanction,
                     report: Some(report),
@@ -128,7 +128,6 @@ impl SanctionsTab {
                     wants_edit: asked.edit.is_some(),
                     closes_to: here.clone(),
                     opened: format!("{here}?sanction={}", urlencoding::encode(&sanction.id)),
-                    api: &api,
                 };
                 let dossier = Dossier::ask(case.visit, case.files, opening, case.zone);
                 // Its form is sent from this tab.

@@ -5,17 +5,12 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/undo.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/member_search.css" %}'>
     <link rel="stylesheet"
@@ -26,7 +21,6 @@
     <link rel="stylesheet"
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/staff/grade_chip.css" %}'>
     <link rel="stylesheet"
@@ -34,9 +28,9 @@
     <link rel="stylesheet"
           href='{% static "components/staff/warn_meter.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/staff/staff_management.css" %}'>
+          href='{% static "pages/dashboard/staff/staff_management/staff_management.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/staff/staff_directory.css" %}'>
+          href='{% static "pages/dashboard/staff/staff_management/staff_directory.css" %}'>
     {% if staff.content and staff.content.roles %}
         <link rel="stylesheet"
               href='{% static "components/forms/optional_color.css" %}'>
@@ -46,13 +40,13 @@
             <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
         {% endif %}
         <link rel="stylesheet"
-              href='{% static "css/pages/dashboard/staff/staff_roles.css" %}'>
+              href='{% static "pages/dashboard/staff/staff_management/roles_tab.css" %}'>
     {% endif %}
     {% if staff.content and staff.content.chart %}
         <link rel="stylesheet"
               href='{% static "components/staff/staff_avatar.css" %}'>
         <link rel="stylesheet"
-              href='{% static "css/pages/dashboard/staff/staff_org_chart.css" %}'>
+              href='{% static "pages/dashboard/staff/staff_management/org_chart.css" %}'>
     {% endif %}
 {% endblock styles %}
 {% block content %}
@@ -84,7 +78,7 @@
                 src='{% static "components/layout/modal.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/staff/staff_management/staff_management.js" %}'></script>
+                src='{% static "pages/dashboard/staff/staff_management/staff_management.js" %}'></script>
         {% if staff.content.roles %}
             <script {% csp %}
                     type="module"
@@ -99,23 +93,23 @@
             {% endif %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/staff_management/roles_tab.js" %}'></script>
+                    src='{% static "pages/dashboard/staff/staff_management/roles_tab.js" %}'></script>
         {% endif %}
         {% if staff.content.chart %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/staff_management/org_chart.js" %}'></script>
+                    src='{% static "pages/dashboard/staff/staff_management/org_chart.js" %}'></script>
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/staff_management/org_canvas.js" %}'></script>
+                    src='{% static "pages/dashboard/staff/staff_management/org_canvas.js" %}'></script>
         {% endif %}
         {% if staff.content.members %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/staff_management/staff_directory.js" %}'></script>
+                    src='{% static "pages/dashboard/staff/staff_management/staff_directory.js" %}'></script>
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/staff_management/member_dialogs.js" %}'></script>
+                    src='{% static "pages/dashboard/staff/staff_management/member_dialogs.js" %}'></script>
         {% endif %}
     {% endif %}
 {% endblock scripts %}

@@ -6,16 +6,14 @@
 {% block styles %}
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/custom_forms.css" %}'>
+          href='{% static "pages/dashboard/moderation/custom_forms/custom_forms.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/moderation/_custom_forms_content.html" %}
@@ -40,7 +38,7 @@
                     src='{% static "components/forms/repeated_rows.js" %}'></script>
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/moderation/custom_forms/custom_forms.js" %}'></script>
+                    src='{% static "pages/dashboard/moderation/custom_forms/custom_forms.js" %}'></script>
         {% endif %}
     {% endif %}
 {% endblock scripts %}

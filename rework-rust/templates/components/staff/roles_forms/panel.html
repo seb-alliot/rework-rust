@@ -1,0 +1,49 @@
+{# The panel that lists the staff in a channel. #}
+{% component staff_panel_form(form, channels, text, @csrf_token: string) %}
+{% <modal id="panel-form" title={form.title} close_label={text.common_close} closes_to={form.closes_to}> %}
+<form class="stack"
+      method="post"
+      action="{{ form.address }}"
+      hx-post="{{ form.address }}"
+      data-asks-bot
+      hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="runique_form" value="staff_panel">
+    {% csrf %}
+    {% <field id="panel-title" label={text.rpan_field_title}> %}
+    <input class="input"
+           id="panel-title"
+           name="title"
+           type="text"
+           value="{{ form.name }}"
+           autocomplete="off">
+    {% </field> %}
+    {% <field
+        id="panel-channel"
+        label={text.rpan_field_channel}
+    > %}{{ <searchable_select
+        id="panel-channel"
+        name="channelId"
+        options={channels}
+        value={form.channel}
+        placeholder={text.rpan_field_channel}
+    /> }}{% </field> %}
+    {% if form.poles %}
+        {% <field
+            id="panel-pole"
+            label={text.slp_field_hierarchy}
+        > %}{{ <searchable_select
+            id="panel-pole"
+            name="hierarchyId"
+            options={form.poles}
+            value={form.pole}
+            placeholder={text.slp_all_grades}
+            show_id={false}
+        /> }}{% </field> %}
+    {% endif %}
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        {{ <button label={text.rpan_publish} kind="submit" variant="primary" /> }}
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent staff_panel_form %}

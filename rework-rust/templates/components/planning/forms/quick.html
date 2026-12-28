@@ -1,0 +1,107 @@
+{# The least a new item takes, in the bubble of the hours that were drawn. #}
+{% component plan_quick(new, api: string, text, @csrf_token: string) %}
+{{ <page_tabs label={text.planning_type_aria} tabs={new.kinds} /> }}
+{% if new.refusal %}
+    {{ <callout text={new.refusal} level="warning" /> }}
+{% else %}
+    {% set names = {
+        "meeting": [
+            "scheduledAt",
+            "endedAt"
+        ],
+        "call": [
+            "scheduledAt",
+            ""
+        ],
+        "absence": [
+            "startDate",
+            "endDate"
+        ],
+        "task": [
+            "dueDate",
+            ""
+        ],
+        "server_event": [
+            "startTime",
+            "endTime"
+        ],
+        "reminder": [
+            "targetTime",
+            ""
+        ]
+    } %}
+    {% set pasts = {"meeting": text.planning_err_meeting_in_past, "call": "", "absence": "", "task": "", "server_event": text.planning_err_event_in_past, "reminder": text.planning_err_reminder_in_past} %}
+    {% set dates = names[new.kind] %}
+    <form class="stack"
+          id="plan-quick-form"
+          method="post"
+          action="{{ new.sends }}"
+          hx-post="{{ new.sends }}"
+          hx-disabled-elt="find [type=submit]"
+          data-asks-bot
+          data-plan-form="{% if new.kind in ["meeting", "call"] %}{{ api }}/absences/calendar-data{% endif %}"
+          data-zone="{{ new.zone }}">
+        <input type="hidden" name="runique_form" value="{{ new.kind }}">
+        {% csrf %}
+        {% if new.kind == "absence" %}
+            <input class="input"
+                   name="reason"
+                   required
+                   maxlength="1000"
+                   placeholder="{{ text.planning_quick_reason_ph }}"
+                   aria-label="{{ text.planning_quick_reason_ph }}">
+            <select class="input"
+                    name="superiorUserId"
+                    required
+                    aria-label="{{ text.planning_superior_ph }}">
+                <option value="">{{ text.planning_superior_ph }}</option>
+                {% for superior in new.superiors %}
+                    <option value="{{ superior.id }}"
+                            {% if superior.id == new.superior %}selected{% endif %}>{{ superior.name }}</option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="type" value="Autre">
+        {% elif new.kind == "reminder" %}
+            <input class="input"
+                   name="message"
+                   required
+                   maxlength="1000"
+                   placeholder="{{ text.planning_type_reminder }}"
+                   aria-label="{{ text.planning_type_reminder }}"
+                   data-kept="title">
+        {% else %}
+            <input class="input"
+                   name="title"
+                   required
+                   maxlength="100"
+                   placeholder="{{ text.planning_title_ph }}"
+                   aria-label="{{ text.planning_title_ph }}"
+                   data-kept="title">
+        {% endif %}
+        {% if new.kind == "call" %}
+            <input type="hidden" name="channelMode" value="CREATE_NEW">
+            <input type="hidden" name="channelType" value="VOICE">
+            <input type="hidden" name="isTempChannel" value="on">
+            {% if new.guest %}<input type="hidden" name="inviteeUserIds" value="{{ new.guest }}">{% endif %}
+        {% endif %}
+        {% if new.kind == "task" %}
+            <input type="hidden" name="priority" value="MEDIUM">
+            <input type="hidden" name="assigneeId" value="{{ new.assignee }}">
+        {% endif %}
+        {{ <plan_dates
+            start_name={dates[0]}
+            end_name={dates[1]}
+            start={new.start}
+            end={new.end}
+            past={pasts[new.kind]}
+            text={text}
+            durations={new.kind != "absence"}
+        /> }}
+        {% if new.kind in ["meeting", "call"] %}{{ <plan_busy text={text} /> }}{% endif %}
+        <div class="plan-bubble__foot">
+            <a class="btn btn-ghost btn-sm" href="{{ new.whole }}" data-whole>{{ text.planning_quick_more }}</a>
+            <button class="btn btn-primary btn-sm" type="submit">{{ text.common_save }}</button>
+        </div>
+    </form>
+{% endif %}
+{% endcomponent plan_quick %}

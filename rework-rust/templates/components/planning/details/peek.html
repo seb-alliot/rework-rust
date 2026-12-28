@@ -1,0 +1,88 @@
+{# An item in short, in the bubble of its block: a `Details`, as `plan_details`. #}
+{% component plan_peek(open, text) %}
+<header class="plan-bubble__head">
+    {% if open.sheet %}
+        <a class="btn btn-secondary btn-sm" href="{{ open.sheet }}">{{ text.planning_peek_open }}{{ <icon name="arrow-right" size={14} /> }}</a>
+    {% endif %}
+    {% if open.edit %}
+        <a class="btn btn-ghost btn-sm btn-icon"
+           href="{{ open.edit }}"
+           aria-label="{{ text.planning_detail_edit }}"
+           title="{{ text.planning_detail_edit }}">{{ <icon name="edit-3" size={14} /> }}</a>
+    {% endif %}
+    {% if open.removal %}
+        {% if open.removal.question %}
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="submit"
+                    form="plan-deeds"
+                    formaction="{{ open.removal.sends }}"
+                    data-confirms="{{ open.removal.question }}"
+                    data-confirms-tone="danger"
+                    aria-label="{{ open.removal.label }}"
+                    title="{{ open.removal.label }}">
+                {{ <icon name="trash-2" size={14} /> }}
+            </button>
+        {% else %}
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-opens="plan-delete"
+                    aria-label="{{ open.removal.label }}"
+                    title="{{ open.removal.label }}">
+                {{ <icon name="trash-2" size={14} /> }}
+            </button>
+        {% endif %}
+    {% endif %}
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            popovertarget="plan-bubble"
+            popovertargetaction="hide"
+            aria-label="{{ text.planning_close_aria }}">
+        {{ <icon name="x" size={14} /> }}
+    </button>
+</header>
+{{ <plan_heading open={open} text={text} /> }}
+{% if open.badges or open.person %}
+    <div class="plan-details__facts">
+        {% if open.person %}{{ <user name={open.person.name} avatar_url={open.person.avatar or ""} size="sm" /> }}{% endif %}
+        {% for badge in open.badges %}{{ <badge label={badge.label} tone={badge.tone} /> }}{% endfor %}
+    </div>
+{% endif %}
+{% if open.length %}{{ <plan_length length={open.length} text={text} /> }}{% endif %}
+{% for line in open.lines %}
+    <p class="plan-details__line">
+        {{ <icon name={line.icon} size={14} /> }}{{ line.text }}
+    </p>
+{% endfor %}
+{% if open.names %}<p class="plan-details__note">{{ open.names | join(sep=", ") }}</p>{% endif %}
+{% if open.description %}
+    <div class="plan-bubble__text">
+        {{ <emoji_text segments={open.description} /> }}
+    </div>
+{% endif %}
+{% if open.answer %}
+    <p class="plan-details__note">{{ open.answer_text }}</p>
+    {{ <plan_answer answer={open.answer} title={open.title} text={text} /> }}
+{% endif %}
+{% if open.steps %}
+    <div class="plan-details__facts">
+        {% for step in open.steps %}
+            <button class="btn btn-{{ step.variant }} btn-sm"
+                    type="submit"
+                    form="plan-deeds"
+                    formaction="{{ step.sends }}">
+                {{ <icon name={step.icon} size={14} /> }}{{ step.label }}
+            </button>
+        {% endfor %}
+    </div>
+{% endif %}
+{% if open.note %}<p class="plan-details__note">{{ open.note }}</p>{% endif %}
+{% if open.links %}
+    <footer class="plan-details__facts">
+        {% for link in open.links %}
+            <a class="btn btn-{% if link.is_outside %}ghost{% else %}secondary{% endif %} btn-sm"
+               href="{{ link.href }}"
+               {% if link.is_outside %}target="_blank" rel="noopener"{% endif %}>{{ <icon name={link.icon} size={14} /> }}{{ link.label }}</a>
+        {% endfor %}
+    </footer>
+{% endif %}
+{% endcomponent plan_peek %}

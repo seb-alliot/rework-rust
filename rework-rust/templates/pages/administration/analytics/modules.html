@@ -14,9 +14,7 @@
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/administration/analytics.css" %}'>
+          href='{% static "pages/administration/analytics/shared/analytics.css" %}'>
 {% endblock styles %}
 {% block actions %}
     {{ <admin_analytics_actions head={analytics.head} /> }}
@@ -111,11 +109,11 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/navigation/shown_panels.js" %}'></script>
+            src='{% static "shared/navigation/shown_panels.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+            src='{% static "pages/administration/shared/searched_list.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/analytics/kept_filters.js" %}'></script>
+            src='{% static "pages/administration/analytics/shared/kept_filters.js" %}'></script>
 {% endblock scripts %}

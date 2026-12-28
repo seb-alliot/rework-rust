@@ -1,0 +1,40 @@
+{# `screen`: a `GreetingScreen` of `pages/dashboard/onboarding/steps/greeting.rs`. #}
+{% set text = screen.text %}
+{% set message %}
+    <div class="onboarding-embed__text"
+         data-greeting-shown
+         data-newcomer="{{ screen.newcomer }}"
+         data-server="{{ screen.server }}"></div>
+{% endset %}
+{% set preview %}
+    {{ <discord_message_preview channel={text.onb_info_greeting_channel} sanitized_extra_html={message} /> }}
+{% endset %}
+{% set footer %}
+    {{ <onboarding_action label={text.common_save} busy_label={text.obx_saving} does="continues" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.obx_gr_title}
+    lead={text.obx_gr_lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div data-greeting data-why-empty="{{ text.common_reason_fill_field }}">
+    <div class="greeting__tones">
+        {% for tone in screen.tones %}
+            <button type="button" data-does="tones" data-message="{{ tone.message }}">
+                {{ <icon name={tone.icon} size={13} /> }}{{ tone.label }}
+            </button>
+        {% endfor %}
+    </div>
+    <label class="greeting__label" for="welcome-message">{{ text.obx_gr_label }}</label>
+    <textarea class="input greeting__message"
+              id="welcome-message"
+              rows="5"
+              placeholder="{{ screen.placeholder }}">{{ screen.message }}</textarea>
+    <p class="greeting__hint">
+        <code>{{ "{user}" }}</code> {{ text.obx_gr_user_hint }}
+        <code>{{ "{server}" }}</code> {{ text.obx_gr_server_hint }}
+    </p>
+</div>
+{% </onboarding_screen> %}

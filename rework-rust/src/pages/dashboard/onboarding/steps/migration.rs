@@ -2,7 +2,7 @@
 //! server is read once: the bots that are there, then what can be taken over.
 use runique::prelude::*;
 
-use crate::{ADDRESS, screen_frame::Frame};
+use crate::{PATH, screen_frame::Frame};
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use page_bot_migration::{Plan, ShownPlan, shown_plan};
@@ -53,7 +53,7 @@ struct MigrationScreen {
 
 pub async fn show_migration(visit: Visit) -> Result<Response, Failure> {
     let screen = MigrationScreen {
-        address: link_to(visit.guild_id(), ADDRESS),
+        address: link_to(visit.guild_id(), PATH),
         bots_frame: Frame::of("migration-bots"),
         findings_frame: Frame::of("migration-findings"),
         plan: visit

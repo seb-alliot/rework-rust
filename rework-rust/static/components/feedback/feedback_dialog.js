@@ -1,12 +1,13 @@
 // The window that writes to Kotbo's team (`components/feedback/feedback_dialog.html`):
-// sends a report, lists the member's own and answers in their conversation. What is
-// typed stays when it is closed; it leaves once sent.
+// sends a report, with the files picked one after the other. The member's own and their
+// conversation come from `/feedback`, by htmx. What is typed stays when it is closed; it
+// leaves once sent.
+import 'kotbo/dates';
 import { notices } from 'kotbo/notices';
 import { read } from 'kotbo/read';
 import { saveFile } from 'kotbo/save-file';
 import { send } from 'kotbo/send';
 
-const LANGUAGE = document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-GB';
 const LONGEST = 2000;
 const NEARLY = 1900;
 // The bot's own limits (`feedbackService.ts`).
@@ -15,10 +16,6 @@ const MOST_BYTES = 10 * 1024 * 1024;
 
 const dialog = () => document.getElementById('feedback');
 const view = (name) => dialog().querySelector(`[data-feedback-view="${name}"]`);
-const statusText = (status) => dialog().querySelector(`[data-status-text="${CSS.escape(status)}"]`)?.textContent ?? status;
-const dated = (iso) => new Date(iso).toLocaleString(LANGUAGE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-/** The report whose conversation is shown. */
-let opened;
 /** The files to send with the report being written. */
 let files = [];
 
@@ -28,74 +25,13 @@ function showView(name) {
   if (tab) tab.checked = true;
 }
 
-function mineLine(report) {
-  const line = view('mine').querySelector('[data-mine-line]').content.cloneNode(true);
-  line.querySelector('button').dataset.report = report.id;
-  line.querySelector('[data-status]').textContent = statusText(report.status);
-  line.querySelector('time').textContent = dated(report.createdAt);
-  line.querySelector('.feedback__message').textContent = report.message;
-  return line;
-}
-
 async function showMine() {
   showView('mine');
   const mine = view('mine');
-  const [list, failed, empty] = ['[data-mine-list]', '[data-mine-failed]', '[data-mine-empty]'].map((name) => mine.querySelector(name));
-  failed.hidden = true;
-  empty.hidden = true;
   mine.setAttribute('aria-busy', 'true');
-  try {
-    const { feedbacks } = await read('/api/feedback/mine');
-    list.replaceChildren(...feedbacks.map(mineLine));
-    empty.hidden = feedbacks.length > 0;
-  } catch {
-    list.replaceChildren();
-    failed.hidden = false;
-  }
+  // Out of reach, `swapped_forms.js` says so.
+  await window.htmx.ajax('GET', '/feedback', { source: mine, target: mine, swap: 'innerHTML' }).catch(() => null);
   mine.removeAttribute('aria-busy');
-}
-
-/** `text` with its links to be opened. */
-function linked(text) {
-  // The group keeps the links among the pieces, at the odd places.
-  return text.split(/(https?:\/\/[^\s<>"]+)/g).map((piece, index) => {
-    if (index % 2 === 0) return piece;
-    return Object.assign(document.createElement('a'), { href: piece, target: '_blank', rel: 'noopener noreferrer nofollow', textContent: piece });
-  });
-}
-
-function messageLine(template, { fromStaff, authorName, createdAt, content }, team) {
-  const line = template.content.cloneNode(true);
-  line.querySelector('li').classList.toggle('is-team', fromStaff);
-  line.querySelector('small').textContent = `${fromStaff ? team : authorName} · ${dated(createdAt)}`;
-  line.querySelector('p').replaceChildren(...linked(content));
-  return line;
-}
-
-function showAttachments(detail, { id, attachments }) {
-  const shown = detail.querySelector('.feedback-files');
-  const template = detail.querySelector('[data-attachment-line]');
-  shown.hidden = attachments.length === 0;
-  shown.replaceChildren(...attachments.map((file) => {
-    const line = template.content.cloneNode(true);
-    const link = line.querySelector('a');
-    link.href = `/api/feedback/${encodeURIComponent(id)}/attachments/${encodeURIComponent(file.id)}`;
-    link.download = file.fileName;
-    line.querySelector('span').textContent = file.fileName;
-    return line;
-  }));
-}
-
-async function showReport(id) {
-  const { feedback } = await read(`/api/feedback/${encodeURIComponent(id)}`);
-  const detail = view('detail');
-  opened = feedback.id;
-  detail.querySelector('[data-status]').textContent = statusText(feedback.status);
-  detail.querySelector('.feedback__report p').replaceChildren(...linked(feedback.message));
-  showAttachments(detail, feedback);
-  const template = detail.querySelector('[data-message-line]');
-  detail.querySelector('ul').replaceChildren(...feedback.messages.map((message) => messageLine(template, message, detail.dataset.team)));
-  showView('detail');
 }
 
 /** What the member typed may be sent, and how much of it there is. */
@@ -162,32 +98,23 @@ async function sendReport(form) {
   dialog().close();
 }
 
-async function sendAnswer(form) {
-  const content = form.elements.content.value.trim();
-  if (!content) return;
-  await send('POST', `/api/feedback/${encodeURIComponent(opened)}/messages`, { content });
-  form.reset();
-  await showReport(opened);
-}
-
 document.addEventListener('submit', async (event) => {
   const form = event.target;
-  const name = form.dataset.feedbackView;
-  if (!name) return;
+  if (!form.matches('form[data-feedback-view="send"]')) return;
   event.preventDefault();
   const button = form.querySelector('.btn-primary');
   if (button.disabled) return;
   button.disabled = true;
   try {
-    await (name === 'send' ? sendReport : sendAnswer)(form);
+    await sendReport(form);
   } catch ({ reason }) {
     notices.error(reason ?? form.dataset.failed);
   }
   measure(form);
 });
 document.addEventListener('input', ({ target }) => {
-  const form = target.closest?.('form[data-feedback-view]');
-  if (form) measure(form);
+  const form = target.closest?.('#feedback form');
+  if (form && target.matches('textarea')) measure(form);
 });
 document.addEventListener('change', ({ target }) => {
   if (target.id === 'feedback-files') addFiles(target);
@@ -195,17 +122,12 @@ document.addEventListener('change', ({ target }) => {
   if (target.value === 'mine') showMine();
   else showView('send');
 });
-document.addEventListener('click', async ({ target }) => {
-  const report = target.closest('[data-report]');
+document.addEventListener('click', ({ target }) => {
   if (target.closest('[data-writes-feedback]')) showView('send');
   else if (target.closest('[data-lists-feedback]')) showMine();
-  else if (report && dialog()?.contains(report)) {
-    try {
-      await showReport(report.dataset.report);
-    } catch ({ reason }) {
-      notices.error(reason ?? view('detail').dataset.loadFailed);
-    }
-  }
+});
+document.addEventListener('htmx:afterSwap', ({ target }) => {
+  if (target.id === 'feedback-report') showView('detail');
 });
 document.addEventListener('click', (event) => {
   const removes = event.target.closest('[data-removes-file]');

@@ -1,5 +1,5 @@
 {# `transcript`: a `TranscriptPage` of `pages/public_pages/transcript/mod.rs`.
-   `js/pages/transcript.js` writes the dates where the browser is and shows
+   `pages/transcript/transcript.js` writes the dates where the browser is and shows
    the messages a slice at a time. #}
 {% extends "layouts/public.html" %}
 {% block title %}
@@ -12,7 +12,7 @@
     <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/discord/conversation.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/transcript.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/transcript/transcript.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = transcript.text %}
@@ -63,5 +63,5 @@
     {% endif %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/transcript.js" %}'></script>
+            src='{% static "pages/transcript/transcript.js" %}'></script>
 {% endblock scripts %}

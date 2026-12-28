@@ -1,0 +1,79 @@
+{# The reading of the conversations: the groups, the bridges, the pairs, those apart. #}
+{% component interactions_network(network, text) %}
+<div class="metric-tabs net__tiles"
+     role="group"
+     aria-label="{{ text.anx_net_title }}">
+    {% for tile in network.tiles %}
+        <div class="metric-tab"
+             data-style="--metric-color: var(--series-1);"
+             {% if tile.hint %}title="{{ tile.hint }}"{% endif %}>
+            <span class="metric-tab__label">{{ tile.label }}</span>
+            <span class="metric-tab__row"><span class="metric-tab__value">{{ tile.value }}</span></span>
+        </div>
+    {% endfor %}
+</div>
+<div class="net__grid">
+    {% <section_card title={text.anx_net_groups} description={text.anx_net_groups_desc}> %}
+    {% if network.groups %}
+        <ul class="net__list">
+            {% for group in network.groups %}
+                <li class="net__group">
+                    <span class="net__group-title">{{ group.title }}</span>
+                    <span class="net__leaders">
+                        {% for leader in group.leaders %}<span class="net__chip">{{ <linked_user member={leader} /> }}</span>{% endfor %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="net__empty">{{ text.anx_net_groups_empty }}</p>
+    {% endif %}
+    {% </section_card> %}
+    {% <section_card title={text.anx_net_bridges} description={text.anx_net_bridges_desc}> %}
+    {% if network.bridges %}
+        <ul class="net__list">
+            {% for bridge in network.bridges %}
+                <li class="net__row">
+                    <span class="net__who">{{ <linked_user member={bridge.member} /> }}</span><span class="net__meta">{{ bridge.meta }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="net__empty">{{ text.anx_net_bridges_empty }}</p>
+    {% endif %}
+    {% </section_card> %}
+    {% <section_card title={text.anx_net_pairs} description={text.anx_net_pairs_desc}> %}
+    <ul class="net__list">
+        {% for pair in network.pairs %}
+            <li class="net__pair">
+                <span class="net__chip">{{ <linked_user member={pair.a} /> }}</span>
+                <span class="net__direction"
+                      aria-label="{{ pair.direction }}"
+                      title="{{ pair.direction }}">
+                    {% if pair.reciprocal %}
+                        ⇄
+                    {% else %}
+                        →
+                    {% endif %}
+                </span>
+                <span class="net__chip">{{ <linked_user member={pair.b} /> }}</span>
+                <span class="net__pair-count">{{ pair.counts }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+    {% </section_card> %}
+    {% <section_card title={text.anx_net_isolated_title} description={text.anx_net_isolated_desc}> %}
+    {% if network.isolated %}
+        <ul class="net__list">
+            {% for line in network.isolated %}
+                <li class="net__row">
+                    <span class="net__who">{{ <linked_user member={line.member} /> }}</span><span class="net__meta">{{ line.meta }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="net__empty">{{ text.anx_net_isolated_empty }}</p>
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% endcomponent interactions_network %}

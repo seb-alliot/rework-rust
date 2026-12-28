@@ -1,0 +1,64 @@
+{# The documents of a case. `file`: as for `wb_case_content`. #}
+{% component wb_case_documents(file, text, @csrf_token: string) %}
+{% set content = file.content %}
+<div class="stack"
+     id="panel-documents"
+     role="tabpanel"
+     aria-labelledby="tab-documents"
+     hidden>
+    <p class="wb-note">{{ text.wb_attachments_desc }}</p>
+    {% if content.documents.documents %}
+        <div data-held>
+            <p class="wb-quiet" data-kept-hidden>{{ content.documents.hidden }}</p>
+            <template>
+                <ul class="wb-documents">
+                    {% for document in content.documents.documents %}
+                        <li>
+                            <span class="wb-documents__name">{{ <icon name="file-text" size={14} /> }}
+                                {% if document.href %}
+                                    <a href="{{ document.href }}" target="_blank" rel="noopener noreferrer">{{ document.label }}</a>
+                                {% else %}
+                                    <span>{{ document.label }}</span>
+                                {% endif %}
+                            </span>
+                            <span class="wb-documents__by">{{ document.by }}
+                                {% if file.may_write %}
+                                    <button class="btn btn-ghost btn-sm"
+                                            type="submit"
+                                            form="wb-case-deeds"
+                                            formaction="{{ file.here }}/documents/{{ document.id }}/remove"
+                                            data-confirms="{{ text.wb_attachment_remove_q }}&#10;{{ text.wb_attachment_remove_warn }}"
+                                            data-confirms-tone="danger"
+                                            aria-label="{{ document.removes }}">
+                                        {{ <icon name="trash" size={15} /> }}
+                                    </button>
+                                {% endif %}
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </template>
+        </div>
+    {% endif %}
+    {% if content.documents.may_add %}
+        {% set documents = file.here ~ "/documents" %}
+        {% <wb_deed name="case_document" address={documents} class="wb-document-new"> %}
+            <input class="input"
+                   name="label"
+                   maxlength="120"
+                   aria-label="{{ text.wb_attachment_label }}"
+                   placeholder="{{ text.wb_attachment_label }}">
+            <input class="input"
+                   name="url"
+                   type="url"
+                   required
+                   maxlength="500"
+                   aria-label="{{ text.wb_attachment_url }}"
+                   placeholder="{{ text.wb_attachment_url_ph }}">
+            <button class="btn btn-secondary btn-sm" type="submit">
+                {{ <icon name="plus" size={15} /> }}{{ text.common_add }}
+            </button>
+        {% </wb_deed> %}
+    {% endif %}
+</div>
+{% endcomponent wb_case_documents %}

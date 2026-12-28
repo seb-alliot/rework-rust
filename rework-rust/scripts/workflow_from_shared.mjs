@@ -19,7 +19,7 @@ import { Texts, messagesOf, reader, withConstants, withRecipeTexts } from './wor
 
 const here = dirname(fileURLToPath(import.meta.url));
 const kotbo = join(here, '..', '..');
-const target = join(here, '..', 'static', 'js', 'shared', 'workflow');
+const target = join(here, '..', 'static', 'pages', 'dashboard', 'community', 'workflows', 'workflow_format');
 const sources = [
   ...readdirSync(join(kotbo, 'packages/shared/src/workflow'))
     .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
@@ -84,7 +84,7 @@ rmSync(target, { recursive: true, force: true });
 mkdirSync(target, { recursive: true });
 for (const [file, content] of written) {
   writeFileSync(join(target, file), content);
-  console.log(`-> static/js/shared/workflow/${file}`);
+  console.log(`-> static/pages/dashboard/community/workflows/workflow_format/${file}`);
 }
 writeFileSync(locale('fr'), `${JSON.stringify(french, null, 2)}\n`);
 console.log(`-> locales/fr/workflows.json (${texts.french.size} texts)`);
@@ -99,7 +99,7 @@ registerHooks({
 const load = (name) => import(pathToFileURL(join(target, `${name}.js`)).href);
 const [catalog, library, templates, modules, { spriteIcon }] = await Promise.all([
   load('catalog'), load('library'), load('recipeTemplates'), load('modules'),
-  import(join(here, '..', 'static/js/pages/dashboard/community/workflows/icons.js')),
+  import(join(here, '..', 'static/pages/dashboard/community/workflows/icons.js')),
 ]);
 const steps = {};
 for (const node of catalog.NODE_CATALOG) steps[node.type] = { label: node.label, said_by_bot: french[node.label] };

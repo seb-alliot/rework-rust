@@ -30,7 +30,6 @@ use settings_form::{SETTINGS_FORM, SettingsForm};
 use tools::{
     answers::route_answers::{read_answer, read_long_answer},
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -150,7 +149,7 @@ async fn show(
     settings: Option<SettingsForm>,
 ) -> Result<Response, Failure> {
     let (shell, answer, zone, analysis) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(channel_health::read(
             visit.engine(),
             Own(visit.member.clone())
@@ -196,10 +195,14 @@ async fn show(
             request.context.insert(SETTINGS_FORM, &settings);
         }
     }
-    if is_from_htmx(&request.headers) {
-        return Ok(render_page(request, PART, None, MODULE, &page));
-    }
-    Ok(render_page(request, TEMPLATE, Some(&shell), MODULE, &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        MODULE,
+        &page,
+    ))
 }
 
 /// What the analysis gave, when it was asked for.

@@ -6,12 +6,11 @@
 
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/feedback/inline_feedback.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/message_preview.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/embed_preview.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/communication/embed_builder.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/communication/embed_builder/embed_builder.css" %}'>
 {% endblock styles %}
 
 {% block content %}
@@ -191,6 +190,6 @@
     {% if not builder.is_off %}
     <script {% csp %} type="module" src='{% static "components/feedback/page_feedback.js" %}'></script>
     <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/embed_builder.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "pages/dashboard/communication/embed_builder/embed_builder.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

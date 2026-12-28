@@ -1,0 +1,22 @@
+{# The standings of a season. `board`: that of the content of a `SeasonsPage` of
+   `pages/dashboard/leveling/seasons/lib.rs`. #}
+{% component season_board(board, text) %}
+{% set close -%}
+    <div hx-boost="true">{{ <button label={text.common_close} href={board.close} variant="ghost" size="sm" icon="x" icon_only={true} /> }}</div>
+{%- endset %}
+{% <section_card title={board.title} description={board.period} icon="trophy" actions={close}> %}
+{% if board.standings %}
+    {{ <season_standings entries={board.standings} /> }}
+{% elif board.standings is none %}
+    {{ <empty_state title={text.sea_load_error} icon="trophy" /> }}
+{% else %}
+    {{ <empty_state title={text.sea_board_empty} icon="trophy" /> }}
+{% endif %}
+{% </section_card> %}
+{% if board.ranked %}
+    {% <section_card
+        title={text.sea_current_ranking_rp}
+        icon="shield"
+    > %}{{ <season_standings entries={board.ranked} /> }}{% </section_card> %}
+{% endif %}
+{% endcomponent season_board %}

@@ -1,0 +1,22 @@
+{# `GET /me/tickets/{ticket_id}`. `ticket`: an `Opened` of `pages/member_space/tickets.rs`. #}
+{% set text = ticket.text %}
+<div class="me-ticket" data-ticket="{{ ticket.id }}">
+    <div class="me-ticket__head">
+        <h3>{{ ticket.reason }}</h3>
+        <button type="button" data-closes-ticket>{{ text.common_close }}</button>
+    </div>
+    <div class="me-ticket__messages" id="me-ticket-messages">
+        {% for message in ticket.messages %}
+            {% include "pages/member_space/_ticket_message.html" %}
+        {% endfor %}
+    </div>
+    {% <action_form named="reply" address={ticket.replies} class="me-ticket__reply" target="#me-ticket-messages" swap="beforeend" disables="find button" asks_bot={true}> %}
+    <input class="input"
+           name="content"
+           aria-label="{{ text.a11y_ticket_reply }}"
+           placeholder="{{ text.me_tickets_reply_ph }}"
+           autocomplete="off"
+           required>
+    <button class="btn btn-primary btn-sm" type="submit">{{ text.tkt2_send }}</button>
+    {% </action_form> %}
+</div>

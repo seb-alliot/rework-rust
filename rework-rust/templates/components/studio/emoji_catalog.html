@@ -14,17 +14,18 @@
    `studio_delete_title` and `studio_delete_desc` filled; `delete_address`, which takes the
    ids as `emojis` and answers with this component. #}
 {% component studio_emoji_library(library, text, token = "") %}
-{% set said = {"copied": text.studio_copied, "role_done": text.studio_role_done, "unrendered": text.studio_render_failed} %}
+{% set said = {"copied": text.studio_copied, "unrendered": text.studio_render_failed} %}
 <div class="studio-library"
      id="studio-library"
      hx-target="this"
      hx-swap="outerHTML show:none"
      data-page-part
-     data-emoji-library="{{ library.role_icon_address }}"
+     data-emoji-library
      data-texts="{{ said | json_encode }}">
     {% if not library.groups and not library.singles %}
         {{ <empty_state title={text.studio_lib_empty} description={text.studio_lib_empty_desc} /> }}
     {% else %}
+        {{ <studio_sent_drawing address={library.role_icon_address} name="role_icon" /> }}
         {% if library.slots %}<p class="studio-library__slots">{{ library.slots }}</p>{% endif %}
         <label class="studio-field studio-library__role">
             <span>{{ text.studio_pick_role }}</span>
@@ -41,7 +42,7 @@
                         <div class="studio-row studio-row--low">
                             {% for tile in group.tiles %}<img src="{{ tile.url }}" alt="{{ tile.name }}" loading="lazy" crossorigin="anonymous">{% endfor %}
                         </div>
-                        <form method="post" action="{{ library.delete_address }}" hx-post="{{ library.delete_address }}" hx-disabled-elt="#studio-library button[type=submit]">
+                        <form method="post" action="{{ library.delete_address }}" hx-post="{{ library.delete_address }}" hx-disabled-elt="#studio-library button[type=submit]" data-asks-bot>
                             {{ token }}
                             {% for tile in group.tiles %}<input type="hidden" name="emojis" value="{{ tile.id }}">{% endfor %}
                             <span>{{ group.prefix }}</span>
@@ -58,7 +59,7 @@
             <ul class="studio-library__singles">
                 {% for emoji in library.singles %}
                     <li>
-                        <form method="post" action="{{ library.delete_address }}" hx-post="{{ library.delete_address }}" hx-disabled-elt="#studio-library button[type=submit]">
+                        <form method="post" action="{{ library.delete_address }}" hx-post="{{ library.delete_address }}" hx-disabled-elt="#studio-library button[type=submit]" data-asks-bot>
                             {{ token }}
                             <input type="hidden" name="emojis" value="{{ emoji.id }}">
                             <img src="{{ emoji.url }}" alt="" loading="lazy" crossorigin="anonymous">

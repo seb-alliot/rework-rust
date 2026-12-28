@@ -1,0 +1,60 @@
+{# `climbs`: a `ShownClimbs` of `pages/dashboard/economy/rpg/tower/simulator/climbs.rs`. #}
+{% set text = climbs.text %}
+<div class="stack" id="tower-simulation" aria-live="polite">
+    {{ <rpg_tower_tiles tiles={climbs.figures} /> }}
+    <div class="tower-pair">
+        <section class="rpg-heading">
+            <h3>{{ text.eco_tower_sim_deaths_by_floor }}</h3>
+            {% if climbs.floors %}
+                <ul class="tower-deaths">
+                    {% for floor in climbs.floors %}
+                        <li>
+                            <span>{{ floor.name }}</span><span class="tower-bar"><i data-style="width: {{ floor.share }}%"></i></span><b>{{ floor.deaths }}</b>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>–</p>
+            {% endif %}
+        </section>
+        <section class="rpg-heading">
+            <h3>{{ text.eco_tower_insight_killers }}</h3>
+            {% if climbs.killers %}
+                <ol class="rpg-ranks">
+                    {% for killer in climbs.killers %}
+                        <li>
+                            <b>{{ killer.name }}</b><span>{{ killer.deaths }}</span>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                <p>–</p>
+            {% endif %}
+        </section>
+    </div>
+    {% if climbs.cards %}
+        <section class="rpg-heading">
+            <h3>{{ text.eco_tower_sim_cards }}</h3>
+            <p>{{ text.eco_tower_sim_cards_desc }}</p>
+            {% <rpg_tower_cards text={text}> %}
+            <tbody>
+                {% for card in climbs.cards %}
+                    <tr>
+                        <th scope="row">
+                            {{ card.floor }} <small>{{ card.name }}</small>
+                        </th>
+                        <td>{{ card.arrivals }}</td>
+                        <td>{{ card.cleared }}</td>
+                        <td>{{ card.deaths }}</td>
+                        <td>
+                            <span class="tower-bar"><i data-style="width: {{ card.rate }}%"></i></span>{{ card.rate_label }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            {% </rpg_tower_cards> %}
+        </section>
+    {% endif %}
+    {% if climbs.capped %}<p class="field__hint">{{ climbs.capped }}</p>{% endif %}
+</div>
+<div id="tower-simulation-refused" hx-swap-oob="true" hidden></div>

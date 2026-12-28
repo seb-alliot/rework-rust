@@ -4,11 +4,9 @@
     <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/activation.css" %}'>
+          href='{% static "pages/administration/activation/activation.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = codes.text %}
@@ -19,28 +17,13 @@
             {% endif %}
         </div>
         {% <admin_card title={text.cns_generate_code} icon="key" tone="primary"> %}
-        {# `data-warning` says the length, which `activation.js` writes. #}
-        <form class="code-form"
-              id="code-form"
-              data-writes="POST /api/admin/activation-codes"
-              data-changes-parts
-              data-numbers="durationMinutes"
-              data-tells-why
-              data-says-if="accessType=PERMANENT"
-              data-says="{{ text.aact_code_generated }}"
-              data-warns-if="durationMinutes"
-              data-warning-tone="success"
-              data-limited-said="{{ text.aact_code_generated_duration }}"
-              data-copied="{{ text.pf_copied }}"
-              novalidate>
-            <div class="code-form__fields">
+        {% <action_form address="/admin/activation/codes" id="code-form" class="code-form" named="activation_code" answers_parts={true} sync="this:drop"> %}
+            <div class="code-form__fields" data-copied="{{ text.pf_copied }}">
                 <div class="code-form__kind">
                     <span class="field__label" aria-hidden="true">{{ text.cns_access_type }}</span>
                     {{ <segmented name="accessType" label={text.cns_access_type} options={codes.kinds} value="PERMANENT" /> }}
                 </div>
                 <fieldset id="code-length"
-                          data-needs-one="durationMinutes"
-                          data-needs-one-text="{{ text.aact_duration_invalid }}"
                           disabled
                           hidden>
                     {% <field id="code-amount" label={text.cns_codes_length}> %}
@@ -48,14 +31,11 @@
                         <input class="input"
                                id="code-amount"
                                type="number"
-                               name="amount"
                                min="1"
-                               value="15"
-                               data-unsent>
+                               value="15">
                         <select class="input"
-                                name="unit"
-                                aria-label="{{ text.cns_codes_unit }}"
-                                data-unsent>
+                                id="code-unit"
+                                aria-label="{{ text.cns_codes_unit }}">
                             {% for unit in codes.units %}
                                 <option value="{{ unit.value }}"{% if unit.picked %} selected{% endif %}>{{ unit.label }}</option>
                             {% endfor %}
@@ -76,11 +56,10 @@
                     <input class="input"
                            id="code-label"
                            name="label"
-                           placeholder="{{ text.cns_codes_note_ph }}"
-                           data-or-null>
+                           placeholder="{{ text.cns_codes_note_ph }}">
                     {% </field> %}
                 </div>
-                <button class="btn btn-primary btn-md">
+                <button class="btn btn-primary btn-md" type="submit" formnovalidate>
                     {{ <icon name="unlock" size={14} /> }}
                     {{ text.cns_generate_code }}
                 </button>
@@ -90,7 +69,7 @@
                data-about="limited"
                data-said="{{ text.cns_codes_limited_about }}"
                hidden></p>
-        </form>
+        {% </action_form> %}
         {% </admin_card> %}
         <div class="console__parts" data-searched-list>
             {{ <admin_list_tools tools={codes.tools} /> }}
@@ -144,13 +123,13 @@
                                 <td>
                                     <div class="admin-table__actions">
                                         <button class="btn btn-danger btn-sm btn-icon"
-                                                type="button"
+                                                type="submit"
+                                                form="console-action"
+                                                formaction="/admin/activation/codes/{{ code.id }}/remove"
                                                 title="{{ code.remove }}"
                                                 aria-label="{{ code.remove }}"
-                                                data-writes="DELETE /api/admin/activation-codes/{{ code.id }}"
                                                 data-confirms="{{ code.question }}"
-                                                data-tells-why
-                                                data-says="{{ text.aact_code_deleted }}">{{ <icon name="trash" size={13} /> }}</button>
+                                                data-confirms-tone="danger">{{ <icon name="trash" size={13} /> }}</button>
                                     </div>
                                 </td>
                             </tr>
@@ -170,8 +149,8 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+            src='{% static "pages/administration/shared/searched_list.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/servers/activation.js" %}'></script>
+            src='{% static "pages/administration/activation/activation.js" %}'></script>
 {% endblock scripts %}

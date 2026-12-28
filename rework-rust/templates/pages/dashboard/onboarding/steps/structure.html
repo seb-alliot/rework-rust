@@ -42,6 +42,17 @@
     footer={footer}
 > %}
 <div data-structure data-said="{{ screen.said | json_encode }}">
+    {# Filled and sent by `steps/structure.js`, with what is picked. #}
+    <form hx-post="{{ screen.address }}/structure"
+          hx-swap="none"
+          data-asks-bot
+          data-lays-out
+          hidden>
+        <input type="hidden" name="runique_form" value="{{ screen.layout_form }}">
+        {% csrf %}
+        <input type="hidden" name="selection">
+        <input type="hidden" name="adopt">
+    </form>
     <div class="structure" data-phase="plan">
         <div>
             <p class="structure__label" id="structure-presets">{{ text.obx_st_presets_label }}</p>

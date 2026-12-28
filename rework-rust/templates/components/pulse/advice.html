@@ -1,0 +1,25 @@
+{# What Kotbo suggests to do. #}
+{% component pulse_advice(overview, text) %}
+{% <section_card title={text.pulse_alerts_title} icon="lightbulb"> %}
+<div class="pulse-advice">
+    {% for advice in overview.advice %}
+        {% if advice.href %}
+            {% <callout
+                text={advice.text}
+                level={advice.level}
+            > %}{{ <button
+                label={text.pulse_act}
+                href={advice.href}
+                variant="ghost"
+                size="sm"
+                icon="arrow-right"
+            /> }}{% </callout> %}
+        {% else %}
+            {{ <callout text={advice.text} level={advice.level} /> }}
+        {% endif %}
+    {% else %}
+        <p class="pulse-quiet">{{ text.pulse_alerts_none }}</p>
+    {% endfor %}
+</div>
+{% </section_card> %}
+{% endcomponent pulse_advice %}

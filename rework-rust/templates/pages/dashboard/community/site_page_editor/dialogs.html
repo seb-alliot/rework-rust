@@ -1,0 +1,114 @@
+{# The windows of the editor: filled by its scripts when they open. #}
+{# ── The published versions of the page ─────────────────────────────────────── #}
+{% <modal id="spe-history" title={text.ste_history} description={text.ste_history_desc} close_label={text.common_close}> %}
+<p class="spe-muted" data-history-empty>{{ text.ste_history_empty }}</p>
+<ol class="spe-revisions" hidden data-history-list>
+</ol>
+<template data-history-row>
+    <li>
+        <div class="spe-revision">
+            <p class="spe-revision__title"></p>
+            <p class="spe-revision__said"></p>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button">{{ text.ste_restore }}</button>
+    </li>
+</template>
+{% </modal> %}
+{# ── Publishing later ───────────────────────────────────────────────────────── #}
+{% set schedule_footer -%}
+    <button class="btn btn-ghost btn-md" type="button" hidden data-unschedule>{{ text.ste_unschedule }}</button>
+    <button class="btn btn-primary btn-md"
+            type="button"
+            disabled
+            data-schedule-confirms>{{ text.ste_schedule_confirm }}</button>
+{%- endset %}
+{% <modal id="spe-schedule" title={text.ste_schedule} description={text.ste_schedule_desc} close_label={text.common_close} size="sm" footer={schedule_footer}> %}
+{% <field id="spe-schedule-at" label={text.ste_schedule_at}> %}
+<input class="input" id="spe-schedule-at" type="datetime-local">
+{% </field> %}
+{% </modal> %}
+{# ── The settings of a node: filled by `site/editor/node_settings.js` ────────── #}
+{% set node_footer -%}
+    <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary btn-md" type="submit" form="site-node-config">{{ text.common_save }}</button>
+{%- endset %}
+{% <modal id="spe-node-settings" title={text.ste_settings} close_label={text.common_close} footer={node_footer}> %}
+<form class="cfg" id="site-node-config">
+    <div class="cfg-fields" data-node-settings-body></div>
+</form>
+{% </modal> %}
+{# ── The site's library of images ──────────────────────────────────────────── #}
+{% <modal id="spe-assets" title={text.ste_assets_title} description={text.ste_assets_subtitle} close_label={text.common_close} size="lg"> %}
+<div class="asset-drop"
+     role="region"
+     aria-label="{{ text.ste_assets_drop }}"
+     data-assets-drop>
+    <p class="spe-muted">{{ text.ste_assets_drop }}</p>
+    <button class="btn btn-secondary btn-sm" type="button" data-assets-sends>
+        {{ <icon name="upload" size={15} /> }}{{ text.ste_assets_upload }}
+    </button>
+    <input class="sr-only"
+           type="file"
+           accept="image/png,image/jpeg,image/gif,image/webp,image/avif"
+           multiple
+           aria-label="{{ text.ste_assets_upload }}">
+</div>
+<div hidden data-assets-empty>
+    {% <empty_state title={text.ste_assets_empty} description={text.ste_assets_empty_desc} icon="image"> %}
+    <button class="btn btn-secondary btn-sm" type="button" data-assets-first>
+        {{ <icon name="upload" size={15} /> }}{{ text.ste_assets_upload }}
+    </button>
+    {% </empty_state> %}
+</div>
+<ul class="asset-grid" hidden data-assets-list>
+</ul>
+<template data-assets-row>
+    <li>
+        <button class="asset-tile" type="button">
+            <img alt="" loading="lazy">
+            <span class="asset-meta"></span>
+        </button>
+        <button class="asset-remove" type="button" aria-label="{{ text.common_delete }}">×</button>
+    </li>
+</template>
+{% </modal> %}
+{# ── Backgrounds made from the server, or from the image bank ───────────────── #}
+{% <modal id="spe-image-sources" title={text.ste_bg_server_visuals} close_label={text.common_close} size="lg"> %}
+<div class="iso" data-source="visuals" hidden>
+    <p class="spe-muted" data-generating>{{ text.ste_visuals_generating }}</p>
+    <div class="empty-state" data-none hidden>
+        <p class="empty-state__title">{{ text.ste_visuals_empty }}</p>
+        <p class="empty-state__description">{{ text.ste_visuals_empty_desc }}</p>
+        <div class="empty-state__action">
+            <button class="btn btn-secondary btn-sm" type="button" data-generates>{{ text.common_retry }}</button>
+        </div>
+    </div>
+    <div class="iso-grid" data-found hidden></div>
+</div>
+<div class="iso" data-source="stock" hidden>
+    <form class="iso-search">
+        <input class="input iso-search__typed"
+               type="search"
+               placeholder="{{ text.ste_stock_placeholder }}"
+               aria-label="{{ text.ste_stock_placeholder }}"
+               autofocus>
+        <button class="btn btn-primary btn-sm" type="submit">{{ text.ste_stock_search }}</button>
+    </form>
+    <p class="spe-muted" data-none hidden>{{ text.ste_stock_none }}</p>
+    <div class="iso-grid" data-found></div>
+</div>
+<template data-found-image>
+    <button class="iso-item" type="button">
+        <img alt="" loading="lazy" referrerpolicy="no-referrer">
+        <span></span>
+    </button>
+</template>
+{% </modal> %}
+{# ── What the Svelte editor asked in its confirmation window ────────────────── #}
+{% set confirm_footer -%}
+    <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary btn-md" type="button" data-confirm-yes></button>
+{%- endset %}
+{% <modal id="spe-confirm" title={text.ste_settings} close_label={text.common_close} size="sm" footer={confirm_footer}> %}
+<p data-confirm-description></p>
+{% </modal> %}

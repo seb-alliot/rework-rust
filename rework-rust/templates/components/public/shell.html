@@ -1,6 +1,6 @@
 {# The frame of a server's public pages (`PublicShell.svelte`): header,
    language, theme and footer around what goes between its tags. The server's
-   name, logo and look are put in by `openShell` of `js/shared/public/public_look.js`.
+   name, logo and look are put in by `openShell` of `shared/public/public_look.js`.
    `width`: `narrow`, `default` or `wide`. `live`: says that it follows the
    server, with `text.leveling_public_live_badge`. `text` holds the texts read here. #}
 {% component public_shell(text, lang: string = "fr", subtitle: string = "", icon: string = "trophy", width: string = "default", live: bool = false) %}

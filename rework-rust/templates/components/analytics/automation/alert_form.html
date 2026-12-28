@@ -1,0 +1,118 @@
+{# The dialog of an alert: the form `AlertRule` of `src/formulaires/analytics/`.
+   `alert_rules.js` keeps its choices to what its measure allows and rewrites its
+   sentence. #}
+{% component analytics_alert_form(form, alerts, text, @csrf_token: string) %}
+{% <modal id={form.dialog} title={form.title} close_label={text.common_close}> %}
+<form class="automation__form"
+      method="post"
+      action="{{ form.save_to }}"
+      hx-post="{{ form.save_to }}"
+      hx-disabled-elt="find button[type=submit]"
+      data-alert-form
+      data-sentence="{{ text.anx_alert_sentence }}"
+      data-in="{{ text.anx_alert_in }}">
+    <input type="hidden" name="runique_form" value="alert">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if form.is_on %}<input type="hidden" name="enabled" value="on">{% endif %}
+    <div class="field">
+        <label class="field__label" for="{{ form.dialog }}-name">{{ text.anx_alert_f_name }}</label>
+        <input class="input"
+               id="{{ form.dialog }}-name"
+               name="name"
+               value="{{ form.name }}"
+               maxlength="80"
+               placeholder="{{ text.anx_alert_f_name_placeholder }}"
+               required>
+    </div>
+    <div class="automation__grid automation__grid--two">
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-metric">{{ text.anx_alert_f_metric }}</label>
+            <select class="input" id="{{ form.dialog }}-metric" name="metric">
+                {% for metric in alerts.metrics %}
+                    <option value="{{ metric.id }}"
+                            {% if metric.id == form.metric %}selected{% endif %}>{{ metric.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-window">{{ text.anx_alert_f_window }}</label>
+            <select class="input" id="{{ form.dialog }}-window" name="window">
+                {% for window in alerts.windows %}
+                    <option value="{{ window.id }}"
+                            {% if window.id == form.window %}selected{% endif %}>{{ window.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-condition">{{ text.anx_alert_f_condition }}</label>
+            <select class="input" id="{{ form.dialog }}-condition" name="condition">
+                {% for condition in alerts.conditions %}
+                    <option value="{{ condition.id }}"
+                            {% if condition.id == form.condition %}selected{% endif %}>{{ condition.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-threshold">{{ text.anx_alert_f_threshold }}</label>
+            <input class="input"
+                   id="{{ form.dialog }}-threshold"
+                   name="threshold"
+                   type="number"
+                   min="0"
+                   step="any"
+                   value="{{ form.threshold }}"
+                   required>
+        </div>
+    </div>
+    <fieldset class="field automation__part"
+              data-when="metric"
+              data-is="channelRate messages"
+              {% if form.metric != "channelRate" and form.metric != "messages" %}hidden disabled{% endif %}>
+        <label class="field__label" for="{{ form.dialog }}-watched">
+            <span data-when="metric"
+                  data-is="channelRate"
+                  {% if form.metric != "channelRate" %}hidden{% endif %}>{{ text.anx_alert_f_channel_required }}</span>
+            <span data-when="metric"
+                  data-is="messages"
+                  {% if form.metric != "messages" %}hidden{% endif %}>{{ text.anx_alert_f_channel_optional }}</span>
+        </label>
+        {{ <searchable_select
+            id={form.dialog ~ "-watched"}
+            name="channelId"
+            options={alerts.recipients.channels}
+            value={form.channel_id}
+            placeholder={text.anx_rcpt_channel_placeholder}
+            show_id={false}
+            options_from="automation-channels"
+        /> }}
+    </fieldset>
+    <p class="automation__note">
+        {{ text.anx_alert_preview }} <span data-alert-sentence></span>
+    </p>
+    {{ <analytics_recipients
+        prefix={form.dialog}
+        channel_name="notifyChannelId"
+        users_name="notifyUserIds"
+        channel={form.notify_channel_id}
+        users={form.notify_user_ids}
+        recipients={alerts.recipients}
+        text={text}
+    /> }}
+    <div class="field">
+        <label class="field__label" for="{{ form.dialog }}-cooldown">{{ text.anx_alert_f_cooldown }}</label>
+        <input class="input automation__short"
+               id="{{ form.dialog }}-cooldown"
+               name="cooldownHours"
+               type="number"
+               min="1"
+               max="336"
+               value="{{ form.cooldown_hours }}">
+        <span class="field__hint">{{ text.anx_alert_f_cooldown_hint }}</span>
+    </div>
+    <div class="automation__end">
+        <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.anx_note_cancel }}</button>
+        <button class="btn btn-primary btn-md" type="submit">{{ text.anx_alert_save }}</button>
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent analytics_alert_form %}

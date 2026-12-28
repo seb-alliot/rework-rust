@@ -6,7 +6,6 @@
 {% block styles %}
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/dashboard/member_card.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
@@ -34,8 +33,8 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/dates/local_dates.js" %}'></script>
+            src='{% static "shared/dates/local_dates.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/moderation/members/member_list.js" %}'></script>
+            src='{% static "pages/dashboard/moderation/member_list/member_list.js" %}'></script>
 {% endblock scripts %}

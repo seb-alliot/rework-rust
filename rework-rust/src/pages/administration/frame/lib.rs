@@ -16,5 +16,6 @@ mod routes;
 pub mod searched_list;
 mod still_figures;
 pub mod visit;
+pub mod writes;
 
 pub use routes::routes;

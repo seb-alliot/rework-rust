@@ -1,0 +1,76 @@
+{# The messages found on Discord, to pick. `found`: a `FoundMessages` of
+   `pages/dashboard/security/sanctions/evidence/messages/found_messages.rs`.
+   `report_form/discord_messages.js` shows those of a channel and counts the ones
+   picked. #}
+{% set text = found.text %}
+{% set count = found.messages | length %}
+{% <action_form class="sc-discord__messages" address={found.address} asks_bot={true} target="#sc-discord-found" swap="innerHTML"> %}
+<input type="hidden" name="sanctionId" value="{{ found.sanction }}">
+<div class="sc-discord__top">
+    <div>
+        <p class="sc-strong">{{ found.title }}</p>
+        <p class="sc-quiet">{{ found.scanned }}</p>
+    </div>
+    <span class="sc-badge sc-badge--primary"
+          role="status"
+          data-counts="picked"
+          data-one="{{ text.sev_selected_one }}"
+          data-other="{{ text.sev_selected_other }}">{{ text.sev_selected_one | replace(from="{count}", to="0") }}</span>
+</div>
+{% if count == 0 %}
+    <div class="sc-discord__empty">
+        {{ <icon name="message-square" size={22} /> }}
+        <p class="sc-strong">{{ text.sev_no_recent_message }}</p>
+        <p class="sc-quiet">{{ found.none_hint }}</p>
+    </div>
+{% else %}
+    <div class="sc-discord__grid">
+        <nav class="sc-discord__channels"
+             aria-label="{{ text.sev_channel_filters_aria }}">
+            <p class="sc-quiet">{{ text.sev_filter_by_channel }}</p>
+            <div>
+                <button class="sc-channel is-on" type="button" aria-pressed="true" data-shows-channel="">
+                    <span>{{ text.sev_all_channels }}</span><span class="sc-quiet">{{ count }}</span>
+                </button>
+                {% for channel in found.channels %}
+                    <button class="sc-channel"
+                            type="button"
+                            aria-pressed="false"
+                            data-shows-channel="{{ channel.id }}">
+                        <span># {{ channel.name }}</span><span class="sc-quiet">{{ channel.count }}</span>
+                    </button>
+                {% endfor %}
+            </div>
+        </nav>
+        <section aria-label="{{ text.sev_messages_found_aria }}">
+            <div class="sc-discord__bar">
+                <span class="sc-quiet"
+                      data-counts="shown"
+                      data-one="{{ text.sev_displayed_one }}"
+                      data-other="{{ text.sev_displayed_other }}"></span>
+                <button class="sc-link"
+                        type="button"
+                        data-picks-shown
+                        data-picks="{{ text.sev_select_all }}"
+                        data-drops="{{ text.sev_deselect_all }}">{{ text.sev_select_all }}</button>
+            </div>
+            <div class="sc-discord__list">
+                {% for message in found.messages %}
+                    {{ <discord_proof message={message} target={found.target} text={text} /> }}
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+{% endif %}
+{% if found.warning %}<p class="sc-warning">{{ found.warning }}</p>{% endif %}
+<div class="sc-discord__end">
+    <p class="sc-quiet">{{ text.sev_one_transcript_per_channel }}</p>
+    <button class="btn btn-ghost" type="button" data-searches-again>{{ text.sev_edit_search }}</button>
+    <button class="btn btn-primary btn-sm" type="submit" disabled data-transcribes>
+        {{ <icon name="check-circle" size={14} /> }}<span data-counts="picked"
+      data-one="{{ text.sev_add_to_transcript }}"
+      data-other="{{ text.sev_add_to_transcript }}">{{ text.sev_add_to_transcript | replace(from="{count}", to="0") }}</span>
+    </button>
+</div>
+<p class="sc-quiet sc-discord__wait" role="status">{{ text.sev_generating_transcript }}</p>
+{% </action_form> %}

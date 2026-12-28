@@ -1,4 +1,4 @@
-//! The pages opened without the browser loading them, by `static/js/shared/navigation/show_part.js`.
+//! The pages opened without the browser loading them, by `static/shared/navigation/show_part.js`.
 //! Their scripts stop when they are left (`onPage` of `page_visits.js`): one that isn't
 //! here yet is loaded whole, to and from the others.
 use std::sync::LazyLock;

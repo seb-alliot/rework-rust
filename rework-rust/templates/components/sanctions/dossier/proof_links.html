@@ -1,0 +1,49 @@
+{# The proofs of a report: their links, and what adds some. The files are sent by the
+   form `sc-evidence-upload` of `proof_windows.html`, out of the report. #}
+{% component sanction_proof_links(links, text) %}
+<p class="field__label" id="sc-evidence-label">{{ text.sc_evidence_urls }}</p>
+<div class="sc-links"
+     role="group"
+     aria-labelledby="sc-evidence-label"
+     data-evidence>
+    <div class="sc-links__list" data-evidence-list>
+        {% for link in links %}{{ <sanction_proof_link link={link} text={text} /> }}{% endfor %}
+    </div>
+    <template data-evidence-row>{{ <sanction_proof_link text={text} /> }}</template>
+    <div class="sc-links__adders">
+        <button class="sc-adder" type="button" data-adds-link>
+            {{ <icon name="plus" size={14} /> }}{{ text.sei_add_link }}
+        </button>
+        <button class="sc-adder" id="sc-evidence-adder" type="button" data-uploads>
+            {{ <icon name="upload" size={14} /> }}
+            <span class="sc-adder__ready">{{ text.sei_upload_file }}</span>
+            <span class="sc-adder__busy">{{ text.sei_uploading }}</span>
+        </button>
+        <button class="sc-adder" type="button" data-opens="sc-transcripts">
+            {{ <icon name="file-text" size={14} /> }}{{ text.sei_attach_transcript }}
+        </button>
+        <button class="sc-adder" type="button" data-opens="sc-discord">
+            {{ <icon name="message-square" size={14} /> }}{{ text.sei_import_from_discord }}
+        </button>
+    </div>
+</div>
+{% endcomponent sanction_proof_links %}
+{% component sanction_proof_link(text, link: string = "") %}
+<div class="sc-links__row">
+    <span class="sc-links__field">{{ <icon name="link" size={14} /> }}
+        <input class="input"
+               type="url"
+               name="evidenceLinks"
+               value="{{ link }}"
+               placeholder="{{ text.sei_link_placeholder }}"
+               aria-labelledby="sc-evidence-label">
+    </span>
+    <button class="btn btn-ghost btn-icon"
+            type="button"
+            data-drops-link
+            aria-label="{{ text.sei_delete_link }}"
+            title="{{ text.sei_delete_link }}">
+        {{ <icon name="trash-2" size={16} /> }}
+    </button>
+</div>
+{% endcomponent sanction_proof_link %}

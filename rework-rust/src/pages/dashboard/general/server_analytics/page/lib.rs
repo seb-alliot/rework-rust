@@ -36,6 +36,9 @@ const TEMPLATE: &str = "pages/dashboard/general/server_analytics.html";
 /// Its content alone.
 const PART: &str = "pages/dashboard/general/_server_analytics_content.html";
 
+/// The view opened alone, asked for once the page is there.
+const VIEW: &str = "pages/dashboard/general/_server_analytics_view.html";
+
 /// The page as the paid offers have it, filled with made-up figures.
 const EXAMPLE: &str = "https://kotbo.fr/demo/analytics";
 

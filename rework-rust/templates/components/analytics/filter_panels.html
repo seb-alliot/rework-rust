@@ -1,0 +1,125 @@
+{# The period of Analytics and what it is compared with, picked in a menu. `panels`: a
+   `FilterPanels` of `pages/dashboard/general/server_analytics/frame/filters/panels.rs`. #}
+{% component analytics_period(panels, text) %}
+<button class="btn btn-secondary btn-sm"
+        type="button"
+        popovertarget="anx-period">
+    {{ <icon name="calendar" size={15} /> }}{{ panels.period_label }}{{ <icon name="chevron-down" size={14} /> }}
+</button>
+<div class="menu anx-pop anx-filters" id="anx-period" popover>
+    <div class="anx-filters__row">
+        <nav class="anx-pills" aria-label="{{ text.anx_filter_period_label }}">
+            {% for pill in panels.periods %}
+                <a class="anx-pill"
+                   href="{{ pill.href }}"
+                   {% if pill.active %}aria-current="true"{% endif %}>{{ pill.label }}</a>
+            {% endfor %}
+        </nav>
+        <a class="btn btn-sm {% if panels.compare.active %}btn-primary{% else %}btn-secondary{% endif %}"
+           href="{{ panels.compare.href }}"
+           aria-pressed="{{ panels.compare.active }}">{{ <icon name="git-compare" size={15} /> }}{{ panels.compare.label }}</a>
+    </div>
+    {% if panels.custom %}
+        <form class="anx-filters__custom"
+              method="get"
+              action="{{ panels.custom.action }}">
+            {% for field in panels.custom.kept %}
+                <input type="hidden" name="{{ field.name }}" value="{{ field.value }}">
+            {% endfor %}
+            <input type="hidden" name="period" value="custom">
+            <label>
+                {{ text.anx_filter_from }}
+                <input class="input"
+                       type="datetime-local"
+                       name="from"
+                       value="{{ panels.custom.from }}"
+                       required>
+            </label>
+            <label>
+                {{ text.anx_filter_to }}
+                <input class="input"
+                       type="datetime-local"
+                       name="to"
+                       value="{{ panels.custom.to }}"
+                       required>
+            </label>
+            <button class="btn btn-primary btn-sm" type="submit">{{ text.an_apply }}</button>
+        </form>
+    {% endif %}
+    {% if panels.limit %}
+        <p class="anx-filters__limit">
+            {{ panels.limit.text }} <a href="{{ panels.limit.offers }}">{{ text.anx_unlock_plus }}</a>
+        </p>
+    {% endif %}
+</div>
+{% endcomponent analytics_period %}
+{# The channel, the role and the members the figures are kept to. #}
+{% component analytics_scope(panels, text) %}
+<button class="btn btn-secondary btn-sm"
+        type="button"
+        popovertarget="anx-scope">
+    {{ <icon name="list-filter" size={15} /> }}{{ panels.filters_label }}{{ <icon name="chevron-down" size={14} /> }}
+</button>
+<div class="menu anx-pop anx-filters" id="anx-scope" popover>
+    {% if panels.limit %}
+        <p class="anx-filters__limit">
+            {{ panels.limit.text }} <a href="{{ panels.limit.offers }}">{{ text.anx_unlock_plus }}</a>
+        </p>
+    {% else %}
+        {% set scope = panels.scope %}
+        <form class="anx-filters__scope"
+              method="get"
+              action="{{ scope.action }}"
+              data-submits-on-change>
+            {% for field in scope.kept %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+            {{ <searchable_select
+                id="anx-channel"
+                name="channel"
+                options={scope.channels}
+                value={scope.channel}
+                placeholder={text.anx_filter_channel_all}
+                show_id={false}
+            /> }}
+            {{ <searchable_select
+                id="anx-role"
+                name="role"
+                options={scope.roles}
+                value={scope.role}
+                placeholder={text.anx_filter_role_all}
+                show_id={false}
+            /> }}
+            {% for choice in scope.choices %}
+                <div class="anx-filters__choice"
+                     role="group"
+                     aria-label="{{ choice.label }}">
+                    <span>{{ choice.label }}</span>
+                    <div class="anx-pills">
+                        {% for pill in choice.pills %}
+                            <a class="anx-pill"
+                               href="{{ pill.href }}"
+                               {% if pill.active %}aria-current="true"{% endif %}>{{ pill.label }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+            <label class="anx-filters__check">
+                <input type="checkbox"
+                       name="nostaff"
+                       value="1"
+                       {% if scope.exclude_staff %}checked{% endif %}>
+                {{ text.anx_filter_exclude_staff }}
+            </label>
+            <label class="anx-filters__check" title="{{ text.anx_filter_bots_hint }}">
+                <input type="checkbox"
+                       name="bots"
+                       value="1"
+                       {% if scope.include_bots %}checked{% endif %}>
+                {{ text.anx_filter_include_bots }}
+            </label>
+            {% if scope.clear %}
+                <a class="btn btn-ghost btn-sm" href="{{ scope.clear }}">{{ <icon name="x" size={15} /> }}{{ text.anx_filter_clear }}</a>
+            {% endif %}
+        </form>
+    {% endif %}
+</div>
+{% endcomponent analytics_scope %}

@@ -4,17 +4,13 @@
     {{ overview.text.sax_title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/skeleton.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/loading_hint.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/security/overview.css" %}'>
+          href='{% static "pages/dashboard/security/overview/overview.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/security/_overview.html" %}

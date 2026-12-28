@@ -1,8 +1,6 @@
 //! The texts the templates read.
 
 pub(super) const TEXTS: &[&str] = &[
-    "asrv_invite_error",
-    "asrv_no_invite",
     "cns_access_title",
     "cns_active_title",
     "cns_admin_missing",

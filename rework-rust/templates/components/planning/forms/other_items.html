@@ -1,0 +1,114 @@
+{# A new absence, task, event of the server or reminder. `new`: as for `plan_new`. #}
+{% component plan_new_absence(new, text, @csrf_token: string) %}
+<form class="stack"
+      id="plan-new-form"
+      method="post"
+      action="{{ new.sends }}"
+      hx-post="{{ new.sends }}"
+      hx-disabled-elt="[form=plan-new-form]"
+      data-asks-bot
+      data-plan-form
+      data-zone="{{ new.zone }}">
+    <input type="hidden" name="runique_form" value="absence">
+    {% csrf %}
+    {{ <plan_dates start_name="startDate" end_name="endDate" start={new.start} end={new.end} past="" text={text} durations={false} /> }}
+    <p class="plan-form__zone">{{ new.zone_hint }}</p>
+    {% <field id="absence-reason" label={text.planning_quick_reason_ph} required={true}> %}<textarea class="input"
+  id="absence-reason"
+  name="reason"
+  rows="3"
+  required
+  maxlength="1000"></textarea>{% </field> %}
+    <div class="field-pair">
+        {{ <options id="absence-type" name="type" label={text.planning_type_absence} options={new.reasons} /> }}
+        {% <field id="absence-superior" label={text.planning_superior_ph} required={true}> %}
+        <select class="input" id="absence-superior" name="superiorUserId" required>
+            <option value="">{{ text.planning_superior_ph }}</option>
+            {% for superior in new.superiors %}
+                <option value="{{ superior.id }}"
+                        {% if superior.id == new.superior %}selected{% endif %}>{{ superior.name }}</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+    </div>
+</form>
+{% endcomponent plan_new_absence %}
+{% component plan_new_task(new, text, @csrf_token: string) %}
+<form class="stack"
+      id="plan-new-form"
+      method="post"
+      action="{{ new.sends }}"
+      hx-post="{{ new.sends }}"
+      hx-disabled-elt="[form=plan-new-form]"
+      data-asks-bot
+      data-plan-form
+      data-zone="{{ new.zone }}">
+    <input type="hidden" name="runique_form" value="task">
+    {% csrf %}
+    {{ <plan_title label={text.event_poster_field_title} text={text} /> }}
+    {{ <plan_times start_name="dueDate" times={new.times} text={text} /> }}
+    <p class="plan-form__zone">{{ new.zone_hint }}</p>
+    {{ <plan_description label={text.planning_description_ph} text={text} /> }}
+    <div class="field-pair">
+        {{ <options id="task-priority" name="priority" label={text.dl_card_field_priority} options={new.priorities} /> }}
+        {% <field id="task-assignee" label={text.planning_assign_ph} required={true}> %}
+        <select class="input" id="task-assignee" name="assigneeId" required>
+            <option value="">{{ text.planning_select_ph }}</option>
+            {% for person in new.staff %}
+                <option value="{{ person.id }}"
+                        {% if person.id == new.assignee %}selected{% endif %}>{{ person.name }}</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+    </div>
+</form>
+{% endcomponent plan_new_task %}
+{% component plan_new_server_event(new, text, @csrf_token: string) %}
+<form class="stack"
+      id="plan-new-form"
+      method="post"
+      action="{{ new.sends }}"
+      hx-post="{{ new.sends }}"
+      hx-disabled-elt="[form=plan-new-form]"
+      data-asks-bot
+      data-plan-form
+      data-zone="{{ new.zone }}">
+    <input type="hidden" name="runique_form" value="server_event">
+    {% csrf %}
+    {{ <plan_title label={text.event_poster_field_title} text={text} /> }}
+    {{ <plan_times start_name="startTime" end_name="endTime" times={new.times} past={text.planning_err_event_in_past} text={text} /> }}
+    <p class="plan-form__zone">{{ new.zone_hint }}</p>
+    {% <field id="event-place" label={text.planning_location_ph} hint={text.planning_server_event_hint}> %}
+    <input class="input"
+           id="event-place"
+           name="location"
+           maxlength="100"
+           aria-describedby="event-place-help">
+    {% </field> %}
+    {{ <plan_description label={text.planning_description_ph} text={text} /> }}
+</form>
+{% endcomponent plan_new_server_event %}
+{% component plan_new_reminder(new, text, @csrf_token: string) %}
+<form class="stack"
+      id="plan-new-form"
+      method="post"
+      action="{{ new.sends }}"
+      hx-post="{{ new.sends }}"
+      hx-disabled-elt="[form=plan-new-form]"
+      data-plan-form
+      data-zone="{{ new.zone }}">
+    <input type="hidden" name="runique_form" value="reminder">
+    {% csrf %}
+    {% <field id="reminder-message" label={text.planning_type_reminder} hint={text.planning_reminder_private} required={true}> %}<textarea class="input"
+  id="reminder-message"
+  name="message"
+  rows="3"
+  required
+  maxlength="1000"
+  data-kept="title"
+  aria-describedby="reminder-message-help"></textarea>{% </field> %}
+    {{ <plan_times start_name="targetTime" times={new.times} past={text.planning_err_reminder_in_past} text={text} /> }}
+    {{ <segmented name="repeat" label={text.planning_repeat_aria} options={new.reminder_repeats} value="" stretch={true} slides={true} /> }}
+    <p class="plan-form__zone">{{ new.zone_hint }}</p>
+</form>
+{% endcomponent plan_new_reminder %}

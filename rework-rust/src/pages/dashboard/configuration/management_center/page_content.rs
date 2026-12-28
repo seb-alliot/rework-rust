@@ -201,12 +201,21 @@ pub(super) async fn show(
     section: Section,
     asked: &Asked,
 ) -> Result<Response, Failure> {
-    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let may_manage = visit.member.access.can_manage_settings();
+    let is_part = may_manage && is_from_htmx(&request.headers);
+    let loaded = if is_part {
+        let state = page_frame::load_state(engine, &visit.member).await?;
+        state.map(|state| (None, state))
+    } else {
+        let loaded = page_frame::load(engine, &visit.member, PATH).await?;
+        loaded.map(|(shell, state)| (Some(shell), state))
+    };
+    let Some((shell, state)) = loaded else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
     let mut page = ManagementCenterPage {
-        may_manage: visit.member.access.can_manage_settings(),
+        may_manage,
         forms: PageForms::of(&request, id, asked),
         unsaved: text_with("banner_unsaved_desc", &[("page", &text("mgmt_page_title"))]),
         address: section.address(id),
@@ -229,27 +238,16 @@ pub(super) async fn show(
         is_member_file_closed: false,
         text: kept_texts(TEXTS),
     };
-    if !page.may_manage {
-        return Ok(render_page(
-            request,
-            TEMPLATE,
-            Some(&shell),
-            "management",
-            &page,
-        ));
-    }
-
-    let filled = Box::pin(page.fill(engine, visit, &state, section, asked)).await?;
-    if filled.is_none() {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    }
-    if is_from_htmx(&request.headers) {
-        return Ok(render_page(request, PART, None, "management", &page));
+    if may_manage {
+        let filled = Box::pin(page.fill(engine, visit, &state, section, asked)).await?;
+        if filled.is_none() {
+            return Ok(StatusCode::NOT_FOUND.into_response());
+        }
     }
     Ok(render_page(
         request,
-        TEMPLATE,
-        Some(&shell),
+        if is_part { PART } else { TEMPLATE },
+        shell.as_ref(),
         "management",
         &page,
     ))

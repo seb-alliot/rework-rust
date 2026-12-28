@@ -21,7 +21,6 @@ use guild_members::{formulaires::SuspendedInviter, invites::invitations};
 use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::CountedTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -32,6 +31,8 @@ use tools::{
 /// What `pages/dashboard/moderation/invitations.html` shows.
 #[derive(Serialize)]
 struct InvitationsPage<'a> {
+    /// The name of the server.
+    server: String,
     is_off: bool,
     module: PageModule,
     tabs: Vec<CountedTab>,
@@ -67,7 +68,9 @@ pub(super) async fn show(
     asked: Asked,
     form: Option<SuspendedInviter>,
 ) -> Result<Response, Failure> {
-    let Some((shell, state)) = page_frame::load(engine, &visit.member, PATH).await? else {
+    let Some((shell, state)) =
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers).await?
+    else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let tab = tab_named(tab);
@@ -116,6 +119,7 @@ pub(super) async fn show(
         suspended: listed.suspended_inviters.len(),
     });
     let mut page = InvitationsPage {
+        server: state.guild_name.clone(),
         is_off: state.is_off(MODULE),
         module: PageModule::of(&state, id, MODULE, PATH),
         tabs: tabs_of(tab, id, counts.as_ref()),
@@ -154,15 +158,11 @@ pub(super) async fn show(
             _ => page.invites = Some(list::invites_tab(&invites, &at)),
         }
     }
-    let template = if is_from_htmx(&request.headers) {
-        PART
-    } else {
-        TEMPLATE
-    };
+    let template = if shell.is_some() { TEMPLATE } else { PART };
     Ok(render_page(
         request,
         template,
-        Some(&shell),
+        shell.as_ref(),
         "invitations",
         &page,
     ))

@@ -1,15 +1,20 @@
 {# A block of the home page. `block`: a `Block` of
    `pages/dashboard/general/home/blocks.rs`; `here`: `/dashboard/{guild_id}/home`.
-   Its place and its size are changed by `js/pages/dashboard/general/home.js`. #}
+   Its place and its size are changed by `pages/dashboard/general/home/home.js`. #}
 {% component home_block(block, here: string, text) %}
 {% set again = "?layout=" ~ block.id ~ "-" ~ block.cols ~ "-" ~ block.rows %}
 <article class="home-block section-card"
          data-block="{{ block.id }}"
          data-cols="{{ block.cols }}"
          data-rows="{{ block.rows }}"
-         aria-label="{{ block.title }}">
-    <div class="home-block__body">
-        {% if block.missing %}
+         aria-label="{{ block.title }}"
+         {% if block.is_awaited %}data-awaited aria-busy="true"{% endif %}>
+    <div class="home-block__body"{% if block.is_awaited and block.id == "analytics" %} id="activity"{% endif %}>
+        {% if block.is_awaited %}
+            <h2 class="home-block__title">{{ block.title }}</h2>
+            <div class="home-awaited" data-while-awaited>{{ <skeleton /> }}{{ <skeleton shape="block" /> }}</div>
+            <p class="home-block__note" data-if-unread hidden>{{ text.home_no_data }}</p>
+        {% elif block.missing %}
             <h2 class="home-block__title">{{ block.title }}</h2>
             <p class="home-block__note">{{ block.missing }}</p>
         {% elif block.figures %}

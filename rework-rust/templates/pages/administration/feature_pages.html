@@ -5,25 +5,17 @@
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/feature_pages.css" %}'>
+          href='{% static "pages/administration/feature_pages/feature_pages.css" %}'>
 {% endblock styles %}
 {% block actions %}
     {% set text = features.text %}
     <button class="btn btn-secondary btn-md"
-            type="button"
-            title="{{ text.cns_ftp_import_about }}"
-            data-writes="POST /api/admin/feature-pages/import"
-            data-changes-parts
-            data-tells-why
-            data-says-if="created"
-            data-says="{{ features.imported }}"
-            data-warns-if="!created"
-            data-warning="{{ features.all_there }}"
-            data-warning-tone="success">
+            type="submit"
+            form="console-action"
+            formaction="/admin/feature-pages/import"
+            title="{{ text.cns_ftp_import_about }}">
         {{ <icon name="download" size={14} /> }}
         {{ text.cns_ftp_import }}
     </button>
@@ -99,7 +91,7 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+            src='{% static "pages/administration/shared/searched_list.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/actions/tabs.js" %}'></script>
@@ -108,8 +100,8 @@
             src='{% static "components/forms/repeated_rows.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/communication/feature_pages.js" %}'></script>
+            src='{% static "pages/administration/feature_pages/feature_pages.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/opened_drawer.js" %}'></script>
+            src='{% static "pages/administration/shared/opened_drawer.js" %}'></script>
 {% endblock scripts %}

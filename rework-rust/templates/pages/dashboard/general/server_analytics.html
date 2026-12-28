@@ -21,10 +21,8 @@
           href='{% static "components/analytics/kpi_tile.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/analytics/sparkline.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/skeleton.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/analytics/heatmap.css" %}'>
     <link rel="stylesheet"
@@ -55,7 +53,13 @@
     <link rel="stylesheet"
           href='{% static "components/analytics/social.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/analytics/interactions.css" %}'>
+          href='{% static "components/analytics/interactions/graph.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/interactions/graph_profile.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/interactions/graph_stage.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/interactions/network.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/analytics/server_tags.css" %}'>
     <link rel="stylesheet"
@@ -89,25 +93,20 @@
           href='{% static "components/analytics/questions.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/analytics/trend_chart.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/discord_logs.css" %}'>
+          href='{% static "pages/dashboard/moderation/discord_logs/discord_logs.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/server_tag.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/general/server_analytics.css" %}'>
+          href='{% static "pages/dashboard/general/server_analytics/server_analytics.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/general/_server_analytics_content.html" %}
@@ -172,5 +171,5 @@
             src='{% static "components/analytics/questions/ask.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/general/server_analytics.js" %}'></script>
+            src='{% static "pages/dashboard/general/server_analytics/server_analytics.js" %}'></script>
 {% endblock scripts %}

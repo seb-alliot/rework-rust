@@ -1,0 +1,116 @@
+{# The report of one detection. Of `_double_accounts.html`. #}
+<div id="da-report-place">
+    {% if accounts.report %}
+        {% set report = accounts.report %}
+        {% set report_title -%}
+            {{ text.da_detection_report }}
+        {%- endset %}
+        {% <modal
+            id="da-report"
+            title={report_title}
+            description={report.handle}
+            close_label={text.common_close}
+            size="lg"
+            closes_to={report.closes_to}
+        > %}
+        <div class="da-report stack">
+            {% if report.score is not none %}
+                <div class="da-report__score da-risk--{{ report.risk }}">
+                    <b>{{ report.score }}</b>
+                    <div>
+                        <p>{{ text.da_trust_score }}</p>
+                        <p class="da-quiet">{{ report.summary }}</p>
+                    </div>
+                </div>
+            {% endif %}
+            {% if report.is_light %}<p class="da-quiet">{{ text.da_deep_analysis_loading }}</p>{% endif %}
+            {% if report.alts %}
+                <section>
+                    <h4 class="da-report__title">{{ text.da_associated_alts }}</h4>
+                    <div class="da-report__alts">
+                        {% for alt in report.alts %}
+                            <div class="da-report__alt">
+                                {{ <linked_user member={alt.member} /> }}
+                                {% if accounts.may_moderate %}
+                                    <button class="btn btn-secondary btn-sm"
+                                            type="submit"
+                                            form="da-actions"
+                                            formaction="{{ accounts.page }}/detections/{{ report.id }}/link"
+                                            name="altUserId"
+                                            value="{{ alt.id }}">
+                                        {{ <icon name="link-2" size={11} /> }}{{ text.da_link }}
+                                    </button>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+            {% if report.reasons %}
+                <section>
+                    <h4 class="da-report__title">{{ text.da_heuristics_detail }}</h4>
+                    <div class="da-report__reasons">
+                        {% for reason in report.reasons %}
+                            <div class="da-report__reason">
+                                <div>
+                                    <p>{{ reason.label }}</p>
+                                    {% if reason.detail %}<p class="da-quiet">{{ reason.detail }}</p>{% endif %}
+                                    <span class="da-kind">{{ reason.kind }}</span>
+                                </div>
+                                <b>{{ reason.score }}pts</b>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+            <section>
+                <h4 class="da-report__title">{{ text.da_information }}</h4>
+                <dl class="da-report__facts">
+                    <div>
+                        <dt>{{ text.da_created }}</dt>
+                        <dd>
+                            {{ report.created }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{{ text.da_joined }}</dt>
+                        <dd>
+                            {{ report.joined }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{{ text.da_account_age }}</dt>
+                        <dd>
+                            {{ report.age }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{{ text.da_messages }}</dt>
+                        <dd>
+                            {{ report.messages }}
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+            <div class="da-report__actions">
+                {% if report.member.file %}
+                    <a class="btn btn-secondary btn-sm" href="{{ report.member.file }}">{{ <icon
+                        name="file-text"
+                        size={13}
+                    /> }}{{ text.da_open_case }}</a>
+                {% endif %}
+                {% if accounts.may_moderate %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="submit"
+                            form="da-actions"
+                            formaction="{{ accounts.page }}/detections/{{ report.id }}/dismiss"
+                            name="from"
+                            value="report">
+                        {{ <icon name="x" size={13} /> }}{{ text.da_false_positive }}
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+        {% </modal> %}
+    {% endif %}
+</div>

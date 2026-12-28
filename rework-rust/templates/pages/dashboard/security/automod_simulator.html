@@ -6,18 +6,11 @@
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/analytics/bar_list.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/security/automod_simulator.css" %}'>
+          href='{% static "pages/dashboard/security/automod_simulator/automod_simulator.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = simulator.text %}
@@ -44,6 +37,6 @@
     {% if simulator.content %}
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/security/automod_simulator.js" %}'></script>
+                src='{% static "pages/dashboard/security/automod_simulator/automod_simulator.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

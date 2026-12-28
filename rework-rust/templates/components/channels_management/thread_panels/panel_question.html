@@ -1,0 +1,107 @@
+{# A question of the form a button opens. `question`: a `QuestionForm`, a row of the
+   list; `form`: the one of Runique it is sent as. As a naming rule, it is saved as it is
+   changed. #}
+{% component panel_question(question, limits, form, unsaved: string, text) %}
+{% set state = question.state %}{% set button = question.button %}{% set key = button ~ "-" ~ state.key %}{% set settings = question.settings %}
+<form class="own-item question"
+      id="panel-question-{{ key }}"
+      method="post"
+      action="{{ state.address }}"
+      hx-post="{{ state.address }}"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-disabled-elt="#panel-question-{{ key }} button[type=submit]:not([disabled])"
+      data-row
+      data-keeps-row
+      {% if state.is_new %}data-unkept{% endif %}
+      data-asks-bot
+      data-saved="{{ text.nset_saved }}"
+      data-guards
+      data-unsaved="{{ unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}"
+      novalidate>
+    {% form.form.runique_form %}{% form.form.csrf_token %}
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
+    <div class="field-pair">
+        <div class="field">
+            <label class="field__label"
+                   for="question-{{ key }}"
+                   data-numbered="{{ text.tp_field_label }}"></label>
+            <input class="input"
+                   id="question-{{ key }}"
+                   type="text"
+                   name="label"
+                   maxlength="{{ limits.question }}"
+                   value="{{ settings.label }}">
+        </div>
+        {% <field id={"question-example-" ~ key} label={text.tp_field_placeholder}> %}
+        <input class="input"
+               id="question-example-{{ key }}"
+               type="text"
+               name="placeholder"
+               maxlength="{{ limits.example }}"
+               value="{{ settings.placeholder }}">
+        {% </field> %}
+        {% <field id={"question-style-" ~ key} label={text.tp_field_style}> %}
+        <select class="input" id="question-style-{{ key }}" name="style">
+            <option value="short"{% if settings.style == "short" %} selected{% endif %}>{{ text.tp_field_short }}</option>
+            <option value="paragraph"
+                    {% if settings.style != "short" %}selected{% endif %}>{{ text.tp_field_paragraph }}</option>
+        </select>
+        {% </field> %}
+        {% <field id={"question-length-" ~ key} label={text.tp_field_max_length}> %}
+        <input class="input"
+               id="question-length-{{ key }}"
+               type="number"
+               name="maxLength"
+               min="1"
+               max="{{ limits.answer }}"
+               value="{{ settings.max_length }}"
+               data-number>
+        {% </field> %}
+    </div>
+    <div class="line line--spread">
+        <label class="line">
+            {{ <toggle name="required" label={text.tp_field_required} checked={settings.required} /> }}{{ text.tp_field_required }}
+        </label>
+        <span class="line">
+            {% if not state.is_new %}
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        data-changes-row
+                        type="submit"
+                        form="questions-changes-{{ button }}"
+                        formaction="{{ state.address }}/up"
+                        data-moves="up"
+                        aria-label="{{ text.tp_move_up }}">
+                    {{ <icon name="arrow-up" size={14} /> }}
+                </button>
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        data-changes-row
+                        type="submit"
+                        form="questions-changes-{{ button }}"
+                        formaction="{{ state.address }}/down"
+                        data-moves="down"
+                        aria-label="{{ text.tp_move_down }}">
+                    {{ <icon name="arrow-down" size={14} /> }}
+                </button>
+            {% endif %}
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    data-changes-row
+                    {% if state.is_new %}
+                        type="button"
+                        data-removes
+                    {% else %}
+                        type="submit"
+                        form="questions-changes-{{ button }}"
+                        formaction="{{ state.address }}/delete"
+                    {% endif %}
+                    aria-label="{{ text.tp_field_remove }}">
+                {{ <icon name="trash-2" size={14} /> }}
+            </button>
+            {{ <button label={text.common_save} kind="submit" variant="primary" size="sm" icon="check" icon_only={true} /> }}
+        </span>
+    </div>
+    {{ <row_refusal state={state} /> }}
+</form>
+{% endcomponent panel_question %}

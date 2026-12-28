@@ -5,12 +5,10 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/forms/color_picker.css" %}'>
     <link rel="stylesheet" href='{% static "components/studio/studio.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/studio/role_colors.css" %}'>
+          href='{% static "pages/dashboard/studio/role_colors/role_colors.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = studio.text %}
@@ -69,5 +67,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/studio/role_colors.js" %}'></script>
+            src='{% static "pages/dashboard/studio/role_colors/role_colors.js" %}'></script>
 {% endblock scripts %}

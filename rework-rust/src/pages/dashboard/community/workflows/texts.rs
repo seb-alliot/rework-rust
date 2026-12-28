@@ -206,7 +206,6 @@ pub const TEXTS: &[&str] = &[
     "wf_save_warnings_show",
     "wf_save_warnings_title",
     "wf_saved",
-    "wf_saved_with_warnings",
     "wf_saving",
     "wf_schedule_advanced",
     "wf_schedule_at",
@@ -331,4 +330,11 @@ pub const TEXTS: &[&str] = &[
     "wft_ticket_reply_desc",
     "wft_welcome_dm",
     "wft_welcome_dm_desc",
+];
+
+/// What the warnings of a save say, drawn alone once it is done.
+pub const WARNING_TEXTS: &[&str] = &[
+    "wf_save_warnings_hint",
+    "wf_save_warnings_show",
+    "wf_save_warnings_title",
 ];

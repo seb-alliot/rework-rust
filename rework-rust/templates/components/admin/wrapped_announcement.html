@@ -1,6 +1,6 @@
 {# The message that tells the servers their Wrapped is out. `announcement`: an
    `Announcement` of `pages/administration/wrapped/announcement.rs`, `none`
-   without a server; `js/pages/administration/servers/wrapped.js` sends it. #}
+   without a server; `pages/administration/wrapped/wrapped.js` asks first. #}
 {% component wrapped_announcement(announcement, text) %}
 <div class="wrapped-tools">
     <div id="announcement-state" data-live-part="">
@@ -20,28 +20,30 @@
             </div>
         {% endif %}
     </div>
+    {% <action_form address="/admin/wrapped/announce/run" only_htmx={true} id="wrapped-announce" class="wrapped-tools" named="wrapped_announcement" asks_bot={true} answers_parts={true} includes="#wrapped-guild" sync="this:drop"> %}
     <div class="wrapped-tools__fields">
         {% <field id="announcement-channel" label={text.cns_wrp_channel}> %}
         <input class="input"
                id="announcement-channel"
+               name="channelId"
                inputmode="numeric"
                placeholder="{{ text.cns_wrp_channel_ph }}">
         {% </field> %}
-        <button class="btn btn-secondary btn-md" type="button" data-does="test">
+        <button class="btn btn-secondary btn-md" type="submit" formaction="/admin/wrapped/announce/test" data-does="test" data-confirms data-confirms-tone="warning">
             {{ <icon name="send" size={15} /> }}
             {{ text.cns_wrp_announce_test }}
         </button>
     </div>
     <div class="wrapped-tools__actions">
-        <button class="btn btn-primary btn-md" type="button" data-does="send">
+        <button class="btn btn-primary btn-md" type="submit" formaction="/admin/wrapped/announce/send" data-does="send" data-confirms data-confirms-tone="danger">
             {{ <icon name="send" size={15} /> }}
             {{ text.cns_wrp_announce_send }}
         </button>
-        <button class="btn btn-secondary btn-md" type="button" data-does="run">
+        <button class="btn btn-secondary btn-md" type="submit" formaction="/admin/wrapped/announce/run" data-does="run" data-confirms data-confirms-tone="danger">
             {{ <icon name="play" size={15} /> }}
             {{ text.cns_wrp_announce_run }}
         </button>
-        <button class="btn btn-danger btn-md" type="button" data-does="clear">
+        <button class="btn btn-danger btn-md" type="submit" formaction="/admin/wrapped/announce/clear" data-does="clear" data-confirms data-confirms-tone="danger">
             {{ <icon name="trash" size={15} /> }}
             {{ text.cns_wrp_announce_clear }}
         </button>
@@ -50,6 +52,7 @@
             {{ text.cns_refresh }}
         </button>
     </div>
+    {% </action_form> %}
     <div data-announced hidden>
         <p class="wrapped-title">{{ text.cns_wrp_since_opened }}</p>
         <ul class="wrapped-journal" aria-live="polite"></ul>

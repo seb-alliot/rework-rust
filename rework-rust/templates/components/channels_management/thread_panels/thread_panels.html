@@ -1,0 +1,124 @@
+{# `panels`: a `ThreadPanels`. One panel is edited at a time, and one of its buttons. #}
+{% component thread_panels(panels, forms, unsaved: string, may_manage: bool, text) %}
+{% set edited = panels.edited %}
+{% set actions -%}
+    {% if may_manage %}{{ <start_draft address={panels.new} label={text.tp_add_panel} size="sm" is_full={panels.is_full} text={text} /> }}{% endif %}
+{%- endset %}
+<div id="thread-panels" data-page-part>
+{% <section_card title={text.tp_title} description={text.tp_desc} icon="message-square" actions={actions}> %}
+{% if not edited %}
+    {% <empty_state title={text.tp_empty_title} description={text.tp_empty_desc} icon="message-square"> %}
+    {% if may_manage %}
+        {{ <start_draft address={panels.new} label={text.tp_add_first_panel} variant="primary" text={text} /> }}
+    {% endif %}
+    {% </empty_state> %}
+{% else %}
+    {% set settings = edited.settings %}{% set limits = edited.limits %}{% set panel_address = edited.list ~ edited.shown %}
+    {% set refusals = {"name_required": text.tp_err_name_required, "title_required": text.tp_err_title_required, "buttons_required": text.tp_err_buttons_required, "buttons_too_many": edited.too_many_buttons, "button_label_required": text.tp_err_button_label_required, "fields_too_many": text.tp_err_fields_too_many, "field_label_required": text.tp_err_field_label_required, "forum_channel_required": text.tp_err_forum_channel_required, "image_url_invalid": text.tp_err_image_url_invalid} %}
+    <div class="stack">
+        {{ <thread_picker picker={panels.picker} name="panel" other="config" label={text.tp_select_label} /> }}
+        {{ <panel_options edited={edited} /> }}
+        {# Of the buttons in the form below: the one that publishes the panel, which draws
+           the panels alone, then the one that removes it. #}
+        {{ <action_form id="panel-publish" address={panel_address} target="#thread-panels" select="#thread-panels" disables="button[form=panel-publish]:not([disabled])" asks_bot={true} hidden={true} /> }}
+        {{ <action_form id="panel-delete" address={panel_address} disables="button[form=panel-delete]:not([disabled])" sync={"#thread-panel:queue all" if settings.is_draft else ""} asks_bot={true} hidden={true} /> }}
+        {# Empty: its buttons have forms of their own in the middle of its fields, which are in
+           the part after it and name it. #}
+        <form id="thread-panel"
+              method="post"
+              action="{{ panel_address }}"
+              hx-post="{{ panel_address }}"
+              {# Saved alone, it leaves what is being written in the rules. #}
+              {% if settings.is_draft %}data-is-new{% else %}hx-target="#thread-panels" hx-select="#thread-panels"{% endif %}
+              hx-disabled-elt="button[form=thread-panel]:not([disabled])"
+              data-asks-bot
+              data-sends-body
+              data-takes-rows
+              data-saved="{{ text.nset_saved }}"
+              data-unsaved="{{ unsaved }}"
+              data-unsaved-leave="{{ text.banner_unsaved_leave }}"
+              data-nulls="imageUrl logChannelId"
+              data-needs-one="channelId"
+              data-needs-one-text="{{ text.tp_err_channel_required }}"
+              data-refusals="{{ refusals | json_encode }}"
+              data-guards
+              novalidate
+              data-count="{{ edited.next }}"
+              data-example-title="{{ text.tp_preview_title }}"
+              data-example-user="{{ text.tp_preview_user }}"
+              data-example-username="{{ text.tp_preview_username }}">
+            {% set settings_form = forms.settings %}{% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
+            <input type="hidden" name="changes" value="{}" data-unsent>
+        </form>
+        <div class="stack" data-part-of="thread-panel">
+            {% if settings.is_draft and may_manage %}
+                {{ <keeps_draft form="thread-panel" address={edited.list ~ "/" ~ settings.id ~ "/keep" ~ edited.shown} within="[data-part-of]" /> }}
+            {% endif %}
+            <fieldset class="stack settings-form"
+                      {% if not may_manage %}disabled{% endif %}>
+                <div class="edited-title">
+                    <div>
+                        <h3 data-panel-name data-none="{{ text.tp_new_panel }}">{{ settings.name }}</h3>
+                        <p class="field__hint">{{ edited.status }}</p>
+                    </div>
+                    <label>
+                        {{ <toggle form="thread-panel" name="enabled" label={text.at_enabled} checked={settings.enabled} /> }}<span data-when="enabled"
+      data-is="*"
+      {% if not settings.enabled %}hidden{% endif %}>{{ text.at_state_on }}</span><span data-when="enabled"
+      data-is=""
+      {% if settings.enabled %}hidden{% endif %}>{{ text.at_state_off }}</span>
+                    </label>
+                </div>
+                <div class="with-aside with-aside--preview">
+                    <div class="with-aside__main steps">
+                        <section>
+                            <h4>
+                                <span class="step-number">1</span>{{ text.tp_step_message }}
+                            </h4>
+                            <p class="field__hint">{{ text.tp_step_message_desc }}</p>
+                            {{ <panel_message edited={edited} settings={settings} limits={limits} text={text} /> }}
+                        </section>
+                        <section>
+                            <h4>
+                                <span class="step-number">2</span>{{ text.tp_step_buttons }}
+                            </h4>
+                            <p class="field__hint">{{ text.tp_step_buttons_desc }}</p>
+                            {{ <panel_buttons edited={edited} limits={limits} forms={forms} unsaved={unsaved} text={text} /> }}
+                        </section>
+                        <section>
+                            <h4>
+                                <span class="step-number">3</span>{{ text.tp_step_logs }}
+                            </h4>
+                            <p class="field__hint">{{ text.tp_step_logs_desc }}</p>
+                            {% <field
+                                id="panel-logs"
+                                label={text.tp_log_channel_label}
+                            > %}{{ <searchable_select form="thread-panel"
+                                id="panel-logs"
+                                name="logChannelId"
+                                options={edited.channels}
+                                options_from="channels"
+                                value={settings.log_channel_id or ""}
+                                placeholder={text.tp_log_channel_none}
+                                show_id={false}
+                            /> }}{% </field> %}
+                        </section>
+                        <div class="callout callout--warning" role="alert" data-refusal hidden>
+                            <span class="callout__icon">{{ <icon name="alert-triangle" /> }}</span>
+                            <div class="callout__body">
+                                <p class="callout__text"></p>
+                            </div>
+                        </div>
+                    </div>
+                    {{ <panel_preview text={text} /> }}
+                </div>
+            </fieldset>
+            {% if may_manage %}
+                {{ <panel_save_bar edited={edited} settings={settings} text={text} /> }}
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+{% </section_card> %}
+</div>
+{% endcomponent thread_panels %}

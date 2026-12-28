@@ -7,17 +7,14 @@
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/todo.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/forms/choice_cards.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/checkbox.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/general/server_setup.css" %}'>
+          href='{% static "pages/dashboard/general/server_setup/server_setup.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/general/server_structure.css" %}'>
+          href='{% static "pages/dashboard/general/server_setup/server_structure.css" %}'>
 {% endblock styles %}
 {% block content %}
     {{ <page_header title={setup.text.setup_page_title} description={setup.text.setup_page_desc} /> }}
@@ -177,8 +174,8 @@
             src='{% static "components/forms/search_select.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/live/live_parts.js" %}'></script>
+            src='{% static "shared/live/live_parts.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/general/server_setup.js" %}'></script>
+            src='{% static "pages/dashboard/general/server_setup/server_setup.js" %}'></script>
 {% endblock scripts %}

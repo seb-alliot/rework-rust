@@ -1,0 +1,44 @@
+{# That menu as Discord shows it: drawn by `thread_menu_preview.js`. #}
+{% component welcome_thread_menu_preview(thread, example, text) %}
+<div class="field"
+     id="welcome-menu-preview"
+     data-when="menuEnabled"
+     data-is="on"
+     data-words="{{ example.words | json_encode }}"
+     data-texts="{{ thread.preview_texts | json_encode }}"
+     data-usual-color="{{ thread.usual_color }}"
+     {% if not thread.has_menu %}hidden{% endif %}>
+    <span class="field__label">{{ text.announcements_thread_embed_preview_label }}</span>
+    {% <discord_scope class_name="welcome-preview"> %}
+    <div class="discord-message-preview__message">
+        <img src="/favicon.svg" alt="">
+        <div>
+            <p>
+                <strong>{{ example.sender }}</strong>
+                <span class="discord-message-preview__bot">BOT</span>
+            </p>
+            <article class="discord-embed-preview welcome-menu-embed" data-part="embed">
+                <img class="discord-embed-preview__thumbnail"
+                     data-part="thumbnail"
+                     alt=""
+                     hidden>
+                <h3 class="discord-embed-preview__title" data-part="title"></h3>
+                <div class="discord-embed-preview__body" data-part="description"></div>
+                <img class="discord-embed-preview__image"
+                     data-part="image"
+                     alt=""
+                     hidden>
+            </article>
+            <div data-part="buttons"></div>
+            <details class="welcome-menu-select" data-part="select" hidden>
+                <summary>
+                    <span data-part="placeholder"></span>{{ <icon name="chevron-down" size={16} /> }}
+                </summary>
+                <ul data-part="options">
+                </ul>
+            </details>
+        </div>
+    </div>
+    {% </discord_scope> %}
+</div>
+{% endcomponent welcome_thread_menu_preview %}

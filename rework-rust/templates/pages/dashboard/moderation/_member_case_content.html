@@ -48,7 +48,7 @@
             {% elif content.logs %}
                 {{ <case_logs logs={content.logs} text={text} /> }}
             {% elif content.sanctions %}
-                {{ <case_sanctions sanctions={content.sanctions} api={page.api} in_window={page.is_in_window} text={text} /> }}
+                {{ <case_sanctions sanctions={content.sanctions} in_window={page.is_in_window} text={text} /> }}
             {% elif content.arrivals %}
                 {{ <case_arrivals arrivals={content.arrivals} text={text} /> }}
             {% elif content.relations %}

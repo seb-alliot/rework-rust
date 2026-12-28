@@ -1,8 +1,12 @@
 {# A pick of `/admin/support-server`, which may be left empty. `options`: a list of
-   `Pick` of `pages/administration/support_server.rs`. #}
-{% component support_pick(name: string, label: string, none: string, options) %}
+   `Pick` of `pages/administration/servers/support_server.rs`. With `changes_others`, the
+   channels and the roles are read again for what is picked. #}
+{% component support_pick(name: string, label: string, none: string, options, changes_others: bool = false) %}
 {% <field id={name} label={label}> %}
-<select class="input" id="{{ name }}" name="{{ name }}">
+<select class="input"
+        id="{{ name }}"
+        name="{{ name }}"
+        {% if changes_others %}hx-get="/admin/support-server" hx-trigger="change" hx-sync="this:replace" hx-target="#statusChannelId" hx-select="#statusChannelId" hx-select-oob="#betaRoleId,#premiumRoleId,#support-unreachable" hx-swap="outerHTML"{% endif %}>
     <option value="">{{ none }}</option>
     {% for option in options %}
         <option value="{{ option.id }}"

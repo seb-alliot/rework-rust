@@ -33,7 +33,10 @@ use page_settings_cards::{Config, read_sent};
 use saved_rule::{save_rule, saved_rule, saved_under};
 use tools::{
     figures::measures::PageTab,
-    forms::htmx_forms::{is_from_htmx, refused, saying_failed, with_failure_message},
+    forms::{
+        htmx_forms::{is_from_htmx, refused, saying_failed, with_failure_message},
+        htmx_places::page_again,
+    },
     writing::{
         kept_texts::kept_texts,
         translated_texts::{Texts, text},
@@ -215,7 +218,7 @@ async fn show(
     played: Option<(Report, Config)>,
 ) -> Result<Response, Failure> {
     let (shell, saved) = tokio::join!(
-        page_frame::load(engine, &visit.member, FILTERS),
+        page_frame::load_asked(engine, &visit.member, FILTERS, &request.headers),
         saved_rule(visit, kind),
     );
     let Some((shell, state)) = shell? else {
@@ -261,11 +264,16 @@ async fn show(
     };
     let form = blank::<CardSettings>(&request, CardSettings::NAME);
     request.context.insert("cards_form", &form);
-    let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
-    let (template, shell) = if is_parts {
-        (PARTS, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "simulator", &page))
+    if shell.is_none() && page.content.is_none() {
+        // The whole page says what can't be read.
+        return Ok(page_again());
+    }
+    let template = if shell.is_some() { TEMPLATE } else { PARTS };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "simulator",
+        &page,
+    ))
 }

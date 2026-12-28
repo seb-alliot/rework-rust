@@ -47,7 +47,7 @@ use tools::{
 
 pub use routes::routes;
 pub use voters::voters;
-pub use writes::{change_suggestion, refresh_messages, save_settings};
+pub use writes::{change_suggestion, pin, refresh_messages, save_settings, unpin};
 
 const TEMPLATE: &str = "pages/dashboard/community/suggestions.html";
 
@@ -57,6 +57,9 @@ const PART: &str = "pages/dashboard/community/_suggestions_content.html";
 const PATH: &str = "/suggestions";
 
 const MODULE: &str = "suggestions";
+
+/// The form of the buttons that act at once: `_suggestions_content.html`.
+const DEEDS: &str = "suggestion-deeds";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Tab {

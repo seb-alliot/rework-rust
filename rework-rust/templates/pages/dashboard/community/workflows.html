@@ -1,6 +1,6 @@
 {# `workflows`: a `WorkflowsPage` of
-   `pages/dashboard/community/workflows/mod.rs`. The editor and the replay are
-   drawn in `[data-workflow-app]` by `js/pages/dashboard/community/workflows/`. #}
+   `pages/dashboard/community/workflows/lib.rs`. The steps, the graph and the replay
+   are drawn in `[data-workflow-app]` by `pages/dashboard/community/workflows/`. #}
 {% extends "layouts/dashboard.html" %}
 {% block title %}
     {{ workflows.text.wf_page_title }} · {{ shell.guild.name }}
@@ -8,18 +8,19 @@
 {% block styles %}
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/discord/message_preview.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/discord/embed_preview.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/community/workflows.css" %}'>
+          href='{% static "pages/dashboard/community/workflows/workflows.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/community/workflows_replay.css" %}'>
+          href='{% static "pages/dashboard/community/workflows/editor.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "pages/dashboard/community/workflows/graph.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "pages/dashboard/community/workflows/replay.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = workflows.text %}
@@ -39,7 +40,7 @@
             {{ <page_header title={text.wf_page_title} description={text.wf_page_desc} module={workflows.module} /> }}
         {% endif %}
         {% if list %}
-            {# ── The editor and the replay, drawn by the scripts ── #}
+            {# ── The editor and the replay ── #}
             <div class="wf-app"
                  data-workflow-app
                  hidden
@@ -47,13 +48,17 @@
                  data-here="{{ workflows.here }}"
                  data-zone="{{ workflows.zone }}"
                  data-guild="{{ shell.guild.name }}"
-                 data-may-configure="{{ workflows.may_configure }}"></div>
+                 data-may-configure="{{ workflows.may_configure }}">
+                {% if workflows.editing %}
+                    {% include "pages/dashboard/community/workflows/editor.html" %}
+                {% endif %}
+            </div>
             <script type="application/json" id="wf-texts">{{ text | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
             {% if workflows.editing %}
                 <script type="application/json" id="wf-editing">{{ workflows.editing | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
                 <script type="application/json" id="wf-template-names">{ {% for template in workflows.templates %}{{ template.id | json_encode | replace(from="<", to="\\u003c") | safe }}: {{ template.name | json_encode | replace(from="<", to="\\u003c") | safe }}{% if not loop.last %}, {% endif %}{% endfor %} }</script>
             {% endif %}
-            {# What a message of a step shows, filled by `fields.js` and the replay. #}
+            {# What a message of a step shows, filled by `fields/message_preview.js` and the replay. #}
             {% set embed -%}
                 {{ <discord_embed_preview title="-" body_text="-" /> }}
             {%- endset %}
@@ -83,17 +88,17 @@
     {% if workflows.list %}
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/community/workflows/list.js" %}'></script>
+                src='{% static "pages/dashboard/community/workflows/list.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/community/workflows/list_filters.js" %}'></script>
+                src='{% static "pages/dashboard/community/workflows/list_filters.js" %}'></script>
         {% if workflows.editing %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/community/workflows/editor.js" %}'></script>
+                    src='{% static "pages/dashboard/community/workflows/editor.js" %}'></script>
         {% endif %}
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/community/workflows/replay.js" %}'></script>
+                src='{% static "pages/dashboard/community/workflows/replay.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

@@ -28,7 +28,7 @@
         {% elif prestige.gains %}
             {{ <prestige_gains gains={prestige.gains} address={address} may_manage={may_manage} text={text} /> }}
         {% elif prestige.ladder %}
-            {{ <prestige_ladder ladder={prestige.ladder} address={address} api={prestige.api} may_manage={may_manage} text={text} /> }}
+            {{ <prestige_ladder ladder={prestige.ladder} address={address} may_manage={may_manage} text={text} /> }}
         {% elif prestige.announcements %}
             {{ <prestige_announcements announced={prestige.announcements} address={address} may_manage={may_manage} text={text} /> }}
         {% elif prestige.events %}

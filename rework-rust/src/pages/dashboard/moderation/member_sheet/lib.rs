@@ -135,7 +135,7 @@ pub async fn member_sheet(
         ),
     );
     let (shell, file, answer) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+        page_frame::load_asked(&engine, &visit.member, PATH, &request.headers),
         visit.ask_bot_or_why::<CaseFile>(&file_path),
         read_answer::<activity::Answer>(async {
             member_profile::read_summary(
@@ -196,5 +196,11 @@ pub async fn member_sheet(
         }
         _ => TEMPLATE,
     };
-    Ok(render_page(request, template, Some(&shell), "page", &page))
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "page",
+        &page,
+    ))
 }

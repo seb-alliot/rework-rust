@@ -1,0 +1,8 @@
+{# A message of a ticket, and what a reply is answered: `message`, a `Message` of
+   `pages/public_pages/support/mod.rs`. #}
+<div {% if message.is_staff %}class="support-thread__staff"{% endif %}>
+    <header>
+        <b>{{ message.author }}{% if message.is_staff %} · Staff{% endif %}</b><span>{{ <local_date date={message.at} /> }}</span>
+    </header>
+    <p>{{ message.content }}</p>
+</div>

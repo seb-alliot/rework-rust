@@ -1,19 +1,14 @@
 {# What Discord says the bot is doing. `status`: a `BotStatus` of
-   `pages/administration/supervision/bot_status.rs`; `entries`: 20 at most; `api` takes
-   `{status, intervalSeconds, entries}` with PUT.
+   `pages/administration/supervision/bot_status.rs`; `entries`: 20 at most.
    To load with `forms/repeated_rows.js` and `forms/dependent_fields.js`. #}
 {% component bot_status(status, text) %}
 {% <admin_card title={text.admin_botstatus_title} description={text.admin_botstatus_desc}> %}
 {% if status.error %}
     {{ <callout text={status.error} title={text.d7_loading_error} level="danger" /> }}
 {% else %}
-    <form class="stack"
-          data-writes="PUT {{ status.api }}"
-          data-body='{"entries": []}'
-          data-numbers="intervalSeconds"
-          data-says-if="status"
-          data-says="{{ text.admin_botstatus_saved }}"
-          data-tells-why>
+    {% <action_form address="/admin/config/bot-status" class="stack" named="bot_status" asks_bot={true} swap="none" sync="this:drop" disables="find [type=submit]"> %}
+        {# The list is there, even empty. #}
+        <input type="hidden" name="entries">
         <div class="bot-status__pair">
             {% <field id="bot-presence" label={text.admin_botstatus_presence}> %}
             <select class="input" id="bot-presence" name="status">
@@ -36,7 +31,7 @@
             {% </field> %}
         </div>
         <p class="bot-status__about">{{ text.admin_botstatus_variables }}</p>
-        <div class="stack" data-rows data-most="20">
+        <div class="stack" data-rows data-most="20" data-names="entries">
             {% for entry in status.entries %}
                 {{ <bot_status_entry entry={entry} kinds={status.kinds} text={text} /> }}
             {% endfor %}
@@ -50,14 +45,15 @@
                 {{ <button label={text.admin_botstatus_save} kind="submit" variant="primary" /> }}
             </div>
         </div>
-    </form>
+    {% </action_form> %}
 {% endif %}
 {% </admin_card> %}
 {% endcomponent bot_status %}
 {% component bot_status_entry(entry, kinds, text) %}
-<fieldset class="bot-status__entry" data-row data-item="entries">
+<fieldset class="bot-status__entry" data-row data-item>
+    <input type="hidden" data-place>
     <select class="input"
-            name="type"
+            data-field="type"
             aria-label="{{ text.admin_botstatus_type }}">
         {% for kind in kinds %}
             <option value="{{ kind.value }}"
@@ -65,7 +61,7 @@
         {% endfor %}
     </select>
     <input class="input"
-           name="text"
+           data-field="text"
            value="{{ entry.text }}"
            maxlength="128"
            placeholder="{{ text.admin_botstatus_text }}"
@@ -76,7 +72,7 @@
               {% if entry.kind != "STREAMING" %}hidden disabled{% endif %}>
         <input class="input"
                type="url"
-               name="url"
+               data-field="url"
                value="{{ entry.url }}"
                placeholder="{{ text.admin_botstatus_url }}"
                aria-label="{{ text.admin_botstatus_url }}"

@@ -98,7 +98,6 @@ pub const TEXTS: &[&str] = &[
     "rc_preview_note_real",
     "rc_reset",
     "rc_save",
-    "rc_saved",
     "rc_subtitle",
     "rc_title",
     "rc_title_hint",

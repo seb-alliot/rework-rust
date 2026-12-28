@@ -1,0 +1,52 @@
+{# What the own bot of the server shows it is doing. #}
+{% component profile_activity(identity, profile, text) %}
+<fieldset class="cb-statuses">
+    <legend class="cb-legend">{{ text.cbx_status }}</legend>
+    <div class="cb-statuses__list">
+        {% for status in identity.statuses %}
+            <label class="cb-status">
+                <input type="radio"
+                       name="botStatus"
+                       value="{{ status.value }}"
+                       {% if status.picked %}checked{% endif %}
+                       data-dot="{{ status.dot }}">
+                <span class="cb-dot cb-dot--{{ status.dot }}"></span>{{ status.label }}
+            </label>
+        {% endfor %}
+    </div>
+</fieldset>
+<div class="cb-activity">
+    {% <field id="cb-activity-type" label={text.cbx_activity_type}> %}
+    <select class="input"
+            id="cb-activity-type"
+            name="activityType"
+            data-previews="activity">
+        {% for activity in identity.activities %}
+            <option value="{{ activity.value }}"
+                    {% if activity.picked %}selected{% endif %}>{{ activity.label }}</option>
+        {% endfor %}
+    </select>
+    {% </field> %}
+    <div data-unless-activity="NONE">
+        {% <field id="cb-activity-text" label={text.cbx_activity_text}> %}
+        <input class="input"
+               id="cb-activity-text"
+               name="activityText"
+               value="{{ profile.activity_text }}"
+               placeholder="/help"
+               maxlength="128"
+               data-previews="activity">
+        {% </field> %}
+    </div>
+</div>
+<div data-if-activity="STREAMING">
+    {% <field id="cb-stream" label={text.cbx_stream_url}> %}
+    <input class="input"
+           id="cb-stream"
+           name="activityUrl"
+           type="url"
+           value="{{ profile.activity_url }}"
+           placeholder="https://twitch.tv/...">
+    {% </field> %}
+</div>
+{% endcomponent profile_activity %}

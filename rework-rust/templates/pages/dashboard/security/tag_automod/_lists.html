@@ -1,0 +1,98 @@
+{# The shared list, the lists kept by the server and the tags let through. Of `_tag_automod.html`. #}
+{% <tag_detection
+    page={tags.here}
+part="shared-list"
+whole={content.is_new}
+settings_form={settings_form}
+    title={text.tam_shared_title}
+    description={text.tam_shared_desc}
+    icon="globe"
+    name="sharedListEnabled"
+    on={config.sharedListEnabled}
+    locked={locked}
+> %}
+<p class="tam-hint">{{ content.shared_hint }}</p>
+{{ <tag_action_fields
+    name="sharedListAction"
+    value={config.sharedListAction}
+    actions={content.actions}
+    label={text.tam_wave_action}
+    duration_name="sharedListDurationMin"
+    duration={config.sharedListDurationMin}
+    duration_label={text.tam_wiz_duration}
+    permanent={text.tam_permanent}
+/> }}
+{% </tag_detection> %}
+{# Its switch only shows the lists: turned off, none is followed. #}
+{% <tag_detection
+    page={tags.here}
+part="kept-lists"
+whole={content.is_new}
+settings_form={settings_form}
+    title={text.tam_preset_title}
+    description={text.tam_preset_desc}
+    icon="list-checks"
+    name="presetOn"
+    on={content.preset_on}
+    locked={locked}
+> %}
+<fieldset class="tam-presets-list">
+    <legend class="tam-subtitle">{{ text.tam_preset_categories }}</legend>
+    {% for preset in content.presets %}
+        <label class="tam-check">
+            <input type="checkbox"
+                   name="presetCategories"
+                   value="{{ preset.value }}"
+                   {% if preset.ticked %}checked{% endif %}>
+            <span>{{ preset.label }}<small>{{ preset.tags }}</small></span>
+        </label>
+    {% endfor %}
+</fieldset>
+{{ <tag_action_fields
+    name="presetAction"
+    value={config.presetAction}
+    actions={content.actions}
+    label={text.tam_wave_action}
+    duration_name="presetDurationMin"
+    duration={config.presetDurationMin}
+    duration_label={text.tam_wiz_duration}
+    permanent={text.tam_permanent}
+/> }}
+<div class="field">
+    <label class="field__label" for="presetExcluded">{{ text.tam_preset_excluded }}</label>
+    <input class="input"
+           id="presetExcluded"
+           name="presetExcluded"
+           value="{{ content.preset_excluded }}"
+           placeholder="{{ text.tam_preset_excluded_ph }}"
+           aria-describedby="presetExcluded-hint">
+    <p class="field__hint" id="presetExcluded-hint">{{ text.tam_preset_excluded_hint }}</p>
+</div>
+{% </tag_detection> %}
+{% <tag_detection
+    page={tags.here}
+part="allowlist"
+whole={content.is_new}
+settings_form={settings_form}
+    title={text.tam_allow_title}
+    description={text.tam_allow_desc}
+    icon="shield-check"
+    name="allowlistOnly"
+    on={config.allowlistOnly}
+    locked={locked}
+> %}
+{% if not content.has_allow_rule %}{{ <callout text={text.tam_allow_empty} level="warning" /> }}{% endif %}
+{{ <tag_action_fields
+    name="allowlistAction"
+    value={config.allowlistAction}
+    actions={content.actions}
+    label={text.tam_wave_action}
+    duration_name="allowlistDurationMin"
+    duration={config.allowlistDurationMin}
+    duration_label={text.tam_wiz_duration}
+    permanent={text.tam_permanent}
+/> }}
+<div>
+    <a class="btn btn-secondary btn-sm" href="{{ content.add_allowed }}" hx-boost="true">{{ <icon name="plus" size={15} /> }}{{ text.tam_allow_add }}</a>
+</div>
+{% </tag_detection> %}

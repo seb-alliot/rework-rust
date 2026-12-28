@@ -1,5 +1,5 @@
 {# `servers`: a `ServersPage` of `pages/my_servers/mod.rs`. The list is read
-   and drawn by `js/pages/my_servers/`, from the rows of the `<template>`. #}
+   and drawn by `pages/my_servers/`, from the rows of the `<template>`. #}
 {% extends "layouts/member.html" %}
 {% block title %}
     {{ servers.text.srv_title_list }} · Kotbo
@@ -20,7 +20,7 @@
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/notices.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/my_servers.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/my_servers/my_servers.css" %}'>
 {% endblock styles %}
 {% block page_said %}data-counted-page='{"page":"/servers","feature":"servers","tabs":[]}'{% endblock page_said %}
 {% block page %}
@@ -38,9 +38,9 @@
                 <p role="status" data-servers-sub>{{ text.srv_loading }}</p>
             </div>
             <button class="btn btn-ghost btn-sm"
-                    type="button"
-                    aria-label="{{ text.cp_logout }}"
-                    data-signs-out-anyway>
+                    type="submit"
+                    form="sign-out"
+                    aria-label="{{ text.cp_logout }}">
                 {{ <icon name="log-out" size={15} /> }}<span class="servers__wide">{{ text.cp_logout }}</span>
             </button>
         </section>
@@ -208,11 +208,11 @@
             src='{% static "components/layout/modal.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/my_servers/my_servers.js" %}'></script>
+            src='{% static "pages/my_servers/my_servers.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/seasonal/seasonal_skin.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/tracking/page_usage.js" %}'></script>
+            src='{% static "shared/tracking/page_usage.js" %}'></script>
 {% endblock page_scripts %}

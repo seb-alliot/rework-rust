@@ -1,0 +1,70 @@
+{# The message one tries on the thresholds shown: its fields name the form that follows the settings. Of `_aegis.html`. #}
+<div class="aegis-tester"
+     data-aegis-tester
+     data-says-auto="{{ text.aegis_test_result_auto }}"
+     data-says-review="{{ text.aegis_test_result_review }}"
+     data-says-none="{{ text.aegis_test_result_none }}">
+    <div class="field">
+        <label class="field__label" for="aegis-test-text">{{ text.aegis_test_title }}</label>
+        <div class="aegis-tester__row">
+            <input class="input"
+                   id="aegis-test-text"
+                   form="aegis-test"
+                   type="text"
+                   name="text"
+                   maxlength="2000"
+                   placeholder="{{ text.aegis_test_placeholder }}"
+                   aria-describedby="aegis-test-help"
+                   required
+                   {% if not content.may_review or not content.configured %}disabled{% endif %}>
+            <button class="btn btn-secondary"
+                    form="aegis-test"
+                    type="submit"
+                    {% if not content.may_review or not content.configured %}disabled{% endif %}>
+                {{ <icon name="sparkles" size={15} /> }}{{ text.aegis_test_button }}
+            </button>
+        </div>
+        <p class="field__hint" id="aegis-test-help">{{ text.aegis_test_desc }}</p>
+    </div>
+    <div aria-live="polite">
+    <div id="aegis-test-result">
+    {% set tested = content.tested %}
+    {% if tested %}
+    <div class="aegis-tester__result" data-tested="{{ tested.points }}">
+        <div data-aegis-scale>
+            {{ <aegis_scale
+                review_width={tested.scale.review_width}
+                auto_width={tested.scale.auto_width}
+                marker={tested.scale.marker}
+                labels={tested.scale.labels}
+                zone_labels={tested.scale.zone_labels}
+                aria_label={tested.scale.aria_label}
+            /> }}
+        </div>
+        <div class="aegis-tester__facts">
+            <p class="aegis-tester__verdict" data-verdict>{{ tested.verdict }}</p>
+            {% if tested.is_shared %}<p class="aegis-tester__shared">{{ text.aegis_test_shared }}</p>{% endif %}
+            <dl>
+                <div>
+                    <dt>{{ text.aegis_test_toxicity }}</dt>
+                    <dd class="aegis-zone--{{ tested.zone }}" data-toxicity>{{ tested.points }} / 100</dd>
+                </div>
+                <div>
+                    <dt>{{ text.aegis_test_emotion }}</dt>
+                    <dd>
+                        <span class="aegis-emotion aegis-emotion--{{ tested.emotion }}" aria-hidden="true"></span><span>{{ tested.emotion_label }}</span><span class="aegis-fact__note">{{ tested.emotion_score }}</span>
+                    </dd>
+                </div>
+                {% if tested.topics %}
+                    <div>
+                        <dt>{{ text.aegis_col_topic }}</dt>
+                        <dd>{{ tested.topics }}</dd>
+                    </div>
+                {% endif %}
+            </dl>
+        </div>
+    </div>
+    {% endif %}
+    </div>
+    </div>
+</div>

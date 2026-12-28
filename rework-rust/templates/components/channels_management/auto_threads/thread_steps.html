@@ -1,0 +1,76 @@
+{# Where a configuration opens threads, when, and under which name. Its fields name the form
+   `auto-thread`. #}
+{% component thread_steps(edited, settings, limits, forms, unsaved: string, text) %}
+<div class="steps"
+     id="config-panel"
+     role="tabpanel"
+     aria-labelledby="config-tab">
+    <section>
+        <h4>
+            <span class="step-number">1</span>{{ text.at_step_where }}
+        </h4>
+        <p class="field__hint">{{ text.at_step_where_desc }}</p>
+        <div class="field-pair">
+            {% <field
+                id="config-channel"
+                label={text.at_channel_label}
+            > %}{{ <searchable_select form="auto-thread"
+                id="config-channel"
+                name="channelId"
+                options={edited.channels}
+                value={settings.channel_id or ""}
+                placeholder={text.cm_select_channel_placeholder}
+                clearable={false}
+                show_id={false}
+            /> }}{% </field> %}
+            {% <field id="config-name" label={text.at_name_label}> %}
+            <input form="auto-thread" class="input"
+                   id="config-name"
+                   type="text"
+                   name="name"
+                   maxlength="{{ limits.name }}"
+                   value="{{ settings.name }}">
+            {% </field> %}
+        </div>
+    </section>
+    <section>
+        <h4>
+            <span class="step-number">2</span>{{ text.at_step_trigger }}
+        </h4>
+        <p class="field__hint">{{ text.at_step_trigger_desc }}</p>
+        {{ <choice_cards form="auto-thread" name="trigger" label={text.at_step_trigger} options={edited.triggers} value={settings.trigger} /> }}
+        <input form="auto-thread" type="hidden"
+               name="conditions"
+               value="{{ edited.conditions }}"
+               data-json>
+        <div data-conditions
+             data-when="trigger"
+             data-is="custom"
+             data-depth="{{ limits.depth }}"
+             {% if settings.trigger != "custom" %}hidden{% endif %}></div>
+    </section>
+    <section>
+        <h4>
+            <span class="step-number">3</span>{{ text.at_step_naming }}
+        </h4>
+        <p class="field__hint">{{ text.at_step_naming_desc }}</p>
+        <div class="stack">
+            {{ <options form="auto-thread" id="config-naming" name="namingMode" label={text.at_naming_label} options={edited.namings} /> }}
+            <fieldset class="stack settings-form"
+                      data-when="namingMode"
+                      data-is="custom"
+                      data-stays-sent
+                      {% if settings.naming_mode != "custom" %}hidden{% endif %}>
+                {{ <naming_rules edited={edited} limits={limits} form={forms.naming_rule} unsaved={unsaved} text={text} /> }}
+            </fieldset>
+            <div>
+                <p class="field__label">{{ text.at_preview_label }}</p>
+                <p class="thread-name" aria-live="polite">
+                    {{ <icon name="message-square" size={14} /> }}<span data-thread-name></span>
+                </p>
+            </div>
+        </div>
+    </section>
+    {{ <thread_advanced edited={edited} settings={settings} text={text} /> }}
+</div>
+{% endcomponent thread_steps %}

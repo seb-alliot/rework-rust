@@ -13,9 +13,11 @@ use crate::{
     DiscordError,
     requests::{
         api::as_bot,
+        checked_id,
         recent::{Recent, STALE_TTL},
     },
 };
+use base_writing::format::is_discord_id;
 
 pub use described_member::{Member, User};
 pub use described_server::{Channel, Role, Server};
@@ -63,6 +65,7 @@ pub async fn search_members(
     text: &str,
     most: u64,
 ) -> Result<Vec<Member>, DiscordError> {
+    let guild_id = checked_id(guild_id)?;
     let text = urlencoding::encode(text);
     as_bot(&format!(
         "/guilds/{guild_id}/members/search?query={text}&limit={most}"
@@ -75,6 +78,7 @@ pub async fn search_members(
 pub async fn ask_members(guild_id: &str) -> Result<Vec<Member>, DiscordError> {
     const MOST_AT_ONCE: usize = 1000;
 
+    let guild_id = checked_id(guild_id)?;
     let mut members: Vec<Member> = Vec::new();
     loop {
         let after = members.last().map_or("0", Member::id);
@@ -104,18 +108,25 @@ pub async fn member(guild_id: &str, user_id: &str) -> Result<Arc<Option<Member>>
 
 /// The member as they are now, for what can't rely on a kept answer.
 pub async fn ask_member(guild_id: &str, user_id: &str) -> Result<Option<Member>, DiscordError> {
+    if !is_discord_id(guild_id) || !is_discord_id(user_id) {
+        return Ok(None);
+    }
     none_if_unavailable(as_bot(&format!("/guilds/{guild_id}/members/{user_id}")).await)
 }
 
 /// The account `id`, on any server or none; `None` when Discord has no such
 /// account.
 pub async fn ask_user(id: &str) -> Result<Option<User>, DiscordError> {
+    if !is_discord_id(id) {
+        return Ok(None);
+    }
     none_if_unavailable(as_bot(&format!("/users/{id}")).await)
 }
 
 /// How many members have each role, by role: Discord leaves out the one
 /// everybody has.
 pub async fn ask_role_sizes(guild_id: &str) -> Result<HashMap<String, i64>, DiscordError> {
+    let guild_id = checked_id(guild_id)?;
     as_bot(&format!("/guilds/{guild_id}/roles/member-counts")).await
 }
 
@@ -136,6 +147,9 @@ pub async fn ask_server(id: &str) -> Result<Option<Server>, DiscordError> {
         threads: Vec<Channel>,
     }
 
+    if !is_discord_id(id) {
+        return Ok(None);
+    }
     let server = format!("/guilds/{id}?with_counts=true");
     let channels = format!("/guilds/{id}/channels");
     let threads = format!("/guilds/{id}/threads/active");

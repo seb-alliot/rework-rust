@@ -11,12 +11,9 @@
           href='{% static "components/data/metric_card.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/event_control.css" %}'>
+          href='{% static "pages/dashboard/moderation/event_control/event_control.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/moderation/_event_control_content.html" %}
@@ -27,8 +24,8 @@
             src='{% static "components/layout/modal.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/files/board_image.js" %}'></script>
+            src='{% static "shared/files/board_image.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/moderation/events/event_control.js" %}'></script>
+            src='{% static "pages/dashboard/moderation/event_control/event_control.js" %}'></script>
 {% endblock scripts %}

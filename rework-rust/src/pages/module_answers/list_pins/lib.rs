@@ -71,25 +71,7 @@ impl PinLists {
         })
     }
 
-    pub fn pins_of(&self, element: &str) -> Pins {
-        let body = pinned_element(self.source, element).to_string();
-        self.pins(element, |list, pinned| {
-            let path = format!(
-                "/api/dashboard/guilds/{}/doing-lists/{list}/items",
-                self.guild_id
-            );
-            MenuItem {
-                writes: match pinned {
-                    Some(pin) => format!("DELETE {path}/{pin}"),
-                    None => format!("POST {path}"),
-                },
-                body: body.clone(),
-                ..MenuItem::default()
-            }
-        })
-    }
-
-    /// The same for a page that writes under `address`, with its form `form`:
+    /// The page writes under `address`, with its form `form`:
     /// `{address}/{list}` pins the element, `{address}/{list}/{pin}/remove` takes it out.
     pub fn pins_sent(&self, element: &str, address: &str, form: &'static str) -> Pins {
         self.pins(element, |list, pinned| MenuItem {

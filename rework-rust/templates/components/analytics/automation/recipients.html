@@ -1,0 +1,39 @@
+{# Who an alert or a report is sent to, and the lists its dialogs share. #}
+{% component analytics_recipients(prefix: string, channel_name: string, users_name: string, channel: string, users, recipients, text) %}
+<div class="automation__fields">
+    <div class="field">
+        <label class="field__label" for="{{ prefix }}-channel">{{ text.anx_rcpt_channel }}</label>
+        {{ <searchable_select
+            id={prefix ~ "-channel"}
+            name={channel_name}
+            options={recipients.channels}
+            value={channel}
+            placeholder={text.anx_rcpt_channel_placeholder}
+            show_id={false}
+            options_from="automation-channels"
+        /> }}
+    </div>
+    <div class="field">
+        <span class="field__label" id="{{ prefix }}-users-label">{{ text.anx_rcpt_users }}</span>
+        {{ <multi_select
+            id={prefix ~ "-users"}
+            name={users_name}
+            options={recipients.staff}
+            values={users}
+            placeholder={text.anx_rcpt_users_placeholder}
+            options_from="automation-staff"
+        /> }}
+        <span class="field__hint">{{ text.anx_rcpt_users_hint }}</span>
+    </div>
+</div>
+{% endcomponent analytics_recipients %}
+{% component analytics_recipient_options(recipients) %}
+<template data-options="automation-channels">
+    {% for channel in recipients.channels %}
+        <option value="{{ channel.id }}" data-search-id="{{ channel.id }}">{{ channel.name }}</option>
+    {% endfor %}
+</template>
+<template data-options="automation-staff">
+    {% for member in recipients.staff %}<option value="{{ member.id }}">{{ member.name }}</option>{% endfor %}
+</template>
+{% endcomponent analytics_recipient_options %}

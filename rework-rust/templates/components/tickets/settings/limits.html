@@ -1,0 +1,172 @@
+{# What holds a ticket back: a claim, an approval, a quota. `settings`: a `Settings` of `pages/dashboard/staff/tickets/settings/mod.rs`. #}
+{% component tkc_section_gatekeeping(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="gatekeeping"
+         {% if s.section != "gatekeeping" %}hidden{% endif %}>
+    {{ <tkc_head title={text.e1_tickets_sec_gatekeeping_title} description={text.e1_tickets_sec_gatekeeping_desc} badge="gatekeeping" /> }}
+    {% <list_group footer={text.e1_tickets_gatekeeping_override_hint}> %}
+    {% <settings_row
+        label={text.e1_tickets_lock_until_claim}
+        description={text.e1_tickets_lock_until_claim_desc}
+    > %}{{ <toggle
+        name="ticketLockUntilClaim"
+        label={text.e1_tickets_lock_until_claim}
+        checked={v.ticketLockUntilClaim}
+    /> }}{% </settings_row> %}
+    {% <settings_row
+        label={text.e1_tickets_approval_enable}
+        description={text.e1_tickets_approval_enable_desc}
+    > %}{{ <toggle
+        name="ticketApprovalEnabled"
+        label={text.e1_tickets_approval_enable}
+        checked={v.ticketApprovalEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketApprovalEnabled" data-is="on" data-stays-sent>
+        {% <settings_row
+            label={text.e1_tickets_approval_channel}
+            description={text.e1_tickets_approval_channel_hint}
+            label_for="tkc-approval"
+            stacked={true}
+        > %}{{ <tkc_select
+            id="tkc-approval"
+            name="ticketApprovalChannelId"
+            settings={s}
+            list="channels"
+            placeholder={text.e1_tickets_approval_channel_ph}
+            text={text}
+        /> }}{% </settings_row> %}
+        {% <settings_row label={text.tkap_required_label} description={text.tkap_required_desc} label_for="tkc-approvals-required"> %}
+        <select class="input tkc-w40" id="tkc-approvals-required" name="ticketApprovalsRequired">
+            {% for option in s.approvals %}
+                <option value="{{ option.value }}"
+                        {% if option.value == v.ticketApprovalsRequired %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+        </select>
+        {% </settings_row> %}
+    </div>
+    {% </list_group> %}
+</section>
+{% endcomponent tkc_section_gatekeeping %}
+{% component tkc_section_quotas(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="quotas"
+         {% if s.section != "quotas" %}hidden{% endif %}>
+    {{ <tkc_head title={text.tq_title} description={text.tq_desc} badge="quotas" /> }}
+    {% <list_group title={text.tkc2_group_member_limits} footer={text.tq_intro}> %}
+    {% <settings_row
+        label={text.tq_open_title}
+        description={text.tq_open_desc}
+    > %}{{ <toggle
+        name="ticketQuotaOpenEnabled"
+        label={text.tq_open_title}
+        checked={v.ticketQuotaOpenEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketQuotaOpenEnabled" data-is="on" data-stays-sent>
+        {{ <tkc_number
+            id="tkc-q-open"
+            name="ticketQuotaOpenMax"
+            label={text.tq_open_max}
+            value={v.ticketQuotaOpenMax}
+            min={1}
+            max={50}
+        /> }}
+    </div>
+    {% <settings_row
+        label={text.tq_cooldown_title}
+        description={text.tq_cooldown_desc}
+    > %}{{ <toggle
+        name="ticketQuotaCooldownEnabled"
+        label={text.tq_cooldown_title}
+        checked={v.ticketQuotaCooldownEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketQuotaCooldownEnabled" data-is="on" data-stays-sent>
+        {{ <tkc_number
+            id="tkc-q-cooldown"
+            name="ticketQuotaCooldownMinutes"
+            label={text.tq_cooldown_minutes}
+            value={v.ticketQuotaCooldownMinutes}
+            min={1}
+            max={10080}
+            unit={text.tkc2_unit_min}
+        /> }}
+    </div>
+    {% <settings_row
+        label={text.tq_period_title}
+        description={text.tq_period_desc}
+    > %}{{ <toggle
+        name="ticketQuotaPeriodEnabled"
+        label={text.tq_period_title}
+        checked={v.ticketQuotaPeriodEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketQuotaPeriodEnabled" data-is="on" data-stays-sent>
+        {{ <tkc_number
+            id="tkc-q-period-max"
+            name="ticketQuotaPeriodMax"
+            label={text.tq_period_max}
+            value={v.ticketQuotaPeriodMax}
+            min={1}
+            max={500}
+        /> }}{{ <tkc_number
+            id="tkc-q-period-hours"
+            name="ticketQuotaPeriodHours"
+            label={text.tq_period_hours}
+            value={v.ticketQuotaPeriodHours}
+            min={1}
+            max={720}
+            unit={text.tkc2_unit_h}
+        /> }}
+    </div>
+    {% <settings_row
+        label={text.tq_reopen_title}
+        description={text.tq_reopen_desc}
+    > %}{{ <toggle
+        name="ticketQuotaReopenEnabled"
+        label={text.tq_reopen_title}
+        checked={v.ticketQuotaReopenEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketQuotaReopenEnabled" data-is="on" data-stays-sent>
+        {{ <tkc_number
+            id="tkc-q-reopen"
+            name="ticketQuotaReopenMax"
+            label={text.tq_reopen_max}
+            value={v.ticketQuotaReopenMax}
+            min={1}
+            max={50}
+        /> }}
+    </div>
+    {% </list_group> %}
+    {% <list_group title={text.tq_load_title} footer={text.tq_load_desc}> %}
+    {% <settings_row label={text.tkc2_load_mode}> %}{{ <segmented
+        name="ticketQuotaStaffLoadMode"
+        label={text.tq_load_title}
+        options={s.load_modes}
+        value={v.ticketQuotaStaffLoadMode}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketQuotaStaffLoadMode"
+         data-is="WARN BLOCK"
+         data-stays-sent>
+        {{ <tkc_number
+            id="tkc-q-load"
+            name="ticketQuotaStaffLoadMax"
+            label={text.tq_load_max}
+            value={v.ticketQuotaStaffLoadMax}
+            min={1}
+            max={200}
+        /> }}
+        {% <settings_row
+            label={text.tq_load_bypass}
+            description={text.tq_load_bypass_hint}
+            label_for="tkc-q-bypass"
+            stacked={true}
+        > %}{{ <tkc_roles
+            id="tkc-q-bypass"
+            name="ticketQuotaStaffLoadBypassRoleIds"
+            settings={s}
+            placeholder={text.tq_no_role}
+        /> }}{% </settings_row> %}
+    </div>
+    {% </list_group> %}
+</section>
+{% endcomponent tkc_section_quotas %}

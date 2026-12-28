@@ -14,32 +14,34 @@
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet" href='{% static "css/layouts/dashboard.css" %}'>
+    <link rel="stylesheet" href='{% static "layouts/dashboard.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/update.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/integrations/server_network.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/staff/doing_lists.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/staff/tutoring.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/staff/ticket_inbox.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/configuration/management_center.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/security/nickname_moderation.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/moderation/member_case.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/administration/security.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/integrations/server_network/server_network.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/staff/doing_lists/doing_lists.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/staff/tutoring/tutoring.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/staff/tickets/inbox.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/staff/tickets/conversation.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/staff/tickets/side.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/configuration/management_center/management_center.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/security/nickname_moderation/nickname_moderation.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/moderation/member_case/member_case.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/administration/security/security.css" %}'>
     <link rel="stylesheet" href='{% static "components/analytics/chart_card.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/administration/achievements.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/administration/billing.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/administration/whitelabel.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/administration/feedback.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/configuration/channels_management.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/economy/rpg.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/economy/server_economy.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/integrations/linked_channels.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/moderation/custom_forms.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/moderation/member_sheet.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/security/anti_raid.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/staff/recruitment.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/staff/staff_roles.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/administration/achievements/achievements.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/administration/billing/billing.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/administration/whitelabel/whitelabel.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/administration/feedback/feedback.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/configuration/channels_management/channels_management.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/economy/rpg/rpg.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/economy/server_economy/server_economy.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/integrations/linked_channels/linked_channels.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/moderation/custom_forms/custom_forms.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/moderation/member_sheet/member_sheet.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/security/anti_raid/anti_raid.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/staff/recruitment/recruitment.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/staff/staff_management/roles_tab.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/bare_fields.css" %}'>
-    <link rel="stylesheet" href='{% static "css/dev/components_demo.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/components/components_demo.css" %}'>
 {% endblock styles %}
 {% block content %}
     <main class="page">
@@ -567,5 +569,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/dev/components_demo.js" %}'></script>
+            src='{% static "pages/components/components_demo.js" %}'></script>
 {% endblock scripts %}

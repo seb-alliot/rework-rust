@@ -1,15 +1,15 @@
 {# The history sent again to AegisAI. `training`: a `TrainingCard` of
-   `pages/administration/ai_supervision/training.rs`; `ai_supervision.js` says how
-   many servers were started. #}
+   `pages/administration/ai_supervision/training.rs`; each button starts one server or all
+   of them. #}
 {% component ai_training(training, text) %}
 {% set all %}
     <button class="btn btn-primary btn-sm"
-            type="button"
-            data-writes="POST /api/admin/aegis/training/sync"
+            type="submit"
+            form="console-action"
+            formaction="/admin/ai/training/start"
             data-confirms="{{ training.question }}"
             data-confirms-label="{{ text.cns_ai_training_start }}"
             data-confirms-tone="warning"
-            data-tells-why
             {% if training.stopped %}disabled title="{{ training.stopped }}"{% endif %}>
         {{ <icon name="refresh-cw" size={13} /> }}
         {{ text.cns_ai_training_all }}
@@ -29,13 +29,14 @@
                 </div>
                 {{ <admin_badge label={row.state} tone={row.tone} dot={true} pulse={row.is_running} /> }}
                 <button class="btn btn-secondary btn-sm"
-                        type="button"
-                        data-writes="POST /api/admin/aegis/training/sync"
-                        data-body='{"guildId": "{{ row.id }}"}'
+                        type="submit"
+                        form="console-action"
+                        formaction="/admin/ai/training/start"
+                        name="guildId"
+                        value="{{ row.id }}"
                         data-confirms="{{ row.question }}"
                         data-confirms-label="{{ row.yes }}"
                         data-confirms-tone="warning"
-                        data-tells-why
                         {% if row.is_active or not training.is_configured %}disabled{% endif %}>
                     {% if row.can_resume %}{{ <icon name="play" size={13} /> }}{% else %}{{ <icon name="refresh-cw" size={13} /> }}{% endif %}
                     {{ row.action }}

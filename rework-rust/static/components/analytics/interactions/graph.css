@@ -1,0 +1,162 @@
+/* The graph of the interactions and what it counts. It keeps its own dark colours, as
+   a map would. */
+.igraph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  width: 100%;
+  min-height: 620px;
+}
+
+.igraph [hidden] { display: none !important; }
+
+@media (min-width: 1024px) {
+  .igraph { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .igraph__side { grid-column: span 4; }
+  .igraph__stage { grid-column: span 8; }
+}
+
+.igraph__side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+
+.igraph__card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.75rem;
+  background: rgba(24, 25, 26, 0.95);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  animation: igraph-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.igraph__card--padded { gap: 1rem; padding: 1.25rem; }
+
+@keyframes igraph-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.igraph__title { display: flex; align-items: center; gap: 0.75rem; }
+.igraph__title-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  background: rgba(24, 119, 242, 0.1);
+  color: #1877f2;
+}
+.igraph__name { margin: 0; font-size: 0.875rem; font-weight: 700; color: #f1f5f9; }
+.igraph__subtitle { margin: 0; font-size: 0.6875rem; color: #94a3b8; }
+
+.igraph__totals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.igraph__totals > div { display: flex; justify-content: space-between; font-size: 0.75rem; }
+.igraph__totals dt { color: #94a3b8; }
+.igraph__totals dd { margin: 0; font-weight: 700; color: #e2e8f0; }
+.igraph__totals dd.igraph__muted { color: #94a3b8; }
+
+.igraph__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.igraph__profile .igraph__list { margin-top: 1.25rem; }
+.igraph__list-title { font-size: 0.75rem; font-weight: 600; color: #94a3b8; }
+
+.igraph__connector {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: rgba(36, 37, 38, 0.3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms;
+}
+.igraph__connector:hover { border-color: rgba(255, 255, 255, 0.05); background: rgba(36, 37, 38, 0.7); }
+.igraph__rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.igraph__rank svg { color: #fbbf24; }
+.igraph__connector-text { flex: 1; min-width: 0; }
+.igraph__connector-name {
+  display: block;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.igraph__connector:hover .igraph__connector-name,
+.igraph__interlocutor:hover .igraph__interlocutor-name { color: var(--primary-color); }
+.igraph__connector-sub { display: block; font-size: 0.6875rem; color: #94a3b8; }
+
+.igraph__face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+.igraph__face img { width: 100%; height: 100%; border-radius: 999px; object-fit: cover; }
+.igraph__face--md { width: 2rem; height: 2rem; font-size: 0.75rem; }
+.igraph__face--sm { width: 1.5rem; height: 1.5rem; font-size: 0.625rem; }
+.igraph__face--xs { width: 1.25rem; height: 1.25rem; font-size: 0.625rem; }
+
+.igraph__dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1px solid #18191a;
+  border-radius: 999px;
+  background: #747f8d;
+}
+.igraph__face--sm .igraph__dot { width: 0.5rem; height: 0.5rem; }
+.igraph__dot--online { background: #42b72a; }
+.igraph__dot--idle { background: #faa61a; }
+.igraph__dot--dnd { background: #f04747; }
+.igraph__dot--big { right: 0.25rem; bottom: 0.25rem; width: 1.125rem; height: 1.125rem; border-width: 3px; }
+.igraph__dot--inline { position: static; display: inline-block; width: 0.5rem; height: 0.5rem; border: 0; }
+
+.igraph__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+  background: rgba(15, 23, 42, 0.5);
+  color: #94a3b8;
+  font-size: 0.6875rem;
+  line-height: 1.625;
+}
+.igraph__hint svg { flex: none; margin-top: 1px; color: #64748b; }

@@ -16,9 +16,9 @@
         <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"historyCacheSize":0,"refreshOnHistoryMiss":true}'>
         {% include "includes/import_map.html" %}
         {# Before the styles: the page is never painted in the wrong theme. #}
-        <script {% csp %} src='{% static "js/shared/look/theme.js" %}'></script>
-        <link rel="stylesheet" href='{% static "css/shared/base.css" %}'>
-        <link rel="stylesheet" href='{% static "css/layouts/dashboard.css" %}'>
+        <script {% csp %} src='{% static "shared/look/theme.js" %}'></script>
+        <link rel="stylesheet" href='{% static "shared/base.css" %}'>
+        <link rel="stylesheet" href='{% static "layouts/dashboard.css" %}'>
         <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
         <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
         <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
@@ -47,6 +47,8 @@
         <link rel="stylesheet"
               href='{% static "components/forms/field.css" %}'>
         <link rel="stylesheet"
+              href='{% static "components/forms/color_code.css" %}'>
+        <link rel="stylesheet"
               href='{% static "components/forms/channel_select.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/feedback/feedback_dialog.css" %}'>
@@ -74,7 +76,7 @@
         {# After those of the page: what a phone changes in them. #}
         <link rel="stylesheet"
               media="(max-width: 767px)"
-              href='{% static "css/layouts/dashboard_phone.css" %}'>
+              href='{% static "layouts/dashboard_phone.css" %}'>
         <link rel="stylesheet"
               media="(max-width: 767px)"
               href='{% static "components/dashboard/phone/phone_tables.css" %}'>
@@ -93,6 +95,7 @@
           data-select-all-selected="{{ shell.text.e6_multi_select_all_selected }}">
         <a class="skip-link" href="#main-content">{{ shell.text.mlx_skip }}</a>
         {% csrf %}
+        {{ <sign_out_form /> }}
         {{ <sidebar shell={shell} /> }}
         <div class="dashboard__content">
             {{ <topbar shell={shell} lang={lang} has_palette={true} has_tour={true} /> }}
@@ -157,20 +160,20 @@
                 src='{% static "components/dashboard/phone/phone_tables.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/look/computed_styles.js" %}'></script>
+                src='{% static "shared/look/computed_styles.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/forms/declared_actions.js" %}'></script>
+                src='{% static "shared/forms/declared_actions.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/forms/server_channels.js" %}'></script>
         <script {% csp %} src='{% runique_static "js/htmx.min.js" %}' defer></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/navigation/show_part.js" %}'></script>
+                src='{% static "shared/navigation/show_part.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/forms/swapped_forms.js" %}'></script>
+                src='{% static "shared/forms/swapped_forms.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/navigation/command_palette.js" %}'></script>
@@ -179,10 +182,10 @@
                 src='{% static "components/feedback/bot_state.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/messages/notification_sounds.js" %}'></script>
+                src='{% static "shared/messages/notification_sounds.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/messages/notification_alerts.js" %}'></script>
+                src='{% static "shared/messages/notification_alerts.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/feedback/feedback_dialog.js" %}'></script>
@@ -200,7 +203,7 @@
                 src='{% static "components/seasonal/seasonal_skin.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/tracking/page_usage.js" %}'></script>
+                src='{% static "shared/tracking/page_usage.js" %}'></script>
         {% include "includes/error_tracking.html" %}
         {% block scripts %}
         {% endblock scripts %}

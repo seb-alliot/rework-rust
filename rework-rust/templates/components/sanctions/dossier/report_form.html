@@ -1,0 +1,101 @@
+{# The report of a sanction, written. `dossier`: a `Dossier` with its `form`, a
+   `ReportForm` of `pages/dashboard/security/sanctions/dossier/shown_report.rs`. The form
+   `sc-actions` of the page says where it is sent from. Needs `report_form.js`. #}
+{% component sanction_report_form(dossier, text) %}
+{% set form = dossier.form %}
+<form class="section-card stack sc-report-form"
+      id="sc-report-form"
+      method="post"
+      action="{{ dossier.sends }}"
+      hx-post="{{ dossier.sends }}"
+      hx-include="#sc-actions"
+      data-asks-bot
+      data-select-rule="{{ text.sc_select_rule }}"
+      data-add-proof="{{ text.sc_add_proof_link }}">
+    {% if form.reserved %}{{ <callout text={form.reserved} level="warning" /> }}{% endif %}
+    <div class="sc-two">
+        <div class="field">
+            <label class="field__label" for="sc-incident-at">{{ text.sc_incident_datetime }}</label>
+            <input class="input"
+                   id="sc-incident-at"
+                   type="datetime-local"
+                   name="incidentAt"
+                   data-instant="{{ form.incident_at }}"
+                   required>
+        </div>
+        <div class="field">
+            <label class="field__label" for="sc-duration">{{ text.sc_applied_duration }}</label>
+            <input class="input"
+                   id="sc-duration"
+                   type="text"
+                   name="sanctionDurationLabel"
+                   value="{{ form.duration }}"
+                   placeholder="{{ text.sc_duration_ph }}"
+                   required
+                   data-message="{{ text.sc_enter_duration }}">
+        </div>
+    </div>
+    <div class="field">
+        <span class="field__label" id="sc-rules-label">{{ text.sc_broken_rules }}</span>
+        <details class="sc-rules"
+                 data-rules
+                 data-none="{{ text.sc_select_rules_ph }}"
+                 data-some="{{ text.sc_rules_selected }}">
+            <summary data-rules-summary>{{ text.sc_select_rules_ph }}</summary>
+            <div class="sc-rules__list" role="group" aria-labelledby="sc-rules-label">
+                {% for picked in form.rules %}
+                    <label class="sc-rule">
+                        <input type="checkbox"
+                               name="rules"
+                               value="{{ picked.rule.id }}"
+                               data-rule
+                               {% if picked.picked %}checked{% endif %}>
+                        <span><span class="sc-rule__title">{{ <icon
+                            name={picked.rule.icon}
+                            size={12}
+                        /> }}[{{ text.nav_regulation }}] {{ picked.rule.label }}</span><span class="sc-quiet">{{ picked.rule.details }}</span></span>
+                    </label>
+                {% endfor %}
+                {% for rule in form.gone_rules %}
+                    <input type="checkbox"
+                           name="rules"
+                           hidden
+                           checked
+                           value="{{ rule.id }}"
+                           data-rule>
+                {% endfor %}
+            </div>
+        </details>
+        <div class="selected-rule-chips">
+            {% for picked in form.rules %}{{ <picked_rule_chip rule={picked.rule} hidden={not picked.picked} /> }}{% endfor %}
+            {% for rule in form.gone_rules %}{{ <picked_rule_chip rule={rule} /> }}{% endfor %}
+        </div>
+    </div>
+    <div class="field">
+        <label class="field__label" for="sc-reason">{{ text.sc_detailed_reason }}</label>
+        <textarea class="input"
+                  id="sc-reason"
+                  name="detailedReason"
+                  rows="4"
+                  placeholder="{{ text.sc_describe_facts_ph }}"
+                  required>{{ form.reason }}</textarea>
+    </div>
+    <div class="field">
+        {{ <sanction_proof_links links={form.links} text={text} /> }}
+    </div>
+    <div class="field">
+        <label class="field__label" for="sc-notes">{{ text.sc_context_notes }}</label>
+        <textarea class="input"
+                  id="sc-notes"
+                  name="additionalNotes"
+                  rows="2"
+                  placeholder="{{ text.sc_context_ph }}">{{ form.notes }}</textarea>
+    </div>
+</form>
+{% endcomponent sanction_report_form %}
+{# An article the report names, shown once it is ticked. #}
+{% component picked_rule_chip(rule, hidden: bool = false) %}
+<span class="selected-rule-chips__chip"
+      data-chip="{{ rule.id }}"
+      {% if hidden %}hidden{% endif %}>{{ <icon name={rule.icon} size={12} /> }}<span>{{ rule.label }}</span></span>
+{% endcomponent picked_rule_chip %}

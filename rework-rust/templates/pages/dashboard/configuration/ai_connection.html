@@ -5,16 +5,11 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/bare_fields.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/copy_row.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/configuration/ai_connection.css" %}'>
+          href='{% static "pages/dashboard/configuration/ai_connection/ai_connection.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = connection.text %}
@@ -179,5 +174,5 @@
             src='{% static "components/data/copy_row.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/ai_connection.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/ai_connection/ai_connection.js" %}'></script>
 {% endblock scripts %}

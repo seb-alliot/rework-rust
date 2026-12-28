@@ -1,0 +1,183 @@
+{# `screen`: a `CheckoutScreen` of `pages/dashboard/onboarding/steps/checkout/mod.rs`.
+   Everything that may be said is drawn; `steps/checkout.js` shows what the member did.
+   `[data-interval]`: shown for a plan paid by the `month` or by the `year`. #}
+{% set text = screen.text %}
+{% set footer %}
+    {% if screen.offer %}
+        <button class="btn btn-tonal" type="button" data-does="finishes" data-waits>{{ text.obx_co_free }}</button>
+        {{ <onboarding_action label={screen.offer.starts} busy_label={text.obx_co_opening} does="pays" /> }}
+    {% else %}
+        {{ <onboarding_action label={text.obx_co_dashboard} does="finishes" /> }}
+    {% endif %}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.obx_co_title}
+    lead={text.obx_co_lead}
+    footer={footer}
+> %}
+<div data-checkout data-said="{{ screen.said | json_encode }}">
+    <div class="recap">
+        <div class="recap__figures" data-figures hidden>
+            {% for figure in screen.figures %}
+                <div class="section-card">
+                    <span class="recap__disc">{{ <icon name={figure.icon} size={15} /> }}</span>
+                    <b>{{ <onboarding_count_up name={figure.name} /> }}</b>
+                    <span>{{ figure.label }}</span>
+                </div>
+            {% endfor %}
+        </div>
+        <ul class="section-card section-card--flush recap__lines" data-lines hidden>
+            {% for line in screen.lines %}
+                <li data-line="{{ line.step }}" hidden>
+                    <span class="recap__disc">{{ <icon name={line.icon} size={12} /> }}</span>
+                    <span class="recap__label">{{ line.label }}</span>
+                    <span class="recap__value" data-value="{{ line.value }}">{{ line.value }}</span>
+                    {{ <icon name="check" size={13} /> }}
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="recap__count" data-settings-count></p>
+        <section class="recap__dormant" data-dormant hidden>
+            <h2>{{ text.obx_rc_dormant }}</h2>
+            <p>{{ text.obx_rc_dormant_desc }}</p>
+            <div data-dormant-modules></div>
+            <template data-dormant-module>
+                <div class="recap__module">
+                    <span>{{ <icon name="power" size={15} /> }}</span>
+                    <div>
+                        <p data-name></p>
+                        <p data-because></p>
+                    </div>
+                </div>
+            </template>
+        </section>
+        <details class="section-card section-card--flush recap__missing" data-missing hidden>
+            <summary>
+                <span class="list-row__icon">{{ <icon name="plus" size={15} /> }}</span>
+                <span class="list-row__text">
+                    <span class="list-row__label">{{ text.onb_recap_missing_title }} (<span data-missing-count></span>)</span>
+                    <span class="list-row__description">{{ text.onb_recap_missing_hint }}</span>
+                </span>
+                {{ <icon name="chevron-down" size={15} /> }}
+            </summary>
+            <div class="recap__tracks">
+                {% for track in screen.tracks %}
+                    <div data-left-track="{{ track.key }}" hidden>
+                        {% <list_row label={track.label} description={track.outcome} icon={track.icon}> %}
+                        <button class="btn btn-tonal btn-sm"
+                                type="button"
+                                aria-label="{{ track.adds }}"
+                                data-does="adds"
+                                data-track="{{ track.key }}">{{ text.onb_recap_add }}</button>
+                        {% </list_row> %}
+                    </div>
+                {% endfor %}
+            </div>
+        </details>
+    </div>
+    {% if screen.notice %}
+        <div class="plan">
+            <p class="plan__name">{{ screen.notice.title }}</p>
+            <p class="plan__description">{{ screen.notice.description }}</p>
+        </div>
+    {% elif screen.offer %}
+        {% set offer = screen.offer %}
+        <div class="plan">
+            <div class="plan__head">
+                <p class="plan__name">{{ offer.name }}</p>
+                {% if offer.month %}
+                    <div class="plan__price" data-interval="month">
+                        <p><b>{{ offer.month }}</b>/{{ text.obx_co_month }}</p>
+                    </div>
+                {% endif %}
+                {% if offer.year %}
+                    <div class="plan__price" data-interval="year" hidden>
+                        <p><b>{{ offer.year.price }}</b>/{{ text.obx_co_year }}</p>
+                        <p class="plan__per-month">
+                            {{ offer.year.per_month }}
+                            {% if offer.year.saved %}<s>{{ offer.month }}</s>{% endif %}
+                        </p>
+                        {% if offer.year.saved %}<p class="plan__saved">{{ offer.year.saved }}</p>{% endif %}
+                    </div>
+                {% endif %}
+            </div>
+            {% if offer.year %}
+                <div class="plan__intervals" role="group" aria-label="{{ offer.name }}">
+                    <button type="button" aria-pressed="true" data-does="picks" data-picks="month">{{ offer.year.monthly_label }}</button>
+                    <button type="button" aria-pressed="false" data-does="picks" data-picks="year">
+                        {{ offer.year.yearly_label }}
+                        {% if offer.year.saving %}<span>{{ offer.year.saving }}</span>{% endif %}
+                    </button>
+                </div>
+            {% endif %}
+            <p class="plan__description">{{ offer.description }}</p>
+            {% if offer.trial %}
+                <div class="plan__trial">
+                    <p>{{ <icon name="sparkles" size={14} /> }}{{ offer.trial.banner }}</p>
+                    <p>{{ text.obx_co_trial_banner_desc }}</p>
+                </div>
+                <p class="plan__referral" role="status">
+                    <span data-referral="{{ offer.trial.referral }}" hidden>{{ <icon name="gift" size={14} /> }}<span data-referral-said></span></span>
+                </p>
+            {% endif %}
+            <div class="plan__tracks" data-paid-tracks hidden>
+                <p>{{ text.obx_co_pro_summary_title }}</p>
+                <ul>
+                    {% for track in offer.paid_tracks %}
+                        <li data-paid-track="{{ track.key }}" hidden>{{ <icon name={track.icon} size={11} /> }}{{ track.label }}</li>
+                    {% endfor %}
+                </ul>
+                {% if offer.trial %}<p class="plan__includes">{{ offer.trial.includes }}</p>{% endif %}
+            </div>
+            <p class="plan__stripe">{{ <icon name="lock" size={12} /> }}<span>{{ text.obx_co_stripe }}</span></p>
+        </div>
+        <button class="plan-code__opens" type="button" data-does="opens-code">
+            {{ <icon name="ticket" size={13} /> }}{{ text.obx_co_have_code }}
+        </button>
+        <div class="plan-code" data-code-box hidden>
+            <label for="setup-code">{{ text.obx_co_code }}</label>
+            {% <action_form
+                id="onboarding-activation"
+                address={screen.address ~ "/activation"}
+                class="plan-code__field"
+                named={screen.code_form}
+                swap="none"
+                asks_bot={true}
+                unchecked={true}
+            > %}
+            <input class="input"
+                   id="setup-code"
+                   name="code"
+                   placeholder="{{ text.obx_co_code_ph }}">
+            <button class="btn btn-primary"
+                    type="button"
+                    data-why-empty="{{ text.common_reason_fill_field }}"
+                    data-does="applies-code">
+                <span data-when-idle>{{ text.obx_apply }}</span>
+                <span data-when-checking hidden>{{ text.obx_co_checking }}</span>
+            </button>
+            {% </action_form> %}
+        </div>
+        {# The page of the billing answers it: the bot gives the address of Stripe. #}
+        {% <action_form
+            id="onboarding-checkout"
+            address={screen.billing}
+            named={screen.checkout_form}
+            swap="none"
+            asks_bot={true}
+            hidden={true}
+        > %}
+        <input type="hidden" name="plan" value="{{ offer.plan }}">
+        <input type="hidden" name="interval" value="month">
+        <input type="hidden" name="referral_code">
+        {% </action_form> %}
+    {% endif %}
+    {{ <action_form
+        id="onboarding-finish"
+        address={screen.address ~ "/finish"}
+        swap="none"
+        hidden={true}
+    /> }}
+</div>
+{% </onboarding_screen> %}

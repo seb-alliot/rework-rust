@@ -1,8 +1,8 @@
 //! `/dashboard/{guild_id}/triggers` (and `/workflows`): the automations, as
 //! `Workflows.svelte`. The list, its journal and the starting points are written
-//! here, what its buttons change in `writes.rs`; the editor and the replay of a run
-//! are drawn in the browser by `workflows/*.js`, from the rules the bot reads
-//! (`js/shared/workflow/`).
+//! here, what its buttons and the editor change in `writes.rs`; the steps, the graph and
+//! the replay of a run are drawn in the browser by `workflows/*.js`, from the rules the bot reads
+//! (`pages/dashboard/community/workflows/workflow_format/`).
 //! `?view=templates` shows the starting points, `?template=`, `?edit=` and
 //! `?execution=&workflow=` open the editor or a replay.
 mod list;
@@ -29,7 +29,7 @@ use tools::{
     page::page_links::link_to,
     writing::translated_texts::{Texts, text, texts},
 };
-pub use writes::change_workflow;
+pub use writes::{change_workflow, save_workflow};
 
 const TEMPLATE: &str = "pages/dashboard/community/workflows.html";
 /// What the filters and the buttons change: alone when htmx asks.

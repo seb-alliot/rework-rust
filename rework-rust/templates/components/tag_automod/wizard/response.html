@@ -1,0 +1,126 @@
+{# The second step of `wizard.html`: what is done, for how long, and what follows. #}
+{% component tag_rule_response(wizard, text) %}
+<section class="stack" data-wizard-step="response" hidden>
+    <p class="tam-question"
+       data-response-question
+       data-question="{{ text.tam_wiz_response_q }}"></p>
+    <div class="tam-choices tam-choices--actions"
+         role="radiogroup"
+         aria-label="{{ text.tam_wiz_step_response }}">
+        {% for action in wizard.actions %}
+            <label class="tam-choice">
+                <input type="radio"
+                       name="action"
+                       value="{{ action.value }}"
+                       {% if action.value == wizard.action %}checked{% endif %}>
+                <span><b>{{ <icon name={action.icon} size={14} /> }}{{ action.label }}</b><small>{{ action.hint }}</small></span>
+            </label>
+        {% endfor %}
+    </div>
+    {% if not wizard.jail_configured %}
+        <div data-when="action"
+             data-is="JAIL"
+             {% if wizard.action != "JAIL" %}hidden{% endif %}>
+            {{ <callout text={text.tam_no_jail} level="warning" /> }}
+        </div>
+    {% endif %}
+    <fieldset class="field tam-part"
+              data-when="action"
+              data-is="TIMEOUT JAIL BAN"
+              {% if not wizard.lasts %}hidden disabled{% endif %}>
+        <label class="field__label" for="durationMin">{{ text.tam_wiz_duration }}</label>
+        <input class="input"
+               id="durationMin"
+               type="number"
+               name="durationMin"
+               min="1"
+               value="{{ wizard.duration }}">
+        {{ <duration_presets name="durationMin" presets="10 60 360 1440 10080" label={text.tam_wiz_duration} /> }}
+        <p class="tam-hint"
+           data-when="action"
+           data-is="JAIL"
+           {% if wizard.action != "JAIL" %}hidden{% endif %}>{{ text.tam_wiz_jail_lift }}</p>
+    </fieldset>
+    <fieldset class="field tam-part"
+              data-when="action"
+              data-is="ROLE"
+              data-stays-sent
+              {% if wizard.action != "ROLE" %}hidden{% endif %}>
+        <label class="field__label" for="roleId">{{ text.tam_wiz_role }}</label>
+        <select class="input" id="roleId" name="roleId">
+            <option value="">{{ text.tam_wiz_role_ph }}</option>
+            {% for role in wizard.roles %}
+                <option value="{{ role.id }}"
+                        {% if role.id == wizard.role_id %}selected{% endif %}>{{ role.name }}</option>
+            {% endfor %}
+        </select>
+    </fieldset>
+    <fieldset class="field tam-part"
+              data-when="action"
+              data-is="TICKET DM"
+              data-stays-sent
+              {% if wizard.action != "TICKET" and wizard.action != "DM" %}hidden{% endif %}>
+        <label class="field__label" for="tag-message">
+            <span data-when="action"
+                  data-is="TICKET"
+                  {% if wizard.action != "TICKET" %}hidden{% endif %}>{{ text.tam_wiz_ticket_msg }}</span><span data-when="action"
+  data-is="DM"
+  {% if wizard.action != "DM" %}hidden{% endif %}>{{ text.tam_wiz_dm_msg }}</span>
+        </label>
+        <textarea class="input"
+                  id="tag-message"
+                  name="message"
+                  rows="3"
+                  maxlength="1500"
+                  data-placeholders='{"TICKET": "{{ text.tam_wiz_ticket_ph }}", "DM": "{{ text.tam_wiz_dm_ph }}"}'>{{ wizard.message }}</textarea>
+        <p class="tam-variables">
+            <span>{{ text.tam_wiz_variables }}</span>{% for variable in ["{user}", "{tag}", "{server}", "{delay}"] %}
+            <button type="button" data-variable="{{ variable }}">{{ variable }}</button>
+        {% endfor %}
+    </p>
+</fieldset>
+<fieldset class="tam-escalate tam-part"
+          data-when="action"
+          data-is="ALERT DM TICKET ROLE WARN TIMEOUT JAIL"
+          {% if wizard.action == "KICK" or wizard.action == "SOFTBAN" or wizard.action == "BAN" %}hidden disabled{% endif %}>
+    <label class="tam-switch tam-switch--wide">
+        <span>{{ text.tam_wiz_escalate }}<small>{{ text.tam_wiz_escalate_hint }}</small></span>
+        <input class="toggle"
+               type="checkbox"
+               role="switch"
+               name="escalate"
+               aria-label="{{ text.tam_wiz_escalate }}"
+               {% if wizard.escalate %}checked{% endif %}>
+    </label>
+    <fieldset class="tam-row tam-part"
+              data-when="escalate"
+              data-is="on"
+              {% if not wizard.escalate %}hidden disabled{% endif %}>
+        <div class="field">
+            <label class="field__label" for="escalateAfterMin">{{ text.tam_wiz_escalate_after }}</label>
+            <input class="input"
+                   id="escalateAfterMin"
+                   type="number"
+                   name="escalateAfterMin"
+                   min="1"
+                   value="{% if wizard.escalate_after %}{{ wizard.escalate_after }}{% else %}1440{% endif %}">
+            <input type="hidden"
+                   name="escalateDurationMin"
+                   value="{{ wizard.escalate_duration }}">
+            {{ <duration_presets name="escalateAfterMin" presets="60 360 1440 4320" label={text.tam_wiz_escalate_after} /> }}
+        </div>
+        <div class="field">
+            <label class="field__label" for="escalateAction">{{ text.tam_wiz_escalate_then }}</label>
+            <select class="input" id="escalateAction" name="escalateAction">
+                {% for action in wizard.escalations %}
+                    <option value="{{ action.value }}"
+                            {% if action.value == wizard.escalate_action or (not wizard.escalate_action and action.value == "KICK") %} selected{% endif %}>
+                        {{ action.label }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    </fieldset>
+</fieldset>
+</section>
+{% endcomponent tag_rule_response %}

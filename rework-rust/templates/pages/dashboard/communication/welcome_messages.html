@@ -4,7 +4,6 @@
     {{ welcome.text.announcements_page_title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
@@ -16,24 +15,20 @@
     <link rel="stylesheet"
           href='{% static "components/discord/button_message_preview.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/inline_feedback.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/welcome/appearance.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/communication/welcome_messages.css" %}'>
+          href='{% static "pages/dashboard/communication/welcome_messages/welcome_messages.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/communication/_welcome_messages_content.html" %}
@@ -48,10 +43,10 @@
         <script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>
         <script {% csp %} type="module" src='{% static "components/forms/emojis.js" %}'></script>
         <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
-        <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/message_form.js" %}'></script>
-        <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/auto_roles.js" %}'></script>
-        <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/thread_forms.js" %}'></script>
-        <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/thread_menu_preview.js" %}'></script>
-        <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/welcome_messages/experiments.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "pages/dashboard/communication/welcome_messages/message_form.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "pages/dashboard/communication/welcome_messages/auto_roles.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "pages/dashboard/communication/welcome_messages/thread_forms.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "pages/dashboard/communication/welcome_messages/thread_menu_preview.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "pages/dashboard/communication/welcome_messages/experiments.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

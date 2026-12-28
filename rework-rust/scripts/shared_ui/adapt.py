@@ -42,9 +42,9 @@ def their_stylesheet(tera: Path) -> str:
 
 
 def without_our_rules(css: str) -> str:
-    """Drops what `static/css/shared/base.css` already says, for every page: the reset, the
+    """Drops what `static/shared/base.css` already says, for every page: the reset, the
     focus ring and the colors. Only the variables we don't have stay."""
-    base = (PROJECT / "static/css/shared/base.css").read_text()
+    base = (PROJECT / "static/shared/base.css").read_text()
     ours = set(re.findall(r"(--[\w-]+)\s*:", base))
     start = css.index(".sr-only {")
     tokens = re.sub(r"/\*.*?\*/", "", css[:start], flags=re.S)

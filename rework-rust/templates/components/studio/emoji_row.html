@@ -9,10 +9,9 @@
 {% else %}
     {% set steps = [main, {"value": "look", "label": text.studio_step_style}] %}
 {% endif %}
-{% set said = {"created": text.studio_created, "copied": text.studio_copied, "failed": text.studio_failed, "unrendered": text.studio_render_failed} %}
+{% set said = {"copied": text.studio_copied, "failed": text.studio_failed, "unrendered": text.studio_render_failed} %}
 <div class="studio-tool"
      data-emoji-row="{{ mode }}"
-     data-address="{{ studio.emojis_address }}"
      data-icons='{% static "data/studio_icons.json" %}'
      {% if studio.slots %}data-free="{{ studio.slots.total - studio.slots.used }}"{% endif %}
      {% if studio.can_upload %}data-can-upload{% endif %}
@@ -40,11 +39,8 @@
             <button class="btn btn-primary btn-md btn-full" type="button" data-creates disabled>{{ <icon name="plus" size={15} /> }}<span data-label="{{ text.studio_create }}"></span></button>
             <button class="btn btn-secondary btn-md btn-full" type="button" data-downloads="zip" disabled>{{ <icon name="copy" size={15} /> }}{{ text.studio_download_zip }}</button>
             <button class="btn btn-secondary btn-md btn-full" type="button" data-downloads="strip" disabled>{{ <icon name="copy" size={15} /> }}{{ text.studio_download_strip }}</button>
-            <div class="studio-made" data-made hidden>
-                <code></code>
-                <div><button class="btn btn-secondary btn-sm" type="button" data-copies-made>{{ <icon name="copy" size={15} /> }}{{ text.studio_copy }}</button></div>
-                <p class="studio-hint">{{ text.studio_where_to_use }}</p>
-            </div>
+            {% <studio_sent_drawing address={studio.emojis_address} name="drawn_emojis" target="next [data-made]"> %}<input type="hidden" name="tool" value="row">{% </studio_sent_drawing> %}
+            {{ <studio_made_emojis text={text} /> }}
         </div>
         {% </section_card> %}
     </div>

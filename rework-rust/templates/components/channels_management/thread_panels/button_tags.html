@@ -1,0 +1,57 @@
+{# The tags of the forum a button posts in. Its fields name the form `own`. #}
+{% component panel_button_tags(button, key: string, own: string, settings, limits, text) %}
+<fieldset class="stack settings-form"
+          data-when="target"
+          data-is="forum"
+          data-stays-sent
+          {% if settings.target != "forum" %}hidden{% endif %}>
+    <h5>{{ text.tp_forum_tags_title }}</h5>
+    <div data-tags="unpicked" hidden>
+        {{ <callout text={text.tp_forum_pick_first} /> }}
+    </div>
+    <div data-tags="empty" hidden>
+        {{ <callout text={text.tp_forum_no_tags} /> }}
+    </div>
+    <div class="field-pair" data-tags="some">
+        {% <field
+            id={"tags-" ~ key}
+            label={text.tp_forced_tags_label}
+            hint={text.tp_forced_tags_hint}
+        > %}{{ <multi_select form={own}
+            id={"tags-" ~ key}
+            name="forumTagIds"
+            options={button.tags}
+            values={settings.forum_tag_ids}
+            placeholder={text.tp_tags_placeholder}
+            described_by={"tags-" ~ key ~ "-help"}
+            most={limits.tags}
+        /> }}{% </field> %}
+        {% <field
+            id={"offered-" ~ key}
+            label={text.tp_choice_tags_label}
+            hint={text.tp_choice_tags_hint}
+        > %}{{ <multi_select form={own}
+            id={"offered-" ~ key}
+            name="forumChoiceTagIds"
+            options={button.tags}
+            values={settings.forum_choice_tag_ids}
+            placeholder={text.tp_tags_placeholder}
+            described_by={"offered-" ~ key ~ "-help"}
+            most={limits.offered_tags}
+        /> }}{% </field> %}
+        {% <field id={"resolved-" ~ key} label={text.tp_resolved_tag_label} hint={text.tp_resolved_tag_hint}> %}
+        <select form="panel-button-{{ key }}" class="input"
+                id="resolved-{{ key }}"
+                name="resolvedTagId"
+                data-or-null
+                aria-describedby="resolved-{{ key }}-help">
+            <option value="">{{ text.tp_resolved_tag_none }}</option>
+            {% for tag in button.tags %}
+                <option value="{{ tag.id }}"
+                        {% if tag.id == settings.resolved_tag_id %}selected{% endif %}>{{ tag.name }}</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+    </div>
+</fieldset>
+{% endcomponent panel_button_tags %}

@@ -9,7 +9,7 @@
            href="{{ bestiary.exports }}"
            download="{{ bestiary.export_name }}"
            title="{{ text.eco_bestiary_export_hint }}">{{ <icon name="download" size={15} /> }}{{ text.eco_bestiary_export }}</a>
-        {# Sent by `js/pages/dashboard/economy/rpg.js`, once read and confirmed. #}
+        {# Sent by `pages/dashboard/economy/rpg/rpg.js`, once read and confirmed. #}
         {% <sent_form name="bestiary_file" id="bestiary-file" address={bestiary.import.address} class="rpg-import" files={true}> %}
         <label class="btn btn-ghost btn-sm"
                title="{{ text.eco_bestiary_import_hint }}">

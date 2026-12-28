@@ -1,0 +1,30 @@
+{# The accounts and what ties them, drawn. Of `_double_accounts.html`. #}
+{% if accounts.network is none %}
+    {{ failed }}
+{% else %}
+    {% <section_card title={text.da_suspicious_network} description={text.da_graph_hint} icon="git-merge"> %}
+    <div class="da-network"
+         data-network
+         data-proof="{{ text.da_suspicion_proof }}"
+         data-link-label="{{ text.da_link_label }}"
+         data-no-detail="{{ text.da_no_detail }}"
+         data-suspect-score="{{ text.da_suspect_score }}"
+         data-alt="{{ text.da_alt_suspected }}"
+         data-link-aria="{{ text.da_link_aria }}">
+        <div class="da-network__bar">
+            <button class="btn btn-secondary btn-sm" type="button" data-reorganize>
+                {{ <icon name="refresh-cw" size={15} /> }}{{ text.da_reorganize }}
+            </button>
+        </div>
+        <div class="da-network__frame">
+            <svg class="da-network__svg"
+                 viewBox="0 0 800 500"
+                 role="img"
+                 aria-label="{{ text.da_graph_aria }}">
+            </svg>
+            <div class="da-network__tip" data-tip hidden></div>
+        </div>
+        <script type="application/json" data-network-data>{{ accounts.network | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
+    </div>
+    {% </section_card> %}
+{% endif %}

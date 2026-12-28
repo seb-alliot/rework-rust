@@ -1,0 +1,3 @@
+.onboarding-choices { display: grid; gap: 0.625rem; }
+.onboarding-choices > * { min-width: 0; }
+.onboarding-choices__label { font-size: 0.8125rem; font-weight: 600; }

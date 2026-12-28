@@ -1,0 +1,84 @@
+{# `wellbeing`: a `WellbeingPage` of `pages/dashboard/staff/wellbeing/lib.rs`. Alone when
+   htmx asks: what is done with an access draws `#wb-above`, `#wb-access` and the review again. #}
+{% set text = wellbeing.text %}
+{% set cell = wellbeing.cell %}
+{% <page_header title={text.wb_title} description={text.wb_desc} module={wellbeing.module}> %}
+{% if cell and cell.new_case %}
+    <button class="btn btn-primary" type="button" data-new-case>
+        {{ <icon name="plus" size={15} /> }}{{ text.wb_new_case }}
+    </button>
+{% endif %}
+{% </page_header> %}
+{% if wellbeing.is_off %}
+    {{ <module_off module={wellbeing.module} title={text.wb_title} /> }}
+{% elif wellbeing.has_failed %}
+    {{ <callout text={text.toast_wb_load_failed} level="danger" /> }}
+{% elif cell %}
+    {% set here = cell.here %}
+    <div class="wb stack" id="wb" data-shown="{{ cell.shown }}">
+        {{ <action_form
+            id="wb-access-deeds"
+            address={here}
+            only_htmx={true}
+            asks_bot={true}
+            swap="none"
+            select_oob="#wb-above,#wb-access,#wb-section-review"
+            sync="this:drop"
+            disables="[form=wb-access-deeds]"
+            hidden={true}
+        /> }}
+        <div class="wb-part" id="wb-above">
+        {{ <wb_notices cell={cell} here={here} text={text} /> }}
+        </div>
+        {% if cell.tabs | length > 1 %}
+            {{ <tabs label={text.wb_tabs_label} tabs={cell.tabs} active={cell.shown} /> }}
+        {% endif %}
+        {% for tab in cell.tabs %}
+            <div class="stack"
+                 id="panel-{{ tab.id }}"
+                 role="tabpanel"
+                 {% if cell.tabs | length > 1 %}aria-labelledby="tab-{{ tab.id }}"{% endif %}
+                 {% if tab.id != cell.shown %}hidden{% endif %}>
+                {% if tab.id == "profiles" %}
+                    {% if cell.people %}{{ <wb_people people={cell.people} text={text} /> }}{% endif %}
+                {% elif tab.id == "cases" %}
+                    {{ <wb_cases_tab cell={cell} here={here} text={text} /> }}
+                {% elif tab.id == "stats" %}
+                    <div class="wb-review"
+                         id="wb-review"
+                         data-failed="{{ text.toast_wb_load_failed }}"
+                         aria-live="polite">
+                        <div class="wb-review__waits" aria-busy="true"></div>
+                    </div>
+                {% elif tab.id == "access" %}
+                    <div class="wb-part" id="wb-access" data-waiting="{{ tab.count or "" }}">
+                    {% if cell.requests %}
+                        <div class="stack">
+                            {{ <wb_access_requests requests={cell.requests} here={here} text={text} /> }}
+                        </div>
+                    {% endif %}
+                    {% if cell.log %}{{ <wb_access_log log={cell.log} api={cell.api} here={here} text={text} /> }}{% endif %}
+                    </div>
+                {% elif tab.id == "settings" %}
+                    {% if cell.settings %}
+                        {{ <wb_settings set={cell.settings} here={here} text={text} /> }}
+                    {% else %}
+                        {{ <callout text={text.toast_wb_management_only} level="danger" /> }}
+                    {% endif %}
+                {% elif tab.id == "custom" %}
+                    {% if cell.custom %}{{ <wb_customization custom={cell.custom} here={here} text={text} /> }}{% endif %}
+                {% elif tab.id == "resources" %}
+                    {% if cell.help %}{{ <wb_resources help={cell.help} here={here} text={text} /> }}{% endif %}
+                    {% if cell.panel %}{{ <wb_report_panel panel={cell.panel} here={here} text={text} /> }}{% endif %}
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    {% if cell.list and cell.may_write %}
+        {{ <wb_close_case cell={cell} here={here} text={text} /> }}
+    {% endif %}
+    {% if cell.new_case %}{{ <wb_new_case offered={cell.new_case} api={cell.api} here={here} text={text} /> }}{% endif %}
+    {% if cell.is_director %}
+        {{ <wb_emergency_access here={here} needs_second_key={cell.needs_second_key} text={text} /> }}
+    {% endif %}
+{% endif %}

@@ -1,0 +1,108 @@
+{# The rules of the server on the tags. Of `_tag_automod.html`. #}
+{% if not content.is_new %}
+    {% set rule_actions -%}
+        <a class="btn btn-ghost btn-sm"
+           href="{{ tags.here }}{% if not content.templates %}?templates=1{% endif %}"
+           hx-boost="true"
+           hx-target="#tag-automod"
+           hx-select="#tag-automod">{{ <icon
+               name="sparkles"
+               size={15}
+           /> }}{{ text.tam_templates_btn }}</a>
+        {% if content.may_add %}
+            <a class="btn btn-primary btn-sm" href="{{ content.new_rule }}" hx-boost="true">{{ <icon name="plus" size={15} /> }}{{ text.tam_new_rule }}</a>
+        {% else %}
+            <button class="btn btn-primary btn-sm" type="button" disabled>
+                {{ <icon name="plus" size={15} /> }}{{ text.tam_new_rule }}
+            </button>
+        {% endif %}
+    {%- endset %}
+    {% <section_card title={text.tam_rules_title} description={content.rules_desc} icon="list-checks" actions={rule_actions}> %}
+    {% if not content.rules %}
+        {% <empty_state
+            title={text.tam_rules_empty}
+            description={text.tam_rules_empty_desc}
+            icon="tag"
+        > %}<a class="btn btn-primary btn-sm" href="{{ content.new_rule }}" hx-boost="true">{{ text.tam_new_rule }}</a>{% </empty_state> %}
+    {% else %}
+        <div class="tam-rules">
+            {% for rule in content.rules %}
+                <article class="tam-rule">
+                    <header class="tam-rule__head">
+                        {% if rule.icon_url %}
+                            <img class="tam-rule__icon"
+                                 src="{{ rule.icon_url }}"
+                                 alt=""
+                                 loading="lazy">
+                        {% else %}
+                            <span class="tam-rule__icon">{{ <icon name={rule.icon} size={18} /> }}</span>
+                        {% endif %}
+                        <div class="tam-rule__text">
+                            <p class="tam-rule__name">{{ rule.name }}</p>
+                            <p class="tam-hint">{{ rule.target }}</p>
+                        </div>
+                        <button class="toggle"
+                                type="submit"
+                                form="tag-actions"
+                                formaction="{{ tags.here }}/rules/{{ rule.id }}/switch"
+                                role="switch"
+                                name="enabled"
+                                value="{% if rule.enabled %}off{% else %}on{% endif %}"
+                                aria-checked="{% if rule.enabled %}true{% else %}false{% endif %}"
+                                aria-label="{{ rule.name }}"
+                                {% if locked %}disabled{% endif %}></button>
+                    </header>
+                    <div class="tam-badges">
+                        {% if rule.allowed %}
+                            <span class="tam-badge tam-badge--allowed">{{ text.tam_badge_allowed }}</span>
+                        {% else %}
+                            <span class="tam-badge">{{ rule.action }}</span>
+                            {% if rule.escalation %}<span class="tam-badge tam-badge--escalate">{{ rule.escalation }}</span>{% endif %}
+                        {% endif %}
+                        {% if rule.fleet %}<span class="tam-badge tam-badge--fleet">{{ rule.fleet }}</span>{% endif %}
+                    </div>
+                    <footer class="tam-rule__foot">
+                        <a class="btn btn-ghost btn-sm" href="{{ rule.edit }}" hx-boost="true">{{ <icon name="pencil" size={15} /> }}{{ text.tam_edit }}</a>
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="submit"
+                                form="tag-actions"
+                                formaction="{{ tags.here }}/rules/{{ rule.id }}/remove"
+                                data-undo="{{ rule.deleted }}"
+                                aria-label="{{ rule.delete_label }}"
+                                title="{{ rule.delete_label }}"
+                                {% if locked %}disabled{% endif %}>
+                            {{ <icon name="trash-2" size={15} /> }}
+                        </button>
+                    </footer>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% if content.wave_blocks %}
+        <div class="tam-wave-blocks">
+            <p class="tam-subtitle">{{ text.tam_wave_blocks_title }}</p>
+            {% for block in content.wave_blocks %}
+                <div class="tam-wave-block">
+                    <span>{{ block.text }}</span>
+                    <span class="tam-wave-block__actions">
+                        <button class="btn btn-secondary btn-sm"
+                                type="submit"
+                                form="tag-actions"
+                                formaction="{{ tags.here }}/rules/{{ block.id }}/keep"
+                                {% if locked %}disabled{% endif %}>{{ text.tam_make_permanent }}</button>
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="submit"
+                                form="tag-actions"
+                                formaction="{{ tags.here }}/rules/{{ block.id }}/remove"
+                                aria-label="{{ block.delete_label }}"
+                                title="{{ block.delete_label }}"
+                                {% if locked %}disabled{% endif %}>
+                            {{ <icon name="x" size={15} /> }}
+                        </button>
+                    </span>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% </section_card> %}
+{% endif %}

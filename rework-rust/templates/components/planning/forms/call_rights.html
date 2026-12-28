@@ -1,0 +1,49 @@
+{# Who may plan calls. #}
+{% component plan_calls(calls, here: string, text, @csrf_token: string) %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary" type="submit" form="plan-calls-form">{{ text.common_save }}</button>
+{%- endset %}
+{% <modal id="plan-calls" title={text.planning_call_perms_tooltip} close_label={text.planning_close_aria} footer={footer} closes_to={here}> %}
+<form class="stack"
+      id="plan-calls-form"
+      method="post"
+      action="{{ calls.sends }}"
+      hx-post="{{ calls.sends }}"
+      hx-disabled-elt="[form=plan-calls-form]">
+    <input type="hidden" name="runique_form" value="call_rights">
+    {% csrf %}
+    <select class="input"
+            name="mode"
+            aria-label="{{ text.planning_call_perms_tooltip }}">
+        <option value="EVERYONE">{{ text.planning_perm_everyone }}</option>
+        <option value="RESTRICTED"{% if calls.is_restricted %} selected{% endif %}>{{ text.planning_perm_restricted }}</option>
+    </select>
+    <fieldset class="settings-form"
+              data-when="mode"
+              data-is="EVERYONE"
+              {% if calls.is_restricted %}hidden disabled{% endif %}>
+        <p class="plan-form__zone">{{ text.planning_perm_everyone_hint }}</p>
+    </fieldset>
+    <fieldset class="settings-form stack"
+              data-when="mode"
+              data-is="RESTRICTED"
+              {% if not calls.is_restricted %}hidden disabled{% endif %}>
+        <fieldset class="plan-chips">
+            <legend>{{ text.planning_perm_roles }}</legend>
+            {% for role in calls.roles %}
+                <label class="plan-chip">
+                    <input type="checkbox"
+                           name="allowedRoleIds"
+                           value="{{ role.id }}"
+                           {% if role.picked %}checked{% endif %}>
+                    {{ role.name }}
+                </label>
+            {% endfor %}
+            {% if not calls.roles %}<p class="plan-side__empty">{{ text.planning_perm_no_roles }}</p>{% endif %}
+        </fieldset>
+        {{ <plan_members name="allowedUserIds" label={text.planning_perm_members} members={calls.members} text={text} /> }}
+    </fieldset>
+</form>
+{% </modal> %}
+{% endcomponent plan_calls %}

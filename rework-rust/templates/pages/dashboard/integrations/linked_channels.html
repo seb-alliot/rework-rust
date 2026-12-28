@@ -11,10 +11,9 @@
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/inline_feedback.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/integrations/linked_channels.css" %}'>
+          href='{% static "pages/dashboard/integrations/linked_channels/linked_channels.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = linked_channels.text %}
@@ -41,8 +40,8 @@
             src='{% static "components/actions/copy.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/integrations/link_targets.js" %}'></script>
+            src='{% static "pages/dashboard/integrations/linked_channels/link_targets.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/integrations/refused_switches.js" %}'></script>
+            src='{% static "pages/dashboard/integrations/shared/refused_switches.js" %}'></script>
 {% endblock scripts %}

@@ -4,7 +4,7 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
-    address,
+    DEEDS, address,
     answer::{Status, Suggestion},
 };
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
@@ -139,10 +139,11 @@ impl Reader<'_> {
             voters_of: self
                 .sees_voters
                 .then(|| title.as_ref().unwrap_or(&author).clone()),
-            pins: self
-                .lists
-                .as_ref()
-                .map(|lists| lists.pins_of(&suggestion.id)),
+            pins: self.lists.as_ref().map(|lists| {
+                let id = urlencoding::encode(&suggestion.id);
+                let pins = address(self.guild_id, &format!("/items/{id}/pins"), &[]);
+                lists.pins_sent(&suggestion.id, &pins, DEEDS)
+            }),
             deletion: self.deletes.then(|| {
                 format!(
                     "{}\n\n{}\n\n• {}\n• {}",

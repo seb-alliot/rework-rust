@@ -1,0 +1,6 @@
+/* A field under the other, as Discord puts those that aren't inline. */
+.discord-embed-preview__fields.onboarding-live__fields { grid-template-columns: minmax(0, 1fr); }
+.onboarding-live :is([data-embed-text], [data-embed-fields]):empty { display: none; }
+.onboarding-live__fields .onboarding-embed__mention { display: inline-block; }
+.onboarding-live__note { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.625; }
+.onboarding-live__note .icon { flex: none; margin-top: 0.1875rem; }

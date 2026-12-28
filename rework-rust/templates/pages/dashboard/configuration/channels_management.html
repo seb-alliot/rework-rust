@@ -22,14 +22,11 @@
           href='{% static "components/discord/embed_preview.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/choice_cards.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/color_picker.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/markdown_field.css" %}'>
     <link rel="stylesheet"
@@ -41,7 +38,7 @@
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/configuration/channels_management.css" %}'>
+          href='{% static "pages/dashboard/configuration/channels_management/channels_management.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/configuration/_channels_management_content.html" %}
@@ -69,32 +66,32 @@
             src='{% static "components/actions/tabs.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/channels_management/sent_settings.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/channels_management/sent_settings.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/channels_management/kept_rows.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/channels_management/kept_rows.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/channels_management/by_channel.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/channels_management/by_channel.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/channels_management/auto_threads.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/channels_management/auto_threads.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/channels_management/thread_panels.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/channels_management/thread_panels.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/channels_management/pinned_messages.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/channels_management/pinned_messages.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/channels_management/own_counters.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/channels_management/own_counters.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/channels_management/generators.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/channels_management/generators.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/channels_management/temp_voice_panel.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/channels_management/temp_voice_panel.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/channels_management/open_temp_channels.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/channels_management/open_temp_channels.js" %}'></script>
 {% endblock scripts %}

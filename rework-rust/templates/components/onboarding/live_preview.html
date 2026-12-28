@@ -1,0 +1,24 @@
+{# An embed of the bot that follows what is picked: `live_preview.js` writes it, in the
+   Markdown of Discord. `title` never changes, unless the script says another. `button`:
+   its label, under the embed. `note`: the icon of the line under the preview, which the
+   script writes too. #}
+{% component onboarding_live_preview(channel: string, title: string, button: string = "", note: string = "") %}
+{% set embed %}
+    {% <discord_embed_preview title={title}> %}
+    <div class="onboarding-embed__text" data-embed-text></div>
+    <dl class="discord-embed-preview__fields onboarding-live__fields" data-embed-fields></dl>
+    {% </discord_embed_preview> %}
+    {% if button %}
+        <div class="discord-button-message-preview__row">
+            <span class="discord-button-message-preview__button discord-button-message-preview__button--primary">{{ button }}</span>
+        </div>
+    {% endif %}
+{% endset %}
+<div class="onboarding-live" data-live-preview>
+    {{ <discord_message_preview channel={channel} sanitized_extra_html={embed} /> }}
+    {{ body }}
+    {% if note %}
+        <p class="onboarding-live__note">{{ <icon name={note} size={13} /> }}<span data-preview-note></span></p>
+    {% endif %}
+</div>
+{% endcomponent onboarding_live_preview %}

@@ -6,9 +6,9 @@ use super::{
     add_person_note, add_step, answer_reporter, apply_case_plan, ask_access, cancel_dissolution,
     change_case, confirm_accesses, correct_case_note, decide_access, delete_person_note,
     dismiss_signal, end_access, entrusted_case, extend_person_note, give_to_network, import_words,
-    new_plan_task, new_resource, new_word, open_new_case, post_panel, remove_case_document,
-    remove_case_task, remove_step, rename_step, save_resources, save_settings, save_words,
-    tag_person, tick_case_task, use_usual_steps, wellbeing,
+    new_plan_task, new_resource, new_word, open_new_case, post_panel, print_case,
+    remove_case_document, remove_case_task, remove_step, rename_step, save_resources,
+    save_settings, save_words, tag_person, tick_case_task, use_usual_steps, wellbeing,
 };
 use dashboard_frame::not_found::page;
 
@@ -27,6 +27,7 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/wellbeing/cases/{case_id}/plan" => post(apply_case_plan), name = "server_wellbeing_case_plan",
         "/dashboard/{guild_id}/wellbeing/cases/{case_id}/documents" => post(add_case_document), name = "server_wellbeing_case_documents",
         "/dashboard/{guild_id}/wellbeing/cases/{case_id}/documents/{document_id}/remove" => post(remove_case_document), name = "server_wellbeing_case_document_remove",
+        "/dashboard/{guild_id}/wellbeing/cases/{case_id}/print" => post(print_case), name = "server_wellbeing_case_print",
         "/dashboard/{guild_id}/wellbeing/cases/{case_id}/{deed}" => post(act_on_case), name = "server_wellbeing_case_action",
         "/dashboard/{guild_id}/wellbeing/network/{case_id}" => page(entrusted_case), name = "server_wellbeing_network_case",
         "/dashboard/{guild_id}/wellbeing/network/{case_id}/notes" => post(add_network_note), name = "server_wellbeing_network_notes",

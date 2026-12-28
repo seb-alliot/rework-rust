@@ -1,5 +1,5 @@
 {# `verification`: a `VerificationPage` of `pages/public_pages/verification/mod.rs`.
-   The session is read and the newcomer sent on by `js/pages/verification.js`. #}
+   The session is read and the newcomer sent on by `pages/verification/verification.js`. #}
 {% extends "layouts/public.html" %}
 {% block title %}
     {{ verification.text.vfy_footer }}
@@ -10,7 +10,7 @@
     <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/privacy_notice.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/verification.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/verification/verification.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = verification.text %}
@@ -137,5 +137,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/verification.js" %}'></script>
+            src='{% static "pages/verification/verification.js" %}'></script>
 {% endblock scripts %}

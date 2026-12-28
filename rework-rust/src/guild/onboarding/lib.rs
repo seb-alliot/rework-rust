@@ -130,14 +130,12 @@ pub async fn complete(
 
     let reason = if deferred {
         "différé depuis welcome"
-    } else if !SETTINGS.sells_plans
-        || plan::is_served_by(
-            &plan,
-            subscription.as_deref(),
-            &access_type,
-            code.as_deref(),
-        )
-    {
+    } else if plan::is_served_by(
+        &plan,
+        subscription.as_deref(),
+        &access_type,
+        code.as_deref(),
+    ) {
         "dernier écran, rien à payer"
     } else {
         "dernier écran, offre gratuite"
@@ -162,6 +160,32 @@ pub async fn complete(
         acquisition::reached(&engine.db, guild_id, vec![completed]);
     }
     Ok(Json(json!({ "ok": true })).into_response())
+}
+
+/// Whether the server ends its setup with nothing to pay; `false` for an unknown one.
+pub async fn is_free_to_end(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
+    let known: Option<(String, Option<String>, String, Option<String>)> =
+        guild::Entity::find_by_id(guild_id)
+            .select_only()
+            .columns([
+                guild::Column::Plan,
+                guild::Column::StripeSubscriptionId,
+                guild::Column::AccessType,
+                guild::Column::ActivationCode,
+            ])
+            .into_tuple()
+            .one(db)
+            .await?;
+    Ok(
+        known.is_some_and(|(plan, subscription, access_type, code)| {
+            plan::is_served_by(
+                &plan,
+                subscription.as_deref(),
+                &access_type,
+                code.as_deref(),
+            )
+        }),
+    )
 }
 
 /// What an administrator of the bot gets when they end a server's setup.

@@ -8,10 +8,7 @@
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
@@ -19,7 +16,7 @@
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/message_search.css" %}'>
+          href='{% static "pages/dashboard/moderation/message_search/message_search.css" %}'>
 {% endblock styles %}
 {% block content %}
     {{ <page_header title={search.text.ms_page_title} description={search.text.ms_page_desc} /> }}
@@ -33,5 +30,5 @@
     {% endif %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/live/reload_later.js" %}'></script>
+            src='{% static "shared/live/reload_later.js" %}'></script>
 {% endblock scripts %}

@@ -1,0 +1,188 @@
+{# `board`: a `Board`. `org_canvas.js` moves its cards and frames, and links them. #}
+{% component staff_org_canvas(board, text, @csrf_token: string) %}
+<div class="stack org-board"
+     data-org-board
+     data-canvas="{{ board.saved }}"
+     data-parents="{{ board.parents }}"
+     data-here="{{ board.here }}"
+     data-edits="{{ board.edits }}"
+     data-failed-text="{{ text.sm_err_reorder }}"
+     data-from-text="{{ text.sm_canvas_link_pick_from }}"
+     data-to-text="{{ text.sm_canvas_link_pick_to }}"
+     data-frame-text="{{ text.sm_canvas_frame_placeholder }}"
+     data-name-text="{{ text.sm_canvas_name_placeholder }}">
+    <p class="org-board__help">
+        {% if board.edits %}
+            {{ text.sm_canvas_help }}
+        {% else %}
+            {{ text.sm_canvas_readonly }}
+        {% endif %}
+    </p>
+    {% if board.edits %}
+        <div class="org-board__tools">
+            <button class="btn btn-secondary btn-sm" type="button" data-creates="pole">
+                {{ <icon name="plus" size={15} /> }}{{ text.sm_canvas_add_pole }}
+            </button>
+            <button class="btn btn-secondary btn-sm" type="button" data-creates="frame">
+                {{ <icon name="square" size={15} /> }}{{ text.sm_canvas_add_frame }}
+            </button>
+            <button class="btn btn-secondary btn-sm" type="button" data-links>
+                <span data-off>{{ <icon
+                    name="git-branch"
+                    size={15}
+                /> }}{{ text.sm_canvas_link }}</span><span data-on hidden>{{ <icon
+                    name="git-branch"
+                    size={15}
+                /> }}{{ text.sm_canvas_link_cancel }}</span>
+            </button>
+            <span class="org-board__status" data-status role="status"></span>
+        </div>
+        <form class="org-board__create"
+              method="post"
+              action="{{ board.here }}/canvas/poles"
+              hx-post="{{ board.here }}/canvas/poles"
+              hx-disabled-elt="find button[type=submit]"
+              data-asks-bot
+              data-create
+              hidden>
+            <input type="hidden" name="runique_form" value="staff_drawn_pole">
+            {% csrf %}
+            <input type="hidden" name="parentHierarchyId">
+            <input class="input" name="name" maxlength="60" required autocomplete="off">
+            <button class="btn btn-primary btn-sm" type="submit">{{ text.sm_canvas_create }}</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-cancels>{{ text.sm_canvas_link_cancel }}</button>
+        </form>
+        {# Sent by `org_canvas.js`: the drawing as it changes, and with a frame more. #}
+        <form method="post"
+              hx-post="{{ board.here }}/canvas"
+              hx-swap="none"
+              hx-sync="this:queue last"
+              data-drawing
+              hidden>
+            <input type="hidden" name="runique_form" value="staff_drawing">
+            {% csrf %}
+            <input type="hidden" name="canvas">
+        </form>
+        <form method="post"
+              hx-post="{{ board.here }}/canvas/frames"
+              data-new-frame
+              hidden>
+            <input type="hidden" name="runique_form" value="staff_drawing">
+            {% csrf %}
+            <input type="hidden" name="canvas">
+        </form>
+        <div class="section-card org-board__styles"
+             role="group"
+             aria-label="{{ text.sm_canvas_link }}"
+             data-styles
+             hidden>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-style-choice="parent">{{ text.sm_canvas_style_parent }}</button>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-style-choice="dashed">{{ text.sm_canvas_style_dashed }}</button>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-style-choice="ochre">{{ text.sm_canvas_style_ochre }}</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-cancels>{{ text.sm_canvas_link_cancel }}</button>
+        </div>
+    {% endif %}
+    <div class="section-card org-board__scroll">
+        <div class="org-board__stage{% if board.edits %} is-editable{% endif %}"
+             data-stage
+             data-style="width: {{ board.width }}px; height: {{ board.height }}px;">
+            {% for frame in board.frames %}
+                <div class="org-frame{% if frame.dashed %} is-dashed{% endif %}"
+                     data-frame="{{ frame.id }}"
+                     data-style="--x: {{ frame.x }}px; --y: {{ frame.y }}px; --w: {{ frame.w }}px; --h: {{ frame.h }}px; --tint: {{ frame.tint }};">
+                    <div class="org-frame__head" data-grabs>
+                        <span>{{ frame.label }}</span>
+                        {% if board.edits %}
+                            <span class="org-frame__tools">
+                                <button type="button"
+                                        data-dashes
+                                        title="{{ text.sm_canvas_frame_dashed }}"
+                                        aria-label="{{ text.sm_canvas_frame_dashed }}">┄</button>
+                                <button type="button"
+                                        data-removes
+                                        title="{{ text.sm_canvas_remove_frame }}"
+                                        aria-label="{{ text.sm_canvas_remove_frame }}">✕</button>
+                            </span>
+                        {% endif %}
+                    </div>
+                    {% if board.edits %}
+                        <div class="org-frame__resize"
+                             data-resizes
+                             title="{{ text.sm_canvas_resize }}"></div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <svg class="org-board__lines"
+                 width="{{ board.width }}"
+                 height="{{ board.height }}"
+                 aria-hidden="true"
+                 data-lines>
+                {% for edge in board.edges %}
+                    <g data-edge="{{ edge.key }}" data-from="{{ edge.from }}" data-to="{{ edge.to }}"
+                    {% if edge.link %}data-link="{{ edge.link }}"{% endif %}
+                    >
+                    <path d="{{ edge.path }}" fill="none" stroke="{{ edge.color }}" stroke-width="2"
+                    {% if edge.dash %}stroke-dasharray="{{ edge.dash }}"{% endif %}
+                    stroke-linejoin="round"></path>
+                    {% if board.edits %}
+                        <path class="org-board__hit" d="{{ edge.path }}" fill="none" stroke="transparent" stroke-width="14">
+                        <title>{{ edge.title }}</title>
+                        </path>
+                    {% endif %}
+                    </g>
+                {% endfor %}
+            </svg>
+            {% for card in board.cards %}
+                <div class="org-node"
+                     data-node="{{ card.id }}"
+                     data-style="--x: {{ card.x }}px; --y: {{ card.y }}px; --accent: {{ card.accent }};"
+                     role="group"
+                     aria-label="{{ card.name }}"
+                     {% if board.edits %}tabindex="0"{% endif %}>
+                    <div class="org-node__name">
+                        {% if card.look.icon_is_name %}
+                            {{ <icon name={card.look.icon} size={16} /> }}
+                        {% elif card.look.icon %}
+                            <span aria-hidden="true">{{ card.look.icon }}</span>
+                        {% endif %}
+                        <b>{{ card.name }}</b>
+                    </div>
+                    {% if card.description %}<small>{{ card.description }}</small>{% endif %}
+                    <small>{{ card.members }}</small>
+                    {% if board.edits %}
+                        <button class="org-node__add"
+                                type="button"
+                                data-adds-under
+                                title="{{ text.sm_canvas_add_subpole }}"
+                                aria-label="{{ card.adds_label }}">+</button>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="section-card org-board__legend">
+        <b>{{ text.sm_canvas_legend }}</b>
+        <span>
+            <svg width="32" height="6" aria-hidden="true">
+                <line x1="0" y1="3" x2="32" y2="3" stroke="var(--primary-color)" stroke-width="2"></line>
+            </svg>
+        {{ text.sm_canvas_legend_parent }}</span>
+        <span>
+            <svg width="32" height="6" aria-hidden="true">
+                <line x1="0" y1="3" x2="32" y2="3" stroke="var(--on-surface-variant)" stroke-width="2" stroke-dasharray="6 6"></line>
+            </svg>
+        {{ text.sm_canvas_legend_dashed }}</span>
+        <span>
+            <svg width="32" height="6" aria-hidden="true">
+                <line x1="0" y1="3" x2="32" y2="3" stroke="#c9a227" stroke-width="2"></line>
+            </svg>
+        {{ text.sm_canvas_legend_ochre }}</span>
+    </div>
+</div>
+{% endcomponent staff_org_canvas %}

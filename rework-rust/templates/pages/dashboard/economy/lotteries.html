@@ -18,12 +18,9 @@
           href='{% static "components/discord/embed_preview.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/checkbox.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/member_search.css" %}'>
     <link rel="stylesheet"
@@ -33,7 +30,7 @@
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/economy/lotteries.css" %}'>
+          href='{% static "pages/dashboard/economy/lotteries/lotteries.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/economy/_lotteries_content.html" %}
@@ -57,19 +54,19 @@
             src='{% static "components/forms/repeated_rows.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/economy/lottery_form.js" %}'></script>
+            src='{% static "pages/dashboard/economy/lotteries/lottery_form.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/forms/member_search.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/economy/lottery_history.js" %}'></script>
+            src='{% static "pages/dashboard/economy/lotteries/lottery_history.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/actions/copy.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/live/reload_later.js" %}'></script>
+            src='{% static "shared/live/reload_later.js" %}'></script>
     {% if lotteries.emojis %}
         <script {% csp %}
                 type="module"

@@ -8,7 +8,6 @@
     <link rel="stylesheet" href='{% static "components/data/stat.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
@@ -18,7 +17,7 @@
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/economy/quests.css" %}'>
+          href='{% static "pages/dashboard/economy/quests/quests.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/economy/_quests_content.html" %}
@@ -40,6 +39,6 @@
                 src='{% static "components/forms/dependent_fields.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/economy/quests.js" %}'></script>
+                src='{% static "pages/dashboard/economy/quests/quests.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

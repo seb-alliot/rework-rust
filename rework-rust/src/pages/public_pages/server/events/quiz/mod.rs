@@ -3,6 +3,7 @@
 //! `…/presentation`, the same for a big screen, which takes no answer.
 mod bot_answers;
 mod page_content;
+pub mod writes;
 
 use runique::{
     axum::{extract::Request, http::HeaderMap},
@@ -93,12 +94,23 @@ async fn shown(
         Ok(request) => request,
         Err(answer) => return answer,
     };
+    let page = read_page(guild_id, &event_id, engine, visitor, headers, who).await;
+    rendered(request, TEMPLATE, "quiz", &page).await
+}
+
+async fn read_page(
+    guild_id: String,
+    event_id: &str,
+    engine: AEngine,
+    visitor: VisitorIp,
+    headers: HeaderMap,
+    who: Who,
+) -> QuizPage {
     let named = json!({ "guild_id": guild_id, "event_id": event_id });
     let answer = read_answer_or_why::<Answer>(async move {
         let path = path_of(named)?;
         public_quiz::read(Extension(engine), visitor, headers, path).await
     })
     .await;
-    let page = QuizPage::of(guild_id, &event_id, answer, who);
-    rendered(request, TEMPLATE, "quiz", &page).await
+    QuizPage::of(guild_id, event_id, answer, who)
 }

@@ -2,19 +2,32 @@
 //! `admin/Achievements.svelte`.
 use std::collections::HashMap;
 
-use runique::prelude::*;
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+};
 
+use administration_communication::achievements as rules;
 use administration_frame::{
     console::Console,
     figures::{ZONE, discord_image},
     visit::Visit,
+    writes::{Written as WrittenDown, done_by, drawn_again, texts_of},
 };
+use forms_administration::AchievementGrant;
 use guild_core::user::rank_card::catalogue::{ACHIEVEMENTS, Achievement, MANUAL};
 use page_profile::rank_card::{Drawing, Tier, drawing, label_text, tiers};
-use tools::writing::{
-    kept_texts::kept_texts,
-    local_dates::{LocalDate, Written},
-    translated_texts::{Texts, number, text, text_with},
+use tools::{
+    answers::route_answers::path_of,
+    forms::htmx_forms::accepted,
+    writing::{
+        kept_texts::kept_texts,
+        local_dates::{LocalDate, Written},
+        translated_texts::{Texts, number, text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/administration/achievements.html";
@@ -23,8 +36,6 @@ const API: &str = "/api/admin/achievements";
 const LONGEST_NOTE: usize = 300;
 
 const TEXTS: &[&str] = &[
-    "aach_granted",
-    "aach_revoked",
     "cns_ach_give",
     "cns_ach_nobody",
     "cns_ach_note",
@@ -114,6 +125,38 @@ pub async fn achievements(visit: Visit) -> Response {
         text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "achievements", &page).await
+}
+
+/// `POST /admin/achievements/grants`: the bot asks Discord who the account is.
+pub async fn give(visit: Visit, request: Page) -> Response {
+    let written: WrittenDown = async {
+        let form = accepted::<AchievementGrant>(&request, AchievementGrant::NAME).await?;
+        let body = texts_of(form.forms(), &["userId", "achievementId", "note"]);
+        let path = format!("{API}/grants");
+        let body = Value::Object(body);
+        let answer = visit.send_to_bot(Method::POST, &path, &body).await?;
+        let id = answer["holder"]["userId"].as_str().unwrap_or_default();
+        let name = answer["profiles"][id]["username"].as_str().unwrap_or(id);
+        Ok(text_with("aach_granted", &[("name", name)]))
+    }
+    .await;
+    drawn_again(visit, &request, PATH, written, achievements).await
+}
+
+/// `POST /admin/achievements/grants/{achievement_id}/{user_id}/remove`
+pub async fn take_back(visit: Visit, request: Page) -> Response {
+    let written: WrittenDown = async {
+        let part = |name| request.get_path(name).unwrap_or_default();
+        let grant = path_of(json!({
+            "achievement_id": part("achievement_id"),
+            "user_id": part("user_id"),
+        }))?;
+        let route = rules::take_back(visit.engine(), visit.admin(), grant);
+        done_by(&request, route).await?;
+        Ok(text("aach_revoked"))
+    }
+    .await;
+    drawn_again(visit, &request, PATH, written, achievements).await
 }
 
 impl Award {

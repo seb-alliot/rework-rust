@@ -34,6 +34,8 @@ pub struct Rules {
     pub moderator_role_id: Option<String>,
     billing_owner_id: Option<String>,
     billing_staff_access: bool,
+    /// When the setup of the server ended.
+    pub set_up_at: Option<NaiveDateTime>,
 }
 
 impl Rules {
@@ -48,9 +50,18 @@ impl Rules {
     }
 }
 
+/// The id of a server, then its `Rules`.
+type RulesRow = (
+    String,
+    Option<String>,
+    Option<String>,
+    bool,
+    Option<NaiveDateTime>,
+);
+
 /// The settings of the servers `ids`, without those not recorded yet.
 pub async fn rules(db: &ADb, ids: &[&str]) -> Result<HashMap<String, Rules>, DbErr> {
-    let rows: Vec<(String, Option<String>, Option<String>, bool)> = search!(guild::Entity =>
+    let rows: Vec<RulesRow> = search!(guild::Entity =>
         Id in (ids))
     .into_select()
     .select_only()
@@ -59,6 +70,7 @@ pub async fn rules(db: &ADb, ids: &[&str]) -> Result<HashMap<String, Rules>, DbE
         guild::Column::ModeratorRoleId,
         guild::Column::BillingOwnerId,
         guild::Column::BillingStaffAccess,
+        guild::Column::OnboardingCompletedAt,
     ])
     .into_tuple()
     .all(db)
@@ -66,11 +78,12 @@ pub async fn rules(db: &ADb, ids: &[&str]) -> Result<HashMap<String, Rules>, DbE
     Ok(rows
         .into_iter()
         .map(
-            |(id, moderator_role_id, billing_owner_id, billing_staff_access)| {
+            |(id, moderator_role_id, billing_owner_id, billing_staff_access, set_up_at)| {
                 let rules = Rules {
                     moderator_role_id,
                     billing_owner_id,
                     billing_staff_access,
+                    set_up_at,
                 };
                 (id, rules)
             },

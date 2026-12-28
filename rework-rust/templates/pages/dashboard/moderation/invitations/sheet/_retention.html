@@ -1,0 +1,30 @@
+{# Whether those it brought stayed. Of `_sheet.html`. #}
+{% if sheet.retention %}
+    {% set r = sheet.retention %}
+    <section class="section-card iv-kpis-card">
+        <dl class="iv-kpis">
+            {% for kpi in r.kpis %}
+                <div>
+                    <dt>
+                        {{ <icon name={kpi.icon} size={13} /> }}{{ kpi.label }}
+                    </dt>
+                    <dd class="iv-tone--{{ kpi.tone }}">
+                        {{ kpi.value }}
+                    </dd>
+                    <span>{{ kpi.hint }}</span>
+                </div>
+            {% endfor %}
+        </dl>
+    </section>
+    {% <section_card
+        title={text.d7_inv_survival_title}
+        description={text.d7_inv_survival_subtitle}
+    > %}{{ <bar_list
+        items={r.survival}
+        color="var(--success-color) "
+    /> }}{% </section_card> %}
+{% else %}
+    {% <section_card> %}
+    <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+    {% </section_card> %}
+{% endif %}

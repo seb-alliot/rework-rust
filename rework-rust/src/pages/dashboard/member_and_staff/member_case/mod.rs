@@ -85,7 +85,6 @@ pub struct Asked {
 struct CasePage {
     id: String,
     name: String,
-    api: String,
     /// Their sheet, which the file opens from.
     sheet: String,
     here: String,
@@ -123,8 +122,19 @@ async fn show(
     let is_in_window = is_in_window(&request.headers);
     let is_part = is_from_htmx(&request.headers) && !is_in_window;
     let file_path = format!("{PATH}/{id}");
+    // The window over another page takes the whole page, though htmx asks for it.
+    let frame = async {
+        let loaded = if is_part {
+            let state = page_frame::load_state(engine, &visit.member).await?;
+            state.map(|state| (None, state))
+        } else {
+            let whole = page_frame::load(engine, &visit.member, PATH).await?;
+            whole.map(|(shell, state)| (Some(shell), state))
+        };
+        Ok::<_, Failure>(loaded)
+    };
     let (shell, zone, file, layout) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        frame,
         visit.timezone(engine),
         visit.ask_bot_or_why::<CaseFile>(&file_path),
         read_answer::<LayoutAnswer>(sheet_layout::read(
@@ -172,7 +182,6 @@ async fn show(
         return Ok(leaving_for(&request, &format!("{here}{tab}")));
     }
     let page = CasePage {
-        api: format!("/api/dashboard/guilds/{}", visit.guild_id()),
         sheet,
         here,
         name,
@@ -183,5 +192,11 @@ async fn show(
         id,
     };
     let template = if is_part { PART } else { TEMPLATE };
-    Ok(render_page(request, template, Some(&shell), "page", &page))
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "page",
+        &page,
+    ))
 }

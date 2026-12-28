@@ -1,6 +1,6 @@
 {# The text of an announcement, in French then in English. `draft`: the
    `BroadcastPage` of `pages/administration/broadcast/mod.rs`; the scripts of
-   `js/pages/administration/communication/broadcast/` do the rest. #}
+   `pages/administration/broadcast/` do the rest. #}
 {% component broadcast_words(broadcast, text) %}
 {% set usual = broadcast.usual %}
 {% set limits = broadcast.limits %}
@@ -75,19 +75,19 @@
     <fieldset class="bc-box">
         <legend>{{ text.cns_bc_english }}</legend>
         <input class="input"
-               name="titleEn"
+               name="translations.en.title"
                value="{{ usual.title_en }}"
                placeholder="{{ usual.title_en }}"
                aria-label="{{ text.cns_bc_title_en }}"
                autocomplete="off">
         <textarea class="input"
-                  name="messageEn"
+                  name="translations.en.message"
                   rows="6"
                   lang="en"
                   placeholder="{{ text.cns_bc_message_en_ph }}"
                   aria-label="{{ text.cns_bc_message_en }}"></textarea>
         <input class="input"
-               name="footerEn"
+               name="translations.en.footerText"
                value="{{ usual.footer_en }}"
                aria-label="{{ text.cns_bc_footer_en }}"
                autocomplete="off">
@@ -132,7 +132,7 @@
         <ul class="bc-options" data-options data-fewest="{{ limits.fewest_options }}" data-most="{{ limits.most_options }}"></ul>
         <template data-option>
             <li>
-                <input class="input" name="option" maxlength="{{ limits.option }}" autocomplete="off">
+                <input class="input" data-option-text maxlength="{{ limits.option }}" autocomplete="off">
                 <button class="btn btn-ghost btn-icon"
                         type="button"
                         data-removes-option
@@ -154,7 +154,7 @@
     </div>
     <div data-shown-when="asking" hidden>
         {% <field id="bc-closes" label={text.cns_bc_closes_at}> %}
-        <input class="input" id="bc-closes" type="datetime-local" name="closesAt">
+        <input class="input" id="bc-closes" type="datetime-local" name="pollClosesAt">
         {% </field> %}
     </div>
 </div>
@@ -167,7 +167,7 @@
 <div class="bc-box">
     <label class="bc-check"><input class="checkbox" type="checkbox" name="later">{{ text.cns_bc_plan_later }}</label>
     <div class="bc-stack bc-stack--tight" data-shown-when="later" hidden>
-        <input class="input" type="datetime-local" name="sendsAt" aria-label="{{ text.cns_bc_plan_date }}">
+        <input class="input" type="datetime-local" name="scheduledAt" aria-label="{{ text.cns_bc_plan_date }}">
         <div class="bc-shortcuts">
             <span>{{ text.cns_bc_shortcuts }}</span>
             {% for shortcut in shortcuts %}

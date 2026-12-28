@@ -6,8 +6,6 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/analytics/kpi_tile.css" %}'>
@@ -21,10 +19,7 @@
     <link rel="stylesheet"
           href='{% static "components/discord/button_message_preview.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/folded_guards.css" %}'>
     <link rel="stylesheet"
@@ -37,9 +32,8 @@
     <link rel="stylesheet" href='{% static "components/forms/text_list.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/beside.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/community/suggestions.css" %}'>
+          href='{% static "pages/dashboard/community/suggestions/suggestions.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/community/_suggestions_content.html" %}
@@ -48,10 +42,10 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/live/live_parts.js" %}'></script>
+            src='{% static "shared/live/live_parts.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/settings_changed_elsewhere.js" %}'></script>
+            src='{% static "pages/dashboard/community/shared/settings_changed_elsewhere.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/forms/dependent_fields.js" %}'></script>
@@ -75,11 +69,11 @@
             src='{% static "components/layout/modal.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/suggestions/message_preview.js" %}'></script>
+            src='{% static "pages/dashboard/community/suggestions/message_preview.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/suggestions/decision.js" %}'></script>
+            src='{% static "pages/dashboard/community/suggestions/decision.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/suggestions/voters.js" %}'></script>
+            src='{% static "pages/dashboard/community/suggestions/voters.js" %}'></script>
 {% endblock scripts %}

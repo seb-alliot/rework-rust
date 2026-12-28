@@ -1,0 +1,107 @@
+{# A season being written. `editor`: that of the content of a `SeasonsPage` of
+   `pages/dashboard/leveling/seasons/lib.rs`, from `form.rs` next to it. #}
+{% component season_editor(editor, text) %}
+{% set season_form = editor.form %}
+<form class="stack"
+      method="post"
+      action="{{ editor.action }}"
+      hx-post="{{ editor.action }}"
+      hx-disabled-elt="find button[type=submit]"
+      data-asks-bot
+      data-guards>
+    {% form.season_form.runique_form %}
+    {% form.season_form.csrf_token %}
+    {% for error in editor.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+    {% <section_card title={editor.title} description={editor.description} icon="flag"> %}
+    <div class="stack">
+        {% <field id="id_season-name" label={text.sea_field_name} required={true}> %}<div class="bare-fields">{% form.season_form.name %}</div>{% </field> %}
+        <div class="field-pair">
+            {% <field id="id_season-start_date" label={text.sea_field_start_date} required={true}> %}<div class="bare-fields">{% form.season_form.start_date %}</div>
+            <p class="field__hint" id="start-help">{{ editor.start_hint }}</p>{% </field> %}
+            {% <field id="id_season-end_date" label={text.sea_field_end_date} required={true}> %}<div class="bare-fields">{% form.season_form.end_date %}</div>{% </field> %}
+        </div>
+        {% if editor.waits %}{{ <callout text={editor.waits} level="warning" /> }}{% endif %}
+        {{ <callout text={text.sea_editor_explainer} /> }}
+        {% <field id="id_season-announce_channel_id" label={text.sea_announce_channel_label}> %}<div class="searchable-select bare-fields">{% form.season_form.announce_channel_id %}</div>
+        <p class="field__hint" id="channel-help">{{ text.sea_announce_channel_hint }}</p>{% </field> %}
+        <div class="settings-list">
+            {% <settings_row
+                label={text.sea_auto_renew_label}
+                description={text.sea_auto_renew_desc}
+            > %}<div class="bare-fields">{% form.season_form.auto_renew %}</div>{% </settings_row> %}
+            <fieldset class="settings-form"
+                      data-when="announce_channel_id"
+                      data-is="*"
+                      {% if not editor.has_channel %}hidden disabled{% endif %}>
+                {% <settings_row
+                    label={text.sea_reminder_label}
+                    description={text.sea_reminder_desc}
+                > %}<div class="bare-fields">{% form.season_form.remind_before_end %}</div>{% </settings_row> %}
+            </fieldset>
+            <fieldset class="settings-form"
+                      data-when="announce_channel_id"
+                      data-is=""
+                      {% if editor.has_channel %}hidden disabled{% endif %}>
+                {% <settings_row label={text.sea_reminder_label} description={text.sea_reminder_needs_channel}> %}
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       aria-label="{{ text.sea_reminder_label }}"
+                       disabled>
+                {% </settings_row> %}
+            </fieldset>
+        </div>
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.sea_rewards_heading} description={text.sea_rewards_desc} icon="award"> %}
+    <div class="stack">
+        {% for refusal in editor.refusals %}
+            <p class="season-refusal">
+                {{ <icon name="alert-triangle" size={13} /> }}{{ refusal }}
+            </p>
+        {% endfor %}
+        {% if editor.economy_is_off %}
+            <p class="season-refusal">
+                {{ <icon name="alert-triangle" size={13} /> }}{{ text.sea_rewards_economy_off }}
+            </p>
+        {% endif %}
+        {% <field id="id_season-top_role_id" label={text.sea_top_role_label}> %}<div class="searchable-select bare-fields">{% form.season_form.top_role_id %}</div>
+        <p class="field__hint" id="top-role-help">{{ text.sea_top_role_hint }}</p>{% </field> %}
+        {{ <season_prize_rows
+            list="rewards"
+            rows={editor.rewards}
+            form={season_form}
+            asks={editor.lines}
+            from={text.sea_reward_rank_label}
+            add={text.sea_reward_add}
+            text={text}
+        /> }}
+    </div>
+    {% </section_card> %}
+    {% <section_card
+        title={text.sea_tiers_heading}
+        description={text.sea_tiers_desc}
+        icon="zap"
+    > %}{{ <season_prize_rows
+        list="tiers"
+        rows={editor.tiers}
+        form={season_form}
+        asks={editor.lines}
+        from={text.sea_tier_xp_label}
+        add={text.sea_tier_add}
+        text={text}
+    /> }}{% </section_card> %}
+    <div class="form-buttons" hx-boost="true">
+        {{ <button
+            label={text.common_cancel}
+            href={editor.after}
+            variant="ghost"
+        /> }}{{ <button
+            label={editor.save}
+            kind="submit"
+            variant="primary"
+        /> }}
+    </div>
+    {% if editor.announcements %}{{ <season_announcement_preview announcements={editor.announcements} /> }}{% endif %}
+</form>
+{% endcomponent season_editor %}

@@ -1,0 +1,28 @@
+{# Who brought the most members. Of `_invitations_content.html`. #}
+{% <section_card title={text.iv_tab_top} description={text.iv_ranking_by_joins} icon="crown"> %}
+{% if invitations.top %}
+    <ol class="iv-top">
+        {% for inviter in invitations.top %}
+            {% set inside -%}
+                <span class="iv-top__face">{{ <user
+                    name={inviter.member.name}
+                    avatar_url={inviter.member.avatar_url or ""}
+                    detail={inviter.last_join}
+                /> }}<span class="iv-top__rank iv-top__rank--{{ inviter.rank }}">{{ inviter.rank }}</span></span>
+                <strong class="iv-tone--success">{{ inviter.joined }}</strong>
+            {%- endset %}
+            <li>
+                {% if inviter.member.file %}
+                    <a class="iv-top__row"
+                       href="{{ inviter.member.file }}"
+                       title="{{ inviter.open_title }}">{{ inside }}</a>
+                {% else %}
+                    <div class="iv-top__row">{{ inside }}</div>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+{% else %}
+    <p class="iv-empty">{{ text.iv_no_data }}</p>
+{% endif %}
+{% </section_card> %}

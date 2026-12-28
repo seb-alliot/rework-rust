@@ -1,0 +1,55 @@
+{# The quests of the server. `quests`: the `QuestsPage` of
+   `pages/dashboard/economy/quests/lib.rs`. #}
+{% component quest_list(quests, text) %}
+<ul class="quests">
+    {% for quest in quests.list.quests %}
+        <li class="quest{% if not quest.is_on %} quest--off{% endif %}">
+            <header>
+                <div>
+                    <h2>{{ quest.name }}</h2>
+                    <p>{{ quest.description }}</p>
+                </div>
+                <p class="quest__badges">
+                    {{ <badge label={quest.window} tone="primary" /> }}{{ <badge label={quest.objective} /> }}
+                    {% if quest.locked_by %}{{ <badge label={quest.locked_by} icon="lock" /> }}{% endif %}
+                </p>
+            </header>
+            <ul class="quest__facts">
+                <li>
+                    {{ <icon name="flag" size={14} /> }}{{ quest.target }}
+                </li>
+                <li>
+                    {{ <icon name="star" size={14} /> }}{{ quest.rewards }}
+                </li>
+                <li>
+                    {{ <icon name="users" size={14} /> }}{{ quest.participants }}
+                </li>
+            </ul>
+            {% if quests.may_write %}
+                <footer hx-boost="true">
+                    {{ <button label={text.quz_edit} href={quests.address ~ "?edit=" ~ quest.id} size="sm" icon="edit-3" /> }}
+                    <button class="btn btn-secondary btn-sm"
+                            type="submit"
+                            form="quest-action"
+                            formaction="{{ quests.address }}/{{ quest.id }}/{% if quest.is_on %}off{% else %}on{% endif %}">
+                        {{ <icon name="power" size={14} /> }}
+                        {% if quest.is_on %}
+                            {{ text.que_btn_disable }}
+                        {% else %}
+                            {{ text.que_btn_enable }}
+                        {% endif %}
+                    </button>
+                    {% if quests.may_delete %}
+                        <button class="btn btn-ghost btn-sm"
+                                type="submit"
+                                form="quest-action"
+                                formaction="{{ quests.address }}/{{ quest.id }}/delete">
+                            {{ <icon name="trash-2" size={14} /> }}{{ text.que_btn_delete }}
+                        </button>
+                    {% endif %}
+                </footer>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>
+{% endcomponent quest_list %}

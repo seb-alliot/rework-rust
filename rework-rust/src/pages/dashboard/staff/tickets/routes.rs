@@ -5,8 +5,9 @@ use super::{
     act_on_ticket, add_ban, answer_member, assign, change_priority, change_tags, close, connection,
     copy_article, copy_kind, copy_macro, lift_ban, lock, new_kind, new_profile, new_question, pin,
     reject, remove_article, remove_connection, remove_macro, remove_transcript, rename,
-    save_article, save_config, save_connection, save_macro, save_signature, send_panel, set_up,
-    switch_article, switch_macro, test_connection, tickets, transfer, unarchive, unlock, unpin,
+    save_article, save_config, save_connection, save_macro, save_signature, search_foreign_tickets,
+    send_panel, set_up, switch_article, switch_macro, take_foreign_tickets, test_connection,
+    tickets, transfer, unarchive, unlock, unpin,
 };
 use dashboard_frame::not_found::page;
 
@@ -43,6 +44,8 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/tickets/config/save" => post(save_config), name = "server_tickets_save_config",
         "/dashboard/{guild_id}/tickets/config/panel" => post(send_panel), name = "server_tickets_send_panel",
         "/dashboard/{guild_id}/tickets/config/setup" => post(set_up), name = "server_tickets_first_setup",
+        "/dashboard/{guild_id}/tickets/config/import/scan" => post(search_foreign_tickets), name = "server_tickets_search_foreign",
+        "/dashboard/{guild_id}/tickets/config/import/apply" => post(take_foreign_tickets), name = "server_tickets_take_foreign",
         "/dashboard/{guild_id}/tickets/config/connections/{connection}" => page(connection), name = "server_tickets_connection",
         "/dashboard/{guild_id}/tickets/config/connections/{connection}/save" => post(save_connection), name = "server_tickets_save_connection",
         "/dashboard/{guild_id}/tickets/config/connections/{connection}/delete" => post(remove_connection), name = "server_tickets_remove_connection",

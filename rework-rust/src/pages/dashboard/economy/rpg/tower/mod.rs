@@ -10,7 +10,7 @@ mod overview;
 mod rewards;
 mod rules;
 mod settings;
-mod simulator;
+pub mod simulator;
 mod texts;
 mod upgrades;
 

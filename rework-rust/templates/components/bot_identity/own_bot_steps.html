@@ -1,0 +1,25 @@
+{# The way to the own bot of the server. #}
+{% component own_bot_steps(identity, address: string, text) %}
+<ol class="cb-steps">
+    {% for step in identity.steps %}
+        <li class="cb-step{% if step.is_current %} cb-step--current{% endif %}">
+            <div class="cb-step__head">
+                <span class="cb-step__number{% if step.is_done %} cb-step__number--done{% endif %}">
+                    {% if step.is_done %}
+                        {{ <icon name="check" size={12} /> }}
+                    {% else %}
+                        {{ step.number }}
+                    {% endif %}
+                </span>
+                <span class="cb-step__title">{{ step.title }}</span>
+                {% if step.is_done %}<span class="sr-only">{{ text.cbd_step_done }}</span>{% endif %}
+            </div>
+            {% if step.is_open %}
+                <div class="cb-step__body">
+                    {{ <step_body step={step} identity={identity} address={address} text={text} /> }}
+                </div>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ol>
+{% endcomponent own_bot_steps %}

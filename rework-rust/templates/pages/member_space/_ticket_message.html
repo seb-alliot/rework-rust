@@ -1,0 +1,6 @@
+{# A message of a ticket, and what a reply is answered: `message`, a `Message` of
+   `pages/member_space/tickets.rs`. #}
+<div class="me-ticket__message{% if message.is_staff %} me-ticket__message--staff{% endif %}">
+    <div><b>{{ message.author }}</b><span>{{ <local_date date={message.at} /> }}</span></div>
+    <p>{{ message.content }}</p>
+</div>

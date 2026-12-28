@@ -108,9 +108,9 @@ async fn renamed_message(lang: &Lang, name: &str, actor_id: &str) -> Value {
         title: format!("{check} {}", translated(lang, "renamed_title")),
         description: Some(description),
         color: journal::SUCCESS,
-        fields: Vec::new(),
         footer: Some(foot.into_owned()),
         timestamp: journal::timestamp(now()),
+        ..Embed::default()
     };
     json!({ "embeds": [embed.written()] })
 }

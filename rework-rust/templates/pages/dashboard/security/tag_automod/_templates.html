@@ -1,0 +1,35 @@
+{# The rules one starts from. Of `_tag_automod.html`. #}
+{% if content.templates %}
+    {% <section_card title={content.templates.title} description={content.templates.description} icon="sparkles"> %}
+    <div class="tam-templates">
+        {% for template in content.templates.list %}
+            {% if template.href %}
+                <a class="tam-template" href="{{ template.href }}" hx-boost="true">
+                {% else %}
+                    <button class="tam-template"
+                            type="submit"
+                            form="tag-actions"
+                            formaction="{{ tags.here }}/templates/{{ template.applies }}"
+                            {% if locked %}disabled{% endif %}>
+                    {% endif %}
+                    <span class="tam-template__icon">{{ <icon name={template.icon} size={18} /> }}</span>
+                    <b>{{ template.title }}</b>
+                    <small>{{ template.description }}</small>
+                    <span class="tam-template__use">{{ text.tam_tpl_use }}{{ <icon name="arrow-right" size={12} /> }}</span>
+                    {% if template.href %}
+                    </a>
+                {% else %}
+                </button>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% if content.is_new %}
+        <div class="tam-start">
+            <a class="btn btn-primary btn-sm" href="{{ content.new_rule }}" hx-boost="true">{{ <icon
+                name="plus"
+                size={15}
+            /> }}{{ text.tam_new_rule }}</a><span class="tam-hint">{{ text.tam_start_hint }}</span>
+        </div>
+    {% endif %}
+    {% </section_card> %}
+{% endif %}

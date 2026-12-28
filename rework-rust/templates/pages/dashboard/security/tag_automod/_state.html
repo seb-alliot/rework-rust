@@ -1,0 +1,53 @@
+{# The state, and what the last 7 days counted. Of `_tag_automod.html`. #}
+{# The state, and what the last 7 days counted. #}
+<div class="tam-top">
+    <form class="tam-state"
+          id="tag-state"
+          method="post"
+          action="{{ tags.here }}/settings/state"
+          hx-post="{{ tags.here }}/settings/state"
+          hx-target="{% if content.is_new %}#tag-automod{% else %}#tag-state{% endif %}"
+          hx-select="{% if content.is_new %}#tag-automod{% else %}#tag-state{% endif %}"
+          {% if not content.is_new %}hx-select-oob="#tag-scan-form"{% endif %}
+          hx-swap="outerHTML show:none"
+          data-submits-on-change>
+        {% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
+        <fieldset class="stack"{% if locked %} disabled{% endif %}>
+            <div class="tam-state__head">
+                <div>
+                    <p class="tam-state__title">{{ content.state.title }}</p>
+                    <p class="tam-hint">{{ content.state.description }}</p>
+                </div>
+                {{ <toggle name="enabled" label={content.state.title} checked={config.enabled} /> }}
+            </div>
+            <div class="tam-state__tools">
+                <label class="tam-switch">
+                    {{ <toggle name="testMode" label={text.tam_test_mode} checked={config.testMode} /> }}{{ text.tam_test_mode }}
+                </label>
+                <button class="btn btn-secondary btn-sm"
+                        type="submit"
+                        form="tag-scan-form"
+                        data-opens="tag-scan">
+                    {{ <icon name="search" size={15} /> }}{{ text.tam_scan_btn }}
+                </button>
+            </div>
+            {% if content.own_tag %}
+                <p class="tam-hint">
+                    {{ text.tam_own_tag }} <span class="tam-own-tag">
+                    {% if content.own_badge_url %}<img src="{{ content.own_badge_url }}" alt="">{% endif %}
+                    {{ content.own_tag }}</span> {{ text.tam_own_tag_safe }}
+                </p>
+            {% endif %}
+        </fieldset>
+    </form>
+    <div class="tam-stat">
+        <p class="tam-stat__label">{{ text.tam_stat_other_tags }}</p>
+        <p class="tam-stat__value">{{ content.other_tags }}</p>
+        <p class="tam-hint">{{ text.tam_stat_other_tags_hint }}</p>
+    </div>
+    <div class="tam-stat">
+        <p class="tam-stat__label">{{ text.tam_stat_events }}</p>
+        <p class="tam-stat__value">{{ content.events7d }}</p>
+        <p class="tam-hint">{{ content.events_hint }}</p>
+    </div>
+</div>

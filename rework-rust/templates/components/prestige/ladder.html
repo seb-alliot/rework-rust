@@ -1,6 +1,6 @@
 {# `ladder`: a `LadderTab` of `pages/dashboard/leveling/prestige/ladder.rs`;
    `ladder.js` draws the ladder and the decay as they are set. #}
-{% component prestige_ladder(ladder, address: string, api: string, may_manage: bool, text) %}
+{% component prestige_ladder(ladder, address: string, may_manage: bool, text) %}
 {% set ladder_form = ladder.form %}
 {% set fields = ladder_form.fields %}
 {% set decays = fields.decay_enabled.value == "true" %}
@@ -12,7 +12,6 @@
       hx-disabled-elt="find .save-bar button[type=submit]"
       data-saved="{{ text.prg_saved }}"
       data-guards
-      data-impact="{{ api }}/ladder/impact"
       data-drawn="{{ ladder.drawn | json_encode }}">
     {% form.ladder_form.runique_form %}
     {% form.ladder_form.csrf_token %}
@@ -86,12 +85,15 @@
 <div class="level-bars prestige-bars--ladder" data-ladder-bars></div>
 <div class="level-axis" data-ladder-axis aria-hidden="true"></div>
 </div>
-<div class="level-chart" data-population hidden>
-<h3>{{ text.prg_ladder_population_title }}</h3>
-<p class="field__hint">{{ text.prg_ladder_population_desc }}</p>
-<div class="level-bars level-bars--members prestige-bars--members" data-population-bars></div>
-<div class="level-axis" data-population-axis aria-hidden="true"></div>
-</div>
+{# `ladder.js` asks for it again as the curve changes, or once the members moved. #}
+<div class="prestige-population"
+     hx-get="{{ address }}/echelle/population"
+     hx-trigger="load, prestige:moved delay:300ms"
+     hx-include="#prestige-ladder [name^=ladder]"
+     hx-target="this"
+     hx-swap="innerHTML show:none"
+     hx-sync="this:replace"
+     data-population></div>
 <div class="level-estimate">
 <p>{{ text.prg_estimate_intro }}</p>
 {{ <segmented name="activity" label={text.prg_estimate_intro} options={ladder.activities} value={ladder.activity} unsent={true} /> }}
@@ -100,7 +102,7 @@
 <div class="level-warning" data-ladder-warning hidden>
 {{ <icon name="alert-triangle" size={13} /> }}
 <div>
-<p data-impact-said hidden></p>
+<p id="prestige-impact" hidden></p>
 <p data-warning-said></p>
 </div>
 </div>

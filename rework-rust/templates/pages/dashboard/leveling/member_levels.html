@@ -4,8 +4,6 @@
     {{ levels.text.nav_leveling }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
     <link rel="stylesheet"
@@ -13,14 +11,11 @@
     <link rel="stylesheet" href='{% static "components/data/server_tag.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/simple_mode_notice.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/bare_fields.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/member_search.css" %}'>
     <link rel="stylesheet"
@@ -40,7 +35,7 @@
     <link rel="stylesheet"
           href='{% static "components/member_levels/xp_boosts.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/leveling/member_levels.css" %}'>
+          href='{% static "pages/dashboard/leveling/member_levels/member_levels.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/leveling/_member_levels_content.html" %}
@@ -73,14 +68,14 @@
             src='{% static "components/member_levels/xp_boosts.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/leveling/member_levels/gains.js" %}'></script>
+            src='{% static "pages/dashboard/leveling/member_levels/gains.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/leveling/member_levels/added_lines.js" %}'></script>
+            src='{% static "pages/dashboard/leveling/member_levels/added_lines.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/leveling/member_levels/progression.js" %}'></script>
+            src='{% static "pages/dashboard/leveling/member_levels/progression.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/leveling/member_levels/import.js" %}'></script>
+            src='{% static "pages/dashboard/leveling/member_levels/import.js" %}'></script>
 {% endblock scripts %}

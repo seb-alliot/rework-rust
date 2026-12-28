@@ -1,0 +1,50 @@
+{# Every server the member pays for. #}
+{% component paid_servers(paid, billing, text) %}
+<section class="section-card bl-paid">
+    <div class="bl-paid__head">
+        <div>
+            <h2 class="bl-title">{{ text.bill_all_title }}</h2>
+            <p class="bl-quiet">{{ paid.description }}</p>
+        </div>
+        <div class="bl-paid__total">
+            <strong>{{ paid.total }}</strong><span class="bl-small">{{ text.bill_all_per_month }}</span>
+        </div>
+    </div>
+    <div class="bl-paid__rows">
+        {% for row in paid.rows %}
+            <div class="bl-paid__row">
+                <div class="bl-paid__who">
+                    {% if row.icon_url %}<img class="bl-paid__icon" src="{{ row.icon_url }}" alt="" loading="lazy">{% endif %}
+                    <div class="bl-paid__text">
+                        <div class="bl-paid__names">
+                            <span class="bl-paid__name">{{ row.name }}</span>
+                            {{ <badge label={row.plan_name} /> }}
+                            {% if row.status %}{{ <badge label={row.status.label} tone={row.status.tone} /> }}{% endif %}
+                            {% if row.network %}{{ <badge label={row.network} tone="primary" /> }}{% endif %}
+                        </div>
+                        {% if row.is_unreachable %}<p class="bl-small">{{ text.bill_all_unreachable }}</p>{% endif %}
+                        {% if row.period %}<p class="bl-small">{{ row.period }}</p>{% endif %}
+                    </div>
+                </div>
+                <div class="bl-paid__side">
+                    {% if row.amount %}
+                        <span class="bl-paid__amount">{{ row.amount }} <span class="bl-small">{{ row.per }}</span></span>
+                    {% endif %}
+                    {% if row.action == "current" %}
+                        <span class="bl-small">{{ text.bill_all_current }}</span>
+                    {% elif row.action == "open" %}
+                        <a class="btn btn-secondary btn-sm" href="{{ row.href }}">{{ text.bill_all_manage }}</a>
+                    {% elif row.action == "portal" %}
+                        <button class="btn btn-secondary btn-sm"
+                                type="submit"
+                                form="bl-portal"
+                                formaction="{{ billing.here }}/owned/{{ row.guild_id }}/portal">
+                            {{ text.bill_all_manage }}
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endcomponent paid_servers %}

@@ -1,0 +1,21 @@
+{# What the lists of a panel offer, written once for all of them. `edited`: an `Edited`. #}
+{% component panel_options(edited) %}
+<template data-options="roles">
+    {% for role in edited.roles %}<option value="{{ role.id }}">{{ role.name }}</option>{% endfor %}
+</template>
+<template data-options="channels">
+    {% for channel in edited.channels %}
+        <option value="{{ channel.id }}" data-search-id="{{ channel.id }}">{{ channel.name }}</option>
+    {% endfor %}
+</template>
+<template data-options="forums">
+    {% for forum in edited.forums %}
+        <option value="{{ forum.id }}" data-search-id="{{ forum.id }}">{{ forum.name }}</option>
+    {% endfor %}
+</template>
+{% for forum in edited.tags %}
+    <template data-tags-of="{{ forum.id }}">
+        {% for tag in forum.tags %}<option value="{{ tag.id }}">{{ tag.name }}</option>{% endfor %}
+    </template>
+{% endfor %}
+{% endcomponent panel_options %}

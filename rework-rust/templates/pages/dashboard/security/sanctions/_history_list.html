@@ -1,0 +1,234 @@
+{# The sanctions given, their filters and what is done to several at once. Of `_sanctions.html`. #}
+<form class="section-card section-card--flush sc-list"
+      id="sc-filters"
+      action="{{ sanctions.here }}"
+      hx-get="{{ sanctions.here }}"
+      hx-push-url="true"
+      data-submits-on-change>
+    <header class="sc-list__head">
+        <h3>{{ text.sc_sanctions_list }}</h3>
+        <div class="sc-list__count">
+            <span>{{ history.count }}</span>
+            {% if history.reset %}<a href="{{ history.reset }}" hx-boost="true">{{ text.sc_reset_filters }}</a>{% endif %}
+        </div>
+    </header>
+    <div class="sc-list__search">
+        <label class="sc-search">
+            {{ <icon name="search" size={18} /> }}
+            <input class="input"
+                   type="search"
+                   name="q"
+                   value="{{ history.search }}"
+                   placeholder="{{ text.sc_search_ph }}"
+                   aria-label="{{ text.sc_search_ph }}">
+        </label>
+        {% for sort in history.sorts %}<input type="hidden" name="sort" value="{{ sort }}">{% endfor %}
+    </div>
+    <div class="sc-bulk"
+         data-bulk-bar
+         hidden
+         data-selected="{{ text.sc_bulk_selected }}">
+        <span class="sc-quiet" data-bulk-count></span>
+        <button class="btn btn-secondary btn-sm"
+                type="submit"
+                form="sc-actions"
+                formaction="{{ sanctions.page }}/bulk/archive"
+                data-question="{{ text.sc_bulk_archive_title }}&#10;{{ text.sc_bulk_archive_desc }}"
+                data-confirms-label="{{ text.sc_bulk_archive }}"
+                data-confirms-tone="warning"
+                title="{{ text.sc_bulk_archive_desc }}">
+            {{ <icon name="inbox" size={14} /> }}{{ text.sc_bulk_archive }}
+        </button>
+        <button class="btn btn-secondary btn-sm"
+                type="submit"
+                form="sc-actions"
+                formaction="{{ sanctions.page }}/bulk/unarchive"
+                data-question="{{ text.sc_bulk_unarchive_title }}&#10;{{ text.sc_bulk_unarchive_desc }}"
+                data-confirms-label="{{ text.sc_bulk_unarchive }}"
+                data-confirms-tone="warning"
+                title="{{ text.sc_bulk_unarchive_desc }}">
+            {{ <icon name="rotate-ccw" size={14} /> }}{{ text.sc_bulk_unarchive }}
+        </button>
+        <button class="btn btn-secondary btn-sm"
+                type="submit"
+                form="sc-actions"
+                formaction="{{ sanctions.page }}/bulk/lock"
+                data-question="{{ text.sc_bulk_lock_title }}&#10;{{ text.sc_bulk_lock_desc }}"
+                data-confirms-label="{{ text.sc_bulk_lock }}"
+                data-confirms-tone="warning"
+                title="{{ text.sc_bulk_lock_desc }}">
+            {{ <icon name="lock" size={14} /> }}{{ text.sc_bulk_lock }}
+        </button>
+        <button class="btn btn-secondary btn-sm"
+                type="submit"
+                form="sc-actions"
+                formaction="{{ sanctions.page }}/bulk/unlock"
+                data-question="{{ text.sc_bulk_unlock_title }}&#10;{{ text.sc_bulk_unlock_desc }}"
+                data-confirms-label="{{ text.sc_bulk_unlock }}"
+                data-confirms-tone="warning"
+                title="{{ text.sc_bulk_unlock_desc }}">
+            {{ <icon name="unlock" size={14} /> }}{{ text.sc_bulk_unlock }}
+        </button>
+        {% if sanctions.is_admin %}
+            <button class="btn btn-danger btn-sm"
+                    type="submit"
+                    form="sc-actions"
+                    formaction="{{ sanctions.page }}/bulk/delete"
+                    data-question="{{ text.sc_bulk_delete_title }}&#10;{{ text.sc_bulk_delete_desc }}"
+                    data-confirms-label="{{ text.sc_bulk_delete }}"
+                    data-confirms-tone="danger"
+                    title="{{ text.sc_bulk_delete_desc }}">
+                {{ <icon name="trash" size={14} /> }}{{ text.sc_bulk_delete }}
+            </button>
+        {% endif %}
+        <button class="sc-link" type="button" data-bulk-clear>{{ text.sc_bulk_clear }}</button>
+    </div>
+    <div class="sc-table-wrap">
+        <table class="sc-table">
+            <caption class="sr-only">{{ text.sc_tab_history }}</caption>
+            <thead>
+                <tr>
+                    <th class="sc-table__pick">
+                        <input type="checkbox"
+                               data-selects-all
+                               aria-label="{{ text.sc_bulk_select_all }}">
+                    </th>
+                    {% for column in history.columns %}
+                        <th>
+                            <div class="sc-col">
+                                <span>{{ column.label }}</span>
+                                <a class="sc-col__button{% if column.direction %} is-on{% endif %}"
+                                   href="{{ column.sorts }}"
+                                   hx-boost="true"
+                                   title="{{ column.sort_title }}"
+                                   aria-label="{{ column.sort_title }}">
+                                    {% if column.direction == "asc" %}
+                                        {{ <icon name="arrow-up" size={12} /> }}
+                                    {% elif column.direction == "desc" %}
+                                        {{ <icon name="arrow-down" size={12} /> }}
+                                    {% else %}
+                                        {{ <icon name="chevrons-up-down" size={12} /> }}
+                                    {% endif %}
+                                </a>
+                                {% if column.options %}
+                                    <details class="sc-col__filter" data-column-filter>
+                                        <summary class="sc-col__button{% if column.picked %} is-picked{% endif %}"
+                                                 title="{{ column.filter_title }}"
+                                                 aria-label="{{ column.filter_title }}">
+                                            {{ <icon name="filter" size={12} /> }}
+                                        </summary>
+                                        <div class="sc-col__panel">
+                                            <p class="sc-quiet">{{ column.filter_label }}</p>
+                                            {% if column.searchable %}
+                                                <input class="input input--sm"
+                                                       type="text"
+                                                       placeholder="{{ text.csf_search_ph }}"
+                                                       aria-label="{{ text.csf_search_ph }}"
+                                                       data-filters-options>
+                                            {% endif %}
+                                            <div class="sc-col__options">
+                                                {% for option in column.options %}
+                                                    <label data-option-label="{{ option.label | lower }}">
+                                                        <input type="checkbox"
+                                                               name="{{ column.field }}"
+                                                               value="{{ option.value }}"
+                                                               {% if option.picked %}checked{% endif %}>
+                                                        <span>{{ option.label }}</span>
+                                                    </label>
+                                                {% endfor %}
+                                                <p class="sc-quiet" data-no-option hidden>{{ text.csf_no_result }}</p>
+                                            </div>
+                                        </div>
+                                    </details>
+                                {% endif %}
+                            </div>
+                        </th>
+                    {% endfor %}
+                    <th>{{ text.sc_col_report }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in history.rows %}
+                    <tr {% if row.is_archived %}class="is-archived"{% endif %}>
+                        <td class="sc-table__pick">
+                            <input type="checkbox"
+                                   value="{{ row.id }}"
+                                   data-selects
+                                   aria-label="{{ text.sc_bulk_select_row }}">
+                        </td>
+                        <td class="sc-table__date">{{ row.date }}</td>
+                        <td class="sc-table__type">
+                            {{ row.kind }}
+                            {% if row.archived is not none %}
+                                <span class="sc-badge sc-badge--success" title="{{ row.archived }}">{{ text.sc_badge_archived }}</span>
+                            {% endif %}
+                            {% if row.locked is not none %}
+                                <span class="sc-badge sc-badge--error" title="{{ row.locked }}">{{ text.sc_badge_locked }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.target.file %}
+                                <a class="sc-who" href="{{ row.target.file }}">{{ row.target.name }}</a>
+                            {% else %}
+                                <span class="sc-who">{{ row.target.name }}</span>
+                            {% endif %}
+                            {% if row.origin %}<div class="sc-origin">{{ <origin_badge name={row.origin} /> }}</div>{% endif %}
+                        </td>
+                        <td>
+                            {% if row.moderator.file %}
+                                <a class="sc-who" href="{{ row.moderator.file }}">{{ row.moderator.name }}</a>
+                            {% else %}
+                                <span class="sc-who">{{ row.moderator.name }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.duration }}</td>
+                        <td>
+                            <span class="sc-status sc-status--{{ row.status_tone }}">{{ row.status }}</span>
+                        </td>
+                        <td>
+                            <div class="sc-row-actions">
+                                {% if row.report.href %}
+                                    <a class="btn btn-sm sc-report sc-report--{{ row.report.tone }}"
+                                       href="{{ row.report.href }}"
+                                       hx-boost="true"
+                                       title="{{ row.report.hint }}">{{ <icon
+                                           name={row.report.icon}
+                                           size={14}
+                                       /> }}{{ row.report.label }}</a>
+                                {% else %}
+                                    <button class="btn btn-sm sc-report sc-report--muted"
+                                            type="button"
+                                            disabled
+                                            title="{{ row.report.hint }}">
+                                        {{ <icon name={row.report.icon} size={14} /> }}{{ row.report.label }}
+                                    </button>
+                                {% endif %}
+                                {% if sanctions.is_admin %}
+                                    <button class="btn btn-danger btn-sm sc-report"
+                                            type="submit"
+                                            form="sc-actions"
+                                            formaction="{{ sanctions.page }}/list/{{ row.id }}/remove"
+                                            data-confirms="{{ text.sc_confirm_deletion }}&#10;&#10;{{ text.sc_delete_confirm_pre }} {{ row.kind }} {{ text.sc_for_target }} {{ row.target.name }}. {{ text.sc_irreversible }}"
+                                            data-confirms-word="{{ text.sc_delete_keyword }}"
+                                            data-confirms-tone="danger"
+                                            title="{{ text.sc_delete_infraction_title }}">
+                                        {{ <icon name="trash" size={14} /> }}{{ text.common_delete }}
+                                    </button>
+                                {% endif %}
+                            </div>
+                            <p class="sc-hint">{{ row.report.hint }}</p>
+                        </td>
+                    </tr>
+                {% endfor %}
+                {% if history.empty %}
+                    <tr>
+                        <td class="sc-table__empty" colspan="8">{{ history.empty }}</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    <script type="application/json" id="sc-export-rows">{{ history.export | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
+    <script type="application/json" id="sc-export-raw">{{ history.raw | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
+    <script type="application/json" id="sc-export-columns">["ID", {{ text.sc_col_date | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_col_type | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_col_status | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_col_target | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.export_col_target_id | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_import_row_moderator | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_import_row_reason | json_encode | replace(from="<", to="\\u003c") | safe }}, {{ text.sc_col_duration | json_encode | replace(from="<", to="\\u003c") | safe }}]</script>
+</form>

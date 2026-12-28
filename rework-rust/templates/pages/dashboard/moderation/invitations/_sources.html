@@ -1,0 +1,125 @@
+{# Where the members come from. Of `_invitations_content.html`. #}
+{% set sources = invitations.sources %}
+{% if sources.has_tag_card %}
+    {{ <tag_joins_card title={text.tjc_title} description={text.tjc_desc} empty_text={text.tjc_empty} tag={sources.tag} /> }}
+{% endif %}
+<section class="iv-overview">
+    <div class="iv-overview__intro">
+        <p class="iv-overview__kicker">
+            {{ <icon name="route" size={18} /> }}{{ text.iv_join_attribution }}
+        </p>
+        <h3>{{ text.iv_channel_growth_question }}</h3>
+        <p class="iv-quiet">{{ text.iv_attribution_hint }}</p>
+    </div>
+    <div class="iv-overview__metric">
+        {% if sources.leading %}
+            <span class="iv-quiet">{{ text.iv_best_source }}</span>
+            <strong>{{ sources.leading.name }}</strong>
+            <span class="iv-tone--success">{{ sources.leading.joins }}</span>
+        {% else %}
+            <span class="iv-quiet">{{ text.iv_name_first_link }}</span>
+        {% endif %}
+    </div>
+</section>
+{% if sources.editing %}
+    {% set editing = sources.editing %}
+    <form class="iv-source-editor"
+          aria-label="{{ text.iv_edit_source_aria }}"
+          method="post"
+          action="{{ links }}{{ editing.code }}/source{{ invitations.query }}"
+          hx-post="{{ links }}{{ editing.code }}/source{{ invitations.query }}"
+          hx-disabled-elt="find button[type=submit]">
+        {% csrf %}
+        <input type="hidden" name="runique_form" value="invite_source">
+        <div>
+            <p class="iv-strong">{{ editing.title }}</p>
+            <p class="iv-quiet">{{ text.iv_reuse_name_hint }}</p>
+        </div>
+        <div class="iv-source-editor__fields">
+            <input class="input"
+                   name="source_label"
+                   value="{{ editing.value }}"
+                   maxlength="60"
+                   placeholder="{{ text.iv_source_input_placeholder }}"
+                   aria-label="{{ text.iv_source_aria }}"
+                   autofocus
+                   data-cancels>
+            <button class="btn btn-primary" type="submit">
+                {{ <icon name="check" size={15} /> }}{{ text.iv_save }}
+            </button>
+            <a class="btn btn-ghost btn-icon"
+               hx-boost="true"
+               href="{{ editing.closes_to }}"
+               title="{{ text.iv_cancel }}"
+               aria-label="{{ text.iv_cancel }}">{{ <icon name="x" size={16} /> }}</a>
+        </div>
+    </form>
+{% endif %}
+{% set coverage -%}
+    <span class="iv-coverage">{{ sources.coverage }}</span>
+{%- endset %}
+{% <section_card title={text.iv_source_performance} description={sources.performance} actions={coverage} flush={true}> %}
+{% if sources.rows %}
+    <div class="table-scroll">
+        <table class="table iv-table iv-table--sources">
+            <thead>
+                <tr>
+                    <th>{{ text.iv_col_source }}</th>
+                    <th>{{ text.iv_chart_links }}</th>
+                    <th class="iv-number">{{ text.iv_chart_joins }}</th>
+                    <th class="iv-number">{{ text.iv_chart_remaining }}</th>
+                    <th class="iv-number">{{ text.iv_retention }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in sources.rows %}
+                    <tr>
+                        <td>
+                            <div class="iv-source-name">
+                                <span class="iv-rank">{{ row.rank }}</span>
+                                <div>
+                                    <p class="iv-strong">{{ row.name }}</p>
+                                    <span class="iv-bar"><span data-style="width: {{ row.bar }}%;"></span></span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="iv-codes">
+                                {% for code in row.codes %}
+                                    {% if invitations.may_moderate %}
+                                        <a class="iv-code-chip" hx-boost="true" href="{{ code.href }}" title="{{ code.title }}">{{ code.code }}</a>
+                                    {% else %}
+                                        <span class="iv-code-chip" title="{{ text.common_reason_no_permission }}">{{ code.code }}</span>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="iv-number iv-tone--success">{{ row.joined }}</td>
+                        <td class="iv-number">{{ row.stayed }}</td>
+                        <td class="iv-number iv-tone--{{ row.retention_tone }}">{{ row.retention }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    {{ <empty_state title={text.iv_no_named_source} description={text.iv_assign_hint} icon="tags" /> }}
+{% endif %}
+{% </section_card> %}
+{% if sources.untracked %}
+    <section class="section-card iv-untracked">
+        <div>
+            <h3>{{ text.iv_unnamed_links }}</h3>
+            <p class="iv-quiet">{{ sources.untracked.said }}</p>
+        </div>
+        <div class="iv-codes">
+            {% for code in sources.untracked.codes %}
+                {% if invitations.may_moderate %}
+                    <a class="iv-code-chip" hx-boost="true" href="{{ code.href }}"><code>{{ code.code }}</code>{{ <icon name="plus" size={13} /> }}</a>
+                {% else %}
+                    <span class="iv-code-chip" title="{{ text.common_reason_no_permission }}"><code>{{ code.code }}</code></span>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}

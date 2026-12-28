@@ -1,0 +1,37 @@
+{# The exchanges with the staff: the `Message`s of
+   `pages/public_pages/appeal/shown_parts.rs`. #}
+{% component appeal_thread(messages, text) %}
+{% if messages %}
+<div class="pa-thread">
+    {%- for message in messages -%}
+        <div {% if message.is_staff %}class="pa-thread__staff"{% endif %}>
+            <header>
+                <span>{% if message.is_staff %}{{ text.pa_staff }}{% else %}{{ text.pa_you }}{% endif %}</span>
+                {% if message.at %}<span>{{ <local_date date={message.at} /> }}</span>{% endif %}
+            </header>
+            <p>{{ message.content }}</p>
+        </div>
+    {%- endfor -%}
+</div>
+{% endif %}
+{% endcomponent appeal_thread %}
+{# A sanction to contest: a `ShownSanction` of the same file. #}
+{% component appeal_sanction(sanction, text) %}
+<div class="pa-sanction{% if sanction.is_picked %} pa-sanction--picked{% endif %}"
+     data-sanction="{{ sanction.id }}"
+     data-kind="{{ sanction.kind }}">
+    <label>
+        <input type="checkbox" {% if sanction.is_picked %}checked{% endif %}>
+        <span>
+            <b>{{ sanction.label }} <small>· {{ <local_date date={sanction.date} /> }}{% if sanction.moderator %} · {{ sanction.moderator }}{% endif %}</small></b>
+            <em>{{ sanction.reason }}</em>
+        </span>
+    </label>
+    <textarea class="pf-input"
+              rows="3"
+              maxlength="1500"
+              aria-label="{{ text.pa_statement_placeholder }}"
+              placeholder="{{ text.pa_statement_placeholder }}"
+              {% if not sanction.is_picked %}hidden{% endif %}></textarea>
+</div>
+{% endcomponent appeal_sanction %}

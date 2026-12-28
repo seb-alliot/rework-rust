@@ -2,9 +2,7 @@
 {# `analytics`: a `Page<Option<AlertsShown>>` of `pages/administration/analytics/`. #}
 {% block styles %}
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/administration/analytics.css" %}'>
+          href='{% static "pages/administration/analytics/shared/analytics.css" %}'>
 {% endblock styles %}
 {% block actions %}
     {{ <admin_analytics_actions head={analytics.head} /> }}
@@ -17,11 +15,7 @@
         {% if shown %}
             <div class="analytics-columns">
                 {% <admin_card title={text.cns_an_alr_limits} description={text.cns_an_alr_limits_about}> %}
-                <form class="alert-limits"
-                      data-writes="POST /api/admin/analytics/alerts"
-                      data-numbers="{{ shown.names }}"
-                      data-tells-why
-                      data-says="{{ text.cns_an_alr_saved }}">
+                {% <action_form address="/admin/analytics/alerts/save" class="alert-limits" named="alert_limits" answers_parts={true}> %}
                     {% for limit in shown.limits %}
                         {% set id = "alert-" ~ limit.name %}
                         {% <field id={id} label={limit.label} hint={limit.hint}> %}
@@ -35,8 +29,8 @@
                                required>
                         {% </field> %}
                     {% endfor %}
-                    <button class="btn btn-primary btn-md">{{ text.cns_an_alr_save }}</button>
-                </form>
+                <button class="btn btn-primary btn-md" type="submit">{{ text.cns_an_alr_save }}</button>
+                {% </action_form> %}
                 {% </admin_card> %}
                 {% <admin_card title={text.cns_an_alr_sent}> %}
                 {% if shown.sent %}
@@ -62,5 +56,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/analytics/kept_filters.js" %}'></script>
+            src='{% static "pages/administration/analytics/shared/kept_filters.js" %}'></script>
 {% endblock scripts %}

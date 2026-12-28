@@ -3,12 +3,17 @@
    `pages/tools/forms/htmx_forms.rs` reads. The buttons go between its tags, or
    name it by its `id` when it is `hidden`; each may have its own `formaction`.
    `address`: where it is sent. With `only_htmx`, the buttons say where without htmx.
-   `asks_bot`: what it sends is handed over to the bot (`swapped_forms.js`).
-   `target`, `select`, `select_oob`, `swap`, `sync`, `includes`, `indicator` and
+   `named`: the name of another form, whose fields are written by hand between the tags,
+   instead of `ActionForm`; `drawn`: Runique draws them, and the token with the first.
+   `answers_parts`: the answer is the page, of which the live parts are drawn again
+   (`live_parts.js`), after which it `closes` its window or `clears` its fields.
+   `unchecked`: the browser takes its fields as they are, the page or the server judges
+   them. `guards`: asks before its edits are lost. `asks_bot`: what it sends is handed over to the bot (`swapped_forms.js`).
+   `target`, `select`, `select_oob`, `swap`, `trigger`, `sync`, `includes`, `indicator` and
    `disables`: the `hx-` attributes of the same names, and `hx-disabled-elt`. `saved`: what to say
    once it is saved. `changes_sheet`: it is in the sheet of a member.
    `render_page` of `pages/dashboard_frame/visit/member_visit.rs` gives `action_form`. #}
-{% component action_form(address: string = "", id: string = "", class: string = "", hidden: bool = false, only_htmx: bool = false, asks_bot: bool = false, target: string = "", select: string = "", select_oob: string = "", swap: string = "", sync: string = "", includes: string = "", indicator: string = "", disables: string = "", saved: string = "", changes_sheet: bool = false, @action_form: map) %}
+{% component action_form(address: string = "", id: string = "", class: string = "", hidden: bool = false, named: string = "", drawn: bool = false, only_htmx: bool = false, asks_bot: bool = false, answers_parts: bool = false, closes: bool = false, clears: bool = false, target: string = "", select: string = "", select_oob: string = "", swap: string = "", trigger: string = "", sync: string = "", includes: string = "", indicator: string = "", disables: string = "", unchecked: bool = false, guards: bool = false, saved: string = "", changes_sheet: bool = false, @action_form: map) %}
 <form {% if id %}id="{{ id }}"{% endif %}
       {% if class %}class="{{ class }}"{% endif %}
       method="post"
@@ -18,15 +23,25 @@
       {% if select %}hx-select="{{ select }}"{% endif %}
       {% if select_oob %}hx-select-oob="{{ select_oob }}"{% endif %}
       {% if swap %}hx-swap="{{ swap }}"{% endif %}
+      {% if trigger %}hx-trigger="{{ trigger }}"{% endif %}
       {% if sync %}hx-sync="{{ sync }}"{% endif %}
       {% if includes %}hx-include="{{ includes }}"{% endif %}
       {% if indicator %}hx-indicator="{{ indicator }}"{% endif %}
       {% if disables %}hx-disabled-elt="{{ disables }}"{% endif %}
       {% if saved %}data-saved="{{ saved }}"{% endif %}
       {% if changes_sheet %}data-changes-sheet{% endif %}
+      {% if answers_parts %}data-answers-parts hx-swap="none"{% endif %}
+      {% if closes %}data-closes-saved{% endif %}
+      {% if clears %}data-clears-saved{% endif %}
       {% if asks_bot %}data-asks-bot{% endif %}
+      {% if unchecked %}novalidate autocomplete="off"{% endif %}
+      {% if guards %}data-guards{% endif %}
       {% if hidden %}hidden{% endif %}>
-    {% form.action_form.runique_form %}{% form.action_form.csrf_token %}
+    {% if named %}
+        <input type="hidden" name="runique_form" value="{{ named }}">{% form.action_form.csrf_token %}
+    {% elif not drawn %}
+        {% form.action_form.runique_form %}{% form.action_form.csrf_token %}
+    {% endif %}
     {% if body %}{{ body }}{% endif %}
 </form>
 {% endcomponent action_form %}

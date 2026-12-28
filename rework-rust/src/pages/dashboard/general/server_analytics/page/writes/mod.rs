@@ -23,7 +23,9 @@ use tools::{
 
 pub use alerts_and_reports::{act_on_alert, act_on_report, save_alert, save_report};
 pub use emojis_and_words::{allow_emoji, ban_emoji, count_members_again, enable_words};
-pub use silent_members::{recompute_silent_members, remove_silent_members, save_silent_members};
+pub use silent_members::{
+    preview_cleanup, recompute_silent_members, remove_silent_members, save_silent_members,
+};
 pub use views_and_notes::{add_note, delete_note, delete_view, save_view};
 
 /// What the address calls a rule or a report that isn't written yet.

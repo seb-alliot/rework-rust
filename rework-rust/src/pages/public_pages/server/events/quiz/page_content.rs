@@ -32,8 +32,8 @@ struct Shown {
     /// Where to sign in, for who has to before answering.
     sign_in: Option<String>,
     playing_as: Option<String>,
-    /// Where the answers go.
-    api: String,
+    /// Where the answers to the question go.
+    answers: String,
     question: Option<Asked>,
     previous: Option<Right>,
     ranking: String,
@@ -45,7 +45,6 @@ struct Shown {
 
 #[derive(Serialize)]
 pub(super) struct Asked {
-    pub(super) id: String,
     pub(super) text: String,
     pub(super) image: Option<String>,
     pub(super) options: Vec<Choice>,
@@ -153,7 +152,11 @@ impl Shown {
             is_over,
             sign_in,
             playing_as,
-            api: format!("/api/public/guilds/{guild_id}/quizzes/{event_id}/answer"),
+            answers: answer
+                .current
+                .as_ref()
+                .map(|current| format!("{path}/{}/answer", current.id))
+                .unwrap_or_default(),
             question: answer.current.map(Question::asked),
             previous: answer.previous.and_then(|previous| {
                 Some(Right {

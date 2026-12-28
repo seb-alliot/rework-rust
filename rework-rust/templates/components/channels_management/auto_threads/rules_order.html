@@ -1,0 +1,28 @@
+{# The configurations of a channel, in the order they are tried. #}
+{% component rules_order(edited) %}
+<ol class="tried" id="rules-tried">
+    {% for each in edited.order %}
+        <li {% if each.is_edited %}aria-current="true"{% endif %}>
+            <span>{{ each.name }}</span>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="submit"
+                    form="rules-order"
+                    formaction="{{ edited.list }}/{{ each.id }}/up{{ edited.shown }}"
+                    id="up-{{ each.id }}"
+                    {% if loop.first %}disabled{% endif %}
+                    aria-label="{{ each.up }}">
+                {{ <icon name="chevron-up" size={14} /> }}
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="submit"
+                    form="rules-order"
+                    formaction="{{ edited.list }}/{{ each.id }}/down{{ edited.shown }}"
+                    id="down-{{ each.id }}"
+                    {% if loop.last %}disabled{% endif %}
+                    aria-label="{{ each.down }}">
+                {{ <icon name="chevron-down" size={14} /> }}
+            </button>
+        </li>
+    {% endfor %}
+</ol>
+{% endcomponent rules_order %}

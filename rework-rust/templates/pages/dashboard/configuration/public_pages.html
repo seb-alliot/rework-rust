@@ -6,13 +6,8 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/bare_fields.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/optional_color.css" %}'>
@@ -23,7 +18,7 @@
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/public/preview.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/configuration/public_pages.css" %}'>
+          href='{% static "pages/dashboard/configuration/public_pages/public_pages.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = public.text %}
@@ -66,6 +61,6 @@
                 src='{% static "components/forms/optional_color.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/configuration/public_pages/public_pages_preview.js" %}'></script>
+                src='{% static "pages/dashboard/configuration/public_pages/public_pages_preview.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

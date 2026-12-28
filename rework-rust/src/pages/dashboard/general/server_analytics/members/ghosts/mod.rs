@@ -3,6 +3,7 @@
 //! (`?status=`, `?q=`, `?page=` in the address), the cleanups done, and the
 //! cleanup in two steps led by `components/analytics/ghosts.js`.
 mod bot_answers;
+mod cleanup_preview;
 mod page_parts;
 mod shown_parts;
 mod statuses;
@@ -24,6 +25,7 @@ use tools::{
     writing::translated_texts::{text, text_with},
 };
 
+pub use cleanup_preview::CleanupPreview;
 pub use page_parts::Ghosts;
 
 const PAGE_SIZE: i64 = 25;
@@ -109,7 +111,6 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
             None => text("ghost_never_computed"),
         },
         may_manage,
-        api: format!("{}/ghost-members", ask.api),
         here: format!("{}/ghosts", ask.here),
         tiles: tiles(distribution, picked, &link),
         settings: config

@@ -1,0 +1,66 @@
+{# A new poll of the staff, and a choice of it. #}
+{% component staff_poll_form(here: string, text, @csrf_token: string) %}
+{% <modal id="new-poll" title={text.sm_btn_new_poll} description={text.sm_polls_desc} close_label={text.common_close}> %}
+<form id="poll-form"
+      class="stack"
+      method="post"
+      action="{{ here }}/new/poll"
+      hx-post="{{ here }}/new/poll"
+      data-asks-bot
+      hx-disabled-elt="find button[type=submit]"
+      data-needs-two="{{ text.sm_toast_poll_min_options }}">
+    <input type="hidden" name="runique_form" value="staff_poll">
+    {% csrf %}
+    {% <field id="poll-title" label={text.sm_field_poll_title} required={true}> %}
+    <input class="input"
+           id="poll-title"
+           name="title"
+           pattern=".*\S.*"
+           required
+           autocomplete="off"
+           placeholder="{{ text.sm_placeholder_poll_title }}">
+    {% </field> %}
+    {% <field
+        id="poll-description"
+        label={text.sm_field_description}
+    > %}<textarea class="input" id="poll-description" name="description" rows="2" placeholder="{{ text.sm_placeholder_poll_desc }}"></textarea>{% </field> %}
+    <fieldset class="staff-options" data-rows data-least="2">
+        <legend class="field__label">{{ text.sm_field_poll_options }}</legend>
+        {{ <staff_poll_option text={text} /> }}
+        {{ <staff_poll_option text={text} /> }}
+        <template>{{ <staff_poll_option text={text} /> }}</template>
+        <div>
+            <button class="btn btn-ghost btn-sm" type="button" data-adds>
+                {{ <icon name="plus" size={15} /> }}{{ text.sm_btn_add_option }}
+            </button>
+        </div>
+    </fieldset>
+    {% <field id="poll-end" label={text.sm_field_poll_closes} hint={text.sx_poll_closes_hint}> %}
+    <input class="input"
+           id="poll-end"
+           type="datetime-local"
+           name="closesAt"
+           aria-describedby="poll-end-help">
+    {% </field> %}
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        {{ <button label={text.sm_btn_publish_poll} kind="submit" variant="primary" icon="check-square" /> }}
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent staff_poll_form %}
+{% component staff_poll_option(text) %}
+<div class="staff-option" data-row>
+    <input class="input"
+           name="options"
+           autocomplete="off"
+           placeholder=""
+           data-numbered-label="{{ text.sm_placeholder_option_n }}">
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-removes
+            data-numbered-label="{{ text.sx_remove_option }}">
+        {{ <icon name="x" size={15} /> }}
+    </button>
+</div>
+{% endcomponent staff_poll_option %}

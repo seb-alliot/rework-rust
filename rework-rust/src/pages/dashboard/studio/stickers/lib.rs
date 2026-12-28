@@ -1,20 +1,34 @@
 //! `/dashboard/{guild_id}/stickers`, as `Stickers.svelte`: images and texts laid on a
-//! square, to download or to add to the server. `stickers.js` draws the image, the bot
-//! makes the sticker.
+//! square, to download or to add to the server. `stickers.js` draws the image, which the
+//! server hands over to the bot to make the sticker.
 mod routes;
 
 pub use routes::routes;
 
-use runique::prelude::*;
+use runique::{
+    http::request::Request as Page,
+    prelude::{serde_json::from_value, *},
+};
 
 use base_web::response::Failure;
 use dashboard_frame::{
+    communication::answers::ask_bot,
     layout::{page_frame, page_module::PageModule},
-    visit::member_visit::Visit,
+    visit::member_visit::{OwnVisit, Visit, render_page},
 };
-use tools::writing::{kept_texts::kept_texts, translated_texts::Texts};
+use forms_studio::DrawnSticker;
+use tools::{
+    forms::htmx_forms::{accepted, refused, with_failure_message},
+    page::page_links::link_to,
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
+};
 
 const TEMPLATE: &str = "pages/dashboard/studio/stickers.html";
+/// The places alone, once a sticker is added.
+const PART: &str = "pages/dashboard/studio/_sticker_places.html";
 const PATH: &str = "/stickers";
 /// It has no module of its own.
 const SETTINGS: &str = "settings";
@@ -40,7 +54,6 @@ const TEXTS: &[&str] = &[
     "sticker_blur",
     "sticker_canvas",
     "sticker_create",
-    "sticker_created",
     "sticker_delete",
     "sticker_desc",
     "sticker_duplicate",
@@ -67,7 +80,6 @@ const TEXTS: &[&str] = &[
     "sticker_title",
     "sticker_too_big",
     "sticker_undo",
-    "studio_failed",
     "studio_label_text",
     "studio_no_permission",
     "studio_outline_color",
@@ -85,11 +97,18 @@ struct Places {
     can_upload: bool,
 }
 
+/// What `PART` shows.
+#[derive(Serialize)]
+struct ShownPlaces {
+    places: Option<Places>,
+    text: &'static Texts,
+}
+
 /// What `pages/dashboard/studio/stickers.html` shows.
 #[derive(Serialize)]
 struct StickersPage {
     module: PageModule,
-    /// Where the bot takes a new sticker.
+    /// Where a new sticker is sent.
     address: String,
     /// `None` when the bot doesn't answer.
     places: Option<Places>,
@@ -109,10 +128,32 @@ pub async fn stickers(
     };
     let page = StickersPage {
         module: PageModule::of(&state, visit.guild_id(), SETTINGS, PATH),
-        address: format!("/api/dashboard/guilds/{}/stickers", visit.guild_id()),
+        address: link_to(visit.guild_id(), &format!("{PATH}/add")),
         places,
         text: kept_texts(TEXTS),
     };
     // `studio`: the modules of its scripts are declared with this name.
     Ok(visit.show(TEMPLATE, &shell, "studio", &page).await)
+}
+
+/// `POST /stickers/add`: the bot checks who may, and adds the sticker to the server.
+/// Answers with the places left.
+pub async fn add_sticker(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
+    let added = async {
+        let form = accepted::<DrawnSticker>(&request, DrawnSticker::NAME).await?;
+        ask_bot(&visit, Method::POST, "/stickers", &form.body()).await
+    };
+    let answer = match added.await {
+        Ok(answer) => answer,
+        Err(why) => {
+            let back = link_to(visit.guild_id(), PATH);
+            return Ok(refused(&request, why, &back).await);
+        }
+    };
+    let shown = ShownPlaces {
+        places: from_value(answer).ok(),
+        text: kept_texts(TEXTS),
+    };
+    let shown = render_page(request, PART, None, "studio", &shown);
+    Ok(with_failure_message(shown, &text("sticker_created")))
 }

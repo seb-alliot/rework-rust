@@ -1,0 +1,96 @@
+{% component rpg_tower_reward_form(form, emojis, text, @csrf_token: string) %}
+{% set actions -%}
+    <div hx-boost="true">{{ <button label={text.eco_btn_cancel} href={form.closes_to} variant="ghost" size="sm" icon="x" icon_only={true} /> }}</div>
+{%- endset %}
+{% <sent_form name="tower_reward_details" address={form.saves} id="tower-reward" class="tower-panel" guards={true} keeps="quietly" checks={true}> %}
+    <input type="hidden" name="kept" value="{{ form.kept }}">
+    {% <section_card title={form.title} icon={form.icon} actions={actions}> %}
+    <div class="stack">
+        <div class="rpg-named">
+            <div class="field">
+                <span class="field__label" title="{{ text.eco_tower_emoji_default_hint }}">{{ text.eco_item_emoji }}</span>{{ <emoji_field
+                    name="emoji"
+                    emojis={emojis}
+                    value={form.emoji}
+                /> }}
+                </div>
+                {% <field id="reward-name" label={text.eco_tower_field_reward_name} required={true}> %}
+                <input class="input"
+                       id="reward-name"
+                       name="name"
+                       required
+                       pattern=".*\S.*"
+                       data-refused="{{ text.common_reason_fill_field }}"
+                       maxlength="50"
+                       value="{{ form.name }}">
+                {% </field> %}
+            </div>
+            {% <field
+                id="reward-text"
+                label={text.eco_tower_field_description}
+            > %}<textarea class="input" id="reward-text" name="description" rows="2" maxlength="300">{{ form.description }}</textarea>{% </field> %}
+            <div class="field-pair">
+                {{ <rpg_figures figures={form.figures} prefix="reward" /> }}
+            </div>
+            {% if form.limit %}
+                <input type="hidden" name="shown" value="repeatable">
+                {% <settings_row
+                    label={text.eco_tower_field_repeatable}
+                    description={text.eco_tower_field_repeatable_hint}
+                > %}{{ <toggle
+                    name="repeatable"
+                    label={text.eco_tower_field_repeatable}
+                    checked={form.limit.is_repeatable}
+                /> }}{% </settings_row> %}
+                <fieldset class="settings-form"
+                          data-when="repeatable"
+                          data-is="*"
+                          {% if not form.limit.is_repeatable %}hidden disabled{% endif %}>
+                    <div class="field-pair">
+                        {{ <rpg_figures
+                            figures={form.limit.most}
+                            prefix="reward"
+                        /> }}{{ <options
+                            id="reward-period"
+                            name="limitPeriod"
+                            label={text.eco_tower_field_limit_period}
+                            hint={text.eco_tower_field_limit_period_hint}
+                            options={form.limit.periods}
+                        /> }}
+                    </div>
+                </fieldset>
+            {% endif %}
+            <div class="field-pair">
+                {{ <rpg_prizes prizes={form.prizes} offered={form.offered} prefix="reward" text={text} /> }}
+                {{ <rpg_figures figures={form.points} prefix="reward" /> }}
+                {{ <options id="reward-stat" name="stat" label={text.eco_tower_field_stat} hint={text.eco_tower_field_stat_hint} options={form.stats} /> }}
+                <fieldset class="settings-form"
+                          data-when="stat"
+                          data-is="*"
+                          {% if not form.has_stat %}hidden disabled{% endif %}>
+                    {{ <rpg_figures figures={form.amount} prefix="reward" /> }}
+                </fieldset>
+                {{ <rpg_figures figures={form.others} prefix="reward" /> }}
+            </div>
+            {% <settings_row label={text.eco_tower_reward_enabled}> %}{{ <toggle
+                name="enabled"
+                label={text.eco_tower_reward_enabled}
+                checked={form.is_on}
+            /> }}{% </settings_row> %}
+            <div class="form-buttons">
+                {% if form.delete %}
+                    <button class="btn btn-danger btn-sm"
+                            type="submit"
+                            form="rpg-action"
+                            formaction="{{ form.delete.address }}"
+                            data-confirms="{{ form.delete.question }}"
+                            data-confirms-tone="danger">
+                        {{ <icon name="trash-2" size={15} /> }}{{ text.eco_tower_reward_delete_btn }}
+                    </button>
+                {% endif %}
+                {{ <button label={text.eco_btn_save} kind="submit" variant="primary" size="sm" icon="check" /> }}
+            </div>
+        </div>
+        {% </section_card> %}
+    {% </sent_form> %}
+{% endcomponent rpg_tower_reward_form %}

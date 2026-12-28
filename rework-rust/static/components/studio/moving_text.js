@@ -2,13 +2,14 @@
 // each key would hold the typing back.
 import { notices } from 'kotbo/notices';
 import { onPart } from 'kotbo/page';
-import { send } from 'kotbo/send';
 import { bindFields, showFields } from 'kotbo/studio-bound-fields';
 import { cleanName } from 'kotbo/studio-emoji-row-drawing';
-import { base64Of, contentOf, download } from 'kotbo/studio-image-files';
+import { base64Of, contentOf, download, sendDrawn } from 'kotbo/studio-image-files';
 import { movingTextGif } from 'kotbo/studio-moving-text-drawing';
 
 const WAIT = 300;
+
+const nameOf = ({ name }) => cleanName(name).slice(0, 32);
 
 function start(root) {
   const said = JSON.parse(root.dataset.texts);
@@ -52,16 +53,11 @@ function start(root) {
   create.addEventListener('click', async () => {
     isBusy = true;
     showButtons();
-    try {
-      await send('POST', root.dataset.movingText, { name: cleanName(state.name).slice(0, 32), mimeType: file.type, data: await base64Of(file) });
-      notices.success(said.created.replace('{count}', 1));
-    } catch ({ reason }) {
-      notices.error(typeof reason === 'string' ? reason : said.failed);
-    }
+    await sendDrawn(root, 'drawn_emojis', { name: nameOf(state), mimeType: file.type, data: await base64Of(file) });
     isBusy = false;
     showButtons();
   });
-  save.addEventListener('click', () => download(file, `${cleanName(state.name).slice(0, 32) || 'defile'}.gif`));
+  save.addEventListener('click', () => download(file, `${nameOf(state) || 'defile'}.gif`));
   bindFields(root, state, changed);
   changed();
 }

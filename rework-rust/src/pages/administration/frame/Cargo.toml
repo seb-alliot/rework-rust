@@ -12,11 +12,14 @@ doctest = false
 [dependencies]
 base_auth.workspace = true
 base_bot.workspace = true
+base_web.workspace = true
 bot_administrators.workspace = true
 dashboard_frame.workspace = true
+form_shared.workspace = true
 tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
 chrono.workspace = true
 chrono-tz.workspace = true
+urlencoding.workspace = true

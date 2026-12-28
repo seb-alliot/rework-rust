@@ -3,12 +3,10 @@
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/checkbox.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/feedback.css" %}'>
+          href='{% static "pages/administration/feedback/feedback.css" %}'>
 {% endblock styles %}
 {% block actions %}
     <button class="btn btn-secondary btn-md" type="button" data-rereads>
@@ -32,11 +30,14 @@
         <div id="feedback-list" data-live-part="">
             {% if feedback.lines %}
                 {# What is picked never outlives the list: nothing hidden is changed. #}
-                <form id="feedback-selection" data-lists="ids" autocomplete="off">
+                {% <action_form address="/admin/feedback/statuses" id="feedback-selection" named="feedback_statuses" asks_bot={true} answers_parts={true} clears={true} sync="this:drop"> %}
                     <fieldset class="reports-picking">
                         <div class="reports-picking__bar">
                             <label>
-                                <input class="checkbox" type="checkbox" data-checks-all>
+                                <input class="checkbox"
+                                       type="checkbox"
+                                       autocomplete="off"
+                                       data-checks-all>
                                 <span data-picked
                                       data-none="{{ text.sev_select_all }}"
                                       data-one="{{ text.sev_selected_one }}"
@@ -49,12 +50,9 @@
                                  hidden>
                                 {% for status in feedback.bulk_statuses %}
                                     <button class="btn btn-secondary btn-sm"
-                                            type="button"
-                                            data-writes="POST /api/admin/feedback/bulk-status"
-                                            data-body='{"status": "{{ status.value }}"}'
-                                            data-sends-form
-                                            data-tells-why
-                                            data-says="{{ status.changed }}"
+                                            type="submit"
+                                            name="status"
+                                            value="{{ status.value }}"
                                             data-one="{{ status.asks_one }}"
                                             data-many="{{ status.asks_many }}"
                                             data-confirms="{{ status.asks_many }}"
@@ -69,6 +67,7 @@
                                     <input class="checkbox"
                                            type="checkbox"
                                            name="ids"
+                                           autocomplete="off"
                                            value="{{ line.id }}"
                                            aria-label="{{ line.picks }}">
                                     <a href="{{ line.opens }}">
@@ -85,7 +84,7 @@
                             {% endfor %}
                         </ul>
                     </fieldset>
-                </form>
+                {% </action_form> %}
             {% elif feedback.has_list %}
                 {{ <empty_state icon="message-square" title={text.cns_fb_none} description={text.cns_fb_none_about} /> }}
             {% endif %}
@@ -102,11 +101,11 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/opened_drawer.js" %}'></script>
+            src='{% static "pages/administration/shared/opened_drawer.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/forms/check_all.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/communication/feedback.js" %}'></script>
+            src='{% static "pages/administration/feedback/feedback.js" %}'></script>
 {% endblock scripts %}

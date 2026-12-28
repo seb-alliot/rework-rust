@@ -16,9 +16,13 @@ use dashboard_frame::{
 };
 use deeds::{attach, create_network, remove, sync_group};
 use groups::{Answer, Content, Group, USUAL_SIZE};
+use guild_core::user::views::Reachable;
 use teams::{change_grade, network_team};
 use tools::{
-    forms::htmx_forms::{is_from_htmx, saying_also_for_information, with_failure_message},
+    forms::{
+        form_choices::Choice,
+        htmx_forms::{is_from_htmx, saying_also_for_information, with_failure_message},
+    },
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -72,19 +76,53 @@ pub async fn network(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let Some((shell, page)) = load(&engine, &visit).await? else {
+    let Some((shell, page)) = load(&engine, &visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "network", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "network",
+        &page,
+    ))
 }
 
-/// `None` for a server the database doesn't know.
-async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<(Shell, NetworkPage)>, Failure> {
+/// The servers the member opens, with what is around the page for a browser: htmx does
+/// without.
+async fn read_servers(
+    engine: &AEngine,
+    visit: &Visit,
+    headers: &HeaderMap,
+) -> Result<Option<(Option<Shell>, Vec<Choice>)>, Failure> {
+    if is_from_htmx(headers) {
+        let (db, session) = (&engine.db, &visit.member.session);
+        let reachable = Reachable::ask(db, session, false).await?;
+        let guilds = reachable.open_guilds(db, session).await?.into_iter();
+        let opened = guilds.map(|guild| Choice {
+            id: guild.id.to_string(),
+            name: guild.name.to_string(),
+        });
+        return Ok(Some((None, opened.collect())));
+    }
+    let shell = page_frame::load(engine, &visit.member, PATH).await?;
+    Ok(shell.map(|(shell, _)| {
+        let opened = shell.guilds.iter().map(|guild| Choice {
+            id: guild.id.clone(),
+            name: guild.name.clone(),
+        });
+        let opened = opened.collect();
+        (Some(shell), opened)
+    }))
+}
+
+/// `None` for a server the database doesn't know; no shell for htmx.
+async fn load(
+    engine: &AEngine,
+    visit: &Visit,
+    headers: &HeaderMap,
+) -> Result<Option<(Option<Shell>, NetworkPage)>, Failure> {
     let may_open = visit.member.access.can_manage_settings();
     let answer = async {
         if may_open {
@@ -93,8 +131,8 @@ async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<(Shell, NetworkP
             None
         }
     };
-    let (shell, answer) = tokio::join!(page_frame::load(engine, &visit.member, PATH), answer);
-    let Some((shell, _)) = shell? else {
+    let (servers, answer) = tokio::join!(read_servers(engine, visit, headers), answer);
+    let Some((shell, opened)) = servers? else {
         return Ok(None);
     };
     let size = answer
@@ -114,7 +152,7 @@ async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<(Shell, NetworkP
         content: answer.map(|answer| Content {
             group: answer
                 .network
-                .map(|network| Group::of(network, answer.can_edit, &shell, visit.guild_id())),
+                .map(|network| Group::of(network, answer.can_edit, opened, visit.guild_id())),
         }),
         text: kept_texts(TEXTS),
     };
@@ -137,7 +175,7 @@ async fn show_page_again(
         }
         return Ok(Redirect::to(&link_to(visit.guild_id(), PATH)).into_response());
     }
-    let Some((_, page)) = load(engine, visit).await? else {
+    let Some((_, page)) = load(engine, visit, &request.headers).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let part = with_failure_message(render_page(request, PART, None, "network", &page), said);

@@ -1,0 +1,88 @@
+{# The alerts, those answered and the channels archived. #}
+{% component health_alerts(alerts, text) %}
+{# Of all the buttons of the tab: `form` in each. #}
+<form id="health-alert-form"
+      method="post"
+      action="{{ alerts.action }}"
+      hx-post="{{ alerts.action }}"
+      hx-target="#channel-health"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="#channel-health button:not([disabled])"
+      data-asks-bot
+      hidden>{% form.alerts.runique_form %}{% form.alerts.csrf_token %}</form>
+{% if not alerts.pending and not alerts.history %}
+    {% <section_card flush={true}> %}{{ <empty_state
+        title={text.channel_health_no_alerts_title}
+        description={text.channel_health_no_alerts_desc}
+        icon="check-circle"
+    /> }}{% </section_card> %}
+{% endif %}
+{% if alerts.pending %}
+    {% <section_card title={alerts.title} icon="bell"> %}
+    <ul class="health-alerts">
+        {% for alert in alerts.pending %}
+            <li>
+                <header>
+                    <b>{{ alert.kind }}</b>{{ <badge label={alert.confidence} tone="primary" /> }}
+                    </header>
+                    <span class="health-channel">{{ <sheet_link name={"#" ~ alert.channel} href={alert.sheet} title={text.channel_health_open_details} /> }}</span>
+                    {% if alert.reason %}<p>{{ alert.reason }}</p>{% endif %}
+                    <p class="health-alerts__facts">
+                        {% for fact in alert.facts %}<span>{{ fact }}</span>{% endfor %}
+                    </p>
+                    <footer>
+                        <button class="btn btn-primary btn-sm"
+                                type="submit"
+                                form="health-alert-form"
+                                formaction="{{ alerts.action }}/{{ alert.id }}"
+                                name="action"
+                                value="APPLIED">{{ text.channel_health_alert_apply }}</button>
+                        <button class="btn btn-ghost btn-sm"
+                                type="submit"
+                                form="health-alert-form"
+                                formaction="{{ alerts.action }}/{{ alert.id }}"
+                                name="action"
+                                value="DISMISSED">{{ text.channel_health_alert_dismiss }}</button>
+                    </footer>
+                </li>
+            {% endfor %}
+        </ul>
+        {% </section_card> %}
+    {% endif %}
+    {{ <health_history history={alerts.history} text={text} /> }}
+    {% if alerts.archives %}
+        {# Of all the buttons of the list: `form` in each. #}
+        {% set archive_form = alerts.archive_form %}
+        <form id="health-archive-form"
+              method="post"
+              action="{{ alerts.restore }}"
+              hx-post="{{ alerts.restore }}"
+              hx-target="#channel-health"
+              hx-swap="outerHTML show:none"
+              hx-disabled-elt="#channel-health button:not([disabled])"
+              data-asks-bot
+              hidden>{% form.archive_form.runique_form %}{% form.archive_form.csrf_token %}</form>
+        {% <section_card
+            title={text.channel_health_archives_heading}
+            description={text.channel_health_archives_desc}
+            icon="archive"
+            flush={true}
+        > %}
+        <ul class="health-archives">
+            {% for archive in alerts.archives %}
+                <li>
+                    <div>
+                        <span class="health-channel">{{ <sheet_link name={"#" ~ archive.channel} href={archive.sheet} title={text.channel_health_open_details} /> }}</span>
+                        <p>{{ archive.date }}</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm"
+                            type="submit"
+                            form="health-archive-form"
+                            name="channel_id"
+                            value="{{ archive.id }}">{{ text.channel_health_action_restore }}</button>
+                </li>
+            {% endfor %}
+        </ul>
+        {% </section_card> %}
+    {% endif %}
+{% endcomponent health_alerts %}

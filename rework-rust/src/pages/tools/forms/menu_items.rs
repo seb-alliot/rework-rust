@@ -10,17 +10,13 @@ pub struct MenuItem {
     pub href: String,
     pub opens_new: bool,
     pub opens: &'static str,
-    pub writes: String,
-    pub body: String,
-    /// Where it sends the form whose id is `form`, with the same question.
+    /// Where it sends the form whose id is `form`.
     pub sends: String,
     pub form: &'static str,
-    /// The question, then what its button says and its tone, as
-    /// `declared_actions.js` reads them.
+    /// The question asked first, then what its button says and its tone.
     pub confirms: String,
     pub confirm_label: String,
     pub tone: &'static str,
-    pub goes_to: String,
     /// Said while the click can still be cancelled, with `sends`.
     pub undo: String,
     /// What the page's script does: `data-does` on the item.

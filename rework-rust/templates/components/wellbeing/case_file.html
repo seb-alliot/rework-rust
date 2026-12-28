@@ -48,9 +48,7 @@
          data-file="{{ file.id }}"
          data-status="{{ file.status.code }}"
          data-severity="{{ file.severity.code }}"
-         data-here="{{ file.here }}"
-         data-zone="{{ file.zone }}"
-         data-printed-under="{{ file.printed_under }}">
+         data-here="{{ file.here }}">
     <header class="wb-file__head">
         <div class="wb-file__titles">
             <div class="wb-file__title">
@@ -194,6 +192,11 @@
             {{ <icon name="link" size={13} /> }}<span data-linked-title></span>
         </h3>
         <div class="wb-linked__cases" data-linked-cases></div>
+        <template data-linked-case>
+            <button class="wb-linked__case" type="button">
+                <span></span>
+            </button>
+        </template>
     </div>
     <div class="wb-held" data-held>
         <div class="wb-held__hidden" data-kept-hidden>

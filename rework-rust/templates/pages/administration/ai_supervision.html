@@ -8,9 +8,7 @@
           href='{% static "components/analytics/series_chart.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/administration/ai_supervision.css" %}'>
+          href='{% static "pages/administration/ai_supervision/ai_supervision.css" %}'>
 {% endblock styles %}
 {% block actions %}
     <div id="ai-periods" data-live-part="">
@@ -20,9 +18,7 @@
 {% block content %}
     {% set text = supervision.text %}
     <div class="console__parts"
-         data-supervision
-         data-started="{{ text.admin_aegis_sync_started }}"
-         data-running="{{ text.admin_aegis_sync_running }}">
+         data-supervision>
         <div class="console__parts" id="ai-aegis" data-live-part="">
             {% if supervision.failure %}
                 {% <callout level="danger" text={supervision.failure}> %}
@@ -135,11 +131,11 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/navigation/shown_panels.js" %}'></script>
+            src='{% static "shared/navigation/shown_panels.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/opened_line.js" %}'></script>
+            src='{% static "pages/administration/shared/opened_line.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/supervision/ai_supervision.js" %}'></script>
+            src='{% static "pages/administration/ai_supervision/ai_supervision.js" %}'></script>
 {% endblock scripts %}

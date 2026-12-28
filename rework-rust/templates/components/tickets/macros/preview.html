@@ -1,0 +1,14 @@
+{# A message of the bot, written by `macros.js` as it is typed. #}
+{% component ticket_message_preview(lang: string) %}
+{% <discord_scope class_name="tk-preview" locale={lang}> %}
+<div class="discord-message-preview__message">
+    <img src="/favicon.svg" alt="" data-preview-avatar>
+    <div>
+        <p>
+            <strong data-preview-author>Kotbo</strong><span class="discord-message-preview__bot" data-preview-bot>BOT</span><time data-preview-time></time>
+        </p>
+        <div class="discord-message-preview__content" data-preview></div>
+    </div>
+</div>
+{% </discord_scope> %}
+{% endcomponent ticket_message_preview %}

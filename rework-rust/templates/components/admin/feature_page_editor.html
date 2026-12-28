@@ -1,5 +1,5 @@
 {# A page of the website beside the list, or a new one. `editor`: an `Editor` of
-   `pages/administration/feature_pages.rs`; `js/pages/administration/communication/feature_pages.js`
+   `pages/administration/feature_pages.rs`; `pages/administration/feature_pages/feature_pages.js`
    counts the characters and says what is missing. #}
 {% component feature_page_editor(editor, text) %}
 <header class="modal__header">
@@ -14,8 +14,8 @@
             data-closes
             aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
 </header>
-<form id="feature-form" data-lacks="{{ editor.lacks | json_encode }}">
-    <div class="modal__body feature-editor">
+{% <action_form address={editor.saves} id="feature-form" named="website_page" answers_parts={true} sync="this:drop"> %}
+    <div class="modal__body feature-editor" data-lacks="{{ editor.lacks | json_encode }}">
         <section>
             <h3>{{ text.cns_ftp_place }}</h3>
             {% if not editor.id %}{{ <text_field name="key" label={text.cns_ftp_key} placeholder="tickets" /> }}{% endif %}
@@ -30,8 +30,7 @@
                        id="feature-position"
                        type="number"
                        name="position"
-                       value="{{ editor.position }}"
-                       data-number>
+                       value="{{ editor.position }}">
                 {% </field> %}
             </div>
             {% if editor.id and editor.is_published %}
@@ -57,38 +56,29 @@
     <footer class="modal__footer feature-editor__footer">
         {% if editor.id %}
             <button class="btn btn-danger btn-md"
-                    type="button"
-                    data-writes="DELETE /api/admin/feature-pages/{{ editor.id }}"
+                    type="submit"
+                    form="console-action"
+                    formaction="/admin/feature-pages/{{ editor.id }}/remove"
                     data-confirms="{{ editor.remove_question }}"
                     data-confirms-label="{{ text.common_delete }}"
-                    data-tells-why
-                    data-says="{{ text.afp_page_deleted }}">
+                    data-confirms-tone="danger">
                 {{ <icon name="trash" size={14} /> }}
                 {{ text.common_delete }}
             </button>
         {% endif %}
-        <button class="btn btn-secondary btn-md"
-                type="button"
-                data-writes="{{ editor.writes }}"
-                data-sends-form
-                data-body='{"published": false}'
-                data-tells-why
-                data-says="{{ text.afp_draft_saved }}">
+        <button class="btn btn-secondary btn-md" type="submit">
             {% if editor.is_published %}{{ text.cns_ftp_back_to_draft }}{% else %}{{ text.cns_ftp_save_draft }}{% endif %}
         </button>
         <button class="btn btn-primary btn-md"
-                type="button"
-                data-writes="{{ editor.writes }}"
-                data-sends-form
-                data-body='{"published": true}'
+                type="submit"
+                name="published"
+                value="true"
                 data-why="{{ text.cns_ftp_lacks_first }}"
-                data-publishes
-                data-tells-why
-                data-says="{{ editor.saved }}">
+                data-publishes>
             {% if editor.is_published %}{{ text.common_save }}{% else %}{{ text.cns_ftp_publish }}{% endif %}
         </button>
     </footer>
-</form>
+{% </action_form> %}
 {% endcomponent feature_page_editor %}
 {# The address of a page in a language, after the part that is always there. #}
 {% component feature_address(id: string, name: string, label: string, before: string, value: string, placeholder: string) %}
@@ -124,7 +114,8 @@
         {{ <feature_text name={name ~ ".h1"} label={text.cns_ftp_h1} value={written.h1} /> }}
         {{ <feature_text name={name ~ ".lead"} label={text.cns_ftp_lead} value={written.lead} rows={3} /> }}
     </section>
-    <section data-rows data-ends>
+    <section data-rows data-ends data-names="{{ name }}.sections">
+        <input type="hidden" name="{{ name }}.sections" value="">
         <header>
             <h3>{{ text.cns_ftp_sections }}</h3>
             <button class="btn btn-ghost btn-sm" type="button" data-adds>
@@ -133,11 +124,12 @@
             </button>
         </header>
         {% for section in written.sections %}
-            {{ <feature_section item={name ~ ".sections"} text={text} title={section.h2} content={section.body} points={section.points} /> }}
+            {{ <feature_section text={text} title={section.h2} content={section.body} points={section.points} /> }}
         {% endfor %}
-        <template>{{ <feature_section item={name ~ ".sections"} text={text} /> }}</template>
+        <template>{{ <feature_section text={text} /> }}</template>
     </section>
-    <section data-rows>
+    <section data-rows data-names="{{ name }}.faq">
+        <input type="hidden" name="{{ name }}.faq" value="">
         <header>
             <h3>{{ text.cns_ftp_faq }}</h3>
             <button class="btn btn-ghost btn-sm" type="button" data-adds>
@@ -147,9 +139,9 @@
         </header>
         <p>{{ text.cns_ftp_faq_about }}</p>
         {% for question in written.faq %}
-            {{ <feature_question item={name ~ ".faq"} text={text} question={question.q} answer={question.a} /> }}
+            {{ <feature_question text={text} question={question.q} answer={question.a} /> }}
         {% endfor %}
-        <template>{{ <feature_question item={name ~ ".faq"} text={text} /> }}</template>
+        <template>{{ <feature_question text={text} /> }}</template>
     </section>
 </div>
 {% endcomponent feature_page_language %}
@@ -166,12 +158,13 @@
     {% endif %}
 </label>
 {% endcomponent feature_text %}
-{# A section of a page. `item`: the list it goes in. `points`: its list, if any. #}
-{% component feature_section(item: string, text, title: string = "", content: string = "", points = none) %}
-<fieldset class="feature-row" data-row data-item="{{ item }}" data-part="sections">
+{# A section of a page, which `repeated_rows.js` names. `points`: its list, if any. #}
+{% component feature_section(text, title: string = "", content: string = "", points = none) %}
+<fieldset class="feature-row" data-row data-part="sections">
+    <input type="hidden" data-place>
     <div class="feature-row__head">
         <input class="input"
-               name="h2"
+               data-field="h2"
                value="{{ title }}"
                aria-label="{{ text.cns_ftp_section_title }}"
                placeholder="{{ text.cns_ftp_section_title }}">
@@ -189,23 +182,24 @@
                 aria-label="{{ text.cns_ftp_section_remove }}">{{ <icon name="trash" size={15} /> }}</button>
     </div>
     <textarea class="input"
-              name="body"
+              data-field="body"
               rows="3"
               aria-label="{{ text.cns_ftp_section_text }}"
               placeholder="{{ text.cns_ftp_section_text }}">{{ content }}</textarea>
     <label class="feature-text">
         <span class="field__label">{{ text.cns_ftp_section_points }}</span>
-        <textarea class="input" name="points" rows="3" data-lines>{% if points %}{% for point in points %}{{ point }}
+        <textarea class="input" rows="3" data-field="points">{% if points %}{% for point in points %}{{ point }}
 {% endfor %}{% endif %}</textarea>
     </label>
 </fieldset>
 {% endcomponent feature_section %}
 {# A question of a page, with its answer. #}
-{% component feature_question(item: string, text, question: string = "", answer: string = "") %}
-<fieldset class="feature-row" data-row data-item="{{ item }}" data-part="faq">
+{% component feature_question(text, question: string = "", answer: string = "") %}
+<fieldset class="feature-row" data-row data-part="faq">
+    <input type="hidden" data-place>
     <div class="feature-row__head">
         <input class="input"
-               name="q"
+               data-field="q"
                value="{{ question }}"
                aria-label="{{ text.cns_ftp_question }}"
                placeholder="{{ text.cns_ftp_question }}">
@@ -215,7 +209,7 @@
                 aria-label="{{ text.cns_ftp_question_remove }}">{{ <icon name="trash" size={15} /> }}</button>
     </div>
     <textarea class="input"
-              name="a"
+              data-field="a"
               rows="3"
               aria-label="{{ text.cns_ftp_answer }}"
               placeholder="{{ text.cns_ftp_answer }}">{{ answer }}</textarea>

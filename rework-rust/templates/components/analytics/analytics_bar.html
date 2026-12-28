@@ -1,0 +1,56 @@
+{# The bar of Analytics: the categories, then the period, the filters, the questions, the
+   saved views and the export. `analytics`: an `AnalyticsPage` of
+   `pages/dashboard/general/server_analytics/page/page_content/mod.rs`. #}
+{% component analytics_bar(analytics, text, @csrf_token: string) %}
+{% set bar = analytics.bar %}
+<div class="anx-bar">
+    <nav class="anx-bar__nav" aria-label="{{ text.anx_nav_label }}">
+        {% for category in bar.tabs %}
+            <a class="anx-bar__tab{% if category.is_wide %} anx-wide{% endif %}"
+               href="{{ category.href }}"
+               {% if category.active %}aria-current="page"{% endif %}>{{ category.label }}</a>
+        {% endfor %}
+        <button class="anx-bar__tab anx-bar__more{% if bar.more_active %} anx-bar__more--on{% endif %}{% if bar.more_active_phone %} anx-bar__more--on-phone{% endif %}"
+                type="button"
+                popovertarget="anx-more">
+            <span class="anx-wide-inline">{{ bar.more_label }}</span><span class="anx-phone-inline">{{ bar.more_label_phone }}</span>{{ <icon
+                name="chevron-down"
+                size={14}
+            /> }}
+        </button>
+        <nav class="menu anx-pop"
+             id="anx-more"
+             popover
+             aria-label="{{ text.anx_nav_label }}">
+            {% for category in bar.more %}
+                <a class="menu__item{% if category.is_wide %} anx-phone{% endif %}"
+                   href="{{ category.href }}"
+                   {% if category.active %}aria-current="page"{% endif %}>
+                    <span>{{ category.label }}</span>
+                    {% if category.locked %}
+                        <span class="anx-pop__lock" title="{{ text.anx_plus_plan }}">{{ <icon name="lock" size={14} /> }}</span>
+                    {% endif %}
+                </a>
+            {% endfor %}
+            <span class="anx-pop__elsewhere">{{ text.anx_nav_elsewhere }}</span>
+            {% for link in bar.elsewhere %}
+                <a class="menu__item" href="{{ link.href }}"><span>{{ link.label }}</span></a>
+            {% endfor %}
+        </nav>
+    </nav>
+    <div class="anx-bar__controls">
+        {{ <analytics_period panels={analytics.panels} text={text} /> }}
+        {{ <analytics_scope panels={analytics.panels} text={text} /> }}
+        {% if analytics.questions %}{{ <analytics_questions questions={analytics.questions} text={text} /> }}{% endif %}
+        {% if analytics.saved_views %}{{ <saved_views saved={analytics.saved_views} text={text} /> }}{% endif %}
+        {% if analytics.export %}
+            <button class="btn btn-primary btn-sm"
+                    type="button"
+                    data-opens="anx-export"
+                    aria-haspopup="dialog">
+                {{ <icon name="download" size={15} /> }}<span class="anx-export-label">{{ text.anx_exp_button }}</span>
+            </button>
+        {% endif %}
+    </div>
+</div>
+{% endcomponent analytics_bar %}

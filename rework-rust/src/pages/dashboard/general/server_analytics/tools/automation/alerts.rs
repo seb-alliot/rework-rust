@@ -24,7 +24,7 @@ use tools::{
     writing::translated_texts::{text, text_with},
 };
 
-/// What `analytics_alerts` of `components/analytics/automation.html` shows.
+/// What `analytics_alerts` of `components/analytics/automation/alerts.html` shows.
 #[derive(Serialize)]
 pub struct Alerts {
     may_edit: bool,

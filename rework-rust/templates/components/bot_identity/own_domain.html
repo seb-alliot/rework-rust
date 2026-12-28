@@ -1,0 +1,115 @@
+{# 3. The dashboard on the server's domain. #}
+{% component own_domain(identity, address: string, profile, text) %}
+<section class="section-card cb-card" aria-labelledby="cb-domain-title">
+    <div class="cb-card__head">
+        <div>
+            <h2 id="cb-domain-title" class="cb-card__title">
+                {{ <icon name="globe" size={14} /> }}{{ text.cbx_custom_dashboard }}
+            </h2>
+            <p class="cb-card__description">{{ text.cbx_custom_dashboard_desc }}</p>
+        </div>
+        <div id="cb-domain-link"
+             {% if identity.domain_state != "active" %}hidden{% endif %}>
+        {% if identity.domain_state == "active" %}
+            <a class="btn btn-primary btn-sm"
+               href="{{ identity.open_dashboard }}"
+               target="_blank"
+               rel="noopener noreferrer">{{ text.cbd_open_dashboard }}{{ <icon name="external-link" size={14} /> }}</a>
+        {% endif %}
+        </div>
+    </div>
+    {% if not identity.domain.target %}
+        {{ <callout text={text.cbd_domain_unavailable} level="info" /> }}
+    {% else %}
+        <div id="cb-domain-state"
+             {% if identity.domain_state != "active" and identity.domain_state != "syncing" %}hidden{% endif %}>
+        {% if identity.domain_state == "active" %}
+            {{ <callout text={text.cbd_state_active_desc} level="success" title={identity.active_title} /> }}
+        {% elif identity.domain_state == "syncing" %}
+            {{ <callout text={text.cbd_state_syncing} level="info" /> }}
+        {% endif %}
+        </div>
+        <ol class="cb-domain" data-host="{{ identity.saved_host }}">
+            <li>
+                <p class="cb-strong">{{ text.cbd_domain_step_host }}</p>
+                <div class="field">
+                    <label class="field__label" for="cb-host">{{ text.cbd_domain_label }}</label>
+                    <input class="input cb-mono"
+                           id="cb-host"
+                           name="customDashboardUrl"
+                           form="cb-profile"
+                           value="{{ profile.host }}"
+                           placeholder="{{ text.cbx_custom_dashboard_ph }}"
+                           autocomplete="off"
+                           spellcheck="false"
+                           data-host-field>
+                    {% if identity.saved_host %}
+                        <p class="field__hint" data-when-host="changed" hidden>{{ text.cbd_domain_change_hint }}</p>
+                    {% endif %}
+                </div>
+            </li>
+            <li id="cb-domain-dns">
+                <p class="cb-strong">{{ text.cbd_domain_step_dns }}</p>
+                <p class="cb-note"
+                   data-when-host="changed"
+                   {% if identity.saved_host %}hidden{% endif %}>{{ text.cbd_domain_save_first }}</p>
+                {% if identity.saved_host %}
+                    <div class="stack" data-when-host="saved">
+                        <p class="cb-note">{{ text.cbd_dns_desc }}</p>
+                        {{ <domain_records identity={identity} text={text} /> }}
+                        <p class="cb-small">{{ text.cbd_dns_cloudflare }}</p>
+                        <div class="cb-row">
+                            <button class="btn btn-secondary"
+                                    type="submit"
+                                    form="cb-changes"
+                                    formaction="{{ address }}/verify-domain">
+                                {{ <icon name="search" size={15} /> }}{{ text.cbd_dns_check }}
+                            </button>
+                            {% if identity.domain_verified %}
+                                <span class="cb-verified">{{ <icon name="check" size={12} /> }}{{ text.cbd_domain_verified_short }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+            </li>
+            <li>
+                <p class="cb-strong">{{ text.cbd_domain_step_oauth }}</p>
+                <p class="cb-note">{{ text.cbx_oauth_desc }}</p>
+                {% if identity.domain.redirect_uri %}
+                    <div class="cb-redirect" data-when-host="saved">
+                        <span class="cb-small">{{ text.cbd_redirect_uri }}</span>
+                        <code class="cb-mono">{{ identity.domain.redirect_uri }}</code>
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                aria-label="{{ text.common_copy }}"
+                                data-copied="{{ text.pf_copied }}"
+                                                        data-copies-value="{{ identity.domain.redirect_uri }}">
+                            {{ <icon name="copy" size={14} /> }}
+                        </button>
+                    </div>
+                {% endif %}
+                <div class="cb-oauth">
+                    {% <field id="cb-client-id" label="Client ID"> %}
+                    <input class="input cb-mono"
+                           id="cb-client-id"
+                           name="botClientId"
+                           form="cb-profile"
+                           value="{{ profile.client_id }}"
+                           placeholder="{{ text.cbx_client_id_ph }}"
+                           autocomplete="off">
+                    {% </field> %}
+                    {% <field id="cb-client-secret" label="Client Secret"> %}
+                    <input class="input cb-mono"
+                           id="cb-client-secret"
+                           name="botClientSecret"
+                           form="cb-profile"
+                           type="password"
+                           placeholder="{{ identity.secret_placeholder }}"
+                           autocomplete="off">
+                    {% </field> %}
+                </div>
+            </li>
+        </ol>
+    {% endif %}
+</section>
+{% endcomponent own_domain %}

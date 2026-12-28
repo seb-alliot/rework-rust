@@ -1,9 +1,10 @@
 //! `/admin/wrapped`: the tools that try the Wrapped of the year, as
 //! `admin/Wrapped.svelte`: making one, reading it as it was made, its lock on a
-//! server, and playing it as its member would. `wrapped.js` does what the bot is
-//! asked for.
+//! server, and playing it as its member would. `wrapped.js` makes, reads and plays
+//! them.
 mod announcement;
 mod page_texts;
+mod writes;
 
 use runique::prelude::*;
 
@@ -24,6 +25,8 @@ use tools::{
     },
 };
 
+pub use writes::{announce, lock, purge};
+
 const TEMPLATE: &str = "pages/administration/wrapped.html";
 
 const PATH: &str = "/admin/wrapped";
@@ -41,7 +44,7 @@ const KINDS: [(&str, &str); 4] = [
 ];
 
 /// `?guild=`: the server the tools work on.
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Asked {
     guild: Option<String>,
 }
@@ -89,7 +92,6 @@ struct WrappedPage {
     /// Why there is neither lock nor list.
     failure: Option<String>,
     lock: Option<Lock>,
-    purged: String,
     generations: Vec<Row>,
     /// `None` without a server.
     announcement: Option<Announcement>,
@@ -160,7 +162,6 @@ pub async fn wrapped(Query(asked): Query<Asked>, visit: Visit) -> Response {
             .collect(),
         failure,
         lock: status.as_ref().map(Lock::of),
-        purged: text_with("wr_admin_purged", &[("n", "{deleted}")]),
         generations: status
             .map(|status| status.generations.into_iter().map(Row::of).collect())
             .unwrap_or_default(),

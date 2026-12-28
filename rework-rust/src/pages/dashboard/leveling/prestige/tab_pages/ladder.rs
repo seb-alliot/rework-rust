@@ -33,7 +33,6 @@ const USUAL_ACTIVITY: &str = "30";
 const DRAWN: &[&str] = &[
     "prg_ladder_count_value",
     "prg_ladder_legend_saved",
-    "prg_ladder_impact",
     "prg_ladder_warning",
     "prg_estimate_under_a_day",
     "prg_estimate_days",

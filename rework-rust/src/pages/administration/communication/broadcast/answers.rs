@@ -115,6 +115,15 @@ pub struct Server {
     pub channels: Vec<Channel>,
 }
 
+impl Server {
+    /// The name of the channel it gets the announcements in.
+    pub fn chosen_channel(&self) -> Option<&str> {
+        let chosen = self.broadcast_channel_id.as_deref()?;
+        let channel = self.channels.iter().find(|channel| channel.id == chosen)?;
+        Some(&channel.name)
+    }
+}
+
 #[derive(Deserialize)]
 pub struct Channel {
     pub id: String,

@@ -1,0 +1,172 @@
+{# Who follows a case and when it is looked at again, its referent of the network, and what
+   is written with who reported it. `file`: as for `wb_case_content`. #}
+{% component wb_case_referent(file, text, @csrf_token: string) %}
+{% if file.content.referent %}
+    {% set referent = file.content.referent %}
+    {% set gives = file.here ~ "/referent" %}
+    <section class="wb-box">
+        <h3>
+            {{ <icon name="globe" size={15} /> }}{{ text.wb_network_referent_title }}
+        </h3>
+        <p class="wb-note">{{ text.wb_network_referent_desc }}</p>
+        {% if referent.is_set %}
+            <div class="wb-box__row">
+                {% if referent.current %}
+                    <span><strong>{{ referent.current.name }}</strong> <span class="wb-note">· {{ referent.current.guild }}</span></span>
+                {% else %}
+                    <span class="wb-quiet">{{ text.wb_network_referent_suspended }}</span>
+                {% endif %}
+                {% if file.may_write %}
+                    {% <wb_deed name="network_referent" address={gives} class="wb-part"> %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="submit"
+                            name="referent"
+                            value="">
+                        {{ <icon name="x" size={15} /> }}{{ text.wb_network_referent_clear }}
+                    </button>
+                    {% </wb_deed> %}
+                {% endif %}
+            </div>
+        {% elif file.may_write and referent.candidates %}
+            {% <wb_deed name="network_referent" address={gives} class="wb-box__row"> %}
+            <label class="sr-only" for="wb-network-referent">{{ text.wb_network_referent_title }}</label>
+            <select class="input" id="wb-network-referent" name="referent" required>
+                <option value="">{{ text.wb_network_referent_ph }}</option>
+                {% for entry in referent.candidates %}
+                    <option value="{{ entry.guild_id }}:{{ entry.user_id }}">{{ entry.label }}</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn-secondary btn-sm" type="submit">
+                {{ <icon name="user-plus" size={15} /> }}{{ text.wb_network_referent_assign }}
+            </button>
+            {% </wb_deed> %}
+        {% elif file.may_write %}
+            <p class="wb-quiet">{{ text.wb_network_referent_none }}</p>
+        {% endif %}
+    </section>
+{% endif %}
+{% endcomponent wb_case_referent %}
+{% component wb_case_thread(file, text, @csrf_token: string) %}
+{% if file.content.thread %}
+    {% set thread = file.content.thread %}
+    <section class="wb-box">
+        <h3>
+            {{ <icon name="message-square" size={15} /> }}{{ text.wb_reply_title }}
+        </h3>
+        <p class="wb-note">{{ text.wb_reply_desc }}</p>
+        {% if thread.messages %}
+            <div data-held>
+                <p class="wb-quiet" data-kept-hidden>{{ thread.hidden }}</p>
+                <template>
+                    <ol class="wb-thread" aria-label="{{ text.wb_thread_label }}">
+                        {% for message in thread.messages %}
+                            <li class="wb-thread__said{% if message.is_reporter %} wb-thread__said--reporter{% endif %}">
+                                <p class="wb-thread__by">{{ message.by }}</p>
+                                <p>{{ message.content }}</p>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </template>
+            </div>
+        {% endif %}
+        {% if file.may_write %}
+            {% set answers = file.here ~ "/reply" %}
+            {% <wb_deed name="reply" address={answers} class="wb-box__form"> %}
+                <textarea class="input"
+                          name="message"
+                          rows="2"
+                          maxlength="500"
+                          required
+                          aria-label="{{ text.wb_reply_label }}"
+                          placeholder="{{ text.wb_reply_ph }}"></textarea>
+                <button class="btn btn-primary btn-sm" type="submit">
+                    {{ <icon name="send" size={15} /> }}{{ text.wb_reply_save }}
+                </button>
+            {% </wb_deed> %}
+        {% endif %}
+    </section>
+{% endif %}
+{% endcomponent wb_case_thread %}
+{% component wb_case_followed(file, text, @csrf_token: string) %}
+{% set followed = file.content.follow_up %}
+<div class="wb-follow">
+    <div class="field">
+        <label class="field__label" for="wb-assignee">{{ text.wb_assignee }}</label>
+        {% if followed.assignee %}
+            <div class="wb-follow__set">
+                {{ <linked_user member={followed.assignee} /> }}
+                {% if file.may_write %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="submit"
+                            form="wb-case-change"
+                            name="assigneeId"
+                            value=""
+                            aria-label="{{ text.wb_assignee_clear }}">
+                        {{ <icon name="x" size={15} /> }}
+                    </button>
+                {% endif %}
+            </div>
+        {% elif file.may_write %}
+            <select class="input"
+                    id="wb-assignee"
+                    name="assigneeId"
+                    form="wb-case-assignee"
+                    aria-describedby="wb-assignee-help">
+                <option value="">{{ text.wb_member_pick }}</option>
+                {% for member in followed.candidates %}<option value="{{ member.id }}">{{ member.name }}</option>{% endfor %}
+            </select>
+            {% if followed.takes %}
+                <button class="btn btn-ghost btn-sm wb-follow__more"
+                        type="submit"
+                        form="wb-case-change"
+                        name="assigneeId"
+                        value="{{ followed.takes }}">
+                    {{ <icon name="user" size={15} /> }}{{ text.wb_assign_me }}
+                </button>
+            {% endif %}
+        {% else %}
+            <p class="wb-follow__set wb-quiet">{{ text.wb_assignee_none }}</p>
+        {% endif %}
+        <p class="field__hint" id="wb-assignee-help">{{ text.wb_assignee_hint }}</p>
+    </div>
+    <div class="field">
+        <label class="field__label" for="wb-review">{{ text.wb_review_at }}</label>
+        <div class="wb-follow__set">
+            <input class="input"
+                   id="wb-review"
+                   type="date"
+                   value="{{ followed.review }}"
+                   name="reviewAt"
+                   form="wb-case-review"
+                   aria-describedby="wb-review-help"
+                   {% if not file.may_write %}disabled{% endif %}>
+            {% if followed.review and file.may_write %}
+                <button class="btn btn-ghost btn-sm"
+                        type="submit"
+                        form="wb-case-change"
+                        name="reviewAt"
+                        value=""
+                        aria-label="{{ text.wb_review_clear }}">
+                    {{ <icon name="x" size={15} /> }}
+                </button>
+            {% endif %}
+        </div>
+        {% if file.may_write %}
+            <div class="wb-follow__more"
+                 role="group"
+                 aria-label="{{ text.wb_review_shortcuts }}">
+                {% for shortcut in followed.shortcuts %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="submit"
+                            form="wb-case-change"
+                            name="reviewAt"
+                            value="{{ shortcut.date }}">{{ shortcut.label }}</button>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <p class="field__hint" id="wb-review-help">{{ text.wb_review_hint }}</p>
+    </div>
+</div>
+{{ <wb_case_referent file={file} text={text} /> }}
+{{ <wb_case_thread file={file} text={text} /> }}
+{% endcomponent wb_case_followed %}

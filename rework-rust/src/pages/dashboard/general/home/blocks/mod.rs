@@ -43,7 +43,22 @@ pub struct Block {
     notes: Option<String>,
     /// Said in place of what couldn't be read.
     missing: Option<String>,
+    /// Holds its place until the script of the page asks for it.
+    is_awaited: bool,
 }
+
+/// The blocks shown as the page opens. The others wait for the statistics, for the bot or
+/// for other sites.
+const AT_HAND: [&str; 8] = [
+    "system",
+    "notifications",
+    "audit",
+    "botLanguage",
+    "timezone",
+    "actions",
+    "notes",
+    "clockWeather",
+];
 
 /// What the blocks are made from.
 pub struct Sources<'a> {
@@ -60,6 +75,28 @@ pub struct Sources<'a> {
 pub async fn load(from: &Sources<'_>, items: &[Item]) -> Result<Vec<Block>, Failure> {
     let mut answers = from.read(items).await?;
     Ok(items.iter().map(|item| answers.block(from, item)).collect())
+}
+
+/// The same as the page opens: those that take time to read only hold their place.
+pub async fn load_first(from: &Sources<'_>, items: &[Item]) -> Result<Vec<Block>, Failure> {
+    let is_at_hand = |item: &Item| AT_HAND.contains(&item.id);
+    let at_hand: Vec<Item> = items
+        .iter()
+        .filter(|item| is_at_hand(item))
+        .cloned()
+        .collect();
+    let mut answers = from.read(&at_hand).await?;
+    let blocks = items.iter().map(|item| {
+        if is_at_hand(item) {
+            answers.block(from, item)
+        } else {
+            Block {
+                is_awaited: true,
+                ..Block::of(item)
+            }
+        }
+    });
+    Ok(blocks.collect())
 }
 
 impl Answers {

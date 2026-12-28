@@ -5,11 +5,9 @@
     <link rel="stylesheet" href='{% static "components/admin/tiles.css" %}'>
     <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/shards.css" %}'>
+          href='{% static "pages/administration/shards/shards.css" %}'>
 {% endblock styles %}
 {% block actions %}
     {% set text = shards.text %}
@@ -18,14 +16,12 @@
         {{ text.cns_shd_refresh }}
     </button>
     <button class="btn btn-danger btn-md"
-            type="button"
-            data-writes="POST /api/admin/shards/restart-all"
-            data-changes-parts
+            type="submit"
+            form="console-action"
+            formaction="/admin/shards/restart"
             data-confirms="{{ text.cns_shd_restart_all_question }}"
             data-confirms-label="{{ text.cns_shd_restart_all_yes }}"
-            data-confirms-tone="warning"
-            data-tells-why
-            data-says="{{ text.ashd_restart_all }}">
+            data-confirms-tone="warning">
         {{ <icon name="power" size={13} /> }}
         {{ text.cns_shd_restart_all }}
     </button>
@@ -39,13 +35,8 @@
         </div>
         <div class="shard-parts">
             {% <admin_card title={text.cns_shd_config} description={text.cns_shd_mode} icon="settings" tone="primary"> %}
-            <form class="shard-config"
-                  id="shard-config"
-                  data-live-part=""
-                  data-writes="POST /api/admin/shards/reconfigure"
-                  data-stays
-                  data-tells-why
-                  data-says="{{ text.ashd_config_saved }}">
+            <div id="shard-config" data-live-part="">
+                {% <action_form address="/admin/shards/save" class="shard-config" named="shards" asks_bot={true} swap="none" sync="this:drop" disables="find .btn-full"> %}
                 {% <field id="shard-mode" label={text.cns_shd_mode}> %}
                 <select class="input" id="shard-mode" name="mode">
                     <option value="auto">{{ text.cns_shd_auto }}</option>
@@ -61,12 +52,12 @@
                        value="{{ shards.count }}"
                        placeholder="{{ text.cns_shd_count_ph }}"
                        aria-describedby="shard-count-help"
-                       data-number
                        required
                        {% if not shards.is_fixed %}disabled{% endif %}>
                 {% </field> %}
                 <button class="btn btn-primary btn-md btn-full">{{ text.cns_shd_apply }}</button>
-            </form>
+                {% </action_form> %}
+            </div>
             {% </admin_card> %}
             <div class="console__parts" id="shard-list" data-live-part="">
                 {% if shards.rows | length > 1 %}
@@ -112,13 +103,12 @@
                                         <td>
                                             <div class="admin-table__actions">
                                                 <button class="btn btn-secondary btn-sm"
-                                                        type="button"
-                                                        data-writes="POST /api/admin/shards/{{ shard.id }}/restart"
+                                                        type="submit"
+                                                        form="console-action"
+                                                        formaction="/admin/shards/{{ shard.id }}/restart"
                                                         data-confirms="{{ shard.question }}"
                                                         data-confirms-label="{{ text.cns_shd_restart }}"
-                                                        data-confirms-tone="warning"
-                                                        data-tells-why
-                                                        data-says="{{ shard.restarted }}">
+                                                        data-confirms-tone="warning">
                                                     {{ <icon name="refresh-cw" size={13} /> }}
                                                     {{ text.cns_shd_restart }}
                                                 </button>
@@ -139,5 +129,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/supervision/shards.js" %}'></script>
+            src='{% static "pages/administration/shards/shards.js" %}'></script>
 {% endblock scripts %}

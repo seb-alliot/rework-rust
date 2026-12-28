@@ -3,6 +3,7 @@
 //! conversation; its author is told of every status and answer.
 mod bot_answers;
 mod page_content;
+mod writes;
 
 use runique::prelude::*;
 
@@ -16,6 +17,8 @@ use tools::{
     page::page_links::query_of,
     writing::{kept_texts::kept_texts, translated_texts::text},
 };
+
+pub use writes::{reply, set_status, set_statuses};
 
 const TEMPLATE: &str = "pages/administration/feedback.html";
 
@@ -56,10 +59,9 @@ const TEXTS: &[&str] = &[
     "sev_select_all",
     "sev_selected_one",
     "sev_selected_other",
-    "toast_reply_sent",
 ];
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Asked {
     status: Option<String>,
     #[serde(rename = "type")]

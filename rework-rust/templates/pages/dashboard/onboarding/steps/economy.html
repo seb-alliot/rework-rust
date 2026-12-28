@@ -1,0 +1,81 @@
+{# `screen`: an `EconomyScreen` of `pages/dashboard/onboarding/steps/economy.rs`. The
+   emojis are picked in the panel of the page (`onboarding.html`). #}
+{% set text = screen.text %}
+{% set preview %}
+    {{ <onboarding_live_preview channel={screen.channel} title={text.onb_economy_preview_daily} note="info" /> }}
+{% endset %}
+{% set footer %}
+    <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+    {{ <onboarding_action label={text.obx_continue} busy_label={text.obx_saving} does="applies" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.onb_economy_title}
+    lead={text.onb_economy_lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div class="currency-step"
+     data-economy="{{ screen.choices | json_encode }}"
+     data-said="{{ screen.said | json_encode }}">
+    <div class="currency-step__identity">
+        <div>
+            <label for="currency-emoji">{{ text.onb_economy_emoji_label }}</label>
+            <div class="currency-step__emoji">
+                <input class="input"
+                       id="currency-emoji"
+                       maxlength="4"
+                       autocomplete="off"
+                       data-emoji>
+                {# One of a server is shown, not typed. #}
+                <button type="button"
+                        title="{{ text.onb_economy_emoji_clear }}"
+                        aria-label="{{ text.onb_economy_emoji_clear }}"
+                        data-does="clears-emoji"
+                        data-server-emoji
+                        hidden></button>
+                {# Not sent: the script writes what is picked in the setup, and empties it. #}
+                {{ <emoji_field name="picked" emojis={screen} /> }}
+            </div>
+        </div>
+        <div>
+            <label for="currency-name">{{ text.onb_economy_name_label }}</label>
+            <input class="input"
+                   id="currency-name"
+                   maxlength="24"
+                   autocomplete="off"
+                   data-name>
+        </div>
+    </div>
+    <div>
+        <p class="currency-step__hint">{{ text.onb_economy_suggestions }}</p>
+        <div class="currency-step__suggestions">
+            {% for suggestion in screen.suggestions %}
+                <button type="button"
+                        data-does="suggests"
+                        data-suggested="{{ suggestion.name }}"
+                        data-with="{{ suggestion.emoji }}">
+                    <span>{{ suggestion.emoji }}</span>{{ suggestion.name }}
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+    {% <onboarding_choices name="rhythm" label={text.onb_economy_rhythm_label}> %}
+    {% for rhythm in screen.rhythms %}
+        {{ <onboarding_choice_card value={rhythm.key} label={rhythm.label} pitch={rhythm.pitch} detail={rhythm.detail} icon={rhythm.icon} /> }}
+    {% endfor %}
+    {% </onboarding_choices> %}
+    {# Filled and sent by `steps/economy.js`. #}
+    {% <action_form
+        id="onboarding-economy"
+        address={screen.address ~ "/economy"}
+        named={screen.form}
+        swap="none"
+        hidden={true}
+    > %}
+    <input type="hidden" name="currencyName">
+    <input type="hidden" name="currencyEmoji">
+    {% for name in screen.filled %}<input type="hidden" name="{{ name }}">{% endfor %}
+    {% </action_form> %}
+</div>
+{% </onboarding_screen> %}

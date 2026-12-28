@@ -8,12 +8,9 @@
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/inline_feedback.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/macro_field.css" %}'>
@@ -26,9 +23,8 @@
           href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/giveaways/preview.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/community/giveaways.css" %}'>
+          href='{% static "pages/dashboard/community/giveaways/giveaways.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/community/_giveaways_content.html" %}
@@ -63,10 +59,10 @@
                     src='{% static "components/forms/emojis.js" %}'></script>
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/community/giveaways/contest_form.js" %}'></script>
+                    src='{% static "pages/dashboard/community/giveaways/contest_form.js" %}'></script>
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/community/giveaways/settings.js" %}'></script>
+                    src='{% static "pages/dashboard/community/giveaways/settings.js" %}'></script>
         {% endif %}
     {% endif %}
 {% endblock scripts %}

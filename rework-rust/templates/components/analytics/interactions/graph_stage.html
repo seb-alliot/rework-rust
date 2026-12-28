@@ -1,0 +1,80 @@
+{# The graph, laid out and drawn by `interaction_graph.js`, with its filters, its search
+   and its zoom. #}
+{% component interactions_graph_stage(text) %}
+<div class="igraph__stage">
+    <div class="igraph__toolbar">
+        <div class="igraph__filters" role="group">
+            <button class="igraph__filter igraph__filter--all"
+                    type="button"
+                    data-graph-filter="all"
+                    aria-pressed="true">{{ text.d6_gig_filter_all }}</button>
+            <button class="igraph__filter igraph__filter--mention"
+                    type="button"
+                    data-graph-filter="mention"
+                    aria-pressed="false">
+                <span class="igraph__key"></span> {{ text.d6_it_mentions }}
+            </button>
+            <button class="igraph__filter igraph__filter--reply"
+                    type="button"
+                    data-graph-filter="reply"
+                    aria-pressed="false">
+                <span class="igraph__key"></span> {{ text.d6_it_replies }}
+            </button>
+            <button class="igraph__filter igraph__filter--reaction"
+                    type="button"
+                    data-graph-filter="reaction"
+                    aria-pressed="false">
+                <span class="igraph__key"></span> {{ text.d6_it_reactions }}
+            </button>
+        </div>
+        <div class="igraph__search">
+            <span class="igraph__search-icon">{{ <icon name="search" size={16} /> }}</span>
+            <input type="text"
+                   data-graph-search
+                   aria-label="{{ text.d6_gig_search_placeholder }}"
+                   placeholder="{{ text.d6_gig_search_placeholder }}"
+                   autocomplete="off">
+            <div class="igraph__results" data-graph-results hidden></div>
+        </div>
+    </div>
+    <div class="igraph__zoom">
+        <button type="button"
+                data-graph-zoom="in"
+                title="{{ text.d6_gig_zoom_in }}"
+                aria-label="{{ text.d6_gig_zoom_in }}">
+            {{ <icon name="plus" size={16} /> }}
+        </button>
+        <button type="button"
+                data-graph-zoom="out"
+                title="{{ text.d6_gig_zoom_out }}"
+                aria-label="{{ text.d6_gig_zoom_out }}">
+            {{ <icon name="minus" size={16} /> }}
+        </button>
+        <button class="igraph__recenter"
+                type="button"
+                data-graph-zoom="reset"
+                title="{{ text.d6_gig_recenter }}"
+                aria-label="{{ text.d6_gig_recenter }}">
+            {{ <icon name="rotate-ccw" size={16} /> }}
+        </button>
+    </div>
+    <div class="igraph__canvas" data-graph-canvas>
+        <svg viewBox="0 0 1400 850"
+             role="img"
+             aria-label="{{ text.d6_gig_title }}">
+            <defs>
+            <radialGradient id="igraph-node" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#5865f2"></stop><stop offset="100%" stop-color="#3d49c2"></stop></radialGradient>
+            <radialGradient id="igraph-hub" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#00c6ff"></stop><stop offset="100%" stop-color="#0072ff"></stop></radialGradient>
+            <clipPath id="igraph-clip" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"></circle></clipPath>
+            <filter id="igraph-glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.0" result="blur"></feGaussianBlur><feComposite in="SourceGraphic" in2="blur" operator="over"></feComposite></filter>
+            </defs>
+            <g data-graph-view>
+            <g data-graph-edges>
+            </g>
+            <g data-graph-nodes>
+            </g>
+            </g>
+        </svg>
+    </div>
+</div>
+{% endcomponent interactions_graph_stage %}

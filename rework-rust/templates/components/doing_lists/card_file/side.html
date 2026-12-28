@@ -1,0 +1,103 @@
+{# The fields beside the text of a card, those left empty folded. `file`: as for
+   `doing_list_card_file`. #}
+{% component doing_list_card_side(file, text) %}
+{% set locked = not file.may_edit %}
+<aside class="dl-file__side">
+    {% <field id="dl-step" label={text.dl_card_field_column}> %}
+    <select class="input"
+            id="dl-step"
+            data-field="columnId" name="columnId" form="dl-card-form"
+            {% if locked %}disabled{% endif %}>
+        {% for step in file.steps %}<option value="{{ step.value }}">{{ step.label }}</option>{% endfor %}
+    </select>
+    {% </field> %}
+    <div data-more="type" hidden>
+        {% <field id="dl-kind" label={text.dl_card_field_type}> %}
+        <select class="input"
+                id="dl-kind"
+                data-field="type" name="type" form="dl-card-form"
+                {% if locked %}disabled{% endif %}>
+            {% for kind in file.kind_choices %}<option value="{{ kind.value }}">{{ kind.label }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+    </div>
+    {% <field id="dl-assignee" label={text.dl_card_field_assignee} hint={text.dl_card_assignee_hint}> %}
+    <select class="input"
+            id="dl-assignee"
+            data-field="assigneeId" name="assigneeId" form="dl-card-form"
+            aria-describedby="dl-assignee-help"
+            {% if locked %}disabled{% endif %}>
+        {% if file.may_be_nobody %}<option value="">{{ text.dl_card_nobody }}</option>{% endif %}
+        {% for member in file.assignees %}<option value="{{ member.value }}">{{ member.label }}</option>{% endfor %}
+    </select>
+    {% </field> %}
+    {% <field id="dl-due" label={text.dl_card_field_due}> %}
+    <input class="input"
+           id="dl-due"
+           type="date"
+           data-field="dueDate" name="dueDate" form="dl-card-form"
+           {% if locked %}disabled{% endif %}>
+    {% </field> %}
+    <div data-more="priority" hidden>
+        {% <field id="dl-priority" label={text.dl_card_field_priority}> %}
+        <select class="input"
+                id="dl-priority"
+                data-field="priority" name="priority" form="dl-card-form"
+                {% if locked %}disabled{% endif %}>
+            <option value="">{{ text.dl_priority_none }}</option>
+            {% for priority in file.priorities %}<option value="{{ priority.value }}">{{ priority.label }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+    </div>
+    <div data-more="estimate" hidden>
+        {% <field id="dl-estimate" label={text.dl_card_field_estimate} hint={text.dl_card_estimate_hint}> %}
+        <input class="input"
+               id="dl-estimate"
+               type="number"
+               min="0"
+               max="999"
+               data-field="estimate" name="estimate" form="dl-card-form"
+               aria-describedby="dl-estimate-help"
+               {% if locked %}disabled{% endif %}>
+        {% </field> %}
+    </div>
+    <div data-more="parentId" hidden>
+        {% <field id="dl-parent" label={text.dl_card_field_parent}> %}
+        <select class="input"
+                id="dl-parent"
+                data-field="parentId" name="parentId" form="dl-card-form"
+                    {% if locked %}disabled{% endif %}>
+            <option value="">{{ text.dl_card_no_parent }}</option>
+            {% for parent in file.parents %}<option value="{{ parent.value }}">{{ parent.label }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+    </div>
+    <div data-more="labels" hidden>
+        <div class="field">
+            <label class="field__label" for="dl-new-label">{{ text.dl_card_field_labels }}</label>
+            <div class="dl-labels" id="dl-labels"></div>
+            {% if file.may_edit %}
+                <input class="input"
+                       id="dl-new-label"
+                       maxlength="30"
+                       placeholder="{{ text.dl_card_labels_ph }}"
+                       autocomplete="off"
+                       aria-describedby="dl-new-label-help">
+                <p class="field__hint" id="dl-new-label-help">{{ text.dl_card_labels_hint }}</p>
+            {% endif %}
+        </div>
+    </div>
+    {% if file.may_edit %}
+        <button class="dl-more" type="button" id="dl-more" hidden>
+            {{ <icon name="plus" size={12} /> }}{{ text.dl_card_more_fields }}
+        </button>
+    {% endif %}
+    <div class="dl-file__notes" id="dl-notes">
+        {% if file.source %}
+            <a class="dl-file__source" href="{{ file.source.href }}">{{ <icon name="external-link" size={12} /> }}{{ file.source.label }}</a>
+        {% endif %}
+        {% if file.in_planning %}<p class="dl-quiet">{{ file.in_planning }}</p>{% endif %}
+    </div>
+    <p class="dl-error" id="dl-error" role="alert" hidden></p>
+</aside>
+{% endcomponent doing_list_card_side %}

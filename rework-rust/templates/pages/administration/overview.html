@@ -9,7 +9,7 @@
           href='{% static "components/analytics/series_chart.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/overview.css" %}'>
+          href='{% static "pages/administration/overview/overview.css" %}'>
 {% endblock styles %}
 {% block actions %}
     {{ <button label={overview.text.cns_announce} icon="megaphone" href="/admin/broadcast" /> }}
@@ -178,14 +178,14 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/navigation/shown_panels.js" %}'></script>
+            src='{% static "shared/navigation/shown_panels.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/followed_servers.js" %}'></script>
+            src='{% static "pages/administration/shared/followed_servers.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/home/overview.js" %}'></script>
+            src='{% static "pages/administration/overview/overview.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/local_hours.js" %}'></script>
+            src='{% static "pages/administration/shared/local_hours.js" %}'></script>
 {% endblock scripts %}

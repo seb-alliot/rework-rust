@@ -7,10 +7,9 @@
 
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/public/preview.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/moderation/form_builder.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/moderation/form_preview.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/moderation/form_builder/form_builder.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/moderation/form_builder/form_preview.css" %}'>
 {% endblock styles %}
 
 {% block content %}
@@ -82,6 +81,6 @@
 {% block scripts %}
     {% if builder.content %}
     <script {% csp %} type="module" src='{% static "components/actions/copy.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/moderation/custom_forms/form_builder/builder.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "pages/dashboard/moderation/form_builder/builder.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

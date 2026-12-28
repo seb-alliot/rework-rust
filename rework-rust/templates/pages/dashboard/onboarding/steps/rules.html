@@ -1,0 +1,85 @@
+{# `screen`: a `RulesScreen` of `pages/dashboard/onboarding/steps/rules.rs`. #}
+{% set text = screen.text %}
+{% set preview %}
+    <div data-published>
+        {{ <onboarding_live_preview channel={screen.panel.channel} title={screen.panel.title} /> }}
+    </div>
+    <p class="rules__nothing" data-publishes-nothing hidden>{{ text.obx_ru_empty }}</p>
+{% endset %}
+{% set footer %}
+    <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+    {{ <onboarding_action label={text.obx_continue} busy_label={text.onb_rules_publishing} does="continues" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.obx_ru_title}
+    lead={screen.lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div data-rules
+     data-usual-color="{{ screen.usual_color }}"
+     data-description="{{ screen.panel.description }}"
+     data-said="{{ screen.said | json_encode }}">
+    {% if screen.kept %}
+        {# Without a box: nothing here can take them away. #}
+        <section class="rules__kept">
+            <h2>{{ text.obx_st_present }}</h2>
+            <ul>
+                {% for article in screen.kept %}
+                    <li data-kept="{{ article.field | json_encode }}">
+                        {{ <icon name="check" size={12} /> }}
+                        <span>{% if article.emoji %}{{ <emoji_text segments={article.emoji} /> }} {% endif %}{{ article.title }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+    {# Sent by `steps/rules.js`: what is folded is sent as well. #}
+    {% <action_form
+        id="onboarding-rules"
+        address={screen.address ~ "/rules"}
+        class="rules__offered"
+        named={screen.form}
+        swap="none"
+        asks_bot={true}
+        unchecked={true}
+    > %}
+    {% for article in screen.offered %}
+        <div class="rules__article{% if article.is_ticked %} is-ticked{% endif %}"
+             data-article
+             data-emoji="{{ article.emoji }}">
+            <input type="hidden"
+                   name="{{ article.name }}_on"
+                   value="on"
+                   data-is-ticked
+                   {% if not article.is_ticked %}disabled{% endif %}>
+            <button class="rules__box" type="button" data-does="toggles">{{ <icon name="check" size={11} /> }}</button>
+            <div>
+                <div class="rules__head">
+                    <span class="rules__emoji">{{ article.emoji }}</span>
+                    <p data-title-shown>{{ article.title }}</p>
+                    <button type="button" data-does="edits">
+                        {{ <icon name="pencil" size={11} /> }}<span data-edit-label>{{ text.obx_ru_edit }}</span>
+                    </button>
+                </div>
+                <div class="rules__fields" data-fields hidden>
+                    <input class="input"
+                           name="{{ article.name }}_title"
+                           value="{{ article.title }}"
+                           maxlength="80"
+                           aria-label="{{ text.onb_rules_title_aria }}"
+                           data-title>
+                    <textarea class="input"
+                              name="{{ article.name }}_description"
+                              rows="3"
+                              aria-label="{{ text.onb_rules_text_aria }}"
+                              data-text>{{ article.description }}</textarea>
+                </div>
+                <p class="rules__text" data-text-shown>{{ article.description }}</p>
+            </div>
+        </div>
+    {% endfor %}
+    {% </action_form> %}
+</div>
+{% </onboarding_screen> %}

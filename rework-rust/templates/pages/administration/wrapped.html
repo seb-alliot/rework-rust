@@ -5,18 +5,16 @@
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/layout/list_group.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/slides.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/player.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/recap.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/sticker.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/portal.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/slides.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/player.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/recap.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/sticker.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/portal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/wrapped.css" %}'>
+          href='{% static "pages/administration/wrapped/wrapped.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = wrapped.text %}
@@ -90,6 +88,7 @@
         </form>
         {% </admin_card> %}
         {% <admin_card title={text.cns_wrp_lock} icon="lock" description={text.cns_wrp_lock_about}> %}
+        {{ <action_form address="/admin/wrapped" only_htmx={true} id="wrapped-lock-form" named="wrapped_lock" answers_parts={true} sync="this:drop" hidden={true} /> }}
         <div class="wrapped-tools" id="wrapped-lock" data-live-part="">
             {% if wrapped.lock %}
                 <div class="wrapped-facts">
@@ -103,46 +102,45 @@
                     <span>{{ text.cns_wrp_override }} <b>{{ wrapped.lock.exception }}</b></span>
                 </div>
             {% endif %}
-            {% set lock = "PUT /api/admin/wrapped/lock/" ~ wrapped.guild %}
+            {% set lock = "/admin/wrapped/" ~ wrapped.guild ~ "/lock" %}
             <div class="wrapped-tools__actions">
                 <button class="btn btn-secondary btn-md"
-                        type="button"
-                        data-writes="{{ lock }}"
-                        data-body='{"open": true}'
+                        type="submit"
+                        form="wrapped-lock-form"
+                        formaction="{{ lock }}"
+                        name="open"
+                        value="true"
                         data-confirms="{{ text.cns_wrp_open_question }}"
                         data-confirms-label="{{ text.cns_wrp_open_confirm }}"
                         data-confirms-tone="warning"
-                        data-tells-why
-                        data-says="{{ text.wr_admin_lock_open }}"
                         {% if not wrapped.has_server %}disabled{% endif %}>
                     {{ <icon name="unlock" size={15} /> }}
                     {{ text.cns_wrp_open }}
                 </button>
                 <button class="btn btn-secondary btn-md"
-                        type="button"
-                        data-writes="{{ lock }}"
-                        data-body='{"open": false}'
-                        data-tells-why
-                        data-says="{{ text.wr_admin_lock_closed }}"
+                        type="submit"
+                        form="wrapped-lock-form"
+                        formaction="{{ lock }}"
+                        name="open"
+                        value="false"
                         {% if not wrapped.has_server %}disabled{% endif %}>
                     {{ <icon name="lock" size={15} /> }}
                     {{ text.cns_wrp_close }}
                 </button>
                 <button class="btn btn-ghost btn-md"
-                        type="button"
-                        data-writes="{{ lock }}"
-                        data-body='{"open": null}'
-                        data-tells-why
-                        data-says="{{ text.wr_admin_lock_reset }}"
+                        type="submit"
+                        form="wrapped-lock-form"
+                        formaction="{{ lock }}"
+                        name="open"
+                        value=""
                         {% if not wrapped.has_server %}disabled{% endif %}>{{ text.cns_wrp_reset }}</button>
                 <button class="btn btn-danger btn-md"
-                        type="button"
-                        data-purges
-                        data-writes="DELETE /api/admin/wrapped/guilds/{{ wrapped.guild }}"
+                        type="submit"
+                        form="console-action"
+                        formaction="/admin/wrapped/{{ wrapped.guild }}/purge"
                         data-confirms="{{ text.cns_wrp_purge_question }}"
                         data-confirms-label="{{ text.cns_wrp_purge_confirm }}"
-                        data-tells-why
-                        data-says="{{ wrapped.purged }}"
+                        data-confirms-tone="danger"
                         {% if not wrapped.has_server %}disabled{% endif %}>
                     {{ <icon name="trash" size={15} /> }}
                     {{ text.cns_wrp_purge }}
@@ -220,5 +218,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/servers/wrapped.js" %}'></script>
+            src='{% static "pages/administration/wrapped/wrapped.js" %}'></script>
 {% endblock scripts %}

@@ -1,0 +1,76 @@
+{# `rule`: a `RuleRow`, a row of the list; `form`: the one of Runique it is sent as.
+   `kept_rows.js` saves it as it is changed, and follows its key in `data-changes-row`. #}
+{% component naming_rule(rule, limits, form, unsaved: string, text) %}
+{% set state = rule.state %}
+<form class="own-item naming-rule"
+      id="naming-rule-{{ state.key }}"
+      method="post"
+      action="{{ state.address }}"
+      hx-post="{{ state.address }}"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-disabled-elt="#naming-rule-{{ state.key }} button[type=submit]:not([disabled])"
+      data-row
+      data-keeps-row
+      data-asks-bot
+      data-saved="{{ text.nset_saved }}"
+      data-guards
+      data-unsaved="{{ unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}">
+    {% form.form.runique_form %}{% form.form.csrf_token %}
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
+    <div class="line">
+        <span class="naming-rule__number" data-numbered="{{ text.at_rule_n }}"></span>
+        <select class="input"
+                name="type"
+                data-numbered-label="{{ text.at_rule_type_label }}">
+            {% for kind in rule.kinds %}
+                <option value="{{ kind.value }}"{% if kind.picked %} selected{% endif %}>{{ kind.label }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                data-changes-row
+                type="submit"
+                form="naming-rules-changes"
+                formaction="{{ state.address }}/up"
+                data-moves="up"
+                data-numbered-label="{{ text.at_rule_up }}">
+            {{ <icon name="chevron-up" size={14} /> }}
+        </button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                data-changes-row
+                type="submit"
+                form="naming-rules-changes"
+                formaction="{{ state.address }}/down"
+                data-moves="down"
+                data-numbered-label="{{ text.at_rule_down }}">
+            {{ <icon name="chevron-down" size={14} /> }}
+        </button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                data-changes-row
+                type="submit"
+                form="naming-rules-changes"
+                formaction="{{ state.address }}/delete"
+                data-numbered-label="{{ text.at_rule_remove }}">
+            {{ <icon name="trash-2" size={14} /> }}
+        </button>
+        {{ <button label={text.common_save} kind="submit" variant="primary" size="sm" icon="check" icon_only={true} /> }}
+    </div>
+    <fieldset class="settings-form"
+              data-when="type"
+              data-is="template regex"
+              {% if not rule.has_value %}hidden disabled{% endif %}>
+        <input class="input"
+               type="text"
+               name="value"
+               maxlength="{{ limits.rule }}"
+               value="{{ rule.value }}"
+               aria-describedby="rules-help"
+               aria-label="{{ text.at_rule_template }}"
+               data-template="{displayName}"
+               data-regex="{{ text.at_rule_regex_placeholder }}">
+    </fieldset>
+    {{ <row_refusal state={state} /> }}
+</form>
+{% endcomponent naming_rule %}

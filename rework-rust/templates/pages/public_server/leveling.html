@@ -1,12 +1,12 @@
 {# `leveling`: a `LevelingPage` of `pages/public_pages/server/leveling.rs`. The
-   ranking is read and drawn by `js/pages/public_server/leveling.js`. #}
+   ranking is read and drawn by `pages/public_server/leveling/leveling.js`. #}
 {% extends "layouts/public.html" %}
 {% block title %}{{ leveling.title }}{% endblock title %}
 {% block styles %}
     <meta name="description" content="{{ leveling.description }}">
     {% include "pages/public_server/styles.html" %}
     <link rel="stylesheet"
-          href='{% static "css/pages/public_server/leveling.css" %}'>
+          href='{% static "pages/public_server/leveling/leveling.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = leveling.text %}
@@ -137,5 +137,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/public_server/leveling.js" %}'></script>
+            src='{% static "pages/public_server/leveling/leveling.js" %}'></script>
 {% endblock scripts %}

@@ -1,0 +1,79 @@
+{# 1. The profile: Kotbo's on this server, or that of the server's bot. #}
+{% component profile_form(identity, address: string, profile, text) %}
+<form id="cb-profile"
+      class="section-card cb-card"
+      aria-labelledby="cb-profile-title"
+      method="post"
+      enctype="multipart/form-data"
+      action="{{ address }}/profile"
+      hx-post="{{ address }}/profile"
+      hx-encoding="multipart/form-data"
+      hx-disabled-elt="find button[type=submit]"
+      data-asks-bot
+      data-guards
+      data-unsaved="{{ identity.unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}">
+    {% set profile_form = identity.profile_form %}
+    {% form.profile_form.runique_form %}
+    {% form.profile_form.csrf_token %}
+    <h2 id="cb-profile-title" class="cb-card__title">
+        {{ <icon name="user" size={14} /> }}{{ text.cbx_profile }}
+    </h2>
+    <p class="cb-card__description">
+        {% if identity.own_on %}
+            {{ text.cbd_profile_desc_own }}
+        {% else %}
+            {{ text.cbd_profile_desc_kotbo }}
+        {% endif %}
+    </p>
+    <div class="cb-profile">
+        <div class="stack">
+            {% set name_hint -%}
+                {% if not identity.own_on %}{{ text.cbd_name_hint_kotbo }}{% endif %}
+            {%- endset %}
+            {% <field id="cb-name" label={text.cbx_name} hint={name_hint}> %}
+            <input class="input"
+                   id="cb-name"
+                   name="botName"
+                   value="{{ profile.name }}"
+                   placeholder="{{ text.cbx_name_ph }}"
+                   maxlength="32"
+                   {% if name_hint %}aria-describedby="cb-name-help"{% endif %}
+                   data-previews="name">
+            {% </field> %}
+            <div class="cb-images">
+                {{ <image_picker
+                    id="cb-avatar"
+                    name="botAvatarUrl"
+                    file="botAvatarFile"
+                    label={text.cbx_avatar}
+                    link_label={identity.avatar_link}
+                    text={text}
+                    value={profile.avatar}
+                    shape="avatar"
+                /> }}
+                {{ <image_picker
+                    id="cb-banner"
+                    name="botBannerUrl"
+                    file="botBannerFile"
+                    label={text.cbx_banner}
+                    link_label={identity.banner_link}
+                    text={text}
+                    value={profile.banner}
+                    shape="banner"
+                /> }}
+            </div>
+            {% <field
+                id="cb-bio"
+                label={text.cbx_bio}
+                hint={identity.bio_count}
+            > %}<textarea class="input cb-bio" id="cb-bio" name="botBio" rows="3" maxlength="{{ identity.bio_max }}" placeholder="{{ text.cbx_bio_ph }}" aria-describedby="cb-bio-help" data-previews="bio" data-count="{{ identity.bio_count }}">{{ profile.bio }}</textarea>{% </field> %}
+            {% if identity.own_on %}
+                {{ <profile_activity identity={identity} profile={profile} text={text} /> }}
+            {% endif %}
+        </div>
+        {{ <profile_preview identity={identity} profile={profile} text={text} /> }}
+    </div>
+    {{ <edits_bar may_save={true} text={text} /> }}
+</form>
+{% endcomponent profile_form %}

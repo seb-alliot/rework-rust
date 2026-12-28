@@ -1,0 +1,93 @@
+{# The settings saved under a name. `saved_settings`: the `Saved` of
+   `pages/dashboard/community/giveaways/templates.rs`. #}
+{% component giveaway_saved_settings(saved_settings: array, address: string, text) %}
+<div id="giveaway-saved">
+{% if saved_settings %}
+    <ul class="giveaway-rows" data-saved-settings>
+        {% for saved in saved_settings %}
+            <li class="giveaway-row" data-preset="{{ saved.id }}">
+                <div class="giveaway-row__line">
+                    <button class="btn btn-ghost btn-sm btn-icon giveaway-row__unfolds"
+                            type="button"
+                            data-unfolds
+                            aria-expanded="false"
+                            title="{{ text.giv_cfg_preset_preview_toggle }}"
+                            aria-label="{{ text.giv_cfg_preset_preview_toggle }}">
+                        {{ <icon name="chevron-right" size={14} /> }}
+                    </button>
+                    <div class="giveaway-row__named">
+                        <div data-shown-name>
+                            <p class="giveaway-row__name">{{ saved.name }}</p>
+                            <p class="giveaway-row__detail">
+                                {{ saved.saved }}
+                                {% if saved.has_template %}<span>{{ text.giv_cfg_preset_has_template }}</span>{% endif %}
+                            </p>
+                        </div>
+                        <input class="input"
+                               type="text"
+                               name="renamed_{{ saved.id }}"
+                               value="{{ saved.name }}"
+                               aria-label="{{ text.giv_cfg_preset_rename }}"
+                               data-new-name
+                               hidden>
+                    </div>
+                    <div class="giveaway-row__actions" data-usual-actions>
+                        <button class="btn btn-secondary btn-sm" type="submit"
+                                form="giveaway-applies"
+                                formaction="{{ address }}/saved/{{ saved.id }}/apply"
+                                name="backup"
+                                data-applies="{{ saved.name }}"
+                                data-confirms-label="{{ text.giv_cfg_preset_apply }}"
+                                data-confirms-tone="warning">
+                            {{ <icon name="refresh-cw" size={14} /> }}{{ text.giv_cfg_preset_apply }}
+                        </button>
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                data-renames
+                                title="{{ text.giv_cfg_preset_rename }}"
+                                aria-label="{{ text.giv_cfg_preset_rename }}">
+                            {{ <icon name="pencil" size={14} /> }}
+                        </button>
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="submit"
+                                form="giveaway-saved-removal"
+                                formaction="{{ address }}/saved/{{ saved.id }}/remove"
+                                data-confirms="{{ text.giv_cfg_preset_confirm_delete_title }}&#10;{{ text.giv_cfg_preset_confirm_delete_desc }}"
+                                title="{{ text.giv_cfg_preset_delete }}"
+                                aria-label="{{ text.giv_cfg_preset_delete }}">
+                            {{ <icon name="trash" size={14} /> }}
+                        </button>
+                    </div>
+                    <div class="giveaway-row__actions" data-rename-actions hidden>
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                data-keeps-name
+                                hx-post="{{ address }}/saved/{{ saved.id }}/rename"
+                                hx-target="#giveaway-saved"
+                                hx-select="#giveaway-saved"
+                                hx-select-oob="#giveaway-known,#giveaway-save"
+                                hx-disabled-elt="this"
+                                title="{{ text.giv_cfg_preset_rename_confirm }}"
+                                aria-label="{{ text.giv_cfg_preset_rename_confirm }}">
+                            {{ <icon name="check" size={14} /> }}
+                        </button>
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                data-drops-name
+                                title="{{ text.giv_cfg_preset_rename_cancel }}"
+                                aria-label="{{ text.giv_cfg_preset_rename_cancel }}">
+                            {{ <icon name="x" size={14} /> }}
+                        </button>
+                    </div>
+                </div>
+                <div class="giveaway-row__unfolded" data-unfolded hidden>
+                    {{ <giveaway_announcement text={text} compact={true} /> }}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="field__hint">{{ text.giv_cfg_presets_empty }}</p>
+{% endif %}
+</div>
+{% endcomponent giveaway_saved_settings %}

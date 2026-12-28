@@ -1,0 +1,13 @@
+{# What the bot answered to the draft, once sent or tried: `answer` is the `Shown` of
+   `pages/administration/communication/broadcast/draft_answer.rs`. #}
+<ul id="bc-warnings">
+    {% for warning in answer.warnings %}<li>{{ warning }}</li>{% endfor %}
+</ul>
+<ul class="bc-failures" id="bc-failures" hx-swap-oob="true">
+    {% for failure in answer.failures %}
+        <li>
+            <p>{{ <admin_badge label={failure.label} tone={failure.tone} size="sm" /> }}<b>{{ failure.server }}</b></p>
+            <small>{{ failure.reason }}</small>
+        </li>
+    {% endfor %}
+</ul>

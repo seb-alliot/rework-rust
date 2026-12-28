@@ -1,0 +1,17 @@
+{# What Discord will show of the panel: `thread_panels.js` fills it in. #}
+{% component panel_preview(text) %}
+<aside aria-label="{{ text.tp_preview_label }}">
+    <p class="field__label">{{ text.tp_preview_label }}</p>
+    {% <discord_scope class_name="discord-button-message-preview"> %}
+    <article class="discord-embed-preview" data-preview>
+        <h3 class="discord-embed-preview__title discord-markdown"></h3>
+        <div class="discord-embed-preview__body discord-markdown"></div>
+        <img class="discord-embed-preview__image"
+             alt=""
+             crossorigin="anonymous"
+             hidden>
+    </article>
+    <div data-preview-buttons></div>
+    {% </discord_scope> %}
+</aside>
+{% endcomponent panel_preview %}

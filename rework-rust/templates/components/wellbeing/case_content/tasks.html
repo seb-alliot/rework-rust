@@ -1,0 +1,101 @@
+{# What is left to do in a case. `file`: as for `wb_case_content`. #}
+{% component wb_case_tasks(file, text, @csrf_token: string) %}
+{% set content = file.content %}
+<div class="stack"
+     id="panel-tasks"
+     role="tabpanel"
+     aria-labelledby="tab-tasks"
+     hidden>
+    {% if content.tasks.total > 0 %}
+        <div class="wb-progress">
+            <p class="wb-note">
+                <span>{{ content.tasks.progress }}</span><span>{{ content.tasks.percent }} %</span>
+            </p>
+            <progress max="100"
+                      value="{{ content.tasks.percent }}"
+                      aria-label="{{ text.wb_tasks_title }}"></progress>
+        </div>
+    {% endif %}
+    {% if content.tasks.tasks %}
+        <ul class="wb-tasks">
+            {% for task in content.tasks.tasks %}
+                <li class="wb-task"
+                    data-task="{{ task.id }}"
+                    {% if task.is_done %}data-done{% endif %}>
+                    {% set ticks = file.here ~ "/tasks/" ~ task.id %}
+                    {% <wb_deed name="step_state" address={ticks} class="wb-part" on_change={true}> %}
+                    <input type="checkbox"
+                           name="done"
+                           value="on"
+                           data-task-done
+                           data-hidden-label="{{ text.wb_tasks_toggle_hidden }}"
+                           data-shown-label="{{ text.wb_tasks_toggle }}"
+                           aria-label="{{ text.wb_tasks_toggle_hidden }}"
+                           {% if task.is_done %}checked{% endif %}
+                           {% if not file.may_write %}disabled{% endif %}>
+                    {% </wb_deed> %}
+                    <div class="wb-task__about">
+                        <div data-held>
+                            <p class="wb-quiet" data-kept-hidden>{{ text.wb_tasks_hidden }}</p>
+                            <template>
+                                <p class="wb-task__label">{{ task.label }}</p>
+                            </template>
+                        </div>
+                        <p class="wb-note">
+                            {{ task.by }}
+                            {% if task.due %}
+                                · <span {% if task.is_late %}class="wb-task__late"{% endif %}>{{ task.due }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% if file.may_write %}
+                        <button class="btn btn-ghost btn-sm"
+                                type="submit"
+                                form="wb-case-deeds"
+                                formaction="{{ ticks }}/remove"
+                                aria-label="{{ text.wb_tasks_remove }}">
+                            {{ <icon name="trash" size={15} /> }}
+                        </button>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="wb-note">{{ text.wb_tasks_empty }}</p>
+    {% endif %}
+    {% if content.tasks.may_add %}
+        {% set tasks = file.here ~ "/tasks" %}
+        {% <wb_deed name="new_task" address={tasks} class="wb-task-new"> %}
+            <input class="input"
+                   name="label"
+                   maxlength="200"
+                   required
+                   aria-label="{{ text.wb_tasks_new }}"
+                   placeholder="{{ text.wb_tasks_new_ph }}">
+            <input class="input"
+                   name="dueAt"
+                   type="date"
+                   aria-label="{{ text.wb_tasks_due_label }}">
+            <button class="btn btn-secondary btn-sm" type="submit">
+                {{ <icon name="plus" size={15} /> }}{{ text.common_add }}
+            </button>
+        {% </wb_deed> %}
+        {% if content.tasks.plans %}
+            {% set plans = file.here ~ "/plan" %}
+            {% <wb_deed name="case_plan" address={plans} class="wb-box__row"> %}
+            <select class="input"
+                    id="wb-task-plan"
+                    name="planId"
+                    required
+                    aria-label="{{ text.wb_plan_pick }}">
+                <option value="">{{ text.wb_plan_pick_ph }}</option>
+                {% for plan in content.tasks.plans %}<option value="{{ plan.id }}">{{ plan.name }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-secondary btn-sm" type="submit">
+                {{ <icon name="list-checks" size={15} /> }}{{ text.wb_plan_apply }}
+            </button>
+            {% </wb_deed> %}
+        {% endif %}
+    {% endif %}
+</div>
+{% endcomponent wb_case_tasks %}

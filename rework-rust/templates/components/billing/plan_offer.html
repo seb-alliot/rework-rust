@@ -1,0 +1,61 @@
+{% component plan_offer(offer, text) %}
+<article class="bl-offer{% if offer.is_current %} is-current{% endif %}">
+    <div class="bl-offer__head">
+        <div class="bl-offer__name">
+            <h3>{{ offer.name }}</h3>
+            {% if offer.is_current %}<span class="bl-offer__current">{{ text.bill_current }}</span>{% endif %}
+        </div>
+        <p class="bl-quiet">{{ offer.tagline }}</p>
+    </div>
+    <div class="bl-offer__price">
+        {% if offer.month %}
+            <div class="bl-price bl-by-month">
+                <strong>{{ offer.month }}</strong><span class="bl-small">/{{ text.bill_per_month }}</span>
+            </div>
+            <div class="bl-price bl-by-year">
+                <strong>{{ offer.year }}</strong><span class="bl-small">/{{ text.bill_per_year }}</span>
+            </div>
+            <p class="bl-small">
+                {{ text.bill_price_note }}
+                {% if offer.is_purchasable %}<span class="bl-with-code">&nbsp;- {{ text.bill_after_trial }}</span>{% endif %}
+            </p>
+        {% elif offer.is_free %}
+            <div class="bl-price">
+                <strong>{{ text.bill_free }}</strong>
+            </div>
+        {% else %}
+            <div class="bl-price bl-price--quote">
+                <strong>{{ text.bill_on_quote }}</strong>
+            </div>
+        {% endif %}
+    </div>
+    <p class="bl-offer__description">{{ offer.description }}</p>
+    <p class="bl-offer__members">
+        {{ <icon name="layout-grid" size={14} /> }}<span>{{ offer.members }}</span>
+    </p>
+    {% if offer.action == "contact" %}
+        <a class="btn btn-secondary bl-offer__action"
+           href="https://kotbo.fr/contact"
+           target="_blank"
+           rel="noopener noreferrer">{{ offer.label }}</a>
+    {% elif offer.action == "portal" %}
+        <button class="btn btn-secondary bl-offer__action"
+                type="submit"
+                form="bl-portal">
+            <span>{{ offer.label }}</span>
+        </button>
+    {% elif offer.action == "buy" %}
+        <button class="btn btn-primary bl-offer__action"
+                type="submit"
+                form="bl-checkout"
+                name="plan"
+                value="{{ offer.key }}">
+            <span class="bl-without-code">{{ offer.label }}</span><span class="bl-with-code">{{ offer.with_code }}</span>
+        </button>
+    {% else %}
+        <button class="btn bl-offer__action bl-offer__action--none"
+                type="button"
+                disabled>{{ offer.label }}</button>
+    {% endif %}
+</article>
+{% endcomponent plan_offer %}

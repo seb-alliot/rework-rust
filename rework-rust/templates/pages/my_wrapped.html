@@ -1,5 +1,5 @@
 {# `wrapped`: a `MyWrapped` of `pages/my_wrapped/mod.rs`. Its script,
-   `js/pages/wrapped/my_wrapped.js`, reads each Wrapped when it is played. #}
+   `pages/wrapped/my_wrapped.js`, reads each Wrapped when it is played. #}
 {% extends "layouts/member.html" %}
 {% block title %}
     {{ wrapped.text.wr_title }}
@@ -31,12 +31,12 @@
           href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/layout/list_group.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/slides.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/player.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/recap.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/sticker.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/portal.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/hub.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/slides.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/player.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/recap.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/sticker.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/portal.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/hub.css" %}'>
 {% endblock styles %}
 {% block page %}
     {% set text = wrapped.text %}
@@ -194,5 +194,5 @@
             src='{% static "components/forms/search_select.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/wrapped/my_wrapped.js" %}'></script>
+            src='{% static "pages/wrapped/my_wrapped.js" %}'></script>
 {% endblock page_scripts %}

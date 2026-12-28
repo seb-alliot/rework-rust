@@ -1,7 +1,7 @@
 {# What is over the statistics of the console: the period, the period before to
    compare with, the file and a new reading. `head`: a `Head` of
    `pages/administration/analytics/mod.rs`;
-   `js/pages/administration/analytics/exported_file.js` says how the file went. #}
+   `pages/administration/analytics/shared/exported_file.js` says how the file went. #}
 {% component admin_analytics_actions(head) %}
 {% set text = head.text %}
 {% if head.periods %}{{ <filters label={text.cns_period} filters={head.periods} /> }}{% endif %}

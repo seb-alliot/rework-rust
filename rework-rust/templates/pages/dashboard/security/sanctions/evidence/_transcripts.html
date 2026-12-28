@@ -1,0 +1,16 @@
+{# The transcripts to attach. `found`: a `FoundTranscripts` of
+   `pages/dashboard/security/sanctions/evidence/transcripts.rs`. #}
+{% set text = found.text %}
+{% for row in found.rows %}
+    <div class="sc-transcript">
+        <div>
+            <p class="sc-strong"><b># </b>{{ row.channel }}</p>
+            <p class="sc-quiet">{{ <dated_text said={row.made_on} /> }} <code>{{ row.id }}</code></p>
+        </div>
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-attaches="/transcripts/{{ row.id }}">{{ text.sta_attach }}</button>
+    </div>
+{% else %}
+    <p class="sc-quiet sc-centered">{{ text.sta_empty }}</p>
+{% endfor %}

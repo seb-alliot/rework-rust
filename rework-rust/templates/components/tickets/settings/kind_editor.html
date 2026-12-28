@@ -1,0 +1,230 @@
+{# The window of a kind of ticket, part by part: `ticket_settings.js` shows one at a time.
+   `kind`: a `Kind` of `pages/dashboard/staff/tickets/settings/ticket_kinds.rs`. #}
+{# Its name, its look and where it opens. #}
+{% component tkc_kind_general(kind, settings, text) %}
+{% set k = "tkc-type-" ~ kind.at %}{% set n = "ticketTypes_" ~ kind.at ~ "_" %}{% set v = kind.values %}{% set s = settings %}
+<div class="tkc-editor__pane" data-pane="general">
+    <div class="field">
+        <label class="field__label" for="{{ k }}-name">{{ text.e1_tickets_type_label }}</label>
+        <input class="input"
+               id="{{ k }}-name"
+               name="{{ n }}label"
+               maxlength="80"
+               value="{{ v.label }}"
+               placeholder="{{ text.e1_tickets_type_label_ph }}">
+    </div>
+    <div class="tkc-grid-auto">
+        <div class="field">
+            <span class="field__label">{{ text.e1_tickets_type_emoji }}</span>{{ <emoji_field
+                name={n ~ "emoji"}
+                emojis={s.emojis}
+                value={v.emoji}
+            /> }}
+            </div>
+            <div class="field">
+                <label class="field__label" for="{{ k }}-style">{{ text.e1_tickets_type_style }}</label>
+                <select class="input" id="{{ k }}-style" name="{{ n }}buttonStyle">
+                    {% for option in s.button_styles %}
+                        <option value="{{ option.value }}"
+                                {% if option.value == v.buttonStyle %}selected{% endif %}>
+                            {{ option.label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ k }}-desc">{{ text.e1_tickets_type_desc }}</label>
+            <textarea class="input"
+                      id="{{ k }}-desc"
+                      name="{{ n }}description"
+                      rows="2"
+                      maxlength="200"
+                      placeholder="{{ text.e1_tickets_type_desc_ph }}">{{ v.description }}</textarea>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ k }}-mode">{{ text.e1_tickets_type_mode }}</label>
+            <select class="input" id="{{ k }}-mode" name="{{ n }}mode">
+                {% for option in s.modes %}
+                    <option value="{{ option.value }}"
+                            {% if option.value == v.mode %} selected{% endif %}>
+                        {{ option.label }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="tkc-switches" data-effective-mode="DM" data-stays-sent>
+            <label class="tkc-switch">
+                {{ <toggle
+                    name={n ~ "anonymous"}
+                    label={text.e1_tickets_staff_anonymity}
+                    checked={v.anonymous}
+                /> }}<span><strong>{{ text.e1_tickets_staff_anonymity }}</strong><small>{{ text.e1_tickets_staff_anonymity_desc }}</small></span>
+            </label>
+            <label class="tkc-switch">
+                {{ <toggle
+                    name={n ~ "staffServerRelay"}
+                    label={text.e1_tickets_thread_on_staff_server}
+                    checked={v.staffServerRelay}
+                /> }}<span><strong>{{ text.e1_tickets_thread_on_staff_server }}</strong><small>{{ text.e1_tickets_thread_on_staff_server_desc }}</small></span>
+            </label>
+        </div>
+        {% if s.staff_server %}
+            <div class="tkc-switches" data-effective-mode="CHANNEL" data-stays-sent>
+                <label class="tkc-switch">
+                    {{ <toggle
+                        name={n ~ "staffServerChannel"}
+                        label={text.e1_tickets_channel_on_staff_server}
+                        checked={v.staffServerChannel}
+                    /> }}<span><strong>{{ text.e1_tickets_channel_on_staff_server }}</strong><small>{{ text.e1_tickets_channel_on_staff_server_desc | replace(from="{name}", to=s.staff_server.name) }}</small></span>
+                </label>
+                <div class="field"
+                     data-when="{{ n }}staffServerChannel"
+                     data-is="on"
+                     data-stays-sent>
+                    <label class="field__label" for="{{ k }}-staff-category">{{ text.e1_tickets_staff_server_category }}</label>
+                    {{ <searchable_select
+                        id={k ~ "-staff-category"}
+                        name={n ~ "staffServerCategoryId"}
+                        options={s.staff_server.categories}
+                        value={v.staffServerCategoryId}
+                        placeholder={text.e1_tickets_select_category_ph}
+                        show_id={false}
+                    /> }}
+                    {{ <tkc_missing shown={"staffServerCategoryId" in kind.missing} text={text.e1_tickets_missing_ref} /> }}
+                </div>
+            </div>
+        {% else %}
+            {% if v.staffServerChannel %}<input type="hidden" name="{{ n }}staffServerChannel" value="on">{% endif %}
+            <input type="hidden"
+                   name="{{ n }}staffServerCategoryId"
+                   value="{{ v.staffServerCategoryId }}">
+        {% endif %}
+    </div>
+{% endcomponent tkc_kind_general %}
+{# Who answers it, and who may open it. #}
+{% component tkc_kind_access(kind, text) %}
+{% set k = "tkc-type-" ~ kind.at %}{% set n = "ticketTypes_" ~ kind.at ~ "_" %}{% set v = kind.values %}
+<div class="tkc-editor__pane" data-pane="access" hidden>
+    <div class="field">
+        <label class="field__label" for="{{ k }}-category">{{ text.e1_tickets_type_category }}</label>
+        {{ <searchable_select
+            id={k ~ "-category"}
+            name={n ~ "categoryId"}
+            options={kind.picks.categoryId}
+            value={v.categoryId}
+            placeholder={text.e1_tickets_inherited_ph}
+            options_from="categories"
+            show_id={false}
+        /> }}{{ <tkc_missing
+            shown={"categoryId" in kind.missing}
+            text={text.e1_tickets_missing_ref}
+        /> }}
+    </div>
+    <div class="field">
+        <label class="field__label" for="{{ k }}-staff">{{ text.e1_tickets_type_staff_role }}</label>
+        {{ <multi_select
+            id={k ~ "-staff"}
+            name={n ~ "staffRoleIds"}
+            options={kind.picks.staffRoleIds}
+            values={v.staffRoleIds}
+            placeholder={text.e1_tickets_inherited_ph}
+            options_from="roles"
+        /> }}
+    </div>
+    <div class="field">
+        <label class="field__label" for="{{ k }}-supervisors">{{ text.tkr_supervisors }}</label>
+        {{ <multi_select
+            id={k ~ "-supervisors"}
+            name={n ~ "supervisorRoleIds"}
+            options={kind.picks.supervisorRoleIds}
+            values={v.supervisorRoleIds}
+            placeholder={text.tq_no_role}
+            options_from="roles"
+        /> }}
+    </div>
+    <div class="field">
+        <label class="field__label" for="{{ k }}-ping">{{ text.tkr_ping }}</label>
+        {{ <multi_select
+            id={k ~ "-ping"}
+            name={n ~ "pingRoleIds"}
+            options={kind.picks.pingRoleIds}
+            values={v.pingRoleIds}
+            placeholder={text.e1_tickets_inherited_ph}
+            options_from="roles"
+        /> }}
+    </div>
+    <div class="field">
+        <label class="field__label" for="{{ k }}-openers">{{ text.tkr_openers }}</label>
+        {{ <multi_select
+            id={k ~ "-openers"}
+            name={n ~ "openerRoleIds"}
+            options={kind.picks.openerRoleIds}
+            values={v.openerRoleIds}
+            placeholder={text.tkr_everyone}
+            options_from="roles"
+        /> }}
+    </div>
+</div>
+{% endcomponent tkc_kind_access %}
+{# What it takes from the server, or changes. #}
+{% component tkc_kind_rules(kind, settings, text) %}
+{% set k = "tkc-type-" ~ kind.at %}{% set n = "ticketTypes_" ~ kind.at ~ "_" %}{% set v = kind.values %}{% set server_values = settings.values %}
+<div class="tkc-editor__pane" data-pane="rules" hidden>
+    <div class="tkc-grid2">
+        <div class="field">
+            <label class="field__label" for="{{ k }}-lock">{{ text.e1_tickets_type_lock_until_claim }}</label>
+            <select class="input" id="{{ k }}-lock" name="{{ n }}lockUntilClaim">
+                {% for value in ["null", "true", "false"] %}
+                    <option value="{{ value }}"
+                            {% if value == v.lockUntilClaim %}selected{% endif %}
+                            {% if value == "null" %}data-inherits="ticketLockUntilClaim"{% endif %}>
+                        {% if value == "null" %}
+                            {{ text.e1_tickets_type_inherit | replace(from="{value}", to=(text.e1_tickets_type_enabled if server_values.ticketLockUntilClaim else text.e1_tickets_type_disabled) ) }}
+                        {% elif value == "true" %}
+                            {{ text.e1_tickets_type_enabled }}
+                        {% else %}
+                            {{ text.e1_tickets_type_disabled }}
+                        {% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ k }}-approval">{{ text.e1_tickets_type_require_approval }}</label>
+            <select class="input" id="{{ k }}-approval" name="{{ n }}requireApproval">
+                {% for value in ["null", "true", "false"] %}
+                    <option value="{{ value }}"
+                            {% if value == v.requireApproval %}selected{% endif %}
+                            {% if value == "null" %}data-inherits="ticketApprovalEnabled"{% endif %}>
+                        {% if value == "null" %}
+                            {{ text.e1_tickets_type_inherit | replace(from="{value}", to=(text.e1_tickets_type_enabled if server_values.ticketApprovalEnabled else text.e1_tickets_type_disabled) ) }}
+                        {% elif value == "true" %}
+                            {{ text.e1_tickets_type_enabled }}
+                        {% else %}
+                            {{ text.e1_tickets_type_disabled }}
+                        {% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="tkc-grid2 tkc-part" data-quotas>
+        {% for quota in [["quotaOpenMax", "ticketQuotaOpenEnabled", "ticketQuotaOpenMax", "tq_open_max", 50], ["quotaCooldownMinutes", "ticketQuotaCooldownEnabled", "ticketQuotaCooldownMinutes", "tq_cooldown_minutes", 10080], ["quotaPeriodMax", "ticketQuotaPeriodEnabled", "ticketQuotaPeriodMax", "tq_period_max", 500], ["quotaReopenMax", "ticketQuotaReopenEnabled", "ticketQuotaReopenMax", "tq_reopen_max", 50]] %}
+            <div class="field" data-when="{{ quota[1] }}" data-is="on" data-stays-sent>
+                <label class="field__label" for="{{ k }}-{{ quota[0] }}">{{ text[quota[3]] }}</label>
+                <input class="input"
+                       id="{{ k }}-{{ quota[0] }}"
+                       type="number"
+                       name="{{ n }}{{ quota[0] }}"
+                       min="1"
+                       max="{{ quota[4] }}"
+                       value="{{ v[quota[0]] }}"
+                       placeholder="{{ text.e1_tickets_type_inherit | replace(from='{value}', to=server_values[quota[2]]) }}"
+                       data-inherits="{{ quota[2] }}">
+            </div>
+        {% endfor %}
+    </div>
+    <p class="tkc-hint tkc-part" data-no-quota hidden>{{ text.tkc2_type_no_quota }}</p>
+</div>
+{% endcomponent tkc_kind_rules %}

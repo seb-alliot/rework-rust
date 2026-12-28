@@ -1,7 +1,7 @@
 //! `/dashboard/{guild_id}/setup?part=structure`: the channels, the roles and the
 //! modules Kotbo can lay out at once, as `ServerTemplatePanel.svelte`. The page asks
 //! for it once it is shown: the bot looks at the whole server to answer.
-//! `js/pages/dashboard/general/server_setup.js` keeps the choices in order.
+//! `pages/dashboard/general/server_setup/server_setup.js` keeps the choices in order.
 mod bot_answers;
 mod languages;
 mod modules;

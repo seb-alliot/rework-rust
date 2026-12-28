@@ -1,0 +1,10 @@
+{# The thanks of a form, in place of it. `sent`: a `Sent` of
+   `pages/public_pages/form/submit.rs`. #}
+<div class="pf-column pf-column--narrow">
+    <div class="pf-card pf-card--topped pf-sent" role="status">
+        <span class="pf-sent__mark">{{ <icon name="check" size={40} /> }}</span>
+        <h1>{{ sent.text.pfm_sent }}</h1>
+        <p>{{ sent.confirmation }}</p>
+        <small>{{ sent.text.pfm_powered_by }} <b>Kotbo</b></small>
+    </div>
+</div>

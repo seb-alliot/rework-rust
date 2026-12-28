@@ -4,9 +4,9 @@
 {% set text = sheets.text %}
 {% set sign_out %}
     <button class="kotbo-ac__logout"
-            type="button"
-            data-kotbo-look="phone-colors"
-            data-signs-out>{{ <icon name="log-out" /> }}<span>{{ text.navbar_logout }}</span></button>
+            type="submit"
+            form="sign-out"
+            data-kotbo-look="phone-colors">{{ <icon name="log-out" /> }}<span>{{ text.navbar_logout }}</span></button>
 {% endset %}
 {% <kotbo.bottom_sheet id="kotbo-account-sheet" title={text.nav_account} footer={sign_out} close_label={text.common_close} resize_label={text.fiche_resize}> %}
 <div class="kotbo-ac" data-kotbo-look="phone-colors">

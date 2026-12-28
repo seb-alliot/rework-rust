@@ -1,0 +1,168 @@
+{# The lines of the blocks of `wb_customization`, which the server also adds one by one. #}
+{% component wb_own_removal(name: string, text) %}
+<button class="btn btn-ghost btn-sm"
+        type="button"
+        data-does="line-remove"
+        aria-label="{{ text.wb_custom_remove | replace(from="{name}", to=name) }}">
+    {{ <icon name="trash" size={15} /> }}
+</button>
+{% endcomponent wb_own_removal %}
+{# A line of a block, whose number is `at`. #}
+{% component wb_own_category(category, plans, at: integer, text) %}
+{% set start = "categories_" ~ at ~ "_" %}
+<div class="wb-resource" data-line>
+    <input type="hidden" name="categories" value="{{ at }}">
+    <input type="hidden" name="{{ start }}id" value="{{ category.id }}">
+    <div class="wb-resource__head">
+        <input class="input"
+               name="{{ start }}label"
+               data-names-line
+               maxlength="40"
+               value="{{ category.label }}"
+               aria-label="{{ text.wb_custom_category_label }}"
+               placeholder="{{ text.wb_custom_category_label }}">
+        {{ <wb_own_removal name={category.label} text={text} /> }}
+    </div>
+    <textarea class="input"
+              name="{{ start }}template"
+              maxlength="2000"
+              rows="4"
+              aria-label="{{ text.wb_custom_category_template }}"
+              placeholder="{{ text.wb_custom_category_template }}">{{ category.template }}</textarea>
+    <select class="input"
+            name="{{ start }}planId"
+            data-plan
+            aria-label="{{ text.wb_custom_category_plan }}"
+            {% if not plans %}hidden{% endif %}>
+        <option value="">{{ text.wb_custom_category_plan_none }}</option>
+        {% for plan in plans %}
+            <option value="{{ plan.id }}"
+                    {% if plan.id == category.planId %}selected{% endif %}>{{ plan.label }}</option>
+        {% endfor %}
+    </select>
+</div>
+{% endcomponent wb_own_category %}
+{% component wb_own_tag(tag, at: integer, text) %}
+{% set start = "tags_" ~ at ~ "_" %}
+<div class="wb-own-tag" data-line>
+    <input type="hidden" name="tags" value="{{ at }}">
+    <input type="hidden" name="{{ start }}id" value="{{ tag.id }}">
+    <input class="input"
+           name="{{ start }}label"
+           data-names-line
+           maxlength="30"
+           value="{{ tag.label }}"
+           aria-label="{{ text.wb_custom_tag_label }}"
+           placeholder="{{ text.wb_custom_tag_label }}">
+    {{ <wb_own_removal name={tag.label} text={text} /> }}
+</div>
+{% endcomponent wb_own_tag %}
+{% component wb_own_step(step, at: integer, text) %}
+{% set start = "crisisTasks_" ~ at ~ "_" %}
+<li class="wb-step" data-line>
+    <input type="hidden" name="crisisTasks" value="{{ at }}">
+    <input class="input"
+           name="{{ start }}label"
+           data-names-line
+           maxlength="200"
+           value="{{ step.label }}"
+           aria-label="{{ text.wb_custom_step_label }}"
+           placeholder="{{ text.wb_custom_step_label }}">
+    <span class="wb-step__due">
+        <input class="input"
+               name="{{ start }}dueHours"
+               type="number"
+               min="1"
+               max="168"
+               value="{{ step.dueHours }}"
+               aria-label="{{ text.wb_custom_step_hours }}"
+               title="{{ text.wb_custom_step_hours }}">
+        <span>{{ text.wb_custom_unit_hours }}</span>
+    </span>
+    {{ <wb_own_removal name={step.label} text={text} /> }}
+</li>
+{% endcomponent wb_own_step %}
+{# `list`: what the names of the tasks of its plan start with. #}
+{% component wb_own_plan_task(task, list: string, at: integer, text) %}
+{% set start = list ~ "_" ~ at ~ "_" %}
+<li class="wb-step" data-line>
+    <input type="hidden" name="{{ list }}" value="{{ at }}">
+    <input class="input"
+           name="{{ start }}label"
+           data-names-line
+           maxlength="200"
+           value="{{ task.label }}"
+           aria-label="{{ text.wb_custom_plan_task }}"
+           placeholder="{{ text.wb_custom_plan_task }}">
+    <span class="wb-step__due">
+        <input class="input"
+               name="{{ start }}dueDays"
+               type="number"
+               min="0"
+               max="90"
+               value="{% if task.dueDays is not none %}{{ task.dueDays }}{% endif %}"
+               aria-label="{{ text.wb_custom_plan_days }}"
+               title="{{ text.wb_custom_plan_days }}">
+        <span>{{ text.wb_custom_unit_days }}</span>
+    </span>
+    {{ <wb_own_removal name={task.label} text={text} /> }}
+</li>
+{% endcomponent wb_own_plan_task %}
+{# `most`: the tasks a plan may have. #}
+{% component wb_own_plan(plan, at: integer, most: integer, here: string, text) %}
+{% set start = "taskPlans_" ~ at ~ "_" %}
+{% set list = start ~ "tasks" %}
+<div class="wb-resource" data-line data-plan-of="{{ plan.id }}">
+    <input type="hidden" name="taskPlans" value="{{ at }}">
+    <input type="hidden" name="{{ start }}id" value="{{ plan.id }}">
+    <input type="hidden" name="{{ list }}" value="">
+    <div class="wb-resource__head">
+        <input class="input"
+               name="{{ start }}label"
+               data-names-line
+               maxlength="40"
+               value="{{ plan.label }}"
+               aria-label="{{ text.wb_custom_plan_label }}"
+               placeholder="{{ text.wb_custom_plan_label }}">
+        {{ <wb_own_removal name={plan.label} text={text} /> }}
+    </div>
+    <ul class="wb-steps" data-most="{{ most }}">
+        {% for task in plan.tasks %}{{ <wb_own_plan_task task={task} list={list} at={loop.index0} text={text} /> }}{% endfor %}
+    </ul>
+    <div>
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                data-adds
+                hx-get="{{ here }}/custom/plans/{{ at }}/line"
+                hx-include="[name='{{ list }}']"
+                hx-target="previous .wb-steps"
+                hx-swap="beforeend"
+                hx-sync="this:queue all">
+            {{ <icon name="plus" size={15} /> }}{{ text.wb_custom_add_plan_task }}
+        </button>
+    </div>
+</div>
+{% endcomponent wb_own_plan %}
+{% component wb_own_note(note, at: integer, text) %}
+{% set start = "noteTemplates_" ~ at ~ "_" %}
+<div class="wb-resource" data-line>
+    <input type="hidden" name="noteTemplates" value="{{ at }}">
+    <input type="hidden" name="{{ start }}id" value="{{ note.id }}">
+    <div class="wb-resource__head">
+        <input class="input"
+               name="{{ start }}label"
+               data-names-line
+               maxlength="40"
+               value="{{ note.label }}"
+               aria-label="{{ text.wb_custom_note_label }}"
+               placeholder="{{ text.wb_custom_note_label }}">
+        {{ <wb_own_removal name={note.label} text={text} /> }}
+    </div>
+    <textarea class="input"
+              name="{{ start }}text"
+              maxlength="2000"
+              rows="4"
+              aria-label="{{ text.wb_custom_note_text }}"
+              placeholder="{{ text.wb_custom_note_text }}">{{ note.text }}</textarea>
+</div>
+{% endcomponent wb_own_note %}

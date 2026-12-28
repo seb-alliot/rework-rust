@@ -1,7 +1,7 @@
 {# An instance opened beside the list, with the servers it serves. `panel`: a
    `Panel` of `pages/administration/whitelabel.rs`. #}
 {% component brand_panel(panel, text) %}
-{% set address = "/api/admin/whitelabel/" ~ panel.id ~ "/guilds" %}
+{% set address = "/admin/whitelabel/" ~ panel.id ~ "/servers" %}
 <header class="modal__header">
     <div class="modal__titles">
         <h2 class="modal__title" id="instance-drawer-title">{{ panel.name }}</h2>
@@ -32,10 +32,9 @@
                         <li>
                             <span>{% if server.name %}<b>{{ server.name }}</b>{% endif %}<small>{{ server.id }}</small></span>
                             <button class="btn btn-danger btn-sm"
-                                    type="button"
-                                    data-writes="DELETE {{ address }}/{{ server.id }}"
-                                    data-tells-why
-                                    data-says="{{ text.awl_guild_detached }}">{{ text.cns_wl_detach }}</button>
+                                    type="submit"
+                                    form="console-action"
+                                    formaction="{{ address }}/{{ server.id }}/remove">{{ text.cns_wl_detach }}</button>
                         </li>
                     {% endfor %}
                 </ul>
@@ -47,11 +46,7 @@
             {% elif panel.others is none %}
                 {{ <callout level="danger" text={text.cns_wl_servers_unknown} /> }}
             {% else %}
-                <form data-writes="POST {{ address }}"
-                      data-submits-on-change
-                      data-attaches
-                      data-tells-why
-                      data-says="{{ text.awl_guild_attached }}">
+                {% <action_form address={address} id="attaches-server" named="brand_server" trigger="change, submit" asks_bot={true} answers_parts={true}> %}
                     {% <field id="attached-server" label={text.cns_wl_attach}> %}
                     <select class="input" id="attached-server" name="guildId" required>
                         <option value="">{{ text.cns_wl_attach_ph }}</option>
@@ -60,7 +55,7 @@
                         {% endfor %}
                     </select>
                     {% </field> %}
-                </form>
+                {% </action_form> %}
             {% endif %}
         </section>
     {% endif %}

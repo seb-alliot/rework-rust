@@ -76,4 +76,4 @@
     {% endif %}
     {% </section_card> %}
 </div>
-{% if inbox.is_part %}{{ <topbar_inbox inbox={shell.inbox} is_beside={true} /> }}{% endif %}
+{% if inbox.bell %}{{ <topbar_inbox inbox={inbox.bell} is_beside={true} /> }}{% endif %}

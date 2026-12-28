@@ -9,8 +9,7 @@ pub const TEXTS: &[&str] = &[
     "pfm_auth_required",
     "pfm_auth_required_desc",
     "pfm_avatar_alt",
-    "pfm_form",
-    "pfm_loading",
+    "pfm_email_ph",
     "pfm_logged_in",
     "pfm_login",
     "pfm_logout",
@@ -20,6 +19,7 @@ pub const TEXTS: &[&str] = &[
     "pfm_powered_by",
     "pfm_previous",
     "pfm_privacy",
+    "pfm_select",
     "pfm_sent",
-    "pfm_sent_desc",
+    "pfm_submit",
 ];

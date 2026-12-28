@@ -1,0 +1,62 @@
+{# Who is celebrated soon. Read from `_birthdays_content.html`, like the other tabs:
+   `birthdays`, `content`, `settings`, `address` and `text` are its own. #}
+    {% set overview = content.overview %}
+    <div class="kpi-tiles">
+        {{ <kpi_tile label={text.bdy_stat_registered} value={overview.registered} /> }}
+        {{ <kpi_tile label={text.bdy_stat_share} value={overview.share} /> }}
+        {{ <kpi_tile label={text.bdy_stat_visible} value={overview.visible} /> }}
+    </div>
+    {% if not settings.channel_id %}
+        {% <callout
+            title={text.bdy_advice_no_channel_title}
+            text={text.bdy_advice_no_channel_desc}
+        > %}<div hx-boost="true" hx-replace-url="true">{{ <button
+            label={text.bdy_advice_no_channel_action}
+            href={overview.announcement}
+            icon="megaphone"
+            size="sm"
+        /> }}</div>{% </callout> %}
+    {% endif %}
+    {% if not overview.has_members %}
+        {% <callout
+            title={text.bdy_advice_no_members_title}
+            text={text.bdy_advice_no_members_desc}
+        > %}<div hx-boost="true" hx-replace-url="true">{{ <button
+            label={text.bdy_advice_no_members_action}
+            href={overview.members}
+            icon="user-plus"
+            size="sm"
+        /> }}</div>{% </callout> %}
+    {% endif %}
+    {% if content.role_is_out_of_reach %}
+        {% <callout
+            title={text.bdy_role_unmanageable_title}
+            text={text.bdy_role_unmanageable_body}
+            level="warning"
+        > %}<div hx-boost="true" hx-replace-url="true">{{ <button
+            label={text.bdy_advice_role_action}
+            href={overview.rewards}
+            icon="award"
+            size="sm"
+        /> }}</div>{% </callout> %}
+    {% endif %}
+    {% <section_card title={overview.upcoming_title} description={overview.total} icon="gift" flush={true}> %}
+    {% if overview.upcoming %}
+        <ul class="birthday-list">
+            {% for member in overview.upcoming %}
+                <li>
+                    {{ <user
+                        name={member.name}
+                        avatar_url={member.avatar_url or ""}
+                        detail={member.date}
+                    /> }}<span {% if member.is_today %}class="birthday-list__today"{% endif %}>
+                    {% if member.is_today %}{{ <icon name="gift" size={14} /> }}{% endif %}
+                {{ member.when }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    {{ <empty_state title={text.bdy_upcoming_empty_title} description={text.bdy_upcoming_empty_desc} icon="gift" /> }}
+{% endif %}
+{% </section_card> %}
+{% <section_card title={text.bdy_stat_signups} icon="bar-chart"> %}{{ <series_chart chart={overview.signups} /> }}{% </section_card> %}

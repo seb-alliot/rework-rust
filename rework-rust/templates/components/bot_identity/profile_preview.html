@@ -1,0 +1,43 @@
+{# The preview, as a Discord profile card. #}
+{% component profile_preview(identity, profile, text) %}
+<div class="cb-preview"
+     aria-label="{{ text.cbd_preview }}"
+     data-fallback-name="{{ profile.fallback_name }}"
+     data-own-on="{{ identity.own_on }}">
+    <p class="cb-legend">{{ text.cbd_preview }}</p>
+    <div class="cb-card-preview">
+        <div class="cb-card-preview__banner">
+            <img alt=""
+                 data-shows="banner"
+                 {% if profile.banner %} src="{{ profile.banner }}"{% else %} hidden{% endif %}>
+        </div>
+        <div class="cb-card-preview__body">
+            <div class="cb-card-preview__avatar">
+                <div class="cb-card-preview__picture">
+                    <img alt=""
+                         data-shows="avatar"
+                         {% if profile.avatar %} src="{{ profile.avatar }}"{% else %} hidden{% endif %}>
+                    <span data-shows="no-avatar"{% if profile.avatar %} hidden{% endif %}>{{ <icon name="bot" size={28} /> }}</span>
+                </div>
+                <span class="cb-dot cb-dot--{{ profile.status_dot }} cb-card-preview__status"
+                      data-shows="status"></span>
+            </div>
+            <div class="cb-card-preview__name">
+                <span data-shows="name">
+                    {% if profile.name %}
+                        {{ profile.name }}
+                    {% else %}
+                        {{ profile.fallback_name }}
+                    {% endif %}
+                </span><span class="cb-app">APP</span>
+            </div>
+            <p class="cb-card-preview__activity"
+               data-shows="activity"
+               {% if not profile.activity_label %}hidden{% endif %}>{{ profile.activity_label }}</p>
+            <p class="cb-card-preview__bio"
+               data-shows="bio"
+               {% if not profile.bio %}hidden{% endif %}>{{ profile.bio }}</p>
+        </div>
+    </div>
+</div>
+{% endcomponent profile_preview %}

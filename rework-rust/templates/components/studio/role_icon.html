@@ -1,12 +1,12 @@
 {# The icon of a role: a shape and its layers, moved, sized and turned on the preview by
    `role_icon.js`, then put on a role, made an emoji or downloaded. `studio`:
-   `emojis_address`, which takes a new emoji;
+   `emojis_address`, which has the bot make a new emoji;
    `role_icon_address`, which puts an image on a role; `roles`, `{id, name, color}`. #}
 {% component studio_role_icon(studio, text) %}
 {% set steps = [{"value": "icons", "label": text.studio_step_icons}, {"value": "shape", "label": text.studio_step_shape}, {"value": "layers", "label": text.studio_step_layers, "of": "count"}] %}
 {% set shapes = [["none", text.studio_shape_none], ["circle", text.studio_shape_circle], ["rounded", text.studio_shape_rounded], ["flower", text.studio_shape_flower], ["seal", text.studio_shape_seal], ["scallop", text.studio_shape_scallop], ["shield", text.studio_shape_shield], ["crest", text.studio_shape_crest], ["shieldWide", text.studio_shape_shield_wide], ["shieldRound", text.studio_shape_shield_round], ["banner", text.studio_shape_banner], ["hexagon", text.studio_shape_hexagon], ["diamond", text.studio_shape_diamond], ["star", text.studio_shape_star], ["triangle", text.studio_shape_triangle]] %}
-{% set said = {"unrendered": text.studio_render_failed, "failed": text.studio_failed, "too_heavy": text.studio_too_big, "not_image": text.studio_not_image, "role_done": text.studio_role_done, "emoji_done": text.studio_emoji_done, "image": text.studio_layer_image, "quoted": text.wr_credits_track} %}
-<div class="studio-tool" data-role-image="{{ studio.role_icon_address }}" data-emojis="{{ studio.emojis_address }}" data-icons='{% static "data/studio_icons.json" %}' data-texts="{{ said | json_encode }}">
+{% set said = {"unrendered": text.studio_render_failed, "too_heavy": text.studio_too_big, "not_image": text.studio_not_image, "image": text.studio_layer_image, "quoted": text.wr_credits_track} %}
+<div class="studio-tool" data-role-image data-icons='{% static "data/studio_icons.json" %}' data-texts="{{ said | json_encode }}">
     <section class="section-card studio-tool__settings">
         {{ <studio_steps label={text.studio_tab_role} steps={steps} first="icons" /> }}
         <div class="studio-tool__scroller">
@@ -105,6 +105,8 @@
                 <button class="btn btn-secondary btn-md" type="button" data-sends-emoji disabled>{{ text.studio_send_emoji }}</button>
             </div>
             <button class="btn btn-secondary btn-md btn-full" type="button" data-downloads>{{ <icon name="copy" size={15} /> }}{{ text.studio_download_png }}</button>
+            {{ <studio_sent_drawing address={studio.role_icon_address} name="role_icon" /> }}
+            {% <studio_sent_drawing address={studio.emojis_address} name="drawn_emojis"> %}<input type="hidden" name="tool" value="role">{% </studio_sent_drawing> %}
         </div>
         {% </section_card> %}
     </div>

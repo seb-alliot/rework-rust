@@ -3,21 +3,18 @@
 // itself sends it `kotbo:filled`.
 import { onPage } from 'kotbo/page';
 import { read } from 'kotbo/read';
-import { send } from 'kotbo/send';
 import { placeByButton } from 'kotbo/place';
+import { drawn, filled, imageOf, keepRecent, plain, readRecent } from './emojis/drawn_emojis.js';
+import { prepareUpload } from './emojis/upload.js';
 
 const COLUMNS = 8;
 const MOST_FOUND = 120;
-const MOST_RECENT = 16;
-// Shared with the Svelte dashboard.
-const RECENT = 'kotbo:emoji-recents';
-const IMAGES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
 onPage('#emoji-panel', (panel, signal) => {
   const home = panel.parentElement;
   const part = (name) => panel.querySelector(`[data-part="${name}"]`);
   const section = (name) => panel.querySelector(`[data-section="${name}"]`);
-  const { catalog: catalogAddress, serverEmojis: serverAddress, heaviest } = panel.dataset;
+  const { catalog: catalogAddress, serverEmojis: serverAddress } = panel.dataset;
   const text = JSON.parse(panel.dataset.texts);
   const [list, search, found, note] = ['list', 'search', 'found', 'note'].map(part);
 
@@ -32,23 +29,10 @@ onPage('#emoji-panel', (panel, signal) => {
   let unicode = [];
   let ofServer = [];
 
-  const filled = (written, values) => written.replace(/\{(\w+)\}/g, (_, name) => values[name]);
-  // NFD leaves « œ » and « æ » whole. The catalogue is written the same way.
-  const plain = (written) => written.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').trim();
-
   // --- What a field holds ----------------------------------------------------
 
   const inputOf = (holder) => holder.querySelector('input, textarea');
   const addsTo = (holder) => holder.dataset.emojiField === 'adds';
-
-  function imageOf(value) {
-    const [, moves, name, id] = value.match(/^<(a?):(\w+):(\d+)>$/) ?? [];
-    return id && { image: `https://cdn.discordapp.com/emojis/${id}.${moves ? 'gif' : 'png'}?size=64`, name: `:${name}:` };
-  }
-
-  function drawn({ value, image, name }) {
-    return image ? Object.assign(new Image(), { src: image, alt: name, loading: 'lazy' }) : value;
-  }
 
   function showPicked(holder) {
     const shown = holder.querySelector('[data-shown]');
@@ -73,25 +57,6 @@ onPage('#emoji-panel', (panel, signal) => {
   }
 
   // --- The lists -------------------------------------------------------------
-
-  const readRecent = () => {
-    try {
-      const kept = JSON.parse(localStorage.getItem(RECENT) ?? '[]');
-      return Array.isArray(kept) ? kept : [];
-    } catch {
-      return [];
-    }
-  };
-
-  function keepRecent({ id, value, name }) {
-    const kept = id ? { kind: 'custom', id, name } : { kind: 'unicode', unicode: value, label: name };
-    const isSame = (other) => (id ? other.id === id : other.unicode === value);
-    try {
-      localStorage.setItem(RECENT, JSON.stringify([kept, ...readRecent().filter((other) => !isSame(other))].slice(0, MOST_RECENT)));
-    } catch {
-      // The browser keeps nothing: there is no recent emoji.
-    }
-  }
 
   const emojis = new WeakMap();
 
@@ -195,61 +160,11 @@ onPage('#emoji-panel', (panel, signal) => {
     panel.dispatchEvent(new CustomEvent('kotbo:picked', { bubbles: true, detail: emoji }));
   }
 
-  // --- A new emoji of the server ---------------------------------------------
-
-  // What is sent of it: its `type`, and its `data` in base64.
-  let image;
-
-  function showUpload(isOpen) {
-    part('browse').hidden = isOpen;
-    part('upload').hidden = !isOpen;
-    if (isOpen) part('file').focus();
-  }
-
-  const readImage = (file) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
+  const showUpload = prepareUpload(panel, text, (answer) => {
+    drawServer(answer);
+    const made = ofServer.find(({ id }) => id === answer.created?.id);
+    if (made) pick(made);
   });
-
-  async function takeImage(file) {
-    if (!file) return;
-    const refusal = !IMAGES.includes(file.type) ? text.d1_emoji_upload_bad_format : file.size > heaviest ? text.too_heavy : '';
-    part('refusal').textContent = refusal;
-    if (refusal) return;
-    // Not a `blob:` address, which the security policy refuses.
-    const address = await readImage(file).catch(() => null);
-    if (!address) {
-      part('refusal').textContent = text.d1_emoji_upload_failed;
-      return;
-    }
-    image = { type: file.type, data: address.split(',')[1] };
-    part('image').src = address;
-    part('image').hidden = false;
-    part('new-name').value = nameFor(file.name.replace(/\.[^.]+$/, ''));
-    part('uploads').disabled = false;
-  }
-
-  /** What Discord accepts: letters, digits and underscores. */
-  const nameFor = (written) => written.normalize('NFD').replace(/\p{M}/gu, '').replace(/\W/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 32);
-
-  async function upload() {
-    part('uploads').disabled = true;
-    try {
-      const answer = await send('POST', serverAddress, { name: nameFor(part('new-name').value), mimeType: image.type, data: image.data });
-      drawServer(answer);
-      part('upload').reset();
-      part('image').hidden = true;
-      image = undefined;
-      showUpload(false);
-      const made = ofServer.find(({ id }) => id === answer.created?.id);
-      if (made) pick(made);
-    } catch ({ reason }) {
-      part('refusal').textContent = typeof reason === 'string' ? reason : text.d1_emoji_upload_failed;
-      part('uploads').disabled = false;
-    }
-  }
 
   // --- Events ----------------------------------------------------------------
 
@@ -327,22 +242,6 @@ onPage('#emoji-panel', (panel, signal) => {
     markGroup();
   });
   part('removes').addEventListener('click', () => write(''));
-
-  part('opens-upload').addEventListener('click', () => showUpload(true));
-  part('closes-upload').addEventListener('click', () => showUpload(false));
-  part('file').addEventListener('change', ({ target }) => takeImage(target.files[0]));
-  part('new-name').addEventListener('change', ({ target }) => { target.value = nameFor(target.value); });
-  for (const type of ['dragover', 'dragleave', 'drop']) {
-    part('drop').addEventListener(type, (event) => {
-      event.preventDefault();
-      event.currentTarget.toggleAttribute('data-over', type === 'dragover');
-      if (type === 'drop') takeImage(event.dataTransfer.files[0]);
-    });
-  }
-  part('upload').addEventListener('submit', (event) => {
-    event.preventDefault();
-    upload();
-  });
 
   const showAll = (within) => within.querySelectorAll('[data-emoji-field]').forEach(showPicked);
   for (const type of ['kotbo:filled', 'kotbo:replaced']) document.addEventListener(type, ({ target }) => showAll(target), { signal });

@@ -14,27 +14,14 @@
 {% block styles %}
     {% include "pages/dashboard/moderation/_transcript_window_styles.html" %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/data/identity_card.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/data/origin_badge.css" %}'>
-    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/forms/search_select.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/forms/settings_row.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/sanctions/selected_rule_chips.css" %}'>
     <link rel="stylesheet"
@@ -46,9 +33,9 @@
           href='{% static "components/analytics/bar_list.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/discord_logs.css" %}'>
+          href='{% static "pages/dashboard/moderation/discord_logs/discord_logs.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/security/sanctions.css" %}'>
+          href='{% static "pages/dashboard/security/sanctions/sanctions.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/security/_sanctions.html" %}
@@ -74,20 +61,20 @@
             src='{% static "components/forms/repeated_rows.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/security/sanctions/sanctions.js" %}'></script>
+            src='{% static "pages/dashboard/security/sanctions/sanctions.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/sanctions/evidence_viewer.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/security/sanctions/report_form.js" %}'></script>
+            src='{% static "pages/dashboard/security/sanctions/report_form.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/security/sanctions/import.js" %}'></script>
+            src='{% static "pages/dashboard/security/sanctions/import.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/security/sanctions/scales.js" %}'></script>
+            src='{% static "pages/dashboard/security/sanctions/scales.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/security/sanctions/appeals.js" %}'></script>
+            src='{% static "pages/dashboard/security/sanctions/appeals.js" %}'></script>
 {% endblock scripts %}

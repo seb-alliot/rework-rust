@@ -50,8 +50,8 @@ pub use writes::{
     act_on_ticket, add_ban, answer_member, assign, change_priority, change_tags, close, connection,
     copy_article, copy_macro, lift_ban, lock, pin, reject, remove_article, remove_connection,
     remove_macro, remove_transcript, rename, save_article, save_config, save_connection,
-    save_macro, save_signature, send_panel, set_up, switch_article, switch_macro, test_connection,
-    transfer, unarchive, unlock, unpin,
+    save_macro, save_signature, search_foreign_tickets, send_panel, set_up, switch_article,
+    switch_macro, take_foreign_tickets, test_connection, transfer, unarchive, unlock, unpin,
 };
 
 const TEMPLATE: &str = "pages/dashboard/staff/tickets.html";

@@ -14,6 +14,7 @@ administration_frame.workspace = true
 administration_supervision.workspace = true
 base_web.workspace = true
 dashboard_frame.workspace = true
+forms_administration.workspace = true
 tools.workspace = true
 
 runique.workspace = true

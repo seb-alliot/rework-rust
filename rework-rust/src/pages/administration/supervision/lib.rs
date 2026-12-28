@@ -6,5 +6,6 @@ pub mod configuration;
 pub mod performance;
 mod routes;
 pub mod shards;
+mod writes;
 
 pub use routes::routes;

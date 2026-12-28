@@ -19,8 +19,6 @@ pub(super) struct InstancesPage {
     pub(super) failures: Vec<String>,
     pub(super) rows: Vec<Row>,
     pub(super) panel: Option<Panel>,
-    /// Said once one is made, its name read in the answer.
-    pub(super) created: String,
     pub(super) text: &'static Texts,
 }
 
@@ -40,10 +38,9 @@ pub(super) struct Row {
     state: Option<BotState>,
     is_on: bool,
     turn_on: String,
-    /// What its switch does and says, and asks first when a server would be left
+    /// What its switch does, and asks first when a server would be left
     /// without any bot.
     action: &'static str,
-    turned: String,
     stop_question: Option<String>,
     remove: String,
     remove_question: String,
@@ -106,14 +103,6 @@ impl Row {
             is_on: instance.enabled,
             turn_on: text_with("cns_wl_turn_on", &name),
             action: if instance.enabled { "stop" } else { "start" },
-            turned: text_with(
-                if instance.enabled {
-                    "awl_instance_disabled"
-                } else {
-                    "awl_instance_enabled"
-                },
-                &name,
-            ),
             stop_question: stopped.map(|bot| {
                 let title = text_with("cns_wl_stop_title", &[("server", bot.server())]);
                 format!("{title}\n{}", text("cns_wl_stop_desc"))

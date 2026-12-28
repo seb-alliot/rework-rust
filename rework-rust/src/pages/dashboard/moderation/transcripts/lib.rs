@@ -26,7 +26,7 @@ use desk::Desk;
 use list::{Filters, ShownList};
 use page_texts::TEXTS;
 use tools::{
-    forms::htmx_places::opened_at,
+    forms::htmx_places::{opened_at, page_again},
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -115,7 +115,7 @@ pub async fn transcripts(
 ) -> Result<Response, Failure> {
     let guild_id = visit.guild_id();
     let (framed, desk) = tokio::join!(
-        page_frame::load(&engine, &visit.member, LOGS_PATH),
+        page_frame::load_asked(&engine, &visit.member, LOGS_PATH, &request.headers),
         Desk::open(&engine, &visit),
     );
     let Some((shell, overview)) = framed? else {
@@ -134,6 +134,9 @@ pub async fn transcripts(
         let part = show_part(request, "page", list);
         return Ok(opened_at(&link_to(guild_id, PATH), part));
     }
+    if shell.is_none() {
+        return Ok(page_again());
+    }
     let may_configure = visit.member.access.can_manage_settings()
         || overview.may_configure(MODULE)
         || overview.may_configure("settings");
@@ -150,7 +153,7 @@ pub async fn transcripts(
     Ok(render_page(
         request,
         TEMPLATE,
-        Some(&shell),
+        shell.as_ref(),
         "transcripts",
         &page,
     ))

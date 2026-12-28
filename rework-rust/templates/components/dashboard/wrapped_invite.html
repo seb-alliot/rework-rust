@@ -3,8 +3,8 @@
    Wrapped is open: a page costs nothing more before. #}
 {% component wrapped_invite(text, guild_name: string) %}
 <template data-wrapped-invite>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/sticker.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/wrapped/portal.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/sticker.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/wrapped/portal.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/dashboard/wrapped_invite.css" %}'>
     {{ <wrapped_portal text={text} /> }}

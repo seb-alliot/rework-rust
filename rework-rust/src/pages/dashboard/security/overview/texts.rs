@@ -2,6 +2,7 @@
 pub(super) const TEXTS: &[&str] = &[
     "common_cancel",
     "common_close",
+    "common_loading",
     "common_retry",
     "d6_hint_config_3s_1",
     "d6_hint_config_3s_2",

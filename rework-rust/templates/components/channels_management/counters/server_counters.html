@@ -1,0 +1,115 @@
+{# `counters`: a `Counters`. A counter that is off isn't sent: what was saved of it is in
+   the `data-body` of the form. #}
+{% component server_counters(counters, home: string, address: string, forms, unsaved: string, may_manage: bool, text) %}
+<template data-options="voices">
+    {% for channel in counters.voices %}
+        <option value="{{ channel.id }}" data-search-id="{{ channel.id }}">{{ channel.name }}</option>
+    {% endfor %}
+</template>
+<template data-options="roles">
+    {% for role in counters.roles %}
+        <option value="{{ role.id }}" data-search-id="{{ role.id }}">{{ role.name }}</option>
+    {% endfor %}
+</template>
+{# Of the buttons of the history: what is being written stays. #}
+{{ <action_form id="history-scan" address={home ~ "/stats/scan"} swap="none" disables="button[form=history-scan]:not([disabled])" asks_bot={true} hidden={true} /> }}
+<form class="stack"
+      id="server-counters"
+      method="post"
+      action="{{ address }}"
+      hx-post="{{ address }}"
+      hx-disabled-elt="#server-counters button[type=submit]:not([disabled]), button[form=server-counters]:not([disabled])"
+      data-asks-bot
+      data-sends-body
+      data-saved="{{ text.nset_saved }}"
+      data-body="{{ counters.kept }}"
+      data-guards
+      data-unsaved="{{ unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}">
+    {% set settings_form = forms.settings %}{% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
+    <input type="hidden" name="changes" value="{}" data-unsent>
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
+    <fieldset class="stack settings-form"
+              {% if not may_manage %}disabled{% endif %}>
+        {% <section_card> %}{% <settings_row
+            label={text.cm_stats_channels_title}
+            description={text.cm_stats_channels_desc}
+        > %}{{ <toggle
+            name="statsEnabled"
+            label={text.cm_stats_channels_title}
+            checked={counters.is_on}
+        /> }}{% </settings_row> %}{% </section_card> %}
+        <fieldset class="stack settings-form"
+                  data-when="statsEnabled"
+                  data-is="*"
+                  data-stays-sent
+                  {% if not counters.is_on %}hidden{% endif %}>
+            {% <section_card title={text.cm_stats_category_label} icon="folder"> %}
+            <div class="pick-or-create">
+                {{ <searchable_select
+                    id="counters-category"
+                    name="statsConfig.categoryId"
+                    options={counters.categories}
+                    value={counters.category_id or ""}
+                    placeholder={text.cm_create_category_auto_placeholder}
+                    show_id={false}
+                /> }}
+                {{ <create_button label={text.cm_create_category} empties="statsConfig.categoryId" /> }}
+            </div>
+            {% </section_card> %}
+            {% set actions -%}
+                <button class="btn btn-secondary btn-sm"
+                        type="submit"
+                        form="history-scan">{{ text.cm_launch_scan }}</button>
+                <button class="btn btn-ghost btn-sm"
+                        type="submit"
+                        form="history-scan"
+                        name="force"
+                        value="1"
+                        data-confirms-label="{{ text.cm_recompute }}"
+                        data-confirms-tone="warning"
+                        data-confirms="{{ text.cm_confirm_recompute_title }}&#10;{{ text.cm_confirm_recompute_desc }}">
+                    {{ text.cm_force_rescan }}
+                </button>
+            {%- endset %}
+            <div class="titles-only">
+                {% <section_card
+                    title={text.cm_rebuild_historical_stats_title}
+                    description={text.cm_rebuild_historical_stats_desc}
+                    icon="history"
+                    actions={actions}
+                > %}{% </section_card> %}
+            </div>
+            <div class="counters">
+                {{ <server_counter_fields counters={counters} text={text} /> }}
+            </div>
+        </fieldset>
+    </fieldset>
+</form>
+{# Each has a form of its own, once the counters are on. #}
+{% if counters.is_on %}
+    {{ <row_changes id="own-counters-changes" part="own-counters" address={counters.list} /> }}
+    <fieldset class="stack settings-form"
+              {% if not may_manage %}disabled{% endif %}>
+        {% <section_card title={text.cm_custom_stats_title} description={text.cm_custom_stats_desc} icon="plus-circle"> %}
+        <div class="stack" id="own-counters" data-rows>
+            {% for own in counters.own %}
+                {{ <own_counter own={own} counters={counters} form={forms.counter} unsaved={unsaved} text={text} /> }}
+            {% endfor %}
+            <button class="btn btn-secondary btn-full"
+                    type="button"
+                    data-adds
+                    hx-get="{{ counters.list }}/new"
+                    hx-target="this"
+                    hx-swap="beforebegin"
+                    hx-sync="this:drop">
+                {{ <icon name="plus" size={15} /> }}{{ text.cm_add_custom_counter }}
+            </button>
+        </div>
+        {% </section_card> %}
+        <p class="field__hint">{{ text.cm_stats_refresh_hint }}</p>
+    </fieldset>
+{% endif %}
+{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} form="server-counters" /> }}
+{% endcomponent server_counters %}

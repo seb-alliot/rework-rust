@@ -1,5 +1,5 @@
 {# `public`: a `ProfilePage` of `pages/public_profile/mod.rs`. The dates are
-   written by `js/pages/public_profile.js`, where the browser is. #}
+   written by `pages/public_profile/public_profile.js`, where the browser is. #}
 {% extends "layouts/public.html" %}
 {% block title %}
     {% if public.profile %}
@@ -14,7 +14,7 @@
     <link rel="stylesheet"
           href='{% static "components/data/booster_badge.css" %}'>
     <link rel="stylesheet" href='{{ kotbo_file(name="kotbo.css") }}'>
-    <link rel="stylesheet" href='{% static "css/pages/public_profile.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/public_profile/public_profile.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = public.text %}
@@ -139,5 +139,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/public_profile.js" %}'></script>
+            src='{% static "pages/public_profile/public_profile.js" %}'></script>
 {% endblock scripts %}

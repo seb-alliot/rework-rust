@@ -1,0 +1,175 @@
+{# The windows of the opened ticket: written, the inbox is read again. #}
+{% component ticket_inbox_windows(opened, text, @csrf_token: string) %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-danger" type="submit" form="ticket-close-form">{{ text.e1_tickets_close_confirm }}</button>
+{%- endset %}
+{% <modal
+    id="ticket-close"
+    title={text.e1_tickets_close_modal_title}
+    description={text.e1_tickets_close_modal_desc}
+    close_label={text.common_close}
+    footer={footer}
+> %}
+<form class="stack"
+      id="ticket-close-form"
+      method="post"
+      action="{{ opened.writes }}/close"
+      hx-post="{{ opened.writes }}/close"
+      hx-disabled-elt="[form=ticket-close-form]"
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="ticket_closing">
+    {% csrf %}
+    <label class="field-label" for="ticket-close-reason">{{ text.e1_tickets_close_reason_label }}</label>
+    <textarea class="input tk-modal__text"
+              id="ticket-close-reason"
+              name="reason"
+              placeholder="{{ text.e1_tickets_close_reason_ph }}"></textarea>
+</form>
+{% </modal> %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-danger"
+            type="submit"
+            form="ticket-deeds"
+            formaction="{{ opened.writes }}/delete">{{ text.e1_tickets_delete_confirm }}</button>
+{%- endset %}
+{% <modal id="ticket-delete" title={text.e1_tickets_delete_modal_title} close_label={text.common_close} footer={footer}> %}
+<p class="tk-modal__intro">{{ opened.deletion }}</p>
+{% </modal> %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary tk-lock__confirm"
+            type="submit"
+            form="ticket-lock-form">{{ text.e1_tickets_lock_confirm }}</button>
+{%- endset %}
+{% <modal
+    id="ticket-lock"
+    title={text.e1_tickets_lock_modal_title}
+    description={text.e1_tickets_lock_modal_intro}
+    close_label={text.common_close}
+    footer={footer}
+> %}
+<form class="stack"
+      id="ticket-lock-form"
+      method="post"
+      action="{{ opened.writes }}/lock"
+      hx-post="{{ opened.writes }}/lock"
+      hx-disabled-elt="[form=ticket-lock-form]">
+    <input type="hidden" name="runique_form" value="ticket_lock">
+    {% csrf %}
+    <fieldset class="tk-unboxed">
+        <legend class="field-label">{{ text.e1_tickets_lock_duration }}</legend>
+        <div class="tk-lock__durations">
+            {% for duration in opened.lock_durations %}
+                <label class="tk-lock__duration">
+                    <input type="radio"
+                           name="durationMs"
+                           value="{{ duration.value }}"
+                           {% if duration.is_on %} checked{% endif %}>
+                    <span>{{ duration.label }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    </fieldset>
+    <label class="field-label" for="ticket-lock-reason">{{ text.e1_tickets_lock_reason }}</label>
+    <textarea class="input"
+              id="ticket-lock-reason"
+              name="reason"
+              rows="3"
+              placeholder="{{ text.e1_tickets_lock_reason_ph }}"></textarea>
+</form>
+{% </modal> %}
+{% if opened.is_pending %}
+    {% set footer -%}
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-danger" type="submit" form="ticket-reject-form">{{ text.tr_reject_confirm }}</button>
+    {%- endset %}
+    {% <modal id="ticket-reject" title={text.tr_reject_title} description={text.tr_reject_desc} close_label={text.common_close} footer={footer}> %}
+    <form class="stack"
+          id="ticket-reject-form"
+          method="post"
+          action="{{ opened.writes }}/reject"
+          hx-post="{{ opened.writes }}/reject"
+          hx-disabled-elt="[form=ticket-reject-form]"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="ticket_rejection">
+        {% csrf %}
+        <label class="field-label" for="ticket-reject-reason">{{ text.tr_reject_reason }}</label>
+        <textarea class="input tk-modal__text"
+                  id="ticket-reject-reason"
+                  name="reason"
+                  maxlength="500"
+                  placeholder="{{ text.tr_reject_reason_ph }}"></textarea>
+    </form>
+    {% </modal> %}
+{% endif %}
+{% if opened.transfers %}
+    {% set footer -%}
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary" type="submit" form="ticket-transfer-form">{{ text.tkx_confirm }}</button>
+    {%- endset %}
+    {% <modal id="ticket-transfer" title={text.tkx_modal_title} description={text.tkx_modal_intro} close_label={text.common_close} footer={footer}> %}
+    <form class="stack"
+          id="ticket-transfer-form"
+          method="post"
+          action="{{ opened.writes }}/transfer"
+          hx-post="{{ opened.writes }}/transfer"
+          hx-disabled-elt="[form=ticket-transfer-form]"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="ticket_transfer">
+        {% csrf %}
+        {% <field id="ticket-transfer-type" label={text.tkx_field_category}> %}
+        <select class="input" id="ticket-transfer-type" name="typeId">
+            {% for kind in opened.transfers %}<option value="{{ kind.id }}">{{ kind.name }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+        {% <field id="ticket-transfer-reason" label={text.tkx_field_reason}> %}
+        <textarea class="input tk-modal__text"
+                  id="ticket-transfer-reason"
+                  name="reason"
+                  placeholder="{{ text.tkx_field_reason_ph }}"></textarea>
+        {% </field> %}
+    </form>
+    {% </modal> %}
+{% endif %}
+{% if opened.restore %}
+    {% set footer -%}
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary tk-restore__confirm"
+                type="submit"
+                form="ticket-deeds"
+                formaction="{{ opened.writes }}/restore">{{ text.e1_tickets_restore_confirm }}</button>
+    {%- endset %}
+    {% <modal
+        id="ticket-restore"
+        title={text.e1_tickets_restore_modal_title}
+        description={text.e1_tickets_restore_modal_intro}
+        close_label={text.common_close}
+        footer={footer}
+    > %}
+    <ul class="tk-restore__steps">
+        <li>
+            {{ text.e1_tickets_restore_step1_pre }}<strong>{{ text.e1_tickets_restore_step1_strong }}</strong>{{ text.e1_tickets_restore_step1_post }}
+        </li>
+        <li>
+            {{ text.e1_tickets_restore_step2_pre }}<strong>{{ text.e1_tickets_restore_step2_strong }}</strong>{{ text.e1_tickets_restore_step2_post }}
+        </li>
+        <li>
+            {{ text.e1_tickets_restore_step3_pre }}<strong>{{ text.e1_tickets_restore_step3_strong }}</strong>
+        </li>
+    </ul>
+    <div class="tk-notice tk-notice--purple">
+        {{ <icon name="info" size={14} /> }}
+        <div>
+            {% if opened.restore.limits %}<p class="tk-notice__strong">{{ opened.restore.limits }}</p>{% endif %}
+            <p>{{ text.e1_tickets_restore_limits_desc }}</p>
+        </div>
+    </div>
+    <div class="tk-notice tk-notice--warn">
+        {{ <icon name="alert-triangle" size={14} /> }}
+        <p>{{ text.e1_tickets_restore_warning }}</p>
+    </div>
+    {% </modal> %}
+{% endif %}
+{% endcomponent ticket_inbox_windows %}

@@ -4,7 +4,11 @@
 {% component broadcast_windows(broadcast, text) %}
 {% set answers %}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
-    <button class="btn btn-primary" type="button" data-sends>
+    <button class="btn btn-primary"
+            type="submit"
+            form="announcement"
+            formaction="/admin/broadcast/send"
+            data-sends>
         <span data-shown-when="sending" hidden>{{ text.d1_fb_sending }}</span>
         <span data-shown-when="idle">
             <span data-shown-when="now">{{ <icon name="send" size={14} /> }}{{ text.cns_bc_ok_go }}</span>
@@ -43,7 +47,8 @@
 </div>
 {% </modal> %}
 {% <modal id="bc-new-template" title={text.cns_bc_new_title} close_label={text.common_close} size="sm"> %}
-<form class="bc-stack" data-new-template>
+{# The draft goes along: `compose.js` waits for it as for `#announcement`. #}
+{% <action_form id="bc-template" address="/admin/broadcast/templates/save" class="bc-stack" named="announcement" answers_parts={true} closes={true} clears={true} unchecked={true} includes="#announcement :is(input, textarea):not([type=hidden])" sync="this:drop" disables="find .btn-primary"> %}
     {% <field id="bc-template-name" label={text.giv_tpl_name_label}> %}
     <input class="input"
            id="bc-template-name"
@@ -55,7 +60,7 @@
         <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
         <button class="btn btn-primary">{{ text.common_save }}</button>
     </div>
-</form>
+{% </action_form> %}
 {% </modal> %}
 {% <modal id="bc-templates" title={text.cns_bc_kept_title} close_label={text.common_close} size="lg"> %}
 <div id="bc-templates-list" data-live-part="">
@@ -149,11 +154,11 @@
             <div class="bc-line">
                 <button class="btn btn-secondary btn-sm" type="button" data-takes-back="{{ template.id }}">{{ load }}</button>
                 <button class="btn btn-danger btn-sm btn-icon"
-                        type="button"
-                        data-writes="DELETE /api/admin/broadcast/templates/{{ template.id }}"
+                        type="submit"
+                        form="console-action"
+                        formaction="/admin/broadcast/templates/{{ template.id }}/remove"
                         data-confirms="{{ text.giv_tpl_confirm_delete_title }}"
-                        data-tells-why
-                        data-says="{{ text.cns_bc_template_deleted }}"
+                        data-confirms-tone="danger"
                         aria-label="{{ text.giv_tpl_delete_title }}"
                         title="{{ text.giv_tpl_delete_title }}">{{ <icon name="trash" size={12} /> }}</button>
             </div>

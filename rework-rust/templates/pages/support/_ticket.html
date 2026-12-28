@@ -1,0 +1,46 @@
+{# A ticket followed with its link. `support.ticket`: a `Ticket` of
+   `pages/public_pages/support/mod.rs`. #}
+{% set ticket = support.ticket %}
+<div class="support-ticket" data-support>
+    <div class="support-ticket__head">
+        <h2>{{ ticket.reason }}</h2>
+        <span>{{ ticket.status }}</span>
+    </div>
+    <div class="callout callout--danger"
+         role="alert"
+         data-support-refusal
+         hidden>
+        <span class="callout__icon">{{ <icon name="alert-octagon" /> }}</span>
+        <div class="callout__body">
+            <p class="callout__text"></p>
+        </div>
+    </div>
+    {% <section_card title={text.pub_ticket_messages} icon="message-square"> %}
+    <div class="support-thread">
+        <div class="support-thread__lines" id="support-messages">
+            {%- for message in ticket.messages -%}
+                {% include "pages/support/_message.html" %}
+            {%- endfor -%}
+        </div>
+        <form method="post"
+              hx-post="{{ ticket.replies }}"
+              hx-target="#support-messages"
+              hx-swap="beforeend"
+              hx-disabled-elt="find [type='submit']"
+              data-support-sends="{{ text.pub_ticket_reply_failed }}"
+              data-empties>
+            {% csrf %}
+            <input type="hidden" name="runique_form" value="reply">
+            <textarea class="input"
+                      name="content"
+                      rows="3"
+                      required
+                      aria-label="{{ text.a11y_public_reply }}"
+                      placeholder="{{ text.pub_ticket_reply_ph }}"></textarea>
+            <div class="support-end">
+                <button type="submit" class="btn btn-primary btn-md">{{ text.tkt2_send }}</button>
+            </div>
+        </form>
+    </div>
+    {% </section_card> %}
+</div>

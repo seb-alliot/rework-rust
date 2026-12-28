@@ -7,15 +7,26 @@
 <details class="role-rights">
     <summary>
         <span><b>{{ title or text.rp_title }}</b><small>{{ description or text.rp_desc }}</small></span>
-        {% if rights.count %}{{ <badge label={rights.count} tone="primary" /> }}{% endif %}
+        {{ <role_rights_count rights={rights} /> }}
         {{ <icon name="chevron-down" /> }}
     </summary>
-    <form class="stack"
-          data-writes="{{ rights.writes }}"
-          data-body='{"roleAccessConfigs": []}'
-          data-tells-why
-          data-guards>
-        <div class="role-rights__rows" data-rows>
+    {{ <role_rights_form rights={rights} /> }}
+</details>
+{% endcomponent role_rights %}
+{# `is_beside`: it comes with the form saved. #}
+{% component role_rights_count(rights, is_beside: bool = false) %}
+<span id="role-rights-count-{{ rights.section }}"
+      {% if is_beside %}hx-swap-oob="true"{% endif %}>
+    {% if rights.count %}{{ <badge label={rights.count} tone="primary" /> }}{% endif %}
+</span>
+{% endcomponent role_rights_count %}
+{# Alone, once it is saved: `pages/dashboard/_role_rights.html`. #}
+{% component role_rights_form(rights) %}
+{% set text = rights.text %}
+    {% <action_form address={rights.address} class="stack" named="role_access" asks_bot={true} guards={true} swap="outerHTML" sync="this:drop" disables="find [type=submit]" saved={text.sc_settings_saved}> %}
+        {# The list is there, even empty. #}
+        <input type="hidden" name="roleAccessConfigs">
+        <div class="role-rights__rows" data-rows data-names="roleAccessConfigs">
             <p class="role-rights__none">{{ text.rp_empty_state }}</p>
             {% for row in rights.rows %}
                 {{ <role_rights_row roles={rights.roles} role={row.role} rights={row.rights} text={text} /> }}
@@ -30,16 +41,16 @@
         <div class="form-buttons">
             {{ <button label={text.rp_save_permissions} kind="submit" variant="primary" size="sm" icon="check" /> }}
         </div>
-    </form>
-</details>
-{% endcomponent role_rights %}
+    {% </action_form> %}
+{% endcomponent role_rights_form %}
 {% component role_rights_row(roles, role: string, rights, text) %}
-<fieldset class="role-rights__row" data-row data-item="roleAccessConfigs">
-    {{ <native_choice name="roleId" label={text.rp_select_role_placeholder} options={roles} value={role} required={true} /> }}
+<fieldset class="role-rights__row" data-row>
+    <input type="hidden" data-place>
+    {{ <native_choice name="" field="roleId" label={text.rp_select_role_placeholder} options={roles} value={role} required={true} /> }}
     {% for right in rights %}
         <label>
             <input type="checkbox"
-                   name="{{ right.name }}"
+                   data-field="{{ right.name }}"
                    {% if right.is_on %}checked{% endif %}>
             {{ right.label }}
         </label>

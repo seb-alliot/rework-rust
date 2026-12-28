@@ -1,0 +1,33 @@
+{# The announcement on Discord: `lottery_form.js` fills it as the form is written. #}
+{% component lottery_preview(form, text) %}
+{% <discord_scope> %}
+<article class="discord-embed-preview"
+         data-style="--embed-color: {{ form.color.value or form.color.usual }};">
+    <h4 class="discord-embed-preview__title" data-part="title">{{ form.name or text.lot_title_ph }}</h4>
+    <p class="discord-embed-preview__body" data-part="description">{{ form.description }}</p>
+    <dl class="discord-embed-preview__fields">
+        <div>
+            <dt>{{ text.lot_prizes_heading }}</dt>
+            <dd data-part="prizes">
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.lot_offers_heading }}</dt>
+            <dd data-part="offers">
+            </dd>
+        </div>
+        <div class="discord-embed-preview__field--inline">
+            <dt>{{ text.lot_field_ends_at }}</dt>
+            <dd data-part="date">
+            </dd>
+        </div>
+    </dl>
+    <img class="discord-embed-preview__image" data-part="image" alt="" hidden>
+    <div class="discord-button-message-preview__row" data-part="offer-buttons"></div>
+    <div class="discord-button-message-preview__row">
+        <span class="discord-button-message-preview__button"
+              data-part="mine-button">{{ text.lot_mine_button_default }}</span>
+    </div>
+</article>
+{% </discord_scope> %}
+{% endcomponent lottery_preview %}

@@ -1,0 +1,40 @@
+{# What is asked once, before the module sends anything. Of `_double_accounts.html`. #}
+{% if accounts.telemetry == false %}
+    {% set telemetry_footer -%}
+        <button class="btn btn-secondary" type="button" data-closes>{{ text.da_later }}</button>
+        <button class="btn btn-primary"
+                type="submit"
+                form="da-actions"
+                formaction="{{ accounts.page }}/telemetry">
+            {{ <icon name="sparkles" size={13} /> }}{{ text.da_enable_telemetry }}
+        </button>
+    {%- endset %}
+    {# Offered once by server, as the page opens: `double_accounts.js`. #}
+    {% <modal
+        id="da-telemetry"
+        title={text.da_modal_title}
+        description={text.da_modal_subtitle}
+        close_label={text.common_close}
+        footer={telemetry_footer}
+    > %}
+    <div class="da-telemetry stack" data-telemetry="{{ accounts.guild_id }}">
+        <p>
+            {{ text.da_modal_body_1 }} <strong>{{ text.da_telemetry }}</strong> {{ text.da_modal_body_2 }}
+        </p>
+        <ul>
+            <li>
+                {{ <icon name="check" size={13} /> }}{{ text.da_modal_bullet_1 }}
+            </li>
+            <li>
+                {{ <icon name="check" size={13} /> }}{{ text.da_modal_bullet_2 }}
+            </li>
+            <li>
+                {{ <icon name="check" size={13} /> }}{{ text.da_modal_bullet_3 }}
+            </li>
+        </ul>
+        <p class="da-quiet da-telemetry__note">
+            {{ <icon name="info" size={13} /> }}<span>{{ text.da_modal_retention }}</span>
+        </p>
+    </div>
+    {% </modal> %}
+{% endif %}

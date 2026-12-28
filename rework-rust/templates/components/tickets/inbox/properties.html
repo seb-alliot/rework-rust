@@ -1,0 +1,181 @@
+{# The ticket opened: who has it, its priority, its tags, its facts. #}
+{% component ticket_inbox_properties(opened, text, @csrf_token: string) %}
+{% set side = opened.side %}
+<div class="tk-side__ticket side-in">
+    <div class="tp-list">
+        <form class="tp-row"
+              method="post"
+              action="{{ opened.writes }}/assign"
+              hx-post="{{ opened.writes }}/assign"
+              data-submits-on-change
+              data-asks-bot>
+            <input type="hidden" name="runique_form" value="ticket_assignee">
+            {% csrf %}
+            <label class="tp-label" for="ticket-assignee">{{ text.th_assignee }}</label>
+            <select class="input tp-select"
+                    id="ticket-assignee"
+                    name="userId"
+                    {% if not side.may_assign %}disabled{% endif %}>
+                {% for choice in side.assignee %}
+                    <option value="{{ choice.value }}"{% if choice.is_on %} selected{% endif %}>{{ choice.label }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        <form class="tp-row"
+              method="post"
+              action="{{ opened.writes }}/priority"
+              hx-post="{{ opened.writes }}/priority"
+              data-submits-on-change>
+            <input type="hidden" name="runique_form" value="ticket_priority">
+            {% csrf %}
+            <label class="tp-label" for="ticket-priority">{{ text.th_priority }}</label>
+            <select class="input tp-select" id="ticket-priority" name="priority">
+                {% for choice in side.priorities %}
+                    <option value="{{ choice.value }}"{% if choice.is_on %} selected{% endif %}>{{ choice.label }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        <form class="tp-row tp-row--top"
+              method="post"
+              action="{{ opened.writes }}/tags"
+              hx-post="{{ opened.writes }}/tags"
+              data-tags>
+            <input type="hidden" name="runique_form" value="ticket_tags">
+            {% csrf %}
+            <span class="tp-label tp-label--top">{{ text.th_tags }}</span>
+            <input type="hidden"
+                   name="tags"
+                   value="{{ side.tags_json }}"
+                   data-tags-value>
+            <div class="tp-tags">
+                {% for tag in side.tags %}
+                    <span class="tp-tag" data-tag="{{ tag.tag }}">#{{ tag.tag }}
+                        <button type="submit"
+                                name="removed"
+                                value="{{ tag.tag }}"
+                                aria-label="{{ tag.label }}">
+                            {{ <icon name="x" size={10} /> }}
+                        </button>
+                    </span>
+                {% endfor %}
+                <input class="tp-tag-input"
+                       aria-label="{{ text.th_add_tag }}"
+                       list="ticket-tags"
+                       placeholder="{{ text.th_add_tag }}"
+                       maxlength="30"
+                       id="ticket-tag"
+                       data-tag-input>
+                <datalist id="ticket-tags">
+                    {% for tag in side.known_tags %}<option value="{{ tag }}"></option>{% endfor %}
+                </datalist>
+            </div>
+        </form>
+        {% if side.opened %}
+            <div class="tp-row">
+                <span class="tp-label">{{ text.tkt2_opened }}</span><span class="tp-value" title="{{ side.opened[1] }}">{{ side.opened[0] }}</span>
+            </div>
+        {% endif %}
+        {% for deadline in side.deadlines %}
+            <div class="tp-row">
+                <span class="tp-label">{{ deadline.label }}</span><strong class="tp-value tp-value--strong{% if deadline.tone %} tp-value--{{ deadline.tone }}{% endif %}">{{ deadline.text }}</strong>
+            </div>
+        {% endfor %}
+    </div>
+    {% if side.description or side.kind or side.channel %}
+        <dl class="tk-facts">
+            {% if side.kind %}
+                <div class="tk-facts__row">
+                    <dt>{{ text.tkt2_field_type }}</dt>
+                    <dd>
+                        {{ side.kind }}
+                    </dd>
+                </div>
+            {% endif %}
+            {% if side.channel %}
+                <div class="tk-facts__row">
+                    <dt>{{ text.tkt2_field_channel }}</dt>
+                    <dd class="tk-facts__channel">
+                        {{ <icon name="hash" size={12} /> }}{{ side.channel }}
+                        {% if side.mode %}<span class="tk-facts__quiet">· {{ side.mode }}</span>{% endif %}
+                    </dd>
+                </div>
+            {% endif %}
+            {% if side.description %}
+                <div class="tk-facts__text">
+                    <dt>{{ text.tkt2_field_description }}</dt>
+                    <dd class="tk-facts__description{% if side.is_long %} tk-facts__description--folded{% endif %}"
+                        id="ticket-description">
+                        {{ side.description }}
+                    </dd>
+                    {% if side.is_long %}
+                        <button class="tk-facts__more"
+                                type="button"
+                                aria-expanded="false"
+                                aria-controls="ticket-description"
+                                data-unfolds
+                                data-more-text="{{ text.tkt2_see_more }}"
+                                data-less-text="{{ text.tkt2_see_less }}">{{ text.tkt2_see_more }}</button>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </dl>
+    {% endif %}
+    <div class="tk-side__actions">
+        {% if side.wellbeing %}
+            <button class="btn btn-secondary btn-sm tk-side__wellbeing"
+                    type="submit"
+                    form="ticket-deeds"
+                    formaction="{{ opened.writes }}/wellbeing"
+                    name="closes"
+                    value="{{ side.wellbeing.closes }}"
+                    data-confirms-label="{{ text.tk_wb_transfer_confirm }}"
+                    data-confirms="{{ text.tk_wb_transfer_q }}&#10;&#10;{{ text.tk_wb_transfer_desc }}">
+                {{ <icon name="heart" size={12} /> }}{{ text.tk_wb_transfer }}
+            </button>
+        {% endif %}
+        {% if side.pins %}
+            <div class="tk-side__pins">
+                {{ <menu id="ticket-pins" label={text.dl_pin_label} items={side.pins.items} icon="list-checks" text={text.dl_pin_label} /> }}
+                {% if side.pins.count %}<span class="tk-side__pinned">{{ side.pins.count }}</span>{% endif %}
+            </div>
+        {% endif %}
+        {% if opened.restore %}
+            <span class="tk-side__restore"
+                  {% if opened.restore.is_off %}title="{{ opened.restore.reason }}"{% endif %}>
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-opens="ticket-restore"
+                        aria-haspopup="dialog"
+                        {% if opened.restore.is_off %}disabled{% endif %}>
+                    {{ <icon name="rotate-ccw" size={14} /> }}{{ opened.restore.label }}
+                </button>
+            </span>
+        {% endif %}
+        {% if side.transcript %}
+            <a class="btn btn-secondary btn-sm"
+               href="{{ side.transcript }}"
+               target="_blank"
+               rel="noopener">{{ <icon name="external-link" size={14} /> }}{{ text.e1_tickets_original_transcript }}</a>
+        {% endif %}
+        {% if side.rename is not none %}
+            <form class="tk-rename"
+                  method="post"
+                  action="{{ opened.writes }}/rename"
+                  hx-post="{{ opened.writes }}/rename"
+                  hx-disabled-elt="find button[type=submit]">
+                <input type="hidden" name="runique_form" value="channel_name">
+                {% csrf %}
+                <input class="input"
+                       name="name"
+                       value="{{ side.rename }}"
+                       aria-label="{{ text.e1_tickets_rename_ph }}"
+                       placeholder="{{ text.e1_tickets_rename_ph }}"
+                       required>
+                <button class="btn btn-secondary btn-sm" type="submit">
+                    {{ <icon name="pencil" size={14} /> }}{{ text.e1_tickets_rename_btn }}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+{% endcomponent ticket_inbox_properties %}

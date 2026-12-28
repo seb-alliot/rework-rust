@@ -11,8 +11,6 @@
     <link rel="stylesheet"
           href='{% static "components/data/identity_card.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/channels_management/channel_auto_clean.css" %}'>
@@ -25,11 +23,11 @@
     <link rel="stylesheet"
           href='{% static "components/discord/conversation.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/member_sheet.css" %}'>
+          href='{% static "pages/dashboard/moderation/member_sheet/member_sheet.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/member_case.css" %}'>
+          href='{% static "pages/dashboard/moderation/member_case/member_case.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/general/analytics_sheets.css" %}'>
+          href='{% static "pages/dashboard/shared/analytics_sheets.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = page.text %}
@@ -84,7 +82,7 @@
         {% set tab = page.sheet.tab %}
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/dates/local_dates.js" %}'></script>
+                src='{% static "shared/dates/local_dates.js" %}'></script>
         {% if tab == "resume" or tab == "activite" %}
             <script {% csp %}
                     type="module"

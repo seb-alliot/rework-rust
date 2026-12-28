@@ -1,5 +1,5 @@
 //! The forms htmx sends: what the pages answer them. Their other half is
-//! `static/js/shared/forms/swapped_forms.js`.
+//! `static/shared/forms/swapped_forms.js`.
 use std::{collections::BTreeMap, fmt::Write};
 
 use runique::{error, http::request::Request as Page, prelude::*};

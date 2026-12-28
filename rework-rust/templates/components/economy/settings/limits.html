@@ -1,0 +1,55 @@
+{# What members may bet and give. `settings` and `config`: as in `economy_settings`. #}
+{% component economy_limits(settings, config, text) %}
+{% <section_card title={text.eco_limits_title} description={text.eco_limits_desc} icon="scale"> %}
+<div class="stack">
+    {% if settings.games %}
+        <fieldset class="settings-form economy-games">
+            {% <settings_row label={text.eco_gambling_title} description={text.eco_gambling_desc}> %}
+            <input class="toggle"
+                   type="checkbox"
+                   role="switch"
+                   data-checks-all
+                   aria-label="{{ text.eco_gambling_all_aria }}"
+                   {% if settings.are_all_games_open %}checked{% endif %}>
+            {% </settings_row> %}
+            <ul>
+                {% for game in settings.games %}
+                    <li>
+                        <input type="hidden" name="shown" value="games.{{ game.id }}">
+                        <span><code>/{{ game.id }}</code>{{ game.name }}</span>{{ <toggle
+                            name={"games." ~ game.id}
+                            label={"/" ~ game.id}
+                            checked={game.is_open}
+                        /> }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </fieldset>
+        {% endif %}
+        <div class="field-pair">
+            {{ <economy_number name="maxBetAmount" label={text.eco_max_bet} hint={text.eco_max_bet_hint} value={config.max_bet_amount} min={1} /> }}
+            {{ <economy_number
+                name="maxDailyBets"
+                label={text.eco_max_daily_bets}
+                hint={text.eco_max_daily_bets_hint}
+                value={config.max_daily_bets}
+            /> }}
+            {{ <economy_number
+                name="maxTransferAmount"
+                label={text.eco_max_transfer}
+                hint={text.eco_max_transfer_hint}
+                value={config.max_transfer_amount}
+                min={1}
+            /> }}
+            {{ <economy_number name="transferCooldownMin" label={text.eco_transfer_cd} value={config.transfer_cooldown_min} /> }}
+            {{ <economy_number
+                name="marketplaceTaxPercent"
+                label={text.eco_market_tax}
+                hint={text.eco_market_tax_hint}
+                value={config.marketplace_tax_percent}
+                max={50}
+            /> }}
+        </div>
+    </div>
+{% </section_card> %}
+{% endcomponent economy_limits %}

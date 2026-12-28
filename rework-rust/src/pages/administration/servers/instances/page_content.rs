@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{
-    API, MODES, TEXTS,
+    MODES, PATH, TEXTS,
     bot_answers::{Answer, Instance, OrphanBan},
 };
 use administration_frame::{figures::ago, searched_list::ListTools};
@@ -53,10 +53,9 @@ struct Row {
     pinged_at: String,
     ban: Option<Banned>,
     unban: Option<Unban>,
-    /// Where it is banned from, what the window is titled and says once done.
+    /// Where it is banned, and how the window is titled.
     bans: String,
     ban_title: String,
-    ban_said: String,
 }
 
 #[derive(Serialize)]
@@ -68,9 +67,9 @@ struct Banned {
 
 #[derive(Serialize)]
 struct Unban {
-    writes: String,
+    address: String,
+    name: String,
     question: String,
-    said: String,
 }
 
 #[derive(Serialize)]
@@ -125,9 +124,9 @@ impl Unban {
     pub(super) fn of(id: &str, name: &str) -> Self {
         let title = text_with("cns_inst_unban_title", &[("name", name)]);
         Self {
-            writes: format!("POST {API}/{}/unban", urlencoding::encode(id)),
+            address: format!("{PATH}/{}/unban", urlencoding::encode(id)),
+            name: name.to_string(),
             question: format!("{title}\n{}", text("cns_inst_unban_desc")),
-            said: text_with("ainst_unbanned", &[("name", name)]),
         }
     }
 }
@@ -161,9 +160,8 @@ impl Row {
                 .ban
                 .as_ref()
                 .map(|_| Unban::of(id, &instance.bot_name)),
-            bans: format!("POST {API}/{}/ban", urlencoding::encode(id)),
+            bans: format!("{PATH}/{}/ban", urlencoding::encode(id)),
             ban_title: text_with("cns_inst_ban_named", &name),
-            ban_said: text_with("ainst_banned", &name),
             avatar: instance.bot_avatar_url.filter(|url| !url.is_empty()),
             version: instance.version,
             id: instance.bot_client_id,

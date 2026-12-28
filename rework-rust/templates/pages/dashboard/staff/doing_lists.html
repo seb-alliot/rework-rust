@@ -5,18 +5,11 @@
     {{ lists.title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/staff/doing_lists.css" %}'>
+          href='{% static "pages/dashboard/staff/doing_lists/doing_lists.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/staff/_doing_lists_content.html" %}
@@ -29,17 +22,17 @@
         <script {% csp %}
                 type="module"
                 src='{% static "components/actions/menu.js" %}'></script>
-        <script {% csp %} type="module" src='{% static "js/shared/live/live_parts.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "shared/live/live_parts.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/staff/doing_lists/lists.js" %}'></script>
+                src='{% static "pages/dashboard/staff/doing_lists/lists.js" %}'></script>
         {% if lists.open %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/doing_lists/board.js" %}'></script>
+                    src='{% static "pages/dashboard/staff/doing_lists/board.js" %}'></script>
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/doing_lists/card_file.js" %}'></script>
+                    src='{% static "pages/dashboard/staff/doing_lists/card_file.js" %}'></script>
         {% endif %}
     {% endif %}
 {% endblock scripts %}

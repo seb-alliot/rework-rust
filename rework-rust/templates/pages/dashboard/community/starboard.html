@@ -19,11 +19,8 @@
     <link rel="stylesheet"
           href='{% static "components/discord/button_message_preview.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/member_search.css" %}'>
     <link rel="stylesheet"
@@ -41,7 +38,7 @@
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/beside.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/community/starboard.css" %}'>
+          href='{% static "pages/dashboard/community/starboard/starboard.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/community/_starboard_content.html" %}
@@ -53,10 +50,10 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/live/live_parts.js" %}'></script>
+            src='{% static "shared/live/live_parts.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/settings_changed_elsewhere.js" %}'></script>
+            src='{% static "pages/dashboard/community/shared/settings_changed_elsewhere.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/forms/shared_options.js" %}'></script>
@@ -86,13 +83,13 @@
             src='{% static "components/forms/picked_members.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/starboard/message_preview.js" %}'></script>
+            src='{% static "pages/dashboard/community/starboard/message_preview.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/starboard/channel_thresholds.js" %}'></script>
+            src='{% static "pages/dashboard/community/starboard/channel_thresholds.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/starboard/broken_images.js" %}'></script>
+            src='{% static "pages/dashboard/community/starboard/broken_images.js" %}'></script>
     {% if starboard.emojis %}
         <script {% csp %}
                 type="module"

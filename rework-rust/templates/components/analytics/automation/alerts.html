@@ -1,0 +1,95 @@
+{# The alerts on a threshold. Each rule and each ready-made one has its own dialog. The
+   switches and the buttons send the forms of the page they name. #}
+{% component analytics_alerts(alerts, text, @csrf_token: string) %}
+<div class="automation">
+    {% set new_alert -%}
+        {% if alerts.may_edit %}
+            {{ <button label={text.anx_alert_new} variant="primary" size="sm" icon="plus" opens="alert-new" /> }}
+        {% endif %}
+    {%- endset %}
+    {% <section_card title={text.anx_alert_title} description={text.anx_alert_desc} actions={new_alert}> %}
+    {% if not alerts.rules %}
+        <p class="automation__empty">{{ text.anx_alert_empty }}</p>
+    {% else %}
+        <ul class="automation__list">
+            {% for rule in alerts.rules %}
+                <li class="automation__row{% if not rule.is_on %} automation__row--off{% endif %}">
+                    <div class="automation__about">
+                        <p class="automation__name">{{ rule.name }}</p>
+                        <p class="automation__sentence">{{ rule.sentence }}</p>
+                        <p class="automation__meta">{{ rule.meta }}</p>
+                    </div>
+                    {% if alerts.may_edit %}
+                        <div class="automation__actions">
+                            <button class="toggle"
+                                    type="submit"
+                                    role="switch"
+                                    form="analytics-change"
+                                    formaction="{{ rule.switches }}"
+                                    aria-checked="{{ rule.is_on }}"
+                                    aria-label="{{ text.anx_alert_enabled }}"></button>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-opens="{{ rule.form.dialog }}"
+                                    aria-haspopup="dialog"
+                                    aria-label="{{ text.anx_alert_edit }}">
+                                {{ <icon name="pencil" size={15} /> }}
+                            </button>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="submit"
+                                    form="analytics-change"
+                                    formaction="{{ rule.removes }}"
+                                    data-undo="{{ text.anx_alert_deleted }}"
+                                    aria-label="{{ text.anx_alert_delete }}">
+                                {{ <icon name="trash-2" size={15} /> }}
+                            </button>
+                        </div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% </section_card> %}
+    {% if alerts.may_edit and alerts.presets %}
+        {% <section_card title={text.anx_presets_title} description={text.anx_alert_presets_desc}> %}
+        <ul class="automation__list">
+            {% for preset in alerts.presets %}
+                <li class="automation__row">
+                    <div class="automation__about">
+                        <p class="automation__name">{{ preset.name }}</p>
+                        <p class="automation__sentence">{{ preset.sentence }}</p>
+                    </div>
+                    {{ <button label={text.anx_preset_use} size="sm" opens={preset.form.dialog} /> }}
+                </li>
+            {% endfor %}
+        </ul>
+        {% </section_card> %}
+    {% endif %}
+    {% <section_card title={text.anx_alert_history} description={text.anx_alert_history_desc}> %}
+    {% if not alerts.events %}
+        <p class="automation__empty automation__empty--start">{{ text.anx_alert_history_empty }}</p>
+    {% else %}
+        <ul class="automation__history">
+            {% for event in alerts.events %}
+                <li class="automation__event">
+                    <span class="automation__when">{{ event.when }}</span>
+                    <span class="automation__which">{{ event.name }}</span>
+                    <span class="automation__value">{{ event.value }}
+                        {% if event.baseline %}<span class="automation__usual">/ ~{{ event.baseline }}</span>{% endif %}
+                    </span>
+                    {% if event.is_undelivered %}<span class="automation__fail">{{ text.anx_alert_not_delivered }}</span>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% </section_card> %}
+    {% if alerts.may_edit %}
+        {{ <analytics_recipient_options recipients={alerts.recipients} /> }}
+        {{ <analytics_alert_form form={alerts.blank} alerts={alerts} text={text} /> }}
+        {% for rule in alerts.rules %}{{ <analytics_alert_form form={rule.form} alerts={alerts} text={text} /> }}{% endfor %}
+        {% for preset in alerts.presets %}
+            {{ <analytics_alert_form form={preset.form} alerts={alerts} text={text} /> }}
+        {% endfor %}
+    {% endif %}
+</div>
+{% endcomponent analytics_alerts %}

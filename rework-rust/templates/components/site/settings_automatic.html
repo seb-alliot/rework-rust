@@ -1,0 +1,154 @@
+{# What fills the site by itself. `auto`: an `Auto` of
+   `pages/dashboard/community/site/tab_pages/settings/automatic.rs`; `address`: where the forms go. #}
+{% component site_automatic(auto, address: string, text, @csrf_token: string) %}
+{# Beside the page they make, they only change what deleting the site would lose. #}
+{{ <action_form
+    id="st-auto-deeds"
+    address={address ~ "/auto/run"}
+    target="#st-deletion"
+    select="#st-deletion"
+    only_htmx={true}
+    asks_bot={true}
+    hidden={true}
+/> }}
+<div id="st-auto">
+    {% <section_card title={text.ste_auto_title} description={text.ste_auto_desc} icon="refresh-cw"> %}
+    <form class="st-auto"
+          method="post"
+          action="{{ address }}/auto/save"
+          hx-post="{{ address }}/auto/save"
+          hx-target="#st-auto"
+          hx-select="#st-auto"
+          hx-disabled-elt="find .st-settings__save button"
+          data-asks-bot>
+        <input type="hidden" name="runique_form" value="automatic_site">
+        {% csrf %}
+        <div class="st-auto__part">
+            <div class="st-auto__head">
+                <div>
+                    <p class="st-strong">{{ text.ste_auto_announce }}</p>
+                    <p class="st-quiet">{{ text.ste_auto_announce_desc }}</p>
+                </div>
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       name="announcements"
+                       aria-label="{{ text.ste_auto_announce }}"
+                       {% if auto.announcements %}checked{% endif %}>
+            </div>
+            <div class="st-auto__part"
+                 data-when="announcements"
+                 data-is="*"
+                 data-stays-sent
+                 {% if not auto.announcements %}hidden{% endif %}>
+                <div class="st-auto__channels">
+                    {% for channel in auto.channels %}
+                        {% if channel.is_gone %}
+                            <input type="checkbox"
+                                   name="channelIds"
+                                   value="{{ channel.id }}"
+                                   checked
+                                   hidden>
+                        {% else %}
+                            <label class="st-check">
+                                <input type="checkbox"
+                                       name="channelIds"
+                                       value="{{ channel.id }}"
+                                       {% if channel.is_picked %}checked{% endif %}>
+                                <span>#{{ channel.name }}</span>
+                            </label>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <div class="st-pair">
+                    {% <field id="st-auto-tag" label={text.ste_auto_tag}> %}
+                    <input class="input"
+                           id="st-auto-tag"
+                           name="tag"
+                           maxlength="30"
+                           value="{{ auto.tag }}">
+                    {% </field> %}
+                    {% <field id="st-auto-shortest" label={text.ste_auto_min_length} hint={text.ste_auto_min_length_hint}> %}
+                    <input class="input"
+                           id="st-auto-shortest"
+                           type="number"
+                           name="minLength"
+                           min="0"
+                           max="2000"
+                           value="{{ auto.shortest }}"
+                           aria-describedby="st-auto-shortest-help">
+                    {% </field> %}
+                </div>
+            </div>
+        </div>
+        <div class="st-auto__head">
+            <div>
+                <p class="st-strong">{{ text.ste_auto_modules }}</p>
+                <p class="st-quiet">{{ text.ste_auto_modules_desc }}</p>
+            </div>
+            <div class="st-auto__controls">
+                <button class="btn btn-ghost btn-sm"
+                        type="submit"
+                        form="st-auto-deeds"
+                        formaction="{{ address }}/auto/run/module-pages"
+                        data-when="modulePages"
+                        data-is="*"
+                        data-stays-sent
+                        {% if not auto.module_pages %}hidden{% endif %}>{{ text.ste_auto_modules_run }}</button>
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       name="modulePages"
+                       aria-label="{{ text.ste_auto_modules }}"
+                       {% if auto.module_pages %}checked{% endif %}>
+            </div>
+        </div>
+        <div class="st-auto__part">
+            <div class="st-auto__head">
+                <div>
+                    <p class="st-strong">{{ text.ste_auto_weekly }}</p>
+                    <p class="st-quiet">{{ text.ste_auto_weekly_desc }}</p>
+                </div>
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       name="weeklySummary"
+                       aria-label="{{ text.ste_auto_weekly }}"
+                       {% if auto.weekly %}checked{% endif %}>
+            </div>
+            <div class="st-auto__weekly"
+                 data-when="weeklySummary"
+                 data-is="*"
+                 data-stays-sent
+                 {% if not auto.weekly %}hidden{% endif %}>
+                {% <field id="st-auto-weekday" label={text.ste_auto_weekday}> %}
+                <select class="input"
+                        id="st-auto-weekday"
+                        name="weekday">
+                    {% for day in auto.weekdays %}
+                        <option value="{{ day.value }}"{% if day.is_picked %} selected{% endif %}>{{ day.label }}</option>
+                    {% endfor %}
+                </select>
+                {% </field> %}
+                {% <field id="st-auto-hour" label={text.ste_auto_hour}> %}
+                <select class="input"
+                        id="st-auto-hour"
+                        name="hour">
+                    {% for hour in auto.hours %}
+                        <option value="{{ hour.value }}"{% if hour.is_picked %} selected{% endif %}>{{ hour.label }}</option>
+                    {% endfor %}
+                </select>
+                {% </field> %}
+                <button class="btn btn-ghost btn-sm"
+                        type="submit"
+                        form="st-auto-deeds"
+                        formaction="{{ address }}/auto/run/weekly">{{ text.ste_auto_weekly_run }}</button>
+            </div>
+        </div>
+        <div class="st-settings__save">
+            <button class="btn btn-primary" type="submit">{{ text.common_save }}</button>
+        </div>
+    </form>
+    {% </section_card> %}
+</div>
+{% endcomponent site_automatic %}

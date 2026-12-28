@@ -1,0 +1,112 @@
+{# `screen`: a `StaffScreen` of `pages/dashboard/onboarding/steps/staff.rs`.
+   `[data-when]`: shown when the roles are to be made (`create`), or picked among those
+   of the server (`existing`). #}
+{% set text = screen.text %}
+{% set preview %}
+    {# The hierarchy while it is composed, else who the pages of the staff will count. #}
+    <div class="staff-preview" data-when="create">
+        <p class="staff-preview__title">{{ text.onb_staff_ladder_title }}</p>
+        {% for structure in screen.structures %}
+            <div data-ladder="{{ structure.key }}" hidden>
+                {% for rung in structure.rungs %}
+                    <div class="staff-preview__rung"
+                         data-rung="{{ rung.key }}"
+                         {% if rung.is_pole %}data-is-pole{% endif %}>
+                        <i data-style="background: {{ rung.color }};"></i>
+                        <div>
+                            <p>{{ rung.name }}</p>
+                            <p>{{ rung.duty }}</p>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+        <p class="staff-preview__hint">{{ text.onb_staff_ladder_hint }}</p>
+    </div>
+    <div class="staff-preview" data-when="existing">
+        <p class="staff-preview__title">{{ text.onb_staff_preview_title }}</p>
+        <div data-counted></div>
+        <p class="staff-preview__none" data-counts-none>{{ text.obx_sf_none }}</p>
+        <template data-counted-role>
+            <div class="staff-preview__role">
+                <i></i><span></span>
+            </div>
+        </template>
+        <p class="staff-preview__hint">{{ text.onb_staff_preview_hint }}</p>
+    </div>
+{% endset %}
+{% set footer %}
+    <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+    {{ <onboarding_action label={text.obx_continue} busy_label={text.obx_saving} does="continues" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.onb_staff_title}
+    lead={text.onb_staff_lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div class="staff"
+     data-suggested="{{ screen.suggested | json_encode }}"
+     data-usual-poles="{{ screen.usual_poles | json_encode }}"
+     data-said="{{ screen.said | json_encode }}">
+    <div class="staff__modes">
+        {% <onboarding_choices name="mode" label={text.onb_staff_mode_label}> %}
+        {{ <onboarding_choice_card value="create" label={text.onb_staff_mode_create} pitch={text.onb_staff_mode_create_hint} icon="sparkles" /> }}
+        {{ <onboarding_choice_card value="existing" label={text.onb_staff_mode_existing} pitch={text.onb_staff_mode_existing_hint} icon="users" /> }}
+        {% </onboarding_choices> %}
+    </div>
+    <div class="staff__making" data-when="create">
+        {% <onboarding_choices name="structure" label={text.onb_staff_structure_label}> %}
+        {% for structure in screen.structures %}
+            {{ <onboarding_choice_card value={structure.key} label={structure.label} pitch={structure.pitch} detail={structure.detail} icon={structure.icon} /> }}
+        {% endfor %}
+        {% </onboarding_choices> %}
+        <div>
+            <p class="staff__title">{{ text.onb_staff_poles_label }}</p>
+            <p class="staff__about">{{ text.onb_staff_poles_hint }}</p>
+            <div class="staff__cards" data-poles>
+                {% for pole in screen.poles %}
+                    {% <onboarding_toggle_card value={pole.key} label={pole.name} detail={pole.duty}> %}
+                    <span class="staff__bar" data-style="background: {{ pole.color }};"></span>
+                    {% </onboarding_toggle_card> %}
+                {% endfor %}
+            </div>
+        </div>
+        <button class="staff__make" type="button" data-does="makes" data-waits>
+            {{ <icon name="plus" size={15} /> }}{{ <icon name="refresh-cw" size={15} /> }}
+            <span class="staff__make-label" data-make-label></span>
+            <span class="staff__make-busy">{{ text.obx_creating }}</span>
+        </button>
+    </div>
+    <div data-when="existing">
+        <p class="staff__title">{{ text.onb_staff_pick }}</p>
+        <div data-staff-roles>
+            {% set listed = screen.listed %}
+            {% include "pages/dashboard/onboarding/steps/_staff_roles.html" %}
+        </div>
+    </div>
+    {{ <onboarding_channel_picker picker={screen.alerts} /> }}
+    {# Filled and sent by `steps/staff.js`. #}
+    {% <action_form
+        id="onboarding-roles"
+        address={screen.address ~ "/roles"}
+        named={screen.ladder_form}
+        target="[data-staff-roles]"
+        swap="innerHTML"
+        asks_bot={true}
+        hidden={true}
+    > %}
+    {% for name in ["structure", "poles"] %}<input type="hidden" name="{{ name }}">{% endfor %}
+    {% </action_form> %}
+    {% <action_form
+        id="onboarding-staff"
+        address={screen.address ~ "/staff"}
+        named={screen.staff_form}
+        swap="none"
+        hidden={true}
+    > %}
+    {% for name in ["moderatorRoleId", "sanctionAlertChannelId"] %}<input type="hidden" name="{{ name }}">{% endfor %}
+    {% </action_form> %}
+</div>
+{% </onboarding_screen> %}

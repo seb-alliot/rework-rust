@@ -1,0 +1,13 @@
+{# Saves the form with the field `empties` empty: the bot then makes what it names. #}
+{% component create_button(label: string, empties: string) %}
+<button class="btn btn-secondary"
+        type="submit"
+        data-empties="{{ empties }}">{{ label }}</button>
+{% endcomponent create_button %}
+{# The same in the form of a row, which says it with the field `name`. #}
+{% component make_button(label: string, name: string) %}
+<button class="btn btn-secondary"
+        type="submit"
+        name="{{ name }}"
+        value="on">{{ label }}</button>
+{% endcomponent make_button %}

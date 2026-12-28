@@ -1,0 +1,7 @@
+{# Copies the `<code>` beside it: `pages/dashboard/onboarding/steps/mcp.js`. #}
+{% component mcp_copy(text) %}
+<button class="mcp-copy" type="button" data-does="copies">
+    <span>{{ <icon name="copy" size={12} /> }}{{ text.onb_mcp_copy }}</span>
+    <span data-copied hidden>{{ <icon name="check" size={12} /> }}{{ text.onb_mcp_copied }}</span>
+</button>
+{% endcomponent mcp_copy %}

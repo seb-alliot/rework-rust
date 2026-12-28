@@ -1,0 +1,54 @@
+{# The frame of the editor, which `editor.js` shows and fills: the steps and the graph
+   are drawn in `[data-editor-body]`, a trial of the draft in `[data-editor-replay]`.
+   Its buttons take the place of those of the page's header meanwhile. #}
+<template data-editor-buttons>
+    <button type="button" class="btn btn-secondary btn-sm" data-editor-leave>{{ text.wf_back }}</button>
+    <button type="button"
+            class="btn btn-secondary btn-sm"
+            title="{{ text.wf_test_hint }}"
+            data-editor-test>
+        <span class="wf-state" data-idle>{{ <icon name="play" size={14} /> }}{{ text.wf_test }}</span>
+        <span class="wf-state" data-busy hidden><span class="wf-state wf-state--busy">{{ <icon name="refresh-cw" size={14} /> }}</span>{{ text.wf_testing }}</span>
+    </button>
+    <button type="submit"
+            class="btn btn-primary btn-sm"
+            form="wf-save"
+            data-editor-save>
+        <span class="wf-state" data-idle>{{ <icon name="check" size={14} /> }}{{ text.wf_save }}</span>
+        <span class="wf-state" data-busy hidden><span class="wf-state wf-state--busy">{{ <icon name="refresh-cw" size={14} /> }}</span>{{ text.wf_saving }}</span>
+    </button>
+    <span class="wf-status" role="status" data-editor-status></span>
+</template>
+{% <action_form
+    id="wf-save"
+    address={workflows.here ~ "/save"}
+    only_htmx={true}
+    hidden={true}
+    target="#wf-warnings"
+    swap="outerHTML show:none"
+> %}<input type="hidden" name="automation">{% </action_form> %}
+<div class="wf-editor" data-workflow-editor hidden>
+    <div class="wf-editor__head">
+        <div class="wf-field wf-editor__name">
+            <label class="wf-label" for="wf-name">{{ text.wf_name }}</label>
+            <input id="wf-name" class="input" placeholder="{{ text.wf_name_example }}">
+        </div>
+        <label class="wf-enabled">
+            <input type="checkbox" class="wf-check" data-editor-enabled>
+            <span>{{ text.wf_enabled }}</span>
+        </label>
+        <div class="wf-tabs" role="group">
+            <button type="button" class="wf-tab" data-editor-tab="steps">{{ text.wf_tab_steps }}</button>
+            <button type="button" class="wf-tab" data-editor-tab="graph">{{ text.wf_tab_graph }}</button>
+        </div>
+    </div>
+    <p class="wf-banner wf-banner--warning" data-editor-advanced hidden>
+        {{ <icon name="alert-triangle" size={13} /> }}<span>{{ text.wf_advanced_notice }}</span>
+    </p>
+    <p class="wf-banner wf-banner--warning" data-editor-incomplete hidden>
+        {{ <icon name="alert-triangle" size={13} /> }}<span></span>
+    </p>
+    {{ <workflow_warnings warnings={[]} text={text} /> }}
+    <div class="wf-editor__body" data-editor-body></div>
+</div>
+<div class="wf-replay-view" data-editor-replay hidden></div>

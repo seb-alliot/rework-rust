@@ -1,12 +1,12 @@
 //! Signing in with Discord (OAuth2).
 use reqwest::Url;
-use runique::prelude::Deserialize;
+use runique::{prelude::Deserialize, serde::de::DeserializeOwned};
 
 use super::api::{HTTP, read};
 use crate::DiscordError;
 use base_settings::SETTINGS;
 
-const AUTHORIZE_URL: &str = "https://discord.com/api/oauth2/authorize";
+pub(super) const AUTHORIZE_URL: &str = "https://discord.com/api/oauth2/authorize";
 
 const TOKEN_URL: &str = "https://discord.com/api/oauth2/token";
 
@@ -84,7 +84,10 @@ pub async fn renew(refresh_token: &str) -> Result<Tokens, DiscordError> {
     .await
 }
 
-async fn request_tokens(grant: &[(&str, &str)]) -> Result<Tokens, DiscordError> {
+/// What Discord gives for `grant`: tokens, and a webhook when one was asked.
+pub(super) async fn request_tokens<T: DeserializeOwned>(
+    grant: &[(&str, &str)],
+) -> Result<T, DiscordError> {
     let mut form = vec![
         ("client_id", SETTINGS.discord_client_id.as_str()),
         ("client_secret", SETTINGS.discord_client_secret.as_str()),

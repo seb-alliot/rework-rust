@@ -1,9 +1,6 @@
 //! The texts the templates read.
 
 pub(super) const TEXTS: &[&str] = &[
-    "awl_guild_attached",
-    "awl_guild_detached",
-    "awl_instance_deleted",
     "cns_actions",
     "cns_wl_active",
     "cns_wl_attach",

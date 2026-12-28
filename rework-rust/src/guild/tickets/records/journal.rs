@@ -135,6 +135,7 @@ pub(crate) async fn tell_ticket_event(
         fields,
         footer: Some(message_footer(&ticket.id)),
         timestamp: timestamp(at),
+        ..Embed::default()
     };
     let message = json!({
         "embeds": [embed.written()],

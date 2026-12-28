@@ -1,0 +1,91 @@
+{# The windows of the coaches, and of who changes the tutoring. `shown`: as for `tutoring_period`. #}
+{% component tutoring_coach_dialogs(shown, text, @csrf_token: string) %}
+{% set address = shown.address %}
+{% <modal id="tu-report" title={text.tu_report_new} close_label={text.common_close}> %}
+<form class="stack"
+      method="post"
+      action="{{ address }}/reports"
+      hx-post="{{ address }}/reports"
+      hx-disabled-elt="find button[type=submit]"
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="tutor_report">
+    {% csrf %}
+    {{ <segmented name="type" label={text.tu_report_feeling} options={shown.report_kinds} value="POSITIVE" stretch={true} /> }}
+    {% <field
+        id="tu-report-content"
+        label={text.tu_report_content}
+        hint={text.tu_report_content_hint}
+        required={true}
+    > %}<textarea class="input" id="tu-report-content" name="content" rows="6" maxlength="4000" required aria-describedby="tu-report-content-help"></textarea>{% </field> %}
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        {{ <button label={text.tu_report_submit} kind="submit" variant="primary" /> }}
+    </div>
+</form>
+{% </modal> %}
+{% <modal id="tu-decision" title={text.tu_decision_title} close_label={text.common_close}> %}
+<form class="stack"
+      method="post"
+      action="{{ address }}/decision"
+      hx-post="{{ address }}/decision"
+      hx-disabled-elt="find button[type=submit]"
+      data-asks-bot
+      data-decision>
+    <input type="hidden" name="runique_form" value="tutoring_decision">
+    {% csrf %}
+    {{ <segmented name="status" label={text.tu_decision_title} options={shown.statuses} value="PASSED" stretch={true} /> }}
+    <p class="tu-quiet" data-when="status" data-is="PASSED">{{ text.tu_decision_pass_desc }}</p>
+    <p class="tu-quiet" data-when="status" data-is="FAILED" hidden>{{ text.tu_decision_fail_desc }}</p>
+    {% <field
+        id="tu-decision-notes"
+        label={text.tu_decision_notes}
+        hint={text.tu_decision_notes_hint}
+    > %}<textarea class="input" id="tu-decision-notes" name="notes" rows="4" maxlength="4000" aria-describedby="tu-decision-notes-help"></textarea>{% </field> %}
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        {% if shown.may_force %}
+            <button class="btn btn-ghost" type="submit" name="force" value="on">{{ text.tu_decision_force }}</button>
+        {% endif %}
+        {{ <button label={text.tu_decision_confirm} kind="submit" variant="primary" /> }}
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent tutoring_coach_dialogs %}
+{% component tutoring_edit_dialog(shown, text, @csrf_token: string) %}
+{% set address = shown.address %}
+{% set edit = shown.edit %}
+{% <modal id="tu-edit" title={text.tu_edit} close_label={text.common_close}> %}
+<form class="stack"
+      method="post"
+      action="{{ address }}/details"
+      hx-post="{{ address }}/details"
+      hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="runique_form" value="period">
+    {% csrf %}
+    {% <field id="tu-edit-mentor" label={text.tu_field_mentor}> %}
+    <select class="input" id="tu-edit-mentor" name="mentorId">
+        {% for each in edit.mentors %}
+            <option value="{{ each.value }}"
+                    {% if each.value == edit.mentor %}selected{% endif %}>{{ each.label }}</option>
+        {% endfor %}
+    </select>
+    {% </field> %}
+    {{ <tutoring_targets targets={edit.targets} prefix="tu-edit" hierarchy={edit.hierarchy} grade={edit.grade} text={text} /> }}
+    {% <field id="tu-edit-duration" label={text.tu_field_duration}> %}
+    <input class="input tu-days"
+           id="tu-edit-duration"
+           type="number"
+           name="plannedDurationDays"
+           min="1"
+           max="365"
+           step="1"
+           value="{{ edit.duration }}"
+           required>
+    {% </field> %}
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        {{ <button label={text.common_save} kind="submit" variant="primary" /> }}
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent tutoring_edit_dialog %}

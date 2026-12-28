@@ -4,11 +4,10 @@ use std::borrow::Cow;
 use runique::{prelude::*, translation::tf};
 
 use base_discord::server_content::server::{Member, Server};
-use base_settings::SETTINGS;
 use base_writing::format::IsoDate;
 use entities_settings::dashboard_settings;
 use guild_core::{
-    access::InGuild,
+    access::{InGuild, is_being_set_up},
     features::rights::RightsMap,
     journal,
     modules::{plan, states::States},
@@ -158,9 +157,8 @@ impl<'a, Moderation, Article> Known<'a, Moderation, Article> {
                 .stripe_current_period_end
                 .filter(|_| guild.stripe_subscription_status.as_deref() == Some("trialing"))
                 .map(IsoDate),
-            onboarding_required: SETTINGS.onboarding
-                && guild.modules.onboarding_completed_at.is_none(),
-            onboarding_can_finish_without_payment: !SETTINGS.sells_plans || is_served(guild),
+            onboarding_required: is_being_set_up(guild.modules.onboarding_completed_at),
+            onboarding_can_finish_without_payment: is_served(guild),
             modules: catalog::modules_of(IsoDate(guild.updated_at), plan, running, interactions),
             module_states: running,
             staff_role_ids: &lists.staff_roles,
@@ -190,7 +188,7 @@ impl<'a, Moderation, Article> Known<'a, Moderation, Article> {
     }
 }
 
-/// Whether the server already has what a subscription opens.
+/// Whether the server has nothing to pay for.
 fn is_served(guild: &ServerRow) -> bool {
     plan::is_served_by(
         &guild.modules.plan,

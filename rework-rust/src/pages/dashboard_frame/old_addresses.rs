@@ -18,7 +18,6 @@ const MOVED: &[(&str, &str)] = &[
     ("/widget", "/userSettings/widget"),
     ("/transcripts-list", "/tickets/transcripts"),
     ("/inbox", "/notifications"),
-    ("/onboarding", "/"),
 ];
 
 /// Before the security had its group (`SECURITY_LEGACY_REDIRECTS`): a tab after

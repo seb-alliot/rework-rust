@@ -2,7 +2,10 @@
 use reqwest::Method;
 use runique::prelude::{Deserialize, Serialize};
 
-use super::api::{change, read};
+use super::{
+    api::{change, read},
+    checked_id,
+};
 use crate::{DiscordError, rights::permissions::VIEW_CHANNEL, server_content::server::Channel};
 
 /// Whom a rule of a channel is about.
@@ -20,7 +23,7 @@ impl<'a> Target<'a> {
     }
 
     /// As Discord numbers them.
-    fn kind(self) -> u8 {
+    pub(crate) fn kind(self) -> u8 {
         match self {
             Self::Role(_) => 0,
             Self::Member(_) => 1,
@@ -38,13 +41,17 @@ struct Rule {
 }
 
 /// Writes what a channel allows and denies to `target`, over what it did.
-pub(crate) async fn write_rule(
+pub async fn write_rule(
     channel_id: &str,
     target: Target<'_>,
     (allow, deny): (u128, u128),
     reason: &str,
 ) -> Result<(), DiscordError> {
-    let path = format!("/channels/{channel_id}/permissions/{}", target.id());
+    let path = format!(
+        "/channels/{}/permissions/{}",
+        checked_id(channel_id)?,
+        checked_id(target.id())?
+    );
     let rule = Rule {
         kind: target.kind(),
         allow: allow.to_string(),
@@ -86,16 +93,11 @@ pub async fn create_role(guild_id: &str, name: &str, reason: &str) -> Result<Str
         id: String,
     }
 
+    let path = format!("/guilds/{}/roles", checked_id(guild_id)?);
     let role = NewRole {
         name,
         permissions: "0",
     };
-    let answer = change(
-        Method::POST,
-        &format!("/guilds/{guild_id}/roles"),
-        &role,
-        reason,
-    )
-    .await?;
+    let answer = change(Method::POST, &path, &role, reason).await?;
     Ok(read::<Created>(answer).await?.id)
 }

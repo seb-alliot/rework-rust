@@ -1,0 +1,7 @@
+{# Opens another one of a list; the one of the other list stays. #}
+{% component thread_picker(picker, name: string, other: string, label: string) %}
+<form action="{{ picker.address }}" data-submits-on-change>
+    {% if picker.other %}<input type="hidden" name="{{ other }}" value="{{ picker.other }}">{% endif %}
+    {{ <options id={name ~ "-picker"} name={name} label={label} options={picker.options} /> }}
+</form>
+{% endcomponent thread_picker %}

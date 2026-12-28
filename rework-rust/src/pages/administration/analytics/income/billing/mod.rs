@@ -3,6 +3,7 @@
 //! with what is done to it.
 mod bot_answers;
 mod page_content;
+mod writes;
 
 use runique::prelude::*;
 
@@ -18,6 +19,8 @@ use tools::writing::{
     local_dates::{LocalDate, Written},
     translated_texts::{number, text, text_with},
 };
+
+pub use writes::{detach, give_trial_back, move_subscription, resync, set_plan};
 
 const TEMPLATE: &str = "pages/administration/billing.html";
 

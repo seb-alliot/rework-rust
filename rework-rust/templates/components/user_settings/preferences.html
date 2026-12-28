@@ -2,10 +2,9 @@
    `pages/dashboard/general/user_settings/preferences.rs`. Nothing is picked
    here but the language and the families of notifications: `preferences.js` shows
    what the browser keeps. `here`: the address of the page. #}
-{% component user_preferences(prefs, text, api: string, here: string, lang: string, @csrf_token: string) %}
+{% component user_preferences(prefs, text, here: string, lang: string, @csrf_token: string) %}
 <div class="us-layout"
      data-preferences
-     data-api="{{ api }}"
      data-language="{{ lang }}"
      data-said="{{ prefs.said | json_encode }}">
     <input type="file" accept="application/json" hidden data-imported>
@@ -39,52 +38,7 @@
                 {% endfor %}
             </div>
         </div>
-        <div class="us-block us-custom" data-custom-theme hidden>
-            <div class="us-custom__head">
-                <p class="us-custom__title">{{ text.us_custom_theme }}</p>
-                <button class="us-custom__close"
-                        type="button"
-                        aria-label="{{ text.common_close }}"
-                        data-closes-custom>{{ <icon name="x" size={14} /> }}</button>
-            </div>
-            <div class="us-custom__field us-custom__mode">
-                <span class="us-custom__label">{{ text.us_mode }}</span>
-                <div class="us-custom__modes">
-                    <button type="button" aria-pressed="false" data-custom-mode="dark">{{ text.us_dark }}</button>
-                    <button type="button" aria-pressed="false" data-custom-mode="light">{{ text.us_light }}</button>
-                </div>
-            </div>
-            <div class="us-custom__colors">
-                {% for color in prefs.custom_colors %}
-                    <label class="us-custom__field">
-                        {{ <color_picker path={color.id} label={color.label} text={text} /> }}
-                        <span class="us-custom__label">{{ color.label }}</span>
-                    </label>
-                {% endfor %}
-            </div>
-            <p class="us-note">{{ text.us_accent_note }}</p>
-            <div class="us-contrasts" role="status" data-contrasts>
-                <div data-contrasts-low hidden>
-                    <ul>
-                        {% for pair in ["text", "panel", "secondary", "accent"] %}
-                            <li data-contrast="{{ pair }}" hidden>{{ <icon name="alert-triangle" size={14} /> }}<span></span></li>
-                        {% endfor %}
-                    </ul>
-                    <p class="us-contrasts__hint">{{ text.us_contrast_hint }}</p>
-                </div>
-                <p class="us-contrasts__good" data-contrasts-good>
-                    {{ <icon name="check-circle" size={14} /> }}<span>{{ text.us_contrast_ok }}</span>
-                </p>
-            </div>
-            <div class="us-preview" data-custom-preview aria-hidden="true">
-                <span class="us-preview__side"><i></i></span>
-                <span class="us-preview__lines"><i></i><i></i></span>
-                <span class="us-preview__action"><i></i></span>
-            </div>
-            <button class="btn btn-primary btn-sm btn-full"
-                    type="button"
-                    data-applies-custom>{{ text.us_apply }}</button>
-        </div>
+        {{ <user_custom_theme prefs={prefs} text={text} /> }}
         <div class="us-block">
             <p class="list-row__label">{{ text.us_accent_color }}</p>
             <div class="us-accents">
@@ -284,5 +238,23 @@
         </div>
         {% </list_group> %}
     </div>
+    {# The looks, for the other devices of the member: `preferences/choices.js` fills it in. #}
+    <form method="post"
+          action="{{ here }}/looks/save"
+          hx-post="{{ here }}/looks/save"
+          hx-target="this"
+          hx-swap="none"
+          hx-sync="this:replace"
+          hidden
+          data-looks>
+        <input type="hidden" name="runique_form" value="dashboard_looks">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="themeId">
+        <input type="hidden" name="customTheme">
+        <input type="hidden" name="accentColor">
+        <input type="hidden" name="sidebarBehavior">
+        <input type="hidden" name="timezone">
+        <input type="hidden" name="compactMode" value="on" disabled>
+    </form>
 </div>
 {% endcomponent user_preferences %}

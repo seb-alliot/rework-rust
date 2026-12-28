@@ -60,11 +60,11 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/public/server_page.js" %}'></script>
+            src='{% static "shared/public/server_page.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/files/board_image.js" %}'></script>
+            src='{% static "shared/files/board_image.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/public_server/events.js" %}'></script>
+            src='{% static "pages/public_server/shared/events.js" %}'></script>
 {% endblock scripts %}

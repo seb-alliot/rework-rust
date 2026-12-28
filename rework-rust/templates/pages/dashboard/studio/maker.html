@@ -5,8 +5,6 @@
     {{ studio.text.studio_title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/color_picker.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
@@ -14,11 +12,10 @@
     <link rel="stylesheet" href='{% static "components/studio/emoji_catalog.css" %}'>
     <link rel="stylesheet" href='{% static "components/studio/moving_text.css" %}'>
     <link rel="stylesheet" href='{% static "components/studio/role_icon.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/studio/maker.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/dashboard/studio/maker/maker.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = studio.text %}
-    {% csrf %}
     <h1 class="sr-only">{{ text.studio_title }}</h1>
     <div class="studio-bar">
         <form method="get"
@@ -66,5 +63,5 @@
             src='{% static "components/studio/role_icon.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/studio/maker.js" %}'></script>
+            src='{% static "pages/dashboard/studio/maker/maker.js" %}'></script>
 {% endblock scripts %}

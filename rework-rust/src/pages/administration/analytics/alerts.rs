@@ -1,10 +1,17 @@
 //! `/admin/analytics/alerts`: when the bot warns its administrators, and what it
 //! last warned them of.
-use runique::prelude::*;
+use runique::{http::request::Request as Page, prelude::*};
 
-use super::{Picked, or_note};
+use super::{Picked, View, or_note, show as show_view};
 use administration_analytics::alerts;
-use administration_frame::{figures::ZONE, visit::Visit};
+use administration_frame::{
+    figures::ZONE,
+    visit::Visit,
+    writes::{Written as WrittenDown, answer_of_route, drawn_again},
+};
+use base_web::request::JsonBody;
+use dashboard_frame::economy::page_writes::sent_form_values;
+use forms_administration::AlertLimits;
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     writing::{
@@ -21,7 +28,6 @@ const TEXTS: &[&str] = &[
     "cns_an_alr_limits",
     "cns_an_alr_limits_about",
     "cns_an_alr_save",
-    "cns_an_alr_saved",
     "cns_an_alr_sent",
     "cns_an_alr_sent_none",
 ];
@@ -55,8 +61,6 @@ struct Sent {
 #[derive(Serialize)]
 struct AlertsShown {
     limits: Vec<Limit>,
-    /// Their names, as the form sends them.
-    names: String,
     sent: Vec<SentShown>,
 }
 
@@ -86,6 +90,22 @@ pub(super) async fn show(visit: Visit, picked: &Picked) -> Response {
     );
     let shown = alerts.map(AlertsShown::of);
     picked.send(visit, TEMPLATE, TEXTS, failure, shown).await
+}
+
+/// `POST /admin/analytics/alerts/save`
+pub async fn save(visit: Visit, request: Page) -> Response {
+    let written: WrittenDown = async {
+        let limits = sent_form_values::<AlertLimits>(&request).await?;
+        let route = alerts::save(visit.engine(), visit.admin(), JsonBody(limits));
+        answer_of_route(route).await?;
+        Ok(text("cns_an_alr_saved"))
+    }
+    .await;
+    let draw = |visit: Visit| async move {
+        let Query(asked) = visit.asked();
+        show_view(View::Alerts, &asked, visit).await
+    };
+    drawn_again(visit, &request, View::Alerts.path(), written, draw).await
 }
 
 impl Thresholds {
@@ -129,9 +149,7 @@ impl Thresholds {
 impl AlertsShown {
     fn of(alerts: Alerts) -> Self {
         let limits = alerts.thresholds.shown();
-        let names: Vec<&str> = limits.iter().map(|limit| limit.name).collect();
         Self {
-            names: names.join(" "),
             limits,
             sent: alerts
                 .recent_alerts

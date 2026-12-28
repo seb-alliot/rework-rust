@@ -4,7 +4,7 @@ use std::sync::Arc;
 use runique::translation::t;
 use runique::{axum::http, prelude::*, utils::aliases::ADb};
 
-use super::{Access, activity, resolve};
+use super::{Access, activity, resolve_with_setup};
 use base_auth::{session::Session, signed_in::SignedIn};
 use base_web::{
     limits::rate_limiter,
@@ -32,6 +32,11 @@ pub struct InGuild {
     pub guild_id: String,
     pub access: Access,
 }
+
+/// Left in the request by the gate when the server is still being set up: its pages lead
+/// to the setup (`Visit` of the dashboard's frame), its API answers as usual.
+#[derive(Clone, Copy)]
+pub struct BeingSetUp;
 
 /// The same gate for what belongs to the member alone: they write it whatever
 /// their access.
@@ -76,13 +81,16 @@ async fn enter<S: Send + Sync>(
     if is_read && !READS.is_allowed(&key) {
         return Err(too_many().into_response());
     }
-    let Some(engine) = parts.extensions.get::<AEngine>() else {
+    let Some(engine) = parts.extensions.get::<AEngine>().cloned() else {
         return Err(StatusCode::INTERNAL_SERVER_ERROR.into_response());
     };
 
-    let member = admitted(&engine.db, session, guild_id, &key)
+    let (member, is_being_set_up) = admitted(&engine.db, session, guild_id, &key)
         .await
         .map_err(IntoResponse::into_response)?;
+    if is_being_set_up {
+        parts.extensions.insert(BeingSetUp);
+    }
     if !is_read {
         if let Some(refusal) = member.refuse_write(parts, may_write, &key) {
             return Err(refusal);
@@ -95,16 +103,16 @@ async fn enter<S: Send + Sync>(
 }
 
 /// The member on `guild_id` with the access they have there now, their visit
-/// counted under `key`; refused when they have none.
+/// counted under `key`, and whether the server is still being set up; refused when they
+/// have none.
 async fn admitted(
     db: &ADb,
     session: Arc<Session>,
     guild_id: String,
     key: &str,
-) -> Result<InGuild, Failure> {
-    let access = resolve(db, &guild_id, &session.user_id)
-        .await?
-        .ok_or_else(closed)?;
+) -> Result<(InGuild, bool), Failure> {
+    let (access, is_being_set_up) = resolve_with_setup(db, &guild_id, &session.user_id).await?;
+    let access = access.ok_or_else(closed)?;
     let member = InGuild {
         session,
         guild_id,
@@ -113,7 +121,7 @@ async fn admitted(
     if VISITS.is_allowed(key) {
         activity::visited(db.clone(), &member);
     }
-    Ok(member)
+    Ok((member, is_being_set_up))
 }
 
 fn closed() -> Failure {
@@ -139,7 +147,8 @@ impl InGuild {
             return Err(too_many());
         }
         let guild_id = guild_id.to_string();
-        admitted(&engine.db, Arc::clone(&self.session), guild_id, &key).await
+        let admitted = admitted(&engine.db, Arc::clone(&self.session), guild_id, &key);
+        admitted.await.map(|(member, _)| member)
     }
 
     /// Why the write is refused, if it is. The page's origin is checked for the

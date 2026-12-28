@@ -1,0 +1,73 @@
+{# The ready made settings. #}
+{% component health_presets(presets, text) %}
+{# Of all the buttons of the tab: `form` in each. #}
+<form id="health-preset-form"
+      method="post"
+      action="{{ presets.action }}"
+      hx-post="{{ presets.action }}"
+      hx-target="#channel-health"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="#channel-health button:not([disabled])"
+      hidden>{% form.presets.runique_form %}{% form.presets.csrf_token %}</form>
+<div class="health-intro">
+    <h2>{{ text.ch_presets_title }}</h2>
+    <p>{{ text.health_presets_desc }}</p>
+</div>
+{% if not presets.is_on %}{{ <callout text={text.ch_presets_module_off} /> }}{% endif %}
+<ul class="health-presets" hx-boost="true" hx-target="#channel-health" hx-swap="outerHTML show:none">
+    {% for card in presets.cards %}
+        <li class="health-preset{% if card.is_current %} health-preset--current{% endif %}">
+            <header>
+                {{ <icon name={card.icon} size={18} /> }}
+                <h3>{{ card.name }}</h3>
+                {% if card.is_current %}
+                    {{ <badge label={text.ch_presets_active} tone="success" /> }}
+                {% elif card.is_advised %}
+                    {{ <badge label={text.ch_presets_recommended} tone="primary" /> }}
+                {% endif %}
+            </header>
+            <p>{{ card.description }}</p>
+            {% if card.tiles %}
+                <dl>
+                    <div>
+                        <dt>{{ text.ch_presets_tile_period }}</dt>
+                        <dd>
+                            {{ card.tiles.period }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{{ text.ch_presets_tile_overload }}</dt>
+                        <dd>
+                            ≥ {{ card.tiles.overload }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{{ text.ch_presets_tile_underused }}</dt>
+                        <dd>
+                            ≤ {{ card.tiles.underused }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>{{ text.ch_presets_tile_dead }}</dt>
+                        <dd>
+                            ≤ {{ card.tiles.dead }}
+                        </dd>
+                    </div>
+                </dl>
+                <small>{{ card.tiles.users }}</small>
+            {% endif %}
+            {% if card.preset %}
+                <button class="btn btn-secondary btn-sm"
+                        type="submit"
+                        form="health-preset-form"
+                        name="preset"
+                        value="{{ card.preset }}"
+                        {% if card.is_current %}disabled{% endif %}>{{ text.mc_apply }}</button>
+            {% else %}
+                {{ <button label={text.channel_health_config_heading} href={card.detail} variant="ghost" size="sm" icon="arrow-right" /> }}
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>
+<p class="field__hint">{{ text.ch_presets_scope_note }}</p>
+{% endcomponent health_presets %}

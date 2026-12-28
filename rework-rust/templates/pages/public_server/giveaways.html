@@ -5,7 +5,7 @@
     <meta name="description" content="{{ giveaways.description }}">
     {% include "pages/public_server/styles.html" %}
     <link rel="stylesheet"
-          href='{% static "css/pages/public_server/giveaways.css" %}'>
+          href='{% static "pages/public_server/giveaways/giveaways.css" %}'>
 {% endblock styles %}
 {# The list and one of them take each other's place (`show_part.js`). #}
 {% block said %}data-page-root="/{{ giveaways.server.id }}" data-in-place='["/giveaways", "/giveaways/*"]'{% endblock said %}
@@ -58,5 +58,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/public/server_page.js" %}'></script>
+            src='{% static "shared/public/server_page.js" %}'></script>
 {% endblock scripts %}

@@ -3,6 +3,7 @@
 //! administrator does to it.
 mod answer;
 mod panel;
+mod writes;
 
 use runique::prelude::*;
 
@@ -24,6 +25,8 @@ use tools::{
     },
 };
 
+pub use writes::{invite, leave, reconcile, reopen_template, rescan, resync, skip_setup};
+
 const TEMPLATE: &str = "pages/administration/servers.html";
 const PATH: &str = "/admin/servers";
 /// How often the page is read again, in seconds: a collection says nothing as it
@@ -39,10 +42,6 @@ const SIZES: [&str; 4] = [
 ];
 
 const TEXTS: &[&str] = &[
-    "asrv_action_done",
-    "asrv_invite_error",
-    "asrv_no_invite",
-    "asrv_staff_synced",
     "cns_actions",
     "cns_col_added",
     "cns_col_members",
@@ -81,7 +80,7 @@ const TEXTS: &[&str] = &[
     "common_close",
 ];
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Asked {
     /// What the list is searched for at first.
     q: Option<String>,

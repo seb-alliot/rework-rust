@@ -1,5 +1,5 @@
-//! What the page changes on the server: how the member hears of a family of news, their
-//! widget and its token. The cards are pushed to Discord by the bot.
+//! What the page changes on the server: the looks of the member, how they hear of a
+//! family of news, their widget and its token. The cards are pushed to Discord by the bot.
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -20,11 +20,11 @@ use dashboard_frame::{
 };
 use forms_notification_preference::NotificationPreference;
 use guild_core::access::Own;
-use guild_preferences as preferences;
+use guild_preferences::{self as preferences, formulaires::DashboardLooks};
 use member_notifications as notifications;
 use tools::{
     forms::htmx_forms::{
-        check_action, is_from_htmx, refused, saying_failed, saying_partly, why_refused,
+        accepted, check_action, is_from_htmx, refused, saying_failed, saying_partly, why_refused,
         with_failure_message,
     },
     page::page_links::link_to,
@@ -32,6 +32,28 @@ use tools::{
 };
 
 const FAMILY: &str = "pages/dashboard/general/_notification_family.html";
+
+/// `POST /userSettings/looks/save`: the page shows them already.
+pub async fn save_looks(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
+    let written = async {
+        let form = accepted::<DashboardLooks>(&request, DashboardLooks::NAME).await?;
+        written_by(preferences::save_preferences(
+            visit.engine(),
+            Own(visit.member.clone()),
+            JsonBody(form.sent()),
+        ))
+        .await
+    };
+    let written = written.await;
+    if written.is_ok() && is_from_htmx(&request.headers) {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
+    let opened = OpenedPage::of(&visit, &request, PATH);
+    Ok(match written {
+        Ok(_) => opened.again(&request, "").await,
+        Err(failure) => refused(&request, failure, &opened.address()).await,
+    })
+}
 
 /// `POST /userSettings/notifications/save`: the answer is the row of the family, as it is
 /// kept.

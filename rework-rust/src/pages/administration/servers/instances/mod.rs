@@ -2,6 +2,7 @@
 //! as `admin/Instances.svelte`. One can be cut off from here, or let back in.
 mod bot_answers;
 mod page_content;
+mod writes;
 
 use runique::prelude::*;
 
@@ -12,11 +13,11 @@ use page_channels_management::choice_cards::Described;
 use page_content::InstancesPage;
 use tools::{answers::route_answers::read_long_answer_or_say, writing::translated_texts::text};
 
+pub use writes::{ban, unban};
+
 const TEMPLATE: &str = "pages/administration/instances.html";
 
 const PATH: &str = "/admin/instances";
-
-const API: &str = "/api/admin/instances";
 
 const ONLINE: &str = "online";
 

@@ -1,0 +1,96 @@
+{# What was done to a card and said of it. `file`: as for `doing_list_card_file`. #}
+{% component doing_list_thread(file, text, @csrf_token: string) %}
+<section class="dl-file__section">
+    <div class="dl-file__thread-head">
+        <h3 class="dl-file__heading">{{ text.dl_activity_title }}</h3>
+        <div class="dl-pills"
+             role="group"
+             aria-label="{{ text.dl_activity_title }}">
+            <button type="button" data-thread="all" aria-pressed="true">{{ text.dl_activity_all }}</button>
+            <button type="button" data-thread="comments" aria-pressed="false">{{ text.dl_activity_comments }}</button>
+        </div>
+    </div>
+    {% if file.may_edit %}
+        <form class="dl-comment-form"
+              id="dl-comment-form"
+              method="post"
+              action="{{ file.address }}/comments"
+              hx-post="{{ file.address }}/comments"
+              hx-disabled-elt="find button[type=submit]">
+            <input type="hidden" name="runique_form" value="event">
+            {% csrf %}
+            <textarea class="input"
+                      name="body"
+                      maxlength="4000"
+                      placeholder="{{ text.dl_comment_ph }}"
+                      aria-label="{{ text.dl_comment_ph }}"
+                      data-filled></textarea>
+            <div class="dl-comment-form__buttons">
+                <button class="btn btn-secondary btn-sm" type="submit">
+                    {{ <icon name="message-square" size={15} /> }}{{ text.dl_comment_send }}
+                </button>
+            </div>
+        </form>
+    {% endif %}
+    <div id="dl-thread" data-fresh>
+        {% if file.thread_failed %}
+            <p class="dl-quiet">{{ text.dl_load_error }}</p>
+        {% else %}
+            <p class="dl-quiet"
+               id="dl-thread-empty"
+               data-all="{{ text.dl_activity_empty }}"
+               data-comments="{{ text.dl_activity_no_comment }}"
+               {% if file.thread %}hidden{% endif %}>{{ text.dl_activity_empty }}</p>
+            <ol class="dl-thread">
+                {% for line in file.thread %}
+                    {% if line.is_comment %}
+                        <li class="dl-comment" data-comment>
+                            <div class="dl-comment__head">
+                                <span><strong>{{ line.who }}</strong> · {{ line.when }}
+                                    {% if line.is_edited %}· {{ text.dl_comment_edited }}{% endif %}
+                                </span>
+                                {% if line.may_remove %}
+                                    <span class="dl-comment__tools">
+                                        {% if line.may_change %}<button type="button" data-does="edit-comment">{{ text.common_edit }}</button>{% endif %}
+                                        <button class="dl-comment__remove"
+                                                type="submit"
+                                                form="dl-file-deeds"
+                                                formaction="{{ line.address }}/delete"
+                                                data-confirms="{{ file.comment_removal }}"
+                                                data-confirms-tone="danger">{{ text.common_delete }}</button>
+                                    </span>
+                                {% endif %}
+                            </div>
+                            <p class="dl-comment__body">{{ line.body }}</p>
+                            {% if line.may_change %}
+                                <form class="dl-comment__edit"
+                                      method="post"
+                                      action="{{ line.address }}"
+                                      hx-post="{{ line.address }}"
+                                      hx-disabled-elt="find button[type=submit]"
+                                      hidden>
+                                    <input type="hidden" name="runique_form" value="event">
+                                    {% csrf %}
+                                    <textarea class="input"
+                                              name="body"
+                                              maxlength="4000"
+                                              aria-label="{{ text.dl_comment_ph }}"
+                                              data-filled>{{ line.body }}</textarea>
+                                    <div class="dl-comment-form__buttons">
+                                        <button class="btn btn-ghost btn-sm" type="button" data-does="cancel-comment">{{ text.common_cancel }}</button>
+                                        <button class="btn btn-primary btn-sm" type="submit">{{ text.common_save }}</button>
+                                    </div>
+                                </form>
+                            {% endif %}
+                        </li>
+                    {% else %}
+                        <li class="dl-event">
+                            {{ <icon name="clock" size={12} /> }}<span>{{ line.told }} · {{ line.when }}</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+            </ol>
+        {% endif %}
+    </div>
+</section>
+{% endcomponent doing_list_thread %}

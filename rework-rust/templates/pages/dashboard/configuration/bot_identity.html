@@ -5,18 +5,14 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/image_picker.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/configuration/bot_identity.css" %}'>
+          href='{% static "pages/dashboard/configuration/bot_identity/bot_identity.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/configuration/_bot_identity_content.html" %}
@@ -27,5 +23,5 @@
             src='{% static "components/forms/image_picker.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/bot_identity.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/bot_identity/bot_identity.js" %}'></script>
 {% endblock scripts %}

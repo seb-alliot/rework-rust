@@ -1,0 +1,111 @@
+{# The settings of the section picked, and those of the page. #}
+<aside class="spe-right" aria-label="{{ text.ste_settings }}" data-right>
+    <div class="spe-sheet-head">
+        <div class="tabs" role="tablist" aria-label="{{ text.ste_settings }}">
+            <button class="tabs__tab"
+                    type="button"
+                    role="tab"
+                    aria-selected="true"
+                    data-right-tab="section">{{ text.ste_tab_section }}</button>
+            <button class="tabs__tab"
+                    type="button"
+                    role="tab"
+                    aria-selected="false"
+                    tabindex="-1"
+                    data-right-tab="page">{{ text.ste_tab_page }}</button>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                aria-label="{{ text.common_close }}"
+                data-right-closes>{{ <icon name="x" size={15} /> }}</button>
+    </div>
+    <div data-section-panel>
+        <div data-section-inspector hidden></div>
+        <p class="spe-muted" data-section-none>{{ text.ste_section_pick }}</p>
+    </div>
+    <div class="spe-page" hidden data-page-panel>
+        {% <field id="spe-slug" label={text.ste_slug} hint=" "> %}
+        <input class="input spe-mono"
+               id="spe-slug"
+               aria-describedby="spe-slug-help"
+               maxlength="80">
+        {% </field> %}
+        {% <field id="spe-visibility" label={text.ste_visibility}> %}
+        <select class="input" id="spe-visibility">
+            <option value="PUBLIC">{{ text.ste_vis_public }}</option>
+            <option value="MEMBERS">{{ text.ste_vis_members }}</option>
+            <option value="ROLES">{{ text.ste_vis_roles }}</option>
+            <option value="STAFF">{{ text.ste_vis_staff }}</option>
+        </select>
+        {% </field> %}
+        <fieldset class="spe-roles" hidden data-roles>
+            <legend>{{ text.ste_vis_roles_pick }}</legend>
+            <div class="spe-roles__list" data-roles-list></div>
+        </fieldset>
+        <div hidden data-parent>
+            {% <field id="spe-parent" label={text.ste_parent}> %}
+            <select class="input" id="spe-parent">
+                <option value="">{{ text.ste_parent_root }}</option>
+            </select>
+            {% </field> %}
+        </div>
+        {% <field id="spe-excerpt" label={text.ste_excerpt} hint=" "> %}
+        <textarea class="input"
+                  id="spe-excerpt"
+                  aria-describedby="spe-excerpt-help"
+                  rows="3"
+                  maxlength="400"></textarea>
+        {% </field> %}
+        <div hidden data-tags>
+            {% <field id="spe-tags" label={text.ste_tags} hint={text.ste_tags_hint}> %}
+            <input class="input" id="spe-tags" aria-describedby="spe-tags-help">
+            {% </field> %}
+        </div>
+        <div class="spe-cover">
+            <p class="spe-cover__label">{{ text.ste_cover }}</p>
+            <img alt="" hidden data-cover-image>
+            <div class="spe-cover__buttons" hidden data-cover-set>
+                <button class="btn btn-secondary btn-sm" type="button" data-cover-picks>{{ text.ste_cover_change }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-cover-removes>{{ text.ste_cover_remove }}</button>
+            </div>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-cover-picks
+                    data-cover-unset>{{ <icon name="image" size={15} /> }}{{ text.ste_cover_add }}</button>
+        </div>
+        {% <field id="spe-icon" label={text.ste_icon} hint={text.ste_icon_hint}> %}
+        <input class="input spe-icon-input"
+               id="spe-icon"
+               aria-describedby="spe-icon-help"
+               maxlength="8">
+        {% </field> %}
+        <label class="spe-check" hidden data-comments>
+            <input type="checkbox">
+            {{ text.ste_comments_enabled }}
+        </label>
+        <details class="spe-seo">
+            <summary>{{ text.ste_seo }}</summary>
+            {% <field id="spe-seo-title" label={text.ste_seo_title} hint={text.ste_seo_title_hint}> %}
+            <input class="input"
+                   id="spe-seo-title"
+                   aria-describedby="spe-seo-title-help"
+                   maxlength="70">
+            {% </field> %}
+            {% <field id="spe-seo-description" label={text.ste_seo_description} hint={text.ste_seo_description_hint}> %}
+            <textarea class="input"
+                      id="spe-seo-description"
+                      aria-describedby="spe-seo-description-help"
+                      rows="3"
+                      maxlength="200"></textarea>
+            {% </field> %}
+        </details>
+        <div class="spe-danger">
+            <button class="btn btn-ghost btn-sm" type="button" hidden data-unpublish>
+                {{ <icon name="eye-off" size={15} /> }}{{ text.ste_unpublish }}
+            </button>
+            <button class="btn btn-danger btn-sm" type="button" data-delete>
+                {{ <icon name="trash-2" size={15} /> }}{{ text.ste_delete_page }}
+            </button>
+        </div>
+    </div>
+</aside>

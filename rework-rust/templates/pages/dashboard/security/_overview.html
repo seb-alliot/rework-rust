@@ -5,6 +5,7 @@
 <div id="security-overview"
      hx-target="#security-overview"
      hx-swap="outerHTML show:none"
+     {% if overview.awaits %}hx-get="{{ overview.awaits }}" hx-trigger="load"{% endif %}
      data-page-part>
     {% <page_header title={text.sax_title} description={text.sax_desc} module={overview.module}> %}
     {% if shown and shown.safe_fixes %}
@@ -14,6 +15,8 @@
     {% </page_header> %}
     {% if overview.is_off %}
         {{ <module_off module={overview.module} title={text.sax_title} /> }}
+    {% elif overview.awaits %}
+        {% include "pages/dashboard/security/overview/_awaited_audit.html" %}
     {% elif not shown %}
         {% <section_card> %}{% <empty_state
             title={text.sax_unavailable}

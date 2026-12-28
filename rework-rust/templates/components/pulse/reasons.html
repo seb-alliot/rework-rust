@@ -1,0 +1,39 @@
+{# What lifts the score and what drags it down. #}
+{% component pulse_reasons(overview, text) %}
+{% <section_card title={text.pulse_why_title} description={text.pulse_why_desc} icon="help-circle"> %}
+{% if not overview.has_reasons %}
+    <p class="pulse-quiet">{{ text.pulse_factors_unavailable }}</p>
+{% else %}
+    <div class="pulse-why">
+        <div>
+            <h3>{{ text.pulse_why_up }}</h3>
+            {% if overview.lifting %}
+                <ul class="pulse-reasons">
+                    {% for reason in overview.lifting %}
+                        <li>
+                            {{ <reason reason={reason} /> }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="pulse-quiet">{{ text.pulse_why_none }}</p>
+            {% endif %}
+        </div>
+        <div>
+            <h3>{{ text.pulse_why_down }}</h3>
+            {% if overview.dragging %}
+                <ul class="pulse-reasons">
+                    {% for reason in overview.dragging %}
+                        <li>
+                            {{ <reason reason={reason} /> }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="pulse-quiet">{{ text.pulse_why_none }}</p>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+{% </section_card> %}
+{% endcomponent pulse_reasons %}

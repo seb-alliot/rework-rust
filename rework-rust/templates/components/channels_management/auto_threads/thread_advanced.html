@@ -1,0 +1,46 @@
+{# What few configurations change. Its fields name the form `auto-thread`. #}
+{% component thread_advanced(edited, settings, text) %}
+<details class="advanced">
+    <summary>
+        {{ <icon name="chevron-right" /> }}<span><strong>{{ text.at_advanced }}</strong><span class="field__hint">{{ text.at_advanced_desc }}</span></span>
+    </summary>
+    <div class="stack">
+        <div class="field-pair">
+            {{ <options form="auto-thread"
+                id="config-archive"
+                name="archiveMinutes"
+                label={text.at_archive_label}
+                options={edited.archives}
+                hint={text.at_archive_hint}
+            /> }}
+            {{ <options form="auto-thread"
+                id="config-rename"
+                name="renamePermission"
+                label={text.at_rename_label}
+                options={edited.renamers}
+                hint={text.at_rename_hint}
+            /> }}
+        </div>
+        {% <settings_row
+            label={text.at_bots_label}
+            description={text.at_bots_desc}
+        > %}{{ <toggle form="auto-thread"
+            name="allowBots"
+            label={text.at_bots_label}
+            checked={settings.allow_bots}
+        /> }}{% </settings_row> %}
+        <div>
+            <p class="field__label">{{ text.at_order_label }}</p>
+            <p class="field__hint">{{ text.at_order_desc }}</p>
+            {% if settings.is_draft %}
+                <p class="field__hint">{{ text.at_order_save_first }}</p>
+            {% elif edited.order | length < 2 %}
+                <p class="field__hint">{{ text.at_order_single }}</p>
+            {% else %}
+                {{ <rules_order edited={edited} /> }}
+            {% endif %}
+        </div>
+        {{ <rules_as_json text={text} /> }}
+    </div>
+</details>
+{% endcomponent thread_advanced %}

@@ -1,0 +1,41 @@
+{# A message of the sanctioned, to tick. `message`: a `ShownMessage` of
+   `pages/dashboard/security/sanctions/evidence/messages/found_messages.rs`; `target`:
+   who wrote it. #}
+{% component discord_proof(message, target: string, text) %}
+<article class="sc-message" data-message-of="{{ message.channel_id }}">
+    <input type="checkbox"
+           name="messages"
+           value="{{ message.channel_id }}:{{ message.id }}"
+           aria-label="{{ message.date.text }}">
+    <div class="sc-message__body">
+        <p class="sc-message__head">
+            <span class="sc-message__channel"># {{ message.channel }}</span>
+            <span class="sc-quiet">{{ target }} · {{ <local_date date={message.date} /> }}</span>
+            {% if message.is_deleted %}<span class="sc-badge sc-badge--error">{{ text.sev_deleted_badge }}</span>{% endif %}
+        </p>
+        {% if message.content %}<div class="sc-message__text" data-proof-text>{{ message.content }}</div>{% endif %}
+        {% for embed in message.embeds %}
+            <div class="sc-message__embed">
+                {% if embed.author_name %}<p class="sc-quiet">{{ embed.author_name }}</p>{% endif %}
+                {% if embed.title %}<p class="sc-strong">{{ embed.title }}</p>{% endif %}
+                {% if embed.description %}<p>{{ embed.description }}</p>{% endif %}
+                {% if embed.footer_text %}<p class="sc-quiet">{{ embed.footer_text }}</p>{% endif %}
+                {% for field in embed.fields %}<p>{{ field.name }} — {{ field.value }}</p>{% endfor %}
+            </div>
+        {% endfor %}
+        {% for file in message.attachments %}
+            {% if file.kind == "image" %}
+                <img class="sc-message__image" src="{{ file.url }}" alt="{{ file.name or "" }}" loading="lazy">
+            {% else %}
+                <a class="sc-message__file" href="{{ file.url }}" target="_blank" rel="noopener">{{ file.name or file.url }}</a>
+            {% endif %}
+        {% endfor %}
+        {% for sticker in message.stickers %}
+            <img class="sc-message__sticker" src="{{ sticker.url }}" alt="{{ sticker.name }}" loading="lazy">
+        {% endfor %}
+        {% if not message.content and not message.attachments and not message.embeds and not message.stickers %}
+            <p class="sc-quiet">{{ text.sev_no_text }}</p>
+        {% endif %}
+    </div>
+</article>
+{% endcomponent discord_proof %}

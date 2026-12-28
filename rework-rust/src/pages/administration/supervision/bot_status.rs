@@ -5,8 +5,8 @@ use runique::prelude::*;
 use administration_frame::visit::Visit;
 use tools::{forms::form_choices::SelectOption, writing::translated_texts::text};
 
-/// Where it is read, then written by the form.
-const API: &str = "/api/admin/bot-status";
+/// Where it is read, then written.
+pub const API: &str = "/api/admin/bot-status";
 
 pub const TEXTS: &[&str] = &[
     "admin_botstatus_add",
@@ -16,7 +16,6 @@ pub const TEXTS: &[&str] = &[
     "admin_botstatus_presence",
     "admin_botstatus_remove",
     "admin_botstatus_save",
-    "admin_botstatus_saved",
     "admin_botstatus_text",
     "admin_botstatus_title",
     "admin_botstatus_type",
@@ -63,7 +62,6 @@ struct Entry {
 /// What `components/admin/bot_status.html` shows.
 #[derive(Default, Serialize)]
 pub struct BotStatus {
-    api: &'static str,
     presences: Vec<SelectOption>,
     kinds: Vec<Kind>,
     interval: i64,
@@ -90,7 +88,6 @@ impl BotStatus {
             }
         };
         Self {
-            api: API,
             presences: PRESENCES
                 .iter()
                 .map(|(value, name)| SelectOption::of(value, name, *value == saved.status))

@@ -43,6 +43,7 @@ pub const TEXTS: &[&str] = &[
     "home_move_down",
     "home_move_up",
     "home_my_presets",
+    "home_no_data",
     "home_no_presets",
     "home_no_presets_hint",
     "home_notes_placeholder",

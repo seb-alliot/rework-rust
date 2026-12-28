@@ -1,0 +1,63 @@
+{# The plan of the server, and its transfer to another. #}
+{% component current_plan(current, billing, text) %}
+<section class="section-card bl-current">
+    <div class="bl-current__head">
+        <div class="bl-current__plan">
+            <span class="bl-small bl-small--strong">{{ text.bill_current_plan }}</span>
+            <div class="bl-current__name">
+                <h2>{{ current.plan_name }}</h2>
+                {% if current.status %}{{ <badge label={current.status.label} tone={current.status.tone} /> }}{% endif %}
+            </div>
+            {% if current.period %}<p class="bl-quiet">{{ current.period }}</p>{% endif %}
+        </div>
+        {% if current.has_subscription %}
+            <button class="btn btn-secondary btn-sm bl-manage"
+                    type="submit"
+                    form="bl-portal">
+                {{ <icon name="settings" size={16} /> }}<span>{{ text.bill_manage }}</span>
+            </button>
+        {% endif %}
+    </div>
+    {% if current.targets %}
+        <div class="bl-transfer">
+            <button class="bl-transfer__toggle"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="bl-transfer-form"
+                    data-shows-transfer>
+                {{ <icon name="arrow-right" size={16} /> }}{{ text.bill_transfer_button }}
+            </button>
+            {% set moves = billing.transfer_form %}
+            <form class="bl-transfer__form"
+                  id="bl-transfer-form"
+                  method="post"
+                  action="{{ billing.here }}/transfer"
+                  hx-post="{{ billing.here }}/transfer"
+                  hx-disabled-elt="[data-billing] button:not([disabled])"
+                  data-asks-bot
+                  hidden>
+                {% form.moves.runique_form %}
+                {% form.moves.csrf_token %}
+                <label class="bl-transfer__field">
+                    <span>{{ text.bill_transfer_target }}</span>
+                    <select class="input input--sm" name="target" required data-transfer-target>
+                        <option value="">{{ text.bill_transfer_pick }}</option>
+                        {% for target in current.targets %}
+                            <option value="{{ target.id }}">{{ target.name }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button class="btn btn-primary btn-sm"
+                        type="submit"
+                        data-transfers
+                        data-confirms-label="{{ text.bill_transfer_confirm_btn }}"
+                        data-confirms-tone="warning"
+                        data-confirms="{{ billing.transfer_question }}"
+                        disabled>
+                    {{ text.bill_transfer_confirm_btn }}
+                </button>
+            </form>
+        </div>
+    {% endif %}
+</section>
+{% endcomponent current_plan %}

@@ -1,0 +1,92 @@
+{# What adds a proof to the report written: the file sent, a transcript already kept, the
+   messages of the sanctioned found on Discord. `evidence`: where they are asked, answered
+   by `pages/dashboard/security/sanctions/evidence/`, whose answers name the links that
+   `report_form/proofs.js` adds. #}
+{% component sanction_proof_windows(evidence: string, sanction: string, text, @action_form: map) %}
+<form id="sc-evidence-upload"
+      method="post"
+      enctype="multipart/form-data"
+      hx-post="{{ evidence }}/files"
+      hx-encoding="multipart/form-data"
+      hx-target="this"
+      hx-swap="none"
+      hx-indicator="#sc-evidence-adder"
+      hx-disabled-elt="#sc-evidence-adder"
+      data-too-large="{{ text.sei_file_too_large }}"
+      hidden>
+    <input type="hidden" name="runique_form" value="file">{% form.action_form.csrf_token %}
+    <input type="hidden" name="sanctionId" value="{{ sanction }}">
+    <input type="hidden" name="fileName">
+    <input type="hidden" name="mimeType">
+    <input type="file"
+           name="data"
+           accept="image/*,application/pdf,video/*"
+           aria-label="{{ text.sei_upload_file }}">
+</form>
+{{ <action_form id="sc-evidence-removal" hidden={true} /> }}
+{% <modal id="sc-transcripts" title={text.sta_modal_title} close_label={text.common_close} size="lg"> %}
+<div class="stack">
+    <p class="sc-quiet">{{ text.sta_intro }}</p>
+    <label class="sc-search">
+        {{ <icon name="search" size={16} /> }}
+        <input class="input"
+               type="text"
+               name="q"
+               placeholder="{{ text.sta_search_placeholder }}"
+               aria-label="{{ text.sta_search_placeholder }}"
+               hx-get="{{ evidence }}/transcripts"
+               hx-trigger="input changed delay:300ms, kotbo:opens"
+               hx-target="#sc-transcripts-list"
+               hx-swap="innerHTML"
+               hx-sync="this:replace"
+               hx-indicator="#sc-transcripts-found">
+    </label>
+    <div id="sc-transcripts-found" class="sc-transcripts__found">
+        <div class="sc-spinner"></div>
+        <div id="sc-transcripts-list"
+             class="sc-transcripts__list"
+             aria-live="polite"></div>
+    </div>
+</div>
+{% </modal> %}
+{% <modal id="sc-discord" title={text.sev_modal_title} close_label={text.common_close} size="xl"> %}
+<div class="stack sc-discord">
+    <form class="stack"
+          id="sc-discord-search"
+          hx-get="{{ evidence }}/messages"
+          hx-target="#sc-discord-found"
+          hx-swap="innerHTML"
+          hx-disabled-elt="find button[type=submit]">
+        <input type="hidden" name="sanctionId" value="{{ sanction }}">
+        <div>
+            <p class="sc-strong">{{ text.sev_intro_title }}</p>
+            <p class="sc-quiet">{{ text.sev_intro_desc }}</p>
+        </div>
+        <div class="field sc-discord__limit">
+            <label class="field__label" for="sc-discord-limit">{{ text.sev_limit_label }}</label>
+            <div class="sc-discord__limit-row">
+                <input class="input"
+                       id="sc-discord-limit"
+                       type="number"
+                       name="limit"
+                       min="1"
+                       max="200"
+                       step="1"
+                       value="50">
+                <span class="sc-quiet">{{ text.sev_limit_max }}</span>
+            </div>
+        </div>
+        <p class="sc-quiet sc-discord__wait" role="status">{{ text.sev_searching_hint }}</p>
+        <p class="sc-error" id="sc-discord-error" role="alert"></p>
+        <div class="sc-discord__end">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            <button class="btn btn-primary btn-sm" type="submit">
+                {{ <icon name="search" size={14} /> }}{{ text.sev_search_submit }}
+            </button>
+        </div>
+    </form>
+    {# The messages found, then what was made of them: the search waits behind. #}
+    <div id="sc-discord-found"></div>
+</div>
+{% </modal> %}
+{% endcomponent sanction_proof_windows %}

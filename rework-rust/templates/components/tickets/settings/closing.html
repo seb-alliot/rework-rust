@@ -1,0 +1,134 @@
+{# What is left of a closed ticket: its survey, its archive. `settings`: a `Settings` of `pages/dashboard/staff/tickets/settings/mod.rs`. #}
+{% component tkc_section_satisfaction(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="satisfaction"
+         {% if s.section != "satisfaction" %}hidden{% endif %}>
+    {{ <tkc_head
+        title={text.e1_tickets_sec_satisfaction_title}
+        description={text.e1_tickets_sec_satisfaction_desc}
+        badge="satisfaction"
+    /> }}
+    {% <list_group title={text.tkc2_group_survey_comment}> %}
+    {% <settings_row
+        label={text.e1_tickets_sat_comment_enable}
+        description={text.e1_tickets_sat_comment_enable_desc}
+    > %}{{ <toggle
+        name="ticketSatisfactionCommentEnabled"
+        label={text.e1_tickets_sat_comment_enable}
+        checked={v.ticketSatisfactionCommentEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketSatisfactionCommentEnabled"
+         data-is="on"
+         data-stays-sent>
+        {% <settings_row label={text.e1_tickets_sat_comment_question_label} label_for="tkc-sat-question" stacked={true}> %}
+        <input class="input"
+               id="tkc-sat-question"
+               name="ticketSatisfactionCommentQuestion"
+               value="{{ v.ticketSatisfactionCommentQuestion }}"
+               placeholder="{{ text.e1_tickets_sat_comment_question_ph }}">
+        {% </settings_row> %}
+        {{ <tkc_number
+            id="tkc-sat-timeout"
+            name="ticketSatisfactionCommentTimeout"
+            label={text.e1_tickets_sat_comment_timeout_label}
+            value={v.ticketSatisfactionCommentTimeout}
+            min={30}
+            max={900}
+            step={10}
+            unit={text.tkc2_unit_s}
+        /> }}
+    </div>
+    {% </list_group> %}
+    <p class="list-group__footer"
+       data-when="ticketSatisfactionCommentEnabled"
+       data-is="on"
+       data-stays-sent>{{ text.e1_tickets_sat_comment_hint }}</p>
+    {% <list_group title={text.tkc2_group_survey_log}> %}
+    {% <settings_row
+        label={text.e1_tickets_sat_log_label}
+        description={text.e1_tickets_sat_log_desc}
+        label_for="tkc-sat-log"
+        stacked={true}
+    > %}{{ <tkc_select
+        id="tkc-sat-log"
+        name="ticketSatisfactionLogChannelId"
+        settings={s}
+        list="channels"
+        placeholder={text.e1_tickets_select_ph}
+        text={text}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketSatisfactionLogChannelId"
+         data-is="*"
+         data-stays-sent>
+        {% <settings_row
+            label={text.e1_tickets_sat_log_anonymous}
+            description={text.e1_tickets_sat_log_anonymous_desc}
+        > %}{{ <toggle
+            name="ticketSatisfactionLogAnonymous"
+            label={text.e1_tickets_sat_log_anonymous}
+            checked={v.ticketSatisfactionLogAnonymous}
+        /> }}{% </settings_row> %}
+    </div>
+    {% </list_group> %}
+</section>
+{% endcomponent tkc_section_satisfaction %}
+{% component tkc_section_archive(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="archive"
+         {% if s.section != "archive" %}hidden{% endif %}>
+    {{ <tkc_head title={text.e1_tickets_cfg_archive_title} description={text.e1_tickets_cfg_archive_desc} badge="archive" /> }}
+    {% <list_group title={text.tkc2_group_archive}> %}
+    {% <settings_row
+        label={text.e1_tickets_cfg_archive_category}
+        description={text.e1_tickets_cfg_archive_category_hint}
+        label_for="tkc-archive"
+        stacked={true}
+    > %}{{ <tkc_select
+        id="tkc-archive"
+        name="ticketArchiveCategoryId"
+        settings={s}
+        list="categories"
+        placeholder={text.e1_tickets_select_ph}
+        text={text}
+    /> }}{% </settings_row> %}
+    {% <settings_row
+        label={text.e1_tickets_cfg_archive_keep_view}
+        description={text.e1_tickets_cfg_archive_keep_view_desc}
+    > %}{{ <toggle
+        name="ticketArchiveKeepOpenerView"
+        label={text.e1_tickets_cfg_archive_keep_view}
+        checked={v.ticketArchiveKeepOpenerView}
+    /> }}{% </settings_row> %}
+    {% </list_group> %}
+    {% <list_group title={text.e1_tickets_cfg_history_title} footer={text.e1_tickets_cfg_history_desc}> %}
+    {% <settings_row
+        label={text.e1_tickets_cfg_history_panel}
+        description={text.e1_tickets_cfg_history_panel_desc}
+    > %}{{ <toggle
+        name="ticketHistoryPanelEnabled"
+        label={text.e1_tickets_cfg_history_panel}
+        checked={v.ticketHistoryPanelEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketHistoryPanelEnabled" data-is="on" data-stays-sent>
+        {% <settings_row
+            label={text.e1_tickets_cfg_self_reopen}
+            description={text.e1_tickets_cfg_self_reopen_desc}
+        > %}{{ <toggle
+            name="ticketSelfReopenEnabled"
+            label={text.e1_tickets_cfg_self_reopen}
+            checked={v.ticketSelfReopenEnabled}
+        /> }}{% </settings_row> %}
+        {% <settings_row
+            label={text.e1_tickets_cfg_self_delete}
+            description={text.e1_tickets_cfg_self_delete_desc}
+        > %}{{ <toggle
+            name="ticketSelfDeleteEnabled"
+            label={text.e1_tickets_cfg_self_delete}
+            checked={v.ticketSelfDeleteEnabled}
+        /> }}{% </settings_row> %}
+    </div>
+    {% </list_group> %}
+</section>
+{% endcomponent tkc_section_archive %}

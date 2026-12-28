@@ -5,19 +5,13 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/undo.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/image_file.css" %}'>
     <link rel="stylesheet"
@@ -27,7 +21,6 @@
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet" href='{% static "components/planning/poster.css" %}'>
     {% if planning.content.polls %}
         <link rel="stylesheet"
@@ -38,7 +31,9 @@
               href='{% static "components/planning/availability.css" %}'>
     {% endif %}
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/staff/planning.css" %}'>
+          href='{% static "pages/dashboard/staff/planning/planning.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "pages/dashboard/staff/planning/dialogs.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/staff/_planning_content.html" %}
@@ -74,7 +69,7 @@
                     src='{% static "components/forms/image_file.js" %}'></script>
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/planning/poster.js" %}'></script>
+                    src='{% static "pages/dashboard/staff/planning/poster.js" %}'></script>
         {% endif %}
         {% if planning.content.polls %}
             <script {% csp %}
@@ -89,10 +84,10 @@
         {% if planning.content.share %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/planning/share.js" %}'></script>
+                    src='{% static "pages/dashboard/staff/planning/share.js" %}'></script>
         {% endif %}
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/staff/planning/planning.js" %}'></script>
+                src='{% static "pages/dashboard/staff/planning/planning.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

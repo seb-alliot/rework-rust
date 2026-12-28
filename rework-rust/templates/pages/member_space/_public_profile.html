@@ -1,0 +1,31 @@
+{# `GET /me/profile`, and what its form is answered. `shown`: a `Shown` of
+   `pages/member_space/public_profile.rs`. `public_profile.js` counts the letters, and
+   shows the buttons once something changed. #}
+{% set text = shown.text %}
+{% <action_form named="public_profile" address="/me/profile/save" class="me-profile" target="this" swap="outerHTML" disables="find [type='submit']" asks_bot={true}> %}
+{% <list_group title={text.me_profile_title} footer={text.me_profile_desc}> %}
+<div class="me-bio">
+    <div>
+        <label class="list-row__label" for="me-bio">{{ text.me_bio_label }}</label>
+        <span class="me-bio__count"><span data-bio-length>{{ shown.length }}</span>/{{ shown.longest_bio }}</span>
+    </div>
+    <textarea class="input"
+              id="me-bio"
+              name="bio"
+              rows="4"
+              maxlength="{{ shown.longest_bio }}"
+              placeholder="{{ text.me_bio_ph }}">{{ shown.profile.bio }}</textarea>
+</div>
+{% <list_row label={text.me_public_label} description={text.me_public_desc} icon="globe"> %}
+{{ <toggle name="isPublic" label={text.me_public_label} checked={shown.profile.is_public} /> }}
+{% </list_row> %}
+{% if shown.profile.has_none %}
+    <div class="me-part">{{ <callout text={text.me_no_profile} /> }}</div>
+{% else %}
+    <div class="me-actions" data-profile-actions hidden>
+        <button class="btn btn-ghost btn-sm" type="reset">{{ text.common_cancel }}</button>
+        <button class="btn btn-primary btn-sm" type="submit">{{ text.me_save }}</button>
+    </div>
+{% endif %}
+{% </list_group> %}
+{% </action_form> %}

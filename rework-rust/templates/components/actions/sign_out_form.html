@@ -1,0 +1,10 @@
+{# The way out, once in a page: its buttons are `type="submit" form="sign-out"`, wherever
+   they are. `back`: the page shown next, that of the sign-in otherwise. Read by
+   `pages/dashboard_frame/login/sign_out.rs`. #}
+{% component sign_out_form(back: string = "", @csrf_token: string) %}
+<form id="sign-out" method="post" action="/sign-out" hidden>
+    <input type="hidden" name="runique_form" value="action">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+</form>
+{% endcomponent sign_out_form %}

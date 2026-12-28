@@ -12,6 +12,7 @@ pub mod components;
 pub mod economy;
 pub mod entrance;
 pub mod evidence_file;
+pub mod feedback;
 pub mod general;
 pub mod integrations;
 pub mod last_server;

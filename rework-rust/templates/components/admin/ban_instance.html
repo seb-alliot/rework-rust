@@ -3,9 +3,8 @@
 {% component ban_instance(modes, text) %}
 <dialog class="modal modal--md"
         id="ban"
-        aria-labelledby="ban-title"
-        data-changes-parts>
-    <form data-writes="" data-omits="reason" data-tells-why>
+        aria-labelledby="ban-title">
+    {% <action_form address="/admin/instances" only_htmx={true} named="instance_ban" answers_parts={true} closes={true}> %}
         <header class="modal__header">
             <div class="modal__titles">
                 <h2 class="modal__title" id="ban-title"></h2>
@@ -25,24 +24,25 @@
         </div>
         <footer class="modal__footer">
             <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.d7_cancel }}</button>
-            <button class="btn btn-danger btn-md" type="submit">
+            <button class="btn btn-danger btn-md" type="submit" name="name">
                 {{ <icon name="ban" size={14} /> }}
                 <span data-when-mode="DISABLE_FEATURES">{{ text.cns_inst_mode_disable }}</span>
                 <span data-when-mode="SHUTDOWN" hidden>{{ text.cns_inst_mode_shutdown }}</span>
             </button>
         </footer>
-    </form>
+    {% </action_form> %}
 </dialog>
 {% endcomponent ban_instance %}
 {# Lets a bot back in. `unban`: an `Unban` of the same page. #}
 {% component unban_instance(unban, label: string) %}
 <button class="btn btn-secondary btn-sm"
-        type="button"
-        data-writes="{{ unban.writes }}"
+        type="submit"
+        form="console-action"
+        formaction="{{ unban.address }}"
+        name="name"
+        value="{{ unban.name }}"
         data-confirms="{{ unban.question }}"
-        data-confirms-label="{{ label }}"
-        data-tells-why
-        data-says="{{ unban.said }}">
+        data-confirms-label="{{ label }}">
     {{ <icon name="unlock" size={13} /> }}
     {{ label }}
 </button>

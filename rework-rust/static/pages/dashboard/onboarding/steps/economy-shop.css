@@ -1,0 +1,13 @@
+.shop-step { display: grid; gap: 0.625rem; }
+.shop-step > * { min-width: 0; }
+.shop-step__price { display: flex; align-items: center; gap: 0.5rem; margin: 0.375rem 0 0 2.25rem; padding: 0.5rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-lowest) 40%, transparent); color: var(--on-surface-variant); font-size: 0.75rem; animation: shop-step-unfold 200ms ease-out both; }
+.shop-step__price .input { flex: none; width: 6rem; min-height: 0; padding: 0.25rem 0.5rem; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.shop-step__currency { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shop-step__currency img { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+.shop-step__effect { flex: none; margin-left: auto; font-size: 0.6875rem; }
+.shop-step__count { margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+
+@keyframes shop-step-unfold {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) { .shop-step__price { animation: none; } }

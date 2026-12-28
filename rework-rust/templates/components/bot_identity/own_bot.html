@@ -1,0 +1,74 @@
+{# 2. The server's own bot: the option, then the way, step by step. #}
+{% component own_bot(identity, address: string, text) %}
+<section id="cb-own-bot"
+         class="section-card cb-card"
+         aria-labelledby="cb-own-title"
+         data-page-part
+         hx-target="#cb-own-bot"
+         hx-select="#cb-own-bot"
+         hx-select-oob="#cb-head,#cb-alerts,#cb-domain-link,#cb-domain-state,#cb-domain-dns"
+         hx-swap="outerHTML show:none">
+    {{ <action_form id="cb-changes" address={address} disables="#custom-bot button:not([disabled])" asks_bot={true} hidden={true} /> }}
+    {% if identity.next_read %}
+        <div hx-get="{{ identity.next_read.address }}"
+             hx-trigger="load delay:{{ identity.next_read.seconds }}s"
+             hidden></div>
+    {% elif identity.own_on and not identity.switched %}
+        {# Back from Discord's invitation tab: is the bot there now? #}
+        <div hx-get="{{ address }}?seen={{ identity.seen }}"
+             hx-trigger="kotbo:back"
+             data-when-back
+             hidden></div>
+    {% endif %}
+    <div class="cb-card__head">
+        <div>
+            <h2 id="cb-own-title" class="cb-card__title">
+                {{ <icon name="bot" size={14} /> }}{{ text.cbd_own_title }}
+            </h2>
+            <p class="cb-card__description cb-prose">{{ text.cbd_own_desc }}</p>
+        </div>
+        <button class="toggle toggle--large"
+                type="submit"
+                form="cb-whole-changes"
+                formaction="{{ address }}/own-bot-{% if identity.own_on %}off{% else %}on{% endif %}"
+                role="switch"
+                aria-checked="{{ identity.own_on }}"
+                aria-label="{{ text.cbd_own_title }}"
+                {% if identity.own_on and identity.is_running %}data-confirms="{{ identity.own_off_confirm }}" data-confirms-label="{{ text.cbd_own_off_action }}" data-confirms-tone="warning"{% endif %}
+                {% if identity.switched %}disabled{% endif %}></button>
+    </div>
+    {% if identity.own_on and identity.switched %}
+        {% <callout text={text.cbd_switched_desc} level="success" title={text.cbd_switched_title}> %}
+        <a class="btn btn-secondary btn-sm"
+           href="{{ identity.kotbo_invite }}"
+           target="_blank"
+           rel="noopener noreferrer">{{ text.cbd_invite_kotbo }}{{ <icon name="external-link" size={14} /> }}</a>
+        <button class="btn btn-danger btn-sm"
+                type="submit"
+                form="cb-whole-changes"
+                formaction="{{ address }}/revert"
+                data-confirms-label="{{ text.cbd_revert_action }}"
+                data-confirms-tone="warning"
+                data-confirms="{{ identity.revert_confirm }}">{{ text.cbd_revert_action }}</button>
+        {% </callout> %}
+        {% if not identity.kotbo_in_guild %}<p class="cb-note">{{ text.cbd_revert_hint }}</p>{% endif %}
+    {% elif identity.own_on %}
+        {{ <own_bot_steps identity={identity} address={address} text={text} /> }}
+    {% endif %}
+    {% if identity.domain_state == "active" %}
+        <div class="cb-domain-only">
+            <div>
+                <p class="cb-strong">{{ text.cbd_domain_only }}</p>
+                <p class="cb-small">{{ text.cbd_domain_only_desc }}</p>
+            </div>
+            <button class="toggle"
+                    type="submit"
+                    form="cb-changes"
+                    formaction="{{ address }}/domain-only-{% if identity.domain_only %}off{% else %}on{% endif %}"
+                    role="switch"
+                    aria-checked="{{ identity.domain_only }}"
+                    aria-label="{{ text.cbd_domain_only }}"></button>
+        </div>
+    {% endif %}
+</section>
+{% endcomponent own_bot %}

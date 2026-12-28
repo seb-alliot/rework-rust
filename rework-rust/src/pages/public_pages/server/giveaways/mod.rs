@@ -106,7 +106,7 @@ fn notice_of(answer: &Answer, is_one: bool) -> Option<Notice> {
     }
 }
 
-/// The units of the clocks, under the names `js/shared/public/server_page.js` reads.
+/// The units of the clocks, under the names `shared/public/server_page.js` reads.
 const CLOCK_TEXTS: &[(&str, &str)] = &[
     ("days", "giveaway_public_cd_days"),
     ("hours", "giveaway_public_cd_hours"),

@@ -5,7 +5,6 @@ use super::{
     bot_answers::Settings,
     overview::{Mark, member_marks},
 };
-use dashboard_frame::layout::page_frame::Shell;
 use guild_birthdays::formulaires::{BirthdaySettings, extra_message_field};
 use tools::{
     forms::form_choices::Choice,
@@ -75,11 +74,10 @@ pub(super) fn placeholder_mark(token: &'static str, label: &str) -> Mark {
 }
 
 impl Announcement {
-    pub(super) fn of(settings: &Settings, channels: Vec<Choice>, shell: &Shell) -> Self {
+    /// `server` and `name`: where the example of the preview is, and whom it celebrates.
+    pub(super) fn of(settings: &Settings, channels: Vec<Choice>, server: &str, name: &str) -> Self {
         let longest = BirthdaySettings::LONGEST_MESSAGE.to_string();
         let most_extras = BirthdaySettings::MOST_EXTRA_MESSAGES.to_string();
-        let server = shell.server_name();
-        let name = shell.member_name();
         Self {
             channels,
             hours: (0..24)

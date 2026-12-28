@@ -1,0 +1,45 @@
+{# What is expected next, from the habits of the server. #}
+{% component pulse_forecast(forecast, is_unavailable: bool, text) %}
+<div class="stack">
+    <div hx-boost="true">{{ <filters label={text.pulse_period_label} filters={forecast.periods} /> }}</div>
+    {% if not forecast.content %}
+        {% <section_card flush={true}> %}
+        {% if is_unavailable %}
+            {{ <empty_state title={text.home_no_data} icon="trending-up" /> }}
+        {% else %}
+            {{ <empty_state title={text.pulse_pred_empty_title} description={text.pulse_pred_empty_desc} icon="trending-up" /> }}
+        {% endif %}
+        {% </section_card> %}
+    {% else %}
+        {% set content = forecast.content %}
+        {{ <figures figures={content.figures} /> }}
+        {% if content.is_unsure %}{{ <callout text={text.pulse_confidence_low} level="warning" /> }}{% endif %}
+        <div hx-boost="true">{{ <metric_tabs label={text.pulse_forecast_label} metrics={content.metrics} /> }}</div>
+        {% <section_card
+            title={content.title}
+            description={text.pulse_forecast_desc}
+            icon="trending-up"
+        > %}{{ <series_chart chart={content.chart} /> }}{% </section_card> %}
+        <div class="pulse-pair">
+            {% <section_card
+                title={text.pulse_weekday_title}
+                description={content.week.description}
+                icon="calendar"
+            > %}{{ <series_chart chart={content.week.chart} /> }}{% </section_card> %}
+            {% <section_card
+                title={text.pulse_hourly_title}
+                description={content.day.description}
+                icon="clock"
+            > %}{{ <series_chart chart={content.day.chart} /> }}{% </section_card> %}
+        </div>
+        {% if content.habits_are_unsure %}{{ <callout text={text.pulse_seasonality_low} level="warning" /> }}{% endif %}
+        {% if content.anomalies %}
+            {% <section_card title={text.pulse_anomalies_title} description={text.pulse_anomalies_desc} icon="alert-triangle"> %}
+            <div class="pulse-advice">
+                {% for anomaly in content.anomalies %}{{ <callout text={anomaly.text} level={anomaly.level} /> }}{% endfor %}
+            </div>
+            {% </section_card> %}
+        {% endif %}
+    {% endif %}
+</div>
+{% endcomponent pulse_forecast %}

@@ -1,0 +1,31 @@
+{# Messages, Voice and Members: the curve, then the rankings. `traffic`: a `Traffic` of
+   `pages/dashboard/general/server_analytics/activity/traffic.rs`; `members`: what stands
+   under the active members, none when it couldn't be read. #}
+{% component analytics_traffic(traffic, text, with_members: bool = false, members = none) %}
+{% if traffic.voice_unavailable %}
+    {{ <callout text={text.anx_voice_unavailable} level="info" /> }}
+{% else %}
+    <div class="anx-stack">
+        {% if traffic.card %}{{ <chart_card card={traffic.card} text={text} /> }}{% endif %}
+        {% if traffic.voice_tiles %}
+            <div class="anx-tiles">
+                {% for tile in traffic.voice_tiles %}
+                    {{ <kpi_tile label={tile.label} value={tile.value} hint={tile.hint} /> }}
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% if traffic.tops %}
+            <div class="anx-tops">
+                {% for top in traffic.tops %}{{ <top_list list={top} text={text} /> }}{% endfor %}
+            </div>
+        {% endif %}
+        {% if with_members %}
+            {% if members %}
+                {{ <member_overview members={members} text={text} /> }}
+            {% else %}
+                {{ <callout title={text.an_error_generic} text={text.an_error_generic} level="danger" /> }}
+            {% endif %}
+        {% endif %}
+    </div>
+{% endif %}
+{% endcomponent analytics_traffic %}

@@ -1,0 +1,110 @@
+{# `screen`: a `LevelsScreen` of `pages/dashboard/onboarding/steps/levels.rs`.
+   `[data-when]`: shown when the roles are to be made (`create`), or picked among those
+   of the server (`existing`). #}
+{% set text = screen.text %}
+{% set preview %}
+    {% <onboarding_live_preview channel="niveaux" title={text.obx_lv_preview_title} note="clock"> %}
+    {# The whole ladder: seen at once, it tells whether there are too many roles. #}
+    <div class="levels-ladder" data-when="create">
+        <p>{{ text.obx_lv_tiers }}</p>
+        <div data-tiers></div>
+        <template data-tier>
+            <p class="levels-ladder__role">
+                <span data-level></span><i data-color></i><span data-name></span>
+            </p>
+        </template>
+    </div>
+    {% </onboarding_live_preview> %}
+{% endset %}
+{% set footer %}
+    <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+    {{ <onboarding_action label={text.obx_lv_apply} busy_label={text.obx_saving} does="applies" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.obx_lv_title}
+    lead={text.obx_lv_lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div class="levels"
+     data-levels="{{ screen.choices | json_encode }}"
+     data-said="{{ screen.said | json_encode }}">
+    {% <onboarding_choices name="rhythm"> %}
+    {% for rhythm in screen.rhythms %}
+        {% if rhythm.key == screen.usual_rhythm %}
+            {{ <onboarding_choice_card value={rhythm.key} label={rhythm.label} pitch={rhythm.pitch} detail={rhythm.detail} icon={rhythm.icon} badge={text.obx_recommended} /> }}
+        {% else %}
+            {{ <onboarding_choice_card value={rhythm.key} label={rhythm.label} pitch={rhythm.pitch} detail={rhythm.detail} icon={rhythm.icon} /> }}
+        {% endif %}
+    {% endfor %}
+    {% </onboarding_choices> %}
+    <div>
+        <p class="levels__title">
+            {{ <icon name="award" size={14} /> }}{{ text.obx_lv_roles }}
+            <span>- {{ text.ppan_optional }}</span>
+        </p>
+        <p class="levels__about">{{ text.obx_lv_roles_desc }}</p>
+        <div class="levels__modes">
+            {% <onboarding_choices name="roles"> %}
+            {{ <onboarding_choice_card value="create" label={text.obx_lv_create} pitch={text.obx_lv_create_pitch} icon="sparkles" /> }}
+            {{ <onboarding_choice_card value="existing" label={text.obx_lv_existing} pitch={text.obx_lv_existing_pitch} icon="users" /> }}
+            {% </onboarding_choices> %}
+        </div>
+        <div data-when="create">
+            {% <onboarding_choices name="ladder"> %}
+            {% for ladder in screen.ladders %}
+                {{ <onboarding_choice_card value={ladder.key} label={ladder.label} pitch={ladder.pitch} icon={ladder.icon} /> }}
+            {% endfor %}
+            {% </onboarding_choices> %}
+            <p class="levels__question">{{ text.obx_lv_count }}</p>
+            <div class="levels__counts"
+                 role="radiogroup"
+                 aria-label="{{ text.obx_lv_count_aria }}">
+                {% for count in screen.counts %}
+                    <button type="button"
+                            role="radio"
+                            aria-checked="false"
+                            data-does="counts"
+                            data-count="{{ count }}">{{ count }}</button>
+                {% endfor %}
+            </div>
+            <p class="levels__range" data-range></p>
+        </div>
+        <div data-when="existing">
+            {% if screen.has_roles %}
+                <div class="levels__rewards">
+                    {% for reward in screen.rewards %}
+                        <div class="levels__reward">
+                            <span class="levels__level"><b>{{ reward.level }}</b>{{ reward.label }}</span>
+                            <label class="sr-only" for="level-reward-{{ reward.level }}">{{ reward.picks }}</label>
+                            {% set field_id = "level-reward-" ~ reward.level %}
+                            {{ <searchable_select
+                                id={field_id}
+                                name={reward.field}
+                                form="onboarding-levels"
+                                options={screen.roles}
+                                placeholder={text.obx_lv_no_role}
+                                show_id={false}
+                            /> }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="levels__none">{{ text.obx_lv_no_roles }}</p>
+            {% endif %}
+        </div>
+    </div>
+    {# Filled and sent by `steps/levels.js`; the roles picked above are part of it. #}
+    {% <action_form
+        id="onboarding-levels"
+        address={screen.address ~ "/levels"}
+        named={screen.form}
+        swap="none"
+        asks_bot={true}
+        hidden={true}
+    > %}
+    {% for name in ["rhythm", "roles", "ladder", "count"] %}<input type="hidden" name="{{ name }}">{% endfor %}
+    {% </action_form> %}
+</div>
+{% </onboarding_screen> %}

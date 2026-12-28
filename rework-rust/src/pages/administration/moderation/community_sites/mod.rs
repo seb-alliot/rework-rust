@@ -2,6 +2,7 @@
 //! of the templates they share, as `admin/Sites.svelte`.
 mod bot_answers;
 mod page_content;
+mod writes;
 
 use runique::prelude::*;
 
@@ -9,7 +10,6 @@ use administration_frame::{console::Console, figures::StillFigure, visit::Visit}
 use administration_moderation::community_sites as reported;
 use bot_answers::{Reports, Sites, Templates};
 use page_content::{ReportRow, SiteRow, SitesPage, TemplateRow, or_none, status_named};
-use page_site::reasons::reasons;
 use tools::{
     answers::route_answers::{query_in, read_long_answer_or_say},
     figures::measures::PageTab,
@@ -19,6 +19,8 @@ use tools::{
         translated_texts::{counted, text},
     },
 };
+
+pub use writes::{decide_report, hide_template, suspend, unsuspend};
 
 const TEMPLATE: &str = "pages/administration/community_sites.html";
 
@@ -67,14 +69,12 @@ const TEXTS: &[&str] = &[
     "ste_admin_sites",
     "ste_admin_suspend",
     "ste_admin_suspend_desc",
-    "ste_admin_suspended",
     "ste_admin_template_hidden",
     "ste_admin_template_hide",
     "ste_admin_template_show",
     "ste_admin_templates",
     "ste_admin_templates_desc",
     "ste_admin_unsuspend",
-    "ste_admin_unsuspended",
     "ste_site_offline",
     "ste_site_online",
 ];
@@ -142,7 +142,6 @@ pub async fn community_sites(Query(asked): Query<Asked>, visit: Visit) -> Respon
         templates: templates.into_iter().map(TemplateRow::of).collect(),
         sites: sites.into_iter().map(SiteRow::of).collect(),
         suspend_title: text("ste_admin_suspend_title"),
-        reasons: reasons(),
         text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "sites", &page).await

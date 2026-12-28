@@ -8,11 +8,9 @@
     <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/billing.css" %}'>
+          href='{% static "pages/administration/billing/billing.css" %}'>
 {% endblock styles %}
 {% block actions %}
     <button class="btn btn-secondary btn-md" type="button" data-rereads>
@@ -108,11 +106,11 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+            src='{% static "pages/administration/shared/searched_list.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/opened_drawer.js" %}'></script>
+            src='{% static "pages/administration/shared/opened_drawer.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/analytics/billing.js" %}'></script>
+            src='{% static "pages/administration/billing/billing.js" %}'></script>
 {% endblock scripts %}

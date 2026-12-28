@@ -16,8 +16,6 @@ export function tileNames(prefix, count) {
   return Array.from({ length: count }, (_, at) => `${base}_${at}`);
 }
 
-export const mentionsOf = (emojis) => emojis.map(({ animated, name, id }) => `<${animated ? 'a' : ''}:${name}:${id}>`).join('');
-
 /* What each starts from. */
 const usualShadow = () => ({ color: '#000000', opacity: 50, blur: 3, x: 0, y: 3 });
 

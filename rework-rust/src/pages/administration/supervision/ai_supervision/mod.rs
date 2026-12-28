@@ -34,7 +34,7 @@ use tools::{
 
 const TEMPLATE: &str = "pages/administration/ai_supervision.html";
 
-const PATH: &str = "/admin/ai";
+pub const PATH: &str = "/admin/ai";
 
 const PERIODS: [(&str, &str); 3] = [
     ("7", "an_period_7d"),
@@ -45,8 +45,6 @@ const PERIODS: [(&str, &str); 3] = [
 const USUAL_PERIOD: &str = "30";
 
 const TEXTS: &[&str] = &[
-    "admin_aegis_sync_running",
-    "admin_aegis_sync_started",
     "cns_ai_actions",
     "cns_ai_aegis",
     "cns_ai_aegis_figures",

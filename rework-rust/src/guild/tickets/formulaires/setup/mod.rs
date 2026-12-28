@@ -2,6 +2,7 @@
 pub(super) mod article_details;
 pub(super) mod blacklisted_member;
 pub(super) mod connections;
+pub(super) mod foreign_tickets;
 pub(super) mod macro_details;
 mod setting_rules;
 pub(super) mod signature;

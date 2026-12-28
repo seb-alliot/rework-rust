@@ -1,7 +1,6 @@
 {# The card of `/rank`. `card`: a `RankCard` of
    `pages/dashboard/general/profile/rank_card.rs`. `profile_rank_card.js` keeps
-   the choices, asks the bot for the preview and saves: with a form of the page at
-   `here`, or without it on a page htmx doesn't replace. #}
+   the choices, asks the bot for the preview and fills the form, sent to the page at `here`. #}
 {% component rank_card_drawing(drawing, size: integer) %}
 {% if drawing.image %}
     <img class="pf-card__badge-image"
@@ -49,7 +48,7 @@
     {% endfor %}
 </div>
 {% endcomponent rank_card_choices %}
-{% component profile_rank_card(card, text, here: string = "", @csrf_token: string) %}
+{% component profile_rank_card(card, text, here: string, @csrf_token: string) %}
 {{ <rank_card_tiers tiers={card.tiers} /> }}
 <section class="section-card pf-card"
          id="pf-card"
@@ -196,7 +195,6 @@
         {% endfor %}
     </div>
 </div>
-{% if here %}
     {# Its fields are filled by the script, with what is picked. #}
     <form id="pf-card-form"
           method="post"
@@ -210,15 +208,11 @@
             <input type="hidden" name="{{ name }}">
         {% endfor %}
     </form>
-{% endif %}
 <div class="pf-card__actions">
     <button class="btn btn-primary"
             id="pf-card-save"
-            {% if here %}
-                type="submit" form="pf-card-form"
-            {% else %}
-                type="button" data-writes="{{ card.saves }}" data-says="{{ text.rc_saved }}"
-            {% endif %}
+            type="submit"
+            form="pf-card-form"
             title="{{ text.common_reason_no_changes }}"
             data-unchanged="{{ text.common_reason_no_changes }}"
             disabled>{{ text.rc_save }}</button>

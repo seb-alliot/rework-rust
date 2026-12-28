@@ -1,0 +1,77 @@
+{# `screen`: a `TicketsScreen` of `pages/dashboard/onboarding/steps/tickets.rs`. #}
+{% set text = screen.text %}
+{% set embed %}
+    {{ <onboarding_discord_embed title={text.obx_tk_preview_title} color={screen.usual_color} buttons={screen.buttons} /> }}
+{% endset %}
+{% set preview %}
+    <div data-panel>
+        {{ <discord_message_preview channel={text.onb_info_tickets_channel} sanitized_extra_html={embed} /> }}
+    </div>
+{% endset %}
+{% set footer %}
+    <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+    {{ <onboarding_action label={text.common_save} busy_label={text.obx_saving} does="continues" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.obx_tk_title}
+    lead={screen.lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div data-tickets
+     data-usual-color="{{ screen.usual_color }}"
+     data-count-kept="{{ screen.kept | length }}"
+     data-said="{{ screen.said | json_encode }}">
+    {% if screen.kept %}
+        {# Without a box: nothing here can take them away. #}
+        <p class="tickets__kept">
+            <b>{{ text.obx_tk_inherited }}</b>
+            {% for label in screen.kept %}<span>{{ label }}</span>{% endfor %}
+        </p>
+    {% endif %}
+    <div class="tickets__reasons">
+        {% for reason in screen.reasons %}
+            <button class="section-card tickets__reason"
+                    type="button"
+                    aria-pressed="false"
+                    data-does="toggles"
+                    data-toggles="{{ reason.key }}"
+                    data-themes="{{ reason.themes }}"
+                    {% if reason.is_kept %}data-is-kept{% endif %}>
+                <span class="tickets__reason-head">
+                    <span class="tickets__emoji">{{ reason.emoji }}</span>
+                    <span>{{ reason.label }}</span>
+                    <span class="tickets__tick">{{ <icon name="check" size={10} /> }}</span>
+                </span>
+                <span class="tickets__about">{{ reason.description }}</span>
+            </button>
+        {% endfor %}
+    </div>
+    <div class="tickets__color">
+        <p class="tickets__color-title">{{ <icon name="palette" size={14} /> }}{{ text.obx_tk_color }}</p>
+        <div class="tickets__colors">
+            {% for color in screen.colors %}
+                <button type="button"
+                        title="{{ color.label }}"
+                        aria-label="{{ color.label }}"
+                        aria-pressed="false"
+                        data-does="colors"
+                        data-color="{{ color.value }}"
+                        data-style="background: {{ color.value }};"></button>
+            {% endfor %}
+        </div>
+        <p class="tickets__color-about">{{ text.obx_tk_color_desc }}</p>
+    </div>
+    {# Filled and sent by `steps/tickets.js`. #}
+    {% <action_form
+        id="onboarding-tickets"
+        address={screen.address ~ "/tickets"}
+        named={screen.form}
+        swap="none"
+        hidden={true}
+    > %}
+    {% for name in ["color", "reasons"] %}<input type="hidden" name="{{ name }}">{% endfor %}
+    {% </action_form> %}
+</div>
+{% </onboarding_screen> %}

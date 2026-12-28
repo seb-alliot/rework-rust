@@ -6,17 +6,20 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false,"historyCacheSize":0,"refreshOnHistoryMiss":true,"reportValidityOfForms":true}'>
         <title>{{ console.title }} · {{ console.text.cns_admin }} · Kotbo</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg">
         {% include "includes/installed_app.html" %}
         {% include "includes/import_map.html" %}
         {# Before the styles: the page is never painted in the wrong theme. #}
-        <script {% csp %} src='{% static "js/shared/look/theme.js" %}'></script>
-        <link rel="stylesheet" href='{% static "css/shared/base.css" %}'>
-        <link rel="stylesheet" href='{% static "css/layouts/dashboard.css" %}'>
+        <script {% csp %} src='{% static "shared/look/theme.js" %}'></script>
+        <link rel="stylesheet" href='{% static "shared/base.css" %}'>
+        <link rel="stylesheet" href='{% static "layouts/dashboard.css" %}'>
         <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
         <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
         <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/feedback/callout.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/feedback/notices.css" %}'>
         <link rel="stylesheet" href='{% static "components/admin/badge.css" %}'>
@@ -36,7 +39,7 @@
         <meta name="page-styles" content="end">
         {# Last: it rounds what the components draw. #}
         <link rel="stylesheet"
-              href='{% static "css/layouts/administration.css" %}'>
+              href='{% static "layouts/administration.css" %}'>
     </head>
     {# Every page of the console opens without the browser loading it (`show_part.js`):
        `/*` is any of them, then those under one. #}
@@ -47,6 +50,7 @@
           data-health-said="{{ console.said | json_encode }}">
         <a class="skip-link" href="#main-content">{{ console.text.mlx_skip }}</a>
         {% csrf %}
+        {{ <sign_out_form /> }}
         <aside class="console-side" aria-label="{{ console.text.cns_nav_label }}">
             <div class="console-side__top">
                 <a class="console-brand" href="/admin"><b>Kotbo</b><span>{{ console.text.cns_admin }}</span></a>
@@ -151,6 +155,14 @@
                 </div>
             </div>
             <main class="console__main" id="main-content" tabindex="-1">
+                {# Those of `success!`: a form sent without htmx. #}
+                {% if messages %}
+                    <div class="stack dashboard__messages">
+                        {% for message in messages %}
+                            {{ <callout text={message.content} level={"danger" if message.level == "error" else message.level} /> }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
                 {% block content %}
                 {% endblock content %}
             </main>
@@ -164,17 +176,23 @@
                 </a>
             {% endfor %}
         </nav>
+        {# Sent by the buttons without anything to fill in, each with its `formaction`. #}
+        {{ <action_form id="console-action" address="/admin" only_htmx={true} asks_bot={true} answers_parts={true} sync="this:drop" hidden={true} /> }}
         {{ <notices text={console.text} /> }}
         {{ <command_palette text={console.text} /> }}
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/look/computed_styles.js" %}'></script>
+                src='{% static "shared/look/computed_styles.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/forms/declared_actions.js" %}'></script>
+                src='{% static "shared/forms/declared_actions.js" %}'></script>
+        <script {% csp %} src='{% runique_static "js/htmx.min.js" %}' defer></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/administration/shared/console.js" %}'></script>
+                src='{% static "shared/forms/swapped_forms.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "pages/administration/shared/console.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/dashboard/topbar.js" %}'></script>

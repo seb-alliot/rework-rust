@@ -2,7 +2,6 @@
 // the cleanup in two steps: who would be kicked, then their number written to
 // confirm.
 import { notices } from 'kotbo/notices';
-import { send } from 'kotbo/send';
 
 const SEARCH_WAIT = 350;
 const filled = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
@@ -32,22 +31,6 @@ const dressed = new WeakSet();
 function dress(root) {
   if (dressed.has(root)) return;
   dressed.add(root);
-  const { api, failed } = root.dataset;
-  const why = (error) => notices.error((typeof error.reason === 'string' && error.reason) || failed);
-
-  /** Shows `button` at work while `task` runs. */
-  async function busy(button, task) {
-    const usual = atWork(button);
-    try {
-      return await task();
-    } catch (error) {
-      why(error);
-      return undefined;
-    } finally {
-      usual();
-    }
-  }
-
   // The table is searched as its box is written in; the cursor goes back to
   // the end of what was asked.
   const search = root.querySelector('[data-ghost-search]');
@@ -64,9 +47,9 @@ function dress(root) {
   const prune = root.querySelector('[data-ghost-prune]');
   if (prune) {
     const dialog = prune.closest('dialog');
-    const texts = prune.dataset;
-    const previewButton = prune.querySelector('[data-ghost-previews]');
     const execute = dialog.querySelector('[data-ghost-prunes]');
+    const asks = prune.querySelector('[data-ghost-asks]');
+    const preview = prune.querySelector('[data-ghost-preview]');
     const cleanup = prune.querySelector('[data-ghost-cleanup]');
     let usual;
     cleanup.addEventListener('htmx:beforeRequest', () => {
@@ -76,45 +59,28 @@ function dress(root) {
       usual?.();
       show();
     });
-    const confirmBox = prune.querySelector('[data-ghost-confirm]');
-    const mismatch = prune.querySelector('[data-ghost-mismatch]');
-    let preview = null;
 
     const targets = () => [...prune.querySelectorAll('[data-ghost-target][aria-pressed="true"]')].map((button) => button.dataset.ghostTarget);
-    const isConfirmed = () => Boolean(preview) && preview.candidates.length > 0 && confirmBox.value.trim() === String(preview.candidates.length);
-    const date = (iso) => (iso
-      ? new Date(iso).toLocaleDateString(document.documentElement.lang || undefined, { day: '2-digit', month: 'short', year: 'numeric' })
-      : texts.never);
+    const found = () => [...preview.querySelectorAll('[data-ghost-candidate]')].map((line) => line.dataset.ghostCandidate);
+    const confirmBox = () => preview.querySelector('[data-ghost-confirm]');
+    const isConfirmed = () => confirmBox()?.value.trim() === String(found().length);
 
     function show() {
-      const found = preview?.candidates ?? [];
-      prune.querySelector('[data-ghost-preview]').hidden = !preview;
-      execute.querySelector('span').textContent = filled(execute.dataset.label, { n: found.length });
+      preview.hidden = !preview.childElementCount;
+      execute.querySelector('span').textContent = filled(execute.dataset.label, { n: found().length });
       execute.setAttribute('aria-disabled', String(!isConfirmed()));
       execute.title = isConfirmed() ? '' : execute.dataset.unconfirmed;
-      mismatch.hidden = !confirmBox.value || isConfirmed();
-      confirmBox.classList.toggle('ghosts__confirm--wrong', !mismatch.hidden);
-      if (!preview) return;
-      prune.querySelector('[data-ghost-summary]').textContent = filled(texts.summary, { n: found.length, p: preview.protectedCount });
-      prune.querySelector('[data-ghost-truncated]').hidden = !preview.truncated;
-      prune.querySelector('[data-ghost-safe]').hidden = found.length > 0;
-      prune.querySelector('[data-ghost-found]').hidden = found.length === 0;
-      prune.querySelector('[data-ghost-count]').textContent = found.length;
-      prune.querySelector('[data-ghost-candidates]').replaceChildren(...found.map((candidate) => {
-        const line = document.createElement('div');
-        const name = document.createElement('span');
-        name.textContent = candidate.displayName || candidate.username;
-        const last = document.createElement('span');
-        last.textContent = date(candidate.lastAnyActivityAt);
-        line.append(name, last);
-        return line;
-      }));
+      const box = confirmBox();
+      if (!box) return;
+      const isWrong = Boolean(box.value) && !isConfirmed();
+      preview.querySelector('[data-ghost-mismatch]').hidden = !isWrong;
+      box.classList.toggle('ghosts__confirm--wrong', isWrong);
     }
 
-    /** Whatever changes the aim forgets the preview. */
+    /** Whatever changes the aim forgets the preview, even one on its way. */
     function forget() {
-      preview = null;
-      confirmBox.value = '';
+      window.htmx.trigger(asks, 'htmx:abort');
+      preview.replaceChildren();
       show();
     }
 
@@ -131,15 +97,15 @@ function dress(root) {
       forget();
     });
 
-    previewButton.addEventListener('click', async () => {
-      if (targets().length === 0) return notices.error(texts.pickOne);
-      confirmBox.value = '';
-      const answer = await busy(previewButton, () => send('POST', `${api}/prune/preview`, { statuses: targets() }));
-      if (answer) preview = answer;
-      show();
+    // Before the form is sent.
+    asks.querySelector('[type="submit"]').addEventListener('click', (event) => {
+      asks.elements.statuses.value = targets().join(',');
+      if (asks.elements.statuses.value) return;
+      event.preventDefault();
+      notices.error(prune.dataset.pickOne);
     });
-
-    confirmBox.addEventListener('input', show);
+    preview.addEventListener('htmx:afterSwap', show);
+    preview.addEventListener('input', show);
 
     execute.addEventListener('click', () => {
       if (!isConfirmed()) {
@@ -149,9 +115,9 @@ function dress(root) {
       // The bot kicks them: the answer draws the view again.
       const { statuses, userIds, confirmCount, reason } = cleanup.elements;
       statuses.value = targets().join(',');
-      userIds.value = preview.candidates.map((candidate) => candidate.userId).join(',');
-      confirmCount.value = preview.candidates.length;
-      reason.value = root.querySelector('[name="pruneReason"]')?.value || texts.reason || '';
+      userIds.value = found().join(',');
+      confirmCount.value = found().length;
+      reason.value = root.querySelector('[name="pruneReason"]')?.value || prune.dataset.reason || '';
       cleanup.requestSubmit();
     });
 

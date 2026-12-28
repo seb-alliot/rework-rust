@@ -1,0 +1,32 @@
+{# The last confessions: `fun.confessions`. #}
+{% set told = fun.confessions %}
+{% <section_card title={text.fun_confession_recent_title} icon="list"> %}
+{% if told.list %}
+    <ul class="fun-confessions">
+        {% for confession in told.list %}
+            <li {% if confession.is_deleted %}class="fun-confessions__deleted"{% endif %}>
+                <p>
+                    <b>#{{ confession.number }}</b><span>{{ confession.date }}</span>
+                    {% if confession.is_revealed %}{{ <badge label={text.fun_confession_revealed} tone="warning" /> }}{% endif %}
+                    {% if confession.is_deleted %}{{ <badge label={text.fun_confession_deleted} tone="danger" /> }}{% endif %}
+                </p>
+                <blockquote>
+                    {{ confession.content }}
+                </blockquote>
+            </li>
+        {% endfor %}
+    </ul>
+{% elif told.is_on %}
+    {{ <empty_state title={text.fun_confession_empty} icon="message-circle" /> }}
+{% else %}
+    {% <callout
+        title={text.fun_confession_off_title}
+        text={text.fun_confession_subtitle}
+    > %}<div hx-boost="true" hx-replace-url="true">{{ <button
+        label={text.fun_empty_action}
+        href={fun.settings}
+        icon="settings"
+        size="sm"
+    /> }}</div>{% </callout> %}
+{% endif %}
+{% </section_card> %}

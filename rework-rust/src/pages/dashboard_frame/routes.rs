@@ -2,8 +2,8 @@
 use runique::prelude::*;
 
 use crate::{
-    components, entrance, evidence_file, general, last_server, layout, login, my_servers,
-    not_found::page, old_addresses, shared_components,
+    components, entrance, evidence_file, feedback, general, last_server, layout, login, my_servers,
+    not_found::page, old_addresses, people, shared_components,
 };
 
 pub fn routes() -> Routes {
@@ -17,7 +17,6 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/transcripts-list" => get(old_addresses::moved), name = "former_transcripts_list_address",
         "/dashboard/{guild_id}/inbox" => get(old_addresses::moved), name = "former_inbox_address",
         "/dashboard/{guild_id}/inbox/{*rest}" => get(old_addresses::moved), name = "former_inbox_subpages",
-        "/dashboard/{guild_id}/onboarding" => get(old_addresses::moved), name = "former_onboarding_address",
         "/dashboard/{guild_id}/automod" => get(old_addresses::moved), name = "former_automod_address",
         "/dashboard/{guild_id}/automod/{*rest}" => get(old_addresses::moved), name = "former_automod_subpages",
         "/dashboard/{guild_id}/raid-protection" => get(old_addresses::moved), name = "former_raid_protection_address",
@@ -41,6 +40,8 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/security/filters/ai" => get(old_addresses::moved), name = "former_security_filters_ai_address",
         "/dashboard/{guild_id}/security/filters/ai/{*rest}" => get(old_addresses::moved), name = "former_security_filters_ai_subpages",
         "/dashboard/{guild_id}/module-settings/{module}" => get(old_addresses::module_settings), name = "server_module_settings",
+        "/dashboard/{guild_id}/pins" => post(layout::side_menu::pins::pin), name = "server_menu_pins",
+        "/dashboard/{guild_id}/role-rights/{section}/save" => post(people::role_rights::save), name = "server_role_rights_save",
         "/" => get(last_server::last_server), name = "dashboard",
         "/dashboard/{guild_id}/partnerships" => page(general::retired_feature::partnerships), name = "server_partnerships",
         "/dashboard/{guild_id}/partnerships/{*rest}" => page(general::retired_feature::partnerships), name = "server_partnerships_subpages",
@@ -53,7 +54,11 @@ pub fn routes() -> Routes {
         "/dev/kotbo-ui" => page(shared_components::shared_components_page), name = "shared_components",
         "/kotbo-ui/{file}" => get(shared_components::file), name = "shared_components_file",
         "/dashboard/bot-state" => get(layout::bot_state::bot_state), name = "bot_state",
+        "/feedback" => page(feedback::mine), name = "own_feedback",
+        "/feedback/{report_id}" => page(feedback::report), name = "own_feedback_report",
+        "/feedback/{report_id}/reply" => post(feedback::reply), name = "own_feedback_reply",
         "/login" => page(login::login), name = "login_page",
+        "/sign-out" => post(login::sign_out::sign_out), name = "sign_out",
         "/palette" => page(layout::command_palette::without_server), name = "command_palette",
         "/seasonal-skin/{season}" => get(layout::seasonal_skin::seasonal_skin), name = "seasonal_skin",
         "/servers" => page(my_servers::my_servers), name = "my_servers_page",

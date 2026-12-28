@@ -1,0 +1,81 @@
+{# The items that may fall, and the share of each. `form`: a `KindForm` of
+   `pages/dashboard/leveling/drops/kind_form/mod.rs`, whose `pool` is there. #}
+{% component drop_items(form, address: string, is_rpg_on: bool, may_manage: bool, text) %}
+{% set pool = form.pool %}
+<details class="drops-box drops-fold" data-fold="items" open>
+    <summary>
+        <span class="drops-fold__text">
+            <span class="drops-fold__title">{{ <icon name={form.icon} size={15} /> }}{{ text.drop_item_pool_title }}</span>
+            <span class="drops-fold__hint drops-fold__hint--open">{{ text.drop_item_pool_desc }}</span>
+            <span class="drops-warning drops-fold__hint--closed"
+                  data-total
+                  data-text="{{ text.drop_item_total }}"
+                  hidden></span>
+        </span>
+        <span class="drops-fold__summary"
+              data-pool-summary
+              data-text="{{ text.drop_item_pool_summary }}"></span>
+        {{ <icon name="chevron-down" size={14} /> }}
+    </summary>
+    <div class="stack drops-tight"
+         id="drop-items-body"
+         data-most="{{ pool.most }}"
+         data-least-weight="{{ pool.least_weight }}"
+         data-weights-total="{{ pool.weight_total }}"
+         data-total-error="{{ text.drop_item_total_error }}"
+         hx-target="#drop-shares-rows"
+         hx-swap="beforeend"
+         hx-include="#drop-shares-rows [name]"
+         hx-sync="#drop-items-body:queue all">
+        {% if not is_rpg_on %}{{ <callout text={text.drop_item_pool_rpg_off} level="warning" /> }}{% endif %}
+        {% if pool.is_searched %}
+            <input class="input"
+                   type="search"
+                   placeholder="{{ text.drop_item_search_placeholder }}"
+                   aria-label="{{ text.drop_item_search_label }}"
+                   autocomplete="off"
+                   data-item-search>
+        {% endif %}
+        {% for group in pool.groups %}
+            <div class="drops-rarity">
+                <p>{{ group.label }}</p>
+                <div class="drops-chips">
+                    {% for item in group.items %}
+                        <button class="drops-chip"
+                                type="button"
+                                aria-pressed="{{ item.is_picked }}"
+                                hx-get="{{ address }}/items/{{ item.id }}"
+                                hx-trigger="picked"
+                                data-adds
+                                data-picks="{{ item.id }}"
+                                data-name="{{ item.name }}"
+                                data-emoji="{{ item.emoji }}">
+                            {{ <emoji_text segments={item.drawn} /> }} {{ item.name }}
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+        <p class="field__hint drops-empty-search" data-no-item hidden>{{ text.drop_item_search_empty }}</p>
+        <div class="drops-shares"{% if not pool.picked %} hidden{% endif %}>
+            <div class="drops-shares__bar" aria-hidden="true"></div>
+            <div class="drops-shares__rows" id="drop-shares-rows">
+                {% for item in pool.picked %}
+                    {{ <drop_share share={item} /> }}
+                {% endfor %}
+            </div>
+            <div class="drops-shares__foot">
+                <p data-total data-text="{{ text.drop_item_total }}"></p>
+                {% if may_manage %}
+                    <button class="btn btn-secondary btn-sm" type="button" data-balances>{{ text.drop_item_balance }}</button>
+                {% endif %}
+            </div>
+        </div>
+        <p class="field__hint"
+           data-pool-said
+           data-empty="{{ text.drop_item_pool_empty }}"
+           data-full="{{ pool.full }}"></p>
+        <p class="field__hint">{{ text.drop_item_quantity_hint }}</p>
+    </div>
+</details>
+{% endcomponent drop_items %}

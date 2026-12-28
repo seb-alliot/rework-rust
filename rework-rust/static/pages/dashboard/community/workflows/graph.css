@@ -1,0 +1,129 @@
+/* Community > Automations: the graph of the editor and of the replay
+   (`graph_editor.js`). After `workflows_editor.css`. */
+.wf-graph { display: flex; flex-direction: column; gap: 0.75rem; }
+.wf-graph__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 1rem; background: color-mix(in srgb, var(--surface-container-high) 50%, transparent); }
+.wf-graph__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.wf-tool { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.5rem 0.75rem; border: 0; border-radius: 0.75rem; background: var(--surface-container-highest); color: var(--on-surface); font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.wf-tool:hover { background: color-mix(in srgb, var(--surface-container-highest) 70%, transparent); }
+.wf-tool:disabled { opacity: 0.3; cursor: default; }
+.wf-tool--templates { border: 1px solid color-mix(in srgb, var(--warning-color) 30%, transparent); background: color-mix(in srgb, var(--warning-color) 15%, transparent); color: var(--on-warning-container-color, var(--warning-color)); }
+.wf-tool--templates:hover { background: color-mix(in srgb, var(--warning-color) 25%, transparent); }
+.wf-tool--note { padding: 0.375rem 0.625rem; border: 1px solid var(--outline-variant); background: color-mix(in srgb, var(--surface-container-highest) 60%, transparent); color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 400; cursor: default; }
+.wf-tool--note[hidden] { display: none; }
+.wf-graph__filters { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-highest) 60%, transparent); }
+.wf-graph__filters .wf-tab { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.625rem; font-size: 0.6875rem; }
+.wf-graph__search { flex: 0 1 14rem; min-width: 12rem; }
+.wf-graph__row { display: flex; gap: 0.75rem; height: 70vh; min-height: 520px; }
+.wf-graph__palette, .wf-graph__panel { display: flex; flex: none; flex-direction: column; gap: 0.75rem; overflow-y: auto; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 1rem; background: color-mix(in srgb, var(--surface-container-high) 50%, transparent); }
+.wf-graph__palette { width: 15rem; }
+.wf-graph__panel { width: 16rem; gap: 1rem; }
+.wf-graph__none { padding: 1rem 0; text-align: center; }
+.wf-graph__blocks { display: flex; flex-direction: column; gap: 0.375rem; }
+.wf-block { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.5rem 0.625rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-highest) 60%, transparent); color: var(--on-surface); text-align: left; cursor: grab; }
+.wf-block:hover { border-color: color-mix(in srgb, var(--primary-color) 30%, transparent); background: var(--surface-container-highest); }
+.wf-block:active { cursor: grabbing; }
+.wf-block__icon { display: inline-flex; flex: none; padding: 0.25rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--surface-container) 60%, transparent); color: var(--primary-color); }
+.wf-block__label { flex: 1; min-width: 0; overflow: hidden; font-size: 0.6875rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.wf-block__plus { flex: none; color: var(--on-surface-variant); }
+.wf-block:hover .wf-block__plus { color: var(--primary-color); }
+.wf-graph__box { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-highest) 50%, transparent); }
+.wf-graph__box-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.wf-graph__config { display: flex; flex-direction: column; gap: 0.625rem; }
+.wf-graph__tips { display: flex; align-items: center; gap: 0.375rem; color: var(--primary-color); }
+.wf-graph__tip-list { display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding-left: 0.75rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.wf-graph__issues { display: flex; flex-direction: column; gap: 0.5rem; }
+.wf-graph__issues ul { display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
+.wf-issue { padding: 0.375rem 0.5rem; border-radius: 0.5rem; font-size: 0.6875rem; line-height: 1.4; }
+.wf-issue--error { background: color-mix(in srgb, var(--error-color) 10%, transparent); color: var(--error-color); }
+.wf-issue--warning { background: color-mix(in srgb, var(--warning-color) 10%, transparent); color: var(--on-warning-container-color, var(--warning-color)); }
+.wf-danger-button { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.5rem; border: 0; border-radius: 0.5rem; background: color-mix(in srgb, var(--error-color) 10%, transparent); color: var(--error-color); font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.wf-danger-button:hover { background: color-mix(in srgb, var(--error-color) 20%, transparent); }
+.wf-cases { display: flex; flex-direction: column; gap: 0.25rem; }
+.wf-cases__row { display: flex; gap: 0.25rem; }
+
+/* The canvas. */
+.wf-canvas { --grid-size: 18px; --grid-x: 0px; --grid-y: 0px; position: relative; flex: 1; min-width: 0; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 1rem; background-color: var(--surface-container-low); background-image: radial-gradient(circle, color-mix(in srgb, var(--on-surface) 14%, transparent) 1.2px, transparent 1.3px); background-position: var(--grid-x) var(--grid-y); background-size: var(--grid-size) var(--grid-size); cursor: grab; touch-action: none; user-select: none; }
+.wf-canvas:active { cursor: grabbing; }
+.wf-canvas:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+.wf-canvas__layer { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.wf-canvas__wires { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.wf-canvas__cards { position: absolute; top: 0; left: 0; }
+.wf-canvas__controls { position: absolute; bottom: 0.75rem; left: 0.75rem; z-index: 5; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-high); box-shadow: 0 10px 25px -5px rgb(0 0 0 / 25%); }
+.wf-canvas__controls button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-bottom: 1px solid var(--outline-variant); background: var(--surface-container-high); color: var(--on-surface); cursor: pointer; }
+.wf-canvas__controls button:last-child { border-bottom: 0; }
+.wf-canvas__controls button:hover { background: var(--surface-container-highest); }
+.wf-wire__path { fill: none; stroke: #b1b1b7; stroke-width: 2.5px; transition: stroke 0.15s ease; }
+.wf-wire__hit { fill: none; stroke: transparent; stroke-width: 20px; pointer-events: stroke; cursor: pointer; }
+.wf-wire:hover .wf-wire__path { stroke: #38bdf8; stroke-width: 3.5px; }
+.wf-wire.is-selected .wf-wire__path { stroke: #ef4444; stroke-width: 3.5px; }
+.wf-wire.is-animated .wf-wire__path { stroke-dasharray: 5; animation: wf-dash 0.5s linear infinite; }
+@keyframes wf-dash { to { stroke-dashoffset: -10; } }
+.wf-wire__draft { fill: none; stroke: #b1b1b7; stroke-width: 2px; stroke-dasharray: 4; }
+@media (prefers-reduced-motion: reduce) { .wf-wire.is-animated .wf-wire__path { animation: none; } }
+
+/* A card of the canvas. */
+.wf-node { position: absolute; top: 0; left: 0; min-width: 16rem; max-width: 20rem; border: 2px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-high); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 20%); color: var(--on-surface-variant); font-size: 0.75rem; cursor: default; transition: border-color 0.15s ease; }
+.wf-graph:not(.wf-graph--readonly) .wf-node { cursor: move; }
+.wf-node.has-error { border-color: var(--error-color); }
+.wf-node.is-selected { border-color: var(--primary-color); outline: 2px solid color-mix(in srgb, var(--primary-color) 30%, transparent); outline-offset: 2px; }
+.wf-node.is-played { outline: 2px solid var(--warning-color); outline-offset: 2px; }
+.wf-node.is-failed { outline: 2px solid var(--error-color); outline-offset: 2px; }
+.wf-node__head { display: flex; align-items: center; gap: 0.5rem; padding: 0.625rem 0.875rem; border-bottom: 1px solid var(--outline-variant); border-radius: 10px 10px 0 0; background: color-mix(in srgb, var(--accent) 17%, transparent); }
+.wf-node__dot { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--accent); }
+.wf-node__title { overflow: hidden; color: var(--on-surface); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; text-overflow: ellipsis; white-space: nowrap; }
+.wf-node__order { margin-left: auto; padding: 0.125rem 0.375rem; border-radius: 0.25rem; background: #fbbf24; color: #000; font-size: 0.6875rem; font-weight: 700; }
+.wf-node__order--error { background: #ef4444; color: #fff; }
+.wf-node__order--skipped { background: var(--surface-container-highest); color: var(--on-surface-variant); }
+.wf-node__body { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; }
+.wf-node__ports { display: flex; flex-direction: column; gap: 0.375rem; }
+.wf-node__ports--exec { padding-bottom: 0.5rem; border-bottom: 1px solid var(--outline-variant); }
+.wf-node__port-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; height: 1.5rem; }
+.wf-node__port { position: relative; display: flex; align-items: center; min-width: 0; height: 1.5rem; }
+.wf-node__port--out { justify-content: flex-end; margin-left: auto; }
+.wf-node__exec { display: flex; align-items: center; gap: 0.25rem; overflow: hidden; color: var(--on-surface); font-weight: 600; white-space: nowrap; }
+.wf-node__exec .icon { opacity: 0.5; }
+.wf-node__data { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.wf-handle { position: absolute; top: 50%; z-index: 10; width: 10px; height: 10px; border: 1.5px solid rgb(15 23 42 / 80%); border-radius: 50%; background: var(--port); transform: translateY(-50%); cursor: crosshair; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.wf-handle--exec { border-radius: 2px; }
+.wf-handle--target { left: -19px; }
+.wf-handle--source { right: -19px; }
+.wf-handle:hover { z-index: 20; box-shadow: 0 0 8px var(--on-surface); transform: translateY(-50%) scale(1.3); }
+.wf-node__config { display: flex; flex-direction: column; gap: 0.375rem; margin: 0.25rem 0; padding: 0.5rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: color-mix(in srgb, var(--surface-container-highest) 40%, transparent); cursor: default; }
+.wf-node__field { display: flex; flex-direction: column; gap: 0.25rem; }
+.wf-node__label { color: color-mix(in srgb, var(--on-surface-variant) 80%, transparent); font-size: 0.75rem; font-weight: 600; }
+.wf-node__input { font-size: 0.75rem; }
+.wf-node__area { resize: none; }
+.wf-node__check { display: flex; align-items: center; gap: 0.5rem; padding: 0.125rem 0; color: var(--on-surface); font-weight: 500; cursor: pointer; }
+.wf-node__direct { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.25rem 0; }
+.wf-node__direct-field { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.375rem 0.5rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: color-mix(in srgb, var(--surface-container-highest) 30%, transparent); cursor: default; }
+.wf-node__rich { display: flex; flex-direction: column; gap: 0.25rem; }
+.wf-node__editor { display: flex; align-items: center; justify-content: center; gap: 0.25rem; width: 100%; padding: 0.25rem 0.5rem; border: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent); border-radius: 0.375rem; background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); font-size: 0.6875rem; font-weight: 600; cursor: pointer; }
+.wf-node__editor:hover { background: color-mix(in srgb, var(--primary-color) 25%, transparent); }
+
+/* Its dialogs. */
+.wf-dialog--narrow { width: min(32rem, calc(100% - 2rem)); max-height: 60vh; }
+.wf-dialog--wide { width: min(48rem, calc(100% - 2rem)); max-height: 85vh; margin-top: auto; margin-bottom: auto; }
+.wf-dialog__heading { display: flex; align-items: center; gap: 0.5rem; }
+.wf-dialog__body { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; }
+.wf-dialog__foot { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem 1.25rem; border-top: 1px solid var(--outline-variant); }
+.wf-choice__icon--amber { background: color-mix(in srgb, var(--warning-color) 15%, transparent); color: var(--on-warning-container-color, var(--warning-color)); }
+.wf-port-dot { display: inline-block; flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--port); }
+.wf-connect { display: flex; flex-direction: column; gap: 0.375rem; padding: 0.75rem; }
+.wf-connect__group { padding-top: 0.75rem; }
+.wf-connect__item { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; padding: 0.625rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-highest) 50%, transparent); color: var(--on-surface); text-align: left; cursor: pointer; }
+.wf-connect__item:hover { border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); background: var(--surface-container-highest); }
+.wf-connect__port { display: flex; flex: none; align-items: center; gap: 0.375rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.wf-graph__templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 0.75rem; padding: 1.25rem; }
+.wf-graph__template { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-highest) 50%, transparent); color: var(--on-surface); text-align: left; cursor: pointer; }
+.wf-graph__template:hover { border-color: color-mix(in srgb, var(--warning-color) 40%, transparent); }
+.wf-graph__template-head { display: flex; align-items: center; gap: 0.5rem; }
+.wf-graph__template-head .wf-pill { margin-left: auto; }
+.wf-graph__template-apply { color: var(--warning-color); font-size: 0.6875rem; font-weight: 600; }
+.wf-graph__template:hover .wf-graph__template-apply { text-decoration: underline; }
+
+/* Narrow screens: the palette and the panel go under the canvas. */
+@media (max-width: 1024px) {
+  .wf-graph__row { flex-direction: column; height: auto; }
+  .wf-canvas { flex: none; height: 60vh; min-height: 420px; }
+  .wf-graph__palette, .wf-graph__panel { width: auto; max-height: 20rem; }
+}

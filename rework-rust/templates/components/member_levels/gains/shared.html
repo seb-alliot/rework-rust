@@ -1,0 +1,42 @@
+{# A whole number the bot always needs. `field`: that of the form. #}
+{% component level_number(id: string, name: string, label: string, field, hint: string = "", min: string = "0", max: string = "") %}
+{% <field id={id} label={label} hint={hint} error={field.error or ""}> %}
+<input class="input"
+       id="{{ id }}"
+       type="number"
+       name="{{ name }}"
+       min="{{ min }}"
+       {% if max %}max="{{ max }}"{% endif %}
+       required
+       value="{{ field.value }}"
+       {% if hint or field.error %}aria-describedby="{{ id }}-help"{% endif %}>
+{% </field> %}
+{% endcomponent level_number %}
+{% component level_save(may_manage: bool, text) %}
+<div class="save-bar">
+    {% if may_manage %}
+        <button class="btn btn-ghost"
+                type="button"
+                data-reverts
+                data-shown-edited
+                hidden>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary"
+                type="submit"
+                data-needs-edits
+                disabled
+                title="{{ text.common_reason_no_changes }}">
+            {{ <icon name="check" size={16} /> }}{{ text.common_save }}
+        </button>
+    {% else %}
+        <p>{{ text.common_reason_no_permission }}</p>
+    {% endif %}
+</div>
+{% endcomponent level_save %}
+{# `is_beside`: drawn again next to what htmx asked. #}
+{% component level_tabs(tabs, text, is_beside: bool = false) %}
+<div id="level-tabs"
+     hx-boost="true"
+     {% if is_beside %}hx-swap-oob="true"{% endif %}>
+    {{ <page_tabs label={text.lv_page_description} tabs={tabs} /> }}
+</div>
+{% endcomponent level_tabs %}

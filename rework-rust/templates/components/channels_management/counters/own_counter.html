@@ -1,0 +1,134 @@
+{# `own`: an `OwnCounter`, a row of the list; `counters`: the `Counters` it picks from;
+   `form`: the one of Runique it is sent as. #}
+{% component own_counter(own, counters, form, unsaved: string, text) %}
+{% set key = own.state.key %}
+<form class="own-item stack"
+      id="own-counter-{{ key }}"
+      method="post"
+      action="{{ own.state.address }}"
+      hx-post="{{ own.state.address }}"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-disabled-elt="#own-counter-{{ key }} button[type=submit]:not([disabled])"
+      data-row
+      data-asks-bot
+      data-saved="{{ text.nset_saved }}"
+      data-guards
+      data-unsaved="{{ unsaved }}"
+      data-unsaved-leave="{{ text.banner_unsaved_leave }}"
+      data-goal-example="{{ counters.goal_example }}"
+      data-name-example="{{ counters.name_example }}">
+    {% form.form.runique_form %}{% form.form.csrf_token %}
+    {# What the Enter key sends: the browser takes the first button. #}
+    <button type="submit" hidden></button>
+    <header>
+        <h3 data-numbered="{{ text.cm_counter_n }}"></h3>
+        <span class="line">
+            {{ <button label={text.common_save} kind="submit" variant="primary" size="sm" icon="check" /> }}
+            <button class="btn btn-danger btn-sm"
+                    {% if own.state.is_new %}
+                        type="button"
+                        data-removes
+                    {% else %}
+                        type="submit"
+                        form="own-counters-changes"
+                        formaction="{{ own.state.address }}/delete"
+                        data-confirms="{{ text.cm_delete_counter_title }}"
+                        data-confirms-tone="danger"
+                    {% endif %}
+                    title="{{ text.cm_delete_counter_title }}">
+                {{ <icon name="trash-2" size={14} /> }}{{ text.common_delete }}
+            </button>
+        </span>
+    </header>
+    {{ <row_refusal state={own.state} /> }}
+    {% if own.channel_type %}<input type="hidden" name="channelType" value="{{ own.channel_type }}">{% endif %}
+    <div class="field-pair">
+        <div class="field">
+            <div class="label-with-switch">
+                <label class="field__label" for="kind-{{ key }}">{{ text.cm_stat_type_label }}</label>
+                {{ <toggle name="enabled" label={text.cm_enable_verb} checked={own.enabled} /> }}
+            </div>
+            <select class="input" id="kind-{{ key }}" name="type">
+                {% for kind in own.kinds %}
+                    <option value="{{ kind.value }}"{% if kind.picked %} selected{% endif %}>{{ kind.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <fieldset class="settings-form"
+                      data-when="enabled"
+                      data-is="*"
+                      data-stays-sent
+                      {% if not own.enabled %}hidden{% endif %}>
+                {% <field id={"voice-" ~ key} label={text.cm_voice_channel_label}> %}
+                <div class="pick-or-create">
+                    {{ <searchable_select
+                        id={"voice-" ~ key}
+                        name="channelId"
+                        options={counters.voices}
+                        options_from="voices"
+                        value={own.channel_id or ""}
+                        placeholder={text.cm_create_channel_auto_placeholder}
+                        show_id={false}
+                    /> }}
+                    {{ <make_button label={text.cm_create_short} name="makesChannel" /> }}
+                </div>
+                {% </field> %}
+            </fieldset>
+            <div data-when="enabled" data-is=""{% if own.enabled %} hidden{% endif %}>
+                <p class="field__label">{{ text.cm_voice_channel_label }}</p>
+                <p class="field__hint">{{ text.cm_counter_disabled }}</p>
+            </div>
+        </div>
+        <fieldset class="settings-form"
+                  data-when="type"
+                  data-is="role"
+                  data-stays-sent
+                  {% if own.kind != "role" %}hidden{% endif %}>
+            {% <field
+                id={"role-" ~ key}
+                label={text.cm_target_role_label}
+            > %}{{ <searchable_select
+                id={"role-" ~ key}
+                name="roleTargetId"
+                options={counters.roles}
+                options_from="roles"
+                value={own.role_target_id or ""}
+                placeholder={text.cm_select_target_role_placeholder}
+                show_id={false}
+            /> }}{% </field> %}
+        </fieldset>
+        <fieldset class="settings-form"
+                  data-when="type"
+                  data-is="goal"
+                  data-stays-sent
+                  {% if own.kind != "goal" %}hidden{% endif %}>
+            {% <field id={"goal-" ~ key} label={text.cm_goal_target_label}> %}
+            <input class="input"
+                   id="goal-{{ key }}"
+                   type="number"
+                   name="goalTarget"
+                   value="{% if own.goal_target is not none %}{{ own.goal_target }}{% endif %}"
+                   placeholder="{{ text.cm_goal_example_placeholder }}"
+                   data-number>
+            {% </field> %}
+        </fieldset>
+        <div class="field">
+            <label class="field__label" for="template-{{ key }}">{{ text.cm_name_template_label }}</label>
+            <input class="input"
+                   id="template-{{ key }}"
+                   type="text"
+                   name="template"
+                   value="{{ own.template }}"
+                   placeholder="{% if own.kind == "goal" %}{{ counters.goal_example }}{% else %}{{ counters.name_example }}{% endif %}"
+                   aria-describedby="template-{{ key }}-help">
+            <p class="field__hint" id="template-{{ key }}-help">
+                {{ counters.count_hint }} <span data-when="type"
+       data-is="goal"
+       {% if own.kind != "goal" %}hidden{% endif %}>{{ counters.goal_hint }}</span>
+            </p>
+        </div>
+    </div>
+</form>
+{% endcomponent own_counter %}

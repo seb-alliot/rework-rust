@@ -1,41 +1,41 @@
 {# What the modules import by name. The integrity goes with it: an `import`
    can't carry one. `static_integrity` is empty in development. Before any
    module script. #}
-{% set send = "js/shared/server/send_to_server.js" %}
-{% set read = "js/shared/server/read_from_server.js" %}
-{% set save_file = "js/shared/files/save_file.js" %}
-{% set place = "js/shared/look/place_by_button.js" %}
-{% set styles = "js/shared/look/computed_styles.js" %}
-{% set labels = "js/shared/look/labeled.js" %}
-{% set zones = "js/shared/dates/zoned_time.js" %}
-{% set dates = "js/shared/dates/local_dates.js" %}
-{% set floors = "js/pages/dashboard/economy/rpg/tower/floors.js" %}
-{% set undo = "js/shared/forms/undo.js" %}
-{% set notices = "js/shared/messages/notices.js" %}
-{% set live = "js/shared/live/live_updates.js" %}
-{% set parts = "js/shared/live/live_parts.js" %}
-{% set marks = "js/shared/look/discord_markdown.js" %}
-{% set actions = "js/shared/forms/declared_actions.js" %}
-{% set show = "js/shared/navigation/show_part.js" %}
-{% set page_visits = "js/shared/navigation/page_visits.js" %}
-{% set page_files = "js/shared/navigation/page_files.js" %}
-{% set thread_rules = "js/pages/dashboard/configuration/channels_management/auto_thread_rules.js" %}
-{% set conditions = "js/pages/dashboard/configuration/channels_management/conditions.js" %}
-{% set plan_times = "js/pages/dashboard/staff/planning/times.js" %}
-{% set plan_fields = "js/pages/dashboard/staff/planning/fields.js" %}
-{% set plan_invite = "js/pages/dashboard/staff/planning/invite.js" %}
-{% set plan_forms = "js/pages/dashboard/staff/planning/forms.js" %}
-{% set plan_bubble = "js/pages/dashboard/staff/planning/bubble.js" %}
-{% set plan_drag = "js/pages/dashboard/staff/planning/drag.js" %}
-{% set form_questions = "js/pages/dashboard/moderation/custom_forms/form_builder/questions.js" %}
-{% set form_preview = "js/pages/dashboard/moderation/custom_forms/form_builder/preview.js" %}
-{% set staff_moves = "js/pages/dashboard/staff/staff_management/staff_moves.js" %}
-{% set banner = "js/shared/files/pending_banner.js" %}
-{% set csv = "js/shared/files/csv_file.js" %}
-{% set xlsx = "js/shared/files/xlsx_file.js" %}
-{% set public_look = "js/shared/public/public_look.js" %}
-{% set transcript_look = "js/shared/public/transcript_look.js" %}
-{% set rich_editor = "js/vendor/rich_editor.js" %}
+{% set send = "shared/server/send_to_server.js" %}
+{% set read = "shared/server/read_from_server.js" %}
+{% set save_file = "shared/files/save_file.js" %}
+{% set place = "shared/look/place_by_button.js" %}
+{% set styles = "shared/look/computed_styles.js" %}
+{% set labels = "shared/look/labeled.js" %}
+{% set zones = "shared/dates/zoned_time.js" %}
+{% set dates = "shared/dates/local_dates.js" %}
+{% set floors = "pages/dashboard/economy/rpg/tower/floors.js" %}
+{% set undo = "shared/forms/undo.js" %}
+{% set notices = "shared/messages/notices.js" %}
+{% set live = "shared/live/live_updates.js" %}
+{% set parts = "shared/live/live_parts.js" %}
+{% set marks = "shared/look/discord_markdown.js" %}
+{% set actions = "shared/forms/declared_actions.js" %}
+{% set show = "shared/navigation/show_part.js" %}
+{% set page_visits = "shared/navigation/page_visits.js" %}
+{% set page_files = "shared/navigation/page_files.js" %}
+{% set thread_rules = "pages/dashboard/configuration/channels_management/auto_thread_rules.js" %}
+{% set conditions = "pages/dashboard/configuration/channels_management/conditions.js" %}
+{% set plan_times = "pages/dashboard/staff/planning/times.js" %}
+{% set plan_fields = "pages/dashboard/staff/planning/fields.js" %}
+{% set plan_invite = "pages/dashboard/staff/planning/invite.js" %}
+{% set plan_forms = "pages/dashboard/staff/planning/forms.js" %}
+{% set plan_bubble = "pages/dashboard/staff/planning/bubble.js" %}
+{% set plan_drag = "pages/dashboard/staff/planning/drag.js" %}
+{% set form_questions = "pages/dashboard/moderation/form_builder/questions.js" %}
+{% set form_preview = "pages/dashboard/moderation/form_builder/preview.js" %}
+{% set staff_moves = "pages/dashboard/staff/staff_management/staff_moves.js" %}
+{% set banner = "shared/files/pending_banner.js" %}
+{% set csv = "shared/files/csv_file.js" %}
+{% set xlsx = "shared/files/xlsx_file.js" %}
+{% set public_look = "shared/public/public_look.js" %}
+{% set transcript_look = "shared/public/transcript_look.js" %}
+{% set rich_editor = "vendor/rich_editor.js" %}
 {% set search_focus = "components/forms/search_focus.js" %}
 {% set channel_menu = "components/forms/channel_select.js" %}
 {% set server_channels = "components/forms/server_channels.js" %}
@@ -43,43 +43,46 @@
 {% set palette_search = "components/navigation/palette_search.js" %}
 {% set sheet_magnet = "components/layout/sheet_magnet.js" %}
 {% set server_list = "components/dashboard/server_list.js" %}
-{% set api_answers = "js/shared/server/api_answers.js" %}
-{# Built from `js/vendor/sentry_entry.js`: named only when Sentry is set. #}
-{% set sentry = "js/vendor/sentry.js" %}
+{% set api_answers = "shared/server/api_answers.js" %}
+{# Built from `vendor/sentry_entry.js`: named only when Sentry is set. #}
+{% set sentry = "vendor/sentry.js" %}
 {% set winter_sky = "components/seasonal/winter_sky.js" %}
-{% set site_shared = "js/shared/site/index.js" %}
+{% set site_shared = "pages/dashboard/community/site_page_editor/site_format/index.js" %}
 {# The texts of the automations' catalogue, in the visitor's language. #}
-{% set workflow_texts = "js/shared/workflow/texts.fr.js" if lang == "fr" else "js/shared/workflow/texts.en.js" %}
+{% set workflow_texts = "pages/dashboard/community/workflows/workflow_format/texts.fr.js" if lang == "fr" else "pages/dashboard/community/workflows/workflow_format/texts.en.js" %}
 {# Read by `pages/wrapped.html`, `pages/my_wrapped.html`, and the dashboard, which
    opens the portal to them. #}
 {% set wrapped_modules = [
-    ["texts", "js/pages/wrapped/texts.js"],
-    ["art", "js/pages/wrapped/art.js"],
-    ["stories", "js/pages/wrapped/slides/stories.js"],
-    ["sound", "js/pages/wrapped/slides/sound.js"],
-    ["slides", "js/pages/wrapped/slides/slides.js"],
-    ["player", "js/pages/wrapped/slides/player.js"],
-    ["recap", "js/pages/wrapped/recap.js"],
-    ["portal", "js/pages/wrapped/portal.js"],
-    ["share-images", "js/pages/wrapped/sharing/share_images.js"],
-    ["share", "js/pages/wrapped/sharing/share.js"],
-    ["experience", "js/pages/wrapped/experience.js"],
-    ["sharing", "js/pages/wrapped/sharing/sharing.js"],
-    ["discord", "js/pages/wrapped/sharing/discord.js"],
-    ["compare", "js/pages/wrapped/sharing/compare.js"],
-    ["reactions", "js/pages/wrapped/slides/reactions.js"]
+    ["texts", "pages/wrapped/texts.js"],
+    ["art", "pages/wrapped/art.js"],
+    ["stories", "pages/wrapped/slides/stories.js"],
+    ["sound", "pages/wrapped/slides/sound.js"],
+    ["slides", "pages/wrapped/slides/slides.js"],
+    ["player", "pages/wrapped/slides/player.js"],
+    ["recap", "pages/wrapped/recap.js"],
+    ["portal", "pages/wrapped/portal.js"],
+    ["share-images", "pages/wrapped/sharing/share_images.js"],
+    ["share", "pages/wrapped/sharing/share.js"],
+    ["experience", "pages/wrapped/experience.js"],
+    ["sharing", "pages/wrapped/sharing/sharing.js"],
+    ["discord", "pages/wrapped/sharing/discord.js"],
+    ["compare", "pages/wrapped/sharing/compare.js"],
+    ["reactions", "pages/wrapped/slides/reactions.js"]
 ] %}
 {# Read by the onboarding's page. #}
 {% set onboarding_modules = [
-    ["wizard", "js/pages/dashboard/onboarding/wizard.js"],
-    ["server", "js/pages/dashboard/onboarding/server.js"],
-    ["mapping", "js/pages/dashboard/onboarding/mapping.js"],
-    ["rewards", "js/pages/dashboard/onboarding/rewards.js"],
-    ["saves", "js/pages/dashboard/onboarding/saves.js"],
-    ["screens", "js/pages/dashboard/onboarding/screens.js"],
-    ["quick-setup", "js/pages/dashboard/onboarding/quick_setup.js"],
+    ["wizard", "pages/dashboard/onboarding/wizard.js"],
+    ["server", "pages/dashboard/onboarding/server.js"],
+    ["mapping", "pages/dashboard/onboarding/mapping.js"],
+    ["rewards", "pages/dashboard/onboarding/rewards.js"],
+    ["saves", "pages/dashboard/onboarding/saves.js"],
+    ["screens", "pages/dashboard/onboarding/screens.js"],
+    ["quick-setup", "pages/dashboard/onboarding/quick_setup.js"],
     ["build-sequence", "components/onboarding/build_sequence.js"],
-    ["count-up", "components/onboarding/count_up.js"]
+    ["channel-picker", "components/onboarding/channel_picker.js"],
+    ["moderation-sim", "components/onboarding/moderation_sim.js"],
+    ["count-up", "components/onboarding/count_up.js"],
+    ["live-preview", "components/onboarding/live_preview.js"]
 ] %}
 {# Read by the pages of the studio (`components/studio/`). #}
 {% set studio_modules = [
@@ -91,7 +94,7 @@
     ["studio-bound-fields", "components/studio/bound_fields.js"],
     ["studio-icon-picker", "components/studio/icon_picker.js"],
     ["image-picker", "components/forms/image_picker.js"],
-    ["gif-encoder", "js/vendor/gifenc.js"]
+    ["gif-encoder", "vendor/gifenc.js"]
 ] %}
 <script {% csp %} type="importmap">
 {

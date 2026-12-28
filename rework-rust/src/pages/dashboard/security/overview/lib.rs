@@ -1,6 +1,7 @@
 //! `/dashboard/{guild_id}/security`: the audit of the server, its score and
 //! what it found, as `SecurityAudit.svelte`. The filters are those of the
-//! address: `?severity=`, `?category=`, `?resolved=1`; its fixes send them too.
+//! address: `?severity=`, `?category=`, `?resolved=1`; its fixes send them too. The bot
+//! looks at the server on Discord for it: the page is shown first, then asks for it.
 mod finding_tile;
 mod report;
 mod report_filters;
@@ -30,7 +31,7 @@ use guild_raid_protection::security_audit;
 use report::Answer;
 use shown_report::{Shown, shown_report};
 use tools::{
-    answers::route_answers::{query_in, read_answer},
+    answers::route_answers::{query_in, read_long_answer},
     forms::htmx_forms::{
         check_action, is_from_htmx, leaving_for, refused, saying_partly, with_failure_message,
     },
@@ -103,8 +104,10 @@ struct OverviewPage<'a> {
     module: PageModule,
     /// The page, where its fixes are sent.
     here: String,
+    /// Where the page asks for the audit once it is open; `None` in the part it asks.
+    awaits: Option<String>,
     asked: Asked,
-    /// `None` when the bot doesn't answer.
+    /// `None` when the bot doesn't answer, or while it is awaited.
     shown: Option<Shown<'a>>,
     text: &'static Texts,
 }
@@ -216,17 +219,18 @@ async fn answer(
     })
 }
 
-/// The page, or its parts for htmx.
+/// The page, which waits for the audit, or its parts for htmx, with it.
 async fn show(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
     asked: Asked,
 ) -> Result<Response, Failure> {
-    let (shell, zone, answer) = tokio::join!(
-        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
-        visit.timezone(engine),
-        read_answer::<Answer>(async {
+    let audit = async {
+        if !is_from_htmx(&request.headers) {
+            return None;
+        }
+        let answer = read_long_answer::<Answer>(async {
             security_audit::read(
                 visit.engine(),
                 Own(visit.member.clone()),
@@ -234,7 +238,13 @@ async fn show(
                 visit.request_to("/raid-protection/audit"),
             )
             .await
-        }),
+        });
+        answer.await?.report
+    };
+    let (shell, zone, report) = tokio::join!(
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
+        visit.timezone(engine),
+        audit,
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -242,7 +252,6 @@ async fn show(
     let zone = zone?;
     let id = visit.guild_id();
     let is_off = state.is_off(MODULE);
-    let report = answer.and_then(|answer| answer.report);
     let shown = report
         .as_ref()
         .filter(|_| !is_off)
@@ -251,6 +260,7 @@ async fn show(
         is_off,
         module: PageModule::of(&state, id, MODULE, PATH),
         here: link_to(id, PATH),
+        awaits: (shell.is_some() && !is_off).then(|| asked.address(id)),
         asked,
         shown,
         text: kept_texts(texts::TEXTS),

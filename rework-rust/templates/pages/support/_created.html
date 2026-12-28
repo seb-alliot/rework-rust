@@ -1,0 +1,19 @@
+{# The link of a ticket, in place of the desk that opened it. `created`: a `Created` of
+   `pages/public_pages/support/writes.rs`. #}
+{% set text = created.text %}
+<div>
+    {% <section_card title={text.pub_ticket_saved} icon="check-circle"> %}
+    <div class="support-created">
+        {{ <callout level="success" title={created.title} text={text.pub_ticket_keep_link} /> }}
+        <div class="support-created__link">
+            <span id="support-link" data-support-link>{{ created.address }}</span>
+            <button type="button"
+                    class="btn btn-ghost btn-sm"
+                    data-copies="support-link"
+                    data-copied="{{ text.pwp_copied }}">{{ text.common_copy }}</button>
+            <a class="btn btn-primary btn-sm" href="{{ created.address }}">{{ text.pub_ticket_track }}</a>
+        </div>
+        {% if not created.has_email %}<p class="support-created__warning">{{ text.pub_ticket_no_email }}</p>{% endif %}
+    </div>
+    {% </section_card> %}
+</div>

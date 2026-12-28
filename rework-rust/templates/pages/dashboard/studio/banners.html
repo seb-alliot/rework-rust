@@ -12,7 +12,7 @@
           href='{% static "components/forms/image_picker.css" %}'>
     <link rel="stylesheet" href='{% static "components/studio/studio.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/studio/banners.css" %}'>
+          href='{% static "pages/dashboard/studio/banners/banners.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = studio.text %}
@@ -81,6 +81,6 @@
                 src='{% static "components/forms/image_picker.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/studio/banners.js" %}'></script>
+                src='{% static "pages/dashboard/studio/banners/banners.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

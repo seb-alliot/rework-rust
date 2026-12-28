@@ -2,11 +2,9 @@
 {# `configuration`: a `Configuration` of `pages/administration/configuration.rs`. #}
 {% block styles %}
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/admin/bot_status.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/configuration.css" %}'>
+          href='{% static "pages/administration/configuration/configuration.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = configuration.text %}
@@ -20,20 +18,22 @@
                     {% if is_on %}
                         {{ <admin_badge label={text.cns_cfg_on} tone="warning" dot={true} pulse={true} /> }}
                         <button class="btn btn-primary btn-md"
-                                type="button"
-                                data-writes="POST /api/admin/config"
-                                data-body='{"maintenance": false}'
-                                data-tells-why>{{ text.d7_maintenance_deactivate }}</button>
+                                type="submit"
+                                form="console-action"
+                                formaction="/admin/config/maintenance"
+                                name="maintenance"
+                                value="false">{{ text.d7_maintenance_deactivate }}</button>
                     {% else %}
                         {{ <admin_badge label={text.cns_cfg_off} dot={true} /> }}
                         <button class="btn btn-danger btn-md"
-                                type="button"
-                                data-writes="POST /api/admin/config"
-                                data-body='{"maintenance": true}'
+                                type="submit"
+                                form="console-action"
+                                formaction="/admin/config/maintenance"
+                                name="maintenance"
+                                value="true"
                                 data-confirms="{{ text.d7_maintenance_activate }}&#10;{{ text.d7_maintenance_off_desc }}"
                                 data-confirms-label="{{ text.cns_cfg_turn_on }}"
-                                data-confirms-tone="danger"
-                                data-tells-why>{{ text.d7_maintenance_activate }}</button>
+                                data-confirms-tone="danger">{{ text.d7_maintenance_activate }}</button>
                     {% endif %}
                 {% endset %}
                 {% if is_on %}
@@ -55,11 +55,12 @@
                 </div>
                 <button class="btn btn-secondary btn-sm" type="button" data-rereads>{{ <icon name="refresh-cw" size={13} /> }}{{ text.cns_refresh }}</button>
                 <button class="btn btn-danger btn-sm"
-                        type="button"
-                        data-writes="DELETE /api/admin/errors"
+                        type="submit"
+                        form="console-action"
+                        formaction="/admin/config/errors/remove"
                         data-confirms="{{ text.d7_purge_logs_confirm }}"
                         data-confirms-label="{{ text.d7_purge }}"
-                        data-tells-why
+                        data-confirms-tone="danger"
                         {% if not configuration.groups %}disabled{% endif %}>
                     {{ <icon name="trash" size={13} /> }}
                     {{ text.cns_cfg_purge_all }}
@@ -96,13 +97,14 @@
                                         {% endif %}
                                     </a>
                                     <button class="btn btn-ghost btn-sm btn-icon"
-                                            type="button"
+                                            type="submit"
+                                            form="console-action"
+                                            formaction="/admin/config/errors/{{ group.id }}/remove"
                                             title="{{ text.cns_cfg_purge_group }}"
                                             aria-label="{{ text.cns_cfg_purge_group }}"
-                                            data-writes="DELETE /api/admin/errors?group={{ group.id }}"
                                             data-confirms="{{ group.question }}"
                                             data-confirms-label="{{ text.d7_purge }}"
-                                            data-tells-why>{{ <icon name="trash" size={14} /> }}</button>
+                                            data-confirms-tone="danger">{{ <icon name="trash" size={14} /> }}</button>
                                 </div>
                                 {% if group.opened %}
                                     <div class="bot-error__times">

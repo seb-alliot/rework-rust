@@ -1,0 +1,64 @@
+{# What the apprentice is given to do. `shown`: as for `tutoring_period`. #}
+{% component tutoring_missions(shown, text, @csrf_token: string) %}
+{% set address = shown.address %}
+{% set missions = shown.missions %}
+<div id="tu-missions" hx-target="this" hx-select="#tu-missions">
+{% <section_card> %}
+<div class="tu-step__head">
+    <h2>{{ text.tu_missions_title }}</h2>
+    {% if missions.list %}<a class="tu-link" href="{{ missions.list.open }}">{{ missions.list.open_label }}</a>{% endif %}
+</div>
+{% if missions.list %}
+    {% set list = missions.list %}
+    {% if list.items %}
+        <ul class="tu-missions">
+            {% for mission in list.items %}
+                <li>
+                    <a href="{{ mission.href }}"
+                       {% if mission.done %}class="is-done"{% endif %}>
+                        {% if mission.done %}
+                            {{ <icon name="check-circle" size={14} /> }}
+                        {% else %}
+                            {{ <icon name="circle" size={14} /> }}
+                        {% endif %}
+                        <code>{{ mission.key }}</code><span>{{ mission.title }}</span>{{ <badge label={mission.column} /> }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="tu-quiet">{{ text.tu_missions_empty }}</p>
+    {% endif %}
+    {% if shown.coaches %}
+        <form class="tu-inline"
+              method="post"
+              action="{{ address }}/missions"
+              hx-post="{{ address }}/missions"
+              hx-disabled-elt="find button[type=submit]">
+            <input type="hidden" name="runique_form" value="new_mission">
+            {% csrf %}
+            <input class="input"
+                   name="title"
+                   maxlength="200"
+                   required
+                   placeholder="{{ text.tu_mission_ph }}"
+                   aria-label="{{ text.tu_mission_ph }}">
+            {{ <button label={text.tu_mission_add} kind="submit" size="sm" icon="plus" /> }}
+        </form>
+        <p class="tu-quiet">{{ text.tu_missions_hint }}</p>
+    {% endif %}
+{% elif missions.may_create %}
+    <p class="tu-quiet">{{ text.tu_missions_none }}</p>
+    <p>
+        <button class="btn btn-secondary btn-sm"
+                type="submit"
+                form="tu-missions-list">
+            {{ <icon name="list-checks" size={15} /> }}{{ text.tu_missions_create }}
+        </button>
+    </p>
+    {{ <action_form id="tu-missions-list" address={address ~ "/missions-list"} hidden={true} /> }}
+{% else %}
+    <p class="tu-quiet">{{ text.tu_missions_none_apprentice }}</p>
+{% endif %}
+{% </section_card> %}
+</div>
+{% endcomponent tutoring_missions %}

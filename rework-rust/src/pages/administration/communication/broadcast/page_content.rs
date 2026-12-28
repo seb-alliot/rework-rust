@@ -8,8 +8,9 @@ use super::{
     page_texts::{SAID, TEXTS},
 };
 use crate::broadcast::{
-    answers::{BotEmoji, Draft, Log, Media, SavedTemplate, Servers},
+    answers::{BotEmoji, Draft, Log, Media, SavedTemplate, Server, Servers},
     channels::{Channels, Choice},
+    followed::Followed,
     history::{History, Report},
     library::{Emoji, Library, Templates},
 };
@@ -96,6 +97,7 @@ pub(super) struct BroadcastPage {
     pub(super) templates: Templates,
     pub(super) emojis: Vec<Emoji>,
     pub(super) channels: Channels,
+    followed: Followed,
     history: History,
     report: Option<Report>,
     said: &'static Texts,
@@ -130,6 +132,13 @@ pub(super) struct Answers {
     pub(super) emojis: Vec<BotEmoji>,
 }
 
+impl Answers {
+    pub(super) fn server(&self, id: &str) -> Option<&Server> {
+        let read = self.servers.as_ref().ok()?;
+        read.guilds.iter().find(|server| server.id == id)
+    }
+}
+
 impl Known {
     pub(super) fn of(
         servers: &Servers,
@@ -152,7 +161,12 @@ impl Known {
 }
 
 impl BroadcastPage {
-    pub(super) fn of(answers: Answers, report: Option<Report>, asked: &str) -> Self {
+    pub(super) fn of(
+        answers: Answers,
+        report: Option<Report>,
+        followed: Followed,
+        asked: &str,
+    ) -> Self {
         let (servers, unread) = match answers.servers {
             Ok(read) => (read, None),
             Err(why) => (Servers::default(), Some(why)),
@@ -206,6 +220,7 @@ impl BroadcastPage {
             templates,
             emojis: answers.emojis.into_iter().map(Emoji::of).collect(),
             channels,
+            followed,
             history,
             report,
             said: kept_texts(SAID),

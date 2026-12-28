@@ -1,0 +1,137 @@
+{# The form of a kind of ticket. #}
+{# What is asked before it opens. #}
+{% component tkc_kind_form(kind, settings, here: string, text) %}
+{% set k = "tkc-type-" ~ kind.at %}{% set n = "ticketTypes_" ~ kind.at ~ "_" %}{% set v = kind.values %}{% set s = settings %}{% set questions = n ~ "formCustomFields" %}
+<div class="tkc-editor__pane" data-pane="form" hidden>
+    <label class="tkc-switch">
+        {{ <toggle
+            name={n ~ "formEnabled"}
+            label={text.e1_tickets_enable_form}
+            checked={v.formEnabled}
+        /> }}<span><strong>{{ text.e1_tickets_enable_form }}</strong><small>{{ text.e1_tickets_enable_form_desc }}</small></span>
+    </label>
+    <div class="tkc-part" data-when="{{ n }}formEnabled" data-is="on" data-stays-sent>
+        <div class="tkc-questions" data-rows data-most="5">
+            <input type="hidden" name="{{ questions }}" value="">
+            <div class="tkc-questions__head">
+                <span>{{ text.e1_tickets_custom_questions }} <small data-question-count>{{ kind.questions | length }}/5</small></span>
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-adds
+                        hx-get="{{ here }}/config/types/{{ kind.at }}/questions/line"
+                        hx-include="[name='{{ questions }}']"
+                        hx-target="next .tkc-question-list"
+                        hx-swap="beforeend"
+                        hx-sync="this:queue all">
+                    {{ <icon name="plus" size={14} /> }}{{ text.e1_tickets_add_question }}
+                </button>
+            </div>
+            <div class="tkc-empty"
+                 data-no-questions
+                 {% if kind.questions %}hidden{% endif %}>
+                <p>{{ text.e1_tickets_no_question }}</p>
+                <small>{{ text.e1_tickets_no_question_hint }}</small>
+            </div>
+            <ul class="tkc-question-list">
+                {% for question in kind.questions %}
+                    {{ <tkc_question question={question} list={questions} settings={s} text={text} /> }}
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endcomponent tkc_kind_form %}
+{# A question of the form of a kind: the line `question.at` of its list `list`. #}
+{% component tkc_question(question, list: string, settings, text) %}
+{% set n = list ~ "_" ~ question.at ~ "_" %}{% set key = "tkc-" ~ list ~ "-" ~ question.at %}
+<li class="tkc-question" data-row>
+    <fieldset class="tk-unboxed">
+        <input type="hidden" name="{{ list }}" value="{{ question.at }}">
+        <input type="hidden" name="{{ n }}id" value="{{ question.id }}">
+        <div class="tkc-question__head">
+            <span class="tkc-question__number"
+                  data-numbered="{{ settings.question_number }}"></span>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-removes
+                    aria-label="{{ text.e1_tickets_type_delete }}">
+                {{ <icon name="trash-2" size={14} /> }}
+            </button>
+        </div>
+        <div class="tkc-grid2">
+            <div class="field">
+                <label class="field__label" for="{{ key }}-label">{{ text.e1_tickets_field_question }}</label>
+                <input class="input"
+                       id="{{ key }}-label"
+                       name="{{ n }}label"
+                       value="{{ question.label }}"
+                       placeholder="{{ text.e1_tickets_field_question_ph }}"
+                       data-question-label>
+            </div>
+            <div class="field">
+                <label class="field__label" for="{{ key }}-hint">{{ text.e1_tickets_field_hint }}</label>
+                <input class="input"
+                       id="{{ key }}-hint"
+                       name="{{ n }}placeholder"
+                       value="{{ question.placeholder }}"
+                       placeholder="{{ text.e1_tickets_field_hint_ph }}">
+            </div>
+        </div>
+        <div class="tkc-grid2 tkc-grid2--end">
+            <div class="field">
+                <label class="field__label" for="{{ key }}-style">{{ text.e1_tickets_answer_type }}</label>
+                <select class="input" id="{{ key }}-style" name="{{ n }}style">
+                    {% for option in settings.answer_styles %}
+                        <option value="{{ option.value }}"
+                                {% if option.value == question.style %}selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <label class="tkc-inline">
+                {{ <toggle name={n ~ "required"} label={text.e1_tickets_field_required} checked={question.required} /> }}{{ text.e1_tickets_field_required }}
+            </label>
+        </div>
+        <div class="field"
+             data-when="{{ n }}style"
+             data-is="SELECT RADIO"
+             data-stays-sent>
+            <label class="field__label" for="{{ key }}-choices">{{ text.e1_tickets_field_choices }}</label>
+            <input class="input"
+                   id="{{ key }}-choices"
+                   name="{{ n }}choices"
+                   value="{{ question.choices }}"
+                   placeholder="{{ text.e1_tickets_field_choices_ph }}">
+            <p class="field__hint" data-when="{{ n }}style" data-is="RADIO" data-stays-sent>
+                {{ text.e1_tickets_field_choices_radio_hint }}
+            </p>
+        </div>
+        {# The script offers the lists asked before, and their answers. #}
+        <div class="tkc-grid2" data-condition hidden>
+            <div class="field">
+                <label class="field__label" for="{{ key }}-condition">{{ text.tkbr_condition }}</label>
+                <select class="input" id="{{ key }}-condition" name="{{ n }}showIfField">
+                    <option value="">{{ text.tkbr_always }}</option>
+                    {% if question.show_if_field %}
+                        <option value="{{ question.show_if_field }}" selected></option>
+                    {% endif %}
+                </select>
+            </div>
+            <div class="field" data-condition-answer hidden>
+                <label class="field__label" for="{{ key }}-answer">{{ text.tkbr_value }}</label>
+                <select class="input" id="{{ key }}-answer" name="{{ n }}showIfValue">
+                    <option value="">{{ text.tkbr_pick }}</option>
+                    {% if question.show_if_value %}
+                        <option value="{{ question.show_if_value }}" selected>{{ question.show_if_value }}</option>
+                    {% endif %}
+                </select>
+            </div>
+        </div>
+        <p class="tkc-info"
+           data-when="{{ n }}style"
+           data-is="SELECT RADIO FILE"
+           data-stays-sent>
+            {{ <icon name="info" size={12} /> }}{{ text.e1_tickets_field_interactive_hint }}
+        </p>
+    </fieldset>
+</li>
+{% endcomponent tkc_question %}

@@ -25,7 +25,7 @@ pub(super) struct Event {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Question {
-    id: String,
+    pub(super) id: String,
     pub(super) number: usize,
     pub(super) text: String,
     options: Vec<String>,
@@ -60,7 +60,6 @@ impl Question {
                     is_picked: picked == Some(place),
                 })
                 .collect(),
-            id: self.id,
             text: self.text,
             image: self.image_url.filter(|image| !image.is_empty()),
         }

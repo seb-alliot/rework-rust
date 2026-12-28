@@ -1,0 +1,110 @@
+{# The sheet of an invitation. Of `_invitations_content.html`. #}
+{% set sheet = invitations.sheet %}
+{% set badges -%}
+    {% for badge in sheet.badges %}{{ <badge label={badge.label} tone={badge.tone} icon={badge.icon} /> }}{% endfor %}
+{%- endset %}
+{% <modal
+    id="iv-sheet"
+    title={sheet.title}
+    close_label={text.d7_inv_close_view}
+    description={text.d7_inv_moderation_view}
+    size="xl"
+    closes_to={sheet.closes_to}
+> %}
+{# Its views and its filters draw it alone again: the dialog stays open. #}
+<div class="iv-sheet"
+     id="iv-sheet-content"
+     data-page-part
+     hx-target="this"
+     hx-select="#iv-sheet-content">
+    <aside class="iv-sheet__rail">
+        {{ <identity_card
+            title={sheet.code}
+            subtitle={"discord.gg/" ~ sheet.code}
+            banner_url={sheet.banner_url}
+            pictures={sheet.pictures}
+            badges_html={badges}
+            facts={sheet.facts}
+        /> }}
+        <div class="iv-sheet__pair">
+            <button class="btn btn-primary btn-sm"
+                    type="button"
+                    data-copies-link="{{ sheet.link }}">
+                {{ <icon name="copy" size={14} /> }}{{ text.d7_inv_copy_link }}
+            </button>
+            {{ <button label={text.d7_inv_view_server} href={sheet.server or ""} icon="globe" size="sm" disabled={not sheet.server} /> }}
+        </div>
+        {% if invitations.may_moderate and not sheet.is_missing %}
+            <div class="iv-sheet__actions">
+                <button class="btn btn-secondary btn-sm"
+                        type="submit"
+                        form="invitations-changes"
+                        formaction="{{ links }}{{ sheet.code }}/{% if sheet.is_suspended %}restore{% else %}suspend{% endif %}{{ invitations.sheet_query }}">
+                    {% if sheet.is_suspended %}
+                        {{ <icon name="play" size={14} /> }}
+                    {% else %}
+                        {{ <icon name="pause" size={14} /> }}
+                    {% endif %}
+                    {% if sheet.is_suspended %}
+                        {{ text.d7_inv_restore_btn }}
+                    {% else %}
+                        {{ text.d7_inv_suspend_btn }}
+                    {% endif %}
+                </button>
+                <button class="btn btn-danger btn-sm"
+                        type="submit"
+                        form="invitations-changes"
+                        formaction="{{ links }}{{ sheet.code }}/purge{{ invitations.sheet_query }}"
+                        data-confirms-label="{{ text.d7_purge }}"
+                        data-confirms-tone="danger"
+                        data-confirms="{{ sheet.purge_confirm }}">
+                    {{ <icon name="trash-2" size={14} /> }}{{ text.d7_inv_purge_btn }}
+                </button>
+                {% if sheet.inviter_id %}
+                    <button class="btn btn-danger btn-sm"
+                            type="submit"
+                            form="invitations-changes"
+                            formaction="{{ inviters }}{{ sheet.inviter_id }}/purge{{ invitations.sheet_query }}"
+                            data-confirms-label="{{ text.d7_purge }}"
+                            data-confirms-tone="danger"
+                            data-confirms="{{ text.d7_inv_cascade_confirm }}&#10;&#10;{{ text.d7_inv_cascade_desc }}">
+                        {{ <icon name="trash-2" size={14} /> }}{{ text.d7_inv_purge_cascade_btn }}
+                    </button>
+                {% endif %}
+                <button class="btn btn-danger btn-sm"
+                        type="submit"
+                        form="invitations-changes"
+                        formaction="{{ links }}{{ sheet.code }}/delete{{ invitations.query }}"
+                        data-confirms="{{ sheet.delete_confirm }}&#10;&#10;{{ text.d7_inv_delete_permanent }}">
+                    {{ <icon name="x" size={14} /> }}{{ text.d7_inv_delete_btn }}
+                </button>
+            </div>
+        {% endif %}
+    </aside>
+    <div class="iv-sheet__main stack">
+        {% if sheet.is_missing %}
+            {{ <callout text={text.d7_inv_load_error} level="danger" /> }}
+        {% else %}
+            <div class="iv-sheet__bar" hx-boost="true">
+                {{ <filters label={text.d7_inv_moderation_view} filters={sheet.views} /> }}
+                {{ <filters label={text.d7_inv_joins_trend} filters={sheet.days} /> }}
+            </div>
+            {% if sheet.resume %}
+                {% include "pages/dashboard/moderation/invitations/sheet/_summary.html" %}
+            {% endif %}
+            {% if sheet.view == "retention" %}
+                {% include "pages/dashboard/moderation/invitations/sheet/_retention.html" %}
+            {% endif %}
+            {% if sheet.view == "qualite" %}
+                {% include "pages/dashboard/moderation/invitations/sheet/_quality.html" %}
+            {% endif %}
+            {% if sheet.view == "temporalite" %}
+                {% include "pages/dashboard/moderation/invitations/sheet/_timing.html" %}
+            {% endif %}
+            {% if sheet.people %}
+                {% include "pages/dashboard/moderation/invitations/sheet/_people.html" %}
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% </modal> %}

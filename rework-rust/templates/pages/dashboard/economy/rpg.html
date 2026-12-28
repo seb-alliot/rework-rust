@@ -5,8 +5,6 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
@@ -18,8 +16,6 @@
     <link rel="stylesheet"
           href='{% static "components/economy/difficulties.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/inline_feedback.css" %}'>
@@ -28,20 +24,18 @@
     <link rel="stylesheet"
           href='{% static "components/forms/color_picker.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/rpg/game_rules.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/economy/rpg.css" %}'>
+          href='{% static "pages/dashboard/economy/rpg/rpg.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/economy/rpg/tower.css" %}'>
+          href='{% static "pages/dashboard/economy/rpg/tower/tower.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/economy/_rpg_content.html" %}
@@ -85,13 +79,13 @@
                 src='{% static "components/economy/difficulties.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/economy/rpg.js" %}'></script>
+                src='{% static "pages/dashboard/economy/rpg/rpg.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/economy/rpg/tower/tower.js" %}'></script>
+                src='{% static "pages/dashboard/economy/rpg/tower/tower.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/economy/rpg/tower/map_editor.js" %}'></script>
+                src='{% static "pages/dashboard/economy/rpg/tower/map_editor.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/forms/live_errors.js" %}'></script>

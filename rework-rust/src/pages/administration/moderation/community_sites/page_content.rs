@@ -36,7 +36,6 @@ pub(super) struct SitesPage {
     pub(super) sites: Vec<SiteRow>,
     /// Where `{slug}` is the site suspended.
     pub(super) suspend_title: String,
-    pub(super) reasons: String,
     pub(super) text: &'static Texts,
 }
 

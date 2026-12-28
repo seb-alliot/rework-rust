@@ -1,0 +1,127 @@
+{# The roles of Discord taken as grades, and the levels of the grades. #}
+{% component staff_import_form(form, roles, text, @csrf_token: string) %}
+{% <modal id="import-form" title={form.title} description={text.sx_import_desc} close_label={text.common_close} closes_to={form.closes_to}> %}
+{% if form.imported %}
+    <div class="stack">
+        <div class="staff-import-result">
+            <div class="is-success">
+                <b>{{ form.imported.imported }}</b><small>{{ text.sx_import_added }}</small>
+            </div>
+            <div>
+                <b>{{ form.imported.skipped }}</b><small>{{ text.sx_import_skipped }}</small>
+            </div>
+            <div>
+                <b>{{ form.imported.total }}</b><small>{{ text.sx_import_total }}</small>
+            </div>
+        </div>
+        <div class="form-buttons">
+            <a class="btn btn-secondary" href="{{ form.closes_to }}" data-closes>{{ text.common_close }}</a>
+        </div>
+    </div>
+{% else %}
+<form class="stack"
+      method="post"
+      action="{{ form.address }}"
+      hx-post="{{ form.address }}"
+      data-asks-bot
+      hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="runique_form" value="imported_role">
+    {% csrf %}
+    <div class="stack">
+        {% <field id="import-role" label={text.sm_field_import_role}> %}
+        <select class="input" id="import-role" name="discordRoleId" required>
+            <option value="">{{ text.sm_option_choose_role }}</option>
+            {% for role in roles %}
+                <option value="{{ role.id }}"
+                        {% if role.id == form.role %}selected{% endif %}>{{ role.name }}</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+        {% <field id="import-grade" label={text.sm_field_import_grade}> %}
+        <select class="input" id="import-grade" name="grade" required>
+            <option value="">{{ text.sm_option_choose_grade }}</option>
+            {% for grade in form.grades %}
+                <option value="{{ grade }}"{% if grade == form.grade %} selected{% endif %}>{{ grade }}</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+    </div>
+    <div class="form-buttons">
+        <a class="btn btn-ghost" href="{{ form.closes_to }}" data-closes>{{ text.common_cancel }}</a>
+        <button class="btn btn-primary" type="submit">
+            {{ <icon name="download" size={15} /> }}{{ text.sm_btn_launch_import }}
+        </button>
+    </div>
+</form>
+{% endif %}
+{% </modal> %}
+{% endcomponent staff_import_form %}
+{% component staff_levels_form(form, text, @csrf_token: string) %}
+{% <modal id="levels-form" title={text.sx_clr_title} description={text.sx_clr_subtitle} close_label={text.common_close} closes_to={form.closes_to}> %}
+<div class="stack" hx-boost="true">
+    {% if form.levels %}
+        <ul class="staff-levels">
+            {% for level in form.levels %}
+                <li>
+                    <span class="staff-levels__dot"
+                          data-style="background: {{ level.color or 'transparent' }}"
+                          aria-hidden="true"></span><b>{{ level.name }}</b><small>{{ level.rank }}</small><a class="btn btn-ghost btn-sm btn-icon"
+   href="{{ level.edit }}"
+   aria-label="{{ level.edit_label }}"
+   title="{{ level.edit_label }}">{{ <icon name="pencil" size={15} /> }}</a>
+                    <button class="btn btn-danger btn-sm btn-icon"
+                            type="submit"
+                            form="staff-deeds"
+                            formaction="{{ level.delete }}"
+                            data-confirms-tone="danger"
+                            data-confirms="{{ level.confirms }}"
+                            aria-label="{{ level.delete_label }}"
+                            title="{{ level.delete_label }}">
+                        {{ <icon name="trash" size={15} /> }}
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="staff-levels__empty">{{ text.sx_clr_empty }}</p>
+    {% endif %}
+    <form class="stack staff-levels__form"
+          method="post"
+          action="{{ form.address }}"
+          hx-post="{{ form.address }}"
+          hx-disabled-elt="find button[type=submit]">
+        <input type="hidden" name="runique_form" value="level">
+        {% csrf %}
+        <p class="field__label">{{ form.form_title }}</p>
+        {% <field id="level-name" label={text.sx_clr_name} required={true}> %}
+        <input class="input"
+               id="level-name"
+               name="name"
+               type="text"
+               maxlength="50"
+               required
+               value="{{ form.name }}"
+               placeholder="{{ text.sx_clr_name_placeholder }}"
+               autocomplete="off">
+        {% </field> %}
+        <div class="field-pair">
+            {{ <optional_color color={form.color} reset={text.common_reset} /> }}
+            {% <field id="level-rank" label={text.sx_clr_rank} hint={text.sx_clr_rank_hint}> %}
+            <input class="input staff-roles__number"
+                   id="level-rank"
+                   name="rank"
+                   type="number"
+                   min="0"
+                   max="1000"
+                   value="{{ form.rank }}"
+                   aria-describedby="level-rank-help">
+            {% </field> %}
+        </div>
+        <div class="form-buttons">
+            {% if form.cancel %}<a class="btn btn-ghost" href="{{ form.cancel }}">{{ text.common_cancel }}</a>{% endif %}
+            {{ <button label={form.submit} kind="submit" variant="primary" /> }}
+        </div>
+    </form>
+</div>
+{% </modal> %}
+{% endcomponent staff_levels_form %}

@@ -43,8 +43,6 @@ pub(super) struct BulkStatus {
     label: String,
     asks_one: String,
     asks_many: String,
-    /// `{updated}` is read in the answer of the bot.
-    changed: String,
 }
 
 #[derive(Serialize)]
@@ -87,8 +85,6 @@ struct StatusPick {
     value: &'static str,
     label: String,
     is_current: bool,
-    /// Said once picked.
-    changed: String,
 }
 
 #[derive(Serialize)]
@@ -122,7 +118,6 @@ impl Badge {
 impl BulkStatus {
     pub(super) fn all() -> Vec<Self> {
         let told = text("cns_fb_bulk_told");
-        let changed = text_with("admin_feedback_bulk_done", &[("count", "{updated}")]);
         STATUSES
             .into_iter()
             .map(|(value, name, _)| {
@@ -135,7 +130,6 @@ impl BulkStatus {
                     value,
                     asks_one: ask("cns_fb_bulk_ask_one"),
                     asks_many: ask("cns_fb_bulk_ask_many"),
-                    changed: changed.clone(),
                     label,
                 }
             })
@@ -186,14 +180,10 @@ impl Panel {
             date: moment(&report.created_at),
             statuses: STATUSES
                 .into_iter()
-                .map(|(value, name, _)| {
-                    let label = text(name);
-                    StatusPick {
-                        value,
-                        is_current: value == status,
-                        changed: text_with("toast_status_changed", &[("label", &label)]),
-                        label,
-                    }
+                .map(|(value, name, _)| StatusPick {
+                    value,
+                    is_current: value == status,
+                    label: text(name),
                 })
                 .collect(),
             messages: report.messages.into_iter().map(Said::of).collect(),

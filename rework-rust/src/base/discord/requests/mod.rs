@@ -1,6 +1,14 @@
 //! Asking Discord, and changing something there.
+mod addresses;
 pub mod api;
+pub mod attached_files;
 pub mod changes;
+mod kind;
 pub mod messages;
 pub mod oauth;
 pub mod recent;
+pub mod shared_webhook;
+pub mod webhooks;
+
+pub(crate) use addresses::checked_id;
+pub use kind::Kind;

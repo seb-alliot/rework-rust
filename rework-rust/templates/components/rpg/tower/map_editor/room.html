@@ -1,0 +1,146 @@
+{# One value of a setting of the picked room. `picks`: `Pick`s of `tower/map_editor/mod.rs`.
+   `is_number`: sent as one. #}
+{% component rpg_tower_pick(setting: string, label: string, picks, hint: string = "", kind: string = "radio", is_number: bool = false) %}
+<fieldset class="settings-form field">
+    <legend class="field__label"{% if hint %} title="{{ hint }}"{% endif %}>{{ label }}</legend>
+    <div class="tower-picks">
+        {% for pick in picks %}
+            <label {% if pick.hint %}title="{{ pick.hint }}"{% endif %}>
+                <input type="{{ kind }}"
+                       name="room-{{ setting }}"
+                       value="{{ pick.value }}"
+                       data-room="{{ setting }}"
+                       {% if is_number %}data-number{% endif %}>
+                {{ pick.label }}
+            </label>
+        {% endfor %}
+    </div>
+    {% if body %}{{ body }}{% endif %}
+</fieldset>
+{% endcomponent rpg_tower_pick %}
+{% component rpg_tower_room_number(setting: string, label: string, usual: integer, min: integer, max: integer) %}
+<div class="field">
+    <label class="field__label" for="room-{{ setting }}">{{ label }}</label>
+    <input class="input"
+           id="room-{{ setting }}"
+           type="number"
+           data-room="{{ setting }}"
+           data-usual="{{ usual }}"
+           min="{{ min }}"
+           max="{{ max }}">
+    {% if body %}{{ body }}{% endif %}
+</div>
+{% endcomponent rpg_tower_room_number %}
+{# The settings of the picked room, those of its kind shown by the script. The limits are
+   the bot's (`rpgTowerMap.ts`). #}
+{% component rpg_tower_room(editor, text) %}
+<p class="tower-nothing" data-no-room>{{ text.eco_tower_map_select_hint }}</p>
+<section class="tower-room" data-room-panel hidden>
+    <header>
+        <b data-room-name></b><small data-shows="room-place"></small>
+    </header>
+    <button class="btn btn-ghost btn-sm"
+            type="button"
+            data-does="pick-sample"
+            title="{{ text.eco_tower_map_pipette_tip }}">
+        {{ <icon name="copy" size={14} /> }}{{ text.eco_tower_map_pipette_use }}
+    </button>
+    <fieldset class="settings-form stack">
+        <div data-for="WANDERER" data-option>
+            {% <rpg_tower_pick setting="wanderRadius" label={text.eco_tower_map_wander_radius} picks={editor.radii} is_number={true}> %}
+            <p class="field__hint" data-shows="patrol"></p>
+            {% </rpg_tower_pick> %}
+        </div>
+        <div data-for="PRISONER" data-option>
+            {{ <rpg_tower_pick setting="captive" label={text.eco_tower_map_captive} picks={editor.captives} /> }}
+        </div>
+        <div data-for="COLLAPSE" data-option>
+            {% <rpg_tower_room_number setting="collapseSteps" label={text.eco_tower_map_collapse_steps} usual={10} min={3} max={40}> %}
+            <p class="field__hint" data-shows="collapse"></p>
+            <p class="field__hint">{{ text.eco_tower_map_collapse_guardian }}</p>
+            {% </rpg_tower_room_number> %}
+        </div>
+        <div data-for="TOLL" data-option>
+            {% <rpg_tower_room_number setting="tollGold" label={text.eco_tower_map_toll_gold} usual={60} min={1} max={10000}> %}
+            <p class="field__hint">{{ text.eco_tower_map_toll_hint }}</p>
+            {% </rpg_tower_room_number> %}
+        </div>
+        <div data-for="TRIAL" data-option>
+            {% <rpg_tower_pick setting="waves" label={text.eco_tower_map_waves} picks={editor.waves} is_number={true}> %}
+            <p class="field__hint">{{ text.eco_tower_map_waves_hint }}</p>
+            {% </rpg_tower_pick> %}
+        </div>
+        <div data-for="MONSTER ELITE BOSS COLLAPSE WANDERER PRISONER" data-option>
+            <div class="field">
+                <label class="field__label" for="room-foe">{{ text.eco_tower_map_foe }}</label>
+                <select class="input" id="room-foe" data-room="foe"></select>
+            </div>
+        </div>
+        <div data-for="MONSTER ELITE BOSS TRIAL AMBUSH COLLAPSE WANDERER PRISONER"
+             data-option>
+            {% <rpg_tower_pick
+                setting="powerPercent"
+                label={text.eco_tower_map_power}
+                hint={text.eco_tower_map_power_tip}
+                picks={editor.powers}
+                is_number={true}
+            > %}
+            <p class="field__hint">
+                <b data-shows="power"></b> {{ text.eco_tower_map_power_hint }}
+            </p>
+            <label class="tower-check"
+                   title="{{ text.eco_tower_map_power_reward_tip }}"
+                   data-power-reward>
+                <input type="checkbox" data-room="powerReward">
+                <span data-shows="power-reward"></span>
+            </label>
+            {% </rpg_tower_pick> %}
+        </div>
+        <div data-for="MONSTER ELITE BOSS COLLAPSE WANDERER PRISONER" data-option>
+            {% <rpg_tower_pick setting="traits" label={editor.traits_label} hint={text.eco_tower_map_traits_tip} picks={editor.traits} kind="checkbox"> %}
+            <p class="field__hint">{{ text.eco_tower_map_traits_hint }}</p>
+            {% </rpg_tower_pick> %}
+        </div>
+        <div data-for="BOSS COLLAPSE" data-option>
+            {{ <rpg_tower_pick setting="mechanic" label={text.eco_tower_map_mechanic} picks={editor.mechanics} /> }}
+        </div>
+        <div data-for="TRIAL" data-option>
+            <label class="tower-check" title="{{ text.eco_tower_map_trial_reward_tip }}">
+                <input type="checkbox" data-room="trialReward">
+                {{ text.eco_tower_map_trial_reward }}
+            </label>
+        </div>
+        <div data-for="EVENT" data-option>
+            {{ <rpg_tower_pick setting="event" label={text.eco_tower_map_event} picks={editor.events} /> }}
+        </div>
+        <div data-for="CHEST" data-option>
+            {{ <rpg_tower_pick setting="chest" label={text.eco_tower_map_chest} picks={editor.chests} /> }}
+        </div>
+        <div data-for="CAMPFIRE" data-option>
+            {{ <rpg_tower_room_number setting="healPercent" label={text.eco_tower_map_heal} usual={35} min={5} max={100} /> }}
+        </div>
+        <div class="stack" data-for="MERCHANT" data-option>
+            {{ <rpg_tower_pick
+                setting="offers"
+                label={text.eco_tower_map_offers}
+                picks={editor.offers}
+                kind="checkbox"
+            /> }}{{ <rpg_tower_room_number
+                setting="pricePercent"
+                label={text.eco_tower_map_price}
+                usual={100}
+                min={10}
+                max={500}
+            /> }}
+        </div>
+        <p class="field__hint" data-no-option>{{ text.eco_tower_map_no_option }}</p>
+        <div data-for="ELITE CHEST TRIAL">
+            <label class="tower-check">
+                <input type="checkbox" data-room="key">
+                <span><b>{{ text.eco_tower_map_key }}</b><small>{{ text.eco_tower_map_key_tip }}</small></span>
+            </label>
+        </div>
+    </fieldset>
+    <p class="field__hint" data-room-hint></p>
+</section>
+{% endcomponent rpg_tower_room %}

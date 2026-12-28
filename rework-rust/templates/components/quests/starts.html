@@ -1,0 +1,27 @@
+{# What a new quest may start from. `starts`: `quests.templates` of
+   `pages/dashboard/economy/quests/lib.rs`; `address`: the page. #}
+{% component quest_starts(starts, address: string, text) %}
+<div data-revealed>
+{% <section_card title={text.que_choose_template} description={text.que_template_subtitle} icon="compass"> %}
+<ul class="quest-templates" hx-boost="true">
+    {% for start in starts %}
+        <li>
+            <a href="{{ start.href }}">{{ <icon
+                name={start.icon}
+                size={20}
+            /> }}<b>{{ start.name }}</b><span>{{ start.description }}</span><small>{{ start.details }}</small></a>
+        </li>
+    {% endfor %}
+    <li>
+        <a href="{{ address }}?new=blank">{{ <icon
+            name="plus"
+            size={20}
+        /> }}<b>{{ text.que_custom_title }}</b><span>{{ text.que_custom_desc }}</span></a>
+    </li>
+</ul>
+<div class="form-buttons" hx-boost="true">
+    {{ <button label={text.que_btn_cancel} href={address} variant="ghost" /> }}
+</div>
+{% </section_card> %}
+</div>
+{% endcomponent quest_starts %}

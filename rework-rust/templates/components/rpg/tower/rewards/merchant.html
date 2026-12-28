@@ -1,0 +1,50 @@
+{# `form`: a `MerchantForm` of `pages/dashboard/economy/rpg/tower/merchant.rs`. #}
+{% component rpg_tower_merchant(form, saves: string, may_manage: bool, text, @csrf_token: string) %}
+{{ <rpg_tower_parts parts={form.parts} /> }}
+{% <rpg_tower_part id="tower-merchant" lists="merchant.offers" saves={saves} may_manage={may_manage} text={text}> %}
+    <input type="hidden" name="shown" value="merchant.offers">
+    <fieldset class="settings-form"{% if not may_manage %} disabled{% endif %}>
+        {% <section_card title={text.eco_tower_merchant_title} description={text.eco_tower_merchant_desc} icon="coins"> %}
+        <div class="stack">
+            <div class="rpg-heading">
+                <h3>{{ text.eco_tower_merchant_offers }}</h3>
+                <p>{{ text.eco_tower_merchant_offers_hint }}</p>
+            </div>
+            <div class="tower-goods">
+                {% for good in form.goods %}
+                    <div class="rpg-row">
+                        <label class="tower-good">
+                            <input type="checkbox"
+                                   name="merchant.offers"
+                                   value="{{ good.id }}"
+                                   {% if good.is_sold %}checked{% endif %}>
+                            <b>{{ <icon name={good.icon} size={14} /> }}{{ good.name }}</b><span>{{ good.hint }}</span>
+                        </label>
+                        {{ <rpg_figures figures={good.figures} prefix="tower" /> }}
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="field-pair">
+                {{ <rpg_figures figures={form.potion_heals} prefix="tower" /> }}
+            </div>
+            <div class="tower-tiles" aria-live="polite">
+                {% for shown in form.preview %}
+                    <div class="rpg-preview tower-prices">
+                        <b>{{ shown.label }}</b><span title="{{ text.eco_tower_merchant_potion }}">{{ <icon
+                            name="flask-conical"
+                            size={12}
+                        /> }}<b data-price="potion" data-floor="{{ shown.floor }}"></b></span><span title="{{ text.eco_tower_merchant_heal }}">{{ <icon
+                            name="heart"
+                            size={12}
+                        /> }}<b data-price="heal" data-floor="{{ shown.floor }}"></b></span><span title="{{ text.eco_tower_merchant_gear }}">{{ <icon
+                            name="swords"
+                            size={12}
+                        /> }}<b data-price="gear" data-floor="{{ shown.floor }}"></b></span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% </section_card> %}
+    </fieldset>
+{% </rpg_tower_part> %}
+{% endcomponent rpg_tower_merchant %}

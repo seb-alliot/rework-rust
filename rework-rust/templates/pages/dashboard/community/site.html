@@ -7,8 +7,6 @@
 {% block styles %}
     <link rel="stylesheet"
           href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/analytics/bar_list.css" %}'>
@@ -17,20 +15,14 @@
     <link rel="stylesheet"
           href='{% static "components/analytics/series_chart.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/site/funnel_card.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/site/template_thumb.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/community/site.css" %}'>
+          href='{% static "pages/dashboard/community/site/site.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/community/_site_content.html" %}
@@ -44,26 +36,26 @@
             src='{% static "components/layout/modal.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/site/creation.js" %}'></script>
+            src='{% static "pages/dashboard/community/site/creation.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/site/agent_banner.js" %}'></script>
+            src='{% static "pages/dashboard/community/site/agent_banner.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/site/overview.js" %}'></script>
+            src='{% static "pages/dashboard/community/site/overview.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/site/appearance.js" %}'></script>
+            src='{% static "pages/dashboard/community/site/appearance.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/site/images.js" %}'></script>
+            src='{% static "pages/dashboard/community/site/images.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/site/menu.js" %}'></script>
+            src='{% static "pages/dashboard/community/site/menu.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/site/growth.js" %}'></script>
+            src='{% static "pages/dashboard/community/site/growth.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/site/settings.js" %}'></script>
+            src='{% static "pages/dashboard/community/site/settings.js" %}'></script>
 {% endblock scripts %}

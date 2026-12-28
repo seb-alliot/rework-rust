@@ -4,7 +4,6 @@
     {{ invitations.text.iv_page_title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
@@ -13,12 +12,7 @@
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/analytics/tag_joins_card.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/data/identity_card.css" %}'>
     <link rel="stylesheet"
@@ -28,7 +22,7 @@
     <link rel="stylesheet"
           href='{% static "components/analytics/bar_list.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/invitations.css" %}'>
+          href='{% static "pages/dashboard/moderation/invitations/invitations.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/moderation/_invitations_content.html" %}
@@ -42,5 +36,5 @@
             src='{% static "components/layout/modal.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/moderation/invitations.js" %}'></script>
+            src='{% static "pages/dashboard/moderation/invitations/invitations.js" %}'></script>
 {% endblock scripts %}

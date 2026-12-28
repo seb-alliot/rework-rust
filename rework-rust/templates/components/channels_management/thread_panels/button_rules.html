@@ -1,0 +1,69 @@
+{# Who may open a thread with a button, how many and how often. Its fields name the form
+   `own`. #}
+{% component panel_button_rules(button, edited, key: string, own: string, settings, limits, text) %}
+<h5>{{ text.tp_rules_title }}</h5>
+<div class="field-pair">
+    {% <field id={"open-" ~ key} label={text.tp_max_open_label} hint={text.tp_zero_unlimited}> %}
+    <input form="panel-button-{{ key }}" class="input"
+           id="open-{{ key }}"
+           type="number"
+           name="maxOpenPerMember"
+           min="0"
+           max="{{ limits.open }}"
+           value="{{ settings.max_open_per_member }}"
+           data-times="1"
+           aria-describedby="open-{{ key }}-help">
+    {% </field> %}
+    {% <field id={"wait-" ~ key} label={text.tp_cooldown_label} hint={text.tp_zero_none}> %}
+    <input form="panel-button-{{ key }}" class="input"
+           id="wait-{{ key }}"
+           type="number"
+           name="cooldownMinutes"
+           min="0"
+           max="{{ limits.cooldown }}"
+           step="1"
+           value="{{ button.cooldown_minutes }}"
+           data-times="60"
+           aria-describedby="wait-{{ key }}-help">
+    {% </field> %}
+    {% <field id={"claim-" ~ key} label={text.tp_claim_label} hint={text.tp_claim_hint}> %}
+    <input form="panel-button-{{ key }}" class="input"
+           id="claim-{{ key }}"
+           type="number"
+           name="claimAfterDays"
+           min="0"
+           max="{{ limits.claim_days }}"
+           value="{{ settings.claim_after_days }}"
+           data-times="1"
+           aria-describedby="claim-{{ key }}-help">
+    {% </field> %}
+    {% <field
+        id={"allowed-" ~ key}
+        label={text.tp_allowed_roles_label}
+        hint={text.tp_allowed_roles_hint}
+    > %}{{ <multi_select form={own}
+        id={"allowed-" ~ key}
+        name="allowedRoleIds"
+        options={edited.roles}
+        options_from="roles"
+        values={settings.allowed_role_ids}
+        placeholder={text.tp_roles_placeholder}
+        described_by={"allowed-" ~ key ~ "-help"}
+        most={limits.roles}
+    /> }}{% </field> %}
+</div>
+<fieldset class="settings-form"
+          data-when="target"
+          data-is="private"
+          data-stays-sent
+          {% if settings.target != "private" %}hidden{% endif %}>
+    {% <settings_row
+        label={text.tp_join_requests_label}
+        description={text.tp_join_requests_hint}
+    > %}{{ <toggle form={own}
+        name="joinRequests"
+        label={text.tp_join_requests_label}
+        checked={settings.join_requests}
+    /> }}{% </settings_row> %}
+</fieldset>
+{% endcomponent panel_button_rules %}

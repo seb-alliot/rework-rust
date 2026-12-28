@@ -1,0 +1,87 @@
+{# The roles the levels give, each saved alone and the part drawn again.
+   `rewards`: a `Rewards` of `pages/dashboard/leveling/member_levels/tab_pages/progression.rs`. #}
+{% component level_rewards(rewards, address: string, may_manage: bool, text) %}
+{% set reward_form = rewards.form %}
+<div class="stack"
+     id="level-rewards"
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% if may_manage %}
+        <form class="stack"
+              method="post"
+              action="{{ address }}/progression/rewards"
+              hx-post="{{ address }}/progression/rewards">
+            {% form.reward_form.runique_form %}
+            {% form.reward_form.csrf_token %}
+            <div class="field-pair">
+                {% <field id="reward-level" label={text.lv_reward_level}> %}
+                <input class="input"
+                       id="reward-level"
+                       type="number"
+                       name="level"
+                       min="1"
+                       required
+                       placeholder="5">
+                {% </field> %}
+                {% <field
+                    id="reward-role"
+                    label={text.lv_reward_role}
+                > %}{{ <searchable_select
+                    id="reward-role"
+                    name="roleId"
+                    options={rewards.roles}
+                    placeholder={text.lv_choose_role}
+                    show_id={false}
+                /> }}{% </field> %}
+            </div>
+            {% set needs = {"level": text.common_reason_fill_field, "roleId": text.common_reason_pick_role} %}
+            <button class="btn btn-secondary"
+                    type="submit"
+                    disabled
+                    data-needs="{{ needs | json_encode }}">
+                {{ <icon name="plus" size={15} /> }}{{ text.lv_add_reward }}
+            </button>
+        </form>
+    {% endif %}
+    <div class="table-scroll">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ text.lv_level }}</th>
+                    <th scope="col">{{ text.lv_role }}</th>
+                    {% if may_manage %}
+                        <th scope="col">
+                            <span class="sr-only">{{ text.lv_actions }}</span>
+                        </th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for reward in rewards.rows %}
+                    <tr data-level="{{ reward.level }}">
+                        <td>
+                            Lvl <span>{{ reward.level }}</span> <small class="level-unreachable" hidden>{{ text.lv_reward_unreachable }}</small>
+                        </td>
+                        <td {% if reward.is_gone %}class="is-gone" title="{{ text.lv_missing_ref_hint }}"{% endif %}>{{ reward.role }}</td>
+                        {% if may_manage %}
+                            <td>
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="submit"
+                                        form="reward-removal"
+                                        formaction="{{ address }}/progression/rewards/{{ reward.id }}/delete"
+                                        aria-label="{{ text.lv_delete_reward }}"
+                                        title="{{ text.lv_delete_reward }}">
+                                    {{ <icon name="trash-2" size={14} /> }}
+                                </button>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+                <tr class="level-none">
+                    <td colspan="3">{{ text.lv_no_reward }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endcomponent level_rewards %}

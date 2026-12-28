@@ -6,11 +6,9 @@
     <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/performance.css" %}'>
+          href='{% static "pages/administration/performance/performance.css" %}'>
 {% endblock styles %}
 {% block actions %}
     {% set text = performance.text %}
@@ -91,5 +89,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+            src='{% static "pages/administration/shared/searched_list.js" %}'></script>
 {% endblock scripts %}

@@ -1,0 +1,75 @@
+{# Takes over the tickets another bot left: `ticket_import.js`. The channels are looked
+   for by the first form, ticked in the second one, then taken over. `here`: the page,
+   whose answers are `pages/dashboard/staff/_ticket_import_step.html`. #}
+{% component ticket_import(here: string, text, @csrf_token: string) %}
+{% <modal id="ticket-import" title={text.ti_title} description={text.ti_subtitle} size="xl" close_label={text.common_close}> %}
+<div class="tki"
+     data-import-label="{{ text.ti_import }}"
+     data-found="{{ text.ti_found }}"
+     data-scanning="{{ text.ti_scanning }}"
+     data-importing="{{ text.ti_importing }}">
+    <form method="post"
+          action="{{ here }}/config/import/scan"
+          hx-post="{{ here }}/config/import/scan"
+          hx-target="#ticket-import-lines"
+          hx-swap="innerHTML"
+          data-asks-bot
+          data-searches>
+        <input type="hidden" name="runique_form" value="foreign_ticket_search">
+        {% csrf %}
+        <fieldset class="tk-unboxed tki">
+            <div class="field">
+                <label class="field__label" for="ticket-import-categories">{{ text.ti_categories }}</label>
+                {{ <multi_select
+                    id="ticket-import-categories"
+                    name="categoryIds"
+                    options={[]}
+                    values={[]}
+                    placeholder={text.ti_categories_ph}
+                    options_from="categories"
+                /> }}
+                <p class="field__hint">{{ text.ti_categories_hint }}</p>
+            </div>
+            <div class="tki__run">
+                <button class="btn btn-secondary" type="submit">{{ text.ti_scan }}</button>
+                <p class="tk-quiet" id="ticket-import-progress" role="status"></p>
+            </div>
+        </fieldset>
+    </form>
+    <div class="tki__next" id="ticket-import-next" data-next></div>
+    <form method="post"
+          action="{{ here }}/config/import/apply"
+          hx-post="{{ here }}/config/import/apply"
+          hx-target="#ticket-import-next"
+          hx-swap="innerHTML"
+          data-asks-bot
+          data-takes
+          hidden>
+        <input type="hidden" name="runique_form" value="foreign_tickets">
+        {% csrf %}
+        <input type="hidden" name="categoryIds" id="ticket-import-searched">
+        <fieldset class="tk-unboxed tki__found">
+            <div class="tki__head">
+                <label class="tki__all">
+                    <input type="checkbox" data-all>
+                    {{ text.ti_toggle_all }}
+                </label>
+                <p class="tk-quiet" data-count></p>
+            </div>
+            <ul class="tki__list" id="ticket-import-lines">
+            </ul>
+            <label class="tkc-switch tkc-switch--end">
+                <span>{{ text.ti_post_panel }}</span>{{ <toggle name="postPanel" label={text.ti_post_panel} checked={true} /> }}
+            </label>
+            <label class="tkc-switch tkc-switch--end">
+                <span>{{ text.ti_transcripts }}</span>{{ <toggle name="transcripts" label={text.ti_transcripts} checked={true} /> }}
+            </label>
+            {{ <callout text={text.ti_old_bot} level="info" /> }}
+            <div class="tki__end">
+                <button class="btn btn-primary" type="submit" data-imports disabled></button>
+            </div>
+        </fieldset>
+    </form>
+</div>
+{% </modal> %}
+{% endcomponent ticket_import %}

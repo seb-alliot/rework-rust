@@ -1,14 +1,12 @@
 //! Which channel is what: each element of the server template is one the server has,
 //! one to create, or nothing. `steps/map-access.js` draws the lines, from the template
 //! the page read.
-use runique::{prelude::*, translation::Lang};
+use runique::prelude::*;
 
-use crate::{preview_text::example_pieces, screen_frame::Frame};
+use crate::{preview_text::example_pieces, screen_frame::Frame, server_language::ServerLanguage};
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
-use guild_core::language;
 use tools::{
-    answers::route_answers::read_answer,
     discord::discord_text::Piece,
     writing::{
         kept_texts::kept_texts,
@@ -17,7 +15,6 @@ use tools::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/map-access.html";
-const USUAL_LANGUAGE: &str = "fr";
 
 /// The sections of the server template asked together, their title and their icon.
 const SECTIONS: [(&str, &str, &str); 8] = [
@@ -111,16 +108,8 @@ struct Explained {
     example: Vec<Piece>,
 }
 
-#[derive(Deserialize)]
-struct ServerLanguage {
-    locale: String,
-}
-
 pub async fn show_map_access(visit: Visit) -> Result<Response, Failure> {
-    let language =
-        read_answer::<ServerLanguage>(language::read(visit.engine(), visit.member.clone()))
-            .await
-            .map_or_else(|| USUAL_LANGUAGE.to_owned(), |read| read.locale);
+    let language = ServerLanguage::of(&visit).await;
     let screen = MappingScreen {
         frame: Frame::of("map-access"),
         sections: SECTIONS
@@ -132,9 +121,7 @@ pub async fn show_map_access(visit: Visit) -> Result<Response, Failure> {
             })
             .collect(),
         explained: EXPLAINED.into_iter().map(Explained::of).collect(),
-        usual_channel: Lang::from(language.as_str())
-            .get("dashboard.bot_ch_general")
-            .into_owned(),
+        usual_channel: language.text("bot_ch_general"),
         said: kept_texts(SAID),
         text: kept_texts(TEXTS),
     };

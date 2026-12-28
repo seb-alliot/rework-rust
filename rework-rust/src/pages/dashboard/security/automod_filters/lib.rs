@@ -34,6 +34,7 @@ use tools::{
     forms::{
         form_choices::with_missing_ids,
         htmx_forms::{is_from_htmx, refused, saved_form, saying_failed},
+        htmx_places::page_again,
     },
     page::page_links::link_to,
     writing::{
@@ -145,7 +146,7 @@ fn show(
 ) -> impl Future<Output = Result<Response, Failure>> {
     Box::pin(async move {
         let (shell, content) = tokio::join!(
-            page_frame::load(engine, &visit.member, FILTERS),
+            page_frame::load_asked(engine, &visit.member, FILTERS, &request.headers),
             tab_shown(visit, tab),
         );
         let Some((shell, state)) = shell? else {
@@ -163,13 +164,18 @@ fn show(
         };
         let form = blank::<CardSettings>(&request, CardSettings::NAME);
         request.context.insert("cards_form", &form);
-        let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
-        let (template, shell) = if is_parts {
-            (PARTS, None)
-        } else {
-            (TEMPLATE, Some(&shell))
-        };
-        Ok(render_page(request, template, shell, "filters", &page))
+        if shell.is_none() && page.content.is_none() {
+            // The whole page says what can't be read.
+            return Ok(page_again());
+        }
+        let template = if shell.is_some() { TEMPLATE } else { PARTS };
+        Ok(render_page(
+            request,
+            template,
+            shell.as_ref(),
+            "filters",
+            &page,
+        ))
     })
 }
 

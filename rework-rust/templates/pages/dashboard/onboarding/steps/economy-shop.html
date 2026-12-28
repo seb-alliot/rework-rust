@@ -1,0 +1,51 @@
+{# `screen`: a `ShopScreen` of `pages/dashboard/onboarding/steps/economy_shop.rs`. #}
+{% set text = screen.text %}
+{% set preview %}
+    {{ <onboarding_live_preview channel={screen.channel} title={text.onb_economy_shop_preview_title} /> }}
+{% endset %}
+{% set footer %}
+    <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+    {{ <onboarding_action label={text.obx_continue} busy_label={text.obx_creating} does="applies" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.onb_economy_shop_title}
+    lead={text.onb_economy_shop_lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div class="shop-step"
+     data-shop="{{ screen.choices | json_encode }}"
+     data-said="{{ screen.said | json_encode }}">
+    {% for item in screen.items %}
+        <div>
+            {{ <onboarding_toggle_card value={item.key} label={item.name} pitch={item.description} emoji={item.emoji} /> }}
+            {# Under the card: a button holds no field. The script judges the price. #}
+            {% set form_id = "shop-" ~ item.key %}
+            {% set price_id = "price-" ~ item.key %}
+            {% <action_form
+                id={form_id}
+                class="shop-step__price"
+                address={screen.address ~ "/shop"}
+                named={screen.form}
+                swap="none"
+                unchecked={true}
+                hidden={true}
+            > %}
+            {% for field in item.sent %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+            <label for="{{ price_id }}">{{ text.onb_economy_shop_price }}</label>
+            <input class="input"
+                   id="{{ price_id }}"
+                   type="number"
+                   name="price"
+                   min="0"
+                   step="10"
+                   value="{{ item.price }}">
+            <span class="shop-step__currency"><span data-emoji></span> <span data-currency></span></span>
+            <span class="shop-step__effect">{{ item.effect }}</span>
+            {% </action_form> %}
+        </div>
+    {% endfor %}
+    <p class="shop-step__count" data-count></p>
+</div>
+{% </onboarding_screen> %}

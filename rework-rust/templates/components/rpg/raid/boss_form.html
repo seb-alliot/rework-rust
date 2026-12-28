@@ -1,0 +1,61 @@
+{# `form`: a `Form` of `pages/dashboard/economy/rpg/raid/boss.rs`. The spells are sent in
+   the order they are shown: the page's script puts the picked ones first. #}
+{% component rpg_raid_boss_form(form, address: string, text, @csrf_token: string) %}
+{% <modal id="edits-boss-form" title={form.title} close_label={text.common_close} size="lg" closes_to={address}> %}
+<div data-feedback="boss-form" hidden></div>
+{% <sent_form name="raid_boss_details" address={form.saves} id="boss-form" checks={true}> %}
+    <input type="hidden" name="kept" value="{{ form.kept }}">
+    {% <section_card> %}
+    <div class="stack">
+        <div class="rpg-named">
+            <div class="field">
+                <span class="field__label">{{ text.eco_bestiary_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}
+                </div>
+                {% <field id="boss-name" label={text.eco_bestiary_name} required={true}> %}
+                <input class="input"
+                       id="boss-name"
+                       name="name"
+                       required
+                       pattern=".*\S.*"
+                       data-refused="{{ text.eco_toast_missing_fields }}"
+                       maxlength="60"
+                       value="{{ form.name }}">
+                {% </field> %}
+            </div>
+            {% <field
+                id="boss-text"
+                label={text.eco_bestiary_desc_field}
+                required={true}
+            > %}<textarea class="input" id="boss-text" name="description" rows="2" required data-refused="{{ text.eco_toast_missing_fields }}" maxlength="400">{{ form.description }}</textarea>{% </field> %}
+            <div class="rpg-figures">
+                {{ <rpg_figures figures={form.figures} prefix="boss" /> }}
+            </div>
+            {% <settings_row
+                label={text.eco_bestiary_enabled_title}
+                description={text.eco_raid_enabled_desc}
+            > %}{{ <toggle
+                name="enabled"
+                label={text.eco_bestiary_enabled_title}
+                checked={form.is_on}
+            /> }}{% </settings_row> %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.eco_raid_spells_title} description={text.eco_raid_spells_desc} icon="sparkles"> %}
+        <div class="rpg-scopes" data-spells>
+            {% for spell in form.spells %}
+                <label>
+                    <input type="checkbox"
+                           name="spellIds"
+                           value="{{ spell.id }}"
+                           {% if spell.is_picked %}checked{% endif %}>
+                    <b>{{ <icon name={spell.icon} size={14} /> }}{{ spell.name }}
+                        {% if spell.phase %}{{ <badge label={spell.phase} tone="warning" /> }}{% endif %}
+                        </b><span>{{ spell.description }}</span><span>{{ spell.wait }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+            {% </section_card> %}
+            {{ <rpg_form_end text={text} /> }}
+        {% </sent_form> %}
+{% </modal> %}
+    {% endcomponent rpg_raid_boss_form %}

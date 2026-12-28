@@ -9,11 +9,10 @@ use runique::{
 
 use super::rights::{self, Rights, RightsMap};
 use crate::{
-    access::InGuild,
+    access::{InGuild, is_being_set_up},
     modules::{self, states::States},
 };
 use base_discord::server_content::server;
-use base_settings::SETTINGS;
 use base_web::response::Failure;
 
 /// The modules the setup of a server configures before anything is paid for:
@@ -65,10 +64,9 @@ impl Sections {
             return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
         };
         if let Some(module) = module {
-            let is_being_set_up = SETTINGS.onboarding
-                && guild.onboarding_completed_at.is_none()
-                && SET_UP_FIRST.contains(&module);
-            if running.get(module) == Some(&false) && !is_being_set_up {
+            let is_settled_first =
+                is_being_set_up(guild.onboarding_completed_at) && SET_UP_FIRST.contains(&module);
+            if running.get(module) == Some(&false) && !is_settled_first {
                 return Err(module_off(module));
             }
         }

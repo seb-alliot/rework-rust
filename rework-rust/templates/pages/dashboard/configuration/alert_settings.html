@@ -5,12 +5,9 @@
     {{ alerts.text.nset_page_title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/bare_fields.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
@@ -19,7 +16,7 @@
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/beside.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/configuration/alert_settings.css" %}'>
+          href='{% static "pages/dashboard/configuration/alert_settings/alert_settings.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = alerts.text %}

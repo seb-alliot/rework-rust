@@ -7,7 +7,7 @@ use runique::{
     },
 };
 
-use super::Done;
+use super::{Done, tower_floors::save_floors};
 use crate::tower as tower_tab;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
@@ -44,6 +44,8 @@ pub(super) async fn save_one(visit: &Visit, request: &Page, what: &str) -> Optio
         }
         "raid" | "clan-bridge" | "rules" => save_settings(visit, request).await,
         "tower-settings" => save_towers(visit, request).await,
+        "tower-floors" => save_floors(visit, request, false).await,
+        "clan-tower-floors" => save_floors(visit, request, true).await,
         "tower-rewards" => save_tower_reward(visit, request).await,
         _ => return None,
     })

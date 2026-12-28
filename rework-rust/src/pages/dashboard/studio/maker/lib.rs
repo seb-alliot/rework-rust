@@ -1,6 +1,7 @@
 //! `/dashboard/{guild_id}/studio`, as `Studio.svelte`: badges and words made of emojis,
 //! the icon of a role, a text that scrolls, every emoji of Discord, and those of the
 //! server. The images are drawn by `components/studio/`, the bot puts them on Discord.
+mod drawn_images;
 mod library;
 mod page_texts;
 mod routes;
@@ -180,13 +181,13 @@ async fn given_roles(visit: &Visit) -> Vec<RoleChoice> {
 }
 
 fn role_icon_address(guild_id: &str) -> String {
-    format!("/api/dashboard/guilds/{guild_id}/studio/role-icon")
+    link_to(guild_id, &format!("{PATH}/role-icon"))
 }
 
 fn shown_tool<'a>(guild_id: &str, tool: &'a StudioTool) -> ShownTool<'a> {
     ShownTool {
         tool,
-        emojis_address: format!("/api/dashboard/guilds/{guild_id}/emojis"),
+        emojis_address: link_to(guild_id, &format!("{PATH}/emojis/add")),
         role_icon_address: role_icon_address(guild_id),
         text: kept_texts(TEXTS),
     }

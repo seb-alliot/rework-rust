@@ -3,9 +3,7 @@
    page. `ghosts.js` leads the cleanup in two steps. #}
 {% component ghosts(ghosts, text, @csrf_token: string) %}
 <div class="ghosts"
-     data-ghosts
-     data-api="{{ ghosts.api }}"
-     data-failed="{{ text.ghost_error }}">
+     data-ghosts>
     <div class="ghosts__head">
         <div>
             <h2 class="ghosts__title">
@@ -247,8 +245,6 @@
         <div class="ghosts__prune"
              data-ghost-prune
              data-reason="{{ ghosts.prune_reason }}"
-             data-summary="{{ text.ghost_prune_summary }}"
-             data-never="{{ text.ghost_never }}"
              data-pick-one="{{ text.common_reason_select_one }}">
             {# Filled in from the preview, once its number is written. #}
             <form method="post"
@@ -276,34 +272,27 @@
                     {% endfor %}
                 </div>
             </div>
-            <button class="ghosts__button ghosts__button--wide"
-                    type="button"
-                    data-ghost-previews
-                    data-busy="{{ text.ghost_prune_previewing }}">
-                {{ <icon name="search" size={14} /> }}<span>{{ text.ghost_prune_preview }}</span>
-            </button>
-            <div class="ghosts__preview" data-ghost-preview hidden>
-                <div class="ghosts__summary">
-                    <span data-ghost-summary></span>
-                    <p data-ghost-truncated hidden>{{ text.ghost_prune_truncated }}</p>
-                </div>
-                <p class="ghosts__safe" data-ghost-safe hidden>{{ text.ghost_prune_empty }}</p>
-                <div data-ghost-found hidden>
-                    <div class="ghosts__candidates" data-ghost-candidates></div>
-                    <div class="ghosts__confirm">
-                        <label for="ghost-confirm">
-                            {{ text.ghost_prune_confirm_label }} <strong data-ghost-count></strong>
-                        </label>
-                        <input class="input"
-                               id="ghost-confirm"
-                               type="text"
-                               inputmode="numeric"
-                               autocomplete="off"
-                               data-ghost-confirm>
-                        <p data-ghost-mismatch hidden>{{ text.ghost_prune_confirm_mismatch }}</p>
-                    </div>
-                </div>
-            </div>
+            <form method="post"
+                  action="{{ ghosts.here }}/preview"
+                  hx-post="{{ ghosts.here }}/preview"
+                  hx-target="#ghost-preview"
+                  hx-swap="innerHTML"
+                  data-asks-bot
+                  data-ghost-asks>
+                <input type="hidden" name="runique_form" value="silent_cleanup">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="statuses">
+                <button class="ghosts__button ghosts__button--wide"
+                        type="submit"
+                        data-busy="{{ text.ghost_prune_previewing }}">
+                    {{ <icon name="search" size={14} /> }}<span>{{ text.ghost_prune_preview }}</span>
+                </button>
+            </form>
+            <div class="ghosts__preview"
+                 id="ghost-preview"
+                 aria-live="polite"
+                 data-ghost-preview
+                 hidden></div>
         </div>
         {% </modal> %}
     {% endif %}

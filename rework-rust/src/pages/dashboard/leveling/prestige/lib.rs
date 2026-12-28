@@ -34,6 +34,7 @@ use tab_pages::events::Events;
 use tab_pages::gains::GainsTab;
 use tab_pages::ladder::LadderTab;
 use tab_pages::leaderboard::Board;
+use tab_pages::population::show_population;
 use tab_pages::presets::Home;
 use tab_pages::{announcements, events, gains, ladder, leaderboard, presets};
 use tools::{
@@ -123,7 +124,6 @@ pub struct Asked {
 #[derive(Serialize)]
 struct PrestigePage<'a> {
     address: String,
-    api: String,
     is_off: bool,
     may_manage: bool,
     module: PageModule,
@@ -224,7 +224,6 @@ fn show(
             .filter(|count| *count > 0);
         let mut page = PrestigePage {
             address: link_to(id, PATH),
-            api: format!("/api/dashboard/guilds/{id}/ranked"),
             is_off,
             may_manage,
             module,

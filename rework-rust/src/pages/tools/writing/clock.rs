@@ -148,6 +148,11 @@ pub(super) fn short_month(month0: u32) -> &'static str {
     SHORT_MONTHS[language()][month0 as usize]
 }
 
+/// `janvier`, or `January`, then the others.
+pub fn month_names() -> &'static [&'static str; 12] {
+    &MONTHS[language()]
+}
+
 pub fn capitalized(text: &str) -> String {
     let mut letters = text.chars();
     letters.next().map_or_else(String::new, |first| {

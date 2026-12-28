@@ -1,0 +1,116 @@
+{# Who writes in the wiki and the blog, and where publications are announced. Sent
+   with the form of the settings, which every field names. #}
+{% component site_writing(writing, text) %}
+{% <section_card title={text.ste_editors} description={text.ste_editors_desc} icon="pencil"> %}
+<div class="st-settings">
+    {% if writing.wiki %}
+        <fieldset class="st-editors">
+            <legend class="st-strong">{{ text.ste_editors_wiki }}</legend>
+            <div class="st-editors__list">
+                {% for role in writing.wiki.editors %}
+                    {% if role.is_gone %}
+                        <input type="checkbox"
+                               form="st-settings-form"
+                               name="wikiEditorRoleIds"
+                               value="{{ role.id }}"
+                               checked
+                               hidden>
+                    {% else %}
+                        <label class="st-check">
+                            <input type="checkbox"
+                                   form="st-settings-form"
+                                   name="wikiEditorRoleIds"
+                                   value="{{ role.id }}"
+                                   {% if role.is_picked %}checked{% endif %}>
+                            <span {% if role.color %}data-style="color: {{ role.color }};"{% endif %}>@{{ role.name }}</span>
+                        </label>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </fieldset>
+    {% endif %}
+    {% if writing.blog %}
+        <fieldset class="st-editors">
+            <legend class="st-strong">{{ text.ste_editors_blog }}</legend>
+            <div class="st-editors__list">
+                {% for role in writing.blog.editors %}
+                    {% if role.is_gone %}
+                        <input type="checkbox"
+                               form="st-settings-form"
+                               name="blogEditorRoleIds"
+                               value="{{ role.id }}"
+                               checked
+                               hidden>
+                    {% else %}
+                        <label class="st-check">
+                            <input type="checkbox"
+                                   form="st-settings-form"
+                                   name="blogEditorRoleIds"
+                                   value="{{ role.id }}"
+                                   {% if role.is_picked %}checked{% endif %}>
+                            <span {% if role.color %}data-style="color: {{ role.color }};"{% endif %}>@{{ role.name }}</span>
+                        </label>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </fieldset>
+    {% endif %}
+</div>
+{% </section_card> %}
+{% <section_card title={text.ste_announces} description={text.ste_announces_desc} icon="bell"> %}
+<div class="st-settings">
+    {% if writing.wiki %}
+        {% <field id="st-settings-wiki-channel" label={text.ste_announce_wiki}> %}
+        <select class="input"
+                id="st-settings-wiki-channel"
+                form="st-settings-form"
+                name="wikiAnnounceChannelId" data-channel-list>
+            <option value="">{{ text.ste_announce_none }}</option>
+            {% for channel in writing.wiki.channels %}
+                <option value="{{ channel.id }}"
+                        {% if channel.is_picked %}selected{% endif %}>
+                    #
+                    {% if channel.is_gone %}
+                        {{ channel.id }}
+                    {% else %}
+                        {{ channel.name }}
+                    {% endif %}
+                </option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+    {% endif %}
+    {% if writing.blog %}
+        {% <field id="st-settings-blog-channel" label={text.ste_announce_blog}> %}
+        <select class="input"
+                id="st-settings-blog-channel"
+                form="st-settings-form"
+                name="blogAnnounceChannelId" data-channel-list>
+            <option value="">{{ text.ste_announce_none }}</option>
+            {% for channel in writing.blog.channels %}
+                <option value="{{ channel.id }}"
+                        {% if channel.is_picked %}selected{% endif %}>
+                    #
+                    {% if channel.is_gone %}
+                        {{ channel.id }}
+                    {% else %}
+                        {{ channel.name }}
+                    {% endif %}
+                </option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+        <label class="st-switch st-switch--centered st-settings__wide">
+            <input class="toggle"
+                   type="checkbox"
+                   role="switch"
+                   form="st-settings-form"
+                   name="commentsByDefault"
+                   aria-label="{{ text.ste_comments_default }}"
+                   {% if writing.opens_comments %}checked{% endif %}>
+            <span class="st-switch__label">{{ text.ste_comments_default }}</span>
+        </label>
+    {% endif %}
+</div>
+{% </section_card> %}
+{% endcomponent site_writing %}

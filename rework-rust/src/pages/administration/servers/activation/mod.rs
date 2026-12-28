@@ -1,6 +1,7 @@
 //! `/admin/activation`: the codes that open Kotbo to a server, and making one,
 //! as `admin/Activation.svelte`. `activation.js` works the form out.
 mod codes;
+mod writes;
 
 use runique::prelude::*;
 
@@ -15,6 +16,8 @@ use tools::{
         translated_texts::{Texts, text},
     },
 };
+
+pub use writes::{add, remove};
 
 const TEMPLATE: &str = "pages/administration/activation.html";
 
@@ -43,10 +46,6 @@ const UNITS: [(&str, &str, [u32; 3]); 3] = [
 const USUAL_UNIT: &str = "day";
 
 const TEXTS: &[&str] = &[
-    "aact_code_deleted",
-    "aact_code_generated",
-    "aact_code_generated_duration",
-    "aact_duration_invalid",
     "cns_access_type",
     "cns_actions",
     "cns_codes_access",

@@ -20,12 +20,14 @@ use crate::{
 use base_database::db::read_column;
 use entities_servers::guild;
 use form_shared::ActionForm;
-use guild_core::access::{InGuild, Own};
-use tools::forms::htmx_forms::is_from_htmx;
+use guild_core::access::{BeingSetUp, InGuild, Own};
+use tools::{forms::htmx_forms::is_from_htmx, page::page_links::link_to};
 
 /// A page holds its member's data and their CSRF token.
 const CACHE: &str = "private, no-store";
 const DEFAULT_TIMEZONE: Tz = Tz::Europe__Paris;
+/// The setup of a server, the only page of one that isn't set up yet.
+const SETUP: &str = "/onboarding";
 
 /// Whoever can't open the page is sent elsewhere by the extractor.
 pub struct Visit {
@@ -75,6 +77,9 @@ impl Visit {
                 turned_away(refusal, &parts.uri)
             }
         })?;
+        if let Some(to_setup) = sent_to_setup(&member.guild_id, parts) {
+            return Err(to_setup);
+        }
         let Some(engine) = parts.extensions.get::<AEngine>().cloned() else {
             return Err(StatusCode::INTERNAL_SERVER_ERROR.into_response());
         };
@@ -88,6 +93,11 @@ impl Visit {
             engine,
             parts,
         })
+    }
+
+    /// Whether the server is still in its setup, the only page it then has.
+    pub fn is_being_set_up(&self) -> bool {
+        self.parts.extensions.get::<BeingSetUp>().is_some()
     }
 
     pub fn guild_id(&self) -> &str {
@@ -183,6 +193,23 @@ impl Visit {
             Err(refused) => refused,
         }
     }
+}
+
+/// The way to the setup from any other page of a server that isn't set up yet. What is
+/// written goes through: the setup sends some of its forms to the other pages.
+fn sent_to_setup(guild_id: &str, parts: &Parts) -> Option<Response> {
+    parts.extensions.get::<BeingSetUp>()?;
+    let setup = link_to(guild_id, SETUP);
+    let is_read = matches!(parts.method, Method::GET | Method::HEAD);
+    if !is_read || parts.uri.path() == setup {
+        return None;
+    }
+    // htmx would put the setup in the part it asked for.
+    Some(if is_from_htmx(&parts.headers) {
+        (StatusCode::NO_CONTENT, [("hx-redirect", setup)]).into_response()
+    } else {
+        Redirect::to(&setup).into_response()
+    })
 }
 
 /// `Visit::show` for a handler that took the `request` itself, as one with a

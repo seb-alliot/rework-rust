@@ -54,8 +54,8 @@ struct State {
 
 /// As `admin_badge` takes it.
 #[derive(Serialize)]
-struct Badge {
-    label: String,
+pub(super) struct Badge {
+    pub(super) label: String,
     tone: &'static str,
 }
 
@@ -106,7 +106,7 @@ impl State {
 }
 
 impl Badge {
-    fn of(status: &str) -> Self {
+    pub(super) fn of(status: &str) -> Self {
         let (name, tone) = match status {
             "SENT" => ("adm_announce_sent", "success"),
             "ALREADY" => ("adm_announce_already", "neutral"),
@@ -127,9 +127,12 @@ impl Badge {
     }
 
     fn with(self, count: i64) -> Self {
-        let how = number(count);
+        self.because(&number(count))
+    }
+
+    pub(super) fn because(self, how: &str) -> Self {
         Self {
-            label: text_with("cns_wrp_did", &[("what", &self.label), ("how", &how)]),
+            label: text_with("cns_wrp_did", &[("what", &self.label), ("how", how)]),
             ..self
         }
     }

@@ -1,0 +1,62 @@
+{# The links known between two accounts. Of `_double_accounts.html`. #}
+{% set links = accounts.links %}
+{% if not links %}
+    {{ failed }}
+{% else %}
+    <nav class="da-status"
+         aria-label="{{ text.da_tab_links }}"
+         hx-boost="true">
+        {% for filter in links.filters %}
+            <a class="da-status__link da-tone--{{ filter.tone }}"
+               href="{{ filter.href }}"
+               {% if filter.active %}aria-current="true"{% endif %}>{{ filter.label }}</a>
+        {% endfor %}
+    </nav>
+    {% if not links.links %}
+        {% <section_card> %}{{ <empty_state title={text.da_no_link} description={links.empty} icon="link-2-off" /> }}{% </section_card> %}
+    {% else %}
+        <div class="da-links">
+            {% for link in links.links %}
+                <article class="da-link">
+                    <div class="da-link__head">
+                        <span class="da-badge da-badge--{{ link.status }}">{{ link.status_label }}</span><span class="da-quiet">{{ link.date }}</span>
+                    </div>
+                    <div class="da-link__pair">
+                        {{ <linked_user member={link.first} /> }}<span class="da-quiet" aria-hidden="true">{{ <icon
+                            name="arrow-left-right"
+                            size={14}
+                        /> }}</span>{{ <linked_user member={link.second} /> }}
+                    </div>
+                    {% if link.reason %}<p class="da-link__reason">{{ text.cns_bc_ok_quote | replace(from="{text}", to=link.reason) }}</p>{% endif %}
+                    <div class="da-link__actions">
+                        {% if link.status == "pending" %}
+                            <button class="btn btn-secondary btn-sm da-validate"
+                                    type="submit"
+                                    form="da-actions"
+                                    formaction="{{ accounts.page }}/links/{{ link.id }}/confirm">
+                                {{ <icon name="check" size={12} /> }}{{ text.da_validate }}
+                            </button>
+                            <button class="btn btn-secondary btn-sm da-reject"
+                                    type="submit"
+                                    form="da-actions"
+                                    formaction="{{ accounts.page }}/links/{{ link.id }}/reject">
+                                {{ <icon name="x" size={12} /> }}{{ text.da_reject }}
+                            </button>
+                        {% else %}
+                            <span class="da-kind">{{ link.kind }}</span>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="submit"
+                                    form="da-actions"
+                                    formaction="{{ accounts.page }}/links/{{ link.id }}/remove"
+                                    title="{{ text.da_delete }}"
+                                    aria-label="{{ text.da_delete }}"
+                                    data-confirms="{{ text.da_delete_link_confirm }}">
+                                {{ <icon name="trash-2" size={14} /> }}
+                            </button>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endif %}

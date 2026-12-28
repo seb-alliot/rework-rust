@@ -1,0 +1,24 @@
+{# The scores of the last days, and what the day picked was made of. #}
+{% component pulse_history(history, text) %}
+<div class="stack" id="history">
+    <div hx-boost="true">
+        {{ <metric_tabs label={text.pulse_metrics_label} metrics={history.metrics} compared_to={text.anx_delta_vs_previous} /> }}
+    </div>
+    {% <section_card title={text.pulse_history_title} description={text.pulse_history_desc} icon="bar-chart-2"> %}
+    {{ <series_chart chart={history.chart} by_htmx={true} /> }}
+    <div class="pulse-detail">
+        <div class="pulse-detail__top">
+            <h3>{{ history.day.title }}</h3>
+            <span class="pulse-quiet">{{ history.day.scores }}</span>
+        </div>
+        {{ <figures figures={history.day.figures} compared_to={text.anx_delta_vs_previous} /> }}
+        {% if history.day.alerts %}
+            <ul>
+                {% for alert in history.day.alerts %}<li>{{ alert }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+        <p class="pulse-small">{{ text.pulse_day_hint }}</p>
+    </div>
+    {% </section_card> %}
+</div>
+{% endcomponent pulse_history %}

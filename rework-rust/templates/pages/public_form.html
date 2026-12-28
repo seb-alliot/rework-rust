@@ -1,111 +1,128 @@
-{# `form`: a `FormPage` of `pages/public_pages/form/mod.rs`. The form itself is read,
-   drawn and sent by `js/pages/public_form.js`. #}
+{# `form`: a `FormPage` of `pages/public_pages/form/mod.rs`. Its sections are all
+   there: `pages/public_form/public_form.js` shows one at a time, and checks the answers. #}
 {% extends "layouts/public.html" %}
 {% block title %}
-    {{ form.text.pfm_form }} | Kotbo
+    {{ form.title }} | Kotbo
 {% endblock title %}
 {% block styles %}
+    <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false}'>
     <meta name="robots" content="noindex">
     <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/privacy_notice.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/public_form.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/public_form/public_form.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = form.text %}
     <div class="pf-root"
-         data-form="{{ form.form_id }}"
          data-said="{{ form.said | json_encode }}"
-         data-visitor="{{ form.visitor | json_encode }}">
+         {% if form.form %}data-look="{{ form.form.look }}"{% endif %}>
         {% csrf %}
-        <div class="pf-loading" data-form-loading>
-            <i></i>
-            <p>{{ text.pfm_loading }}</p>
-        </div>
-        <div class="pf-missing" data-form-missing hidden>
-            {{ <icon name="search" size={56} /> }}
-            <h1>{{ text.pfm_not_found }}</h1>
-            <p>{{ text.pfm_not_found_desc }}</p>
-        </div>
-        <div class="pf-column pf-column--narrow" data-form-sent hidden>
-            <div class="pf-card pf-card--topped pf-sent">
-                <span class="pf-sent__mark">{{ <icon name="check" size={40} /> }}</span>
-                <h1>{{ text.pfm_sent }}</h1>
-                <p data-form-confirmation>{{ text.pfm_sent_desc }}</p>
-                <small>{{ text.pfm_powered_by }} <b>Kotbo</b></small>
+        {% if not form.form %}
+            <div class="pf-missing">
+                {{ <icon name="search" size={56} /> }}
+                <h1>{{ text.pfm_not_found }}</h1>
+                <p>{{ text.pfm_not_found_desc }}</p>
             </div>
-        </div>
-        <div class="pf-column" data-form-shown hidden>
-            <div class="pf-progress" data-form-progress hidden>
-                <div>
-                    <i data-form-bar></i>
-                </div>
-                <span data-form-step></span>
-            </div>
-            <div class="pf-banner" data-form-banner hidden>
-                <img alt="">
-            </div>
-            <div class="pf-card pf-card--topped pf-head">
-                <img class="pf-logo" data-form-logo alt="" hidden>
-                <h1 data-form-name></h1>
-                <p class="pf-head__description" data-form-description hidden></p>
-                <p class="pf-head__welcome" data-form-welcome hidden></p>
-                <div class="pf-head__section" data-form-section hidden>
-                    <h2></h2>
-                    <p hidden></p>
-                </div>
-            </div>
-            {% if form.visitor %}
-                <div class="pf-account pf-account--known">
-                    {% if form.visitor.avatar_url %}
-                        <img src="{{ form.visitor.avatar_url }}" alt="{{ text.pfm_avatar_alt }}">
-                    {% else %}
-                        <span class="pf-account__disc">{{ form.visitor.initial }}</span>
-                    {% endif %}
-                    <div>
-                        <h4>{{ text.pfm_logged_in }}</h4>
-                        <p>
-                            {{ text.pfm_as_before }} <b>{{ form.visitor.username }}</b> {{ text.pfm_as_id | replace(from="{id}", to=form.visitor.id) }}
-                        </p>
+        {% else %}
+            {% set shown = form.form %}
+            <div class="pf-column" id="pf-form">
+                {% if shown.sections | length > 1 %}
+                    <div class="pf-progress">
+                        <div>
+                            <i data-form-bar="{{ shown.sections | length }}"></i>
+                        </div>
+                        <span data-form-step>1 / {{ shown.sections | length }}</span>
                     </div>
-                    <button type="button" class="pf-account__out" data-form-signs-out>{{ text.pfm_logout }}</button>
-                </div>
-            {% else %}
-                <div class="pf-account" data-form-account>
-                    <span class="pf-account__disc">{{ <icon name="log-in" size={20} /> }}</span>
-                    <div data-form-recommended>
-                        <h4>{{ text.pfm_auth_recommended }}</h4>
-                        <p>{{ text.pfm_auth_recommended_desc }}</p>
+                {% endif %}
+                {% if shown.banner %}
+                    <div class="pf-banner">
+                        <img src="{{ shown.banner }}" alt="">
                     </div>
-                    <div data-form-required hidden>
-                        <h4>{{ text.pfm_auth_required }}</h4>
-                        <p>{{ text.pfm_auth_required_desc }}</p>
+                {% endif %}
+                <div class="pf-card pf-card--topped pf-head">
+                    {% if shown.logo %}<img class="pf-logo" src="{{ shown.logo }}" alt="">{% endif %}
+                    <h1>{{ shown.name }}</h1>
+                    {% if shown.description %}<p class="pf-head__description">{{ shown.description }}</p>{% endif %}
+                    {% if shown.welcome %}<p class="pf-head__welcome">{{ shown.welcome }}</p>{% endif %}
+                    {% for section in shown.sections %}
+                        {% if not loop.first %}
+                            <div class="pf-head__section" data-section="{{ loop.index0 }}" hidden>
+                                <h2>{{ section.about.title }}</h2>
+                                {% if section.about.description %}<p>{{ section.about.description }}</p>{% endif %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                {% if form.visitor %}
+                    <div class="pf-account pf-account--known">
+                        {% if form.visitor.avatar_url %}
+                            <img src="{{ form.visitor.avatar_url }}" alt="{{ text.pfm_avatar_alt }}">
+                        {% else %}
+                            <span class="pf-account__disc">{{ form.visitor.initial }}</span>
+                        {% endif %}
+                        <div>
+                            <h4>{{ text.pfm_logged_in }}</h4>
+                            <p>
+                                {{ text.pfm_as_before }} <b>{{ form.visitor.username }}</b> {{ text.pfm_as_id | replace(from="{id}", to=form.visitor.id) }}
+                            </p>
+                        </div>
+                        <button type="submit" class="pf-account__out" form="sign-out">{{ text.pfm_logout }}</button>
                     </div>
-                    <a class="pf-account__in" href="{{ form.sign_in }}">{{ text.pfm_login }}</a>
-                </div>
-            {% endif %}
-            <div class="pf-fields" data-form-fields></div>
-            <div class="pf-refusal" data-form-refusal role="alert" hidden></div>
-            <div data-form-ends hidden>
-                <div data-form-privacy hidden>
-                    {{ <privacy_notice text={text.pfm_privacy} terms_label={text.d1_privacy_link} cookies_label={text.d1_cookies_link} compact={true} /> }}
-                </div>
-                <div class="pf-moves">
-                    <button type="button" class="pf-back" data-form-back hidden>
-                        {{ <icon name="arrow-left" size={14} /> }}{{ text.pfm_previous }}
-                    </button>
-                    <span></span>
-                    <button type="button" class="pf-submit" data-form-next>{{ text.pfm_next }}</button>
-                </div>
+                {% else %}
+                    <div class="pf-account{% if shown.must_sign_in %} pf-account--required{% endif %}">
+                        <span class="pf-account__disc">{{ <icon name="log-in" size={20} /> }}</span>
+                        <div>
+                            {% if shown.must_sign_in %}
+                                <h4>{{ text.pfm_auth_required }}</h4>
+                                <p>{{ text.pfm_auth_required_desc }}</p>
+                            {% else %}
+                                <h4>{{ text.pfm_auth_recommended }}</h4>
+                                <p>{{ text.pfm_auth_recommended_desc }}</p>
+                            {% endif %}
+                        </div>
+                        <a class="pf-account__in" href="{{ form.sign_in }}">{{ text.pfm_login }}</a>
+                    </div>
+                {% endif %}
+                {% if not shown.is_locked %}
+                    <form class="pf-answers" data-form-answers novalidate>
+                        {% for section in shown.sections %}
+                            <div class="pf-fields"
+                                 data-section="{{ loop.index0 }}"
+                                 {% if not loop.first %}hidden{% endif %}>
+                                {% for question in section.questions %}{{ <public_question question={question} pick={text.pfm_select} email_hint={text.pfm_email_ph} /> }}{% endfor %}
+                            </div>
+                        {% endfor %}
+                        <div class="pf-refusal" data-form-refusal role="alert" hidden></div>
+                        <div>
+                            <div data-form-privacy {% if shown.sections | length > 1 %}hidden{% endif %}>
+                                {{ <privacy_notice text={text.pfm_privacy} terms_label={text.d1_privacy_link} cookies_label={text.d1_cookies_link} compact={true} /> }}
+                            </div>
+                            <div class="pf-moves">
+                                <button type="button" class="pf-back" data-form-back hidden>
+                                    {{ <icon name="arrow-left" size={14} /> }}{{ text.pfm_previous }}
+                                </button>
+                                <span></span>
+                                <button type="button" class="pf-submit" data-form-next>{% if shown.sections | length > 1 %}{{ text.pfm_next }}{% else %}{{ text.pfm_submit }}{% endif %}</button>
+                            </div>
+                        </div>
+                    </form>
+                    {# What is sent: the answers above, written by the script. #}
+                    {{ <public_answers address={"/form/" ~ form.form_id ~ "/submit"} named="form_answers" target="#pf-form" /> }}
+                {% endif %}
+                <p class="pf-foot">
+                    {{ text.pfm_powered_by }} <b>Kotbo</b>
+                </p>
             </div>
-            <p class="pf-foot">
-                {{ text.pfm_powered_by }} <b>Kotbo</b>
-            </p>
-        </div>
+            {% if form.visitor %}{{ <sign_out_form back={"/form/" ~ form.form_id} /> }}{% endif %}
+        {% endif %}
     </div>
 {% endblock content %}
 {% block scripts %}
-    <script {% csp %}
-            type="module"
-            src='{% static "js/pages/public_form.js" %}'></script>
+    {% if form.form %}
+        <script {% csp %} src='{% runique_static "js/htmx.min.js" %}' defer></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "pages/public_form/public_form.js" %}'></script>
+    {% endif %}
 {% endblock scripts %}

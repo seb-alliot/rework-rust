@@ -28,7 +28,10 @@ use guild_raid_protection as raid_protection;
 use tiles::{Setup, setup_of};
 use tools::{
     answers::route_answers::read_answer,
-    forms::htmx_forms::{is_from_htmx, refused, saved_form, saying_failed, why_refused},
+    forms::{
+        htmx_forms::{is_from_htmx, refused, saved_form, saying_failed, why_refused},
+        htmx_places::page_again,
+    },
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -37,7 +40,6 @@ use tools::{
 };
 
 use levels::LEVELS;
-pub use levels::levels;
 pub use routes::routes;
 
 const TEMPLATE: &str = "pages/dashboard/security/quick_setup.html";
@@ -130,6 +132,12 @@ pub async fn save_level(
     })
 }
 
+/// The same for the setup of a server, which has a page of its own.
+pub async fn write_level(engine: &AEngine, visit: &Visit, request: &Page) -> Result<(), Failure> {
+    raid_protection::settings::check_write(&engine.db, &visit.member).await?;
+    apply_level(engine, visit, request).await.map(drop)
+}
+
 /// Writes the level picked: the bot saves the filters, which it copies to
 /// Discord's AutoMod, and answers them.
 async fn apply_level(engine: &AEngine, visit: &Visit, request: &Page) -> Result<Value, Failure> {
@@ -158,7 +166,7 @@ async fn apply_level(engine: &AEngine, visit: &Visit, request: &Page) -> Result<
 /// The page, or its levels for htmx.
 async fn show(engine: &AEngine, visit: &Visit, mut request: Page) -> Result<Response, Failure> {
     let (shell, filters, raid) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(automod::filters::read(visit.engine(), visit.member.clone())),
         read_answer::<Answer>(raid_protection::settings::read(
             visit.engine(),
@@ -193,11 +201,16 @@ async fn show(engine: &AEngine, visit: &Visit, mut request: Page) -> Result<Resp
     };
     let form = blank::<ProtectionLevel>(&request, ProtectionLevel::NAME);
     request.context.insert("level_form", &form);
-    let is_parts = is_from_htmx(&request.headers) && page.setup.is_some();
-    let (template, shell) = if is_parts {
-        (PARTS, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "quick_setup", &page))
+    if shell.is_none() && page.setup.is_none() {
+        // The whole page says what can't be read.
+        return Ok(page_again());
+    }
+    let template = if shell.is_some() { TEMPLATE } else { PARTS };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "quick_setup",
+        &page,
+    ))
 }

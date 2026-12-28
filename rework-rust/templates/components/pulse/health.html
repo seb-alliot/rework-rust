@@ -1,0 +1,35 @@
+{# The parts of the score, each with its reasons. #}
+{% component pulse_health(health, text) %}
+<div class="stack">
+    {{ <figures figures={health.figures} compared_to={text.anx_delta_vs_previous} /> }}
+    {% if not health.has_reasons %}{{ <callout text={text.pulse_factors_unavailable} /> }}{% endif %}
+    <div class="pulse-pair">
+        {% for part in health.parts %}
+            <div {% if loop.last %}class="pulse-pair__wide"{% endif %}>
+                {% set score -%}
+                    <span class="pulse-part__score">{{ <score score={part.score} /> }}{{ part.weight }}</span>
+                {%- endset %}
+                {% <section_card title={part.label} description={part.description} icon={part.icon} actions={score}> %}
+                {% if part.reasons %}
+                    <ul class="pulse-reasons">
+                        {% for reason in part.reasons %}
+                            <li>
+                                {{ <reason reason={reason} meter={true} /> }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="pulse-quiet">
+                        {% if health.has_reasons %}
+                            {{ text.pulse_dim_no_factor }}
+                        {% else %}
+                            {{ text.pulse_factors_unavailable }}
+                        {% endif %}
+                    </p>
+                {% endif %}
+                {% </section_card> %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endcomponent pulse_health %}

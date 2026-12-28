@@ -5,14 +5,13 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/integrations/network_sync.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/integrations/network_teams.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/integrations/server_network.css" %}'>
+          href='{% static "pages/dashboard/integrations/server_network/server_network.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/integrations/_server_network_content.html" %}

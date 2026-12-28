@@ -1,0 +1,17 @@
+{# The hidden form that sends to the bot what a script gathers in a public page, where
+   htmx is alone: `form_answers.js` sends it. `named`: the Runique form, whose other
+   fields go between its tags. #}
+{% component public_answers(address: string, named: string, target: string, @csrf_token: string) %}
+<form data-sends-answers
+      method="post"
+      hx-post="{{ address }}"
+      hx-target="{{ target }}"
+      hx-swap="outerHTML"
+      hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'
+      hidden>
+    <input type="hidden" name="runique_form" value="{{ named }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="answers">
+    {% if body %}{{ body }}{% endif %}
+</form>
+{% endcomponent public_answers %}

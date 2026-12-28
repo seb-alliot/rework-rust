@@ -2,8 +2,9 @@
 use runique::prelude::*;
 
 use super::{
-    allow_again, change_picked, create_report, decide_appeal, decide_approval, decide_item, import,
-    remove, restore, sanctions, save_settings, switch_ban_notice, update_report,
+    add_file, allow_again, change_picked, create_report, decide_appeal, decide_approval,
+    decide_item, find_messages, find_transcripts, import, remove, remove_file, restore, sanctions,
+    save_settings, switch_ban_notice, transcribe_messages, update_report,
 };
 use dashboard_frame::not_found::page;
 
@@ -17,6 +18,10 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/security/sanctions/list/{sanction_id}/report" => post(create_report), name = "server_sanctions_new_report",
         "/dashboard/{guild_id}/security/sanctions/reports/{report_id}" => post(update_report), name = "server_sanctions_report",
         "/dashboard/{guild_id}/security/sanctions/deleted/{deletion_id}/restore" => post(restore), name = "server_sanctions_restore",
+        "/dashboard/{guild_id}/security/sanctions/evidence/transcripts" => get(find_transcripts), name = "server_sanctions_evidence_transcripts",
+        "/dashboard/{guild_id}/security/sanctions/evidence/messages" => get(find_messages).post(transcribe_messages), name = "server_sanctions_evidence_messages",
+        "/dashboard/{guild_id}/security/sanctions/evidence/files" => post(add_file), name = "server_sanctions_evidence_files",
+        "/dashboard/{guild_id}/security/sanctions/evidence/files/{file_id}/remove" => post(remove_file), name = "server_sanctions_evidence_file_removal",
         "/dashboard/{guild_id}/security/sanctions/blacklist/{user_id}/remove" => post(allow_again), name = "server_sanctions_blacklisted",
         "/dashboard/{guild_id}/security/sanctions/appeals/{appeal_id}/{step}" => post(decide_appeal), name = "server_sanctions_appeal",
         "/dashboard/{guild_id}/security/sanctions/appeals/{appeal_id}/items/{item_id}" => post(decide_item), name = "server_sanctions_appeal_item_decision",

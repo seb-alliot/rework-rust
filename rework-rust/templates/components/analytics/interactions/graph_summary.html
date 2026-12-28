@@ -1,0 +1,68 @@
+{# What the graph counts, and the members who speak with the most others. #}
+{% component interactions_graph_summary(graph, text) %}
+<div class="igraph__card igraph__card--padded" data-graph-summary>
+    <div class="igraph__title">
+        <span class="igraph__title-icon">{{ <icon name="users" size={20} /> }}</span>
+        <div>
+            <h3 class="igraph__name">{{ text.d6_gig_title }}</h3>
+            <p class="igraph__subtitle">{{ text.d6_gig_subtitle }}</p>
+        </div>
+    </div>
+    <dl class="igraph__totals">
+        <div>
+            <dt>{{ text.d6_gig_members_analyzed }}</dt>
+            <dd>
+                {{ graph.members }}
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.d6_gig_links }}</dt>
+            <dd>
+                {{ graph.links }}
+            </dd>
+        </div>
+        {% if graph.hidden %}
+            <div>
+                <dt>{{ text.d6_gig_hidden_members }}</dt>
+                <dd class="igraph__muted">
+                    {{ graph.hidden }}
+                </dd>
+            </div>
+        {% endif %}
+    </dl>
+    <div class="igraph__list">
+        <span class="igraph__list-title">{{ text.d6_gig_top_connectors }}</span>
+        {% for connector in graph.connectors %}
+            <button class="igraph__connector"
+                    type="button"
+                    data-graph-focuses="{{ connector.id }}">
+                <span class="igraph__rank">
+                    {% if connector.rank == 1 %}
+                        {{ <icon name="crown" size={13} /> }}
+                    {% else %}
+                        #{{ connector.rank }}
+                    {% endif %}
+                </span>
+                <span class="igraph__face igraph__face--md">
+                    {% if connector.avatar %}
+                        <img src="{{ connector.avatar }}"
+                             alt=""
+                             loading="lazy"
+                             crossorigin="anonymous">
+                    {% else %}
+                        <span aria-hidden="true">{{ connector.initials }}</span>
+                    {% endif %}
+                    <span class="igraph__dot igraph__dot--{{ connector.status }}"></span>
+                </span>
+                <span class="igraph__connector-text">
+                    <span class="igraph__connector-name">{{ connector.label }}</span>
+                    <span class="igraph__connector-sub">{{ connector.actions }}</span>
+                </span>
+            </button>
+        {% endfor %}
+    </div>
+    <p class="igraph__hint">
+        {{ <icon name="info" size={14} /> }}<span>{{ text.d6_gig_hint }}</span>
+    </p>
+</div>
+{% endcomponent interactions_graph_summary %}

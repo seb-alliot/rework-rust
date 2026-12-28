@@ -5,27 +5,19 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/aegis/scale.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/security/settings_cards.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/security/aegis.css" %}'>
+          href='{% static "pages/dashboard/security/aegis/aegis.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = aegis.text %}
@@ -48,6 +40,6 @@
                 src='{% static "components/security/settings_cards.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/security/aegis.js" %}'></script>
+                src='{% static "pages/dashboard/security/aegis/aegis.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

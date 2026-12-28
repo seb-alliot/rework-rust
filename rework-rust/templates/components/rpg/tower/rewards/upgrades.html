@@ -1,0 +1,149 @@
+{# `upgrades`: an `Upgrades` of `pages/dashboard/economy/rpg/tower/upgrades.rs`. The
+   page's script opens them, adds them, takes them away and writes their rows again. #}
+{% component rpg_tower_upgrades(upgrades, saves: string, emojis, may_manage: bool, text, @csrf_token: string) %}
+{{ <rpg_tower_parts parts={upgrades.parts} /> }}
+{% set is_full = upgrades.lines | length >= upgrades.most %}
+{% <rpg_tower_part id="tower-upgrades" saves={saves} may_manage={may_manage} text={text} class="tower-split"> %}
+    <input type="hidden" name="upgrades" value="" data-listed>
+    {% set actions -%}
+        {% if may_manage %}
+            <button class="btn btn-primary btn-sm"
+                    type="button"
+                    title="{{ upgrades.full }}"
+                    data-adds-upgrade
+                    data-most="{{ upgrades.most }}"
+                    {% if is_full %}disabled{% endif %}>{{ <icon name="plus" size={15} /> }}{{ text.eco_tower_upgrade_add }}</button>
+        {% endif %}
+    {%- endset %}
+    {% <section_card title={text.eco_tower_upgrades_title} description={text.eco_tower_upgrades_desc} actions={actions}> %}
+    <p class="field__hint" data-no-upgrade {% if upgrades.lines %}hidden{% endif %}>{{ text.eco_tower_upgrades_empty }}</p>
+    <ul class="tower-rows"
+        data-upgrades
+        data-summary="{{ upgrades.summary }}"
+        data-costs="{{ upgrades.costs }}">
+        {% for line in upgrades.lines %}
+            {{ <rpg_tower_upgrade_row line={line} currency_emoji={upgrades.currency_emoji} may_manage={may_manage} text={text} /> }}
+        {% endfor %}
+    </ul>
+    {% </section_card> %}
+    <div class="tower-panel" data-upgrade-panels>
+        {% set_global opened = false %}
+        {% for line in upgrades.lines %}
+            {% if line.is_open %}{% set_global opened = true %}{% endif %}
+            {{ <rpg_tower_upgrade_panel line={line} upgrades={upgrades} emojis={emojis} may_manage={may_manage} text={text} /> }}
+        {% endfor %}
+        <p class="tower-nothing" data-none-open {% if opened %}hidden{% endif %}>{{ text.eco_tower_rewards_pick }}</p>
+    </div>
+{% </rpg_tower_part> %}
+{% if may_manage %}
+    <template data-new-upgrade="row">{{ <rpg_tower_upgrade_row line={upgrades.fresh} currency_emoji={upgrades.currency_emoji} may_manage={may_manage} text={text} /> }}</template>
+    <template data-new-upgrade="panel">{{ <rpg_tower_upgrade_panel line={upgrades.fresh} upgrades={upgrades} emojis={emojis} may_manage={may_manage} text={text} /> }}</template>
+{% endif %}
+<template data-effect-icons>
+    {% for effect in upgrades.effects %}<span data-effect="{{ effect.id }}">{{ <icon name={effect.icon} /> }}</span>{% endfor %}
+</template>
+{% endcomponent rpg_tower_upgrades %}
+{% component rpg_tower_upgrade_row(line, currency_emoji, may_manage: bool, text) %}
+<li data-upgrade="{{ line.at }}" {% if not line.upgrade.enabled %}class="tower-rows__off"{% endif %}>
+    <button type="button" aria-pressed="{{ line.is_open }}" data-opens-upgrade>
+        <span class="tower-rows__icon" data-row-emoji>
+            {% if line.shown_emoji %}
+                {{ <emoji_text segments={line.shown_emoji} /> }}
+            {% else %}
+                {{ <icon name={line.icon} /> }}
+            {% endif %}
+        </span><span><b data-row-name>{{ line.title }}</b><small data-row-summary>{{ line.summary }}</small></span><strong><span data-row-costs>{{ line.range }}</span>{{ <rpg_tower_shard emoji={currency_emoji} /> }}</strong>
+    </button>
+    {{ <toggle
+        name={"upgrades_" ~ line.at ~ "_enabled"}
+        label={text.eco_tower_upgrade_enabled_aria}
+        checked={line.upgrade.enabled}
+        disabled={not may_manage}
+    /> }}
+</li>
+{% endcomponent rpg_tower_upgrade_row %}
+{% component rpg_tower_upgrade_panel(line, upgrades, emojis, may_manage: bool, text) %}
+{% set start = "upgrades_" ~ line.at ~ "_" %}
+{% set id = "upgrade-" ~ line.at %}
+{% set upgrade = line.upgrade %}
+{% set actions -%}
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            aria-label="{{ text.eco_btn_cancel }}"
+            title="{{ text.eco_btn_cancel }}"
+            data-closes-upgrade>{{ <icon name="x" size={15} /> }}</button>
+{%- endset %}
+<div data-upgrade-panel="{{ line.at }}" {% if not line.is_open %}hidden{% endif %}>
+    <input type="hidden" name="upgrades" value="{{ line.at }}" data-listed>
+    <input type="hidden" name="{{ start }}id" value="{{ upgrade.id }}">
+    {% <section_card title={line.title} icon={line.icon} actions={actions}> %}
+    <fieldset class="settings-form stack" {% if not may_manage %}disabled{% endif %}>
+        <div class="field-pair">
+            {% <field id={id ~ "-effect"} label={text.eco_tower_upgrade_effect}> %}
+            <select class="input" id="{{ id }}-effect" name="{{ start }}effect">
+                {% for effect in upgrades.effects %}
+                    <option value="{{ effect.id }}"
+                            data-unit="{{ effect.unit }}"
+                            data-most="{{ effect.most }}"
+                            data-usual-name="{{ effect.usual_name }}"
+                            {% if effect.id == upgrade.effect %}selected{% endif %}>{{ effect.name }}</option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+            {{ <rpg_tower_upgrade_number id={id ~ "-amount"} name={start ~ "perLevel"} label={line.unit} value={upgrade.perLevel} max={line.most_per_level} /> }}
+            {{ <rpg_tower_upgrade_number id={id ~ "-levels"} name={start ~ "maxLevel"} label={text.eco_tower_upgrade_max_level} value={upgrade.maxLevel} max={20} /> }}
+            {{ <rpg_tower_upgrade_number id={id ~ "-cost"} name={start ~ "baseCost"} label={upgrades.base_cost} value={upgrade.baseCost} /> }}
+            {{ <rpg_tower_upgrade_number id={id ~ "-growth"} name={start ~ "costGrowthPercent"} label={text.eco_tower_upgrade_growth} value={upgrade.costGrowthPercent} min={0} max={300} hint={text.eco_tower_upgrade_growth_hint} /> }}
+        </div>
+        <p class="rpg-preview" data-costs aria-live="polite"></p>
+        <details class="tower-more" {% if line.is_presented %}open{% endif %}>
+            <summary>
+                <b>{{ text.eco_tower_upgrade_presentation }}</b>
+            </summary>
+            <div class="stack">
+                <div class="rpg-named">
+                    {% if emojis %}
+                        <div class="field">
+                            <span class="field__label">{{ text.eco_item_emoji }}</span>{{ <emoji_field name={start ~ "emoji"} emojis={emojis} value={upgrade.emoji} /> }}
+                        </div>
+                    {% endif %}
+                    {% <field id={id ~ "-name"} label={text.eco_tower_field_reward_name}> %}
+                    <input class="input"
+                           id="{{ id }}-name"
+                           name="{{ start }}name"
+                           maxlength="50"
+                           value="{{ upgrade.name }}">
+                    {% </field> %}
+                </div>
+                {% <field id={id ~ "-text"} label={text.eco_tower_field_description}> %}
+                <input class="input"
+                       id="{{ id }}-text"
+                       name="{{ start }}description"
+                       maxlength="300"
+                       value="{{ upgrade.description }}">
+                {% </field> %}
+            </div>
+        </details>
+        {% if may_manage %}
+            <button class="btn btn-danger btn-sm"
+                    type="button"
+                    data-removes-upgrade="{{ upgrades.question }}">
+                {{ <icon name="trash-2" size={15} /> }}{{ text.eco_tower_reward_delete_btn }}
+            </button>
+        {% endif %}
+    </fieldset>
+    {% </section_card> %}
+</div>
+{% endcomponent rpg_tower_upgrade_panel %}
+{% component rpg_tower_upgrade_number(id: string, name: string, label: string, value: integer, min: integer = 1, max: integer = 0, hint: string = "") %}
+{% <field id={id} label={label} hint={hint}> %}
+<input class="input"
+       id="{{ id }}"
+       type="number"
+       name="{{ name }}"
+       min="{{ min }}"
+       {% if max %}max="{{ max }}"{% endif %}
+       value="{{ value }}"
+       {% if hint %}aria-describedby="{{ id }}-help"{% endif %}>
+{% </field> %}
+{% endcomponent rpg_tower_upgrade_number %}

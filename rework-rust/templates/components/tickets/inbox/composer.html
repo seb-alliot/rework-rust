@@ -1,0 +1,113 @@
+{# What the staff writes to the member: under which name, with which prepared answer.
+   `writes`: the address of the ticket. #}
+{% component ticket_inbox_composer(composer, writes: string, text, @csrf_token: string) %}
+<form class="composer"
+      method="post"
+      action="{{ writes }}/message"
+      hx-post="{{ writes }}/message"
+      hx-disabled-elt="find button[type=submit]"
+      data-composer
+      novalidate
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="ticket_answer">
+    {% csrf %}
+    <input type="hidden" name="profileId" value="" data-composer-profile>
+    <div class="composer__who-wrap">
+        <button class="composer__who"
+                type="button"
+                aria-label="{{ composer.me.reply_as }}"
+                {% if composer.profiles %} popovertarget="composer-who" aria-haspopup="menu"{% else %} disabled{% endif %}
+                data-composer-who>
+            <img class="composer__avatar"
+                 src="{{ composer.me.avatar }}"
+                 alt=""
+                 data-composer-avatar>
+            <span class="composer__avatar composer__avatar--none"
+                  data-composer-initial
+                  hidden></span>
+            <span class="composer__collapse composer__name" data-composer-name>{{ composer.me.name }}</span>
+            {% if composer.profiles %}<span class="composer__chev">{{ <icon name="chevron-down" size={11} /> }}</span>{% endif %}
+        </button>
+        {% if composer.profiles %}
+            <nav class="menu composer__menu"
+                 id="composer-who"
+                 popover
+                 aria-label="{{ text.tickets_reply_as }}">
+                <p class="inbox-menu__group">{{ text.tickets_reply_as }}</p>
+                <button class="menu__item composer__item"
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked="true"
+                        data-reply-as=""
+                        data-name="{{ composer.me.name }}"
+                        data-avatar="{{ composer.me.avatar }}"
+                        data-initial="{{ composer.me.initial }}"
+                        data-label="{{ composer.me.reply_as }}">
+                    <img class="composer__face" src="{{ composer.me.avatar }}" alt="">
+                    <span class="composer__item-text"><span class="composer__item-name">{{ text.tickets_reply_as_me }}</span><span class="menu__description">{{ text.tkt2_reply_me_desc }}</span></span>
+                    <span class="composer__check">{{ <icon name="check" size={14} /> }}</span>
+                </button>
+                {% for profile in composer.profiles %}
+                    <button class="menu__item composer__item"
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked="false"
+                            data-reply-as="{{ profile.id }}"
+                            data-name="{{ profile.name }}"
+                            data-avatar="{{ profile.avatar or "" }}"
+                            data-initial="{{ profile.initial }}"
+                            data-label="{{ profile.reply_as }}">
+                        {% if profile.avatar %}
+                            <img class="composer__face" src="{{ profile.avatar }}" alt="">
+                        {% else %}
+                            <span class="composer__face composer__face--none">{{ profile.initial }}</span>
+                        {% endif %}
+                        <span class="composer__item-text"><span class="composer__item-name">{{ profile.name }}</span><span class="menu__description">{{ text.tkt2_reply_team_desc }}</span></span>
+                        <span class="composer__check">{{ <icon name="check" size={14} /> }}</span>
+                    </button>
+                {% endfor %}
+            </nav>
+        {% endif %}
+    </div>
+    <textarea class="composer__field"
+              id="ticket-composer-field"
+              name="content"
+              rows="1"
+              aria-label="{{ text.e1_tickets_message_ph }}"
+              placeholder="{{ text.e1_tickets_message_ph }}"
+              required
+              data-composer-field></textarea>
+    <div class="composer__collapse composer__macros">
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                popovertarget="composer-macros"
+                aria-haspopup="menu">{{ text.tkt2_macros }}</button>
+        <nav class="menu composer__menu composer__menu--end"
+             id="composer-macros"
+             popover
+             aria-label="{{ text.tkt2_macros }}">
+            <p class="inbox-menu__group">{{ text.tkt2_macros_title }}</p>
+            {% for macro in composer.macros %}
+                <button class="menu__item composer__macro"
+                        type="button"
+                        data-macro="{{ macro.content }}">
+                    <span><span class="composer__item-name">{{ macro.name }}</span><span class="menu__description composer__macro-text">{{ macro.content }}</span></span>
+                </button>
+            {% else %}
+                <p class="composer__none">{{ text.tkt2_macros_empty }}</p>
+            {% endfor %}
+        </nav>
+    </div>
+    <span class="composer__send-wrap"
+          title="{{ text.common_reason_fill_field }}"
+          data-composer-reason="{{ text.common_reason_fill_field }}">
+        <button class="btn btn-primary btn-sm btn-icon composer__send"
+                type="submit"
+                aria-label="{{ text.tkt2_send }}"
+                disabled
+                data-composer-send>
+            {{ <icon name="send" size={15} /> }}
+        </button>
+    </span>
+</form>
+{% endcomponent ticket_inbox_composer %}

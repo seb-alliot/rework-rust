@@ -1,0 +1,60 @@
+{# When they came, and the source of the invitation. Of `_sheet.html`. #}
+{% set t = sheet.timing %}
+{% <section_card title={text.d7_inv_cumulative_title} description={text.d7_inv_cumulative_subtitle}> %}
+{% if t and t.cumulative %}
+    {{ <series_chart chart={t.cumulative} /> }}
+{% else %}
+    <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+{% endif %}
+{% </section_card> %}
+<div class="iv-two">
+    {% set peak -%}
+        {% if t and t.peak_hour %}{{ <badge label={t.peak_hour} tone="primary" /> }}{% endif %}
+    {%- endset %}
+    {% <section_card title={text.d7_inv_hourly_title} actions={peak}> %}
+    {% if t and t.hourly %}
+        {{ <series_chart chart={t.hourly} /> }}
+    {% else %}
+        <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+    {% endif %}
+    {% </section_card> %}
+    {% set peak -%}
+        {% if t and t.peak_weekday %}{{ <badge label={t.peak_weekday} tone="primary" /> }}{% endif %}
+    {%- endset %}
+    {% <section_card title={text.d7_inv_weekday_title} actions={peak}> %}
+    {% if t and t.weekday %}
+        {{ <series_chart chart={t.weekday} /> }}
+    {% else %}
+        <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% <section_card title={text.d7_inv_source_title} description={text.d7_inv_source_hint}> %}
+<form class="iv-source-form"
+      hx-target="#invitations"
+      hx-select="unset"
+      method="post"
+      action="{{ links }}{{ sheet.code }}/source{{ invitations.sheet_query }}"
+      hx-post="{{ links }}{{ sheet.code }}/source{{ invitations.sheet_query }}"
+      hx-disabled-elt="find button[type=submit]">
+    {% csrf %}
+    <input type="hidden" name="runique_form" value="invite_source">
+    <input class="input"
+           type="text"
+           name="source_label"
+           value="{{ sheet.source }}"
+           maxlength="{{ sheet.longest_source }}"
+           placeholder="{{ text.d7_inv_source_placeholder }}"
+           aria-label="{{ text.d7_inv_source_title }}"
+           {% if not invitations.may_moderate %}disabled{% endif %}
+           data-unchanged="{{ sheet.source }}">
+    {% if invitations.may_moderate %}
+        <button class="btn btn-primary"
+                type="submit"
+                disabled
+                title="{{ text.common_reason_fill_field }}">
+            {{ text.d7_inv_source_save }}
+        </button>
+    {% endif %}
+</form>
+{% </section_card> %}

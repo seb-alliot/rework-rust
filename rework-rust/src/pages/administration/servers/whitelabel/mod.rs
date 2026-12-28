@@ -4,6 +4,7 @@
 mod bot_answers;
 mod page_content;
 mod page_texts;
+mod writes;
 
 use runique::prelude::*;
 
@@ -14,11 +15,10 @@ use page_content::{InstancesPage, Panel, Row};
 use page_texts::TEXTS;
 use tools::{
     answers::route_answers::{path_with, read_long_answer_or_say},
-    writing::{
-        kept_texts::kept_texts,
-        translated_texts::{text, text_with},
-    },
+    writing::{kept_texts::kept_texts, translated_texts::text},
 };
+
+pub use writes::{add, attach, detach, remove, start, stop};
 
 const TEMPLATE: &str = "pages/administration/whitelabel.html";
 
@@ -27,7 +27,8 @@ const PATH: &str = "/admin/whitelabel";
 /// What the name of a server's own bot starts with.
 const OF_SERVER: &str = "cb-";
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
+#[serde(default)]
 pub struct Asked {
     /// The instance shown beside the list.
     open: Option<String>,
@@ -58,7 +59,6 @@ pub async fn whitelabel(Query(asked): Query<Asked>, visit: Visit) -> Response {
         failures,
         rows: list.instances.into_iter().map(Row::of).collect(),
         panel,
-        created: text_with("awl_instance_created", &[("name", "{instance.name}")]),
         text: kept_texts(TEXTS),
     };
     visit.show(TEMPLATE, &console, "whitelabel", &page).await

@@ -1,0 +1,3 @@
+.quests-step { display: grid; gap: 0.625rem; }
+.quests-step > * { min-width: 0; }
+.quests-step__count { margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }

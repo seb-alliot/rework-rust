@@ -1,0 +1,21 @@
+{# What the bot won't be able to do in the automation just saved: `warnings` are the
+   `Warning` of `guild/workflows/formulaires/saved_in_editor.rs`. The answer of a save
+   takes the place of the one shown; `editor.js` opens the step of a button. #}
+{% component workflow_warnings(warnings: array, text) %}
+<div class="wf-warnings"
+     id="wf-warnings"
+     {% if not warnings %}hidden{% endif %}>
+    {% if warnings %}
+        <p class="wf-warnings__title">{{ <icon name="alert-triangle" size={13} /> }}{{ text.wf_save_warnings_title }}</p>
+        <ul>
+            {% for warning in warnings %}
+                <li>
+                    <span>{{ warning.message }}</span>
+                    <button type="button" class="wf-link" data-shows-step="{{ warning.node_id }}">{{ text.wf_save_warnings_show }}</button>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="wf-small wf-quiet">{{ text.wf_save_warnings_hint }}</p>
+    {% endif %}
+</div>
+{% endcomponent workflow_warnings %}

@@ -6,6 +6,8 @@
 //   <form id="save-form" data-failed="…">   said when a refusal gives no reason
 // `telling_in_page` of `htmx_forms.rs` sends what is done, as the event `kotbo:feedback`;
 // a script sends it on a form for what it refuses by itself, or empty to clear.
+import { reasonIn } from '../../shared/server/refused_reason.js';
+
 const told = new Map();
 document.addEventListener('kotbo:leaves', () => { told.clear(); });
 
@@ -39,20 +41,11 @@ document.addEventListener('htmx:beforeRequest', ({ target, detail }) => {
   if (detail.requestConfig.verb !== 'get') tell(target, {});
 });
 
-function reasonOf(xhr) {
-  try {
-    const { error } = JSON.parse(xhr.responseText);
-    return typeof error === 'string' ? error : '';
-  } catch {
-    return '';
-  }
-}
-
 // Heard before `swapped_forms.js`, which would say it over the page.
 for (const type of ['htmx:responseError', 'htmx:sendError']) {
   document.addEventListener(type, (event) => {
     if (event.detail.requestConfig.verb === 'get') return;
-    const text = reasonOf(event.detail.xhr) || formOf(event.target)?.dataset.failed || document.body.dataset.saveFailed;
+    const text = reasonIn(event.detail.xhr) || formOf(event.target)?.dataset.failed || document.body.dataset.saveFailed;
     if (tell(event.target, { text, tone: 'error' })) event.stopPropagation();
   }, { capture: true });
 }

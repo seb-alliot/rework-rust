@@ -1,0 +1,149 @@
+{# Whose ticket is opened, what may be done with it, and why it has no channel. #}
+{% component ticket_inbox_head(opened, text) %}
+<header class="tk-conv__head">
+    <div class="tk-conv__top">
+        <div class="tk-conv__who">
+            <button class="tk-back btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    aria-label="{{ text.tkt2_back_list }}"
+                    data-pane-to="list">
+                {{ <icon name="arrow-left" size={18} /> }}
+            </button>
+            <div class="tk-conv__titles">
+                <div class="tk-conv__line">
+                    <h3 class="tk-conv__title">{{ opened.title }}</h3>
+                    <span class="tk-status tk-status--{{ opened.tone }}">{{ opened.status_label }}</span>
+                    {% if opened.mode %}<span class="tk-status tk-status--mode">{{ opened.mode }}</span>{% endif %}
+                </div>
+                {% if opened.lock %}<p class="tk-conv__lock">{{ opened.lock }}</p>{% endif %}
+            </div>
+        </div>
+        <div class="tk-conv__actions">
+            {% if opened.claims %}
+                <button class="btn btn-primary btn-sm"
+                        type="submit"
+                        form="ticket-deeds"
+                        formaction="{{ opened.writes }}/claim">
+                    {{ <icon name="user-check" size={14} /> }}{{ text.e1_tickets_btn_claim }}
+                </button>
+            {% endif %}
+            {% if opened.overclaims %}
+                <button class="btn btn-secondary btn-sm"
+                        type="submit"
+                        form="ticket-deeds"
+                        formaction="{{ opened.writes }}/claim">
+                    {{ <icon name="user-check" size={14} /> }}{{ text.e1_tickets_btn_overclaim }}
+                </button>
+            {% endif %}
+            {% if opened.transfers %}
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-opens="ticket-transfer"
+                        aria-haspopup="dialog">
+                    {{ <icon name="refresh-cw" size={14} /> }}{{ text.tkx_btn_transfer }}
+                </button>
+            {% endif %}
+            {% if opened.closes %}
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-opens="ticket-close"
+                        aria-haspopup="dialog">
+                    {{ <icon name="x-circle" size={14} /> }}{{ text.e1_tickets_btn_close }}
+                </button>
+            {% endif %}
+            {% if opened.reopens %}
+                <button class="btn btn-primary btn-sm"
+                        type="submit"
+                        form="ticket-deeds"
+                        formaction="{{ opened.writes }}/reopen">
+                    {{ <icon name="refresh-cw" size={14} /> }}{{ text.e1_tickets_btn_reopen }}
+                </button>
+                {% if opened.is_archived %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="submit"
+                            form="ticket-deeds"
+                            formaction="{{ opened.writes }}/unarchive">
+                        {{ <icon name="upload" size={14} /> }}{{ text.e1_tickets_btn_unarchive }}
+                    </button>
+                {% else %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="submit"
+                            form="ticket-deeds"
+                            formaction="{{ opened.writes }}/archive">
+                        {{ <icon name="archive" size={14} /> }}{{ text.e1_tickets_btn_archive }}
+                    </button>
+                {% endif %}
+                {% if opened.is_locked %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="submit"
+                            form="ticket-deeds"
+                            formaction="{{ opened.writes }}/unlock">
+                        {{ <icon name="unlock" size={14} /> }}{{ text.e1_tickets_btn_unlock }}
+                    </button>
+                {% else %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-opens="ticket-lock"
+                            aria-haspopup="dialog">
+                        {{ <icon name="lock" size={14} /> }}{{ text.e1_tickets_btn_lock }}
+                    </button>
+                {% endif %}
+            {% endif %}
+            {% if opened.deletes %}
+                {# Under a lock it stays, inert: hidden, deleting would seem not to exist. #}
+                <span class="tk-conv__delete"
+                      {% if opened.is_locked %}title="{{ text.e1_tickets_delete_locked_hint }}"{% endif %}>
+                    <button class="btn btn-danger btn-sm"
+                            type="button"
+                            data-opens="ticket-delete"
+                            aria-haspopup="dialog"
+                            {% if opened.is_locked %}disabled{% endif %}>
+                        {{ <icon name="trash-2" size={14} /> }}{{ text.e1_tickets_btn_delete }}
+                    </button>
+                </span>
+            {% endif %}
+            {% if opened.has_member %}
+                <button class="btn btn-secondary btn-sm tk-infos"
+                        type="button"
+                        data-pane-to="info">
+                    {{ <icon name="sliders-horizontal" size={14} /> }}{{ text.tkt2_infos }}
+                </button>
+            {% endif %}
+        </div>
+    </div>
+    {# Waiting or refused: no channel exists, the screen says why. #}
+    {% if opened.is_pending %}
+        <div class="tk-notice tk-notice--info">
+            {{ <icon name="clock" size={14} /> }}
+            <div class="tk-notice__main">
+                <p>{{ text.e1_tickets_pending_notice }}</p>
+                <div class="tk-notice__actions">
+                    <button class="btn btn-primary btn-sm"
+                            type="submit"
+                            form="ticket-deeds"
+                            formaction="{{ opened.writes }}/approve">
+                        {{ <icon name="check" size={14} /> }}{{ text.tr_approve }}
+                    </button>
+                    <button class="btn btn-danger btn-sm"
+                            type="button"
+                            data-opens="ticket-reject"
+                            aria-haspopup="dialog">
+                        {{ <icon name="x" size={14} /> }}{{ text.tr_reject }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    {% elif opened.rejected %}
+        <div class="tk-notice tk-notice--bad">
+            {{ <icon name="x-circle" size={14} /> }}
+            <p>
+                {{ opened.rejected.notice }}
+                {% if opened.rejected.reason %}
+                    <br>
+                    {{ opened.rejected.reason }}
+                {% endif %}
+            </p>
+        </div>
+    {% endif %}
+</header>
+{% endcomponent ticket_inbox_head %}

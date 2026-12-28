@@ -1,0 +1,43 @@
+{# `screen`: a `QuestsScreen` of `pages/dashboard/onboarding/steps/animation.rs`. #}
+{% set text = screen.text %}
+{% set preview %}
+    {{ <onboarding_live_preview channel={screen.channel} title={text.onb_quests_preview_title} note="info" /> }}
+{% endset %}
+{% set footer %}
+    <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+    {{ <onboarding_action label={text.obx_continue} busy_label={text.obx_creating} does="applies" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.onb_quests_title}
+    lead={text.onb_quests_lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div class="quests-step"
+     data-quests="{{ screen.choices | json_encode }}"
+     data-said="{{ screen.said | json_encode }}">
+    {% for quest in screen.quests %}
+        {{ <onboarding_toggle_card
+            value={quest.key}
+            label={quest.name}
+            pitch={quest.description}
+            detail={quest.reward}
+            emoji={quest.emoji}
+            meta={quest.pace}
+        /> }}
+        {# Sent by `steps/animation.js` when the quest is picked. #}
+        {% set form_id = "quest-" ~ quest.key %}
+        {% <action_form
+            id={form_id}
+            address={screen.address ~ "/quest"}
+            named={screen.form}
+            swap="none"
+            hidden={true}
+        > %}
+        {% for field in quest.sent %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+        {% </action_form> %}
+    {% endfor %}
+    <p class="quests-step__count" data-count></p>
+</div>
+{% </onboarding_screen> %}

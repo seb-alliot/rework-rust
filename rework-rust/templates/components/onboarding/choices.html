@@ -1,0 +1,11 @@
+{# Several cards that answer the same question, under its `label`. `name`: what the
+   step's script finds them by, when the screen asks several questions. #}
+{% component onboarding_choices(name: string, label: string = "") %}
+<div class="onboarding-choices"
+     role="group"
+     {% if label %}aria-label="{{ label }}"{% endif %}
+     data-group="{{ name }}">
+    {% if label %}<p class="onboarding-choices__label">{{ label }}</p>{% endif %}
+    {{ body }}
+</div>
+{% endcomponent onboarding_choices %}

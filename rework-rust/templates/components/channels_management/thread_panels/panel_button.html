@@ -1,0 +1,169 @@
+{# One more button for the panel `edited`: a draft of its own when the panel is saved,
+   unless too many already are. `is_apart`: it comes with a row, whose saving may free
+   a place or take the last one. #}
+{% component add_panel_button(edited, text, is_apart: bool = false) %}
+<button class="btn btn-ghost btn-sm"
+        id="panel-button-add"
+        type="button"
+        data-adds
+        {% if is_apart %}hx-swap-oob="true"{% endif %}
+        hx-post="{{ edited.buttons_at }}/new/add"
+        hx-include="#panel-buttons-changes"
+        hx-target="#panel-buttons-end"
+        hx-swap="beforebegin"
+        hx-sync="this:drop"
+        {% if edited.has_all_drafts %}
+            disabled
+            data-full
+            title="{{ text.cm_drafts_full }}"
+        {% else %}
+            title="{{ edited.too_many_buttons }}"
+        {% endif %}>
+    {{ <icon name="plus" size={14} /> }}{{ text.tp_add_button }}
+</button>
+{% endcomponent add_panel_button %}
+{# `button`: a `ButtonForm`, a row of the list; `edited`: the `Edited` it picks from;
+   `form` and `question_form`: those of Runique it and its questions are sent as. Its
+   form is empty: its questions have forms of their own in the middle of its fields,
+   which are around it and name it. `kept_rows.js` saves it as it is changed. #}
+{% component panel_button(button, edited, form, question_form, is_first: bool, unsaved: string, text) %}
+{% set settings = button.settings %}{% set limits = edited.button_limits %}{% set key = button.state.key %}{% set own = "panel-button-" ~ key %}
+<div class="own-item stack"
+     data-row
+     data-keeps-row
+     {# One that isn't in its panel yet is a draft, kept with its questions. #}
+     {% if button.state.is_new %}data-in-draft{% endif %}
+     data-part-of="{{ own }}"
+     {% if not is_first %}hidden{% endif %}>
+    <form id="{{ own }}"
+          method="post"
+          action="{{ button.state.address }}"
+          hx-post="{{ button.state.address }}"
+          hx-target="closest [data-row]"
+          hx-swap="outerHTML"
+          hx-disabled-elt="button[form={{ own }}]:not([disabled])"
+          data-asks-bot
+          data-saved="{{ text.nset_saved }}"
+          data-guards
+          data-unsaved="{{ unsaved }}"
+          data-unsaved-leave="{{ text.banner_unsaved_leave }}"
+          novalidate>{% form.form.runique_form %}{% form.form.csrf_token %}</form>
+    <div class="field-pair">
+        {% <field id={"label-" ~ key} label={text.tp_button_label}> %}
+        <input form="panel-button-{{ key }}" class="input"
+               id="label-{{ key }}"
+               type="text"
+               name="label"
+               maxlength="{{ limits.label }}"
+               value="{{ settings.label }}">
+        {% </field> %}
+        {% <field id={"emoji-" ~ key} label={text.tp_button_emoji} hint={text.tp_button_emoji_hint}> %}
+        <input form="panel-button-{{ key }}" class="input"
+               id="emoji-{{ key }}"
+               type="text"
+               name="emoji"
+               maxlength="{{ limits.emoji }}"
+               value="{{ settings.emoji or "" }}"
+               data-or-null
+               aria-describedby="emoji-{{ key }}-help">
+        {% </field> %}
+        {{ <options form={own} id={"style-" ~ key} name="style" label={text.tp_button_style} options={button.styles} /> }}
+    </div>
+    {{ <choice_cards form={own} name="target" label={text.tp_target_legend} options={button.targets} value={settings.target} /> }}
+    <fieldset class="settings-form"
+              data-when="target"
+              data-is="forum"
+              {% if settings.target != "forum" %}hidden disabled{% endif %}>
+        {% <field
+            id={"forum-" ~ key}
+            label={text.tp_forum_label}
+        > %}{{ <searchable_select form={own}
+            id={"forum-" ~ key}
+            name="targetChannelId"
+            options={edited.forums}
+            options_from="forums"
+            value={settings.target_channel_id or ""}
+            placeholder={text.tp_forum_placeholder}
+            clearable={false}
+            show_id={false}
+        /> }}{% </field> %}
+    </fieldset>
+    <fieldset class="settings-form"
+              data-when="target"
+              data-is="public private"
+              {% if settings.target == "forum" %}hidden disabled{% endif %}>
+        {% <field
+            id={"place-" ~ key}
+            label={text.tp_target_channel_label}
+            hint={text.tp_target_channel_hint}
+        > %}{{ <searchable_select form={own}
+            id={"place-" ~ key}
+            name="targetChannelId"
+            options={edited.channels}
+            options_from="channels"
+            value={settings.target_channel_id or ""}
+            placeholder={text.tp_target_channel_placeholder}
+            described_by={"place-" ~ key ~ "-help"}
+            show_id={false}
+        /> }}{% </field> %}
+    </fieldset>
+    <h5>{{ text.tp_form_title }}</h5>
+    <div class="field-pair">
+        {% <field id={"title-" ~ key} label={text.tp_title_label_label}> %}
+        <input form="panel-button-{{ key }}" class="input"
+               id="title-{{ key }}"
+               type="text"
+               name="titleLabel"
+               maxlength="{{ limits.question }}"
+               value="{{ settings.title_label }}">
+        {% </field> %}
+        {% <field id={"title-example-" ~ key} label={text.tp_title_placeholder_label}> %}
+        <input form="panel-button-{{ key }}" class="input"
+               id="title-example-{{ key }}"
+               type="text"
+               name="titlePlaceholder"
+               maxlength="{{ limits.example }}"
+               value="{{ settings.title_placeholder }}">
+        {% </field> %}
+    </div>
+    {{ <panel_button_questions button={button} key={key} limits={limits} has_changed_rows={edited.has_changed_rows} form={question_form} unsaved={unsaved} text={text} /> }}
+    {{ <panel_button_thread button={button} edited={edited} key={key} own={own} settings={settings} limits={limits} text={text} /> }}
+    {{ <panel_button_rules button={button} edited={edited} key={key} own={own} settings={settings} limits={limits} text={text} /> }}
+    {{ <panel_button_tags button={button} key={key} own={own} settings={settings} limits={limits} text={text} /> }}
+    {{ <row_refusal state={button.state} /> }}
+    <div class="line line--spread">
+        {% if not button.state.is_new %}
+            <span class="line">
+                <button class="btn btn-ghost btn-sm"
+                        type="submit"
+                        form="panel-buttons-changes"
+                        formaction="{{ button.state.address }}/up"
+                        data-moves="up">
+                    {{ <icon name="arrow-left" size={14} /> }}{{ text.tp_move_left }}
+                </button>
+                <button class="btn btn-ghost btn-sm"
+                        type="submit"
+                        form="panel-buttons-changes"
+                        formaction="{{ button.state.address }}/down"
+                        data-moves="down">
+                    {{ <icon name="arrow-right" size={14} /> }}{{ text.tp_move_right }}
+                </button>
+            </span>
+        {% endif %}
+        <span class="line">
+            <button class="btn btn-danger btn-sm"
+                    type="submit"
+                    form="panel-buttons-changes"
+                    formaction="{{ button.state.address }}/delete"
+                    {% if not button.state.is_new %}
+                        data-confirms="{{ text.tp_remove_button }}"
+                        data-confirms-tone="danger"
+                    {% endif %}
+                    title="{{ text.tp_err_buttons_required }}">
+                {{ <icon name="trash-2" size={14} /> }}{{ text.tp_remove_button }}
+            </button>
+            {{ <button label={text.common_save} kind="submit" variant="primary" size="sm" icon="check" form={own} /> }}
+        </span>
+    </div>
+</div>
+{% endcomponent panel_button %}

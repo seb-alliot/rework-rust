@@ -1,0 +1,88 @@
+{# One condition, or a group of them: `conditions.js` shows what its kind needs. #}
+{% component condition_template(kinds, limits, text) %}
+<template id="condition">
+    <div class="condition">
+        <div class="line">
+            <select class="input"
+                    data-of="kind"
+                    aria-label="{{ text.at_cond_kind_label }}">
+                <option value="rule">{{ text.at_cond_kind_rule }}</option>
+                <option value="group">{{ text.at_cond_kind_group }}</option>
+            </select>
+            <select class="input"
+                    data-of="type"
+                    data-for="rule"
+                    aria-label="{{ text.at_cond_type_label }}">
+                {% for kind in kinds %}
+                    <option value="{{ kind.value }}" data-asks="{{ kind.asks }}">{{ kind.label }}</option>
+                {% endfor %}
+            </select>
+            <select class="input"
+                    data-of="op"
+                    data-for="group"
+                    aria-label="{{ text.at_cond_op_label }}">
+                <option value="all">{{ text.at_cond_op_all }}</option>
+                <option value="any">{{ text.at_cond_op_any }}</option>
+            </select>
+            <label class="condition__not">
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       data-of="negate"
+                       aria-label="{{ text.at_cond_negate }}">
+                {{ text.at_cond_negate }}
+            </label>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-does="remove"
+                    aria-label="{{ text.at_cond_remove }}">
+                {{ <icon name="trash-2" size={14} /> }}
+            </button>
+        </div>
+        <input class="input"
+               type="text"
+               data-of="value"
+               data-for="text regex"
+               maxlength="{{ limits.condition }}"
+               aria-label="{{ text.at_cond_value_label }}"
+               data-text="{{ text.at_cond_text_placeholder }}"
+               data-regex="^\[bug\]">
+        <input class="input"
+               type="number"
+               data-of="value"
+               data-for="number"
+               min="0"
+               max="4000"
+               aria-label="{{ text.at_cond_length_label }}">
+        <div class="multi-select" data-for="roles">
+            <select data-of="roles"
+                    multiple
+                    data-placeholder="{{ text.at_cond_roles_placeholder }}"
+                    aria-label="{{ text.at_cond_roles_placeholder }}"></select>
+        </div>
+        <input class="input"
+               type="text"
+               data-of="users"
+               data-for="users"
+               aria-label="{{ text.at_cond_users_label }}"
+               placeholder="{{ text.at_cond_users_placeholder }}">
+        <div class="condition__children" data-for="group">
+            <div class="line">
+                <button class="btn btn-ghost btn-sm" type="button" data-does="add-rule">
+                    {{ <icon name="plus" size={14} /> }}{{ text.at_cond_add_rule }}
+                </button>
+                <button class="btn btn-ghost btn-sm" type="button" data-does="add-group">
+                    {{ <icon name="plus" size={14} /> }}{{ text.at_cond_add_group }}
+                </button>
+            </div>
+        </div>
+        <p class="field__hint"
+           data-hint
+           data-all="{{ text.at_cond_group_all_hint }}"
+           data-any="{{ text.at_cond_group_any_hint }}"
+           data-always="{{ text.at_cond_always_hint }}"
+           data-never="{{ text.at_cond_always_negated_hint }}"
+           data-regex="{{ text.at_cond_regex_hint }}"></p>
+    </div>
+</template>
+{% endcomponent condition_template %}

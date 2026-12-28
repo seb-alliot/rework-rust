@@ -1,0 +1,72 @@
+{# The overview: the live figures, the curve and what stands out. `overview`: an
+   `Overview` of `pages/dashboard/general/server_analytics/frame/overview/mod.rs`. #}
+{% component analytics_overview(overview, guild_id: string, text) %}
+<div class="anx-stack">
+    {{ <live_panel guild_id={guild_id} text={text} compact={true} /> }}
+    {% if overview.card %}{{ <chart_card card={overview.card} text={text} /> }}{% endif %}
+    {% if overview.live or overview.totals %}
+        <div class="anx-grid anx-grid--level">
+            {% if overview.live %}
+                <div class="anx-span-5">
+                    {% <section_card title={text.anx_live_title} description={text.anx_live_desc}> %}
+                    <dl class="anx-facts">
+                        {% for fact in overview.live %}
+                            <div>
+                                <dt>{{ fact.label }}</dt>
+                                <dd {% if fact.tone %}class="anx-tone--{{ fact.tone }}"{% endif %}>
+                                    {{ fact.value }}
+                                </dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                    {% </section_card> %}
+                </div>
+            {% endif %}
+            {% if overview.totals %}
+                <div class="{% if overview.totals_alone %}anx-span-12{% else %}anx-span-7{% endif %}">
+                    {% <section_card title={text.anx_period_facts_title} description={text.anx_period_only_note}> %}
+                    <dl class="anx-facts anx-facts--4">
+                        {% for fact in overview.totals %}
+                            <div>
+                                <dt>{{ fact.label }}</dt>
+                                <dd {% if fact.tone %}class="anx-tone--{{ fact.tone }}"{% endif %}>
+                                    {% if fact.href %}
+                                        <a class="anx-facts__link" href="{{ fact.href }}">{{ fact.value }}</a>
+                                    {% else %}
+                                        {{ fact.value }}
+                                    {% endif %}
+                                </dd>
+                                {% if fact.sub %}
+                                    <dd class="anx-facts__sub">
+                                        {{ fact.sub }}
+                                    </dd>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </dl>
+                    {% </section_card> %}
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+    <div class="anx-grid anx-grid--level">
+        {% for highlight in overview.highlights %}
+            <div class="anx-span-4">
+                {% <section_card> %}
+                <div class="anx-highlight">
+                    <span class="anx-highlight__label">{{ highlight.label }}</span>
+                    <span class="anx-highlight__title">
+                        {% if highlight.image %}<img src="{{ highlight.image }}" alt="" width="28" height="28">{% endif %}
+                        <span>{{ highlight.title }}</span></span>
+                        {% if highlight.description %}<span class="anx-highlight__label">{{ highlight.description }}</span>{% endif %}
+                        <a class="btn btn-ghost btn-sm" href="{{ highlight.href }}">{{ highlight.cta }}{{ <icon
+                            name="arrow-right"
+                            size={15}
+                        /> }}</a>
+                    </div>
+                    {% </section_card> %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endcomponent analytics_overview %}

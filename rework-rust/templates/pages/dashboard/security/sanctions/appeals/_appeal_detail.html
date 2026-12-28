@@ -1,0 +1,199 @@
+{# An appeal opened: what it contests, its answers, and the decision. Of `_appeals.html`, whose `appeal` it shows. #}
+{% set detail = appeal.detail %}
+{% set appeal_address = sanctions.page ~ "/appeals/" ~ appeal.id %}
+<div class="ba-detail stack"
+     data-appeal
+     data-delete-item="{{ text.ba_item_delete_title }}&#10;{{ text.ba_item_delete_desc }}">
+    {% if detail.member_file %}
+        <a class="sc-link" href="{{ detail.member_file }}">{{ <icon
+            name="user"
+            size={14}
+        /> }}{{ text.ba_open_member_case }}</a>
+    {% endif %}
+    {% if detail.items %}
+        <div>
+            <p class="ba-label">{{ detail.items_title }}</p>
+            <div class="stack ba-items">
+                {% for item in detail.items %}
+                    <div class="ba-card">
+                        <div class="ba-card__head">
+                            <div>
+                                <p class="sc-strong">
+                                    {{ item.title }}<span class="sc-quiet">{{ item.meta }}</span>
+                                </p>
+                                <p class="sc-quiet">{{ item.reason }}</p>
+                                {% if item.is_gone %}<p class="sc-error">{{ text.ba_item_sanction_gone }}</p>{% endif %}
+                            </div>
+                            <span class="ba-pill ba-pill--{{ item.outcome_tone }}">{{ item.outcome }}</span>
+                        </div>
+                        {% if item.statement %}<p class="ba-statement">{{ item.statement }}</p>{% endif %}
+                        {% if item.may_decide %}
+                            <div class="ba-card__decide">
+                                <select class="input"
+                                        aria-label="{{ text.ba_item_outcome }}"
+                                        name="outcome-{{ item.id }}"
+                                        form="sc-actions"
+                                        data-outcome>
+                                    <option value="UPHELD"{% if item.picked == "UPHELD" %} selected{% endif %}>{{ text.ba_outcome_upheld }}</option>
+                                    <option value="ARCHIVED"
+                                            {% if item.picked == "ARCHIVED" %}selected{% endif %}>
+                                        {{ text.ba_outcome_archived }}
+                                    </option>
+                                    <option value="LOCKED"{% if item.picked == "LOCKED" %} selected{% endif %}>{{ text.ba_outcome_locked }}</option>
+                                    <option value="DELETED"{% if item.picked == "DELETED" %} selected{% endif %}>{{ text.ba_outcome_deleted }}</option>
+                                </select>
+                                <button class="btn btn-secondary btn-sm"
+                                        type="submit"
+                                        form="sc-actions"
+                                        formaction="{{ appeal_address }}/items/{{ item.id }}"
+                                        data-confirms-label="{{ text.ba_item_delete_confirm }}"
+                                        data-confirms-tone="danger"
+                                        data-applies>
+                                    {{ text.ba_item_apply }}
+                                </button>
+                            </div>
+                        {% elif item.note %}
+                            <p class="sc-quiet">{{ item.note }}</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+            <p class="sc-quiet">{{ text.ba_contested_hint }}</p>
+        </div>
+    {% endif %}
+    <div>
+        <p class="ba-label">{{ text.ba_answers }}</p>
+        <div class="stack ba-items">
+            {% for answer in detail.answers %}
+                <div class="ba-card">
+                    <p class="ba-answer__key">{{ answer.label }}</p>
+                    <p class="sc-prose">{{ answer.value }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% if detail.messages %}
+        <div class="ba-talk stack">
+            <p class="ba-talk__title">
+                {{ <icon name="message-square" size={14} /> }}{{ text.ba_discussion }}
+            </p>
+            {% for message in detail.messages %}
+                <div class="ba-message{% if message.is_staff %} ba-message--staff{% endif %}">
+                    <div class="ba-message__head">
+                        <span>{{ message.author }}</span><span>{{ message.date }}</span>
+                    </div>
+                    <p class="sc-prose">{{ message.content }}</p>
+                </div>
+            {% endfor %}
+            {% if detail.waits_member %}
+                <p class="sc-quiet">
+                    <em>{{ text.ba_waiting_member }}</em>
+                </p>
+            {% endif %}
+        </div>
+    {% endif %}
+    <div class="ba-context">
+        <div>
+            <p class="ba-label">{{ detail.history_title }}</p>
+            {% if not detail.history %}
+                <p class="sc-quiet">
+                    <em>{{ text.ba_no_sanction }}</em>
+                </p>
+            {% else %}
+                <div class="ba-scroll stack">
+                    {% for past in detail.history %}
+                        <div class="ba-card ba-card--small{% if past.archived %} is-archived{% endif %}">
+                            <b>{{ past.kind }}</b><span class="sc-quiet">{{ past.meta }}</span>
+                            {% if past.archived %}<span class="sc-ok">· {{ text.ba_badge_archived }}</span>{% endif %}
+                            {% if past.locked %}<span class="sc-error">· {{ text.ba_badge_locked }}</span>{% endif %}
+                            <p class="sc-quiet sc-ellipsis">{{ past.reason }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        <div>
+            <p class="ba-label">{{ detail.previous_title }}</p>
+            {% if not detail.previous %}
+                <p class="sc-quiet">
+                    <em>{{ text.ba_first_appeal }}</em>
+                </p>
+            {% else %}
+                <div class="ba-scroll stack">
+                    {% for previous in detail.previous %}
+                        <div class="ba-card ba-card--small ba-card--row">
+                            <span class="sc-quiet">{{ previous.date }}</span><span class="ba-pill ba-pill--{{ previous.tone }}">{{ previous.status }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    {% if detail.is_open %}
+        <div class="ba-decide stack">
+            <textarea class="input"
+                      rows="2"
+                      placeholder="{{ text.ba_decision_placeholder }}"
+                      aria-label="{{ text.ba_decision_placeholder }}"
+                      name="reason"
+                      form="sc-actions"
+                      data-decision-reason></textarea>
+            <div class="ba-decide__buttons">
+                <button class="btn btn-sm ba-accept"
+                        type="submit"
+                        form="sc-actions"
+                        formaction="{{ appeal_address }}/decide"
+                        name="decision"
+                        value="ACCEPTED">
+                    {{ <icon name="check" size={14} /> }}{{ text.ba_accept_unban }}
+                </button>
+                <button class="btn btn-sm ba-deny"
+                        type="submit"
+                        form="sc-actions"
+                        formaction="{{ appeal_address }}/decide"
+                        name="decision"
+                        value="DENIED"
+                        data-needs-reason="{{ text.ba_reason_required }}">
+                    {{ <icon name="x" size={14} /> }}{{ text.ba_deny }}
+                </button>
+                <button class="btn btn-sm ba-deny-forever"
+                        type="submit"
+                        form="sc-actions"
+                        formaction="{{ appeal_address }}/decide"
+                        name="decision"
+                        value="DENIED_PERMANENT"
+                        data-needs-reason="{{ text.ba_reason_required }}"
+                        data-confirms="{{ text.ba_permanent_title }}&#10;{{ text.ba_permanent_desc }}"
+                        data-confirms-label="{{ text.ba_permanent_confirm }}"
+                        data-confirms-tone="danger">
+                    {{ <icon name="ban" size={14} /> }}{{ text.ba_deny_permanent }}
+                </button>
+                <button class="btn btn-primary btn-sm"
+                        type="submit"
+                        form="sc-actions"
+                        formaction="{{ appeal_address }}/info"
+                        data-needs-reason="{{ text.ba_ask_question }}">
+                    {{ <icon name="message-square" size={14} /> }}{{ text.ba_request_info }}
+                </button>
+            </div>
+            <p class="sc-quiet">{{ detail.decision_hint }}</p>
+        </div>
+    {% elif detail.decision %}
+        {% set decision = detail.decision %}
+        <div class="ba-card">
+            <p class="sc-strong">
+                {{ decision.label }}
+                {% if decision.by %}<span class="sc-quiet">{{ decision.by }}</span>{% endif %}
+                {% if decision.at %}<span class="sc-quiet">{{ decision.at }}</span>{% endif %}
+            </p>
+            {% if decision.reason %}<p class="sc-quiet">{{ decision.reason }}</p>{% endif %}
+            <p class="ba-dm{% if decision.delivered %} sc-ok{% else %} sc-warn{% endif %}">
+                {% if decision.delivered %}
+                    {{ <icon name="check" size={12} /> }}<span>{{ text.ba_dm_delivered }}</span>
+                {% else %}
+                    {{ <icon name="alert-triangle" size={12} /> }}<span>{{ text.ba_dm_failed }}</span>
+                {% endif %}
+            </p>
+        </div>
+    {% endif %}
+</div>

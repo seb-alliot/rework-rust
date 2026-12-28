@@ -1,6 +1,6 @@
 {# `text`: those of the page. `mine`: the member's own Wrapped, which they may
    share, send and compare. Each `template` is a part the modules of
-   `js/pages/wrapped/` copy: the player of the slides, the recap, the control of
+   `pages/wrapped/` copy: the player of the slides, the recap, the control of
    the sound and the portal between two parts. #}
 {% component wrapped_parts(text, mine: bool = false) %}
 {% <modal id="wrapped-share-slide" title={text.wr_share_title} close_label={text.wr_close} description={text.wr_share_sub_slide}> %}

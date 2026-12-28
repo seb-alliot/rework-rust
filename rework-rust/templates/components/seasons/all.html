@@ -1,0 +1,69 @@
+{# Every season, and what they are worth side by side. `all`: that of the content of
+   `seasons`, a `SeasonsPage` of `pages/dashboard/leveling/seasons/lib.rs`. #}
+{% component season_all(all, seasons, text) %}
+{% if all.comparison %}
+    {% <section_card title={text.sea_stats_heading} description={text.sea_stats_desc} icon="bar-chart-2"> %}
+    <div class="stack">
+        <p class="season-quiet">{{ text.sea_stats_last_hint }}</p>
+        <div hx-boost="true">{{ <metric_tabs label={text.sea_stats_tabs_label} metrics={all.comparison.metrics} /> }}</div>
+        {{ <series_chart chart={all.comparison.chart} /> }}
+    </div>
+    {% </section_card> %}
+{% endif %}
+<ul class="seasons">
+    {% for season in all.seasons %}
+        <li>
+            {% <season_head head={season.head}> %}
+            {% if season.is_active %}
+                {{ <button label={text.sea_btn_view_current} href={seasons.address} size="sm" icon="trophy" /> }}
+            {% elif not season.is_upcoming %}
+                {{ <button label={text.sea_btn_view_ranking} href={season.board} size="sm" icon="list" /> }}
+            {% elif seasons.may_manage %}
+                <button class="btn btn-secondary btn-sm"
+                        type="submit"
+                        form="season-changes"
+                        formaction="{{ seasons.address }}/{{ season.head.id }}/start"
+                        data-confirms-label="{{ text.sea_btn_start }}"
+                        data-confirms="{{ season.start_question }}"
+                        {% if not all.may_start %}disabled title="{{ text.sea_start_blocked }}"{% endif %}>
+                    {{ <icon name="zap" size={15} /> }}{{ text.sea_btn_start }}
+                </button>
+                {{ <button
+                    label={text.sea_btn_edit}
+                    href={seasons.address ~ "?tab=all&edit=" ~ season.head.id}
+                    variant="ghost"
+                    size="sm"
+                    icon="edit-3"
+                    icon_only={true}
+                /> }}
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        type="submit"
+                        form="season-changes"
+                        formaction="{{ seasons.address }}/{{ season.head.id }}/delete{{ seasons.asked }}"
+                        data-confirms-tone="danger"
+                        data-confirms-label="{{ text.sea_btn_delete }}"
+                        data-confirms="{{ season.delete_question }}"
+                        aria-label="{{ text.sea_btn_delete }}"
+                        title="{{ text.sea_btn_delete }}">
+                    {{ <icon name="trash-2" size={15} /> }}
+                </button>
+            {% endif %}
+            {% </season_head> %}
+            {% if season.participants %}
+                <p class="season-quiet">
+                    {{ <icon name="users" size={13} /> }}{{ season.participants }}
+                </p>
+            {% endif %}
+            {% if seasons.may_manage %}
+                {{ <season_prizes
+                    prizes={season.prizes}
+                    text={text}
+                    retries={seasons.address ~ "/" ~ season.head.id ~ "/retry" ~ seasons.asked}
+                /> }}
+            {% else %}
+                {{ <season_prizes prizes={season.prizes} text={text} /> }}
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>
+{% endcomponent season_all %}

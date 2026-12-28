@@ -11,7 +11,7 @@ use runique::{
     translation::t,
     utils::aliases::ADb,
 };
-use sea_orm::TransactionTrait;
+use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use article_order::{renumber, sent_rank};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -62,6 +62,11 @@ async fn enter(db: &ADb, member: &InGuild, may: fn(Rights) -> bool) -> Result<St
 /// What follows a write: the journal, and what is kept of the server. The bot
 /// doesn't tell the open pages of it.
 async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
+    note(&engine.db, member, action, details).await;
+    forget_server_at_once(engine, &member.guild_id).await;
+}
+
+async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {
     let entry = journal::Entry {
         module: "Règlement",
         action,
@@ -69,8 +74,7 @@ async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details:
         kind: "Manuel",
         channel_id: None,
     };
-    journal::note(&engine.db, member, entry).await;
-    forget_server_at_once(engine, &member.guild_id).await;
+    journal::note(db, member, entry).await;
 }
 
 /// The article as the page sends it, but its server and its rank.
@@ -99,6 +103,23 @@ fn new_article(body: &Value) -> Result<ActiveModel, Failure> {
     })
 }
 
+/// The rank after the last article of the server `data_id`.
+async fn next_rank(transaction: &DatabaseTransaction, data_id: &str) -> Result<i32, DbErr> {
+    let last = search!(Entity => GuildId eq data_id, desc SortOrder)
+        .into_select()
+        .select_only()
+        .column(Column::SortOrder)
+        .into_tuple::<i32>()
+        .one(transaction)
+        .await?;
+    Ok(last.map_or(0, |last| last.saturating_add(1)))
+}
+
+async fn note_added(db: &ADb, member: &InGuild, title: &str) {
+    let details = format!("Article \"{title}\" ajouté au règlement.");
+    note(db, member, "Création article règlement", &details).await;
+}
+
 /// `POST /regulation/articles`: an article more, the last one unless the page
 /// gives its rank.
 pub async fn add(
@@ -115,14 +136,7 @@ pub async fn add(
     hold_server(&transaction, &data_id).await?;
     let rank = match asked {
         Some(rank) => rank,
-        None => search!(Entity => GuildId eq data_id.as_str(), desc SortOrder)
-            .into_select()
-            .select_only()
-            .column(Column::SortOrder)
-            .into_tuple::<i32>()
-            .one(&transaction)
-            .await?
-            .map_or(0, |last| last.saturating_add(1)),
+        None => next_rank(&transaction, &data_id).await?,
     };
     article.guild_id = Set(data_id.clone());
     article.sort_order = Set(rank);
@@ -130,10 +144,41 @@ pub async fn add(
     renumber(&transaction, &data_id, &[]).await?;
     transaction.commit().await?;
 
-    let details = format!("Article \"{}\" ajouté au règlement.", article.title);
-    record_write(&engine, &member, "Création article règlement", &details).await;
+    note_added(db, &member, &article.title).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     let answer = json!({ "ok": true, "articleId": article.id });
     Ok((StatusCode::CREATED, Json(answer)).into_response())
+}
+
+/// The articles `sent` more, after those of the server and in their order: all of them, or
+/// none.
+pub async fn add_all(engine: &AEngine, member: &InGuild, sent: &[Value]) -> Result<(), Failure> {
+    let db = &engine.db;
+    let data_id = enter(db, member, |rights| rights.can_configure).await?;
+    let articles = sent
+        .iter()
+        .map(new_article)
+        .collect::<Result<Vec<_>, _>>()?;
+    if articles.is_empty() {
+        return Ok(());
+    }
+
+    let transaction = db.begin().await?;
+    hold_server(&transaction, &data_id).await?;
+    let mut titles = Vec::with_capacity(articles.len());
+    for (rank, mut article) in (next_rank(&transaction, &data_id).await?..).zip(articles) {
+        article.guild_id = Set(data_id.clone());
+        article.sort_order = Set(rank);
+        titles.push(article.insert(&transaction).await?.title);
+    }
+    renumber(&transaction, &data_id, &[]).await?;
+    transaction.commit().await?;
+
+    for title in titles {
+        note_added(db, member, &title).await;
+    }
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(())
 }
 
 async fn article_of<C: ConnectionTrait>(

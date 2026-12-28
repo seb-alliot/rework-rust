@@ -1,0 +1,22 @@
+/* The colours are those of Discord in the dark, whatever the theme of the page. */
+.moderation-sim { border: 1px solid rgb(0 0 0 / 0.25); }
+.moderation-sim__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.moderation-sim__head button { display: inline-flex; flex: none; align-items: center; gap: 0.25rem; min-height: 1.75rem; border: 0; background: none; color: #949ba4; font: inherit; font-size: 0.6875rem; font-weight: 500; cursor: pointer; }
+.moderation-sim__head button:hover { color: #dbdee1; }
+.moderation-sim__scene { min-height: 260px; padding: 0.5rem 0; }
+.moderation-sim__line { display: flex; gap: 1rem; padding: 0.375rem 1rem; animation: moderation-sim-appear 240ms ease-out both; }
+.moderation-sim__line > div { flex: 1; min-width: 0; }
+.moderation-sim__line p { margin: 0; }
+.moderation-sim__line strong { color: #f2f3f5; font-size: 0.875rem; }
+.moderation-sim__line time { margin-left: 0.5rem; color: #949ba4; font-size: 0.6875rem; }
+.moderation-sim__avatar { display: grid; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; color: #fff; font-weight: 600; place-items: center; }
+.moderation-sim__said { overflow-wrap: anywhere; transition: opacity 300ms ease; }
+.moderation-sim__line.is-struck .moderation-sim__said { opacity: 0.55; text-decoration: line-through; text-decoration-color: rgb(242 63 67 / 0.6); }
+.moderation-sim__fresh { margin-left: 0.375rem; padding: 0 0.25rem; border-radius: 0.25rem; background: rgb(128 128 128 / 0.28); font-size: 0.6875rem; font-weight: 600; }
+.moderation-sim__line .moderation-sim__fate { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-top: 0.25rem; padding: 0.125rem 0.375rem; border-radius: 0.25rem; background: rgb(242 63 67 / 0.15); color: #f77f81; font-size: 0.6875rem; font-weight: 500; animation: moderation-sim-appear 200ms ease-out both; }
+.moderation-sim__line .moderation-sim__fate.is-held { background: rgb(250 166 26 / 0.15); color: #f0b232; }
+.moderation-sim__fate span { color: #949ba4; }
+.moderation-sim__waiting { margin: 0; padding: 1.5rem 0; color: #949ba4; font-size: 0.75rem; text-align: center; }
+.moderation-sim__caption { margin-top: 0.625rem; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.625; }
+@keyframes moderation-sim-appear { from { opacity: 0; transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) { .moderation-sim__line, .moderation-sim__line .moderation-sim__fate { animation: none; } }

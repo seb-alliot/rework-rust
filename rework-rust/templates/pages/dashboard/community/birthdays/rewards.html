@@ -1,0 +1,123 @@
+{# What the member of the day gets: `content.rewards`. #}
+{% set tab = content.rewards %}
+<form class="stack"
+      id="birthday-rewards"
+      method="post"
+      action="{{ address }}/rewards"
+      hx-post="{{ address }}/rewards"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-asks-bot
+      data-guards>
+    <input type="hidden" name="runique_form" value="birthdays">
+    {% csrf %}
+    <fieldset class="stack settings-form"
+              {% if not content.may_manage %}disabled{% endif %}>
+        {% <section_card title={text.bdy_role_label} description={text.bdy_role_hint} icon="award"> %}
+        <div class="stack" id="birthday-role">
+            {% <field
+                id="role"
+                label={text.bdy_role_label}
+            > %}{{ <searchable_select
+                id="role"
+                name="roleId"
+                options={tab.roles}
+                value={settings.role_id or ""}
+                placeholder={text.bdy_role_none}
+                show_id={false}
+            /> }}{% </field> %}
+            {% if content.may_manage and not settings.role_id %}
+                <div class="birthday-try">
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            hx-post="{{ address }}/rewards/role"
+                            hx-target="#birthday-role"
+                            hx-select="#birthday-role"
+                            hx-select-oob="#birthday-status"
+                            hx-disabled-elt="this"
+                            data-asks-bot>
+                        {{ <icon name="sparkles" size={15} /> }}{{ text.bdy_role_create }}
+                    </button>
+                    <p class="field__hint">{{ text.bdy_role_create_hint }}</p>
+                </div>
+            {% endif %}
+            {% if content.role_is_out_of_reach %}
+                {{ <callout title={text.bdy_role_unmanageable_title} text={text.bdy_role_unmanageable_body} level="warning" /> }}
+            {% endif %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.bdy_section_gift_title} description={text.bdy_section_gift_desc} icon="coins"> %}
+        <div class="settings-list">
+            <div class="field-pair">
+                {% <field id="coins" label={text.bdy_gift_coins_label} hint={text.bdy_gift_coins_hint}> %}
+                <input class="input"
+                       id="coins"
+                       type="number"
+                       name="giftCoins"
+                       min="0"
+                       max="{{ tab.largest_gift }}"
+                       step="1"
+                       value="{{ settings.gift_coins }}"
+                       aria-describedby="coins-help">
+                {% </field> %}
+                {% <field id="xp" label={text.bdy_gift_xp_label} hint={text.bdy_gift_xp_hint}> %}
+                <input class="input"
+                       id="xp"
+                       type="number"
+                       name="giftXp"
+                       min="0"
+                       max="{{ tab.largest_gift }}"
+                       step="1"
+                       value="{{ settings.gift_xp }}"
+                       aria-describedby="xp-help">
+                {% </field> %}
+                {% <field id="xp-boost" label={text.bdy_gift_xp_boost_label} hint={tab.boost_hint}> %}
+                <input class="input"
+                       id="xp-boost"
+                       type="number"
+                       name="giftXpBoost"
+                       min="0"
+                       max="{{ tab.largest_boost }}"
+                       step="0.1"
+                       value="{{ settings.gift_xp_boost }}"
+                       aria-describedby="xp-boost-help">
+                {% </field> %}
+                {% <field
+                    id="gift-role"
+                    label={text.bdy_gift_role_label}
+                    hint={text.bdy_gift_role_hint}
+                > %}{{ <searchable_select
+                    id="gift-role"
+                    name="giftRoleId"
+                    options={tab.roles}
+                    value={settings.gift_role_id or ""}
+                    placeholder={text.bdy_role_none}
+                    described_by="gift-role-help"
+                    show_id={false}
+                /> }}{% </field> %}
+                {% <field
+                    id="gift-item"
+                    label={text.bdy_gift_item_label}
+                    hint={text.bdy_gift_item_hint}
+                > %}{{ <searchable_select
+                    id="gift-item"
+                    name="giftItemId"
+                    options={tab.items}
+                    value={settings.gift_item_id or ""}
+                    placeholder={text.bdy_gift_item_none}
+                    described_by="gift-item-help"
+                    show_id={false}
+                /> }}{% </field> %}
+            </div>
+            {% <settings_row
+                label={text.bdy_member_gifts_label}
+                description={text.bdy_member_gifts_hint}
+            > %}{{ <toggle
+                name="memberGifts"
+                label={text.bdy_member_gifts_label}
+                checked={settings.member_gifts}
+            /> }}{% </settings_row> %}
+        </div>
+        {% </section_card> %}
+    </fieldset>
+    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
+</form>

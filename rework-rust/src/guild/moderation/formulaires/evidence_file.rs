@@ -1,9 +1,11 @@
-//! `POST /api/dashboard/guilds/{guild_id}/sanctions/evidence-files`: a file
-//! attached to a sanction (`guild::moderation::evidence_files::add`). The file
-//! itself comes in base64: the handler reads it, and gives `size` and `data`
-//! with `add_value`.
+//! `POST /security/sanctions/evidence/files`: a file attached to a sanction, or waiting
+//! for its report. `written_reports::evidence_files::add` checks it and keeps it.
 use runique::{
-    prelude::*,
+    forms::fields::BinaryField,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
     translation::{t, tf},
 };
 
@@ -21,12 +23,25 @@ const KINDS: [&str; 8] = [
     "video/quicktime",
 ];
 const USUAL_NAME: &str = "unnamed_file";
+/// The largest file kept.
+const LARGEST: u64 = 10 * 1024 * 1024;
 
 #[form(schema = sanction_evidence_file, fields = [mime_type, sanction_id, file_name])]
 pub struct EvidenceFile;
 
 impl EvidenceFile {
     pub const NAME: &'static str = "file";
+
+    /// The file, as `evidence_files::add` takes it: `finalize` wrote its bytes in base64.
+    pub fn as_sent(&self) -> Value {
+        let sent = |name: &str| self.form.fields()[name].value();
+        json!({
+            "sanctionId": sent("sanction_id"),
+            "fileName": sent("file_name"),
+            "mimeType": sent("mime_type"),
+            "data": sent("data"),
+        })
+    }
 }
 
 #[async_trait]
@@ -38,6 +53,7 @@ impl RuniqueForm for EvidenceFile {
             kind.set_required(true, Some(&t("api.evidence_file_missing_fields")));
         }
         form.field_required("file_name", false);
+        form.field(&BinaryField::new("data").max_size(LARGEST).required());
     }
 
     async fn clean_field(&mut self, name: &str) -> bool {

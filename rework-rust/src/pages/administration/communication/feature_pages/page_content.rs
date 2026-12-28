@@ -8,7 +8,7 @@ use runique::{
 };
 
 use super::{
-    API, DESCRIPTION_SHOWN, DRAFT, NAME_SHOWN, NEW, PUBLISHED, TITLE_SHOWN, address,
+    DESCRIPTION_SHOWN, DRAFT, NAME_SHOWN, NEW, PATH, PUBLISHED, TITLE_SHOWN, address,
     bot_answers::{Answer, FeaturePage, InBoth, Written},
     page_texts::TEXTS,
 };
@@ -40,8 +40,6 @@ pub(super) struct FeaturePages {
     tools: ListTools,
     rows: Vec<Row>,
     editor: Option<Editor>,
-    imported: String,
-    all_there: String,
     opens_new: String,
     text: &'static Texts,
 }
@@ -64,7 +62,7 @@ struct Editor {
     /// Empty for a new one.
     id: String,
     title: String,
-    writes: String,
+    saves: String,
     key: String,
     slug: InBoth<String>,
     modules: String,
@@ -73,8 +71,6 @@ struct Editor {
     languages: [Language; 2],
     /// What the script says is missing, by language then by name.
     lacks: Value,
-    /// What saving a published page says.
-    saved: String,
     remove_question: String,
 }
 
@@ -115,12 +111,7 @@ impl FeaturePages {
                 ],
             ),
             rows: pages.iter().map(Row::of).collect(),
-            editor: editor.map(|page| Editor::of(page, answer.rebuild_configured)),
-            imported: text_with(
-                "afp_imported",
-                &[("created", "{created}"), ("published", "{published}")],
-            ),
-            all_there: text("afp_all_have_page"),
+            editor: editor.map(Editor::of),
             opens_new: address(NEW),
             failure,
             text: kept_texts(TEXTS),
@@ -154,7 +145,7 @@ impl Row {
 }
 
 impl Editor {
-    pub(super) fn of(page: FeaturePage, can_rebuild: bool) -> Self {
+    pub(super) fn of(page: FeaturePage) -> Self {
         let name = page.said().to_string();
         let mut remove_question = text_with("cns_ftp_remove_question", &[("name", &name)]);
         if page.published {
@@ -164,10 +155,10 @@ impl Editor {
         let InBoth { fr, en } = page.content;
         Self {
             title: if is_new { text("cns_ftp_new") } else { name },
-            writes: if is_new {
-                format!("POST {API}")
+            saves: if is_new {
+                format!("{PATH}/save")
             } else {
-                format!("PUT {API}/{}", page.id)
+                format!("{PATH}/{}/save", page.id)
             },
             key: page.key,
             slug: page.slug,
@@ -181,11 +172,6 @@ impl Editor {
             lacks: json!({
                 "fr": lacks("api.feature_page_french"),
                 "en": lacks("api.feature_page_english"),
-            }),
-            saved: text(if can_rebuild {
-                "afp_saved_rebuilding"
-            } else {
-                "afp_saved_next_deploy"
             }),
             remove_question,
             id: page.id,

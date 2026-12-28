@@ -2,28 +2,21 @@
 {# `support`: a `SupportPage` of `pages/administration/support_server.rs`. #}
 {% block styles %}
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/administration/support_server.css" %}'>
+          href='{% static "pages/administration/support_server/support_server.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = support.text %}
     {% if support.form %}
         {% set form = support.form %}
-        <form class="console__parts"
-              id="support-server"
-              data-out-of-reach="{{ text.admin_support_unassignable }}"
-              data-writes="PUT /api/admin/support-server"
-              data-nulls="guildId statusChannelId betaRoleId premiumRoleId"
-              data-tells-why
-              data-says="{{ text.admin_support_saved }}">
+        {% <action_form address="/admin/support-server/save" id="support-server" named="support_server" asks_bot={true} answers_parts={true}> %}
+        <div class="console__parts" id="support-fields" data-live-part="">
             {% <admin_card title={text.admin_support_server} description={text.admin_support_server_desc}> %}
             <div class="support-fields support-fields--pair">
-                {{ <support_pick name="guildId" label={text.admin_support_server} none={text.admin_support_none} options={form.servers} /> }}
+                {{ <support_pick name="guildId" label={text.admin_support_server} none={text.admin_support_none} options={form.servers} changes_others={true} /> }}
                 {{ <support_pick name="statusChannelId" label={text.admin_support_channel} none={text.admin_support_none} options={form.channels} /> }}
             </div>
             <div class="support-unreachable"
-                 data-unreachable
+                 id="support-unreachable"
                  {% if not form.is_unreachable %}hidden{% endif %}>
                 {{ <callout level="danger" text={text.admin_support_unreachable} /> }}
             </div>
@@ -45,15 +38,9 @@
             <div class="support-save">
                 <button class="btn btn-primary btn-md" type="submit">{{ text.admin_support_save }}</button>
             </div>
-        </form>
+        </div>
+        {% </action_form> %}
     {% else %}
         {{ <callout level="danger" title={text.d7_loading_error} text={support.failure or ""} /> }}
     {% endif %}
 {% endblock content %}
-{% block scripts %}
-    {% if support.form %}
-        <script {% csp %}
-                type="module"
-                src='{% static "js/pages/administration/servers/support_server.js" %}'></script>
-    {% endif %}
-{% endblock scripts %}

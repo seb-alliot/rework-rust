@@ -11,13 +11,9 @@
           href='{% static "components/data/origin_badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/form_responses.css" %}'>
+          href='{% static "pages/dashboard/moderation/form_responses/form_responses.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/moderation/_form_responses_content.html" %}
@@ -29,6 +25,6 @@
                 src='{% static "components/layout/modal.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/moderation/custom_forms/form_responses.js" %}'></script>
+                src='{% static "pages/dashboard/moderation/form_responses/form_responses.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

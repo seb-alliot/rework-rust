@@ -22,7 +22,7 @@ use tools::writing::translated_texts::{text, text_with};
 
 pub use drawing::{Drawing, Tier, drawing, label_text, tiers};
 
-const API: &str = "/api/user/rank-card";
+const PREVIEW: &str = "/api/user/rank-card/preview";
 
 /// What `components/profile/rank_card.html` shows; `rank_card.js` keeps the
 /// choices until they are saved.
@@ -33,8 +33,7 @@ pub struct RankCard {
     /// The card as saved and the usual one, as the API takes them.
     saved: String,
     usual: String,
-    saves: String,
-    preview: String,
+    preview: &'static str,
     tiers: Vec<Tier>,
     achievements: Vec<Badge>,
     earned_count: String,
@@ -87,8 +86,7 @@ impl RankCard {
             is_unread,
             saved: picked.written(),
             usual: Picked::usual().written(),
-            saves: format!("PUT {API}"),
-            preview: format!("{API}/preview"),
+            preview: PREVIEW,
             tiers: tiers(),
             achievements: ACHIEVEMENTS
                 .iter()

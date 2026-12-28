@@ -1,64 +1,28 @@
-//! What the express setup writes without asking, for `quick_setup.js`: the steps
-//! `moderation` and `greeting` write the same.
-use std::sync::LazyLock;
+//! The greeting the setup starts from: the express one saves it as it is, the step
+//! `greeting` has the member change it.
+use runique::{prelude::serde_json::Value, translation::Lang};
 
-use runique::{
-    prelude::{serde_json::Value, *},
-    translation::Lang,
-};
-
+use crate::server_language::ServerLanguage;
+use base_bot::relay::Refusal;
+use dashboard_frame::visit::member_visit::Visit;
 use guild_core::language::AVAILABLE;
-use page_security_setup::levels;
+use guild_welcome::messages;
+use tools::answers::route_answers::read_answer_or_why;
 
-const GREETING: &str = "dashboard.bot_greet_default_server";
 /// The one a server has before anyone writes its own (`guild/welcome/messages.rs`).
 const UNTOUCHED: &str = "bot.x6_welcome_default_welcome";
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct QuickSetup {
-    /// The `filters` and the `raid` protection that each level sets.
-    moderation: HashMap<&'static str, Protection>,
-    /// The greeting to start from, by language of the server: it goes to Discord.
-    greeting: HashMap<&'static str, String>,
-    untouched_greetings: Vec<String>,
+/// The server's own, else ours in its language.
+pub async fn greeting_to_offer(visit: &Visit, language: ServerLanguage) -> Result<String, Refusal> {
+    let read = messages::read(visit.engine(), visit.member.clone());
+    let answer = read_answer_or_why::<Value>(read).await?;
+    let written = answer["config"]["welcomeMessage"].as_str();
+    let own = written.filter(|message| !message.is_empty() && !is_untouched(message));
+    Ok(own.map_or_else(|| language.text("bot_greet_default_server"), str::to_owned))
 }
 
-#[derive(Serialize)]
-struct Protection {
-    filters: Value,
-    raid: Value,
-}
-
-/// The same for every server: made once.
-static OFFERED: LazyLock<QuickSetup> = LazyLock::new(QuickSetup::made);
-
-impl QuickSetup {
-    pub fn offered() -> &'static Self {
-        &OFFERED
-    }
-
-    fn made() -> Self {
-        let written = |language: &str, key: &str| Lang::from(language).get(key).into_owned();
-        Self {
-            moderation: levels()
-                .into_iter()
-                .map(|level| {
-                    let protection = Protection {
-                        filters: level.filters,
-                        raid: level.raid,
-                    };
-                    (level.id, protection)
-                })
-                .collect(),
-            greeting: AVAILABLE
-                .into_iter()
-                .map(|language| (language, written(language, GREETING)))
-                .collect(),
-            untouched_greetings: AVAILABLE
-                .into_iter()
-                .map(|language| written(language, UNTOUCHED))
-                .collect(),
-        }
-    }
+fn is_untouched(message: &str) -> bool {
+    AVAILABLE
+        .into_iter()
+        .any(|language| Lang::from(language).get(UNTOUCHED) == message)
 }

@@ -1,14 +1,9 @@
-{# The window that makes an instance of the bot under another brand. `created`:
-   what is said then, its name read in the answer. #}
-{% component new_brand(text, created: string) %}
+{# The window that makes an instance of the bot under another brand. #}
+{% component new_brand(text) %}
 <dialog class="modal modal--md"
         id="new-instance"
-        aria-labelledby="new-instance-title"
-        data-changes-parts>
-    <form data-writes="POST /api/admin/whitelabel"
-          data-omits="apiPort discordRedirectUri"
-          data-tells-why
-          data-says="{{ created }}">
+        aria-labelledby="new-instance-title">
+    {% <action_form address="/admin/whitelabel/brands" named="new_instance" answers_parts={true} closes={true}> %}
         <header class="modal__header">
             <div class="modal__titles">
                 <h2 class="modal__title" id="new-instance-title">{{ text.cns_wl_new_title }}</h2>
@@ -71,7 +66,7 @@
                     type="submit"
                     data-why="{{ text.common_reason_fill_field }}">{{ text.cns_wl_create }}</button>
         </footer>
-    </form>
+    {% </action_form> %}
 </dialog>
 {% endcomponent new_brand %}
 {# A secret of its Discord application, which the browser must not fill. #}

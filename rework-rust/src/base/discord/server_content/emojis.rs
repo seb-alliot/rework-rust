@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 
-use runique::prelude::{Deserialize, serde_json, tokio, tracing};
+use runique::prelude::{Deserialize, Serialize, serde_json, tokio, tracing};
 
 use crate::{
     DiscordError,
@@ -146,8 +146,45 @@ impl Emojis {
     }
 }
 
+/// An emoji as a button or a menu takes it.
+#[derive(Clone, Serialize)]
+pub struct PartialEmoji {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
+    name: String,
+    animated: bool,
+}
+
+impl PartialEmoji {
+    /// `text` as a message writes it: `<:name:id>`, or a plain emoji.
+    pub fn written(text: &str) -> Option<Self> {
+        let text = text.trim();
+        let Some((name, length)) = custom_emoji(text) else {
+            return (!text.is_empty()).then(|| Self {
+                id: None,
+                name: text.to_owned(),
+                animated: false,
+            });
+        };
+        let (_, id) = text[..length - 1].rsplit_once(':')?;
+        Some(Self {
+            id: Some(id.to_owned()),
+            name: name.to_owned(),
+            animated: text.starts_with("<a:"),
+        })
+    }
+
+    /// As an address names it.
+    pub(crate) fn in_address(&self) -> String {
+        match &self.id {
+            Some(id) => urlencoding::encode(&format!("{}:{id}", self.name)).into_owned(),
+            None => urlencoding::encode(&self.name).into_owned(),
+        }
+    }
+}
+
 /// The name and the length of the `<:name:id>` or `<a:name:id>` `text` starts with.
-fn custom_emoji(text: &str) -> Option<(&str, usize)> {
+pub(crate) fn custom_emoji(text: &str) -> Option<(&str, usize)> {
     let named = text
         .strip_prefix("<a:")
         .or_else(|| text.strip_prefix("<:"))?;

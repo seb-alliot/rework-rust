@@ -1,0 +1,31 @@
+{# The rules that name the threads, in the order they are tried. `form`: the one of Runique
+   each is sent as. #}
+{% component naming_rules(edited, limits, form, unsaved: string, text) %}
+<p class="field__hint" id="rules-help">{{ text.at_rules_help }}</p>
+{{ <row_changes id="naming-rules-changes" part="naming-rules" address={edited.naming} /> }}
+<div class="stack"
+     id="naming-rules"
+     data-rows
+     data-most="{{ limits.rules }}"
+     data-ends
+     {# Until the configuration is saved with them. #}
+     {% if edited.has_changed_rows %}data-rows-changed{% endif %}>
+    {% for rule in edited.rules %}
+        {{ <naming_rule rule={rule} limits={limits} form={form} unsaved={unsaved} text={text} /> }}
+    {% endfor %}
+    <div class="line">
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-adds
+                hx-post="{{ edited.naming }}/new/add"
+                hx-include="#naming-rules-changes"
+                hx-target="closest .line"
+                hx-swap="beforebegin"
+                hx-sync="this:drop">
+            {{ <icon name="plus" size={14} /> }}{{ text.at_rule_add }}
+        </button>
+        <span class="field__hint">{{ edited.rules_max }}</span>
+    </div>
+</div>
+<p class="field__hint">{{ edited.marks }}</p>
+{% endcomponent naming_rules %}

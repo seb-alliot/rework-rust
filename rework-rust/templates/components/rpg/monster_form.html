@@ -163,7 +163,7 @@
         {% </sent_form> %}
 {% </modal> %}
     {% endcomponent rpg_monster_form %}
-    {# The emoji is that of the item: `js/pages/dashboard/economy/rpg.js`. #}
+    {# The emoji is that of the item: `pages/dashboard/economy/rpg/rpg.js`. #}
     {% component rpg_loot(form, text, at: integer, item: string = "", emoji: string = "📦", chance: integer = 25, bonus: integer = 0) %}
     {% set start = "drops_" ~ at ~ "_" %}
     <fieldset class="rpg-row rpg-row--loot" data-row>

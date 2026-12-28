@@ -15,8 +15,8 @@ use tools::writing::{
 };
 
 const TEMPLATE: &str = "pages/administration/shards.html";
-const PATH: &str = "/admin/shards";
-const API: &str = "/api/admin/shards";
+pub const PATH: &str = "/admin/shards";
+pub const API: &str = "/api/admin/shards";
 const FIXED: &str = "fixed";
 /// From which latency on a shard is slow, then too slow, in milliseconds.
 const SLOW: i64 = 130;
@@ -25,8 +25,6 @@ const TOO_SLOW: i64 = 250;
 const LOWEST: f64 = 6.0;
 
 const TEXTS: &[&str] = &[
-    "ashd_config_saved",
-    "ashd_restart_all",
     "cns_actions",
     "cns_col_members",
     "cns_col_shard",
@@ -112,7 +110,6 @@ struct Row {
     /// What its bar is about.
     said: String,
     question: String,
-    restarted: String,
 }
 
 pub async fn shards(visit: Visit) -> Response {
@@ -254,7 +251,6 @@ impl Row {
             said: text_with("cns_shd_bar", &[("id", &id), ("n", &servers)]),
             servers,
             question: text_with("cns_shd_restart_question", &[("id", &id)]),
-            restarted: text_with("ashd_restarted", &[("id", &id)]),
         }
     }
 }

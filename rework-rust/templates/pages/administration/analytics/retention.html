@@ -10,9 +10,7 @@
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/administration/analytics.css" %}'>
+          href='{% static "pages/administration/analytics/shared/analytics.css" %}'>
 {% endblock styles %}
 {% block actions %}
     {{ <admin_analytics_actions head={analytics.head} /> }}
@@ -74,8 +72,8 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/analytics/exported_file.js" %}'></script>
+            src='{% static "pages/administration/analytics/shared/exported_file.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/analytics/kept_filters.js" %}'></script>
+            src='{% static "pages/administration/analytics/shared/kept_filters.js" %}'></script>
 {% endblock scripts %}

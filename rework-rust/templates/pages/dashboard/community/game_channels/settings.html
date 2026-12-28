@@ -1,0 +1,138 @@
+{# The channel of each game, and the rules: `fun.form`. #}
+{% set form = fun.form %}
+<form id="fun-settings"
+      method="post"
+      action="{{ address }}/settings"
+      hx-post="{{ address }}/settings"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-asks-bot
+      data-guards>
+    <input type="hidden" name="runique_form" value="guild">
+    {% csrf %}
+    <fieldset class="settings-form stack"
+              {% if not fun.may_manage %}disabled{% endif %}>
+        {% <section_card title={text.fun_settings_games_title} description={text.fun_settings_games_desc} icon="gamepad-2"> %}
+        <ul class="fun-cards">
+            {% for game in form.games %}
+                <li class="fun-card{% if game.channel_id %} fun-card--on{% endif %}"
+                    data-game="{{ game.field }}">
+                    <span class="fun-icon fun-icon--{{ game.key }}">{{ <icon name={game.icon} size={18} /> }}</span>
+                    <div>
+                        <p>{{ game.title }}</p>
+                        <p class="fun-card__channel" data-off="{{ game.subtitle }}">
+                            {% if game.channel_id %}{{ game.channel }}{% else %}{{ game.subtitle }}{% endif %}
+                        </p>
+                    </div>
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-opens="fun-game-{{ game.key }}"
+                            data-when-on
+                            aria-haspopup="dialog"
+                            {% if not game.channel_id %}hidden{% endif %}
+                            {% if not fun.may_manage %}title="{{ text.common_reason_no_permission }}"{% endif %}>
+                        {{ <icon name="pencil" size={15} /> }}{{ text.fun_game_change }}
+                    </button>
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-opens="fun-game-{{ game.key }}"
+                            data-when-off
+                            aria-haspopup="dialog"
+                            {% if game.channel_id %}hidden{% endif %}
+                            {% if not fun.may_manage %}title="{{ text.common_reason_no_permission }}"{% endif %}>
+                        {{ <icon name="plus" size={15} /> }}{{ text.fun_game_enable }}
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+        {% for game in form.games %}
+            {% set footer -%}
+                <button class="btn btn-ghost"
+                        type="button"
+                        data-stops-game="{{ game.field }}"
+                        {% if not game.channel_id %}hidden{% endif %}>
+                    {{ <icon name="power" size={15} /> }}{{ text.fun_game_disable }}
+                </button>
+                <button class="btn btn-primary" type="button" data-closes>{{ text.common_close }}</button>
+            {%- endset %}
+            {% <modal
+                id={"fun-game-" ~ game.key}
+                title={game.title}
+                description={game.subtitle}
+                close_label={text.common_close}
+                footer={footer}
+            > %}
+            <div class="stack">
+                <p class="fun-game__rule">{{ game.rule }}</p>
+                {% <field
+                    id={game.field}
+                    label={text.fun_channel_label}
+                    hint={text.fun_game_channel_hint}
+                > %}{{ <searchable_select
+                    id={game.field}
+                    name={game.field}
+                    options={form.channels}
+                    value={game.channel_id}
+                    placeholder={text.fun_no_channel}
+                    described_by={game.field ~ "-help"}
+                    show_id={false}
+                /> }}{% </field> %}
+            </div>
+            {% </modal> %}
+        {% endfor %}
+        {% </section_card> %}
+        {% <section_card title={text.fun_settings_rules_title} description={text.fun_settings_rules_desc} icon="shield"> %}
+        {% <settings_row
+            label={text.fun_punitive_title}
+            description={text.fun_punitive_desc}
+        > %}{{ <toggle
+            name="funPunitiveMode"
+            label={text.fun_punitive_title}
+            checked={form.is_punitive}
+        /> }}{% </settings_row> %}
+        {% </section_card> %}
+        {% <section_card title={text.fun_confession_title} description={text.fun_confession_subtitle} icon="message-circle"> %}
+        <div class="stack">
+            <div class="field-pair">
+                {% <field
+                    id="confessions"
+                    label={text.fun_channel_label}
+                > %}{{ <searchable_select
+                    id="confessions"
+                    name="funConfessionChannelId"
+                    options={form.channels}
+                    value={form.confessions_id}
+                    placeholder={text.fun_no_channel}
+                    show_id={false}
+                /> }}{% </field> %}
+                {% <field
+                    id="confessions-log"
+                    label={text.fun_confession_log_label}
+                > %}{{ <searchable_select
+                    id="confessions-log"
+                    name="funConfessionLogChannelId"
+                    options={form.channels}
+                    value={form.log_id}
+                    placeholder={text.fun_no_channel}
+                    show_id={false}
+                /> }}{% </field> %}
+                {{ <number_field
+                    id="cooldown"
+                    name="funConfessionCooldownSeconds"
+                    label={text.fun_confession_cooldown_label}
+                    value={form.cooldown}
+                    max={86400}
+                    hint={text.fun_confession_cooldown_hint}
+                    required={false}
+                /> }}
+            </div>
+            <p class="field__hint">{{ text.fun_confession_hint }}</p>
+        </div>
+        {% </section_card> %}
+        {% if fun.may_manage %}
+            <div class="save-bar" data-shown-edited hidden>
+                <button class="btn btn-ghost" type="button" data-reverts>{{ text.common_cancel }}</button>
+                {{ <button label={text.common_save} kind="submit" variant="primary" icon="check" /> }}
+            </div>
+        {% endif %}
+    </fieldset>
+</form>

@@ -36,7 +36,6 @@ pub struct Panel {
     template_question: String,
     skip_question: String,
     leave_question: String,
-    left: String,
 }
 
 #[derive(Serialize)]
@@ -122,7 +121,6 @@ impl Panel {
             ),
             skip_question: question("cns_skip_title", name, text("cns_skip_desc")),
             leave_question: question("cns_leave_title", name, text("cns_leave_desc")),
-            left: text_with("asrv_bot_removed", &[("name", name)]),
         }
     }
 }

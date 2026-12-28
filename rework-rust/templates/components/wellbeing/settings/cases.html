@@ -1,0 +1,62 @@
+{# The reports, the care taken of the members, and the signals. `set`: as for `wb_settings`. #}
+{% component wb_setting_cases(set, text, @csrf_token: string) %}
+{% <wb_setting_section id="reports" title={text.wb_set_reports} icon="message-square"> %}
+{{ <wb_setting_switch name="reportEnabled" label={text.wb_cfg_report_enabled} checked={set.report_enabled} description={text.wb_cfg_report_hint} /> }}
+<div data-unnoticed="reports" hidden>
+    {{ <callout text={text.wb_cfg_report_unnoticed} level="warning" /> }}
+</div>
+{% <settings_row label={text.wb_cfg_stale_days} description={text.wb_cfg_stale_hint} label_for="wb-stale-days"> %}
+<input class="input wb-settings__days"
+       id="wb-stale-days"
+       type="number"
+       name="staleCriticalDays"
+       min="0"
+       max="90"
+       step="1"
+       value="{{ set.stale_days }}"
+       data-number
+       required>
+{% </settings_row> %}
+{% </wb_setting_section> %}
+{% <wb_setting_section id="care" title={text.wb_set_care} icon="heart"> %}
+{{ <wb_setting_switch name="crisisProtocol" label={text.wb_cfg_crisis} checked={set.crisis_protocol} description={text.wb_cfg_crisis_hint} /> }}
+{% <settings_row label={text.wb_cfg_follow_up} description={text.wb_cfg_follow_up_hint} label_for="wb-follow-up-days"> %}
+<input class="input wb-settings__days"
+       id="wb-follow-up-days"
+       type="number"
+       name="followUpDays"
+       min="0"
+       max="180"
+       step="1"
+       value="{{ set.follow_up_days }}"
+       data-number
+       required>
+{% </settings_row> %}
+{% <settings_row label={text.wb_cfg_profile_retention} description={text.wb_cfg_profile_retention_hint} label_for="wb-profile-retention"> %}
+<input class="input wb-settings__days"
+       id="wb-profile-retention"
+       type="number"
+       name="profileRetentionMonths"
+       min="1"
+       max="36"
+       step="1"
+       value="{{ set.retention_months }}"
+       data-number
+       required>
+{% </settings_row> %}
+{{ <wb_setting_switch name="networkPool" label={text.wb_cfg_network_pool} checked={set.network_pool} description={text.wb_cfg_network_pool_hint} /> }}
+{% </wb_setting_section> %}
+{% <wb_setting_section id="signals" title={text.wb_set_signals} icon="alert-triangle"> %}
+{{ <callout text={text.wb_cfg_signals_privacy} level="warning" /> }}
+{{ <wb_setting_switch
+    name="sanctionSignal"
+    label={text.wb_cfg_sanction_signal}
+    checked={set.sanction_signal}
+    description={text.wb_cfg_sanction_signal_hint}
+/> }}
+{{ <wb_setting_switch name="distressWatch" label={text.wb_cfg_distress} checked={set.distress_watch} description={text.wb_cfg_distress_hint} /> }}
+<div data-unnoticed="signals" hidden>
+    {{ <callout text={text.wb_cfg_distress_unnoticed} level="warning" /> }}
+</div>
+{% </wb_setting_section> %}
+{% endcomponent wb_setting_cases %}

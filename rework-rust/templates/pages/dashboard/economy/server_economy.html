@@ -14,8 +14,6 @@
     <link rel="stylesheet"
           href='{% static "components/economy/difficulties.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/inline_feedback.css" %}'>
@@ -24,7 +22,6 @@
     <link rel="stylesheet"
           href='{% static "components/forms/duration_presets.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/image_file.css" %}'>
     <link rel="stylesheet"
@@ -35,9 +32,8 @@
     <link rel="stylesheet"
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/economy/server_economy.css" %}'>
+          href='{% static "pages/dashboard/economy/server_economy/server_economy.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/economy/_server_economy_content.html" %}
@@ -85,7 +81,7 @@
             src='{% static "components/economy/difficulties.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/economy/server_economy.js" %}'></script>
+            src='{% static "pages/dashboard/economy/server_economy/server_economy.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/forms/live_errors.js" %}'></script>

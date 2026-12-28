@@ -1,0 +1,9 @@
+{# What was made of the messages picked. `made`: a `Made` of
+   `pages/dashboard/security/sanctions/evidence/messages/mod.rs`. #}
+<div class="stack" role="status">
+    {% if made.summary %}<p class="sc-success">{{ made.summary }}</p>{% endif %}
+    {% for error in made.errors %}<p class="sc-error-box">{{ error }}</p>{% endfor %}
+    <div class="sc-discord__end">
+        <button class="btn btn-primary btn-sm" type="button" data-closes>{{ made.text.sev_done }}</button>
+    </div>
+</div>

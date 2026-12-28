@@ -28,8 +28,6 @@ pub struct CaseFile<'a> {
     id: &'a str,
     /// Where what is written about it goes.
     here: String,
-    /// The timezone of the server, for the dates of the printed copy.
-    zone: &'static str,
     title: &'a str,
     status: Pill<'a>,
     severity: Pill<'a>,
@@ -55,8 +53,6 @@ pub struct CaseFile<'a> {
     stages: Vec<PickedStage<'a>>,
     absence: Option<Away>,
     summary: &'a str,
-    /// What heads its printed copy: who, what and since when.
-    printed_under: String,
     content: Content<'a>,
 }
 
@@ -168,14 +164,6 @@ impl<'a> CaseFile<'a> {
                 .filter(|_| case.is_closed())
                 .map(labels::close_reason),
             subject: &case.subject_name,
-            printed_under: [
-                case.subject_name.as_str(),
-                &category,
-                &status.label,
-                &severity.label,
-                &created,
-            ]
-            .join(" · "),
             status,
             severity,
             category,
@@ -209,7 +197,6 @@ impl<'a> CaseFile<'a> {
                 .map(|absence| away(absence, held)),
             summary: &opened.item.summary,
             content: Content::of(&opened.item, held),
-            zone: held.zone.name(),
             here,
         }
     }
@@ -249,7 +236,8 @@ fn menu(subject: Option<&str>, files: &MemberFiles<'_>, here: &str) -> Vec<MenuI
         label: text("wb_export"),
         description: text("wb_export_desc"),
         icon: "printer",
-        step: "print",
+        sends: format!("{here}/print"),
+        form: "wb-case-print",
         ..MenuItem::default()
     };
     let delete = MenuItem {

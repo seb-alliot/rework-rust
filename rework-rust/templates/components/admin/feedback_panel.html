@@ -11,10 +11,8 @@
             data-closes
             aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
 </header>
-<form class="modal__body report-panel"
-      data-writes="POST /api/feedback/{{ panel.id }}/messages"
-      data-tells-why
-      data-says="{{ text.toast_reply_sent }}">
+{% set address = "/admin/feedback/" ~ panel.id %}
+{% <action_form address={address ~ "/reply"} class="modal__body report-panel" named="reply" asks_bot={true} answers_parts={true} sync="this:drop"> %}
     <div class="report-panel__text">
         <p>{{ <linked_text parts={panel.message} /> }}</p>
         {% if panel.attachments %}
@@ -33,9 +31,8 @@
          role="group"
          aria-label="{{ text.cns_fb_status_label }}">
         {% for status in panel.statuses %}
-            <button type="button"
-                    aria-pressed="{{ status.is_current }}"
-                    {% if not status.is_current %}data-writes="POST /api/admin/feedback/{{ panel.id }}/status" data-body='{"status": "{{ status.value }}"}' data-sends-form formnovalidate data-tells-why data-says="{{ status.changed }}"{% endif %}>
+            <button aria-pressed="{{ status.is_current }}"
+                    {% if status.is_current %}type="button"{% else %}type="submit" formaction="{{ address }}/status" name="status" value="{{ status.value }}" formnovalidate{% endif %}>
                 {{ status.label }}
             </button>
         {% endfor %}
@@ -53,7 +50,7 @@
     <div class="report-panel__reply">
         <textarea class="input"
                   id="feedback-reply"
-                  name="message"
+                  name="content"
                   rows="3"
                   aria-label="{{ text.cns_fb_reply_label }}"
                   placeholder="{{ text.cns_fb_reply_ph }}"></textarea>
@@ -69,5 +66,5 @@
             </button>
         </div>
     </div>
-</form>
+{% </action_form> %}
 {% endcomponent feedback_panel %}

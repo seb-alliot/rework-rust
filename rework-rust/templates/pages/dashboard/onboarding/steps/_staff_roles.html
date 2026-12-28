@@ -1,0 +1,16 @@
+{# `listed`: a `StaffRoles` of `pages/dashboard/onboarding/steps/staff.rs`. Drawn again
+   once the bot has made some: `[data-made]` tells `steps/staff.js` which. #}
+{% if listed.roles %}
+    <div class="staff__cards staff__cards--many">
+        {% for role in listed.roles %}
+            {% <onboarding_toggle_card value={role.id} label={role.name}> %}
+            <span class="staff__bar"
+                  {% if role.color %}data-role-color="{{ role.color }}" data-style="background: {{ role.color }};"{% endif %}></span>
+            {% </onboarding_toggle_card> %}
+        {% endfor %}
+    </div>
+    <p class="staff__count" data-count-picked></p>
+{% else %}
+    <p class="staff__none">{{ listed.none }}</p>
+{% endif %}
+{% if listed.made %}<span data-made="{{ listed.made | json_encode }}" hidden></span>{% endif %}

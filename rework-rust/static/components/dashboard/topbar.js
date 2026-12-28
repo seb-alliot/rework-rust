@@ -1,9 +1,7 @@
-// The choices of the account menu: theme, language, signing out. The keys are
+// The choices of the account menu: theme and language. The keys are
 // the Svelte dashboard's, which then opens with the same ones.
-import { notices } from 'kotbo/notices';
 import { onPage, onPart } from 'kotbo/page';
 import { read } from 'kotbo/read';
-import { send } from 'kotbo/send';
 
 const YEAR = 365 * 24 * 60 * 60;
 
@@ -28,21 +26,11 @@ function chooseLanguage(language) {
   location.reload();
 }
 
-async function signOut() {
-  try {
-    await send('POST', '/api/auth/logout');
-    location.assign('/login');
-  } catch {
-    notices.error(document.body.dataset.saveFailed);
-  }
-}
-
 document.addEventListener('click', ({ target }) => {
   const theme = target.closest('[data-theme-choice]');
   const language = target.closest('[data-language-choice]');
   if (theme) chooseTheme(theme.dataset.themeChoice);
   else if (language) chooseLanguage(language.dataset.languageChoice);
-  else if (target.closest('[data-signs-out]')) signOut();
 });
 
 /** What leads to Kotbo itself, but on the domain of a server with its own bot. */

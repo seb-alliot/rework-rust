@@ -1,0 +1,56 @@
+{# `GET /me/sites`. `shown`: a `Shown` of `pages/member_space/sites.rs`. #}
+{% set text = shown.text %}
+<div>
+    {% <section_card title={text.ste_space_title} description={text.ste_space_desc} icon="pencil"> %}
+    <div class="me-sites">
+        {% for site in shown.sites %}
+            {% set id = "me-site-" ~ site.guild_id %}
+            <div class="me-site">
+                {{ <action_form id={id} address={"/me/sites/" ~ site.guild_id ~ "/blog/create"} only_htmx={true} swap="none" disables={"[form='" ~ id ~ "']"} asks_bot={true} hidden={true} /> }}
+                <div class="me-site__head">
+                    {% if site.icon %}<img src="{{ site.icon }}" alt="" width="28" height="28" crossorigin="anonymous">{% endif %}
+                    <a class="me-site__name"
+                       href="{{ site.address }}"
+                       target="_blank"
+                       rel="noopener">{{ site.name }}</a>
+                    {% if site.writes_wiki %}
+                        <button class="btn btn-secondary btn-sm"
+                                type="submit"
+                                form="{{ id }}"
+                                formaction="/me/sites/{{ site.guild_id }}/wiki/create">
+                            {{ <icon name="plus" size={15} /> }}{{ text.ste_new_wiki_page }}
+                        </button>
+                    {% endif %}
+                    {% if site.writes_blog %}
+                        <button class="btn btn-secondary btn-sm"
+                                type="submit"
+                                form="{{ id }}"
+                                formaction="/me/sites/{{ site.guild_id }}/blog/create">
+                            {{ <icon name="plus" size={15} /> }}{{ text.ste_new_article }}
+                        </button>
+                    {% endif %}
+                </div>
+                <ul class="me-site__pages">
+                    {% for page in site.pages %}
+                        <li>
+                            <a href="{{ page.address }}">
+                                <span class="me-site__title">
+                                    <span class="me-site__kind">
+                                        {% if page.is_wiki %}
+                                            {{ <icon name="book" /> }}
+                                        {% else %}
+                                            {{ <icon name="pen" /> }}
+                                        {% endif %}
+                                    </span>
+                                    <span>{{ page.title }}</span>
+                                </span>
+                                <span class="me-site__status">{{ page.status }}</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endfor %}
+    </div>
+    {% </section_card> %}
+</div>

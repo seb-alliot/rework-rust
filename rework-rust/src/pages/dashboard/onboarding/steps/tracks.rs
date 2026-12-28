@@ -3,15 +3,16 @@
 use runique::prelude::*;
 
 use crate::{
-    ADDRESS, PATH,
+    PATH,
     preview_text::example_pieces,
     screen_frame::Frame,
+    server_language::{self, saved_locale},
     track_list::{GROUPS, TRACKS, Track},
 };
 use base_settings::SETTINGS;
 use base_web::response::Failure;
 use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
-use guild_core::{language, timezone};
+use guild_core::timezone;
 use tools::{
     answers::route_answers::read_answer,
     discord::discord_text::Piece,
@@ -23,7 +24,6 @@ use tools::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/tracks.html";
-const USUAL_LANGUAGE: &str = "fr";
 const USUAL_TIMEZONE: &str = "Europe/Paris";
 /// What the bot is invited with to repair its rights.
 const ADMINISTRATOR: &str = "8";
@@ -148,11 +148,6 @@ struct Example {
 }
 
 #[derive(Deserialize)]
-struct ServerLanguage {
-    locale: String,
-}
-
-#[derive(Deserialize)]
 struct ServerTimezone {
     timezone: String,
 }
@@ -160,7 +155,7 @@ struct ServerTimezone {
 pub async fn show_tracks(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
     let (shell, language, timezone) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
-        read_answer::<ServerLanguage>(language::read(visit.engine(), visit.member.clone())),
+        saved_locale(&visit),
         read_answer::<ServerTimezone>(timezone::read(visit.engine(), visit.member.clone())),
     );
     let server = shell?.map_or_else(
@@ -168,7 +163,7 @@ pub async fn show_tracks(engine: &AEngine, visit: Visit) -> Result<Response, Fai
         |(shell, _)| shell.server_name().to_owned(),
     );
     let saved = Saved {
-        language: language.map(|read| read.locale).unwrap_or_default(),
+        language: language.unwrap_or_default(),
         timezone: timezone.map(|read| read.timezone).unwrap_or_default(),
     };
     let or_usual = |saved: &str, usual: &str| match saved {
@@ -177,7 +172,7 @@ pub async fn show_tracks(engine: &AEngine, visit: Visit) -> Result<Response, Fai
     };
     let timezone = or_usual(&saved.timezone, USUAL_TIMEZONE);
     let screen = TracksScreen {
-        address: link_to(visit.guild_id(), ADDRESS),
+        address: link_to(visit.guild_id(), PATH),
         frame: Frame::shared_by(&["tracks", "kind"]),
         title: text_with("obx_wc_title", &[("server", &server)]),
         invite: invite_url(visit.guild_id()),
@@ -198,7 +193,7 @@ pub async fn show_tracks(engine: &AEngine, visit: Visit) -> Result<Response, Fai
                 label: label.to_owned(),
             })
             .collect(),
-        language: or_usual(&saved.language, USUAL_LANGUAGE),
+        language: or_usual(&saved.language, server_language::USUAL),
         timezones: timezones(&timezone),
         timezone,
         saved,

@@ -4,11 +4,9 @@
     {{ names.text.channames_title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet" href='{% static "components/studio/studio.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/studio/channel_names.css" %}'>
+          href='{% static "pages/dashboard/studio/channel_names/channel_names.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = names.text %}
@@ -67,5 +65,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/studio/channel_names.js" %}'></script>
+            src='{% static "pages/dashboard/studio/channel_names/channel_names.js" %}'></script>
 {% endblock scripts %}

@@ -1,0 +1,11 @@
+{# `studio`: a `StickersPage` or a `ShownPlaces` of `pages/dashboard/studio/stickers/lib.rs`.
+   `data-takes-more`: the server takes another sticker from this member. #}
+{% set places = studio.places %}
+{% set is_full = places and places.used >= places.total %}
+<div id="sticker-places" {% if places and places.can_upload and not is_full %}data-takes-more{% endif %}>
+    {% if places %}
+        <p class="stickers__places">{{ studio.text.sticker_slots | replace(from="{used}", to=places.used | str) | replace(from="{total}", to=places.total | str) }}</p>
+        {% if is_full %}<div class="stickers__warning">{{ <callout text={studio.text.sticker_full} level="warning" /> }}</div>{% endif %}
+        {% if not places.can_upload %}<div class="stickers__warning">{{ <callout text={studio.text.studio_no_permission} level="warning" /> }}</div>{% endif %}
+    {% endif %}
+</div>

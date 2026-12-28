@@ -1,0 +1,82 @@
+{# What the view opened shows. `analytics`: an `AnalyticsPage` of
+   `pages/dashboard/general/server_analytics/page/page_content/mod.rs`. Alone when the
+   page, shown without it, asks for it. #}
+{% set text = analytics.text %}
+{% if analytics.is_unavailable %}
+    {{ <callout text={text.an_error_generic} level="danger" /> }}
+{% elif analytics.overview %}
+    {{ <analytics_overview overview={analytics.overview} guild_id={analytics.guild_id} text={text} /> }}
+{% elif analytics.traffic %}
+    {{ <analytics_traffic
+        traffic={analytics.traffic}
+        text={text}
+        with_members={analytics.current == "members"}
+        members={analytics.members}
+    /> }}
+{% elif analytics.current == "live" %}
+    {{ <live_panel guild_id={analytics.guild_id} text={text} /> }}
+{% elif analytics.heatmap %}
+    {{ <heatmap heatmap={analytics.heatmap} text={text} /> }}
+{% elif analytics.weekly %}
+    {{ <weekly weekly={analytics.weekly} text={text} /> }}
+{% elif analytics.commands %}
+    {{ <commands commands={analytics.commands} text={text} /> }}
+{% elif analytics.compare %}
+    {{ <compare compare={analytics.compare} text={text} /> }}
+{% elif analytics.pulse %}
+    {{ <advanced_activity activity={analytics.pulse} text={text} /> }}
+{% elif analytics.content %}
+    {{ <content content={analytics.content} text={text} /> }}
+{% elif analytics.words %}
+    {{ <words words={analytics.words} text={text} /> }}
+{% elif analytics.channels %}
+    {{ <channel_tree tree={analytics.channels} text={text} /> }}
+{% elif analytics.responses %}
+    {{ <responses responses={analytics.responses} text={text} /> }}
+{% elif analytics.health %}
+    {{ <channel_health health={analytics.health} text={text} /> }}
+{% elif analytics.concentration %}
+    {{ <concentration concentration={analytics.concentration} text={text} /> }}
+{% elif analytics.reaction_roles %}
+    {{ <reaction_roles roles={analytics.reaction_roles} text={text} /> }}
+{% elif analytics.engagement %}
+    {{ <engagement engagement={analytics.engagement} text={text} /> }}
+{% elif analytics.lifecycle %}
+    {{ <lifecycle lifecycle={analytics.lifecycle} text={text} /> }}
+{% elif analytics.social %}
+    {{ <social social={analytics.social} text={text} /> }}
+{% elif analytics.interactions %}
+    {{ <interactions interactions={analytics.interactions} text={text} /> }}
+{% elif analytics.server_tags %}
+    {{ <server_tags tags={analytics.server_tags} text={text} /> }}
+{% elif analytics.boosts %}
+    {{ <boosts boosts={analytics.boosts} text={text} /> }}
+{% elif analytics.ghosts %}
+    {{ <ghosts ghosts={analytics.ghosts} text={text} /> }}
+{% elif analytics.growth %}
+    {{ <growth growth={analytics.growth} text={text} /> }}
+{% elif analytics.funnel %}
+    {{ <funnel funnel={analytics.funnel} text={text} /> }}
+{% elif analytics.cohorts %}
+    {{ <cohorts cohorts={analytics.cohorts} text={text} /> }}
+{% elif analytics.churn %}
+    {{ <churn churn={analytics.churn} text={text} /> }}
+{% elif analytics.moderation %}
+    {{ <moderation moderation={analytics.moderation} text={text} /> }}
+{% elif analytics.climate %}
+    {{ <climate climate={analytics.climate} text={text} /> }}
+{% elif analytics.staff_directory %}
+    {{ <analytics_staff_directory directory={analytics.staff_directory} text={text} /> }}
+{% elif analytics.staff_performance %}
+    {{ <analytics_staff_performance performance={analytics.staff_performance} text={text} /> }}
+{% elif analytics.staff_tickets %}
+    {{ <analytics_staff_tickets desk={analytics.staff_tickets} text={text} /> }}
+{% elif analytics.website %}
+    {{ <website website={analytics.website} text={text} /> }}
+{% elif analytics.alerts %}
+    {{ <analytics_alerts alerts={analytics.alerts} text={text} /> }}
+{% elif analytics.reports %}
+    {{ <analytics_reports reports={analytics.reports} text={text} /> }}
+{% elif analytics.moderation_advanced %}
+    {{ <moderation_advanced moderation={analytics.moderation_advanced} text={text} /> }}
+{% endif %}

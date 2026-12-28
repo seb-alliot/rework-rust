@@ -1,8 +1,8 @@
 {# `last`: a `LastServer` of `pages/dashboard_frame/last_server/mod.rs`. Shown for a moment:
-   `js/pages/last_server.js` opens the server. #}
+   `pages/last_server/last_server.js` opens the server. #}
 {% extends "layouts/public.html" %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "css/pages/last_server.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/last_server/last_server.css" %}'>
 {% endblock styles %}
 {% block content %}
     <main class="last-server"
@@ -17,5 +17,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/last_server.js" %}'></script>
+            src='{% static "pages/last_server/last_server.js" %}'></script>
 {% endblock scripts %}

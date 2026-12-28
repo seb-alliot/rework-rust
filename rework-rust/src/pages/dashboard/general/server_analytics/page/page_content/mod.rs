@@ -4,7 +4,7 @@ mod views;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
-    EXAMPLE, PART, TEMPLATE,
+    EXAMPLE, PART, TEMPLATE, VIEW,
     category_bar::{Bar, Locked},
     read_address,
 };
@@ -27,6 +27,7 @@ use server_analytics_tools::{export, questions, saved_views};
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
+    forms::htmx_places::asked_part,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -34,6 +35,9 @@ use tools::{
     },
 };
 use views::{Opened, Views, load_opened};
+
+/// The place of the view on the page, by its `id`.
+const VIEW_PLACE: &str = "analytics-view";
 
 /// What `pages/dashboard/general/server_analytics.html` shows: one view at a time.
 #[derive(Serialize)]
@@ -46,6 +50,8 @@ struct AnalyticsPage {
     /// The name of the only one.
     heading: Option<String>,
     current: Option<&'static str>,
+    /// Where the view is read once the page is there; `None` when it comes with it.
+    awaits: Option<String>,
     scope_note: Option<String>,
     locked: Option<Locked>,
     #[serde(flatten)]
@@ -98,6 +104,9 @@ pub(super) async fn draw(
             .unwrap_or_default();
     let api = format!("/api/dashboard/guilds/{}", visit.guild_id());
     let here = link_to(visit.guild_id(), PATH);
+    // The page opens at once: its view, which reads the most, is asked for afterwards.
+    let awaits = (shell.is_some() && current.is_some()).then(|| address_of(&here, tab, address));
+    let is_view_alone = asked_part(&request.headers) == Some(VIEW_PLACE);
     let mut page = AnalyticsPage {
         bar: Bar::of(&settings, section, &is_locked, visit.guild_id()),
         panels: FilterPanels::of(&settings, current_id, &options, &zone),
@@ -105,6 +114,7 @@ pub(super) async fn draw(
         tabs: view_tabs(&open, current, &settings),
         heading: (open.len() == 1).then(|| text(open[0].label)),
         current: current.map(|view| view.id),
+        awaits,
         scope_note: current.and_then(|view| match view.scope {
             Scope::Own => Some(text("anx_scope_own")),
             Scope::Period if settings.scope_count() > 0 => Some(text("anx_period_only_note")),
@@ -124,12 +134,14 @@ pub(super) async fn draw(
         here,
         may_delete_any: visit.member.access.can_manage_settings(),
     };
-    if !is_free {
+    if !is_free && !is_view_alone {
         page.views.saved_views = Some(saved_views::load(&ask, current_id).await);
         page.views.export = Some(export::load(&ask, section, current_id));
     }
     let members = MemberFiles::of(visit, &state);
-    page.views.questions = Some(questions::load(&ask, &members));
+    if !is_view_alone {
+        page.views.questions = Some(questions::load(&ask, &members));
+    }
     let opened = Opened {
         current: page.current,
         ask: &ask,
@@ -138,10 +150,30 @@ pub(super) async fn draw(
         members: &members,
         is_free,
     };
-    load_opened(&mut page.views, &opened).await;
+    if page.awaits.is_none() {
+        load_opened(&mut page.views, &opened).await;
+    }
     let shell = shell.as_ref();
-    let template = if shell.is_some() { TEMPLATE } else { PART };
+    let template = match shell {
+        Some(_) => TEMPLATE,
+        None if is_view_alone => VIEW,
+        None => PART,
+    };
     Ok(render_page(request, template, shell, "analytics", &page))
+}
+
+/// The page at `tab`, with what `address` asks for.
+fn address_of(here: &str, tab: &str, address: &str) -> String {
+    let mut whole = here.to_owned();
+    if !tab.is_empty() {
+        whole.push('/');
+        whole.push_str(tab);
+    }
+    if let Some((_, asked)) = address.split_once('?') {
+        whole.push('?');
+        whole.push_str(asked);
+    }
+    whole
 }
 
 /// The open views of the category; none when there is only one.

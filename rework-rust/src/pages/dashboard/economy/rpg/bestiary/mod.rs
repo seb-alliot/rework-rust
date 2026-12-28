@@ -90,7 +90,7 @@ pub struct BestiaryTab<'a> {
     form: Option<Form<'a>>,
 }
 
-/// For `js/pages/dashboard/economy/rpg.js`.
+/// For `pages/dashboard/economy/rpg/rpg.js`.
 #[derive(Serialize)]
 struct Import {
     address: String,

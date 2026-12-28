@@ -1,0 +1,27 @@
+{# `screen`: a `LogsScreen` of `pages/dashboard/onboarding/steps/logs.rs`. #}
+{% set text = screen.text %}
+{% set preview %}
+    {{ <onboarding_live_preview channel="logs" title={text.onb_logs_preview_deleted} note="clock" /> }}
+{% endset %}
+{% set footer %}
+    <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+    {{ <onboarding_action label={text.obx_continue} busy_label={text.obx_saving} does="continues" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.onb_logs_title}
+    lead={text.onb_logs_lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div class="logs" data-said="{{ screen.said | json_encode }}">
+    {{ <onboarding_channel_picker picker={screen.channel} /> }}
+    {% <onboarding_choices name="retention" label={text.onb_logs_retention_label}> %}
+    {% for retention in screen.retentions %}
+        <div data-days="{{ retention.days }}">
+            {{ <onboarding_choice_card value={retention.key} label={retention.label} pitch={retention.pitch} detail={retention.detail} icon={retention.icon} /> }}
+        </div>
+    {% endfor %}
+    {% </onboarding_choices> %}
+</div>
+{% </onboarding_screen> %}

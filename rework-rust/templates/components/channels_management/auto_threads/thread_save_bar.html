@@ -1,0 +1,45 @@
+{# What is done of a configuration. A draft is dropped, a saved one is copied or removed. #}
+{% component thread_save_bar(edited, settings, text) %}
+<div class="save-bar">
+    {% if not settings.is_draft %}
+        <button class="btn btn-secondary"
+                type="submit"
+                form="rules-changes"
+                formaction="{{ edited.list }}/{{ settings.id }}/duplicate{{ edited.shown }}">
+            {{ <icon name="copy" size={15} /> }}{{ text.at_duplicate }}
+        </button>
+        <button class="btn btn-danger"
+                type="submit"
+                form="rules-changes"
+                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}"
+                data-confirms-tone="danger"
+                data-confirms="{{ edited.delete_text }}">
+            {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
+        </button>
+    {% else %}
+        <button class="btn btn-danger"
+                type="submit"
+                form="rules-changes"
+                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}">
+            {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
+        </button>
+    {% endif %}
+    <span class="save-bar__space"></span>
+    <span class="save-bar__edited" data-shown-edited hidden>{{ text.at_unsaved }}</span>
+    <button class="btn btn-ghost"
+            {% if settings.is_draft %}
+                type="submit"
+                form="rules-changes"
+                formaction="{{ edited.list }}/{{ settings.id }}/delete{{ edited.shown }}"
+            {% else %}
+                type="button"
+                form="auto-thread"
+                data-reverts
+            {% endif %}
+            data-shown-edited
+            hidden>{{ text.at_revert }}</button>
+    <button class="btn btn-primary" type="submit" form="auto-thread" data-needs-edits>
+        {{ <icon name="check" size={15} /> }}{{ text.common_save }}
+    </button>
+</div>
+{% endcomponent thread_save_bar %}

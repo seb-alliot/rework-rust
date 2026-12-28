@@ -1,0 +1,77 @@
+{# What the pointer puts down. `families`: `Family`s of `tower/map_editor/mod.rs`. #}
+{% component rpg_tower_palette(families, text) %}
+<section class="tower-palette">
+    <div class="tower-buttons">
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-tool="SELECT"
+                title="{{ text.eco_tower_map_tool_select_tip }}">
+            {{ <icon name="mouse-pointer" size={14} /> }}{{ text.eco_tower_map_tool_select }}
+        </button>
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-tool="ERASE"
+                title="{{ text.eco_tower_map_tool_erase_tip }}">
+            {{ <icon name="eraser" size={14} /> }}{{ text.eco_tower_map_tool_erase }}
+        </button>
+        {{ <rpg_tower_action does="undo" icon="rotate-ccw" label={text.eco_tower_map_undo} hint={text.eco_tower_map_undo_tip} /> }}
+        <span class="tower-tools__mirrored">{{ <rpg_tower_action
+            does="redo"
+            icon="rotate-ccw"
+            label={text.eco_tower_map_redo}
+            hint={text.eco_tower_map_redo_tip}
+        /> }}</span>
+        <span class="tower-sample"
+              data-sample
+              title="{{ text.eco_tower_map_pipette_tip }}"
+              hidden>{{ <icon
+                  name="copy"
+                  size={12}
+              /> }}<span></span>{{ <rpg_tower_action
+                  does="drop-sample"
+                  icon="x"
+                  label={text.eco_tower_map_pipette_clear}
+              /> }}</span>
+        <div class="tabs"
+             role="tablist"
+             aria-label="{{ text.eco_tower_categories_aria }}">
+            {% for family in families %}
+                <button class="tabs__tab"
+                        type="button"
+                        role="tab"
+                        id="opens-{{ family.id }}"
+                        aria-controls="family-{{ family.id }}"
+                        aria-selected="{{ family.is_open }}"
+                        data-opens-family="{{ family.id }}"
+                        title="{{ family.hint }}">
+                    {{ <icon name={family.icon} size={14} /> }}{{ family.label }}<span class="tabs__count" data-placed></span>
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+    {% for family in families %}
+        <div data-family="{{ family.id }}"
+             id="family-{{ family.id }}"
+             role="tabpanel"
+             aria-labelledby="opens-{{ family.id }}"
+             {% if not family.is_open %}hidden{% endif %}>
+            <div class="tower-palette__rooms">
+                {% for room in family.rooms %}
+                    <button type="button"
+                            data-tool="{{ room.id }}"
+                            data-type="{{ room.id }}"
+                            title="{{ room.hint }}">
+                        <span>{{ <icon
+                            name={room.icon}
+                            size={14}
+                        /> }}</span><span><b>{{ room.label }}</b><small data-placed></small><small>{{ room.hint }}</small></span>
+                    </button>
+                {% endfor %}
+            </div>
+            {% if family.rule %}<p class="field__hint">{{ family.rule }}</p>{% endif %}
+        </div>
+    {% endfor %}
+    <p class="field__hint" data-names-key>{{ text.eco_tower_map_shortcuts }}</p>
+    <p class="field__hint">{{ text.eco_tower_map_hint }}</p>
+</section>
+{% endcomponent rpg_tower_palette %}

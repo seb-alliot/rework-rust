@@ -3,6 +3,7 @@
 mod line_buttons;
 mod players;
 mod saving;
+mod tower_floors;
 
 use runique::{http::request::Request as Page, prelude::*};
 
@@ -14,6 +15,7 @@ use dashboard_frame::{
 };
 use saving::save_one;
 use tools::forms::htmx_forms::moved_to;
+use tower_floors::{preview_floor, simulate_climbs};
 
 pub use line_buttons::run_line_button;
 pub use players::{
@@ -37,11 +39,15 @@ pub async fn save(
     request: Page,
 ) -> Result<Response, Failure> {
     let what = request.get_path("what").unwrap_or_default();
-    // Its settings are beside the form of a boss, which may be open.
-    let then = if what == "raid" {
-        Then::Stays
-    } else {
-        Then::Closes
+    match what {
+        "tower-preview" => return Ok(preview_floor(&visit, request).await),
+        "tower-simulation" => return Ok(simulate_climbs(&visit, request).await),
+        _ => {}
+    }
+    let then = match what {
+        // Its settings are beside the form of a boss, which may be open.
+        "raid" | "tower-floors" | "clan-tower-floors" => Then::Stays,
+        _ => Then::Closes,
     };
     let Some(done) = save_one(&visit, &request, what).await else {
         return Ok(StatusCode::NOT_FOUND.into_response());

@@ -1,4 +1,4 @@
-//! What the modules of `static/js/pages/wrapped/` say to the member themself, besides
+//! What the modules of `static/pages/wrapped/` say to the member themself, besides
 //! what they say to everyone.
 pub const OWN_SAID: &[&str] = &[
     "wr_arch_connector_phrase",

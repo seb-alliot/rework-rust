@@ -6,6 +6,7 @@
 //! the approvals.
 mod appeal_writes;
 pub mod dossier;
+mod evidence;
 pub mod labels;
 mod page_content;
 mod routes;
@@ -22,6 +23,7 @@ use runique::{
 
 pub use self::{
     appeal_writes::{allow_again, decide_appeal, decide_approval, decide_item},
+    evidence::{add_file, find_messages, find_transcripts, remove_file, transcribe_messages},
     writes::{
         change_picked, change_report, create_report, import, remove, restore, save_settings,
         switch_ban_notice, update_report,

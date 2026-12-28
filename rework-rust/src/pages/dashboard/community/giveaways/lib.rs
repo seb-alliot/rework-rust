@@ -37,7 +37,6 @@ use tools::{
     answers::route_answers::read_answer,
     discord::emojis::Emojis,
     figures::measures::PageTab,
-    forms::htmx_forms::is_from_htmx,
     page::page_links::link_to,
     writing::translated_texts::{Texts, text, text_with, texts},
 };
@@ -191,7 +190,7 @@ async fn show(
     name: &str,
 ) -> Result<Response, Failure> {
     let (shell, zone, contests, settings, templates, presets, items, channels, roles) = tokio::join!(
-        page_frame::load(engine, &visit.member, PATH),
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         visit.timezone(engine),
         read_answer::<Contests>(giveaways::listing::read(
             visit.engine(),
@@ -228,8 +227,8 @@ async fn show(
         items: items.map_or_else(Vec::new, |answer| answer.items),
         roles: roles.unwrap_or_default(),
         channels: channels.unwrap_or_default(),
-        host: shell.member_name().to_string(),
-        server: shell.server_name().to_string(),
+        host: visit.member.session.username.clone(),
+        server: state.guild_name.clone(),
         zone,
     });
     let files = MemberFiles::of(visit, &state);
@@ -262,12 +261,14 @@ async fn show(
         emojis: Emojis::of(visit.guild_id()),
         text: texts(texts::TEXTS),
     };
-    let (template, shell) = if is_from_htmx(&request.headers) {
-        (PART, None)
-    } else {
-        (TEMPLATE, Some(&shell))
-    };
-    Ok(render_page(request, template, shell, "giveaways", &page))
+    let template = if shell.is_some() { TEMPLATE } else { PART };
+    Ok(render_page(
+        request,
+        template,
+        shell.as_ref(),
+        "giveaways",
+        &page,
+    ))
 }
 
 /// The roles with more chances, named; a role Discord no longer lists keeps

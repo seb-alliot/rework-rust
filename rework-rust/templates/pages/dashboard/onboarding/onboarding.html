@@ -50,7 +50,7 @@
     <link rel="stylesheet"
           href='{% static "components/onboarding/resume_prompt.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/onboarding/onboarding.css" %}'>
+          href='{% static "pages/dashboard/onboarding/onboarding.css" %}'>
     {# Those of the screens (`steps::SCREENS`). #}
     {% for file in onboarding.styles %}
         <link rel="stylesheet" href="{{ file | static }}">
@@ -162,6 +162,7 @@
             </div>
         </main>
     </div>
+    {{ <emojis emojis={onboarding.emojis} lang={lang} /> }}
     {# Sent by `shell.js`. #}
     {{ <action_form
         id="onboarding-defer"
@@ -169,6 +170,16 @@
         swap="none"
         hidden={true}
     /> }}
+    {# Filled and sent in the background, once their step has left the page. #}
+    {% <action_form id="onboarding-moderation" address={onboarding.address ~ "/moderation"} named={onboarding.forms.moderation} swap="none" asks_bot={true} hidden={true}> %}
+    <input type="hidden" name="preset">
+    {% </action_form> %}
+    {% <action_form id="onboarding-greeting" address={onboarding.address ~ "/greeting"} named={onboarding.forms.greeting} swap="none" asks_bot={true} hidden={true}> %}
+    <input type="hidden" name="message">
+    {% </action_form> %}
+    {% <action_form id="onboarding-logs" address={onboarding.address ~ "/logs"} named={onboarding.forms.logs} swap="none" asks_bot={true} hidden={true}> %}
+    {% for name in ["retention", "logChannelId"] %}<input type="hidden" name="{{ name }}">{% endfor %}
+    {% </action_form> %}
     {{ <onboarding_resume_prompt text={text} /> }}
 {% endblock page %}
 {% block notices %}
@@ -178,7 +189,7 @@
     <script {% csp %} src='{% runique_static "js/htmx.min.js" %}' defer></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/forms/swapped_forms.js" %}'></script>
+            src='{% static "shared/forms/swapped_forms.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/layout/modal.js" %}'></script>
@@ -191,7 +202,7 @@
     {% endfor %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/onboarding/shell.js" %}'></script>
+            src='{% static "pages/dashboard/onboarding/shell.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/onboarding/resume_prompt.js" %}'></script>

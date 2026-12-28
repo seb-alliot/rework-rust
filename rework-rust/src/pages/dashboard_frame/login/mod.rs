@@ -1,6 +1,7 @@
 //! `/login`: the way in, through Discord. Whoever has a session goes on to
 //! `/`. The script asks `/api/config` whether the sign-in is set up before it
 //! leaves for Discord, and says why it can't otherwise.
+pub mod sign_out;
 mod texts;
 
 use chrono::Datelike;

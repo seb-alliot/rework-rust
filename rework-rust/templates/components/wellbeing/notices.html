@@ -1,0 +1,51 @@
+{# What stands above the tabs of the cell: an emergency access, an erasure asked for, the
+   accesses to confirm. `cell`: a `Cell` of `pages/dashboard/staff/wellbeing/cell_home.rs`. #}
+{% component wb_notices(cell, here: string, text, @csrf_token: string) %}
+{% if cell.emergency %}
+    {% <callout text={cell.emergency.lasts} level="warning" title={text.wb_break_glass_active_title}> %}
+    {% if cell.emergency.id %}
+        <button class="btn btn-secondary btn-sm"
+                type="submit"
+                form="wb-access-deeds"
+                formaction="{{ here }}/access/{{ cell.emergency.id }}/end"
+                name="was_open"
+                value="1"
+                data-confirms-label="{{ text.wb_bg_end_confirm }}"
+                data-confirms="{{ text.wb_bg_end_q }}&#10;{{ text.wb_bg_end_desc }}">
+            {{ <icon name="lock" size={15} /> }}{{ text.wb_bg_end_now }}
+        </button>
+    {% endif %}
+    {% </callout> %}
+{% endif %}
+{% if cell.closing %}
+    {% <callout text={cell.closing.asked_by} level="danger" title={cell.closing.title}> %}
+    {% if cell.may_configure %}
+        <button class="btn btn-secondary btn-sm"
+                type="submit"
+                form="wb-access-deeds"
+                formaction="{{ here }}/dissolution/cancel">
+            {{ <icon name="rotate-ccw" size={15} /> }}{{ text.wb_dissolution_cancel }}
+        </button>
+    {% endif %}
+    {% </callout> %}
+{% endif %}
+{% if cell.is_review_due %}
+    <div data-not-on-tab="settings"
+         {% if cell.shown == "settings" %}hidden{% endif %}>
+        {% <callout text={text.wb_review_due_desc} title={text.wb_review_due_title}> %}
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-shows-tab="settings">
+            {{ <icon name="settings" size={15} /> }}{{ text.wb_review_open }}
+        </button>
+        {% </callout> %}
+    </div>
+{% endif %}
+{% if cell.requests %}
+    <div class="stack"
+         data-not-on-tab="access"
+         {% if cell.shown == "access" %}hidden{% endif %}>
+        {{ <wb_access_requests requests={cell.requests} here={here} text={text} /> }}
+    </div>
+{% endif %}
+{% endcomponent wb_notices %}

@@ -43,7 +43,6 @@ use tools::{
 /// What `pages/dashboard/security/sanctions.html` shows.
 #[derive(Serialize)]
 struct SanctionsPage<'a> {
-    guild_id: String,
     /// The name of the server, for the title of the page htmx puts in place.
     server: Option<String>,
     is_off: bool,
@@ -98,7 +97,6 @@ pub(super) fn show(
         // The tab of the sanctions shows them from there.
         let saved: Option<Saved>;
         let mut page = SanctionsPage {
-            guild_id: id.to_string(),
             server,
             // Each part has the switch of its module, as each Svelte page had.
             is_off: state.is_off(module_of(tab)),
@@ -250,9 +248,7 @@ async fn opened_dossier(
         .sanction_reports
         .iter()
         .find(|report| report.sanction_id.as_deref() == Some(&sanction.id));
-    let id = visit.guild_id();
     let rules = rules::enabled_rules(&saved.regulation_rules);
-    let api = format!("/api/dashboard/guilds/{id}");
     let opening = Opening {
         sanction,
         report,
@@ -261,8 +257,7 @@ async fn opened_dossier(
         wants_edit: asked.one("edit").is_some(),
         closes_to: asked.closed(here),
         opened: asked.with(here, "sanction", &sanction.id),
-        api: &api,
     };
     let dossier = Dossier::ask(visit, members, opening, zone);
-    Some(dossier.await.sent_to(&link_to(id, PATH)))
+    Some(dossier.await.sent_to(&link_to(visit.guild_id(), PATH)))
 }

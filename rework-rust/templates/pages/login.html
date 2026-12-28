@@ -10,7 +10,7 @@
           href='{% static "components/feedback/privacy_notice.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/login/dashboard_sketch.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/login.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/login/login.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = login.text %}
@@ -84,5 +84,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/login.js" %}'></script>
+            src='{% static "pages/login/login.js" %}'></script>
 {% endblock scripts %}

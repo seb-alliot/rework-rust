@@ -1,0 +1,101 @@
+{# The import of a file, which `import.js` reads in the browser. Of `_sanctions.html`. #}
+{% <modal id="sc-import" title={text.sc_import_title} description={text.sc_import_subtitle} close_label={text.common_close} size="xl"> %}
+<form class="stack sc-import"
+     method="post"
+     action="{{ sanctions.page }}/import"
+     hx-post="{{ sanctions.page }}/import"
+     hx-include="#sc-actions"
+     data-import
+     data-none="{{ text.sc_import_col_none }}"
+     data-parse-error="{{ text.sc_import_parse_error }}"
+     data-preview-hint="{{ text.sc_import_preview_hint }}"
+     data-more="{{ text.sc_import_more_rows }}"
+     data-submit="{{ text.sc_import_submit }}"
+     data-importing="{{ text.sc_import_importing }}"
+     data-default-reason="{{ text.bot_sanction_imported_reason }}"
+     data-bad-type="{{ text.ipx_type }}"
+     data-bad-target="{{ text.ipx_target }}"
+     data-bad-date="{{ text.ipx_date }}">
+    <input type="hidden" name="rows" data-import-sent>
+    <div class="stack">
+        <p class="field__label">{{ text.sc_import_step_file }}</p>
+        <input type="file"
+               accept=".json,.csv,.xlsx,.xls"
+               hidden
+               data-import-file
+               aria-label="{{ text.sc_import_step_file }}">
+        <button class="sc-adder sc-import__pick" type="button" data-import-pick>
+            {{ <icon name="upload" size={16} /> }}<span data-import-name>{{ text.sc_import_file_hint }}</span>
+        </button>
+        <div class="field sc-import__source">
+            <label class="field__label" for="sc-import-source">{{ text.sc_import_source_label }}</label>
+            <input class="input"
+                   id="sc-import-source"
+                   type="text"
+                   name="source"
+                   placeholder="{{ text.sc_import_source_ph }}"
+                   data-import-source>
+        </div>
+        <p class="sc-error" role="alert" data-import-error hidden></p>
+    </div>
+    <div class="stack" data-import-mapped hidden>
+        <div>
+            <p class="field__label">{{ text.sc_import_step_mapping }}</p>
+            <p class="sc-quiet">{{ text.sc_import_mapping_hint }}</p>
+        </div>
+        {# The columns of the file, which `import.js` puts in each. #}
+        {% set columns = [
+            {"field": "type", "label": text.sc_import_row_type},
+            {"field": "targetUserId", "label": text.sc_import_row_target},
+            {"field": "targetTag", "label": text.sc_import_row_target},
+            {"field": "moderatorUserId", "label": text.sc_import_row_moderator},
+            {"field": "moderatorTag", "label": text.sc_import_row_moderator},
+            {"field": "reason", "label": text.sc_import_row_reason},
+            {"field": "createdAt", "label": text.sc_import_row_date},
+            {"field": "durationSeconds", "label": text.sc_import_row_duration}
+        ] %}
+        <div class="sc-import__mapping" data-import-mapping>
+            {% for column in columns %}
+                <div class="field">
+                    <label class="field__label" for="sc-import-{{ column.field }}">{{ column.label }}</label>
+                    <select class="input input--sm"
+                            id="sc-import-{{ column.field }}"
+                            data-import-field="{{ column.field }}"></select>
+                </div>
+            {% endfor %}
+        </div>
+        <div>
+            <p class="field__label">{{ text.sc_import_step_preview }}</p>
+            <p class="sc-quiet" data-import-counts></p>
+        </div>
+        <p class="sc-warning" data-import-nothing hidden>{{ text.sc_import_no_valid_rows }}</p>
+        <div class="sc-table-wrap" data-import-preview-wrap>
+            <table class="sc-import__preview">
+                <thead>
+                    <tr>
+                        <th>{{ text.sc_import_row_type }}</th>
+                        <th>{{ text.sc_import_row_target }}</th>
+                        <th>{{ text.sc_import_row_moderator }}</th>
+                        <th>{{ text.sc_import_row_reason }}</th>
+                        <th>{{ text.sc_import_row_date }}</th>
+                        <th>{{ text.sc_import_row_duration }}</th>
+                    </tr>
+                </thead>
+                <tbody data-import-rows>
+                </tbody>
+            </table>
+        </div>
+        <p class="sc-quiet" data-import-more hidden></p>
+        <details class="sc-quiet" data-import-errors hidden>
+            <summary>
+                {{ text.sc_import_row_errors }} (<span data-import-error-count></span>)
+            </summary>
+            <ul data-import-error-list>
+            </ul>
+        </details>
+        <div class="sc-discord__end">
+            <button class="btn btn-primary" type="submit" disabled data-import-submit></button>
+        </div>
+    </div>
+</form>
+{% </modal> %}

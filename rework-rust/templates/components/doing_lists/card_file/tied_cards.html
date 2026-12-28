@@ -1,0 +1,144 @@
+{# The cards the file of another names. `file`: as for `doing_list_card_file`. #}
+{# The cards under it. #}
+{% component doing_list_subtasks(file, text, @csrf_token: string) %}
+<section class="dl-file__section">
+    <div id="dl-subtasks" data-fresh>
+        <h3 class="dl-file__heading">
+            {{ text.dl_card_subtasks }}
+            {% if file.subtasks_done %}· {{ file.subtasks_done.text }}{% endif %}
+        </h3>
+        {% if file.subtasks %}
+            <div class="dl-progress" aria-hidden="true">
+                <span data-style="width: {{ file.subtasks_share }};"></span>
+            </div>
+            <ul class="dl-refs">
+                {% for named in file.subtasks %}
+                    <li>
+                        {{ <doing_list_named named={named} /> }}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="dl-quiet">{{ text.dl_card_no_subtask }}</p>
+        {% endif %}
+    </div>
+    {% if file.may_edit %}
+        <form class="dl-file__add"
+              id="dl-subtask-form"
+              method="post"
+              action="{{ file.cards }}"
+              hx-post="{{ file.cards }}"
+              hx-disabled-elt="find button[type=submit]">
+            <input type="hidden" name="runique_form" value="card">
+            {% csrf %}
+            <input type="hidden" name="parentId" value="{{ file.id }}">
+            <input class="input"
+                   name="title"
+                   maxlength="200"
+                   placeholder="{{ text.dl_card_subtask_ph }}"
+                   aria-label="{{ text.dl_card_subtask_ph }}"
+                   autocomplete="off"
+                   data-filled>
+            <button class="btn btn-secondary btn-sm" type="submit">
+                {{ <icon name="plus" size={15} /> }}{{ text.dl_add_item }}
+            </button>
+        </form>
+    {% endif %}
+</section>
+{% endcomponent doing_list_subtasks %}
+{# The cards it is linked to. #}
+{% component doing_list_links(file, text, @csrf_token: string) %}
+<section class="dl-file__section">
+    <div id="dl-links" data-fresh>
+        <h3 class="dl-file__heading">{{ text.dl_card_links }}</h3>
+        {% if file.links %}
+            <ul class="dl-refs">
+                {% for link in file.links %}
+                    <li class="dl-link">
+                        <span class="dl-link__label">{{ link.label }}</span>{{ <doing_list_named named={link.other} /> }}
+                        {% if file.may_edit %}
+                            <button class="dl-x"
+                                    type="submit"
+                                    form="dl-file-deeds"
+                                    formaction="{{ link.address }}"
+                                    aria-label="{{ link.remove_label }}">
+                                {{ <icon name="x" size={12} /> }}
+                            </button>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="dl-quiet">{{ text.dl_card_no_link }}</p>
+        {% endif %}
+    </div>
+    {% if file.may_edit %}
+        <div class="dl-file__add">
+            <select class="input dl-link__kind"
+                    id="dl-link-kind"
+                    name="type"
+                    form="dl-link-form"
+                    aria-label="{{ text.dl_link_kind }}">
+                {% for kind in file.link_kinds %}<option value="{{ kind.value }}">{{ kind.label }}</option>{% endfor %}
+            </select>
+            <input class="input"
+                   id="dl-link-search"
+                   name="q"
+                   maxlength="100"
+                   hx-get="{{ file.address }}/linkable"
+                   hx-trigger="input changed delay:250ms"
+                   hx-target="#dl-link-found"
+                   hx-select="#dl-link-found"
+                   hx-select-oob="unset"
+                   hx-swap="outerHTML"
+                   hx-sync="this:replace"
+                   placeholder="{{ text.dl_link_search_ph }}"
+                   aria-label="{{ text.dl_link_search_ph }}"
+                   autocomplete="off">
+        </div>
+        <form class="dl-link-form"
+              id="dl-link-form"
+              method="post"
+              action="{{ file.address }}/links"
+              hx-post="{{ file.address }}/links">
+            <input type="hidden" name="runique_form" value="card_link">
+            {% csrf %}
+            {{ <doing_list_found /> }}
+        </form>
+    {% endif %}
+</section>
+{% endcomponent doing_list_links %}
+{# A card named in the file of another: opened in place when it is of this
+   list, on its own page otherwise. `named`: a `Named` of `card_file.rs`. #}
+{% component doing_list_named(named) %}
+{% set content -%}
+    <span class="dl-kind dl-kind--{{ named.kind.name }}">{{ <icon
+        name={named.kind.icon}
+        size={12}
+    /> }}</span><span class="dl-ref__key">{{ named.key }}</span><span class="dl-cut dl-ref__title{% if named.is_done %} dl-ref__title--done{% endif %}">{{ named.title }}</span>
+    {% if named.step %}<span class="dl-chip">{{ named.step }}</span>{% endif %}
+{%- endset %}
+{% if named.id %}
+    <button class="dl-ref" type="button" data-opens-card="{{ named.id }}">{{ content }}</button>
+{% else %}
+    <a class="dl-ref" href="{{ named.href }}">{{ content }}</a>
+{% endif %}
+{% endcomponent doing_list_named %}
+{# The cards of the server a card can be tied to: `cards`, a list of `Found` of
+   `card_file.rs`. Each is a button of the form of the links. #}
+{% component doing_list_found(cards = [], none: string = "") %}
+<div id="dl-link-found">
+    {% if cards %}
+        <ul class="dl-results">
+            {% for card in cards %}
+                <li>
+                    <button class="dl-ref" type="submit" name="targetId" value="{{ card.id }}">
+                        <span class="dl-kind dl-kind--{{ card.kind.name }}">{{ <icon name={card.kind.icon} size={12} /> }}</span><span class="dl-ref__key">{{ card.key }}</span><span class="dl-cut dl-ref__title">{{ card.title }}</span>
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if none %}<p class="dl-quiet">{{ none }}</p>{% endif %}
+</div>
+{% endcomponent doing_list_found %}

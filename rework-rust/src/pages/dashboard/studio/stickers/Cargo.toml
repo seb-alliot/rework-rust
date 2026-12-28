@@ -12,6 +12,7 @@ doctest = false
 [dependencies]
 base_web.workspace = true
 dashboard_frame.workspace = true
+forms_studio.workspace = true
 tools.workspace = true
 
 runique.workspace = true

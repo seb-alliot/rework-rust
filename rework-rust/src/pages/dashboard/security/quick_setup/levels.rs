@@ -15,8 +15,7 @@ pub struct Level {
 /// The levels, made once for the page.
 pub(super) static LEVELS: LazyLock<[Level; 3]> = LazyLock::new(levels);
 
-/// Also those of the setup of a server (`onboarding/quick_setup.rs`).
-pub fn levels() -> [Level; 3] {
+fn levels() -> [Level; 3] {
     [
         Level {
             id: "light",

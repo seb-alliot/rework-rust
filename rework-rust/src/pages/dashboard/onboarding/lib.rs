@@ -1,11 +1,16 @@
 //! The setup of a server, one screen per question, without the dashboard's menu.
 //! The page draws what is around the screens; `?screen=` answers one of them alone,
-//! asked by `js/pages/dashboard/onboarding/screens.js`. Nothing leads here yet: the
-//! address is the final one once every step is written.
+//! asked by `pages/dashboard/onboarding/screens.js`. Until it ends, every page of the
+//! server leads here (`Visit` of the dashboard's frame); then it leads to the dashboard.
+mod channel_picker;
+mod level_choices;
+mod presets;
 mod preview_text;
 mod quick_setup;
 mod routes;
 mod screen_frame;
+mod server_content;
+mod server_language;
 mod step_list;
 mod steps;
 mod theme_list;
@@ -19,25 +24,30 @@ use runique::{
 };
 
 use self::{
-    quick_setup::QuickSetup,
     step_list::{PhaseLine, StepLine},
     theme_list::ThemeSections,
     track_list::TrackChoice,
 };
 use base_web::response::Failure;
 use dashboard_frame::{layout::page_frame, visit::member_visit::Visit};
+use forms_protection_level::ProtectionLevel;
+use forms_server_settings::{KeptLogs, SetupGreeting};
 use guild_onboarding as saved_setup;
 use tools::{
     answers::route_answers::read_answer,
+    discord::emojis::Emojis,
     page::page_links::{home_of, link_to},
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
-pub use writes::{finish_later, save_language, save_timezone, take_over};
+pub use writes::{
+    activate, add_quest, build_structure, finish, finish_later, make_channel, make_mcp_key,
+    make_staff_roles, publish_rules, save_greeting, save_language, save_logs, save_moderation,
+    save_staff, save_tickets, save_timezone, sell_item, set_up_drops, set_up_economy,
+    set_up_levels, take_over,
+};
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/onboarding.html";
 const PATH: &str = "/onboarding";
-/// Where the page is until every step is written: what its forms are sent under.
-const ADDRESS: &str = "/onboarding/preview";
 
 const TEXTS: &[&str] = &[
     "common_loading",
@@ -67,17 +77,27 @@ const SAID: &[&str] = &[
     "obx_wc_defer_failed",
     "onb_greeting_save_failed",
     "onb_moderation_save_failed",
-    "onb_moderation_unknown_level",
 ];
 
 /// What `pages/dashboard/onboarding/onboarding.html` shows.
 #[derive(Serialize)]
 struct SetupPage {
     address: String,
+    forms: BackgroundForms,
     setup: Setup,
     styles: Vec<String>,
     scripts: Vec<String>,
+    /// Those a step picks one from.
+    emojis: Emojis,
     text: &'static Texts,
+}
+
+/// The names of the forms sent once their step has left the page.
+#[derive(Serialize)]
+struct BackgroundForms {
+    moderation: &'static str,
+    greeting: &'static str,
+    logs: &'static str,
 }
 
 /// What the scripts start from (`wizard.js`).
@@ -93,7 +113,6 @@ struct Setup {
     phases: Vec<PhaseLine>,
     tracks: Vec<TrackChoice>,
     themes: &'static [ThemeSections],
-    quick_setup: &'static QuickSetup,
     said: &'static Texts,
 }
 
@@ -113,6 +132,9 @@ pub async fn onboarding(
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
 ) -> Result<Response, Failure> {
+    if !visit.is_being_set_up() {
+        return Ok(Redirect::to(&home_of(visit.guild_id())).into_response());
+    }
     let Query(asked) = asked.unwrap_or_default();
     if let Some(screen) = asked.screen {
         return steps::show_step(&screen, &engine, visit).await;
@@ -126,7 +148,12 @@ pub async fn onboarding(
     };
     let id = visit.guild_id();
     let page = SetupPage {
-        address: link_to(id, ADDRESS),
+        address: link_to(id, PATH),
+        forms: BackgroundForms {
+            moderation: ProtectionLevel::NAME,
+            greeting: SetupGreeting::NAME,
+            logs: KeptLogs::NAME,
+        },
         setup: Setup {
             guild_id: id.to_owned(),
             api: format!("/api/dashboard/guilds/{id}"),
@@ -136,11 +163,11 @@ pub async fn onboarding(
             phases: step_list::phases(),
             tracks: track_list::choices(),
             themes: theme_list::SECTIONS,
-            quick_setup: QuickSetup::offered(),
             said: kept_texts(SAID),
         },
         styles: steps::files(".css"),
         scripts: steps::files(".js"),
+        emojis: Emojis::of(id),
         text: kept_texts(TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "onboarding", &page).await)

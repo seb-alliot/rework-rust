@@ -13,7 +13,10 @@ doctest = false
 administration_frame.workspace = true
 administration_moderation.workspace = true
 base_settings.workspace = true
+base_web.workspace = true
 dashboard_frame.workspace = true
+form_shared.workspace = true
+forms_administration.workspace = true
 page_site.workspace = true
 tools.workspace = true
 

@@ -1,0 +1,62 @@
+{# How new accounts are scored, and what follows. Of `_double_accounts.html`. #}
+{% set settings = accounts.settings %}
+{% if not settings %}
+    {{ failed }}
+{% else %}
+    <form class="stack"
+          id="da-settings"
+          method="post"
+          action="{{ accounts.here }}"
+          hx-post="{{ accounts.here }}"
+          hx-target="#da-settings"
+          hx-select="#da-settings"
+          data-saved="{{ text.da_config_updated }}"
+          data-unsaved="{{ settings.unsaved }}"
+          data-unsaved-leave="{{ text.banner_unsaved_leave }}"
+          data-guards>
+        {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+        {% <section_card> %}
+        <div class="stack">
+            <div class="da-roles">
+                {{ <regulation_pick
+                    id="da-validation-role"
+                    name="validationRoleId"
+                    label={text.da_validation_role}
+                    choices={settings.roles}
+                    value={settings.validation_role}
+                    empty={text.da_no_role}
+                    text={text}
+                /> }}
+                {{ <regulation_pick
+                    id="da-sanction-role"
+                    name="sanctionRoleId"
+                    label={text.da_sanction_role}
+                    choices={settings.roles}
+                    value={settings.sanction_role}
+                    empty={text.da_no_role}
+                    text={text}
+                /> }}
+                {{ <regulation_pick
+                    id="da-ds-role"
+                    name="dsRoleId"
+                    label={text.da_ds_role}
+                    choices={settings.roles}
+                    value={settings.ds_role}
+                    empty={text.da_no_role}
+                    text={text}
+                /> }}
+            </div>
+            {% <settings_row
+                label={text.da_auto_detection}
+                description={text.da_auto_detection_desc}
+            > %}{{ <toggle
+                name="autoDetectionEnabled"
+                label={text.da_auto_detection}
+                checked={settings.auto_detection}
+            /> }}{% </settings_row> %}
+        </div>
+        {% </section_card> %}
+        {{ <linked_sanctions settings={settings.linked_sanctions} text={text} /> }}
+        {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
+    </form>
+{% endif %}

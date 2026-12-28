@@ -1,0 +1,122 @@
+{# The kinds of tickets. `settings`: a `Settings` of `pages/dashboard/staff/tickets/settings/mod.rs`. #}
+{% component tkc_section_types(settings, here: string, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="types"
+         {% if s.section != "types" %}hidden{% endif %}>
+    <header class="tkc-head">
+        <div>
+            <h3 class="tkc-head__title">{{ text.e1_tickets_sec_types_title }}</h3>
+            <p class="tkc-head__text" data-types-desc></p>
+        </div>
+        <button class="btn btn-primary btn-sm" type="button" data-adds-kind>
+            {{ <icon name="plus" size={14} /> }}{{ text.e1_tickets_add_type }}
+        </button>
+    </header>
+    <input type="hidden" name="ticketTypes" value="">
+    <ul class="tkc-types" data-rows data-ends data-kinds>
+        {% for kind in s.kinds %}{{ <tkc_kind kind={kind} settings={s} here={here} text={text} /> }}{% endfor %}
+        <li>
+            <button class="tkc-type tkc-type--add"
+                    type="button"
+                    data-adds
+                    hx-get="{{ here }}/config/types/line"
+                    hx-include="[name='ticketTypes'], [name='ticketCategoryId']"
+                    hx-target="closest li"
+                    hx-swap="beforebegin"
+                    hx-sync="closest [data-kinds]:queue all">
+                {{ <icon name="plus" size={18} /> }}<span>{{ text.e1_tickets_add_type }}</span>
+            </button>
+        </li>
+    </ul>
+</section>
+{% endcomponent tkc_section_types %}
+{# A kind of ticket: its card, and its editor in a window. It is the line `kind.at` of
+   the kinds of the form. `here`: the page. #}
+{% component tkc_kind(kind, settings, here: string, text) %}
+{% set k = "tkc-type-" ~ kind.at %}{% set n = "ticketTypes_" ~ kind.at ~ "_" %}{% set questions = n ~ "formCustomFields" %}{% set v = kind.values %}{% set s = settings %}{% set server_values = settings.values %}
+<li class="tkc-type"
+    data-row
+    data-kind="{{ kind.at }}"
+    {% if kind.is_new %}data-new{% endif %}>
+    <fieldset class="tk-unboxed tkc-type__inner">
+        <input type="hidden" name="ticketTypes" value="{{ kind.at }}">
+        <input type="hidden" name="{{ n }}id" value="{{ v.id }}">
+        {# Switched from the section of the web form. #}
+        <input type="checkbox"
+               name="{{ n }}webEnabled"
+               hidden
+               {% if v.webEnabled %}checked{% endif %}>
+        <button class="tkc-type__main"
+                type="button"
+                data-opens="{{ k }}-editor"
+                aria-label="{{ text.e1_tickets_type_edit }}">
+            <span class="tkc-type__emoji" data-kind-emoji></span>
+            <span class="tkc-type__text"><span class="tkc-type__label" data-kind-label>{{ v.label }}</span><span class="tkc-type__pills" data-kind-pills></span></span>
+        </button>
+        <div class="tkc-type__actions">
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-moves="up"
+                    aria-label="{{ text.e1_tickets_move_up }}">
+                {{ <icon name="arrow-up" size={14} /> }}
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-moves="down"
+                    aria-label="{{ text.e1_tickets_move_down }}">
+                {{ <icon name="arrow-down" size={14} /> }}
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-adds
+                    hx-post="{{ here }}/config/types/{{ kind.at }}/copy"
+                    hx-target="closest [data-row]"
+                    hx-swap="afterend"
+                    hx-sync="closest [data-kinds]:queue all"
+                    aria-label="{{ text.tkc2_type_duplicate }}">
+                {{ <icon name="copy" size={14} /> }}
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-removes
+                    aria-label="{{ text.e1_tickets_type_delete }}">
+                {{ <icon name="trash-2" size={14} /> }}
+            </button>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-opens="{{ k }}-editor">{{ text.e1_tickets_type_edit }}</button>
+        </div>
+        <dialog class="modal modal--xl tkc-editor"
+                id="{{ k }}-editor"
+                aria-labelledby="{{ k }}-title">
+            <header class="modal__header">
+                <div class="modal__titles">
+                    <h2 class="modal__title" id="{{ k }}-title" data-kind-title>{{ v.label or text.tkc2_type_modal_title }}</h2>
+                    <p class="modal__description">{{ text.tkc2_type_modal_desc }}</p>
+                </div>
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        type="button"
+                        data-closes
+                        aria-label="{{ text.common_close }}">
+                    {{ <icon name="x" size={14} /> }}
+                </button>
+            </header>
+            <div class="modal__body">
+                {{ <segmented name={k ~ "-tab"} label={text.tkc2_type_tabs_label} options={s.kind_tabs} value="general" stretch={true} /> }}
+                <div class="tkc-editor__body">
+                    {{ <tkc_kind_general kind={kind} settings={s} text={text} /> }}
+                        {{ <tkc_kind_access kind={kind} text={text} /> }}
+                        {{ <tkc_kind_message kind={kind} settings={s} here={here} text={text} /> }}
+                        {{ <tkc_kind_form kind={kind} settings={s} here={here} text={text} /> }}
+                        {{ <tkc_kind_rules kind={kind} settings={s} text={text} /> }}
+                    </div>
+                </div>
+                <footer class="modal__footer">
+                    <button class="btn btn-ghost" type="button" data-cancels-kind>{{ text.common_cancel }}</button>
+                    <button class="btn btn-primary" type="button" data-closes>{{ text.tkc2_type_done }}</button>
+                </footer>
+            </dialog>
+        </fieldset>
+    </li>
+{% endcomponent tkc_kind %}

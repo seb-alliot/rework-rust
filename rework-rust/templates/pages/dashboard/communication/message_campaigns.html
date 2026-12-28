@@ -4,12 +4,11 @@
     {{ campaigns.text.camp_title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/communication/message_campaigns.css" %}'>
+          href='{% static "pages/dashboard/communication/message_campaigns/message_campaigns.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/communication/_message_campaigns_content.html" %}
@@ -21,7 +20,7 @@
             src='{% static "components/layout/asked_dialog.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/communication/message_campaigns.js" %}'></script>
+            src='{% static "pages/dashboard/communication/message_campaigns/message_campaigns.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/forms/multi_select.js" %}'></script>

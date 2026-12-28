@@ -14,6 +14,9 @@
 // `data-numbered="Rule {n}"` in a row: its text, `{n}` being its place, from
 // `data-numbered-from` of the list, 1 if it has none. `data-numbered-label`: the
 // same, read out, and as the placeholder of a field that has one.
+// `data-names="content.sections"`, on a list: the fields `data-field="title"` of its rows
+// are sent as `content.sections_0_title`, and `[data-place]` says the place of each, as
+// `formulaires/shared/page_form` reads the lines of a `List`.
 // `data-ends`, on a list: a row that can't go further has its button turned off.
 // `data-most` and `data-least`: how many rows at most, and at least. A list without `[data-adds]` only shrinks.
 const ownOf = (list, wanted) => [...list.querySelectorAll(wanted)].filter((one) => one.parentElement.closest('[data-rows]') === list);
@@ -44,6 +47,11 @@ function number(list) {
       const label = one.dataset.numberedLabel.replace('{n}', at + first);
       one.setAttribute('aria-label', label);
       if (one.hasAttribute('placeholder')) one.placeholder = label;
+    }
+    const { names } = list.dataset;
+    if (names) {
+      for (const field of own('[data-field]')) field.name = `${names}_${at}_${field.dataset.field}`;
+      for (const place of own('[data-place]')) Object.assign(place, { name: names, value: at });
     }
     if (list.dataset.ends === undefined) return;
     for (const button of own('[data-moves]')) button.disabled = button.dataset.moves === 'up' ? at === 0 : at === rows.length - 1;

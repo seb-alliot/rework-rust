@@ -1,0 +1,48 @@
+{# What is to learn, step by step. `shown`: as for `tutoring_period`. #}
+{% component tutoring_objectives(shown, text, @csrf_token: string) %}
+{% set address = shown.address %}
+<div id="tu-objectives">
+{% <section_card> %}
+<div class="tu-step__head">
+    <h2>{{ text.tu_objectives_title }}</h2>
+    {% if shown.coaches %}<small>{{ text.tu_objectives_hint }}</small>{% endif %}
+</div>
+{% for step in shown.objectives %}
+    <div class="tu-objectives">
+        <h3>{{ step.title }}</h3>
+        <ul class="tu-rows">
+            {% for objective in step.items %}
+                <li class="tu-row">
+                    <div class="tu-row__text">
+                        <p {% if objective.is_acquired %}class="is-done"{% endif %}>{{ objective.title }}</p>
+                        {% if objective.description %}<small>{{ objective.description }}</small>{% endif %}
+                    </div>
+                    {% if shown.coaches %}
+                        <form method="post"
+                              action="{{ address }}/objectives/{{ objective.id }}"
+                              hx-post="{{ address }}/objectives/{{ objective.id }}"
+                              hx-target="#tu-objectives"
+                              hx-select="#tu-objectives"
+                              hx-select-oob="#tu-head{% if shown.coaches %},#tu-readiness{% endif %}"
+                              data-submits-on-change
+                              data-asks-bot>
+                            <input type="hidden" name="runique_form" value="objective_progress">
+                            {% csrf %}
+                            {{ <segmented name="state" label={objective.title} options={shown.objective_states} value={objective.state} /> }}
+                        </form>
+                    {% else %}
+                        {{ <badge label={objective.label} tone={objective.tone} /> }}
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% else %}
+    <p class="tu-quiet">
+        {{ text.tu_objectives_empty }}
+        {% if shown.programs %}<a href="{{ shown.programs }}">{{ text.tu_objectives_empty_link }}</a>{% endif %}
+    </p>
+{% endfor %}
+{% </section_card> %}
+</div>
+{% endcomponent tutoring_objectives %}

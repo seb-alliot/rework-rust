@@ -16,10 +16,7 @@
     <link rel="stylesheet"
           href='{% static "components/discord/embed_preview.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/macro_field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
@@ -29,7 +26,7 @@
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/community/birthdays.css" %}'>
+          href='{% static "pages/dashboard/community/birthdays/birthdays.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/community/_birthdays_content.html" %}
@@ -47,5 +44,5 @@
             src='{% static "components/forms/repeated_rows.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/birthday_preview.js" %}'></script>
+            src='{% static "pages/dashboard/community/birthdays/birthday_preview.js" %}'></script>
 {% endblock scripts %}

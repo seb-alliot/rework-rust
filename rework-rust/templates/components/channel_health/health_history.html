@@ -1,0 +1,35 @@
+{# The alerts already answered. #}
+{% component health_history(history, text) %}
+{% if history %}
+    {% <section_card title={text.channel_health_history_heading} icon="clock" flush={true}> %}
+    <div class="table-scroll">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>{{ text.channel_health_th_date }}</th>
+                    <th>{{ text.channel_health_th_channel }}</th>
+                    <th>{{ text.channel_health_th_type }}</th>
+                    <th>{{ text.channel_health_th_status }}</th>
+                    <th>{{ text.channel_health_th_confidence }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for alert in history %}
+                    <tr>
+                        <td>{{ alert.date }}</td>
+                        <td>
+                            <span class="health-channel">{{ <sheet_link name={"#" ~ alert.channel} href={alert.sheet} title={text.channel_health_open_details} /> }}</span>
+                        </td>
+                        <td>{{ alert.kind }}</td>
+                        <td>
+                            {{ <badge label={alert.status} tone={alert.tone} /> }}
+                        </td>
+                        <td>{{ alert.confidence }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% </section_card> %}
+{% endif %}
+{% endcomponent health_history %}

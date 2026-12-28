@@ -1,0 +1,104 @@
+{# The permissions waiting for the approval of an administrator. Of `_sanctions.html`. #}
+{% set approvals = sanctions.approvals %}
+{% if not approvals %}
+    {{ failed }}
+{% else %}
+    <div hx-boost="true">{{ <filters label={text.e7_alr_tab_history} filters={approvals.views} /> }}</div>
+    {% if not approvals.requests %}
+        <div class="sc-none">
+            {% if approvals.is_queue %}
+                {{ <icon name="check" size={48} /> }}
+                <p>{{ text.e7_alr_empty_queue }}</p>
+            {% else %}
+                {{ <icon name="inbox" size={48} /> }}
+                <p>{{ text.e7_alr_empty_history }}</p>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="ba-list">
+            {% for request in approvals.requests %}
+                <article class="ba-appeal">
+                    <a class="ba-appeal__head"
+                       href="{{ request.href }}"
+                       hx-boost="true"
+                       {% if request.is_open %}aria-expanded="true"{% endif %}>
+                        <span class="ba-avatar ba-avatar--lock">{{ <icon name="lock" size={18} /> }}</span>
+                        <span class="ba-appeal__who"><span class="sc-strong sc-ellipsis">{{ request.title }}</span><span class="sc-quiet sc-ellipsis">{{ request.meta }}</span></span>
+                        <span class="ba-pill ba-pill--{{ request.tone }}">{{ request.status }}</span>
+                        {% if request.is_open %}
+                            {{ <icon name="chevron-up" size={18} /> }}
+                        {% else %}
+                            {{ <icon name="chevron-down" size={18} /> }}
+                        {% endif %}
+                    </a>
+                    {% if request.is_open %}
+                        <div class="ba-detail stack">
+                            <div class="ba-card ba-facts">
+                                <p>
+                                    <span class="sc-quiet">{{ text.e7_alr_field_type }}</span> {{ request.kind }}
+                                </p>
+                                <p>
+                                    <span class="sc-quiet">{{ text.e7_alr_field_target }}</span> {{ request.target }}
+                                </p>
+                                <p>
+                                    <span class="sc-quiet">{{ text.e7_alr_field_requested_by }}</span> {{ request.requester }}
+                                </p>
+                                <p>
+                                    <span class="sc-quiet">{{ text.e7_alr_field_via }}</span> {{ request.via }}
+                                </p>
+                                {% if request.reason %}
+                                    <p>
+                                        <span class="sc-quiet">{{ text.e7_alr_field_reason }}</span> {{ request.reason }}
+                                    </p>
+                                {% endif %}
+                            </div>
+                            {% if request.is_pending %}
+                                <form class="ba-decide stack"
+                                      method="post"
+                                      action="{{ sanctions.here }}/{{ request.id }}"
+                                      hx-post="{{ sanctions.here }}/{{ request.id }}"
+                                      data-asks-bot>
+                                    {% csrf %}
+                                    <textarea class="input"
+                                              name="reason"
+                                              rows="2"
+                                              placeholder="{{ text.e7_alr_reject_placeholder }}"
+                                              aria-label="{{ text.e7_alr_reject_placeholder }}"></textarea>
+                                    <div class="ba-decide__buttons">
+                                        <button class="btn btn-sm ba-accept"
+                                                type="submit"
+                                                name="decision"
+                                                value="APPROVED">
+                                            {{ <icon name="check" size={14} /> }}{{ text.e7_alr_approve_btn }}
+                                        </button>
+                                        <button class="btn btn-sm ba-deny"
+                                                type="submit"
+                                                name="decision"
+                                                value="REJECTED"
+                                                data-confirms-unless-reason="{{ text.e7_alr_confirm_reject_title }}&#10;{{ text.e7_alr_confirm_reject_desc }}"
+                                                data-confirms-label="{{ text.e7_alr_confirm_reject_label }}"
+                                                data-confirms-tone="warning">
+                                            {{ <icon name="x" size={14} /> }}{{ text.e7_alr_reject_btn }}
+                                        </button>
+                                    </div>
+                                    <p class="sc-quiet">{{ text.e7_alr_permission_note }}</p>
+                                </form>
+                            {% else %}
+                                <div class="ba-card">
+                                    <p class="sc-strong">
+                                        {{ request.decision }}
+                                        {% if request.decision_by %}
+                                            <span class="sc-quiet">{{ request.decision_by }}</span>
+                                        {% endif %}
+                                        {% if request.decision_at %}<span class="sc-quiet">{{ request.decision_at }}</span>{% endif %}
+                                    </p>
+                                    {% if request.decision_reason %}<p class="sc-quiet">{{ request.decision_reason }}</p>{% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endif %}

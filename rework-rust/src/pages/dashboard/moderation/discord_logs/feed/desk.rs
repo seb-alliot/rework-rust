@@ -34,14 +34,14 @@ pub struct Desk<'a> {
 }
 
 impl<'a> Desk<'a> {
-    /// With the frame of the page; `None` for a server nobody knows.
+    /// With the frame of the page, for a browser; `None` for a server nobody knows.
     pub async fn open(
         engine: &'a AEngine,
         visit: &'a Visit,
         request: &Page,
-    ) -> Result<Option<(Shell, Self)>, Failure> {
+    ) -> Result<Option<(Option<Shell>, Self)>, Failure> {
         let (shell, zone) = tokio::join!(
-            page_frame::load(engine, &visit.member, PATH),
+            page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
             visit.timezone(engine),
         );
         let (Some((shell, overview)), zone) = (shell?, zone?) else {

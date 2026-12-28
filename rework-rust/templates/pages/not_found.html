@@ -4,6 +4,7 @@
     {{ missing.text.nf_title }} · Kotbo
 {% endblock title %}
 {% block styles %}
+    <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false}'>
     <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
     {% if missing.signed_in %}
@@ -29,7 +30,7 @@
         <link rel="stylesheet"
               href='{% static "components/seasonal/pixel_sprites.css" %}'>
     {% endif %}
-    <link rel="stylesheet" href='{% static "css/pages/not_found.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/not_found/not_found.css" %}'>
 {% endblock styles %}
 {% block said %}data-save-failed="{{ missing.text.save_failed }}"{% endblock said %}
 {% block content %}
@@ -42,12 +43,17 @@
         {{ <missing_page text={text} signed_in={missing.signed_in} is_winter={missing.is_winter} /> }}
     </main>
     {% if missing.signed_in %}
+        {{ <sign_out_form /> }}
         {{ <notices text={text} /> }}
         {{ <command_palette text={text} /> }}
     {% endif %}
 {% endblock content %}
 {% block scripts %}
     {% if missing.signed_in %}
+        <script {% csp %} src='{% runique_static "js/htmx.min.js" %}' defer></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "shared/forms/swapped_forms.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "components/actions/menu.js" %}'></script>

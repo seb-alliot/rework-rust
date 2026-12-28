@@ -11,9 +11,7 @@
           href='{% static "components/analytics/series_chart.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/administration/activity.css" %}'>
+          href='{% static "pages/administration/activity/activity.css" %}'>
 {% endblock styles %}
 {% block actions %}
     {{ <filters label={activity.text.cns_period} filters={activity.periods} /> }}
@@ -67,8 +65,8 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/navigation/shown_panels.js" %}'></script>
+            src='{% static "shared/navigation/shown_panels.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/local_hours.js" %}'></script>
+            src='{% static "pages/administration/shared/local_hours.js" %}'></script>
 {% endblock scripts %}

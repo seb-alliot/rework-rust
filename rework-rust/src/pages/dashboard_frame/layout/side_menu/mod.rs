@@ -1,10 +1,10 @@
 //! The dashboard's menu: every page, and who sees it. As `pages.ts` and
 //! `navigation.svelte.ts` of the Svelte dashboard.
 mod declared_pages;
+mod menu;
+pub mod pins;
 
-use std::borrow::Cow;
-
-use runique::prelude::{HashMap, Serialize};
+use runique::prelude::HashMap;
 
 use crate::layout::page_frame::Overview;
 use declared_pages::{
@@ -12,6 +12,9 @@ use declared_pages::{
     LEVELING, MODERATION, Page, Plan, SECURITY, SETUP, STAFF, STUDIO, TICKET_REVIEWS, TUTORING,
 };
 use guild_core::modules::{self, plan::FREE};
+pub(super) use menu::Group;
+use menu::Space;
+pub use menu::{Menu, MenuPage};
 use tools::{
     page::page_links::{is_under, link_to},
     writing::translated_texts::{text, text_with},
@@ -76,74 +79,6 @@ pub(super) fn page_over(path: &str) -> Option<Declared> {
         .chain(BESIDE_MENU)
         .filter(|page| path == page.path || (page.path != "/" && is_under(path, page.path)))
         .max_by_key(|page| page.path.len())
-}
-
-/// A line of the menu.
-#[derive(Clone, Serialize)]
-pub struct MenuPage {
-    /// Its address in the Svelte dashboard, which the favourites are kept by.
-    pub(super) path: &'static str,
-    pub(super) href: String,
-    pub(super) name: String,
-    pub(super) icon: &'static str,
-    #[serde(skip)]
-    is_hidden: bool,
-    current: bool,
-    /// Its module is off: the page offers to turn it back on.
-    off: bool,
-    plan: Option<Plan>,
-    pinned: bool,
-    pin_label: String,
-}
-
-/// A group of pages, closed unless the page shown is in it.
-#[derive(Serialize)]
-pub struct Space {
-    key: &'static str,
-    name: String,
-    icon: &'static str,
-    current: bool,
-    pages: Vec<MenuPage>,
-    /// Those only a search finds: the palette's, or the phone's.
-    hidden: Vec<MenuPage>,
-}
-
-#[derive(Serialize)]
-pub struct Menu {
-    pinned: Vec<MenuPage>,
-    general: Vec<MenuPage>,
-    spaces: Vec<Space>,
-    footer: Vec<MenuPage>,
-}
-
-/// The name of a group and its pages.
-pub(super) type Group<'a> = (Cow<'a, str>, Vec<&'a MenuPage>);
-
-impl Menu {
-    /// Whether the member sees the page `path` and its module runs.
-    pub fn has_open(&self, path: &str) -> bool {
-        self.spaces
-            .iter()
-            .flat_map(|space| &space.pages)
-            .chain(&self.general)
-            .any(|page| page.path == path && !page.off)
-    }
-
-    /// Every page by group, for a search.
-    pub(super) fn groups(&self) -> Vec<Group<'_>> {
-        let general: Group<'_> = (
-            Cow::Owned(text("nav_group_general")),
-            self.general.iter().collect(),
-        );
-        let spaces = self.spaces.iter().map(|space| {
-            let pages = space.pages.iter().chain(&space.hidden);
-            (Cow::Borrowed(space.name.as_str()), pages.collect())
-        });
-        std::iter::once(general)
-            .filter(|(_, pages)| !pages.is_empty())
-            .chain(spaces)
-            .collect()
-    }
 }
 
 /// Whose menu it is, and on which page.

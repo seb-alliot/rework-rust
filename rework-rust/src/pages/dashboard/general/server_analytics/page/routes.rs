@@ -22,6 +22,7 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/analytics/emoji-bans/{id}/delete" => post(writes::allow_emoji), name = "server_analytics_allow_emoji",
         "/dashboard/{guild_id}/analytics/ghosts/save" => post(writes::save_silent_members), name = "server_analytics_save_silent_members",
         "/dashboard/{guild_id}/analytics/ghosts/recompute" => post(writes::recompute_silent_members), name = "server_analytics_recompute_silent_members",
+        "/dashboard/{guild_id}/analytics/ghosts/preview" => post(writes::preview_cleanup), name = "server_analytics_preview_cleanup",
         "/dashboard/{guild_id}/analytics/ghosts/prune" => post(writes::remove_silent_members), name = "server_analytics_remove_silent_members",
     }
 }

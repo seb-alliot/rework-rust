@@ -1,0 +1,37 @@
+{# The last bets, read again when the bot says they changed. `bets`: a `BetsTab` of
+   `pages/dashboard/leveling/clans/bets.rs`. #}
+{% component clan_last_bets(bets, text) %}
+<div id="clan-wagers" data-live-part="clans_updated clan_bets_updated">
+    {% <section_card title={text.clan_bets_history_heading} icon="calendar"> %}
+    {% if not bets.bets %}
+        <p class="clan-hint">{{ text.clan_bets_history_empty }}</p>
+    {% else %}
+        <div class="clan-wagers">
+            {% for bet in bets.bets %}
+                <div class="clan-wager">
+                    <div class="clan-wager__head">
+                        <b>{{ bet.subject }}</b>
+                        {{ <badge label={bet.status} tone={bet.tone} /> }}
+                    </div>
+                    {% for side in bet.sides %}
+                        <p class="clan-wager__side{% if side.won %} is-won{% endif %}">
+                            {% if side.won %}
+                                {{ <icon name="crown" size={12} /> }}
+                            {% endif %}
+                            {{ side.said }}
+                        </p>
+                    {% endfor %}
+                    <p class="clan-wager__figures">
+                        {{ bet.figures }}
+                        {% if bet.credit %}
+                            · {{ <icon name="credit-card" size={11} /> }}{{ bet.credit }}
+                        {% endif %}
+                    </p>
+                </div>
+            {% endfor %}
+            {% if bets.more_bets %}<p class="clan-cut">{{ bets.more_bets }}</p>{% endif %}
+        </div>
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% endcomponent clan_last_bets %}

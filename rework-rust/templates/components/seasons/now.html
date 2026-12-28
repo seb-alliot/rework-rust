@@ -1,0 +1,122 @@
+{# The season that runs, else the one to come and the last one. `now`: that of the
+   content of `seasons`, a `SeasonsPage` of `pages/dashboard/leveling/seasons/lib.rs`;
+   `new`: the address that opens the form of a new one. #}
+{% component season_now(now, seasons, new: string, text) %}
+{% if now.running %}
+    {% set running = now.running %}
+    {% set edit = seasons.address ~ "?edit=" ~ running.head.id %}
+    <div class="stack"
+         data-reloads-in="60"
+         hx-get="{{ seasons.address }}"
+         hx-trigger="kotbo:due">
+        {% for advice in running.advice %}
+            {% <callout text={advice.text} title={advice.title} level={advice.level}> %}
+            {% if advice.action and seasons.may_manage %}
+                <div hx-boost="true">{{ <button label={advice.action} href={edit} size="sm" icon="edit-3" /> }}</div>
+            {% endif %}
+            {% </callout> %}
+        {% endfor %}
+        {% <section_card> %}
+        <div class="stack">
+            {% <season_head head={running.head}> %}
+            {% if seasons.may_manage %}
+                {{ <button label={text.sea_btn_edit} href={edit} size="sm" icon="edit-3" /> }}
+                <button class="btn btn-danger btn-sm"
+                        type="submit"
+                        form="season-changes"
+                        formaction="{{ seasons.address }}/{{ running.head.id }}/end{{ seasons.asked }}"
+                        data-confirms-label="{{ text.sea_btn_end_season }}"
+                        data-confirms-tone="warning"
+                        data-confirms="{{ running.end_question }}">
+                    {{ <icon name="flag" size={15} /> }}{{ text.sea_btn_end_season }}
+                </button>
+            {% endif %}
+            {% </season_head> %}
+            <div class="season-progress">
+                <p>
+                    <span>{{ running.progress }}</span><span>{{ running.left }}</span>
+                </p>
+                <progress max="100"
+                          value="{{ running.percent }}"
+                          aria-label="{{ text.sea_progress_aria }}"></progress>
+            </div>
+            <div class="season-figures">
+                {{ <stat label={text.sea_stat_participants} value={running.participants} icon="users" tone="primary" /> }}
+                {{ <stat label={text.sea_stat_xp} value={running.total_xp} icon="zap" tone="success" /> }}
+                {{ <stat label={text.sea_stat_days_left} value={running.days_left} icon="clock" tone="warning" /> }}
+            </div>
+            <h3>
+                {{ <icon name="award" size={15} /> }}{{ text.sea_rewards_heading }}
+            </h3>
+            {{ <season_prizes prizes={running.prizes} text={text} /> }}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.sea_current_ranking} description={text.sea_ranking_hint} icon="crown"> %}
+        {% if running.standings %}
+            {{ <season_standings entries={running.standings} /> }}
+        {% else %}
+            {{ <empty_state title={text.sea_ranking_empty_title} description={text.sea_ranking_empty_desc} icon="trophy" /> }}
+        {% endif %}
+        {% </section_card> %}
+        {% if running.ranked %}
+            {% <section_card
+                title={text.sea_current_ranking_rp}
+                description={text.sea_ranking_rp_hint}
+                icon="shield"
+            > %}{{ <season_standings entries={running.ranked} /> }}{% </section_card> %}
+        {% endif %}
+    </div>
+{% else %}
+    {% if now.next %}
+        {% <callout text={now.next.text} title={now.next.title}> %}
+        {% if seasons.may_manage %}
+            <button class="btn btn-secondary btn-sm"
+                    type="submit"
+                    form="season-changes"
+                    formaction="{{ seasons.address }}/{{ now.next.id }}/start"
+                    data-confirms-label="{{ text.sea_btn_start }}"
+                    data-confirms="{{ now.next.start_question }}">
+                {{ <icon name="zap" size={15} /> }}{{ text.sea_btn_start_now }}
+            </button>
+        {% endif %}
+        {% </callout> %}
+    {% endif %}
+    {% if now.recap %}
+        {% set recap = now.recap %}
+        {% <section_card> %}
+        <div class="stack">
+            {% <season_head head={recap.head}> %}{{ <button label={text.sea_btn_view_ranking} href={recap.board} size="sm" icon="list" /> }}
+            {% if seasons.may_manage and not now.next %}
+                {{ <button label={text.sea_recap_cta} href={new} variant="primary" size="sm" icon="plus" /> }}
+            {% endif %}
+            {% </season_head> %}
+            {% if recap.podium %}
+                {{ <season_standings entries={recap.podium} /> }}
+            {% elif recap.podium is none %}
+                <p class="season-quiet">{{ text.sea_load_error }}</p>
+            {% else %}
+                <p class="season-quiet">{{ text.sea_recap_empty }}</p>
+            {% endif %}
+            <h3>
+                {{ <icon name="award" size={15} /> }}{{ text.sea_recap_rewards }}
+            </h3>
+            {% if seasons.may_manage %}
+                {{ <season_prizes
+                    prizes={recap.prizes}
+                    text={text}
+                    retries={seasons.address ~ "/" ~ recap.head.id ~ "/retry" ~ seasons.asked}
+                /> }}
+            {% else %}
+                {{ <season_prizes prizes={recap.prizes} text={text} /> }}
+            {% endif %}
+        </div>
+        {% </section_card> %}
+    {% else %}
+        {% <section_card flush={true}> %}{% <empty_state title={text.sea_no_active_title} description={text.sea_empty_desc} icon="flag"> %}
+        {% if seasons.may_manage and not now.next %}
+            <div hx-boost="true">{{ <button label={text.sea_empty_cta} href={new} variant="primary" icon="plus" size="sm" /> }}</div>
+        {% endif %}
+        {% </empty_state> %}{% </section_card> %}
+    {% endif %}
+{% endif %}
+{% endcomponent season_now %}

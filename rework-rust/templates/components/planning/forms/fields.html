@@ -1,0 +1,169 @@
+{# The fields the forms of the planning share. #}
+{% component plan_title(label: string, text, value: string = "") %}
+{% <field id="plan-title" label={label} required={true}> %}
+<input class="input"
+       id="plan-title"
+       name="title"
+       required
+       maxlength="100"
+       value="{{ value }}"
+       placeholder="{{ text.planning_title_ph }}"
+       data-kept="title">
+{% </field> %}
+{% endcomponent plan_title %}
+{% component plan_description(label: string, text, value: string = "") %}
+{% <field id="plan-description" label={label}> %}<textarea class="input"
+          id="plan-description"
+          name="description"
+          rows="5"
+          data-kept="description">{{ value }}</textarea>{% </field> %}
+{% endcomponent plan_description %}
+{# `past`: what to say of a start already gone by, empty when it may be.
+   Without `end_name`, it has no end. `durations`: buttons that set it. #}
+{% component plan_dates(start_name: string, end_name: string, start: string, end: string, past: string, text, durations: bool = true) %}
+<div class="field-pair"
+     data-plan-dates
+     data-past="{{ past }}"
+     data-order="{{ text.meetings_err_end_before_start }}">
+    {% <field id="plan-start" label={text.meetings_field_start_label} required={true}> %}
+    <input class="input"
+           id="plan-start"
+           type="datetime-local"
+           name="{{ start_name }}"
+           value="{{ start }}"
+           required
+           data-starts>
+    {% </field> %}
+    {% if end_name %}
+        {% <field id="plan-end" label={text.meetings_field_end_label} required={true}> %}
+        <input class="input"
+               id="plan-end"
+               type="datetime-local"
+               name="{{ end_name }}"
+               value="{{ end }}"
+               required
+               data-ends>
+        {% </field> %}
+    {% endif %}
+</div>
+{% if end_name and durations %}
+    <div class="plan-durations"
+         role="group"
+         aria-label="{{ text.planning_duration }}">
+        <button class="plan-chip" type="button" data-minutes="30">{{ text.planning_duration_30 }}</button>
+        <button class="plan-chip" type="button" data-minutes="60">{{ text.planning_duration_60 }}</button>
+        <button class="plan-chip" type="button" data-minutes="120">{{ text.planning_duration_120 }}</button>
+    </div>
+{% endif %}
+{% endcomponent plan_dates %}
+{# The same in the whole forms: a day of the week, then a start and a length moved by half
+   hours. `times`: a `Times` of `forms/times.rs`; `times.js` changes the two hidden
+   fields, and says `past` of a start already gone by. Without `end_name`, it has no
+   length. #}
+{% component plan_times(start_name: string, times, text, end_name: string = "", past: string = "") %}
+<div class="plan-times"
+     data-plan-times
+     data-plan-dates
+     data-past="{{ past }}"
+     data-order="{{ text.meetings_err_end_before_start }}">
+    <input type="hidden" name="{{ start_name }}" value="{{ times.start }}" data-starts>
+    {% if end_name %}<input type="hidden" name="{{ end_name }}" value="{{ times.end }}" data-ends>{% endif %}
+    <fieldset class="segmented segmented--stretch segmented--sliding plan-times__days" data-style="--n: 7;">
+        <legend class="segmented__legend">{{ text.pln_m_week_days }}</legend>
+        <span class="segmented__thumb" aria-hidden="true"></span>
+        {% for day in times.days %}
+            <label class="segmented__option">
+                <input class="segmented__input"
+                       type="radio"
+                       name="shown_day"
+                       value="{{ day.value }}"
+                       data-plan-day
+                       {% if day.picked %}checked{% endif %}>
+                <span>{{ day.name }}</span>
+                <small>{{ day.number }}</small>
+            </label>
+        {% endfor %}
+    </fieldset>
+    <div class="field-pair">
+        {{ <plan_stepper label={text.meetings_field_start_label} value={times.time} shifts="start" /> }}
+        {% if end_name %}{{ <plan_stepper label={text.planning_duration} value={times.length} shifts="length" /> }}{% endif %}
+    </div>
+</div>
+{% endcomponent plan_times %}
+{% component plan_stepper(label: string, value: string, shifts: string) %}
+<div class="plan-stepper" role="group" aria-label="{{ label }}">
+    <span class="plan-stepper__label">{{ label }}</span>
+    <button class="plan-stepper__button"
+            type="button"
+            aria-label="- 30 min"
+            data-shifts="{{ shifts }}"
+            data-by="-30">−</button>
+    <b class="plan-stepper__value" aria-live="polite" data-shown="{{ shifts }}">{{ value }}</b>
+    <button class="plan-stepper__button"
+            type="button"
+            aria-label="+ 30 min"
+            data-shifts="{{ shifts }}"
+            data-by="30">+</button>
+</div>
+{% endcomponent plan_stepper %}
+{# The zone a meeting is written in; empty for the server's. `forms.js` lists
+   the ones the browser knows. #}
+{% component plan_zone(value: string, zone: string, text) %}
+{% <field id="plan-zone" label={text.timezone_hint_select}> %}
+<select class="input"
+        id="plan-zone"
+        name="timezone"
+        data-plan-zones="{{ value }}">
+    <option value="">{{ text.timezone_hint_server | replace(from="{zone}", to=zone) }}</option>
+    {% if value %}<option value="{{ value }}" selected>{{ value }}</option>{% endif %}
+</select>
+{% </field> %}
+{% endcomponent plan_zone %}
+{% component plan_repeats(new, text) %}
+<div class="stack">
+    {{ <segmented name="repeat" label={text.planning_repeat_aria} options={new.repeats} value="" stretch={true} slides={true} /> }}
+    <fieldset class="settings-form" data-when="repeat" data-is="*" hidden disabled>
+        <div class="field">
+            <label class="field__label" for="plan-times">{{ text.planning_repeat_times }}</label>
+            <input class="input"
+                   id="plan-times"
+                   type="number"
+                   name="times"
+                   min="2"
+                   max="{{ new.most_repeats }}"
+                   value="4"
+                   required>
+        </div>
+    </fieldset>
+</div>
+{% endcomponent plan_repeats %}
+{% component plan_busy(text) %}
+<div class="plan-busy"
+     role="status"
+     data-plan-busy
+     data-absents="{{ text.planning_avail_absents }}"
+     data-conflicts="{{ text.planning_avail_conflicts }}"
+     hidden></div>
+{% endcomponent plan_busy %}
+{# Members of the server, looked for one by one: `forms.js` adds a box by
+   member picked. #}
+{% component plan_members(name: string, label: string, members, text) %}
+<div class="field">
+    <label class="field__label" for="plan-members">{{ label }}</label>
+    <div class="plan-chips" data-plan-members>
+        {% for member in members %}
+            <label class="plan-chip">
+                <input type="checkbox" name="{{ name }}" value="{{ member.id }}" checked>
+                {{ member.name }}
+            </label>
+        {% endfor %}
+    </div>
+    <template data-plan-member>
+        <label class="plan-chip">
+            <input type="checkbox" name="{{ name }}" checked>
+            <span></span>
+        </label>
+    </template>
+    {{ <member_search id="plan-members" name="found" text={text} placeholder={text.planning_search_member_ph} /> }}
+</div>
+{% endcomponent plan_members %}

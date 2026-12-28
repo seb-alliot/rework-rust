@@ -1,0 +1,16 @@
+{# `population`: a `Population` of `pages/dashboard/leveling/prestige/tab_pages/population.rs`,
+   in the chart of `components/prestige/ladder.html`; and, in its warning, how many members
+   would change tier. #}
+{% if population.bars %}
+    <div class="level-chart">
+        <h3>{{ population.text.prg_ladder_population_title }}</h3>
+        <p class="field__hint">{{ population.text.prg_ladder_population_desc }}</p>
+        <div class="level-bars level-bars--members prestige-bars--members">
+            {% for bar in population.bars %}<span title="{{ bar.title }}"><i data-style="height: {{ bar.height }}%"></i></span>{% endfor %}
+        </div>
+        <div class="level-axis" aria-hidden="true">
+            {% for bar in population.bars %}<span>{% if bar.place %}{{ bar.place }}{% endif %}</span>{% endfor %}
+        </div>
+    </div>
+{% endif %}
+<p id="prestige-impact" hx-swap-oob="true" {% if not population.impact %}hidden{% endif %}>{{ population.impact }}</p>

@@ -3,16 +3,27 @@ use std::{sync::LazyLock, time::Duration};
 
 use reqwest::{Client, Method, RequestBuilder, Response};
 use runique::{
-    axum::http::{StatusCode, header::RETRY_AFTER},
-    prelude::Serialize,
+    axum::http::{
+        StatusCode,
+        header::{CONTENT_LENGTH, CONTENT_TYPE, RETRY_AFTER},
+    },
+    prelude::{Deserialize, Serialize, serde_json::Value},
     serde::de::DeserializeOwned,
     tokio::time::sleep,
 };
 
-use crate::DiscordError;
+use super::{addresses, attached_files::Form};
+use crate::{DiscordError, Refusal};
 use base_settings::SETTINGS;
+use base_writing::sent_values::cut_text;
 
 const API: &str = "https://discord.com/api/v10";
+
+/// Discord refuses a longer reason.
+const LONGEST_REASON: usize = 512;
+
+/// Files take longer to send than a question.
+const LONGEST_UPLOAD: Duration = Duration::from_secs(60);
 
 /// How long Discord may make us wait, and how many times.
 struct Patience {
@@ -42,10 +53,29 @@ pub static HTTP: LazyLock<Client> = LazyLock::new(|| {
 static BOT_AUTHORIZATION: LazyLock<String> =
     LazyLock::new(|| format!("Bot {}", SETTINGS.discord_token));
 
+fn as_the_bot() -> Option<&'static str> {
+    Some(BOT_AUTHORIZATION.as_str())
+}
+
+/// A request at `path`, which holds nothing but names and identifiers.
+fn asked(method: Method, path: &str) -> Result<RequestBuilder, DiscordError> {
+    let path = addresses::checked(path)?;
+    Ok(HTTP.request(method, format!("{API}{path}")))
+}
+
+/// Writes the `reason` in the server's own journal, unless it is empty.
+fn with_reason(request: RequestBuilder, reason: &str) -> RequestBuilder {
+    if reason.is_empty() {
+        return request;
+    }
+    let reason = urlencoding::encode(cut_text(reason, LONGEST_REASON));
+    request.header("x-audit-log-reason", reason.as_ref())
+}
+
 /// What Discord tells the holder of `authorization` at `path`.
 pub async fn get<T: DeserializeOwned>(path: &str, authorization: &str) -> Result<T, DiscordError> {
-    let request = HTTP.get(format!("{API}{path}"));
-    read(send(request, authorization, READING).await?).await
+    let request = asked(Method::GET, path)?;
+    read(send(request, Some(authorization), READING).await?).await
 }
 
 /// What Discord tells the bot at `path`.
@@ -61,21 +91,115 @@ pub async fn change<B: Serialize + ?Sized>(
     body: &B,
     reason: &str,
 ) -> Result<Response, DiscordError> {
-    let request = HTTP
-        .request(method, format!("{API}{path}"))
-        .header("x-audit-log-reason", urlencoding::encode(reason).as_ref())
-        .json(body);
-    accepted(send(request, &BOT_AUTHORIZATION, CHANGING).await?)
+    Ok(change_or_why(method, path, body, reason).await?)
+}
+
+/// [`change`], with the reason Discord gives for a refusal.
+pub async fn change_or_why<B: Serialize + ?Sized>(
+    method: Method,
+    path: &str,
+    body: &B,
+    reason: &str,
+) -> Result<Response, Refusal> {
+    let request = with_reason(asked(method, path)?, reason).json(body);
+    accepted_or_why(send(request, as_the_bot(), CHANGING).await?).await
+}
+
+/// [`change_or_why`] as the holder of `authorization`: another bot than ours.
+pub(crate) async fn change_as<B: Serialize + ?Sized>(
+    method: Method,
+    path: &str,
+    body: &B,
+    authorization: &str,
+) -> Result<Response, Refusal> {
+    let request = asked(method, path)?.json(body);
+    accepted_or_why(send(request, Some(authorization), CHANGING).await?).await
+}
+
+/// Changes what the address alone says: a role given, a message pinned.
+pub async fn change_at(method: Method, path: &str, reason: &str) -> Result<(), Refusal> {
+    let request = with_reason(asked(method, path)?, reason).header(CONTENT_LENGTH, "0");
+    accepted_or_why(send(request, as_the_bot(), CHANGING).await?).await?;
+    Ok(())
+}
+
+/// [`change_or_why`] with files.
+pub(crate) async fn change_with_files(
+    method: Method,
+    path: &str,
+    form: Form,
+    reason: &str,
+) -> Result<Response, Refusal> {
+    let request = with_reason(filled(asked(method, path)?, form), reason);
+    accepted_or_why(send(request, as_the_bot(), CHANGING).await?).await
+}
+
+/// Changes something at an address that holds its own secret, a webhook's: the
+/// bot doesn't show who it is.
+pub(crate) async fn change_by_secret<B: Serialize + ?Sized>(
+    method: Method,
+    path: &str,
+    body: &B,
+) -> Result<Response, Refusal> {
+    let request = asked(method, path)?.json(body);
+    accepted_or_why(send(request, None, CHANGING).await?).await
+}
+
+/// [`change_by_secret`] with files.
+pub(crate) async fn change_by_secret_with_files(
+    method: Method,
+    path: &str,
+    form: Form,
+) -> Result<Response, Refusal> {
+    let request = filled(asked(method, path)?, form);
+    accepted_or_why(send(request, None, CHANGING).await?).await
+}
+
+/// Removes something at an address that holds its own secret.
+pub(crate) async fn remove_by_secret(path: &str, reason: &str) -> Result<(), DiscordError> {
+    let request = with_reason(asked(Method::DELETE, path)?, reason);
+    accepted(send(request, None, CHANGING).await?)?;
+    Ok(())
 }
 
 /// Removes something from Discord as the bot, with the `reason` for the server's
 /// journal.
 pub async fn remove(path: &str, reason: &str) -> Result<(), DiscordError> {
-    let request = HTTP
-        .delete(format!("{API}{path}"))
-        .header("x-audit-log-reason", urlencoding::encode(reason).as_ref());
-    accepted(send(request, &BOT_AUTHORIZATION, CHANGING).await?)?;
+    Ok(remove_or_why(path, reason).await?)
+}
+
+/// [`remove`], with the reason Discord gives for a refusal.
+pub async fn remove_or_why(path: &str, reason: &str) -> Result<(), Refusal> {
+    let request = with_reason(asked(Method::DELETE, path)?, reason);
+    accepted_or_why(send(request, as_the_bot(), CHANGING).await?).await?;
     Ok(())
+}
+
+/// [`remove`] as the holder of `authorization`.
+pub(crate) async fn remove_as(path: &str, authorization: &str) -> Result<(), DiscordError> {
+    let request = asked(Method::DELETE, path)?;
+    accepted(send(request, Some(authorization), CHANGING).await?)?;
+    Ok(())
+}
+
+/// [`change_or_why`] in the version of the API the widgets of the members are in.
+pub(crate) async fn change_widget<B: Serialize + ?Sized>(
+    path: &str,
+    body: &B,
+) -> Result<(), Refusal> {
+    const API: &str = "https://discord.com/api/v9";
+
+    let path = addresses::checked(path)?;
+    let request = HTTP.patch(format!("{API}{path}")).json(body);
+    accepted_or_why(send(request, as_the_bot(), CHANGING).await?).await?;
+    Ok(())
+}
+
+fn filled(request: RequestBuilder, form: Form) -> RequestBuilder {
+    request
+        .timeout(LONGEST_UPLOAD)
+        .header(CONTENT_TYPE, form.kind())
+        .body(form.into_body())
 }
 
 pub fn bot_authorization() -> String {
@@ -88,9 +212,33 @@ pub async fn read<T: DeserializeOwned>(response: Response) -> Result<T, DiscordE
 }
 
 fn accepted(response: Response) -> Result<Response, DiscordError> {
-    let status = response.status();
-    if status.is_success() {
+    check(response.status())?;
+    Ok(response)
+}
+
+async fn accepted_or_why(response: Response) -> Result<Response, Refusal> {
+    #[derive(Default, Deserialize)]
+    struct Why {
+        code: Option<u32>,
+        message: Option<String>,
+        errors: Option<Box<Value>>,
+    }
+
+    let Err(error) = check(response.status()) else {
         return Ok(response);
+    };
+    let why = response.json::<Why>().await.unwrap_or_default();
+    Err(Refusal {
+        error,
+        code: why.code,
+        said: why.message,
+        details: why.errors,
+    })
+}
+
+fn check(status: StatusCode) -> Result<(), DiscordError> {
+    if status.is_success() {
+        return Ok(());
     }
     // 429: too many requests, which is no answer about this one.
     if status.is_client_error() && status.as_u16() != 429 {
@@ -103,10 +251,13 @@ fn accepted(response: Response) -> Result<Response, DiscordError> {
 /// Sends a request, again when Discord asks to slow down.
 async fn send(
     request: RequestBuilder,
-    authorization: &str,
+    authorization: Option<&str>,
     patience: Patience,
 ) -> Result<Response, DiscordError> {
-    let request = request.header("authorization", authorization);
+    let request = match authorization {
+        Some(authorization) => request.header("authorization", authorization),
+        None => request,
+    };
     let mut retries = 0;
     loop {
         let attempt = request

@@ -4,8 +4,6 @@
     {{ prestige.text.prg_page_title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/data/metric_card.css" %}'>
@@ -16,7 +14,6 @@
           href='{% static "components/feedback/simple_mode_notice.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/bare_fields.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/settings_row.css" %}'>
@@ -25,11 +22,10 @@
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/preset_cards.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/leveling/member_levels.css" %}'>
+          href='{% static "pages/dashboard/leveling/member_levels/member_levels.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/leveling/prestige.css" %}'>
+          href='{% static "pages/dashboard/leveling/prestige/prestige.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/leveling/_prestige_content.html" %}
@@ -50,11 +46,11 @@
             src='{% static "components/actions/copy.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/leveling/prestige/gains.js" %}'></script>
+            src='{% static "pages/dashboard/leveling/prestige/gains.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/leveling/prestige/ladder.js" %}'></script>
+            src='{% static "pages/dashboard/leveling/prestige/ladder.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/leveling/prestige/announcements.js" %}'></script>
+            src='{% static "pages/dashboard/leveling/prestige/announcements.js" %}'></script>
 {% endblock scripts %}

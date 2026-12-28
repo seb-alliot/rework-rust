@@ -1,0 +1,10 @@
+{# The emojis of a row the bot just made, to copy in one go: a `MadeEmojis` of
+   `pages/dashboard/studio/maker/drawn_images.rs`. Hidden until there are some; `free`: the
+   places left on the server, for `emoji_row.js`. #}
+{% component studio_made_emojis(text, block: string = "", free = none) %}
+<div class="studio-made" {% if free is not none %}data-free="{{ free }}"{% endif %} data-made {% if not block %}hidden{% endif %}>
+    <code>{{ block }}</code>
+    <div><button class="btn btn-secondary btn-sm" type="button" data-copies-made>{{ <icon name="copy" size={15} /> }}{{ text.studio_copy }}</button></div>
+    <p class="studio-hint">{{ text.studio_where_to_use }}</p>
+</div>
+{% endcomponent studio_made_emojis %}

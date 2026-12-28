@@ -1,0 +1,90 @@
+{# A grade of the staff, new or changed. #}
+{% component staff_grade_form(form, roles, text, @csrf_token: string) %}
+{% <modal id="grade-form" title={form.title} description={text.sx_role_modal_sub} close_label={text.common_close} closes_to={form.closes_to}> %}
+<form class="stack"
+      method="post"
+      action="{{ form.address }}"
+      hx-post="{{ form.address }}"
+      hx-disabled-elt="find button[type=submit]"
+      data-grade-form
+      data-taken="{{ form.taken | json_encode }}"
+      data-is-new="{{ form.is_new }}"
+      data-exists-text="{{ text.sx_toast_role_exists }}">
+    <input type="hidden" name="runique_form" value="role">
+    {% csrf %}
+    {% <field
+        id="grade-role"
+        label={text.sm_field_linked_discord_role}
+        hint={text.sx_discord_role_hint}
+    > %}{{ <searchable_select
+        id="grade-role"
+        name="discordRoleId"
+        options={roles}
+        value={form.discord_role}
+        placeholder={text.sm_none_option}
+        described_by="grade-role-help"
+    /> }}{% </field> %}
+    {% <field id="grade-name" label={text.sm_modal_edit_role_field_name} required={true}> %}
+    <input class="input"
+           id="grade-name"
+           name="name"
+           type="text"
+           required
+           value="{{ form.name }}"
+           placeholder="{{ text.sm_placeholder_role_name }}"
+           autocomplete="off">
+    {% </field> %}
+    <div class="field-pair">
+        {% <field id="grade-pole" label={text.sm_field_hierarchy_assoc}> %}
+        <select class="input" id="grade-pole" name="hierarchyId">
+            <option value="">{{ text.sm_none_out_of_hierarchy }}</option>
+            {% for pole in form.poles %}
+                <option value="{{ pole.id }}"
+                        {% if pole.id == form.pole %}selected{% endif %}>{{ pole.name }}</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+        {% <field id="grade-level" label={text.sm_field_role_weight} hint={text.sx_weight_hint}> %}
+        <input class="input staff-roles__number"
+               id="grade-level"
+               name="level"
+               type="number"
+               min="1"
+               max="10000"
+               required
+               value="{{ form.level }}"
+               aria-describedby="grade-level-help">
+        {% </field> %}
+    </div>
+    {% if form.clearances %}
+        {% <field id="grade-clearance" label={text.sx_clr_role_label} hint={text.sx_clr_role_hint}> %}
+        <select class="input"
+                id="grade-clearance"
+                name="clearanceLevelId"
+                aria-describedby="grade-clearance-help">
+            <option value="">{{ text.sx_clr_none }}</option>
+            {% for level in form.clearances %}
+                <option value="{{ level.id }}"
+                        {% if level.id == form.clearance %}selected{% endif %}>{{ level.name }}</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+    {% endif %}
+    {% if form.color %}{{ <optional_color color={form.color} reset={text.common_reset} /> }}{% endif %}
+    <div class="staff-switches">
+        {% <settings_row
+            label={text.sm_toggle_hierarchy_chief}
+            description={text.sx_chief_hint}
+        > %}{{ <toggle
+            name="isResponsable"
+            label={text.sm_toggle_hierarchy_chief}
+            checked={form.is_chief}
+        /> }}{% </settings_row> %}
+    </div>
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        {{ <button label={form.submit} kind="submit" variant="primary" /> }}
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent staff_grade_form %}

@@ -4,7 +4,10 @@ use runique::prelude::{Deserialize, Serialize, serde_json::json};
 
 use crate::{
     DiscordError,
-    requests::api::{as_bot, change},
+    requests::{
+        api::{as_bot, change},
+        checked_id,
+    },
 };
 
 #[derive(Deserialize)]
@@ -18,7 +21,7 @@ pub struct Placed {
 /// The roles of the server, asked now and from the lowest to the highest: two
 /// roles at the same place go by age, the oldest above.
 pub async fn in_order(guild_id: &str) -> Result<Vec<Placed>, DiscordError> {
-    let mut roles: Vec<Placed> = as_bot(&format!("/guilds/{guild_id}/roles")).await?;
+    let mut roles: Vec<Placed> = as_bot(&roles_of(guild_id)?).await?;
     let age = |role: &Placed| role.id.parse::<u64>().unwrap_or(0);
     roles.sort_by(|a, b| {
         a.position
@@ -28,13 +31,17 @@ pub async fn in_order(guild_id: &str) -> Result<Vec<Placed>, DiscordError> {
     Ok(roles)
 }
 
+pub(super) fn roles_of(guild_id: &str) -> Result<String, DiscordError> {
+    Ok(format!("/guilds/{}/roles", checked_id(guild_id)?))
+}
+
 pub async fn rename(
     guild_id: &str,
     role_id: &str,
     name: &str,
     reason: &str,
 ) -> Result<(), DiscordError> {
-    let path = format!("/guilds/{guild_id}/roles/{role_id}");
+    let path = format!("{}/{}", roles_of(guild_id)?, checked_id(role_id)?);
     change(Method::PATCH, &path, &json!({ "name": name }), reason).await?;
     Ok(())
 }
@@ -64,7 +71,7 @@ pub async fn move_role(
         .enumerate()
         .map(|(position, id)| Place { id, position })
         .collect();
-    let path = format!("/guilds/{guild_id}/roles");
+    let path = roles_of(guild_id)?;
     change(Method::PATCH, &path, &places, reason).await?;
     Ok(())
 }

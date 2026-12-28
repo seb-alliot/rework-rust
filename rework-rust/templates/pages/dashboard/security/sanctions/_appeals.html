@@ -1,0 +1,70 @@
+{# The appeals of the sanctioned, the page they are sent from and the blacklist. Of `_sanctions.html`. #}
+{% set appeals = sanctions.appeals %}
+{% if not appeals %}
+    {{ failed }}
+{% else %}
+    <div hx-boost="true">{{ <filters label={text.nav_ban_appeals} filters={appeals.views} /> }}</div>
+    {% if appeals.view == "queue" or appeals.view == "history" %}
+        {% if not appeals.list %}
+            <div class="sc-none">
+                {% if appeals.view == "queue" %}
+                    {{ <icon name="check" size={48} /> }}
+                {% else %}
+                    {{ <icon name="inbox" size={48} /> }}
+                {% endif %}
+                <p>{{ appeals.empty }}</p>
+            </div>
+        {% else %}
+            <div class="ba-list">
+                {% for appeal in appeals.list %}
+                    <article class="ba-appeal">
+                        <a class="ba-appeal__head"
+                           href="{{ appeal.href }}"
+                           hx-boost="true"
+                           {% if appeal.detail %}aria-expanded="true"{% endif %}>
+                            {% if appeal.avatar %}
+                                <img class="ba-avatar" src="{{ appeal.avatar }}" alt="">
+                            {% else %}
+                                <span class="ba-avatar ba-avatar--initial">{{ appeal.initial }}</span>
+                            {% endif %}
+                            <span class="ba-appeal__who"><span class="sc-strong">{{ appeal.name }}</span><span class="sc-quiet">{{ appeal.meta }}</span></span>
+                            <span class="ba-pill ba-pill--{{ appeal.status_tone }}">{{ appeal.status }}</span>
+                            {% if appeal.detail %}
+                                {{ <icon name="chevron-up" size={18} /> }}
+                            {% else %}
+                                {{ <icon name="chevron-down" size={18} /> }}
+                            {% endif %}
+                        </a>
+                        {% if appeal.detail %}
+                            {% include "pages/dashboard/security/sanctions/appeals/_appeal_detail.html" %}
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% elif appeals.view == "config" %}
+        {% include "pages/dashboard/security/sanctions/appeals/_appeal_settings.html" %}
+    {% else %}
+        {% if not appeals.blacklist %}
+            <div class="sc-none">
+                {{ <icon name="user" size={48} /> }}
+                <p>{{ text.ba_no_blacklist }}</p>
+            </div>
+        {% else %}
+            <div class="stack ba-blacklist">
+                {% for entry in appeals.blacklist %}
+                    <div class="ba-box ba-box--row">
+                        <div class="ba-appeal__who">
+                            <p class="sc-strong">{{ entry.title }}</p>
+                            <p class="sc-quiet sc-ellipsis">{{ entry.meta }}</p>
+                        </div>
+                        <button class="btn btn-danger btn-sm"
+                                type="submit"
+                                form="sc-actions"
+                                formaction="{{ sanctions.page }}/blacklist/{{ entry.user_id }}/remove">{{ text.ba_remove }}</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endif %}
+{% endif %}

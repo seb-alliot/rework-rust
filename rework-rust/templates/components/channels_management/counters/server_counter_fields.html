@@ -1,0 +1,48 @@
+{# The counters Kotbo offers, each with its channel and the template of its name. Their
+   fields name the form `server-counters`. #}
+{% component server_counter_fields(counters, text) %}
+{% for counter in counters.counters %}
+    <section class="section-card counter">
+        {% set name = "statsConfig." ~ counter.key %}
+        <header>
+            <h3>{{ counter.label }}</h3>
+            {{ <toggle name={name ~ "Enabled"} label={counter.label} checked={counter.is_on} /> }}
+        </header>
+        <fieldset class="stack settings-form"
+                  data-when="{{ name }}Enabled"
+                  data-is="*"
+                  {% if not counter.is_on %}hidden disabled{% endif %}
+                  {% if counter.counts_role %} data-needs-one="statsConfig.roleTargetId" data-needs-one-text="{{ text.cm_role_target_required }}"{% endif %}>
+            <div class="pick-or-create">
+                {{ <searchable_select
+                    id={"counter-" ~ counter.key}
+                    name={name ~ "ChannelId"}
+                    options={counters.voices}
+                    options_from="voices"
+                    value={counter.channel_id or ""}
+                    placeholder={text.cm_create_channel_auto_placeholder}
+                    show_id={false}
+                /> }}
+                {{ <create_button label={text.cm_create_channel} empties={name ~ "ChannelId"} /> }}
+            </div>
+            {% if counter.counts_role %}
+                {{ <searchable_select
+                    id="counter-role-target"
+                    name="statsConfig.roleTargetId"
+                    options={counters.roles}
+                    options_from="roles"
+                    value={counter.role_id or ""}
+                    placeholder={text.cm_select_target_role_placeholder}
+                    show_id={false}
+                /> }}
+            {% endif %}
+            <input class="input"
+                   type="text"
+                   name="{{ name }}Template"
+                   value="{{ counter.template }}"
+                   placeholder="{{ counter.example }}"
+                   aria-label="{{ text.cm_name_template_label }}">
+        </fieldset>
+    </section>
+{% endfor %}
+{% endcomponent server_counter_fields %}

@@ -1,0 +1,27 @@
+{# The questions of the form a button opens. `button`: a `ButtonForm`; `form`: the one of
+   Runique each is sent as. #}
+{% component panel_button_questions(button, key: string, limits, has_changed_rows: bool, form, unsaved: string, text) %}
+{{ <row_changes id={"questions-changes-" ~ key} part={"questions-" ~ key} address={button.questions_at} /> }}
+<div class="stack"
+     id="questions-{{ key }}"
+     data-rows
+     data-questions
+     data-ends
+     {% if has_changed_rows %}data-rows-changed{% endif %}
+     data-allowed="{{ limits.questions }}">
+    {% for question in button.questions %}
+        {{ <panel_question question={question} limits={limits} form={form} unsaved={unsaved} text={text} /> }}
+    {% endfor %}
+    <div>
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-adds
+                hx-get="{{ button.questions_at }}/new"
+                hx-target="closest div"
+                hx-swap="beforebegin"
+                hx-sync="this:drop">
+            {{ <icon name="plus" size={14} /> }}<span data-left="{{ text.tp_add_field }}"></span>
+        </button>
+    </div>
+</div>
+{% endcomponent panel_button_questions %}

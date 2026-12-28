@@ -25,6 +25,7 @@ use dashboard_frame::{
 use guild_discord_logs::journal::saved_views;
 use page_texts::TEXTS;
 use tools::{
+    forms::htmx_places::page_again,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -134,12 +135,12 @@ pub async fn discord_logs(
             }
         }
     }
-    show(&desk, &shell, request, address, &asked.entry).await
+    show(&desk, shell.as_ref(), request, address, &asked.entry).await
 }
 
 async fn show(
     desk: &Desk<'_>,
-    shell: &Shell,
+    shell: Option<&Shell>,
     request: Page,
     address: Address,
     opened: &str,
@@ -159,6 +160,9 @@ async fn show(
     if is_for(CONTENT_ID) {
         return Ok(show_part(request, "page", feed));
     }
+    if shell.is_none() {
+        return Ok(page_again());
+    }
     let page = DiscordLogsPage {
         is_off: desk.is_off,
         module: &desk.module,
@@ -169,5 +173,5 @@ async fn show(
         feed,
         text: kept_texts(TEXTS),
     };
-    Ok(render_page(request, TEMPLATE, Some(shell), "logs", &page))
+    Ok(render_page(request, TEMPLATE, shell, "logs", &page))
 }

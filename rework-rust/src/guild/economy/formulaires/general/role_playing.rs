@@ -3,7 +3,7 @@
 //! off: what is sent goes over it.
 
 use form_shared::page_form::{
-    Sent::{Json, JsonFile, Number, Toggle, ToggleIfShown, Words},
+    Sent::{Json, JsonFile, Number, Several, Toggle, ToggleIfShown, Words},
     page_form,
 };
 
@@ -50,4 +50,31 @@ page_form!(
     TowerSeason,
     "tower_season",
     &[("resetMilestones", Toggle)],
+);
+
+page_form!(
+    /// The floors drawn for a tower, in the order of the climb.
+    TowerFloors,
+    "tower_floors",
+    &[("floors", JsonFile)],
+);
+
+page_form!(
+    /// A floor to see as the players will.
+    TowerPreview,
+    "tower_preview",
+    &[("layout", JsonFile), ("floor", Number)],
+);
+
+page_form!(
+    /// The climbs the bot plays. `heat`: the bits of those it is played with.
+    TowerSimulation,
+    "tower_simulation",
+    &[
+        ("fighter", Words),
+        ("runs", Number),
+        ("skills", Toggle),
+        ("heat", Several),
+        ("currency", Words),
+    ],
 );

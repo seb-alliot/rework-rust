@@ -1,0 +1,102 @@
+{# What stands around the sections of the settings. `settings`: a `Settings` of `pages/dashboard/staff/tickets/settings/mod.rs`. #}
+{# What a member still lacks to open a ticket, filled in by the script. #}
+{% component tkc_status(settings, here: string, text) %}
+{% set s = settings %}
+ <section class="tkc-status" aria-label="{{ text.tkc2_status_label }}">
+     <div class="tkc-status__main">
+         <div class="tkc-status__head">
+             <p class="tkc-status__title" data-status-title></p>
+             <span class="tkc-status__count" data-status-count></span>
+         </div>
+         <div class="tkc-bar"
+              role="progressbar"
+              aria-label="{{ text.tkc2_progress_label }}"
+              aria-valuemin="0"
+              aria-valuemax="3">
+             <span class="tkc-bar__fill" data-status-bar></span>
+         </div>
+         <ul class="tkc-steps">
+             {% for step in [["ticketCategoryId", "tq_blocker_category"], ["ticketStaffRoleId", "tq_blocker_staff_role"], ["ticketChannelId", "tq_blocker_panel_channel"]] %}
+                 <li data-step="{{ step[0] }}">
+                     <span class="tkc-step is-done" data-done>{{ <icon name="check" size={12} /> }}{{ text[step[1]] }}</span><a class="tkc-step is-todo"
+href="{{ s.tab }}?section=channels"
+data-section-link="channels"
+data-todo>{{ <icon name="arrow-right" size={12} /> }}{{ text[step[1]] }}</a>
+                 </li>
+             {% endfor %}
+         </ul>
+     </div>
+     <div class="tkc-status__actions">
+         <button class="btn btn-secondary btn-sm"
+                 type="submit"
+                 form="ticket-deeds"
+                 formaction="{{ here }}/config/setup"
+                 data-confirms-label="{{ text.e1_tickets_confirm_setup_btn }}"
+                 data-confirms="{{ text.e1_tickets_confirm_setup_title }}&#10;&#10;{{ text.e1_tickets_confirm_setup_desc }}">
+             {{ <icon name="sparkles" size={14} /> }}{{ text.e1_tickets_setup }}
+         </button>
+         <button class="btn btn-primary btn-sm"
+                 type="submit"
+                 form="ticket-config"
+                 formaction="{{ here }}/config/panel"
+                 data-confirms-label="{{ text.e1_tickets_confirm_panel_btn }}"
+                 data-confirms="{{ text.e1_tickets_confirm_panel_title }}&#10;&#10;{{ text.e1_tickets_confirm_panel_desc }}"
+                 data-sends-main-panel
+                 data-reason="{{ text.common_reason_pick_channel }}">
+             {{ <icon name="send" size={14} /> }}{{ text.e1_tickets_send_embed }}
+         </button>
+     </div>
+ </section>
+{% endcomponent tkc_status %}
+{# The sections, by theme. #}
+{% component tkc_navigation(settings, text) %}
+{% set s = settings %}
+<nav class="tkc-nav" aria-label="{{ text.tkc2_nav_label }}">
+    {% for space in s.spaces %}
+        <div class="tkc-space-group"
+             data-space="{{ space.key }}"
+             {% if space.is_current %}data-open{% endif %}>
+            <button class="tkc-space"
+                    type="button"
+                    aria-expanded="{{ space.is_current }}"
+                    data-space-toggle>
+                <span>{{ space.label }}</span>{{ <icon name="chevron-down" size={12} /> }}
+                </button>
+                <div class="nav-thread">
+                    {% for item in space.items %}
+                        <div class="nav-row{% if item.active %} is-active{% endif %}"
+                             data-nav-row="{{ item.id }}">
+                            <span class="nav-row__node" aria-hidden="true">{{ <icon name={item.icon} size={12} /> }}</span>
+                            <a href="{{ item.href }}"
+                               data-section-link="{{ item.id }}"
+                               {% if item.active %}aria-current="page"{% endif %}><span class="tkc-row__icon" aria-hidden="true">{{ <icon
+                                   name={item.icon}
+                                   size={16}
+                               /> }}</span><span class="tkc-row__label">{{ item.label }}</span><span class="tkc-badge" data-badge-of="{{ item.id }}" hidden></span><span class="tkc-row__chevron" aria-hidden="true">{{ <icon
+                                   name="chevron-right"
+                                   size={14}
+                               /> }}</span></a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+        <div class="tkc-sep" aria-hidden="true"></div>
+        <div class="tkc-row{% if s.types_item.active %} is-active{% endif %}"
+             data-nav-row="types">
+            <a href="{{ s.types_item.href }}"
+               data-section-link="types"
+               {% if s.types_item.active %}aria-current="page"{% endif %}><span class="tkc-row__label">{{ s.types_item.label }}</span><span class="tkc-badge" data-badge-of="types"></span><span class="tkc-row__chevron" aria-hidden="true">{{ <icon
+                   name="chevron-right"
+                   size={14}
+               /> }}</span></a>
+        </div>
+        {% if s.may_import %}
+            <div class="tkc-row">
+                <button type="button" data-opens="ticket-import">
+                    <span class="tkc-row__label">{{ text.tkc2_nav_import }}</span>{{ <icon name="arrow-right" size={12} /> }}
+                    </button>
+                </div>
+            {% endif %}
+        </nav>
+{% endcomponent tkc_navigation %}

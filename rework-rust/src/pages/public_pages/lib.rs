@@ -5,6 +5,7 @@
 //! the dashboard's menu around it.
 pub mod appeal;
 pub mod form;
+mod questions;
 mod routes;
 pub mod server;
 pub mod support;

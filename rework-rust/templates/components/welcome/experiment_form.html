@@ -1,0 +1,128 @@
+{# The window a test is written in. `draft`: a `Draft`; `saves`: where it is
+   sent; `adds`: what gives one more version. #}
+{% component welcome_test_form(id: string, title: string, saves: string, adds: string, draft, tests, text, @csrf_token: string) %}
+{% set form = id ~ "-form" %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary" type="submit" form="{{ form }}">{{ text.common_save }}</button>
+{%- endset %}
+{% <modal id={id} title={title} close_label={text.common_close} size="lg" footer={footer}> %}
+<form class="stack"
+      id="{{ form }}"
+      data-test-form
+      method="post"
+      action="{{ saves }}"
+      hx-post="{{ saves }}"
+      data-share="{{ text.wx_share }}"
+      data-control="{{ text.wx_control }}"
+      data-variant="{{ text.wx_variant }}"
+      data-control-message="{{ text.wx_field_message_control_ph }}"
+      data-variant-message="{{ text.wx_field_message_ph }}">
+    <input type="hidden" name="runique_form" value="experiment">
+    {% csrf %}
+    <div class="field-pair">
+        <div class="field">
+            <label class="field__label" for="{{ id }}-name">
+                {{ text.wx_field_name }}<span class="field__required" aria-hidden="true">*</span>
+            </label>
+            <input class="input"
+                   id="{{ id }}-name"
+                   type="text"
+                   name="name"
+                   maxlength="80"
+                   value="{{ draft.name }}"
+                   placeholder="{{ text.wx_field_name_ph }}">
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ id }}-metric">{{ text.wx_field_metric }}</label>
+            <select class="input"
+                    id="{{ id }}-metric"
+                    name="primaryMetric"
+                    aria-describedby="{{ id }}-metric-help">
+                {% for metric in draft.metrics %}
+                    <option value="{{ metric.value }}"{% if metric.picked %} selected{% endif %}>{{ metric.label }}</option>
+                {% endfor %}
+            </select>
+            <p class="field__hint" id="{{ id }}-metric-help">{{ text.wx_field_metric_hint }}</p>
+        </div>
+    </div>
+    <div class="field">
+        <label class="field__label" for="{{ id }}-hypothesis">{{ text.wx_field_hypothesis }}</label>
+        <input class="input"
+               id="{{ id }}-hypothesis"
+               type="text"
+               name="hypothesis"
+               maxlength="500"
+               value="{{ draft.hypothesis }}"
+               placeholder="{{ text.wx_field_hypothesis_ph }}"
+               aria-describedby="{{ id }}-hypothesis-help">
+        <p class="field__hint" id="{{ id }}-hypothesis-help">{{ text.wx_field_hypothesis_hint }}</p>
+    </div>
+    <div class="stack" data-rows data-most="{{ tests.most_variants }}">
+        {% for variant in draft.variants %}{{ <welcome_test_variant variant={variant} text={text} /> }}{% endfor %}
+        <div>
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    data-adds
+                    hx-get="{{ adds }}"
+                    hx-include="closest [data-rows]"
+                    hx-params="variant"
+                    hx-target="closest div"
+                    hx-swap="beforebegin"
+                    hx-sync="this:queue all">
+                {{ <icon name="plus" size={15} /> }}{{ text.wx_add_variant }}
+            </button>
+        </div>
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent welcome_test_form %}
+{# A version of a test, a row of `components/forms/repeated_rows.js`. `variant`:
+   a `VariantFields`. `experiments.js` writes its letter and its share. #}
+{% component welcome_test_variant(variant, text) %}
+<fieldset class="welcome-variant" data-row>
+    <input type="hidden" name="variant" value="{{ variant.at }}">
+    <legend>
+        <span class="welcome-variant__key" data-part="key"></span>
+        <span data-part="kind"></span>
+        <small data-part="share"></small>
+    </legend>
+    <div class="welcome-variant__name">
+        <input class="input"
+               type="text"
+               name="variant_{{ variant.at }}_name"
+               maxlength="40"
+               value="{{ variant.name }}"
+               aria-label="{{ text.wx_field_variant_name }}">
+        <input class="input"
+               type="number"
+               name="variant_{{ variant.at }}_weight"
+               min="1"
+               max="100"
+               value="{{ variant.weight }}"
+               aria-label="{{ text.wx_field_weight }}">
+    </div>
+    <textarea class="input welcome-message welcome-message--short"
+              name="variant_{{ variant.at }}_message"
+              maxlength="2000"
+              aria-label="{{ text.wx_field_message }}">{{ variant.message }}</textarea>
+    <div class="field-pair">
+        <label class="field">
+            <span class="field__label">{{ text.wx_field_image }}</span>
+            <select class="input" name="variant_{{ variant.at }}_imageEnabled">
+                <option value="null"{% if variant.image == "null" %} selected{% endif %}>{{ text.wx_inherit }}</option>
+                <option value="true"{% if variant.image == "true" %} selected{% endif %}>{{ text.wx_image_on }}</option>
+                <option value="false"{% if variant.image == "false" %} selected{% endif %}>{{ text.wx_image_off }}</option>
+            </select>
+        </label>
+        <label class="field">
+            <span class="field__label">{{ text.wx_field_thread }}</span>
+            <select class="input" name="variant_{{ variant.at }}_threadEnabled">
+                <option value="null"{% if variant.thread == "null" %} selected{% endif %}>{{ text.wx_inherit }}</option>
+                <option value="false"{% if variant.thread == "false" %} selected{% endif %}>{{ text.wx_thread_off }}</option>
+            </select>
+        </label>
+    </div>
+    <button class="welcome-variant__remove" type="button" data-removes>{{ text.wx_remove_variant }}</button>
+</fieldset>
+{% endcomponent welcome_test_variant %}

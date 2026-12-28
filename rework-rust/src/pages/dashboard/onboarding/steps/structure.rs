@@ -3,12 +3,16 @@
 use runique::prelude::*;
 
 use super::theme::THEMES;
-use crate::screen_frame::Frame;
+use crate::{PATH, screen_frame::Frame};
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
-use tools::writing::{
-    kept_texts::kept_texts,
-    translated_texts::{Texts, text},
+use forms_server_settings::ServerLayout;
+use tools::{
+    page::page_links::link_to,
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{Texts, text},
+    },
 };
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/structure.html";
@@ -74,6 +78,9 @@ const SAID: &[&str] = &[
 
 #[derive(Serialize)]
 struct StructureScreen {
+    address: String,
+    /// The name of the form that lays it out.
+    layout_form: &'static str,
     frame: Frame,
     presets: Vec<Preset>,
     matched: Vec<Figure>,
@@ -99,6 +106,8 @@ struct Figure {
 
 pub async fn show_structure(visit: Visit) -> Result<Response, Failure> {
     let screen = StructureScreen {
+        address: link_to(visit.guild_id(), PATH),
+        layout_form: ServerLayout::NAME,
         frame: Frame::of("structure"),
         presets: THEMES
             .into_iter()

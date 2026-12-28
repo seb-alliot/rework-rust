@@ -9,11 +9,11 @@ use runique::{
 };
 
 use super::here;
-use crate::{Asked, NAME, TEMPLATE, show};
+use crate::{Asked, show};
 use base_web::response::Failure;
 use dashboard_frame::{
     staff::answers::{answer_of_write, by_bot, encoded, named, sent_fields, sent_form_and_values},
-    visit::member_visit::{OwnVisit, Visit, render_page},
+    visit::member_visit::{OwnVisit, Visit},
 };
 use guild_core::access::Own;
 use guild_wellbeing::{
@@ -44,14 +44,8 @@ async fn page_after(
         return Ok(leaving_for(&request, &here(visit)));
     }
     let asked = Asked::default();
-    let shown = show(engine, visit, &asked, |shell, page| {
-        with_failure_message(
-            render_page(request, TEMPLATE, Some(shell), NAME, page),
-            &said,
-        )
-    });
-    let shown = shown.await?;
-    Ok(shown.unwrap_or_else(|| StatusCode::NOT_FOUND.into_response()))
+    let shown = show(engine, visit, request, &asked).await?;
+    Ok(with_failure_message(shown, &said))
 }
 
 /// `POST /wellbeing/access/ask`: the direction reads the cases for a while, at once or

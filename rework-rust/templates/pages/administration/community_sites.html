@@ -6,15 +6,16 @@
     <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/community_sites.css" %}'>
+          href='{% static "pages/administration/community_sites/community_sites.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = sites.text %}
-    <div class="console__parts" data-reasons="{{ sites.reasons }}">
+    <div class="console__parts">
+        {# Their buttons, in the lists, say of which one. #}
+        {{ <action_form id="report-decision" address="/admin/sites" only_htmx={true} named="report" answers_parts={true} hidden={true} /> }}
+        {{ <action_form id="template-switch" address="/admin/sites" only_htmx={true} named="template" answers_parts={true} hidden={true} /> }}
         <div class="console__parts" id="site-figures" data-live-part="">
             {% for failure in sites.failures %}{{ <callout level="danger" text={failure} /> }}{% endfor %}
             {{ <admin_still_figures label={text.cns_site_figures} figures={sites.figures} /> }}
@@ -41,7 +42,7 @@
                         </thead>
                         <tbody>
                             {% for report in sites.reports %}
-                                {% set address = "PATCH /api/admin/sites/reports/" ~ report.id %}
+                                {% set address = "/admin/sites/reports/" ~ report.id %}
                                 <tr>
                                     <td>
                                         <b>{{ report.reason }}</b> ·
@@ -63,18 +64,24 @@
                                                             data-slug="{{ report.slug }}">{{ text.ste_admin_suspend }}</button>
                                                 {% endif %}
                                                 <button class="btn btn-secondary btn-sm"
-                                                        type="button"
-                                                        data-writes="{{ address }}"
-                                                        data-body='{"status": "RESOLVED"}'>{{ text.ste_admin_resolve }}</button>
+                                                        type="submit"
+                                                        form="report-decision"
+                                                        formaction="{{ address }}"
+                                                        name="status"
+                                                        value="RESOLVED">{{ text.ste_admin_resolve }}</button>
                                                 <button class="btn btn-ghost btn-sm"
-                                                        type="button"
-                                                        data-writes="{{ address }}"
-                                                        data-body='{"status": "DISMISSED"}'>{{ text.ste_admin_dismiss }}</button>
+                                                        type="submit"
+                                                        form="report-decision"
+                                                        formaction="{{ address }}"
+                                                        name="status"
+                                                        value="DISMISSED">{{ text.ste_admin_dismiss }}</button>
                                             {% else %}
                                                 <button class="btn btn-ghost btn-sm"
-                                                        type="button"
-                                                        data-writes="{{ address }}"
-                                                        data-body='{"status": "OPEN"}'>{{ text.ste_admin_reopen }}</button>
+                                                        type="submit"
+                                                        form="report-decision"
+                                                        formaction="{{ address }}"
+                                                        name="status"
+                                                        value="OPEN">{{ text.ste_admin_reopen }}</button>
                                             {% endif %}
                                         </div>
                                     </td>
@@ -104,9 +111,11 @@
                                 <small>{{ template.about }} · {{ <local_date date={template.date} /> }}</small>
                             </div>
                             <button class="btn btn-{% if template.is_hidden %}secondary{% else %}danger{% endif %} btn-sm"
-                                    type="button"
-                                    data-writes="POST /api/admin/sites/templates/{{ template.id }}/hidden"
-                                    data-body='{"hidden": {{ not template.is_hidden }}}'>
+                                    type="submit"
+                                    form="template-switch"
+                                    formaction="/admin/sites/templates/{{ template.id }}"
+                                    name="hidden"
+                                    value="{{ not template.is_hidden }}">
                                 {% if template.is_hidden %}{{ text.ste_admin_template_show }}{% else %}{{ text.ste_admin_template_hide }}{% endif %}
                             </button>
                         </li>
@@ -155,9 +164,9 @@
                                     <div class="admin-table__actions">
                                         {% if site.is_suspended %}
                                             <button class="btn btn-secondary btn-sm"
-                                                    type="button"
-                                                    data-writes="POST /api/admin/sites/{{ site.id }}/unsuspend"
-                                                    data-says="{{ text.ste_admin_unsuspended }}">{{ text.ste_admin_unsuspend }}</button>
+                                                    type="submit"
+                                                    form="console-action"
+                                                    formaction="/admin/sites/{{ site.id }}/unsuspend">{{ text.ste_admin_unsuspend }}</button>
                                         {% else %}
                                             <button class="btn btn-danger btn-sm"
                                                     type="button"
@@ -175,7 +184,7 @@
             {% endif %}
         </section>
         <dialog class="modal" id="site-suspension" aria-labelledby="site-suspension-title">
-            <form data-changes-parts data-says="{{ text.ste_admin_suspended }}">
+            {% <action_form address="/admin/sites" only_htmx={true} named="site" answers_parts={true} closes={true}> %}
                 <header class="modal__header">
                     <div class="modal__titles">
                         <h2 class="modal__title"
@@ -193,9 +202,9 @@
                 </div>
                 <footer class="modal__footer">
                     <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
-                    <button class="btn btn-danger btn-md">{{ text.ste_admin_suspend }}</button>
+                    <button class="btn btn-danger btn-md" type="submit">{{ text.ste_admin_suspend }}</button>
                 </footer>
-            </form>
+            {% </action_form> %}
         </dialog>
     </div>
 {% endblock content %}
@@ -205,5 +214,5 @@
             src='{% static "components/admin/search_form.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/moderation/community_sites.js" %}'></script>
+            src='{% static "pages/administration/community_sites/community_sites.js" %}'></script>
 {% endblock scripts %}

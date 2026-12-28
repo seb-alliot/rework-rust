@@ -1,0 +1,42 @@
+{# The published site with the look being set: `site/appearance.js` redraws it.
+   `look`: the `Look` of `pages/dashboard/community/site/tab_pages/appearance/look.rs`. #}
+{% component site_look_preview(look, text) %}
+{% set preview = look.preview %}
+<aside class="st-preview" aria-label="{{ text.ste_preview_live }}">
+    <div class="st-preview__head">
+        <p class="st-strong">{{ text.ste_preview_live }}</p>
+        {{ <segmented name="previewMode" label={text.ste_preview_live} options={look.preview_modes} value={look.preview_mode} unsent={true} /> }}
+    </div>
+    <div class="st-pv"
+         data-preview
+         data-style="{{ preview.style }}"
+         data-discord-logo="{{ preview.discord_logo }}"
+         data-discord-banner="{{ preview.discord_banner }}">
+        <div class="st-pv__header">
+            <span class="st-pv__logo">
+                <img alt="" hidden data-pv-logo>
+                <span data-pv-initial>{{ preview.initial }}</span></span>
+                <strong class="st-pv__name">{{ preview.name }}</strong>
+                <span class="st-pv__links"><span class="is-current">{{ text.ste_link_home }}</span><span>{{ text.ste_link_wiki }}</span><span>{{ text.ste_link_blog }}</span></span>
+            </div>
+            <div class="st-pv__hero" data-pv-hero>
+                <strong class="st-pv__title">{{ preview.name }}</strong>
+                <span class="st-pv__lead">{{ preview.tagline }}</span>
+                <span class="st-pv__stats"><span class="st-pv__dot"></span>128 {{ text.ste_preview_online }} · 1 284 {{ text.ste_preview_members }}</span>
+                <span class="st-pv__button">{{ text.ste_preview_join }}</span>
+            </div>
+            <div class="st-pv__body">
+                <p class="st-pv__section">{{ text.ste_preview_news }}</p>
+                <div class="st-pv__cards">
+                    <div class="st-pv__card">
+                        <span class="st-pv__cover"></span><span class="st-pv__card-title">{{ text.ste_preview_card_one }}</span><span class="st-pv__date">12/10</span>
+                    </div>
+                    <div class="st-pv__card">
+                        <span class="st-pv__cover"></span><span class="st-pv__card-title">{{ text.ste_preview_card_two }}</span><span class="st-pv__date">12/10</span>
+                    </div>
+                </div>
+            </div>
+            <div class="st-pv__footer">© {{ preview.name }}</div>
+        </div>
+    </aside>
+{% endcomponent site_look_preview %}

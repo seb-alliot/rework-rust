@@ -1,0 +1,41 @@
+{# `screen`: a `DropsScreen` of `pages/dashboard/onboarding/steps/animation_drops.rs`. #}
+{% set text = screen.text %}
+{% set title = "🎁 " ~ text.onb_drops_preview_title %}
+{% set button = "🎁 " ~ text.onb_drops_preview_button %}
+{% set preview %}
+    {{ <onboarding_live_preview channel={screen.usual_channel} title={title} button={button} note="clock" /> }}
+{% endset %}
+{% set footer %}
+    <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+    {{ <onboarding_action label={text.obx_continue} busy_label={text.obx_saving} does="applies" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.onb_drops_title}
+    lead={text.onb_drops_lead}
+    preview={preview}
+    footer={footer}
+> %}
+<div class="drops-step"
+     data-drops="{{ screen.choices | json_encode }}"
+     data-said="{{ screen.said | json_encode }}">
+    {{ <onboarding_channel_picker picker={screen.channel} /> }}
+    {% <onboarding_choices name="rhythm" label={text.onb_drops_rhythm_label}> %}
+    {% for rhythm in screen.rhythms %}
+        {{ <onboarding_choice_card value={rhythm.key} label={rhythm.label} pitch={rhythm.pitch} detail={rhythm.detail} icon={rhythm.icon} /> }}
+    {% endfor %}
+    {% </onboarding_choices> %}
+    {# Filled and sent by `steps/animation-drops.js`. #}
+    {% <action_form
+        id="onboarding-drops"
+        address={screen.address ~ "/drops"}
+        named={screen.form}
+        swap="none"
+        asks_bot={true}
+        hidden={true}
+    > %}
+    <input type="hidden" name="channel">
+    <input type="hidden" name="rhythm">
+    {% </action_form> %}
+</div>
+{% </onboarding_screen> %}

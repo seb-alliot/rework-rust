@@ -1,0 +1,88 @@
+{# Where the members write their date and see the others: `content.members`. #}
+          {% set tab = content.members %}
+          {{ <callout title={text.bdy_how_title} text={text.bdy_how_body} /> }}
+          {% if content.may_manage %}
+              {% <section_card title={text.bdy_panel_heading} description={text.bdy_panel_desc} icon="user-plus"> %}
+              <form class="stack"
+                    method="post"
+                    action="{{ address }}/members/panel"
+                    hx-post="{{ address }}/members/panel"
+                    hx-disabled-elt="find button[type=submit]"
+                    data-asks-bot>
+                  <input type="hidden" name="runique_form" value="birthday_panel">
+                  {% csrf %}
+                  <div class="field-pair">
+                      {% <field
+                          id="panel-channel"
+                          label={text.bdy_panel_channel_label}
+                      > %}{{ <searchable_select
+                          id="panel-channel"
+                          name="channelId"
+                          options={tab.channels}
+                          placeholder={text.bdy_channel_placeholder}
+                          show_id={false}
+                      /> }}{% </field> %}
+                      {% <field id="panel-text" label={text.bdy_panel_text_label} hint={text.bdy_panel_text_hint}> %}<textarea class="input"
+id="panel-text"
+name="text"
+rows="2"
+maxlength="1000"
+aria-describedby="panel-text-help"></textarea>{% </field> %}
+                  </div>
+                  <div>
+                      {{ <button label={text.bdy_panel_post} kind="submit" variant="primary" size="sm" icon="send" /> }}
+                  </div>
+              </form>
+              {% </section_card> %}
+          {% endif %}
+          <form class="stack"
+                id="birthday-channels"
+                method="post"
+                action="{{ address }}/members"
+                hx-post="{{ address }}/members"
+                hx-disabled-elt="find .save-bar button[type=submit]"
+                data-asks-bot
+                data-guards>
+              <input type="hidden" name="runique_form" value="birthdays">
+              {% csrf %}
+              <fieldset class="stack settings-form"
+                        {% if not content.may_manage %}disabled{% endif %}>
+                  {% <section_card title={text.bdy_calendar_label} description={text.bdy_calendar_hint} icon="calendar"> %}
+                  <div class="stack">
+                      {% <field
+                          id="calendar"
+                          label={text.bdy_calendar_channel_label}
+                      > %}{{ <searchable_select
+                          id="calendar"
+                          name="calendarChannelId"
+                          options={tab.channels}
+                          value={settings.calendar_channel_id or ""}
+                          placeholder={text.bdy_calendar_none}
+                          show_id={false}
+                      /> }}{% </field> %}
+                      {# Asked once it is opened: the bot draws it each time. #}
+                      <details class="birthday-calendar">
+                          <summary>{{ text.bdy_calendar_preview_button }}</summary>
+                          <p class="field__hint">{{ text.bdy_calendar_preview_hint }}</p>
+                          <img src="{{ tab.calendar }}"
+                               alt="{{ text.bdy_calendar_preview_alt }}"
+                               loading="lazy">
+                      </details>
+                  </div>
+                  {% </section_card> %}
+                  {% <section_card title={text.bdy_reminder_label} description={text.bdy_reminder_hint} icon="bell"> %}
+                  {% <field
+                      id="reminder"
+                      label={text.bdy_reminder_channel_label}
+                  > %}{{ <searchable_select
+                      id="reminder"
+                      name="reminderChannelId"
+                      options={tab.channels}
+                      value={settings.reminder_channel_id or ""}
+                      placeholder={text.bdy_reminder_none}
+                      show_id={false}
+                  /> }}{% </field> %}
+                  {% </section_card> %}
+              </fieldset>
+              {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
+          </form>

@@ -17,12 +17,9 @@
           href='{% static "components/discord/embed_preview.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/bare_fields.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
@@ -30,7 +27,7 @@
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/leveling/seasons.css" %}'>
+          href='{% static "pages/dashboard/leveling/seasons/seasons.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/leveling/_seasons_content.html" %}
@@ -47,5 +44,5 @@
             src='{% static "components/forms/repeated_rows.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/live/reload_later.js" %}'></script>
+            src='{% static "shared/live/reload_later.js" %}'></script>
 {% endblock scripts %}

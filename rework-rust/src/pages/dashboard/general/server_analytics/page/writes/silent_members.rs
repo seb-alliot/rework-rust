@@ -1,22 +1,32 @@
 //! The settings of the silent members, and their removal.
 use runique::{
     http::request::Request as Page,
-    prelude::{serde_json::Value, *},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 use super::{Said, answer, own_address};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     communication::answers::{ask_bot, written_by},
-    visit::member_visit::OwnVisit,
+    visit::{
+        member_visit::{OwnVisit, render_page},
+        opened_page::OpenedPage,
+    },
 };
 use form_shared::page_form::PageForm;
 use guild_analytics::formulaires::SilentMembersCleanup;
 use guild_members::{directory::ghost_members, formulaires::GhostMembersSettings};
+use server_analytics_frame::PATH;
+use server_analytics_members::ghosts::CleanupPreview;
 use tools::{
-    forms::htmx_forms::{check_action, why_refused},
+    forms::htmx_forms::{accepted, check_action, refused, why_refused},
     writing::translated_texts::{text, text_with},
 };
+
+const PREVIEW: &str = "pages/dashboard/general/_silent_cleanup_preview.html";
 
 /// `POST /analytics/ghosts/save`
 pub async fn save_silent_members(
@@ -70,6 +80,28 @@ pub async fn recompute_silent_members(
         Said::Done(text_with("ghost_recompute_done", &[("n", &members)]))
     });
     answer(&engine, &visit, request, written).await
+}
+
+/// `POST /analytics/ghosts/preview`: who the cleanup would kick, for its window.
+pub async fn preview_cleanup(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let found = async {
+        let form = accepted::<SilentMembersCleanup>(&request, SilentMembersCleanup::NAME).await?;
+        let aimed = json!({ "statuses": form.sent()["statuses"] });
+        ask_bot(&visit, Method::POST, "/ghost-members/prune/preview", &aimed).await
+    };
+    let answer = match found.await {
+        Ok(answer) => answer,
+        Err(failure) => {
+            let opened = OpenedPage::of(&visit, &request, PATH);
+            return Ok(refused(&request, failure, &opened.address()).await);
+        }
+    };
+    let preview = CleanupPreview::of(answer, &visit.timezone(&engine).await?)?;
+    Ok(render_page(request, PREVIEW, None, "preview", &preview))
 }
 
 /// `POST /analytics/ghosts/prune`: those of the preview, whose number was written.

@@ -1,8 +1,6 @@
 //! The texts the templates read.
 
 pub(super) const TEXTS: &[&str] = &[
-    "afp_draft_saved",
-    "afp_page_deleted",
     "cns_col_state",
     "cns_ftp_answer",
     "cns_ftp_back_to_draft",

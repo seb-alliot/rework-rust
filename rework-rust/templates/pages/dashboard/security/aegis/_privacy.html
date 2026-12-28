@@ -1,0 +1,38 @@
+{# What is sent, what is kept, and whether it may train the models. Of `_aegis.html`. #}
+{% <section_card title={text.aegis_privacy_title} icon="lock"> %}
+<div class="aegis-privacy">
+    <ul>
+        <li>
+            {{ <icon name="send" size={14} /> }}<span>{{ text.aegis_privacy_sent }}</span>
+        </li>
+        <li>
+            {{ <icon name="database" size={14} /> }}<span>{{ text.aegis_privacy_kept }}</span>
+        </li>
+    </ul>
+    <div class="aegis-privacy" id="aegis-training-choice">
+    <div class="field">
+        <p class="field__label" id="aegis-training">{{ text.aegis_training_label }}</p>
+        {# Saved at once, as the switch of the module. #}
+        <div class="aegis-pills"
+             role="group"
+             aria-labelledby="aegis-training"
+             aria-describedby="aegis-training-help">
+            <button class="aegis-pills__pill"
+                    type="submit"
+                    form="aegis-consent-form"
+                    name="consent"
+                    value="true"
+                    aria-pressed="{% if content.consent == "yes" %}true{% else %}false{% endif %}">{{ text.aegis_training_yes }}</button>
+            <button class="aegis-pills__pill"
+                    type="submit"
+                    form="aegis-consent-form"
+                    name="consent"
+                    value="false"
+                    aria-pressed="{% if content.consent == "no" %}true{% else %}false{% endif %}">{{ text.aegis_training_no }}</button>
+        </div>
+        <p class="field__hint" id="aegis-training-help">{{ text.aegis_training_desc }}</p>
+    </div>
+    {% if not content.consent %}<p class="aegis-privacy__unset">{{ text.aegis_training_unset }}</p>{% endif %}
+    </div>
+</div>
+{% </section_card> %}

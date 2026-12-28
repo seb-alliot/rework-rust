@@ -49,8 +49,6 @@ struct UserSettingsPage {
     widget: Option<Widget>,
     /// Where the forms are sent.
     here: String,
-    /// Where the script saves the looks.
-    api: String,
     text: &'static Texts,
 }
 
@@ -86,7 +84,6 @@ async fn show(
         preferences,
         widget,
         here: link_to(visit.guild_id(), PATH),
-        api: format!("/api/dashboard/guilds/{}", visit.guild_id()),
         text: kept_texts(texts::TEXTS),
     };
     let template = if shell.is_some() { TEMPLATE } else { PART };

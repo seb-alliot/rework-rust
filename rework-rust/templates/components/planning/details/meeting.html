@@ -1,0 +1,145 @@
+{# Who comes to a meeting, its reminders, and how it is deleted. #}
+{% component plan_presences(presences, text) %}
+<section class="plan-details__part">
+    <h3>{{ text.meetings_presence_list_title }}</h3>
+    <dl class="plan-counts">
+        <div>
+            <dt>{{ text.meetings_stat_present }}</dt>
+            <dd>
+                {{ presences.present }}
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.meetings_stat_excused }}</dt>
+            <dd>
+                {{ presences.excused }}
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.meetings_stat_absent }}</dt>
+            <dd>
+                {{ presences.absent }}
+            </dd>
+        </div>
+    </dl>
+    <ul class="plan-details__list">
+        {% for person in presences.people %}
+            <li>
+                {% if person.href %}
+                    <a href="{{ person.href }}">{{ <user name={person.face.name} avatar_url={person.face.avatar or ""} detail={person.note} size="sm" /> }}</a>
+                {% else %}
+                    {{ <user name={person.face.name} avatar_url={person.face.avatar or ""} detail={person.note} size="sm" /> }}
+                {% endif %}
+                {{ <badge label={person.status.label} tone={person.status.tone} /> }}
+            </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endcomponent plan_presences %}
+{% component plan_reminders(reminders, text, @csrf_token: string) %}
+<section class="plan-details__part">
+    <h3>
+        {{ <icon name="bell" size={14} /> }}{{ reminders.title }}
+    </h3>
+    {% if reminders.lines %}
+        <ul class="plan-details__list">
+            {% for line in reminders.lines %}
+                <li>
+                    <span><b>{{ line.message }}</b><small>{{ line.when }}</small></span>
+                    <button class="btn btn-ghost btn-sm btn-icon"
+                            type="submit"
+                            form="plan-deeds"
+                            formaction="{{ line.sends }}"
+                            aria-label="{{ text.planning_reminder_delete_tooltip }}">
+                        {{ <icon name="trash-2" size={14} /> }}
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="plan-side__empty">{{ text.planning_no_reminder }}</p>
+    {% endif %}
+    <details class="plan-remind">
+        <summary class="btn btn-secondary btn-sm"><span>{{ text.planning_schedule_reminder }}</span><span>{{ text.common_cancel }}</span></summary>
+        <form class="stack"
+              method="post"
+              action="{{ reminders.sends }}"
+              hx-post="{{ reminders.sends }}"
+              hx-disabled-elt="find button">
+            <input type="hidden" name="runique_form" value="reminder">
+            {% csrf %}
+            <input type="hidden"
+                   name="{{ reminders.about[0] }}"
+                   value="{{ reminders.about[1] }}">
+            <input class="input"
+                   name="message"
+                   required
+                   maxlength="500"
+                   placeholder="{{ text.planning_reminder_note_ph }}"
+                   aria-label="{{ text.planning_reminder_note_ph }}">
+            <div class="field-pair">
+                {% <field id="reminder-time" label={text.planning_reminder_datetime} required={true}> %}
+                <input class="input"
+                       id="reminder-time"
+                       type="datetime-local"
+                       name="targetTime"
+                       required>
+                {% </field> %}
+                {% <field id="reminder-channel" label={text.planning_reminder_channel}> %}
+                <select class="input" id="reminder-channel" name="channelId">
+                    <option value="">{{ text.planning_reminder_channel_dm }}</option>
+                    {% if reminders.channel %}
+                        <option value="{{ reminders.channel }}">{{ text.planning_reminder_channel_current }}</option>
+                    {% endif %}
+                </select>
+                {% </field> %}
+            </div>
+            <div class="plan-details__form">
+                <button class="btn btn-secondary btn-sm" type="submit">
+                    {{ <icon name="plus" size={14} /> }}{{ text.planning_reminder_add }}
+                </button>
+            </div>
+        </form>
+    </details>
+</section>
+{% endcomponent plan_reminders %}
+{# What goes with a meeting is asked before it is deleted. #}
+{% component plan_delete_meeting(sends: string, text, @csrf_token: string) %}
+{% set footer -%}
+    <button class="btn btn-ghost btn-sm" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-danger btn-sm"
+            type="submit"
+            form="plan-delete-form">{{ text.planning_detail_delete }}</button>
+{%- endset %}
+{% <modal
+    id="plan-delete"
+    title={text.meetings_delete_modal_title}
+    description={text.meetings_delete_modal_subtitle}
+    close_label={text.planning_close_aria}
+    footer={footer}
+> %}
+<form class="stack"
+      id="plan-delete-form"
+      method="post"
+      action="{{ sends }}"
+      hx-post="{{ sends }}"
+      hx-disabled-elt="[form=plan-delete-form]"
+      data-asks-bot>
+    <input type="hidden" name="runique_form" value="meeting_removal">
+    {% csrf %}
+    <p>{{ text.meetings_delete_question }}</p>
+    <label class="plan-choice">
+        <input type="checkbox" name="deleteEvent" checked>
+        <span><b>{{ text.meetings_delete_event_label }}</b><small>{{ text.meetings_delete_event_desc }}</small></span>
+    </label>
+    <label class="plan-choice">
+        <input type="checkbox" name="deleteMessage">
+        <span><b>{{ text.meetings_delete_message_label }}</b><small>{{ text.meetings_delete_message_desc }}</small></span>
+    </label>
+    <label class="plan-choice">
+        <input type="checkbox" name="deleteNotifications" checked>
+        <span><b>{{ text.meetings_delete_notif_label }}</b><small>{{ text.meetings_delete_notif_desc }}</small></span>
+    </label>
+</form>
+{% </modal> %}
+{% endcomponent plan_delete_meeting %}

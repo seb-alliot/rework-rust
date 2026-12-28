@@ -86,11 +86,11 @@
                                 aria-label="{{ text.iv_copy_link }}"
                                 title="{{ text.iv_copy_link }}">{{ <icon name="copy" size={12} /> }}</button>
                         <button class="btn btn-danger btn-sm btn-icon"
-                                type="button"
-                                data-writes="DELETE /api/admin/broadcast/media/{{ picture.id }}"
+                                type="submit"
+                                form="console-action"
+                                formaction="/admin/broadcast/pictures/{{ picture.id }}/remove"
                                 data-confirms="{{ picture.question }}"
-                                data-tells-why
-                                data-says="{{ text.cns_bc_image_deleted }}"
+                                data-confirms-tone="danger"
                                 aria-label="{{ text.common_delete }}"
                                 title="{{ text.common_delete }}">{{ <icon name="trash" size={12} /> }}</button>
                     </div>

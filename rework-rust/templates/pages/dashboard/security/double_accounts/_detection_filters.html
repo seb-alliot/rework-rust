@@ -1,0 +1,78 @@
+{# The filters of the detections. Of `_double_accounts.html`. #}
+<form class="da-filters"
+      action="{{ accounts.here }}"
+      hx-get="{{ accounts.here }}"
+      hx-push-url="true"
+      data-submits-on-change>
+    <div class="da-filters__row">
+        <label class="da-search">
+            {{ <icon name="search" size={14} /> }}
+            <input class="input"
+                   type="search"
+                   name="q"
+                   value="{{ found.query }}"
+                   placeholder="{{ text.da_detection_search_placeholder }}"
+                   aria-label="{{ text.da_detection_search_placeholder }}">
+        </label>
+        {{ <segmented name="presence" label={text.da_filter_presence_label} options={found.presences} value={found.presence} /> }}
+    </div>
+    <div class="da-filters__row">
+        <select class="input"
+                name="risk"
+                aria-label="{{ text.da_filter_risk_label }}">
+            {% for option in found.risks %}
+                <option value="{{ option.value }}"
+                        {% if option.value == found.risk %}selected{% endif %}>
+                    {{ option.label }}
+                </option>
+            {% endfor %}
+        </select>
+        <select class="input"
+                name="signal"
+                aria-label="{{ text.da_filter_signal_label }}">
+            {% for option in found.signals %}
+                <option value="{{ option.value }}"
+                        {% if option.value == found.signal %}selected{% endif %}>
+                    {{ option.label }}
+                </option>
+            {% endfor %}
+        </select>
+        <span class="da-sort">
+            <select class="input" name="sort" aria-label="{{ text.da_sort_label }}">
+                {% for option in found.sorts %}
+                    <option value="{{ option.value }}"
+                            {% if option.value == found.sort %}selected{% endif %}>
+                        {{ option.label }}
+                    </option>
+                {% endfor %}
+            </select>
+            <input type="hidden"
+                   name="dir"
+                   value="{% if found.ascending %}asc{% else %}desc{% endif %}">
+            <a class="btn btn-ghost btn-sm btn-icon"
+               href="{{ found.other_dir }}"
+               hx-boost="true"
+               aria-label="{{ found.dir_label }}"
+               title="{{ found.dir_label }}">
+                {% if found.ascending %}
+               {{ <icon name="arrow-up" size={15} /> }}
+                {% else %}
+               {{ <icon name="arrow-down" size={15} /> }}
+                {% endif %}
+            </a>
+        </span>
+        <label class="da-check">
+            <input type="checkbox"
+                   name="alts"
+                   value="1"
+                   {% if found.alts_only %}checked{% endif %}>
+            {{ text.da_filter_alts_only }}
+        </label>
+    </div>
+    <div class="da-filters__count">
+        <span>{{ found.count }}</span>
+        {% if found.filtered %}
+            <a class="btn btn-ghost btn-sm" href="{{ accounts.here }}" hx-boost="true">{{ <icon name="x" size={14} /> }}{{ text.da_filter_reset }}</a>
+        {% endif %}
+    </div>
+</form>

@@ -13,12 +13,13 @@
           href='{% static "components/feedback/notices.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/no_access.css" %}'>
+          href='{% static "pages/administration/no_access/no_access.css" %}'>
 {% endblock styles %}
 {% block said %}data-save-failed="{{ refused.text.save_failed }}"{% endblock said %}
 {% block content %}
     {% set text = refused.text %}
     {% csrf %}
+    {{ <sign_out_form /> }}
     {% if refused.shell %}
         <div class="refused-bar">{{ <topbar shell={refused.shell} lang={lang} /> }}</div>
     {% endif %}
@@ -32,7 +33,7 @@
             {% endif %}
             <a class="btn {% if refused.adds_server %}btn-secondary{% else %}btn-primary{% endif %}"
                href="">{{ text.common_retry }}</a>
-            <button class="btn btn-secondary" type="button" data-signs-out>{{ text.navbar_logout }}</button>
+            <button class="btn btn-secondary" type="submit" form="sign-out">{{ text.navbar_logout }}</button>
         </div>
     </main>
     {{ <notices text={text} /> }}

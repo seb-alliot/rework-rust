@@ -1,0 +1,122 @@
+{# Who opened the ticket. #}
+{% component ticket_inbox_member(member, text) %}
+<div class="tk-side__member side-in">
+    <div class="tmp__banner" data-style="background: {{ member.color }}">
+        {% if member.banner %}<img src="{{ member.banner }}" alt="">{% endif %}
+    </div>
+    <div class="tmp__head">
+        <img class="tmp__avatar" src="{{ member.avatar }}" alt="">
+        <div class="tmp__chips">
+            {% if member.has_left %}<span class="tmp-chip tmp-chip--info">{{ text.mp_left }}</span>{% endif %}
+            {% if member.grade %}<span class="tmp-chip tmp-chip--primary">{{ member.grade }}</span>{% endif %}
+        </div>
+    </div>
+    <div class="tmp__body">
+        <div>
+            <div class="tmp__name-line">
+                <p class="tmp__name">{{ member.name }}</p>
+                {% if member.tag %}{{ <server_tag tag={member.tag.tag} badge_url={member.tag.badge_url or ""} href={member.tag.sheet or ""} /> }}{% endif %}
+                {% if member.boost %}{{ <booster_badge step={member.boost.step} title={member.boost.title} /> }}{% endif %}
+            </div>
+            <p class="tmp__handle">{{ member.handle }}</p>
+        </div>
+        {% if member.signals %}
+            <div class="tmp__signals">
+                {% for signal in member.signals %}<span class="tmp-chip tmp-chip--{{ signal[1] }}">{{ signal[0] }}</span>{% endfor %}
+            </div>
+        {% endif %}
+        <section class="tmp__section">
+            <h4>{{ text.tmp_member_since }}</h4>
+            <dl class="tmp__dates">
+                <div>
+                    <dt>
+                        {{ <icon name="log-in" size={12} /> }}{{ text.mp_joined }}
+                    </dt>
+                    <dd>
+                        {{ member.joined }}
+                    </dd>
+                </div>
+                <div>
+                    <dt>
+                        {{ <icon name="user" size={12} /> }}{{ text.mp_account_created }}
+                    </dt>
+                    <dd>
+                        {{ member.created }}
+                    </dd>
+                </div>
+            </dl>
+        </section>
+        {% if member.roles %}
+            <section class="tmp__section">
+                <h4>{{ member.roles_title }}</h4>
+                <div class="tmp__roles">
+                    {% for role in member.roles %}
+                        <span class="tmp-role"><span class="tmp-role__dot" data-style="background: {{ role[1] }}"></span>{{ role[0] }}</span>
+                    {% endfor %}
+                    {% if member.more_roles %}<span class="tmp-role">{{ member.more_roles }}</span>{% endif %}
+                </div>
+            </section>
+        {% endif %}
+        <section class="tmp__section">
+            <h4>{{ text.tmp_record }}</h4>
+            {% if member.record %}
+                <div class="tmp__counts">
+                    {% for count in member.record.counts %}
+                        <div>
+                            <strong>{{ count[0] }}</strong><span>{{ count[1] }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+                <ul class="tmp__recent">
+                    {% for sanction in member.record.recent %}
+                        <li>
+                            <span class="tmp__recent-kind">{{ sanction[0] }}</span> · {{ sanction[1] }}
+                            {% if sanction[2] %}<span class="tmp__recent-reason">{{ sanction[2] }}</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="tmp__quiet">{{ text.tmp_record_clean }}</p>
+            {% endif %}
+        </section>
+        {% if member.support %}
+            <section class="tmp__section">
+                <h4>{{ text.mp_tickets }}</h4>
+                <p class="tmp__text">
+                    {{ member.support[0] }}
+                    {% if member.support[1] %}<span class="tmp__quiet">· {{ member.support[1] }}</span>{% endif %}
+                </p>
+            </section>
+        {% endif %}
+        <section class="tmp__section">
+            <h4>{{ text.tkt2_other_tickets }}</h4>
+            {% if member.others %}
+                <ul class="tmp__others">
+                    {% for other in member.others %}
+                        <li>
+                            <span class="tmp__other">
+                                <span class="tmp__other-title">{{ other.title }}</span>
+                                <span class="tmp__other-line"><span class="tmp-chip{% if other.is_active %} tmp-chip--ok{% else %} tmp-chip--info{% endif %}">{{ other.status }}</span><span class="tmp__quiet">{{ other.date }}</span></span>
+                            </span>
+                            <a class="btn btn-secondary btn-sm"
+                               href="{{ other.link }}"
+                               {% if other.opens_new %}target="_blank" rel="noopener"{% endif %}>{{ other.action }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="tmp__quiet">{{ text.tkt2_first_ticket }}</p>
+            {% endif %}
+        </section>
+        {% if member.note %}
+            <section class="tmp__section">
+                <h4>{{ text.mp_note }}</h4>
+                <p class="tmp__text tmp__note">{{ member.note }}</p>
+            </section>
+        {% endif %}
+        {% if member.file %}
+            <a class="btn btn-secondary btn-sm tmp__file" href="{{ member.file }}">{{ <icon name="folder" size={14} /> }}{{ text.mp_open_case }}</a>
+        {% endif %}
+    </div>
+</div>
+{% endcomponent ticket_inbox_member %}

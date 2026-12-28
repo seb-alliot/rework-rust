@@ -9,7 +9,7 @@ use page_tournaments::{
 };
 use tools::writing::translated_texts::{text, text_with};
 
-/// As `js/pages/public_server/bracket.js` reads it.
+/// As `pages/public_server/bracket/bracket.js` reads it.
 #[derive(Serialize)]
 pub struct Followed {
     choices: Vec<Choice>,

@@ -1,0 +1,71 @@
+{# The games running. Read from `_game_channels_content.html`, like the other tabs:
+   `fun`, `address` and `text` are its own. #}
+{% set overview = fun.overview %}
+<div class="fun-figures">
+    {{ <stat label={text.fun_active_summary} value={overview.running} icon="gamepad-2" tone="primary" /> }}
+    {{ <stat label={text.fun_stat_counting} value={overview.counting} icon="binary" tone="warning" /> }}
+    {{ <stat label={text.fun_punitive_title} value={overview.punitive} icon="shield" /> }}
+</div>
+{% if overview.games %}
+    {% set edit -%}
+        <div hx-boost="true" hx-replace-url="true">{{ <button label={text.fun_running_edit} href={fun.settings} variant="ghost" size="sm" icon="settings" /> }}</div>
+    {%- endset %}
+    {% <section_card title={text.fun_running_title} icon="gamepad-2" actions={edit}> %}
+    <ul class="fun-games">
+        {% for game in overview.games %}
+            <li>
+                <span class="fun-icon fun-icon--{{ game.key }}">{{ <icon name={game.icon} size={18} /> }}</span>
+                <div>
+                    <p>
+                        <b>{{ game.title }}</b> <span>· {{ game.channel }}</span>
+                    </p>
+                    <div class="fun-games__facts">
+                        {% for fact in game.facts %}
+                            <span>
+                                {% if not loop.first %}·{% endif %}
+                                {{ fact.label }}
+                                {% if fact.value %}<b>{{ fact.value }}</b>{% endif %}
+                            </span>
+                        {% endfor %}
+                        {% if game.clue %}{{ <emoji_text segments={game.clue} class_name="fun-games__clue" /> }}{% endif %}
+                        {% if game.key == "guess" %}
+                            <b class="fun-secret__hidden">•••</b>
+                            <b class="fun-secret__shown">{{ game.secret or "•••" }}</b>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-reveals
+                                    aria-label="{{ text.fun_guess_reveal }}"
+                                    aria-pressed="false">
+                                {{ <icon name="eye" size={14} /> }}{{ <icon name="eye-off" size={14} /> }}
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if game.reset %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="submit"
+                            form="fun-restarts"
+                            formaction="{{ address }}/games/{{ game.reset.path }}/restart"
+                            data-confirms-label="{{ game.reset.confirms }}"
+                            data-confirms-tone="{{ game.reset.tone }}"
+                            data-confirms="{{ game.reset.question }}"
+                            {% if not fun.may_manage %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>
+                        {{ <icon name="refresh-cw" size={14} /> }}{{ game.reset.label }}
+                    </button>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    {% </section_card> %}
+    {{ <action_form id="fun-restarts" address={address ~ "/games"} only_htmx={true} asks_bot={true} hidden={true} /> }}
+{% else %}
+    {% <callout
+        title={text.fun_empty_title}
+        text={text.fun_empty_desc}
+    > %}<div hx-boost="true" hx-replace-url="true">{{ <button
+        label={text.fun_empty_action}
+        href={fun.settings}
+        icon="settings"
+        size="sm"
+    /> }}</div>{% </callout> %}
+{% endif %}

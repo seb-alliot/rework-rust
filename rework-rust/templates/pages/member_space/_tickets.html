@@ -1,0 +1,24 @@
+{# `GET /me/tickets`. `shown`: a `List` of `pages/member_space/tickets.rs`. The one opened
+   comes under the list; `tickets.js` closes it, and says which one it is. #}
+{% if shown.tickets %}
+    <div class="me-tickets__list">
+        {% for ticket in shown.tickets %}
+            <button type="button"
+                    hx-get="{{ ticket.address }}"
+                    hx-target="#me-ticket"
+                    hx-sync="#me-ticket:replace"
+                    aria-expanded="false"
+                    aria-controls="me-ticket"
+                    data-opens-ticket="{{ ticket.id }}">
+                <span class="me-tickets__what">
+                    <b>{{ ticket.reason }}</b>
+                    <small>{{ ticket.guild_name }} · {{ <local_date date={ticket.opened} /> }}</small>
+                </span>
+                <span class="me-tickets__status">{{ ticket.status }}</span>
+            </button>
+        {% endfor %}
+    </div>
+    <div class="me-tickets__opened" id="me-ticket"></div>
+{% else %}
+    <p class="me-quiet">{{ shown.text.me_tickets_empty }}</p>
+{% endif %}

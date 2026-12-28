@@ -66,10 +66,6 @@ impl Case<'_> {
         self.visit.member.access.can_manage_settings() || self.state.may_view("double_accounts")
     }
 
-    pub(super) fn api(&self) -> String {
-        format!("/api/dashboard/guilds/{}", self.visit.guild_id())
-    }
-
     pub(super) fn sheet_of_invite(&self, code: &str) -> String {
         let code = urlencoding::encode(code);
         link_to(

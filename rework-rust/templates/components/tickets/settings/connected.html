@@ -1,0 +1,193 @@
+{# What answers or keeps the tickets besides Discord: AI, articles, storage, GitHub, web
+   form and email. `settings`: a `Settings` of `pages/dashboard/staff/tickets/settings/mod.rs`. #}
+{% component tkc_section_ai(settings, here: string, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="ai"
+         {% if s.section != "ai" %}hidden{% endif %}>
+    {{ <tkc_head title={text.tkai_section_title} description={text.tkai_section_desc} badge="ai" /> }}
+    {% <list_group> %}
+    {% <settings_row label={text.tkai_enable} description={text.tkai_enable_desc}> %}{{ <toggle
+        name="ticketAiEnabled"
+        label={text.tkai_enable}
+        checked={v.ticketAiEnabled}
+    /> }}{% </settings_row> %}
+    {% </list_group> %}
+    <div class="tkc-connection"
+         id="ticket-ai-key"
+         hx-get="{{ here }}/config/connections/ai-key"
+         hx-trigger="intersect once"
+         hx-target="this"
+         hx-swap="outerHTML show:none"
+         data-has-key="{{ s.has_ai_key }}"
+         data-page-part></div>
+    {% <list_group title={text.tkai_auto_group}> %}
+    <div data-auto-reply>
+        {% <settings_row
+            label={text.tkai_auto_enable}
+            description={text.tkai_auto_enable_desc if s.has_ai_key else text.tkai_auto_needs_key}
+        > %}{{ <toggle
+            name="ticketAiAutoReplyEnabled"
+            label={text.tkai_auto_enable}
+            checked={v.ticketAiAutoReplyEnabled}
+            disabled={not s.has_ai_key}
+        /> }}{% </settings_row> %}
+    </div>
+    {% </list_group> %}
+</section>
+{% endcomponent tkc_section_ai %}
+{% component tkc_section_kb(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="kb"
+         {% if s.section != "kb" %}hidden{% endif %}>
+    {{ <tkc_head title={text.kbl_section_title} description={text.kbl_section_desc} badge="kb" /> }}
+    {% <list_group> %}
+    {% <settings_row label={text.kbl_suggest_enable} description={text.kbl_suggest_desc}> %}{{ <toggle
+        name="ticketKbSuggestEnabled"
+        label={text.kbl_suggest_enable}
+        checked={v.ticketKbSuggestEnabled}
+    /> }}{% </settings_row> %}
+    {% </list_group> %}
+</section>
+{% endcomponent tkc_section_kb %}
+{% component tkc_section_storage(settings, here: string, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="storage"
+         {% if s.section != "storage" %}hidden{% endif %}>
+    {{ <tkc_head title={text.tks_section_title} description={text.tks_section_desc} /> }}
+    {% <list_group title={text.tkt_group_range}> %}
+    {% <settings_row label={text.tkt_end_label} description={text.tkt_end_desc} stacked={true}> %}{{ <segmented
+        name="ticketTranscriptEnd"
+        label={text.tkt_end_label}
+        options={s.transcript_ends}
+        value={v.ticketTranscriptEnd}
+    /> }}{% </settings_row> %}
+    {% <settings_row label={text.tkt_skip_closed} description={text.tkt_skip_closed_desc}> %}{{ <toggle
+        name="ticketTranscriptSkipClosed"
+        label={text.tkt_skip_closed}
+        checked={v.ticketTranscriptSkipClosed}
+    /> }}{% </settings_row> %}
+    {% </list_group> %}
+    {% <list_group title={text.tkt_group_dm} footer={text.tkt_dm_footer}> %}
+    {% <settings_row label={text.tkt_dm_opener} description={text.tkt_dm_opener_desc}> %}{{ <toggle
+        name="ticketTranscriptDmOpener"
+        label={text.tkt_dm_opener}
+        checked={v.ticketTranscriptDmOpener}
+    /> }}{% </settings_row> %}
+    {% <settings_row label={text.tkt_dm_staff} description={text.tkt_dm_staff_desc}> %}{{ <toggle
+        name="ticketTranscriptDmStaff"
+        label={text.tkt_dm_staff}
+        checked={v.ticketTranscriptDmStaff}
+    /> }}{% </settings_row> %}
+    {% </list_group> %}
+    <div class="tkc-connection"
+         id="ticket-storage"
+         hx-get="{{ here }}/config/connections/storage"
+         hx-trigger="intersect once"
+         hx-target="this"
+         hx-swap="outerHTML show:none"
+         data-page-part></div>
+</section>
+{% endcomponent tkc_section_storage %}
+{% component tkc_section_github(settings, here: string, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="github"
+         {% if s.section != "github" %}hidden{% endif %}>
+    {{ <tkc_head title={text.tkgh_section_title} description={text.tkgh_section_desc} /> }}
+    <div class="tkc-connection"
+         id="ticket-github"
+         hx-get="{{ here }}/config/connections/github"
+         hx-trigger="intersect once"
+         hx-target="this"
+         hx-swap="outerHTML show:none"
+         data-page-part></div>
+</section>
+{% endcomponent tkc_section_github %}
+{% component tkc_section_external(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="external"
+         {% if s.section != "external" %}hidden{% endif %}>
+    {{ <tkc_head title={text.tkc2_external_title} description={text.tkc2_external_desc} badge="external" /> }}
+    {% <list_group title={text.tkc2_group_web}> %}
+    {% <settings_row
+        label={text.tkc2_web_enable}
+        description={text.tkc2_web_enable_desc}
+    > %}{{ <toggle
+        name="ticketWebFormEnabled"
+        label={text.tkc2_web_enable}
+        checked={v.ticketWebFormEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketWebFormEnabled" data-is="on" data-stays-sent>
+        {% <settings_row
+            label={text.tickets_web_slug_label}
+            description={text.tickets_web_slug_hint}
+            label_for="tkc-web-slug"
+            stacked={true}
+        > %}
+        <input class="input tkc-mono"
+               id="tkc-web-slug"
+               name="ticketWebSlug"
+               value="{{ v.ticketWebSlug }}"
+               maxlength="40"
+               placeholder="{{ text.tickets_web_slug_ph }}"
+               autocapitalize="off"
+               spellcheck="false">
+        {% </settings_row> %}
+        {{ <tkc_copy
+            id="tkc-web-link"
+            label={text.tkc2_web_link}
+            url={s.web_link}
+            copy={text.tkc2_copy}
+            copied={text.toast_link_copied}
+        /> }}
+    </div>
+    {% </list_group> %}
+    <div data-when="ticketWebFormEnabled" data-is="on" data-stays-sent>
+        {% <list_group title={text.tkc2_web_types}> %}
+        {# A line by kind of ticket, saved or not: drawn by the script. #}
+        <div data-web-types></div>
+        <template data-web-type>
+            {% <settings_row label="-" description="-"> %}<input class="toggle" type="checkbox" role="switch">{% </settings_row> %}
+        </template>
+        {% </list_group> %}
+    </div>
+    {% <list_group title={text.tkc2_group_email}> %}
+    {% <settings_row
+        label={text.tkc2_email_enable}
+        description={text.tkc2_email_enable_desc}
+    > %}{{ <toggle
+        name="ticketInboundEmailEnabled"
+        label={text.tkc2_email_enable}
+        checked={v.ticketInboundEmailEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketInboundEmailEnabled" data-is="on" data-stays-sent>
+        {% <settings_row label={text.tkc2_email_address} label_for="tkc-email-address" stacked={true}> %}
+        <input class="input"
+               id="tkc-email-address"
+               type="email"
+               name="ticketInboundEmailAddress"
+               value="{{ v.ticketInboundEmailAddress }}"
+               placeholder="{{ text.tkc2_email_address_ph }}">
+        {% </settings_row> %}
+        {% <settings_row label={text.tkc2_email_secret} label_for="tkc-email-secret" stacked={true}> %}
+        <input class="input tkc-mono"
+               id="tkc-email-secret"
+               name="ticketInboundEmailSecret"
+               value="{{ v.ticketInboundEmailSecret }}"
+               placeholder="secret_...">
+        {% </settings_row> %}
+        {{ <tkc_copy
+            id="tkc-hook"
+            label={text.tkc2_email_webhook}
+            url={s.hook_url}
+            copy={text.tkc2_copy}
+            copied={text.toast_webhook_url_copied}
+        /> }}
+    </div>
+    {% </list_group> %}
+</section>
+{% endcomponent tkc_section_external %}

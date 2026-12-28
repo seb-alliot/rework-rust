@@ -4,12 +4,10 @@
     <link rel="stylesheet" href='{% static "components/admin/facts.css" %}'>
     <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/whitelabel.css" %}'>
+          href='{% static "pages/administration/whitelabel/whitelabel.css" %}'>
 {% endblock styles %}
 {% block actions %}
     <button class="btn btn-primary btn-md" type="button" data-opens="new-instance">
@@ -76,14 +74,15 @@
                             </td>
                             <td class="brand-switch">
                                 <button class="toggle"
-                                        type="button"
+                                        type="submit"
+                                        form="console-action"
+                                        formaction="/admin/whitelabel/{{ brand.id }}/{{ brand.action }}"
+                                        name="name"
+                                        value="{{ brand.name }}"
                                         role="switch"
                                         aria-checked="{{ brand.is_on }}"
                                         aria-label="{{ brand.turn_on }}"
-                                        data-writes="POST /api/admin/whitelabel/{{ brand.id }}/{{ brand.action }}"
-                                        {% if brand.stop_question %}data-confirms="{{ brand.stop_question }}" data-confirms-label="{{ text.cns_wl_stop }}" data-confirms-tone="danger"{% endif %}
-                                        data-tells-why
-                                        data-says="{{ brand.turned }}"></button>
+                                        {% if brand.stop_question %}data-confirms="{{ brand.stop_question }}" data-confirms-label="{{ text.cns_wl_stop }}" data-confirms-tone="danger"{% endif %}></button>
                             </td>
                             <td>
                                 <div class="admin-table__actions">
@@ -92,14 +91,14 @@
                                        title="{{ text.cns_wl_details }}"
                                        aria-label="{{ brand.details }}">{{ <icon name="settings" size={13} /> }}</a>
                                     <button class="btn btn-danger btn-sm btn-icon"
-                                            type="button"
+                                            type="submit"
+                                            form="console-action"
+                                            formaction="/admin/whitelabel/{{ brand.id }}/remove"
                                             title="{{ text.cns_wl_delete }}"
                                             aria-label="{{ brand.remove }}"
-                                            data-writes="DELETE /api/admin/whitelabel/{{ brand.id }}"
                                             data-confirms="{{ brand.remove_question }}"
                                             data-confirms-label="{{ text.common_delete }}"
-                                            data-tells-why
-                                            data-says="{{ text.awl_instance_deleted }}">{{ <icon name="trash" size={13} /> }}</button>
+                                            data-confirms-tone="danger">{{ <icon name="trash" size={13} /> }}</button>
                                 </div>
                             </td>
                         </tr>
@@ -117,14 +116,14 @@
                 {% if whitelabel.panel %}{{ <brand_panel panel={whitelabel.panel} text={text} /> }}{% endif %}
             </div>
         </dialog>
-        {{ <new_brand text={text} created={whitelabel.created} /> }}
+        {{ <new_brand text={text} /> }}
     </div>
 {% endblock content %}
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/opened_drawer.js" %}'></script>
+            src='{% static "pages/administration/shared/opened_drawer.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/servers/whitelabel.js" %}'></script>
+            src='{% static "pages/administration/whitelabel/whitelabel.js" %}'></script>
 {% endblock scripts %}

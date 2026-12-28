@@ -1,0 +1,97 @@
+{# A pole, a grade or the chief on the chart, with its sections and their members. `node`: a
+   `Node` of `pages/dashboard/staff/staff_management/chart.rs`, `tree`: the kind of its tree. #}
+{% component staff_org_card(node, tree: string, text) %}
+<article class="org-card"
+         data-card="{{ node.kind }}"
+         data-id="{{ node.pole or node.id }}"
+         data-color="{{ node.color }}"
+         aria-label="{{ node.title }}">
+    <header class="org-card__head">
+        {% if node.look %}
+            {{ <hierarchy_icon icon={node.look.icon} icon_is_name={node.look.icon_is_name} color={node.look.color} size={32} /> }}
+        {% endif %}
+        <div class="org-card__titles">
+            <h3>{{ node.title }}</h3>
+            {% if node.description %}<p>{{ node.description }}</p>{% endif %}
+        </div>
+        {% if node.count is not none %}
+            <span class="org-card__count" title="{{ node.count_label }}">{{ node.count }}</span>
+        {% endif %}
+        {% if node.menu %}
+            <span class="org-edit-only">{{ <menu
+                id={"org-" ~ tree ~ "-" ~ node.id}
+                label={node.menu_label}
+                items={node.menu}
+            /> }}</span>
+        {% endif %}
+    </header>
+    {% if node.responsable %}
+        <p class="org-card__lead">
+            {{ text.staff_orgchart_resp_badge }}{{ kotbo_text(key="common_colon") }} <b>{{ node.responsable }}</b>
+        </p>
+    {% endif %}
+    {% if node.sections %}
+        <div class="org-card__sections">
+            {% for section in node.sections %}
+                <section class="org-section"
+                         data-section="{{ section.id }}"
+                         data-grade="{{ section.grade or '' }}"
+                         data-pole="{{ section.pole }}"
+                         data-color="{{ section.color }}"
+                         aria-label="{{ section.title }}">
+                    <div class="org-section__head">
+                        <span class="org-section__dot"
+                              data-style="background: {{ section.color or 'var(--outline-variant) ' }}"
+                              aria-hidden="true"></span>
+                        <h4>{{ section.title }}</h4>
+                        {% if section.is_lead %}<span class="org-section__lead">{{ text.staff_orgchart_chef_badge }}</span>{% endif %}
+                        <span class="org-section__count">{{ section.members | length }}</span>
+                        {% if section.menu %}
+                            <span class="org-edit-only">{{ <menu
+                                id={"org-" ~ tree ~ "-" ~ node.id ~ "-" ~ section.id}
+                                label={section.menu_label}
+                                items={section.menu}
+                            /> }}</span>
+                        {% endif %}
+                    </div>
+                    {% if section.members %}
+                        <ul class="org-members">
+                            {% for member in section.members %}
+                                <li data-member="{{ member.id }}" data-name="{{ member.name }}">
+                                    {% set initial = member.initial %}
+                                    {% if member.file %}
+                                        <a class="org-member"
+                                           href="{{ member.file }}"
+                                           aria-label="{{ member.open_label }}">{{ <staff_avatar
+                                               name={member.name}
+                                               avatar_url={member.avatar_url or ""}
+                                               initials={initial}
+                                               size={22}
+                                           /> }}<span>{{ member.name }}</span></a>
+                                    {% else %}
+                                        <span class="org-member">{{ <staff_avatar
+                                            name={member.name}
+                                            avatar_url={member.avatar_url or ""}
+                                            initials={initial}
+                                            size={22}
+                                        /> }}<span>{{ member.name }}</span></span>
+                                    {% endif %}
+                                    {% if member.menu %}
+                                        <span class="org-edit-only">{{ <menu
+                                            id={"org-" ~ tree ~ "-" ~ section.id ~ "-" ~ member.id}
+                                            label={member.menu_label}
+                                            items={member.menu}
+                                        /> }}</span>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="org-section__none">{{ text.staff_orgchart_no_member }}</p>
+                    {% endif %}
+                </section>
+            {% endfor %}
+        </div>
+    {% endif %}
+</article>
+{% endcomponent staff_org_card %}

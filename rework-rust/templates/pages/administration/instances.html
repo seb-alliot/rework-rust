@@ -6,13 +6,11 @@
     <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/choice_cards.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/instances.css" %}'>
+          href='{% static "pages/administration/instances/instances.css" %}'>
 {% endblock styles %}
 {% block actions %}
     <button class="btn btn-secondary btn-md" type="button" data-rereads>
@@ -115,8 +113,8 @@
                                                     type="button"
                                                     data-bans="{{ bot.bans }}"
                                                     data-id="{{ bot.id }}"
+                                                    data-name="{{ bot.name }}"
                                                     data-title="{{ bot.ban_title }}"
-                                                    data-said="{{ bot.ban_said }}"
                                                     {% if bot.is_official %}data-official{% endif %}>
                                                 {{ <icon name="ban" size={13} /> }}
                                                 {{ text.cns_inst_ban }}
@@ -159,8 +157,8 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+            src='{% static "pages/administration/shared/searched_list.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/servers/instances.js" %}'></script>
+            src='{% static "pages/administration/instances/instances.js" %}'></script>
 {% endblock scripts %}

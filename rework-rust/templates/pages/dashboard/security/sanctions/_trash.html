@@ -1,0 +1,51 @@
+{# What was deleted, which an administrator can restore. Of `_sanctions.html`. #}
+{% set trash = sanctions.trash %}
+{% <section_card title={text.sc_trash_title} description={trash.hint} flush={true}> %}
+{% if not trash.items %}
+    <p class="sc-trash__empty">{{ text.sc_trash_empty }}</p>
+{% else %}
+    <ul class="sc-trash">
+        {% for item in trash.items %}
+            <li>
+                <div class="sc-trash__head">
+                    <div>
+                        <p class="sc-trash__title">{{ item.title }}</p>
+                        <p class="sc-quiet">{{ item.by }}</p>
+                    </div>
+                    <button class="btn btn-secondary btn-sm"
+                            type="submit"
+                            form="sc-actions"
+                            formaction="{{ sanctions.page }}/deleted/{{ item.id }}/restore"
+                            data-confirms-label="{{ text.sc_trash_restore }}"
+                            data-confirms="{{ text.sc_trash_restore_q }}&#10;{{ text.sc_trash_restore_desc }}">{{ text.sc_trash_restore }}</button>
+                </div>
+                <details class="sc-trash__details">
+                    <summary>{{ text.sc_trash_details }}</summary>
+                    <dl>
+                        <dt>{{ text.sc_trash_reason }}</dt>
+                        <dd>
+                            {{ item.reason }}
+                        </dd>
+                        <dt>{{ text.sc_trash_moderator }}</dt>
+                        <dd>
+                            {{ item.moderator }}
+                        </dd>
+                        <dt>{{ text.sc_trash_duration }}</dt>
+                        <dd>
+                            {{ item.duration }}
+                        </dd>
+                        <dt>{{ text.sc_trash_created }}</dt>
+                        <dd>
+                            {{ item.created }}
+                        </dd>
+                        <dt>{{ text.sc_trash_attached }}</dt>
+                        <dd>
+                            {{ item.attached }}
+                        </dd>
+                    </dl>
+                </details>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
+{% </section_card> %}

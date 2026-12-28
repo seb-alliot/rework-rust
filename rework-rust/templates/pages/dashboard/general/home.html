@@ -5,12 +5,9 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/skeleton.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/todo.css" %}'>
@@ -33,7 +30,7 @@
     <link rel="stylesheet" href='{% static "components/home/blocks.css" %}'>
     <link rel="stylesheet" href='{% static "components/home/studio.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/general/home.css" %}'>
+          href='{% static "pages/dashboard/general/home/home.css" %}'>
 {% endblock styles %}
 {% block content %}
     <div class="home"
@@ -144,7 +141,7 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/dates/local_dates.js" %}'></script>
+            src='{% static "shared/dates/local_dates.js" %}'></script>
     <script {% csp %}
             type="module"
             src='{% static "components/layout/modal.js" %}'></script>
@@ -153,5 +150,5 @@
             src='{% static "components/analytics/top_list.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/general/home.js" %}'></script>
+            src='{% static "pages/dashboard/general/home/home.js" %}'></script>
 {% endblock scripts %}

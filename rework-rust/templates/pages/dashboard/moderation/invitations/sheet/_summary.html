@@ -1,0 +1,76 @@
+{# The figures of an invitation and its curve. Of `_sheet.html`. #}
+{% set resume = sheet.resume %}
+<section class="section-card section-card--flush iv-guild">
+    <div class="iv-guild__head">
+        {% if sheet.server_icon %}
+            <img class="iv-guild__icon"
+                 src="{{ sheet.server_icon }}"
+                 alt=""
+                 crossorigin="anonymous">
+        {% endif %}
+        <div class="iv-guild__name">
+            <p class="iv-strong">{{ invitations.server }}</p>
+            <p class="iv-quiet">discord.gg/{{ sheet.code }}</p>
+        </div>
+        <button class="btn btn-primary btn-sm"
+                type="button"
+                data-copies-link="{{ sheet.link }}">
+            {{ <icon name="copy" size={14} /> }}{{ text.d7_inv_copy_link }}
+        </button>
+    </div>
+    {% if resume.latest %}
+        <div class="iv-guild__latest">
+            <span class="iv-faces">
+                {% for member in resume.latest %}
+                    {% if member.file %}
+                        <a href="{{ member.file }}"
+                           title="{{ member.name }}"
+                           aria-label="{{ member.name }}">
+                        {% else %}
+                            <span title="{{ member.name }}">
+                            {% endif %}
+                            <img src="{{ member.avatar_url or "https://cdn.discordapp.com/embed/avatars/0.png" }}"
+                                 alt=""
+                                 crossorigin="anonymous">
+                            {% if member.file %}
+                            </a>
+                        {% else %}
+                        </span>
+                    {% endif %}
+                {% endfor %}
+            </span>
+            <span class="iv-quiet iv-ellipsis">{{ resume.latest_names }}</span>
+        </div>
+    {% endif %}
+</section>
+{% <section_card title={text.d7_inv_joins_trend} description={text.d7_inv_period_evolution}> %}
+{% if resume.chart %}
+    <div hx-boost="true">
+{{ <metric_tabs label={text.d7_inv_joins_trend} metrics={resume.metrics} compared_to={text.th_previous_period} /> }}
+</div>
+    {{ <series_chart chart={resume.chart} /> }}
+{% else %}
+    <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+{% endif %}
+{% </section_card> %}
+{% if resume.ranking %}
+    {% set ranking = resume.ranking %}
+    {% set rank -%}
+        <span class="iv-rank-total"><strong>{{ ranking.rank }} <small>{{ ranking.total }}</small></strong><small>{{ ranking.share }}</small></span>
+    {%- endset %}
+    {% <section_card title={text.d7_inv_ranking_title} description={text.d7_inv_ranking_subtitle} actions={rank} flush={true}> %}
+    {% if ranking.codes %}
+        <ul class="iv-rows">
+            {% for top in ranking.codes %}
+                <li>
+                    <a class="iv-row{% if top.is_this %} iv-row--this{% endif %}"
+                       href="{{ top.href }}"
+                       hx-boost="true"
+                       hx-target="#invitations"
+                       hx-select="unset"><span><span class="iv-faint">{{ top.rank }}</span> <code>{{ top.code }}</code></span><span class="iv-quiet">{{ top.joins }}</span></a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% </section_card> %}
+{% endif %}

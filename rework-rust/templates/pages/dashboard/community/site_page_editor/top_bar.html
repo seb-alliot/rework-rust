@@ -1,0 +1,60 @@
+{# The title of the page, who else is in it, and what publishes it. Read from
+   `site_page_editor.html`, like the other parts: `editor` and `text` are its own. #}
+<header class="spe-bar">
+    <a class="btn btn-ghost btn-sm btn-icon"
+       href="{{ editor.back_page }}"
+       aria-label="{{ text.ste_back }}"
+       data-back>{{ <icon name="arrow-left" size={15} /> }}</a>
+    <div class="spe-title-wrap">
+        <input class="spe-title"
+               maxlength="140"
+               aria-label="{{ text.ste_page_title }}"
+               placeholder="{{ text.ste_page_title_placeholder }}"
+               data-title>
+        <div class="spe-meta">
+            <span class="spe-pill" data-status></span>
+            <span class="spe-save" aria-live="polite" data-save></span>
+            <span class="spe-pill spe-pill-warning" hidden data-offline>{{ text.ste_collab_offline }}</span>
+        </div>
+    </div>
+    <ul class="spe-peers"
+        aria-label="{{ text.ste_peers_label }}"
+        hidden
+        data-peers>
+    </ul>
+    <div class="spe-devices spe-wide-only"
+         role="group"
+         aria-label="{{ text.ste_device }}">
+        <button type="button"
+                aria-pressed="true"
+                title="{{ text.ste_device_desktop }}"
+                aria-label="{{ text.ste_device_desktop }}"
+                data-device="desktop"
+                data-site-icon="monitor"></button>
+        <button type="button"
+                aria-pressed="false"
+                title="{{ text.ste_device_mobile }}"
+                aria-label="{{ text.ste_device_mobile }}"
+                data-device="mobile"
+                data-site-icon="smartphone"></button>
+    </div>
+    <div class="spe-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-history>
+            {{ <icon name="history" size={15} /> }}<span class="spe-wide-only">{{ text.ste_history }}</span>
+        </button>
+        <button class="btn btn-ghost btn-sm" type="button" data-preview>
+            {{ <icon name="eye" size={15} /> }}<span class="spe-wide-only">{{ text.ste_preview }}</span>
+        </button>
+        <a class="btn btn-ghost btn-sm spe-wide-only"
+           target="_blank"
+           rel="noopener"
+           hidden
+           data-view>{{ <icon name="external-link" size={15} /> }}{{ text.ste_view }}</a>
+        <button class="btn btn-secondary btn-sm spe-wide-only"
+                type="button"
+                data-schedule>{{ <icon name="clock" size={15} /> }}{{ text.ste_schedule }}</button>
+        <button class="btn btn-primary btn-sm" type="button" data-publish>
+            {{ <icon name="send" size={15} /> }}<span data-publish-label></span>
+        </button>
+    </div>
+</header>

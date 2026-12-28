@@ -1,0 +1,201 @@
+{# What time does to a ticket: answers due, reminders, opening hours. `settings`: a `Settings` of `pages/dashboard/staff/tickets/settings/mod.rs`. #}
+{% component tkc_section_sla(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="sla"
+         {% if s.section != "sla" %}hidden{% endif %}>
+    {{ <tkc_head title={text.th_sla_section_title} description={text.th_sla_section_desc} badge="sla" /> }}
+    {% <list_group> %}
+    {{ <tkc_number
+        id="tkc-sla-first"
+        name="ticketSlaFirstResponseMinutes"
+        label={text.th_sla_first_label}
+        description={text.th_sla_first_hint}
+        value={v.ticketSlaFirstResponseMinutes}
+        min={1}
+        max={10080}
+        unit={text.tkc2_unit_min}
+        placeholder={text.th_sla_none_placeholder}
+    /> }}
+    {{ <tkc_number
+        id="tkc-sla-resolution"
+        name="ticketSlaResolutionHours"
+        label={text.th_sla_resolution_label}
+        description={text.th_sla_resolution_hint}
+        value={v.ticketSlaResolutionHours}
+        min={1}
+        max={720}
+        unit={text.tkc2_unit_h}
+        placeholder={text.th_sla_none_placeholder}
+    /> }}
+    {% </list_group> %}
+    <div data-sla-alerts hidden>
+        {% <list_group title={text.tksla_group}> %}
+        {% <settings_row label={text.tksla_enable} description={text.tksla_enable_desc}> %}{{ <toggle
+            name="ticketSlaAlertsEnabled"
+            label={text.tksla_enable}
+            checked={v.ticketSlaAlertsEnabled}
+        /> }}{% </settings_row> %}
+        <div data-when="ticketSlaAlertsEnabled" data-is="on" data-stays-sent>
+            {% <settings_row label={text.tksla_escalate} description={text.tksla_escalate_desc}> %}{{ <toggle
+                name="ticketSlaEscalatePriority"
+                label={text.tksla_escalate}
+                checked={v.ticketSlaEscalatePriority}
+            /> }}{% </settings_row> %}
+        </div>
+        {% </list_group> %}
+    </div>
+</section>
+{% endcomponent tkc_section_sla %}
+{% component tkc_section_inactivity(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="inactivity"
+         {% if s.section != "inactivity" %}hidden{% endif %}>
+    {{ <tkc_head title={text.e1_tickets_sec_inactivity_title} description={text.e1_tickets_sec_inactivity_desc} badge="inactivity" /> }}
+    {% <list_group title={text.tkc2_group_member_reminder}> %}
+    {% <settings_row
+        label={text.e1_tickets_enable_reminders}
+        description={text.e1_tickets_reminders_desc}
+    > %}{{ <toggle
+        name="ticketInactivityEnabled"
+        label={text.e1_tickets_enable_reminders}
+        checked={v.ticketInactivityEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketInactivityEnabled" data-is="on" data-stays-sent>
+        {{ <tkc_number
+            id="tkc-inactivity-hours"
+            name="ticketInactivityHours"
+            label={text.e1_tickets_delay_hours}
+            value={v.ticketInactivityHours}
+            min={1}
+            max={168}
+            unit={text.tkc2_unit_h}
+        /> }}
+        {% <settings_row
+            label={text.e1_tickets_inactivity_message_label}
+            label_for="tkc-inactivity-message"
+            stacked={true}
+        > %}<textarea class="input" id="tkc-inactivity-message" name="ticketInactivityMessage" rows="3" placeholder="{{ s.inactivity_placeholder }}">{{ v.ticketInactivityMessage }}</textarea>{% </settings_row> %}
+    </div>
+    {% <settings_row label={text.tkr_close_enable} description={text.tkr_close_desc}> %}{{ <toggle
+        name="ticketInactivityCloseEnabled"
+        label={text.tkr_close_enable}
+        checked={v.ticketInactivityCloseEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketInactivityCloseEnabled"
+         data-is="on"
+         data-stays-sent>
+        {{ <tkc_number
+            id="tkc-inactivity-close-hours"
+            name="ticketInactivityCloseHours"
+            label={text.tkr_close_delay}
+            value={v.ticketInactivityCloseHours}
+            min={1}
+            max={168}
+            unit={text.tkc2_unit_h}
+        /> }}
+    </div>
+    {% </list_group> %}
+    {% <list_group title={text.tkc2_group_staff_reminder}> %}
+    {% <settings_row
+        label={text.e1_tickets_staff_reminder_enable}
+        description={text.e1_tickets_staff_reminder_desc}
+    > %}{{ <toggle
+        name="ticketStaffReminderEnabled"
+        label={text.e1_tickets_staff_reminder_enable}
+        checked={v.ticketStaffReminderEnabled}
+    /> }}{% </settings_row> %}
+    <div data-when="ticketStaffReminderEnabled" data-is="on" data-stays-sent>
+        {{ <tkc_number
+            id="tkc-reminder-minutes"
+            name="ticketStaffReminderMinutes"
+            label={text.e1_tickets_staff_reminder_minutes}
+            value={v.ticketStaffReminderMinutes}
+            min={1}
+            max={10080}
+            unit={text.tkc2_unit_min}
+        /> }}
+        {% <settings_row label={text.e1_tickets_staff_reminder_target} label_for="tkc-reminder-target"> %}
+        <select class="input tkc-w64"
+                id="tkc-reminder-target"
+                name="ticketStaffReminderTarget">
+            {% for option in s.reminder_targets %}
+                <option value="{{ option.value }}"
+                        {% if option.value == v.ticketStaffReminderTarget %}selected{% endif %}>
+                    {{ option.label }}
+                </option>
+            {% endfor %}
+        </select>
+        {% </settings_row> %}
+        <div data-when="ticketStaffReminderTarget"
+             data-is="CHANNEL"
+             data-stays-sent>
+            {% <settings_row label={text.e1_tickets_staff_reminder_channel} label_for="tkc-reminder-channel" stacked={true}> %}
+            <input class="input"
+                   id="tkc-reminder-channel"
+                   name="ticketStaffReminderChannelId"
+                   value="{{ v.ticketStaffReminderChannelId }}"
+                   placeholder="{{ text.e1_tickets_staff_reminder_channel_id_ph }}">
+            {% </settings_row> %}
+        </div>
+    </div>
+    {% </list_group> %}
+</section>
+{% endcomponent tkc_section_inactivity %}
+{% component tkc_section_hours(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="hours"
+         {% if s.section != "hours" %}hidden{% endif %}>
+    {{ <tkc_head title={text.tkh_section_title} description={text.tkh_section_desc} badge="hours" /> }}
+    {% <list_group title={text.tkh_group_days}> %}
+    {% for day in s.days %}
+        {% <settings_row label={day.name}> %}
+        <span class="tkc-day">
+            <span class="tkc-day__times"
+                  data-when="{{ day.field }}_open"
+                  data-is="on"
+                  data-stays-sent>
+                <input class="input"
+                       type="time"
+                       name="{{ day.field }}_from"
+                       value="{{ day.from }}"
+                       aria-label="{{ day.opens }}">
+                <input class="input"
+                       type="time"
+                       name="{{ day.field }}_to"
+                       value="{{ day.to }}"
+                       aria-label="{{ day.closes }}">
+            </span>
+            <input class="toggle"
+                   type="checkbox"
+                   role="switch"
+                   name="{{ day.field }}_open"
+                   aria-label="{{ day.switch }}"
+                   data-opens-day
+                   {% if day.is_open %}checked{% endif %}>
+        </span>
+        {% </settings_row> %}
+    {% endfor %}
+    {% </list_group> %}
+    <div data-out-of-hours hidden>
+        {% <list_group title={text.tkh_group_outside}> %}
+        {% <settings_row label={text.tkh_mode_label} description={text.tkh_mode_desc} label_for="tkc-hours-mode"> %}
+        <select class="input tkc-w64" id="tkc-hours-mode" name="ticketOutOfHoursMode">
+            {% for option in s.out_of_hours_modes %}
+                <option value="{{ option.value }}"
+                        {% if option.value == v.ticketOutOfHoursMode %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+        </select>
+        {% </settings_row> %}
+        {% <settings_row
+            label={text.tkh_message_label}
+            description={s.hours_message_hint}
+            label_for="tkc-hours-message"
+            stacked={true}
+        > %}<textarea class="input" id="tkc-hours-message" name="ticketOutOfHoursMessage" rows="4" placeholder="{{ s.hours_message_placeholder }}">{{ v.ticketOutOfHoursMessage }}</textarea>{% </settings_row> %}
+        {% </list_group> %}
+    </div>
+</section>
+{% endcomponent tkc_section_hours %}

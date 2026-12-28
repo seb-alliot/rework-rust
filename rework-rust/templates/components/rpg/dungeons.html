@@ -90,7 +90,7 @@
 {% </section_card> %}
 {% endcomponent rpg_dungeons %}
 {# The number of floors and what a whole run gives are written by
-   `js/pages/dashboard/economy/rpg.js`. #}
+   `pages/dashboard/economy/rpg/rpg.js`. #}
 {% component rpg_dungeon_form(form, address: string, text, @csrf_token: string) %}
 {% <modal id="edits-dungeon-form" title={form.title} close_label={text.common_close} size="lg" closes_to={address}> %}
 <div data-feedback="dungeon-form" hidden></div>

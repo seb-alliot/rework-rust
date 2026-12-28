@@ -1,9 +1,11 @@
 {# The browser's own list, for a field in a row added by `repeated_rows.js`:
    `options` are `Choice`s of `pages/tools/forms/form_choices.rs`. `label` is its empty
-   option too; `refused`: what `live_errors.js` says when none is picked. #}
-{% component native_choice(name: string, label: string, options, value: string = "", required: bool = false, refused: string = "") %}
+   option too; `refused`: what `live_errors.js` says when none is picked. `field`:
+   its `data-field`, in a list with `data-names`. #}
+{% component native_choice(name: string, label: string, options, value: string = "", required: bool = false, refused: string = "", field: string = "") %}
 <select class="input"
         name="{{ name }}"
+        {% if field %}data-field="{{ field }}"{% endif %}
         aria-label="{{ label }}"
         {% if required %}required{% endif %}
         {% if refused %}data-refused="{{ refused }}"{% endif %}>

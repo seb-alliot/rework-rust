@@ -5,8 +5,6 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
@@ -16,25 +14,19 @@
     <link rel="stylesheet"
           href='{% static "components/discord/button_message_preview.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/simple_mode_notice.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/amount_range.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/duration_presets.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/step_slider.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/leveling/drops.css" %}'>
+          href='{% static "pages/dashboard/leveling/drops/drops.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/leveling/_drops_content.html" %}
@@ -65,24 +57,24 @@
         <script {% csp %}
                 type="module"
                 src='{% static "components/forms/amount_range.js" %}'></script>
-        <script {% csp %} type="module" src='{% static "js/shared/live/live_parts.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "shared/live/live_parts.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/leveling/drops/settings.js" %}'></script>
+                src='{% static "pages/dashboard/leveling/drops/settings.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/leveling/drops/items.js" %}'></script>
+                src='{% static "pages/dashboard/leveling/drops/items.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/leveling/drops/status.js" %}'></script>
+                src='{% static "pages/dashboard/leveling/drops/status.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/leveling/drops/preview.js" %}'></script>
+                src='{% static "pages/dashboard/leveling/drops/preview.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/leveling/drops/history.js" %}'></script>
+                src='{% static "pages/dashboard/leveling/drops/history.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/leveling/drops/places.js" %}'></script>
+                src='{% static "pages/dashboard/leveling/drops/places.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

@@ -12,20 +12,13 @@
     · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet"
-          href='{% static "components/actions/segmented.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/multi_select.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/staff/tutoring.css" %}'>
+          href='{% static "pages/dashboard/staff/tutoring/tutoring.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/staff/_tutoring_content.html" %}
@@ -47,5 +40,5 @@
     {% endif %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/staff/tutoring.js" %}'></script>
+            src='{% static "pages/dashboard/staff/tutoring/tutoring.js" %}'></script>
 {% endblock scripts %}

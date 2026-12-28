@@ -1,0 +1,43 @@
+{# `GET /me/birthdays`, and what the line of a server is answered: the page takes this
+   line only. `shown`: a `Shown` of `pages/member_space/birthdays.rs`. `birthdays.js`
+   leaves out the days a month hasn't, and shows the buttons there is a use for. #}
+{% set text = shown.text %}
+<div>
+    {% <list_group title={text.me_bday_title} footer={text.me_bday_footer}> %}
+    {% for birthday in shown.birthdays %}
+        {% set id = "me-birthday-" ~ birthday.guild_id %}
+        {% <action_form id={id} named="birthday" address={"/me/birthdays/" ~ birthday.guild_id ~ "/save"} class="me-birthday" target="this" select={"#" ~ id} swap="outerHTML" disables={"#" ~ id ~ " button"} asks_bot={true}> %}
+        <p class="list-row__label">{{ birthday.guild_name }}</p>
+        <div class="me-birthday__date">
+            <select class="input" name="day" aria-label="{{ birthday.day_label }}">
+                <option value="">{{ text.me_bday_day_ph }}</option>
+                {% for day in range(end=32, start=1) %}
+                    <option value="{{ day }}"
+                            {% if birthday.day == day %}selected{% endif %}>{{ day }}</option>
+                {% endfor %}
+            </select>
+            <select class="input" name="month" aria-label="{{ birthday.month_label }}">
+                <option value="">{{ text.me_bday_month_ph }}</option>
+                {% for month in shown.months %}
+                    <option value="{{ loop.index }}"
+                            {% if birthday.month == loop.index %}selected{% endif %}>{{ month }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="me-birthday__calendar">
+            <span>{{ text.me_bday_calendar }}</span>
+            {{ <toggle name="showInCalendar" label={text.me_bday_calendar} checked={birthday.is_shown} /> }}
+        </div>
+        <div class="me-birthday__actions" data-birthday-actions hidden>
+            {% if birthday.has_date %}
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        hx-post="/me/birthdays/{{ birthday.guild_id }}/remove"
+                        data-birthday-remove>{{ text.me_bday_remove }}</button>
+            {% endif %}
+            <button class="btn btn-primary btn-sm" type="submit" hidden>{{ text.me_save }}</button>
+        </div>
+        {% </action_form> %}
+    {% endfor %}
+    {% </list_group> %}
+</div>

@@ -1,0 +1,204 @@
+{# What is watched without a rule. Of `_tag_automod.html`. #}
+{% <section_card title={text.tam_detect_title} description={text.tam_detect_desc} icon="shield-alert"> %}
+<div class="stack">
+    {% <tag_detection
+        page={tags.here}
+        part="wave"
+        whole={content.is_new}
+        settings_form={settings_form}
+        title={text.tam_wave_title}
+        description={text.tam_wave_desc}
+        icon="zap"
+        name="waveEnabled"
+        on={config.waveEnabled}
+        locked={locked}
+    > %}
+    {{ <segmented
+        name="waveMode"
+        label={text.tam_wave_mode}
+        value={config.waveMode}
+        options={[{"value": "ADAPTIVE", "label": text.tam_wave_adaptive}, {"value": "FIXED", "label": text.tam_wave_fixed}]}
+    /> }}
+    <div class="tam-presets"
+         role="group"
+         aria-label="{{ text.tam_wave_preset }}">
+        {% for preset in content.wave_presets %}
+            <button class="tam-preset"
+                    type="submit"
+                    form="tag-actions"
+                    formaction="{{ tags.here }}/wave-presets/{{ preset.value }}"
+                    aria-pressed="{% if preset.active %}true{% else %}false{% endif %}">
+                <b>{{ preset.label }}</b><small>{{ preset.detail }}</small>
+            </button>
+        {% endfor %}
+    </div>
+    <p class="tam-hint"
+       data-when="waveMode"
+       data-is="ADAPTIVE"
+       {% if config.waveMode != "ADAPTIVE" %}hidden{% endif %}>{{ text.tam_wave_adaptive_hint }}</p>
+    <p class="tam-hint"
+       data-when="waveMode"
+       data-is="FIXED"
+       {% if config.waveMode != "FIXED" %}hidden{% endif %}>{{ text.tam_wave_fixed_hint }}</p>
+    <fieldset class="tam-row tam-part"
+              data-when="waveMode"
+              data-is="FIXED"
+              {% if config.waveMode != "FIXED" %}hidden disabled{% endif %}>
+        <div class="field">
+            <label class="field__label" for="waveThreshold">{{ text.tam_wave_threshold }}</label>
+            <input class="input"
+                   id="waveThreshold"
+                   type="number"
+                   name="waveThreshold"
+                   min="2"
+                   max="100"
+                   value="{{ config.waveThreshold }}">
+        </div>
+        <div class="field">
+            <label class="field__label" for="waveWindowSec">{{ text.tam_wave_window }}</label>
+            <input class="input"
+                   id="waveWindowSec"
+                   type="number"
+                   name="waveWindowSec"
+                   min="10"
+                   max="3600"
+                   value="{{ config.waveWindowSec }}">
+        </div>
+    </fieldset>
+    {{ <tag_action_fields
+        name="waveAction"
+        value={config.waveAction}
+        actions={content.actions}
+        label={text.tam_wave_action}
+        duration_name="waveDurationMin"
+        duration={config.waveDurationMin}
+        duration_label={text.tam_wiz_duration}
+        permanent={text.tam_permanent}
+    /> }}
+    <div class="field">
+        <label class="field__label" for="waveBlockHours">{{ text.tam_wave_block }}</label>
+        <select class="input" id="waveBlockHours" name="waveBlockHours">
+            {% for hours in content.block_hours %}
+                <option value="{{ hours.value }}"{% if hours.picked %} selected{% endif %}>{{ hours.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <label class="tam-switch tam-switch--wide">
+        <span>{{ text.tam_wave_report }}<small>{{ text.tam_wave_report_hint }}</small></span>{{ <toggle
+            name="waveReportFleet"
+            label={text.tam_wave_report}
+            checked={config.waveReportFleet}
+        /> }}
+        </label>
+        {% </tag_detection> %}
+        {% <tag_detection
+            page={tags.here}
+        part="adoption"
+        whole={content.is_new}
+        settings_form={settings_form}
+            title={text.tam_adopt_title}
+            description={text.tam_adopt_desc}
+            icon="users"
+            name="massAdoptEnabled"
+            on={config.massAdoptEnabled}
+            locked={locked}
+        > %}
+        <div class="tam-row tam-row--3">
+            <div class="field">
+                <label class="field__label" for="massAdoptThreshold">{{ text.tam_adopt_threshold }}</label>
+                <input class="input"
+                       id="massAdoptThreshold"
+                       type="number"
+                       name="massAdoptThreshold"
+                       min="2"
+                       max="100"
+                       value="{{ config.massAdoptThreshold }}">
+            </div>
+            <div class="field">
+                <label class="field__label" for="massAdoptWindowMin">{{ text.tam_adopt_window }}</label>
+                <input class="input"
+                       id="massAdoptWindowMin"
+                       type="number"
+                       name="massAdoptWindowMin"
+                       min="1"
+                       max="1440"
+                       value="{{ config.massAdoptWindowMin }}">
+            </div>
+            {{ <tag_action_fields name="massAdoptAction" value={config.massAdoptAction} actions={content.actions} label={text.tam_wave_action} /> }}
+        </div>
+        {% </tag_detection> %}
+        {% <tag_detection
+            page={tags.here}
+        part="new-accounts"
+        whole={content.is_new}
+        settings_form={settings_form}
+            title={text.tam_young_title}
+            description={text.tam_young_desc}
+            icon="hourglass"
+            name="newAccountEnabled"
+            on={config.newAccountEnabled}
+            locked={locked}
+        > %}
+        <div class="tam-row">
+            <div class="field">
+                <label class="field__label" for="newAccountDays">{{ text.tam_young_days }}</label>
+                <input class="input"
+                       id="newAccountDays"
+                       type="number"
+                       name="newAccountDays"
+                       min="1"
+                       max="365"
+                       value="{{ config.newAccountDays }}">
+            </div>
+            <div class="field">
+                <label class="field__label" for="newAccountScope">{{ text.tam_young_scope }}</label>
+                <select class="input" id="newAccountScope" name="newAccountScope">
+                    <option value="UNKNOWN"
+                            {% if config.newAccountScope == "UNKNOWN" %}selected{% endif %}>
+                        {{ text.tam_young_scope_unknown }}
+                    </option>
+                    <option value="ANY"
+                            {% if config.newAccountScope == "ANY" %}selected{% endif %}>
+                        {{ text.tam_young_scope_any }}
+                    </option>
+                </select>
+            </div>
+        </div>
+        {{ <tag_action_fields
+            name="newAccountAction"
+            value={config.newAccountAction}
+            actions={content.actions}
+            label={text.tam_wave_action}
+            duration_name="newAccountDurationMin"
+            duration={config.newAccountDurationMin}
+            duration_label={text.tam_wiz_duration}
+            permanent={text.tam_permanent}
+        /> }}
+        {% </tag_detection> %}
+        {% <tag_detection
+            page={tags.here}
+        part="impersonation"
+        whole={content.is_new}
+        settings_form={settings_form}
+            title={text.tam_mine_title}
+            description={text.tam_mine_desc}
+            icon="shield"
+            name="impersonationEnabled"
+            on={config.impersonationEnabled}
+            locked={locked}
+        > %}
+        {% if not content.own_tag %}{{ <callout text={text.tam_mine_no_tag} level="info" /> }}{% endif %}
+        {{ <tag_action_fields
+            name="impersonationAction"
+            value={config.impersonationAction}
+            actions={content.actions}
+            label={text.tam_wave_action}
+            duration_name="impersonationDurationMin"
+            duration={config.impersonationDurationMin}
+            duration_label={text.tam_wiz_duration}
+            permanent={text.tam_permanent}
+        /> }}
+        {% </tag_detection> %}
+        {% include "pages/dashboard/security/tag_automod/_lists.html" %}
+    </div>
+    {% </section_card> %}

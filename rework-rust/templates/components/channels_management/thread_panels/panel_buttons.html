@@ -1,0 +1,23 @@
+{# The buttons of a panel: their names, and the one that is open. #}
+{% component panel_buttons(edited, limits, forms, unsaved: string, text) %}
+{{ <row_changes id="panel-buttons-changes" part="panel-buttons" address={edited.buttons_at} /> }}
+<div id="panel-buttons"
+     data-rows
+     data-panel-buttons
+     data-most="{{ limits.buttons }}"
+     data-ends
+     {# Until the panel is saved with them. #}
+     {% if edited.has_changed_rows %}data-rows-changed{% endif %}>
+    <div class="button-chips">
+        <span role="group"
+              aria-label="{{ text.tp_step_buttons }}"
+              data-chips
+              data-unnamed="{{ text.tp_unnamed_button }}"></span>
+        {{ <add_panel_button edited={edited} text={text} /> }}
+    </div>
+    {% for button in edited.buttons %}
+        {{ <panel_button button={button} edited={edited} form={forms.button} question_form={forms.question} is_first={loop.first} unsaved={unsaved} text={text} /> }}
+    {% endfor %}
+    <span id="panel-buttons-end" hidden></span>
+</div>
+{% endcomponent panel_buttons %}

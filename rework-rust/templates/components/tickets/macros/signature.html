@@ -1,0 +1,34 @@
+{# What the staff signs their answers with. #}
+{% component ticket_signature(macros, here: string, lang: string, text, @csrf_token: string) %}
+{% <modal id="ticket-signature" title={text.tmac_sig_title} description={text.tmac_sig_desc} close_label={text.common_close}> %}
+<form class="stack"
+      method="post"
+      action="{{ here }}/macros/signature/save"
+      hx-post="{{ here }}/macros/signature/save"
+      hx-disabled-elt="find button[type=submit]"
+      data-ticket-signature
+      data-me="{{ macros.signature.me }}"
+      data-samples="{{ macros.samples }}">
+    <input type="hidden" name="runique_form" value="signature">
+    {% csrf %}
+    <textarea class="input"
+              name="content"
+              rows="3"
+              aria-label="{{ text.tmac_sig_title }}"
+              placeholder="{{ macros.signature.placeholder }}">{{ macros.signature.content }}</textarea>
+    {% <settings_row label={text.tmac_sig_send_as_me}> %}{{ <toggle
+        name="sendAsMe"
+        label={text.tmac_sig_send_as_me}
+        checked={macros.signature.sends_as_me}
+    /> }}{% </settings_row> %}
+    <div>
+        <p class="tk-quiet tk-quiet--title">{{ text.tkm2_sig_render }}</p>
+        {{ <ticket_message_preview lang={lang} /> }}
+    </div>
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        {{ <button label={text.common_save} kind="submit" variant="primary" /> }}
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent ticket_signature %}

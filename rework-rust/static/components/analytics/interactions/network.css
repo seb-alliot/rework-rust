@@ -1,0 +1,62 @@
+/* The reading of the conversations. */
+.net__tiles .metric-tab { cursor: default; }
+
+.net__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.net__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 22rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.net__empty { margin: 0; padding: 1rem 0; font-size: 0.875rem; color: var(--on-surface-variant); }
+
+.net__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--outline-variant);
+}
+.net__group-title { font-size: 0.8125rem; font-weight: 600; color: var(--on-surface); }
+.net__leaders { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+
+.net__chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 11rem;
+  padding: 0.125rem 0.5rem 0.125rem 0.125rem;
+  border-radius: 999px;
+  background: var(--surface-container);
+  font-size: 0.8125rem;
+  color: var(--on-surface);
+}
+.net__chip:has(a):hover { background: var(--surface-container-high); }
+.net__chip .user { --avatar: 1.25rem; }
+.net__chip .user__avatar { border-radius: 999px; }
+
+.net__row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.5rem;
+}
+.net__row:has(a):hover { background: var(--surface-container); }
+.net__who { flex: 1; min-width: 0; }
+.net__meta { flex-shrink: 0; font-size: 0.75rem; color: var(--on-surface-variant); }
+
+.net__pair { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.375rem 0; }
+.net__direction { color: var(--on-surface-variant); }
+.net__pair-count { margin-left: auto; font-size: 0.75rem; color: var(--on-surface-variant); }

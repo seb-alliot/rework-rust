@@ -37,7 +37,7 @@ pub struct Insights {
 }
 
 #[derive(Deserialize, Serialize)]
-struct Killer {
+pub struct Killer {
     name: String,
     deaths: i64,
 }
@@ -52,7 +52,7 @@ struct Deadliest {
 }
 
 #[derive(Deserialize)]
-struct Card {
+pub struct Card {
     floor: i64,
     /// `A`, `B`… when the floor has several.
     #[serde(default)]
@@ -104,7 +104,7 @@ struct Action {
 }
 
 #[derive(Serialize)]
-struct CardLine {
+pub struct CardLine {
     floor: String,
     name: String,
     arrivals: String,
@@ -243,7 +243,7 @@ fn alerts(tower: &Tower, address: &str) -> Vec<Alert> {
 }
 
 impl Card {
-    fn line(&self) -> CardLine {
+    pub fn line(&self) -> CardLine {
         let has_variants = !self.variant.is_empty();
         let floor = if has_variants {
             format!("{}-{}", self.floor, self.variant)

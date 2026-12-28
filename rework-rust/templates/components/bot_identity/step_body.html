@@ -1,0 +1,55 @@
+{# What there is to do at a `Step` of `profile_and_steps.rs`. #}
+{% component step_body(step, identity, address: string, text) %}
+{% if step.key == "token" %}
+    {{ <token_step identity={identity} address={address} text={text} /> }}
+{% elif step.key == "start" %}
+    <p class="cb-note">{{ text.cbd_s_start_desc }}</p>
+    {% if not identity.is_running %}
+        <button class="btn btn-primary cb-self-start"
+                type="submit"
+                form="cb-changes"
+                formaction="{{ address }}/start"
+                {% if not identity.has_token %}disabled title="{{ text.cbd_start_needs_token }}"{% elif identity.next_read %}disabled{% endif %}>
+            {{ <icon name="play" size={15} /> }}{{ text.cbx_start }}
+        </button>
+    {% endif %}
+{% elif step.key == "domain" %}
+    <p class="cb-note">{{ text.cbd_s_domain_desc }}</p>
+    <a class="btn btn-secondary btn-sm cb-self-start"
+       href="#cb-domain-title">{{ <icon name="arrow-down" size={14} /> }}{{ text.cbd_go_domain }}</a>
+{% elif step.key == "invite" %}
+    <p class="cb-note">{{ text.cbd_s_invite_desc }}</p>
+    <div class="cb-row">
+        {% if identity.own_invite %}
+            <a class="btn btn-primary"
+               href="{{ identity.own_invite }}"
+               target="_blank"
+               rel="noopener noreferrer">{{ text.cbd_invite_own }}{{ <icon name="external-link" size={15} /> }}</a>
+        {% else %}
+            <button class="btn btn-primary"
+                    type="button"
+                    disabled
+                    title="{{ text.cbd_start_needs_token }}">
+                {{ text.cbd_invite_own }}{{ <icon name="external-link" size={15} /> }}
+            </button>
+        {% endif %}
+        <button class="btn btn-secondary"
+                type="button"
+                hx-get="{{ address }}?invited=1"
+                hx-disabled-elt="this">
+            {{ <icon name="refresh-cw" size={15} /> }}{{ text.cbd_invite_check }}
+        </button>
+    </div>
+{% elif step.key == "switch" %}
+    <p class="cb-note">{{ text.cbd_s_switch_desc }}</p>
+    <button class="btn btn-danger cb-self-start"
+            type="submit"
+            form="cb-whole-changes"
+            formaction="{{ address }}/switch"
+            data-confirms-label="{{ text.cbd_switch_action }}"
+            data-confirms-tone="danger"
+            {% if identity.may_switch %} data-confirms="{{ identity.switch_confirm }}"{% else %} disabled title="{{ text.cbd_switch_needs_steps }}"{% endif %}>
+        {{ text.cbd_switch_action }}
+    </button>
+{% endif %}
+{% endcomponent step_body %}

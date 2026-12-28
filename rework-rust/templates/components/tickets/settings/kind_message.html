@@ -1,0 +1,127 @@
+{# What a kind of ticket says once open, and its own panel. `here`: the page. #}
+{% component tkc_kind_message(kind, settings, here: string, text) %}
+{% set k = "tkc-type-" ~ kind.at %}{% set n = "ticketTypes_" ~ kind.at ~ "_" %}{% set v = kind.values %}{% set server_values = settings.values %}
+<div class="tkc-editor__pane" data-pane="message" hidden>
+    <p class="tkc-hint">{{ text.tkr_welcome_hint }}</p>
+    <div class="field">
+        <label class="field__label" for="{{ k }}-welcome-title">{{ text.tkr_welcome_title }}</label>
+        <input class="input"
+               id="{{ k }}-welcome-title"
+               name="{{ n }}welcomeTitle"
+               value="{{ v.welcomeTitle }}"
+               placeholder="{{ server_values.ticketWelcomeTitle }}"
+               data-server-default="ticketWelcomeTitle">
+    </div>
+    <div class="field">
+        <label class="field__label" for="{{ k }}-welcome-desc">{{ text.tkr_welcome_desc }}</label>
+        <textarea class="input"
+                  id="{{ k }}-welcome-desc"
+                  name="{{ n }}welcomeDesc"
+                  rows="4"
+                  placeholder="{{ server_values.ticketWelcomeDesc }}"
+                  data-server-default="ticketWelcomeDesc">{{ v.welcomeDesc }}</textarea>
+    </div>
+    <div class="tkc-part">
+        <p class="tkc-hint">{{ text.tk_look_hint }}</p>
+        <div class="field optional-color"
+             data-usual="{{ server_values.ticketWelcomeColor }}">
+            <label class="field__label" for="{{ k }}-color">{{ text.e1_tickets_field_color }}</label>
+            <span class="optional-color__pick">
+                <input class="color-input"
+                       id="{{ k }}-color"
+                       type="color"
+                       value="{{ v.embedColor or server_values.ticketWelcomeColor }}">
+                <input type="hidden" name="{{ n }}embedColor" value="{{ v.embedColor }}">
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        type="button"
+                        aria-label="{{ text.tk_look_color_reset }}"
+                        title="{{ text.tk_look_color_reset }}"
+                        {% if not v.embedColor %}hidden{% endif %}>
+                    {{ <icon name="x" size={14} /> }}
+                </button>
+            </span>
+        </div>
+        <div class="tkc-grid2">
+            <div class="field">
+                <label class="field__label" for="{{ k }}-thumbnail">{{ text.e1_tickets_field_thumbnail }}</label>
+                <input class="input"
+                       id="{{ k }}-thumbnail"
+                       type="url"
+                       name="{{ n }}embedThumbnail"
+                       value="{{ v.embedThumbnail }}"
+                       placeholder="https://...">
+            </div>
+            <div class="field">
+                <label class="field__label" for="{{ k }}-image">{{ text.e1_tickets_field_image }}</label>
+                <input class="input"
+                       id="{{ k }}-image"
+                       type="url"
+                       name="{{ n }}embedImage"
+                       value="{{ v.embedImage }}"
+                       placeholder="https://...">
+            </div>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ k }}-footer">{{ text.e1_tickets_field_footer }}</label>
+            <input class="input"
+                   id="{{ k }}-footer"
+                   name="{{ n }}embedFooter"
+                   value="{{ v.embedFooter }}"
+                   placeholder="{{ server_values.ticketWelcomeFooter }}"
+                   data-server-default="ticketWelcomeFooter">
+        </div>
+        {{ <tkc_preview name="kind" label={text.tk_preview} /> }}
+    </div>
+    <div class="tkc-part">
+        <p class="tkc-hint">{{ text.tkr_panel_hint }}</p>
+        <div class="field">
+            <label class="field__label" for="{{ k }}-panel">{{ text.tkr_panel_channel }}</label>
+            {{ <searchable_select
+                id={k ~ "-panel"}
+                name={n ~ "panelChannelId"}
+                options={kind.picks.panelChannelId}
+                value={v.panelChannelId}
+                placeholder={text.e1_tickets_select_channel_ph}
+                options_from="channels"
+                show_id={false}
+            /> }}{{ <tkc_missing
+                shown={"panelChannelId" in kind.missing}
+                text={text.e1_tickets_missing_ref}
+            /> }}
+        </div>
+        <div class="tkc-tight"
+             data-when="{{ n }}panelChannelId"
+             data-is="*"
+             data-stays-sent>
+            <div class="field">
+                <label class="field__label" for="{{ k }}-panel-title">{{ text.tkr_panel_title }}</label>
+                <input class="input"
+                       id="{{ k }}-panel-title"
+                       name="{{ n }}panelTitle"
+                       value="{{ v.panelTitle }}"
+                       placeholder="{{ v.label }}"
+                       data-follows="label">
+            </div>
+            <div class="field">
+                <label class="field__label" for="{{ k }}-panel-desc">{{ text.tkr_panel_desc }}</label>
+                <textarea class="input"
+                          id="{{ k }}-panel-desc"
+                          name="{{ n }}panelDesc"
+                          rows="3"
+                          placeholder="{{ v.description }}"
+                          data-follows="description">{{ v.panelDesc }}</textarea>
+            </div>
+            <div>
+                <button class="btn btn-primary"
+                        type="submit"
+                        form="ticket-config"
+                        formaction="{{ here }}/config/panel"
+                        name="typeId"
+                        value="{{ v.id }}">
+                    {{ text.tkr_panel_send }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endcomponent tkc_kind_message %}

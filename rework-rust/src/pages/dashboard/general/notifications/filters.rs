@@ -3,8 +3,7 @@ use std::fmt::Write as _;
 
 use runique::prelude::*;
 
-use super::{ARCHIVED, PATH, UNREAD};
-use dashboard_frame::layout::page_frame::Shell;
+use super::{ARCHIVED, PATH, UNREAD, member_servers::MemberServers};
 use entities_settings::notification::Model;
 use guild_core::user::guilds::{self, Guild};
 use member_notifications::{CATEGORIES, InboxQuery, is_category};
@@ -52,8 +51,8 @@ impl<'a> Filters<'a> {
         address
     }
 
-    pub(super) fn tabs(self, shell: &Shell) -> Vec<CountedFilter> {
-        let unread: i64 = shell.unread.values().sum();
+    pub(super) fn tabs(self, servers: &MemberServers) -> Vec<CountedFilter> {
+        let unread = servers.left_to_read();
         [
             ("", "ntf_status_inbox"),
             (UNREAD, "ntf_status_unread"),
@@ -62,7 +61,7 @@ impl<'a> Filters<'a> {
         .into_iter()
         .map(|(status, label)| CountedFilter {
             label: text(label),
-            href: Self { status, ..self }.address(&shell.guild_id),
+            href: Self { status, ..self }.address(&servers.guild_id),
             active: status == self.status,
             count: (status == UNREAD && unread > 0).then(|| number(unread)),
         })
@@ -73,19 +72,19 @@ impl<'a> Filters<'a> {
 /// The names of the servers the notifications come from: the member's, then
 /// those of the bot for a server they can no longer open.
 pub(super) struct GuildNames<'a> {
-    shell: &'a Shell,
+    servers: &'a MemberServers,
     of_bot: Option<guilds::Guilds>,
 }
 
 impl<'a> GuildNames<'a> {
-    pub(super) async fn for_inbox(shell: &'a Shell, notifications: &[Model]) -> Self {
+    pub(super) async fn for_inbox(servers: &'a MemberServers, notifications: &[Model]) -> Self {
         let mut names = Self {
-            shell,
+            servers,
             of_bot: None,
         };
         let shown = notifications.iter().map(|entry| &entry.guild_id);
         if shown
-            .chain(shell.unread.keys())
+            .chain(servers.unread.keys())
             .any(|id| names.find(id).is_none())
         {
             names.of_bot = guilds::of_bot()
@@ -97,8 +96,8 @@ impl<'a> GuildNames<'a> {
     }
 
     pub(super) fn find(&self, id: &str) -> Option<&str> {
-        let own = self.shell.guilds.iter().find(|guild| guild.id == id);
-        own.map(|guild| guild.name.as_str()).or_else(|| {
+        let own = self.servers.opened.iter().find(|(own, _)| own == id);
+        own.map(|(_, name)| name.as_str()).or_else(|| {
             let guilds: &[Guild] = self.of_bot.as_deref()?;
             let guild = guilds.iter().find(|guild| guild.id == id)?;
             Some(guild.name.as_str())
@@ -113,8 +112,13 @@ impl<'a> GuildNames<'a> {
     /// The servers to filter by: the member's, those with something to read, and
     /// the one picked.
     pub(super) fn choices(&self, picked: Option<&str>) -> Vec<Choice> {
-        let mut ids: Vec<&str> = self.shell.guilds.iter().map(|g| g.id.as_str()).collect();
-        for id in self.shell.unread.keys().map(String::as_str).chain(picked) {
+        let mut ids: Vec<&str> = self
+            .servers
+            .opened
+            .iter()
+            .map(|(id, _)| id.as_str())
+            .collect();
+        for id in self.servers.unread.keys().map(String::as_str).chain(picked) {
             if !ids.contains(&id) {
                 ids.push(id);
             }

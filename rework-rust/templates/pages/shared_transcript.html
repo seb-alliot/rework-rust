@@ -1,5 +1,5 @@
 {# `shared`: a `SharedTranscript` of `pages/dashboard/moderation/transcripts/shared_link.rs`.
-   `js/pages/shared_transcript.js` writes the dates of the messages where the browser is. #}
+   `pages/shared_transcript/shared_transcript.js` writes the dates of the messages where the browser is. #}
 {% extends "layouts/public.html" %}
 {% block title %}
     {{ shared.title }}
@@ -15,8 +15,8 @@
         <link rel="stylesheet" href='{% static "components/discord/conversation.css" %}'>
         <link rel="stylesheet" href='{% static "components/transcripts/entries.css" %}'>
     {% endif %}
-    <link rel="stylesheet" href='{% static "css/pages/transcript.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/shared_transcript.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/transcript/transcript.css" %}'>
+    <link rel="stylesheet" href='{% static "pages/shared_transcript/shared_transcript.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = shared.text %}
@@ -56,7 +56,7 @@
     {% if shared.record %}
         <script {% csp %}
                 type="module"
-                src='{% static "js/shared/dates/local_dates.js" %}'></script>
+                src='{% static "shared/dates/local_dates.js" %}'></script>
         {% if shared.record.entries %}
             <script {% csp %}
                     type="module"
@@ -69,5 +69,5 @@
     {% endif %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/shared_transcript.js" %}'></script>
+            src='{% static "pages/shared_transcript/shared_transcript.js" %}'></script>
 {% endblock scripts %}

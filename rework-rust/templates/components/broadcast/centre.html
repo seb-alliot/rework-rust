@@ -26,7 +26,8 @@
             {{ <icon name="rotate-ccw" size={13} /> }}{{ text.common_reset }}
         </button>
         <button class="btn btn-secondary btn-sm"
-                type="button"
+                type="submit"
+                formaction="/admin/broadcast/simulate"
                 data-simulates
                 data-title="{{ text.cns_bc_dry_title }}"
                 disabled>
@@ -72,7 +73,7 @@
     <div class="bc-alert bc-alert--info" data-shown-when="simulated" role="status" hidden>
         <b>{{ <icon name="check-circle" size={13} /> }}{{ text.cns_bc_dry_ok }}</b>
         <p>{{ text.cns_bc_dry_about }}</p>
-        <ul data-warnings></ul>
+        <ul id="bc-warnings"></ul>
     </div>
     <p class="bc-reason" data-shown-when="incomplete">{{ <icon name="info" size={14} /> }}<span data-written="reason"></span></p>
     <button class="btn btn-primary bc-send" type="button" data-asks-to-send disabled>
@@ -81,7 +82,7 @@
         <small data-written="sendAbout"></small>
     </button>
     <div class="bc-halves">
-        <button class="btn btn-secondary" type="button" data-simulates disabled>
+        <button class="btn btn-secondary" type="submit" formaction="/admin/broadcast/simulate" data-simulates disabled>
             {{ <icon name="play" size={12} /> }}
             <span data-shown-when="rested">{{ text.cns_bc_dry }}</span>
             <span data-shown-when="drying" hidden>{{ text.cns_bc_drying }}</span>
@@ -126,23 +127,11 @@
 {% </discord_scope> %}
 {% </admin_card> %}
 {% endcomponent broadcast_preview %}
-{# What the last broadcast didn't reach. #}
+{# What the last broadcast didn't reach, written by `_broadcast_answer.html`. #}
 {% component broadcast_failures(text) %}
 <div data-shown-when="failed" hidden>
     {% <admin_card title={text.cns_bc_failures} icon="alert-triangle" tone="danger"> %}
-    <ul class="bc-failures" data-failures></ul>
-    <template data-failure="FAILED">
-        <li>
-            <p>{{ <admin_badge label={text.adm_announce_failed} tone="danger" size="sm" /> }}<b></b></p>
-            <small></small>
-        </li>
-    </template>
-    <template data-failure="SKIPPED">
-        <li>
-            <p>{{ <admin_badge label={text.cns_bc_rep_skipped} tone="warning" size="sm" /> }}<b></b></p>
-            <small></small>
-        </li>
-    </template>
+    <ul class="bc-failures" id="bc-failures"></ul>
     {% </admin_card> %}
 </div>
 {% endcomponent broadcast_failures %}

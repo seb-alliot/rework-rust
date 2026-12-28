@@ -15,8 +15,10 @@ use super::{
     Asked,
     saved::{Details, Join, Listed},
 };
+use base_discord::server_content::server::server;
 use comparisons::{QualityView, RetentionView, quality, retention};
 use dashboard_frame::{
+    layout::page_frame::image_url,
     people::{identity_card::Badge, shown_members::MemberFiles},
     visit::member_visit::Visit,
 };
@@ -41,8 +43,9 @@ pub struct Sheet {
     code: String,
     title: String,
     link: String,
-    /// The sheet of the server.
+    /// The sheet of the server, and its icon.
     server: Option<String>,
+    server_icon: Option<String>,
     banner_url: String,
     pictures: Vec<Picture>,
     badges: Vec<Badge>,
@@ -87,9 +90,14 @@ impl Sheet {
             urlencoding::encode(at.code),
             urlencoding::encode(at.zone.name())
         );
-        let details = visit.ask_bot::<Details>(&path).await;
+        let id = visit.guild_id();
+        let (details, server) = tokio::join!(visit.ask_bot::<Details>(&path), server(id));
+        let icon = server
+            .ok()
+            .and_then(|server| image_url("icons", id, server.as_ref().as_ref()?.icon.as_deref()));
         Self {
-            server: server_sheet(visit.guild_id(), visit.guild_id()),
+            server: server_sheet(id, id),
+            server_icon: icon,
             ..Self::of(details, listed, days, at)
         }
     }
@@ -106,6 +114,7 @@ impl Sheet {
             title: text_with("d7_inv_title", &[("code", at.code)]),
             link: format!("https://discord.gg/{code}"),
             server: None,
+            server_icon: None,
             banner_url: String::new(),
             pictures: Vec::new(),
             badges: Vec::new(),

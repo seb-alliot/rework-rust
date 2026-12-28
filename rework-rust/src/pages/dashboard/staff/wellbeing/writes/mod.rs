@@ -8,6 +8,7 @@ mod help_resources;
 mod network;
 mod own_words;
 mod people;
+mod printed_copy;
 
 use runique::{
     http::request::Request as Page,
@@ -40,6 +41,7 @@ pub use help_resources::{post_panel, save_resources};
 pub use network::{add_network_note, dismiss_signal};
 pub use own_words::{import_words, save_words, use_usual_steps};
 pub use people::{add_person_note, delete_person_note, extend_person_note, tag_person};
+pub use printed_copy::print_case;
 
 /// What a write tells the scripts of the page, which read again what it changed.
 struct Told {

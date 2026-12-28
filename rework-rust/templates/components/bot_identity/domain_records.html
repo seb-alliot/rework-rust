@@ -1,0 +1,49 @@
+{# The records the domain needs, and whether they were found once checked. #}
+{% component domain_records(identity, text) %}
+<div class="table-scroll">
+    <table class="cb-dns">
+        <thead>
+            <tr>
+                <th>{{ text.cbd_dns_type }}</th>
+                <th>{{ text.cbd_dns_name }}</th>
+                <th>{{ text.cbd_dns_value }}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set verification = identity.domain.verification %}
+            <tr>
+                <td>CNAME</td>
+                <td>
+                    {{ <copied_value value={identity.saved_host} text={text} /> }}
+                </td>
+                <td>
+                    {{ <copied_value value={identity.domain.target} text={text} /> }}
+                </td>
+                <td class="cb-dns__check{% if identity.is_pointing is not none %}{% if identity.is_pointing %} cb-ok{% else %} cb-missing{% endif %}{% endif %}">{% if identity.is_pointing is not none %}{% if identity.is_pointing %}{{ text.cbd_dns_ok }}{% else %}{{ text.cbd_dns_missing }}{% endif %}{% endif %}</td>
+            </tr>
+            <tr>
+                <td>TXT</td>
+                <td>
+                    {% if verification %}{{ <copied_value value={verification.name} text={text} /> }}{% endif %}
+                </td>
+                <td>
+                    {% if verification %}{{ <copied_value value={verification.value} text={text} /> }}{% endif %}
+                </td>
+                <td class="cb-dns__check{% if identity.has_record is not none %}{% if identity.has_record %} cb-ok{% else %} cb-missing{% endif %}{% endif %}">{% if identity.has_record is not none %}{% if identity.has_record %}{{ text.cbd_dns_ok }}{% else %}{{ text.cbd_dns_missing }}{% endif %}{% endif %}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+{% endcomponent domain_records %}
+{% component copied_value(value: string, text) %}
+<span class="cb-copy">{{ value }}
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            aria-label="{{ text.common_copy }}"
+            data-copied="{{ text.pf_copied }}"
+            data-copies-value="{{ value }}">
+        {{ <icon name="copy" size={14} /> }}
+    </button>
+</span>
+{% endcomponent copied_value %}

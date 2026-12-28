@@ -5,11 +5,9 @@
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/banned_words.css" %}'>
+          href='{% static "pages/administration/banned_words/banned_words.css" %}'>
 {% endblock styles %}
 {% block actions %}
     {% set text = words.text %}
@@ -18,14 +16,12 @@
         {{ text.cns_refresh }}
     </button>
     <button class="btn btn-secondary btn-md"
-            type="button"
-            data-writes="POST /api/admin/banned-words/cleanup"
-            data-changes-parts
+            type="submit"
+            form="console-action"
+            formaction="/admin/content/cleanup"
             data-confirms="{{ text.cns_wrd_clean_question }}"
             data-confirms-label="{{ text.cns_wrd_clean_yes }}"
-            data-confirms-tone="warning"
-            data-tells-why
-            data-says="{{ words.cleaned }}">
+            data-confirms-tone="warning">
         {{ <icon name="sparkles" size={13} /> }}
         {{ text.cns_wrd_clean }}
     </button>
@@ -67,20 +63,23 @@
                     </div>
                     {% for row in words.rows %}
                         <form class="word-line"
-                              data-writes="PATCH /api/admin/banned-words/{{ row.id }}"
-                              data-saves-itself
-                              data-stays
-                              data-tells-why
-                              data-says="{{ text.acnt_global_word_updated }}">
+                              method="post"
+                              action="/admin/content/words/{{ row.id }}"
+                              hx-post="/admin/content/words/{{ row.id }}"
+                              hx-trigger="submit, input delay:650ms"
+                              hx-swap="none">
+                            <input type="hidden" name="runique_form" value="word">
+                            {% csrf %}
                             {{ <banned_word_fields text={text} categories={words.categories} word={row.word} category={row.category} is_on={row.is_on} turn_on={row.turn_on} /> }}
                             <button class="btn btn-danger btn-sm btn-icon"
-                                    type="button"
+                                    type="submit"
+                                    form="console-action"
+                                    formaction="/admin/content/words/{{ row.id }}/remove"
                                     title="{{ text.common_delete }}"
                                     aria-label="{{ row.remove }}"
-                                    data-writes="DELETE /api/admin/banned-words/{{ row.id }}"
                                     data-confirms="{{ row.remove_question }}"
                                     data-confirms-label="{{ text.common_delete }}"
-                                    data-tells-why>{{ <icon name="trash" size={13} /> }}</button>
+                                    data-confirms-tone="danger">{{ <icon name="trash" size={13} /> }}</button>
                         </form>
                     {% endfor %}
                 </div>
@@ -96,12 +95,7 @@
             </footer>
         </section>
         {% <admin_card title={text.cns_wrd_import} description={text.cns_wrd_import_about} icon="upload" tone="primary"> %}
-        <form class="word-import"
-              id="word-import"
-              data-writes="POST /api/admin/banned-words"
-              data-changes-parts
-              data-tells-why
-              data-says="{{ words.imported }}">
+        {% <action_form address="/admin/content/words" id="word-import" class="word-import" named="imported_words" answers_parts={true}> %}
             <p class="word-import__about">{{ text.cns_wrd_import_format }}</p>
             <textarea class="input is-code"
                       rows="6"
@@ -134,7 +128,7 @@
                 </header>
                 <div class="word-list" data-drafts></div>
                 <template>
-                    <fieldset class="word-line" data-item="words">
+                    <fieldset class="word-line">
                         {{ <banned_word_fields text={text} categories={words.categories} /> }}
                         <button class="btn btn-ghost btn-sm btn-icon"
                                 type="button"
@@ -144,15 +138,15 @@
                     </fieldset>
                 </template>
             </section>
-        </form>
+        {% </action_form> %}
         {% </admin_card> %}
     </div>
 {% endblock content %}
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/typed_search.js" %}'></script>
+            src='{% static "pages/administration/shared/typed_search.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/moderation/banned_words.js" %}'></script>
+            src='{% static "pages/administration/banned_words/banned_words.js" %}'></script>
 {% endblock scripts %}

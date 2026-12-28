@@ -1,18 +1,19 @@
 {# The pages of the member themself: their space, their servers, their Wrapped, and the
    setup of a server. `show_part.js` shows one in the place of another: what changes with
    it is in `#main-content`, and on the body. The browser loads the others, such as the
-   dashboard, whose frame isn't the same. It loads the setup too when coming from a page
-   without htmx, which the setup alone needs.
+   dashboard, whose frame isn't the same. It loads one with htmx too when coming from a
+   page without it: a script that isn't a module comes with its page only.
      page_said      what the scripts read of the page on the body
      page           what it shows
      notices        its `<notices>`, which stay from a page to the next
      page_scripts   its scripts #}
 {% extends "layouts/public.html" %}
 {% block said %}
-    data-page-root="/" data-in-place='["/me", "/servers", "/wrapped", "/dashboard/*/onboarding/preview"]' {% block page_said %}{% endblock page_said %}
+    data-page-root="/" data-in-place='["/me", "/servers", "/wrapped", "/dashboard/*/onboarding"]' {% block page_said %}{% endblock page_said %}
 {% endblock said %}
 {% block content %}
     {% csrf %}
+    {{ <sign_out_form /> }}
     <div id="main-content" tabindex="-1">
         {% block page %}
         {% endblock page %}
@@ -26,5 +27,5 @@
     {# After those of the page, which may keep a click for themselves. #}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/navigation/show_part.js" %}'></script>
+            src='{% static "shared/navigation/show_part.js" %}'></script>
 {% endblock scripts %}

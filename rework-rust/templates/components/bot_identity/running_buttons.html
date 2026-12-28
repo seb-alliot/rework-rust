@@ -1,0 +1,36 @@
+{# Whether the own bot runs, and what starts or stops it. #}
+{% component running_buttons(identity, address: string, text) %}
+{% if not identity.is_missing and identity.allowed and identity.own_on and identity.has_token %}
+    <span class="cb-running{% if identity.is_running %} cb-running--on{% endif %}"
+          role="status"><span class="cb-running__dot"></span>
+        {% if identity.is_running %}
+            {{ text.cbx_status_online }}
+        {% else %}
+            {{ text.cbx_offline }}
+        {% endif %}
+    </span>
+    {% if identity.is_running %}
+        <button class="btn btn-secondary"
+                type="submit"
+                form="cb-changes"
+                formaction="{{ address }}/start"
+                {% if identity.next_read %}disabled{% endif %}>
+            {{ <icon name="refresh-cw" size={15} /> }}{{ text.cbd_restart }}
+        </button>
+        {% if not identity.switched %}
+            <button class="btn btn-danger"
+                    type="submit"
+                    form="cb-changes"
+                    formaction="{{ address }}/stop">{{ text.cbx_stop }}</button>
+        {% endif %}
+    {% else %}
+        <button class="btn btn-primary"
+                type="submit"
+                form="cb-changes"
+                formaction="{{ address }}/start"
+                {% if identity.next_read %}disabled{% endif %}>
+            {{ <icon name="play" size={15} /> }}{{ text.cbx_start }}
+        </button>
+    {% endif %}
+{% endif %}
+{% endcomponent running_buttons %}

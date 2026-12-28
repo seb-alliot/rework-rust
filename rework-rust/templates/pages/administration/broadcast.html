@@ -5,8 +5,6 @@
           href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/checkbox.css" %}'>
@@ -18,7 +16,7 @@
     <link rel="stylesheet"
           href='{% static "components/discord/embed_preview.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/administration/broadcast.css" %}'>
+          href='{% static "pages/administration/broadcast/broadcast.css" %}'>
 {% endblock styles %}
 {% block actions %}
     <button class="btn btn-secondary btn-md" type="button" data-rereads>
@@ -40,7 +38,9 @@
             {{ <filters label={text.cns_bc_views} filters={broadcast.views} /> }}
         </div>
         <div data-panel="tab:compose" {% if view != "compose" %}hidden{% endif %}>
-            <form class="console__parts" id="announcement" autocomplete="off" novalidate>
+            {% <action_form id="announcement" address="/admin/broadcast/simulate" class="console__parts" named="announcement" asks_bot={true} unchecked={true} target="#bc-warnings" swap="outerHTML" sync="this:drop"> %}
+                {# Enter in a field sends nothing: the first button is the one it presses. #}
+                <button type="submit" disabled hidden></button>
                 {{ <broadcast_bar broadcast={broadcast} text={text} /> }}
                 <div class="bc-columns">
                     <div class="console__parts">
@@ -55,7 +55,7 @@
                         {{ <broadcast_failures text={text} /> }}
                     </div>
                 </div>
-            </form>
+            {% </action_form> %}
         </div>
         <div data-panel="tab:media" {% if view != "media" %}hidden{% endif %}>
             <div id="bc-media" data-live-part="">
@@ -76,7 +76,7 @@
             {% </admin_card> %}
         </div>
         <div data-panel="tab:channels" {% if view != "channels" %}hidden{% endif %}>
-            {{ <broadcast_channels channels={broadcast.channels} text={text} /> }}
+            {{ <broadcast_channels channels={broadcast.channels} followed={broadcast.followed} text={text} /> }}
         </div>
         <div data-panel="tab:history" {% if view != "history" %}hidden{% endif %}>
             {{ <broadcast_history history={broadcast.history} text={text} /> }}
@@ -92,29 +92,29 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/navigation/shown_panels.js" %}'></script>
+            src='{% static "shared/navigation/shown_panels.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+            src='{% static "pages/administration/shared/searched_list.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/shared/opened_drawer.js" %}'></script>
+            src='{% static "pages/administration/shared/opened_drawer.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/communication/broadcast/pictures.js" %}'></script>
+            src='{% static "pages/administration/broadcast/pictures.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/communication/broadcast/text_tools.js" %}'></script>
+            src='{% static "pages/administration/broadcast/text_tools.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/communication/broadcast/preview.js" %}'></script>
+            src='{% static "pages/administration/broadcast/preview.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/communication/broadcast/compose.js" %}'></script>
+            src='{% static "pages/administration/broadcast/compose.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/communication/broadcast/channels.js" %}'></script>
+            src='{% static "pages/administration/broadcast/channels.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/communication/broadcast/history.js" %}'></script>
+            src='{% static "pages/administration/broadcast/history.js" %}'></script>
 {% endblock scripts %}

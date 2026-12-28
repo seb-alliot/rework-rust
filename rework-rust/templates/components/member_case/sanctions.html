@@ -1,6 +1,6 @@
 {# `sanctions`: a `SanctionsTab` of
    `pages/dashboard/moderation/member_case/sanctions.rs`. #}
-{% component case_sanctions(sanctions, api: string, in_window: bool, text) %}
+{% component case_sanctions(sanctions, in_window: bool, text) %}
 {% if sanctions.elsewhere %}
     {% set elsewhere = sanctions.elsewhere %}
     {% set breakdown -%}
@@ -82,7 +82,7 @@
 {% if sanctions.dossier %}
     {# What the report is sent with. #}
     {{ <action_form id="sc-actions" hidden={true} /> }}
-    {{ <sanction_dossier dossier={sanctions.dossier} api={api} text={text} /> }}
+    {{ <sanction_dossier dossier={sanctions.dossier} text={text} /> }}
 {% endif %}
 {% endcomponent case_sanctions %}
 {# `look`: a `Look` of the same file. #}

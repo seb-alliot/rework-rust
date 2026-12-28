@@ -44,10 +44,10 @@
        href="{{ row.href }}"
 {% else %}
     <button class="palette__row"
-            type="button"
+            type="{% if row.does == "logout" %}submit{% else %}button{% endif %}"
             {% if row.does in ["light", "dark"] %}data-theme-choice="{{ row.does }}"{% endif %}
             {% if row.does in ["feedback", "missing"] %}data-opens-feedback{% endif %}
-            {% if row.does == "logout" %}data-signs-out{% endif %}
+            {% if row.does == "logout" %}form="sign-out"{% endif %}
             data-does="{{ row.does }}"
 {% endif %}
        role="option"

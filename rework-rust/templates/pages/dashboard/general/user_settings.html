@@ -4,7 +4,6 @@
     {{ settings.text.us_title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/stat.css" %}'>
@@ -13,14 +12,16 @@
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/list_group.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/general/user_settings.css" %}'>
+          href='{% static "pages/dashboard/general/user_settings/user_settings.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "pages/dashboard/general/user_settings/widget.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/general/_user_settings_content.html" %}
     {{ <color_window text={settings.text} /> }}
 {% endblock content %}
 {% block scripts %}
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/general/user_settings/widget.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/shared/messages/notification_sounds.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/general/user_settings/preferences.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "pages/dashboard/general/user_settings/widget.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "shared/messages/notification_sounds.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "pages/dashboard/general/user_settings/preferences.js" %}'></script>
 {% endblock scripts %}

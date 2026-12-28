@@ -1,0 +1,41 @@
+{# `part`: a `PrintedCopy` of `pages/dashboard/staff/wellbeing/cases/printed_copy.rs`.
+   `printed_copy.js` puts it in the window it is printed from, with its style: a `p`
+   keeps its spaces there. #}
+<template data-printed-title="{{ part.title }}"
+          data-printed-css='{% static "pages/dashboard/staff/wellbeing/printed_copy.css" %}'>
+    <div class="mark" aria-hidden="true">
+        {% for each in range(end=12) %}<span>{{ part.mark }}</span>{% endfor %}
+    </div>
+    <h1>{{ part.title }}</h1>
+    <p class="meta">{{ part.under }}</p>
+    {% if part.summary %}
+        <h2>{{ part.text.wb_summary }}</h2>
+        <p>{{ part.summary }}</p>
+    {% endif %}
+    {% if part.notes %}
+        <h2>{{ part.text.wb_export_notes }}</h2>
+        {% for note in part.notes %}
+            <div class="note">
+                <p class="meta">{{ note.by }}</p>
+                <p>{{ note.content }}</p>
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% if part.tasks %}
+        <h2>{{ part.text.wb_tasks_title }}</h2>
+        <ul>
+            {% for task in part.tasks %}
+                <li>{% if task.is_done %}[x]{% else %}[ ]{% endif %} {{ task.label }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if part.documents %}
+        <h2>{{ part.text.wb_attachments_title }}</h2>
+        <ul>
+            {% for document in part.documents %}
+                <li>{{ document }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <footer>{{ part.by }}</footer>
+</template>

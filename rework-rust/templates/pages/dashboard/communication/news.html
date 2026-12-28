@@ -8,13 +8,10 @@
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/inline_feedback.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/communication/news.css" %}'>
+          href='{% static "pages/dashboard/communication/news/news.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/communication/_news_content.html" %}
@@ -31,5 +28,5 @@
             src='{% static "components/forms/search_select.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/communication/news.js" %}'></script>
+            src='{% static "pages/dashboard/communication/news/news.js" %}'></script>
 {% endblock scripts %}

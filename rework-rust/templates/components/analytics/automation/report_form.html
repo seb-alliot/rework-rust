@@ -1,0 +1,85 @@
+{# The dialog of a scheduled report: the form `ReportSchedule` of
+   `src/formulaires/analytics/`. #}
+{% component analytics_report_form(form, reports, text, @csrf_token: string) %}
+{% <modal id={form.dialog} title={form.title} close_label={text.common_close}> %}
+<form class="automation__form"
+      method="post"
+      action="{{ form.save_to }}"
+      hx-post="{{ form.save_to }}"
+      hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="runique_form" value="report">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if form.is_on %}<input type="hidden" name="enabled" value="on">{% endif %}
+    <div class="automation__grid automation__grid--three">
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-frequency">{{ text.anx_rep_f_frequency }}</label>
+            <select class="input" id="{{ form.dialog }}-frequency" name="frequency">
+                <option value="weekly"{% if form.frequency == "weekly" %} selected{% endif %}>{{ text.anx_rep_weekly }}</option>
+                <option value="monthly"
+                        {% if form.frequency == "monthly" %}selected{% endif %}>{{ text.anx_rep_monthly }}</option>
+            </select>
+        </div>
+        <div class="field"
+             data-when="frequency"
+             data-is="weekly"
+             {% if form.frequency != "weekly" %}hidden{% endif %}>
+            <label class="field__label" for="{{ form.dialog }}-weekday">{{ text.anx_rep_f_weekday }}</label>
+            <select class="input" id="{{ form.dialog }}-weekday" name="weekday">
+                {% for day in reports.weekdays %}
+                    <option value="{{ day.id }}"
+                            {% if day.id == form.weekday %}selected{% endif %}>{{ day.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field"
+             data-when="frequency"
+             data-is="monthly"
+             {% if form.frequency != "monthly" %}hidden{% endif %}>
+            <label class="field__label" for="{{ form.dialog }}-monthday">{{ text.anx_rep_f_monthday }}</label>
+            <select class="input" id="{{ form.dialog }}-monthday" name="monthDay">
+                {% for day in reports.month_days %}
+                    <option value="{{ day }}"{% if day == form.month_day %} selected{% endif %}>{{ day }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-hour">{{ text.anx_rep_f_hour }}</label>
+            <select class="input" id="{{ form.dialog }}-hour" name="hour">
+                {% for hour in reports.hours %}
+                    <option value="{{ hour.id }}"
+                            {% if hour.id == form.hour %}selected{% endif %}>{{ hour.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <fieldset class="field automation__part">
+        <legend class="field__label">{{ text.anx_rep_f_sections }}</legend>
+        <div class="automation__pills">
+            {% for section in reports.sections %}
+                <label class="automation__pill">
+                    <input type="checkbox"
+                           name="sections"
+                           value="{{ section.id }}"
+                           {% if section.id in form.sections %}checked{% endif %}>
+                    {{ section.label }}
+                </label>
+            {% endfor %}
+        </div>
+    </fieldset>
+    {{ <analytics_recipients
+        prefix={form.dialog}
+        channel_name="channelId"
+        users_name="userIds"
+        channel={form.channel_id}
+        users={form.user_ids}
+        recipients={reports.recipients}
+        text={text}
+    /> }}
+    <p class="automation__note">{{ text.anx_rep_tz_note }}</p>
+    <div class="automation__end">
+        <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.anx_note_cancel }}</button>
+        <button class="btn btn-primary btn-md" type="submit">{{ text.anx_alert_save }}</button>
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent analytics_report_form %}

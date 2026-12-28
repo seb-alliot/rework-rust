@@ -1,0 +1,67 @@
+{# The detections shown. Of `_double_accounts.html`. #}
+<div class="da-detections">
+    {% for d in found.shown %}
+        <article class="da-detection">
+            <div class="da-detection__main">
+                <div class="da-detection__head">
+                    {{ <linked_user member={d.member} /> }}
+                    {% if d.score is not none %}<span class="da-score da-risk--{{ d.risk }}">{{ d.score }}/100</span>{% endif %}
+                    <span class="da-badge da-badge--{% if d.is_on_server %}validated{% else %}left{% endif %}">
+                        {% if d.is_on_server %}
+                            {{ text.da_member_present }}
+                        {% else %}
+                            {{ text.da_member_left }}
+                        {% endif %}
+                    </span>
+                </div>
+                <p class="da-quiet da-mono">{{ d.handle }}</p>
+                <p class="da-quiet">{{ d.age }}</p>
+                {% if d.alts %}
+                    <div class="da-alts">
+                        {{ <icon name="link-2" size={11} /> }}<span class="da-quiet">{{ text.da_alts_label }}</span>
+                        {% for alt in d.alts %}{{ <linked_user member={alt} /> }}{% endfor %}
+                    </div>
+                {% endif %}
+                {% if d.reasons %}
+                    <div class="da-reasons">
+                        {% for reason in d.reasons %}
+                            <p>
+                                <b>{{ reason.score }}pts</b> {{ reason.label }}
+                            </p>
+                        {% endfor %}
+                        {% if d.more %}<p class="da-quiet">{{ d.more }}</p>{% endif %}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="da-detection__actions">
+                {% if d.first_alt and accounts.may_moderate %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="submit"
+                            form="da-actions"
+                            formaction="{{ accounts.page }}/detections/{{ d.id }}/link"
+                            name="altUserId"
+                            value="{{ d.first_alt }}">
+                        {{ <icon name="link-2" size={12} /> }}{{ text.da_link }}
+                    </button>
+                {% endif %}
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ d.report }}"
+                   hx-boost="true"
+                   hx-target="#da-report-place"
+                   hx-select="#da-report-place">{{ <icon
+                    name="file-search"
+                    size={12}
+                /> }}{{ text.da_report }}</a>
+                {% if accounts.may_moderate %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="submit"
+                            form="da-actions"
+                            formaction="{{ accounts.page }}/detections/{{ d.id }}/dismiss"
+                            data-undo="{{ text.da_detection_dismissed }}">
+                        {{ <icon name="x" size={12} /> }}{{ text.da_ignore }}
+                    </button>
+                {% endif %}
+            </div>
+        </article>
+    {% endfor %}
+</div>

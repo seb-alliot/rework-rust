@@ -46,10 +46,9 @@
     </button>
 </li>
 {% endcomponent wb_case_row %}
-{% component wb_case_list(list, api: string, here: string, text) %}
+{% component wb_case_list(list, here: string, text) %}
 <section class="wb-list"
          id="wb-list"
-         data-api="{{ api }}"
          {% if list.asked %}data-asked="{{ list.asked }}"{% endif %}
          data-load-failed="{{ text.toast_wb_load_failed }}">
     <h3 class="wb-heading">

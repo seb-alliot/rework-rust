@@ -2,11 +2,10 @@
 // preview. Arrows move the one picked by 1, by 10 with Shift; Delete removes it.
 import { notices } from 'kotbo/notices';
 import { onPart } from 'kotbo/page';
-import { send } from 'kotbo/send';
 import { bindFields, showFields } from 'kotbo/studio-bound-fields';
 import { cleanName } from 'kotbo/studio-emoji-row-drawing';
 import { readIcons, startPicker } from 'kotbo/studio-icon-picker';
-import { HEAVIEST, addressOf, base64Of, contentOf, download, painted, pngOf } from 'kotbo/studio-image-files';
+import { HEAVIEST, addressOf, base64Of, contentOf, download, painted, pngOf, sendDrawn } from 'kotbo/studio-image-files';
 import { ICON_SIZE, newId, newLayer, roleIconSvg, shapeMarkup, usualShape } from 'kotbo/studio-role-icon-drawing';
 
 const HALF = ICON_SIZE / 2;
@@ -233,8 +232,8 @@ async function start(root) {
     try {
       const blob = await png();
       if (blob) await work(blob);
-    } catch ({ reason }) {
-      notices.error(typeof reason === 'string' ? reason : said.failed);
+    } catch {
+      notices.error(said.unrendered);
     }
     isBusy = false;
     button.removeAttribute('aria-busy');
@@ -242,14 +241,12 @@ async function start(root) {
   }
 
   part('applies').addEventListener('click', ({ currentTarget }) => during(currentTarget, async (blob) => {
-    const { value: roleId, selectedOptions: [{ textContent: name }] } = role;
-    await send('POST', root.dataset.roleImage, { roleId, mimeType: blob.type, data: await base64Of(blob) });
-    notices.success(said.role_done.replace('{name}', name));
+    const { value: roleId } = role;
+    await sendDrawn(root, 'role_icon', { roleId, mimeType: blob.type, data: await base64Of(blob) });
   }));
   part('sends-emoji').addEventListener('click', ({ currentTarget }) => during(currentTarget, async (blob) => {
     const name = cleanName(part('emoji-name').value).slice(0, 32) || 'role_icon';
-    const { created } = await send('POST', root.dataset.emojis, { name, mimeType: blob.type, data: await base64Of(blob) });
-    notices.success(said.emoji_done.replace('{mention}', created?.mention ?? name));
+    await sendDrawn(root, 'drawn_emojis', { name, mimeType: blob.type, data: await base64Of(blob) });
   }));
   part('downloads').addEventListener('click', async () => {
     const blob = await png();

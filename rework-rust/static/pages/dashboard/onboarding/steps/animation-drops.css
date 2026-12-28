@@ -1,0 +1,2 @@
+.drops-step { display: grid; gap: 1.75rem; }
+.drops-step > * { min-width: 0; }

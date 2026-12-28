@@ -1,0 +1,38 @@
+{# A channel to pick, or that the bot makes. `picker`: a `ChannelPicker` of
+   `pages/dashboard/onboarding/channel_picker.rs`; `channel_picker.js` runs it. #}
+{% component onboarding_channel_picker(picker) %}
+<div class="onboarding-picker"
+     data-channel-picker
+     data-suggested="{{ picker.suggested }}"
+     {% if picker.makes_only_first %}data-makes-only-first{% endif %}
+     data-said="{{ picker.said | json_encode }}">
+    <label class="onboarding-picker__label" for="{{ picker.id }}">{{ picker.label }}</label>
+    {{ <searchable_select
+        id={picker.id}
+        name="channel"
+        options={picker.channels}
+        placeholder={picker.none}
+        show_id={false}
+    /> }}
+    {% if picker.hint %}<p class="onboarding-picker__hint">{{ picker.hint }}</p>{% endif %}
+    <button class="onboarding-picker__make"
+            type="button"
+            aria-busy="false"
+            data-makes-channel
+            data-waits>
+        {{ <icon name="plus" size={14} /> }}{{ <icon name="refresh-cw" size={14} /> }}
+        <span class="onboarding-picker__create">{{ picker.create }}</span>
+        <span class="onboarding-picker__creating">{{ picker.creating }}</span>
+    </button>
+    {% <action_form
+        address={picker.address}
+        class="onboarding-picker__form"
+        named={picker.form}
+        swap="none"
+        asks_bot={true}
+        hidden={true}
+    > %}
+    <input type="hidden" name="purpose" value="{{ picker.purpose }}">
+    {% </action_form> %}
+</div>
+{% endcomponent onboarding_channel_picker %}

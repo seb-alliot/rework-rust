@@ -10,8 +10,6 @@
     <link rel="stylesheet"
           href='{% static "components/discord/conversation.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/multi_select.css" %}'>
@@ -21,7 +19,7 @@
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/logs/settings.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/log_settings.css" %}'>
+          href='{% static "pages/dashboard/moderation/log_settings/log_settings.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = log_settings.text %}
@@ -78,6 +76,6 @@
                 src='{% static "components/logs/type_settings.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/moderation/log_settings.js" %}'></script>
+                src='{% static "pages/dashboard/moderation/log_settings/log_settings.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

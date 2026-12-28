@@ -1,0 +1,171 @@
+{# When and how the birthdays are announced: `content.announcement`. #}
+{% set tab = content.announcement %}
+<form class="stack"
+      id="birthday-announcement"
+      method="post"
+      action="{{ address }}/announcement"
+      hx-post="{{ address }}/announcement"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-asks-bot
+      data-guards>
+    <input type="hidden" name="runique_form" value="birthdays">
+    {% csrf %}
+    <fieldset class="stack settings-form"
+              {% if not content.may_manage %}disabled{% endif %}>
+        {% <section_card title={text.bdy_section_when_title} description={text.bdy_section_when_desc} icon="clock"> %}
+        <div class="field-pair">
+            {% <field
+                id="channel"
+                label={text.bdy_channel_label}
+                hint={text.bdy_channel_hint}
+            > %}{{ <searchable_select
+                id="channel"
+                name="channelId"
+                options={tab.channels}
+                value={settings.channel_id or ""}
+                placeholder={text.bdy_channel_none}
+                described_by="channel-help"
+                show_id={false}
+            /> }}{% </field> %}
+            {% <field id="hour" label={text.bdy_hour_label} hint={text.bdy_hour_hint}> %}
+            <select class="input"
+                    id="hour"
+                    name="announceHour"
+                    aria-describedby="hour-help">
+                {% for hour in tab.hours %}
+                    <option value="{{ hour.value }}"
+                            {% if hour.value == settings.announce_hour %}selected{% endif %}>
+                        {{ hour.label }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.bdy_section_messages_title} description={text.bdy_section_messages_desc} icon="message-square"> %}
+        <div class="stack">
+            {{ <macro_field
+                name="message"
+                label={text.bdy_message_label}
+                marks={tab.member_marks}
+                value={settings.message or ""}
+                hint={tab.message_hint}
+                placeholder={text.bdy_message_placeholder}
+                max_length={tab.longest}
+            /> }}
+            <div class="field" data-rows data-most="{{ tab.most_extras }}">
+                <p class="field__label">{{ text.bdy_extra_label }}</p>
+                <p class="field__hint">{{ tab.extra_hint }}</p>
+                {% for message in tab.extras %}
+                    {{ <extra_message message={message} text={text} marks={tab.member_marks} max_length={tab.longest} /> }}
+                {% endfor %}
+                <div>
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-adds
+                            hx-get="{{ address }}/announcement/messages/new"
+                            hx-include="closest [data-rows]"
+                            hx-target="closest div"
+                            hx-swap="beforebegin"
+                            hx-sync="this:queue all">
+                        {{ <icon name="plus" size={15} /> }}{{ text.bdy_extra_add }}
+                    </button>
+                </div>
+            </div>
+            {{ <macro_field
+                name="groupMessage"
+                label={text.bdy_group_label}
+                marks={tab.group_marks}
+                value={settings.group_message or ""}
+                hint={text.bdy_group_hint}
+                placeholder={text.bdy_default_group}
+                rows={2}
+                max_length={tab.longest}
+            /> }}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.bdy_section_style_title} description={text.bdy_section_style_desc} icon="palette"> %}
+        <div class="settings-list">
+            {% <settings_row
+                label={text.bdy_embed_label}
+                description={text.bdy_embed_hint}
+            > %}{{ <toggle
+                name="embedEnabled"
+                label={text.bdy_embed_label}
+                checked={settings.embed_enabled}
+            /> }}{% </settings_row> %}
+            <div class="shown-with-embed">
+                {% <settings_row label={text.bdy_embed_color_label} label_for="color"> %}
+                <input class="color-input"
+                       id="color"
+                       type="color"
+                       name="embedColor"
+                       value="{{ tab.color }}">
+                {% </settings_row> %}
+            </div>
+            {% <settings_row
+                label={text.bdy_wish_label}
+                description={text.bdy_wish_hint}
+            > %}{{ <toggle
+                name="wishButton"
+                label={text.bdy_wish_label}
+                checked={settings.wish_button}
+            /> }}{% </settings_row> %}
+            {% <field id="image" label={text.bdy_image_label} hint={text.bdy_image_hint}> %}
+            <input class="input"
+                   id="image"
+                   type="url"
+                   name="imageUrl"
+                   value="{{ settings.image_url or "" }}"
+                   placeholder="https://"
+                   pattern="https://.+"
+                   maxlength="500"
+                   aria-describedby="image-help">
+            {% </field> %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.bdy_section_dm_title} description={text.bdy_section_dm_desc} icon="mail"> %}
+        <div class="settings-list">
+            {% <settings_row
+                label={text.bdy_dm_label}
+                description={text.bdy_dm_hint}
+            > %}{{ <toggle
+                name="dmEnabled"
+                label={text.bdy_dm_label}
+                checked={settings.dm_enabled}
+            /> }}{% </settings_row> %}
+            <div class="shown-with-dm">
+                {{ <macro_field
+                    name="dmMessage"
+                    label={text.bdy_dm_message_label}
+                    marks={tab.member_marks}
+                    value={settings.dm_message or ""}
+                    hint={tab.dm_hint}
+                    placeholder={tab.dm_placeholder}
+                    rows={2}
+                    max_length={tab.longest}
+                /> }}
+            </div>
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.bdy_preview_heading} description={text.bdy_section_preview_desc} icon="eye"> %}
+        <div class="stack">
+            {{ <birthday_live_preview example={tab.example} text={text} /> }}
+            {% if settings.extra_messages %}<p class="field__hint">{{ text.bdy_preview_variants }}</p>{% endif %}
+            {% if content.may_manage %}
+                <div class="birthday-try">
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            hx-post="{{ address }}/announcement/test"
+                            hx-disabled-elt="this"
+                            data-asks-bot>
+                        {{ <icon name="send" size={15} /> }}{{ text.bdy_test_send }}
+                    </button>
+                    <p class="field__hint">{{ text.bdy_test_hint }}</p>
+                </div>
+            {% endif %}
+        </div>
+        {% </section_card> %}
+    </fieldset>
+    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
+</form>

@@ -1,4 +1,5 @@
-//! What the page changes, all of it by the bot, which edits its messages on Discord.
+//! What the page changes: by the bot, which edits its messages on Discord, but for the
+//! doing lists a suggestion is pinned in.
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -7,10 +8,11 @@ use runique::{
     },
 };
 
-use super::{Asked, PATH, show};
+use super::{Asked, MODULE, PATH, show};
 use base_web::response::Failure;
 use dashboard_frame::{
     community::bot_deeds::ask_bot,
+    staff::answers::{answer_of_write, named},
     visit::{
         member_visit::{OwnVisit, Visit},
         opened_page::OpenedPage,
@@ -78,6 +80,30 @@ pub async fn change_suggestion(
     answer(&engine, &visit, request, written, said).await
 }
 
+/// `POST /suggestions/items/{suggestion_id}/pins/{list_id}`: in a doing list.
+pub async fn pin(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let (id, list_id) = (named(&request, "suggestion_id"), named(&request, "list_id"));
+    let pinned = answer_of_write(list_pins::pin(&visit, &list_id, MODULE, &id)).await;
+    answer(&engine, &visit, request, pinned.map(drop), "").await
+}
+
+/// `POST /suggestions/items/{suggestion_id}/pins/{list_id}/{pin_id}/remove`.
+pub async fn unpin(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let (list_id, pin_id) = (named(&request, "list_id"), named(&request, "pin_id"));
+    let removed = answer_of_write(list_pins::unpin(&visit, &list_id, &pin_id)).await;
+    answer(&engine, &visit, request, removed.map(drop), "").await
+}
+
 /// `POST /suggestions/messages/refresh`: the bot goes on once it has answered, and the
 /// page stays as it is.
 pub async fn refresh_messages(
@@ -102,7 +128,8 @@ pub async fn refresh_messages(
     ))
 }
 
-/// The tab the form was sent from, which says `said`; or why it was refused.
+/// The tab the form was sent from, which says `said` unless it is empty; or why it was
+/// refused.
 async fn answer(
     engine: &AEngine,
     visit: &Visit,
@@ -114,11 +141,19 @@ async fn answer(
     if let Err(failure) = written {
         return Ok(refused(&request, failure, &opened.address()).await);
     }
-    let said = text(said);
+    let said = if said.is_empty() {
+        String::new()
+    } else {
+        text(said)
+    };
     if !is_from_htmx(&request.headers) {
         return Ok(opened.again(&request, &said).await);
     }
     let asked = opened.asked::<Asked>();
     let page = show(engine, visit, request, &opened.tab, &asked).await?;
-    Ok(with_failure_message(page, &said))
+    Ok(if said.is_empty() {
+        page
+    } else {
+        with_failure_message(page, &said)
+    })
 }

@@ -1,0 +1,148 @@
+{# The tickets of a view: `inbox`, an `Inbox` of `pages/dashboard/staff/tickets/inbox/mod.rs`. #}
+{% component ticket_inbox_list(inbox, text) %}
+{% set opened = inbox.opened %}
+        <section class="tk-pane tk-list" aria-label="{{ text.th_views }}">
+            <div class="inbox-chips"
+                 role="radiogroup"
+                 aria-label="{{ text.th_views }}">
+                {% for group in inbox.groups %}
+                    {% for entry in group.entries %}
+                        <a class="inbox-chip"
+                           href="{{ entry.link }}"
+                           role="radio"
+                           aria-checked="{% if entry.is_on %}true{% else %}false{% endif %}">{{ entry.label }}
+                            {% if entry.count is not none %}<span class="inbox-chip__count">{{ entry.count }}</span>{% endif %}
+                        </a>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+            <div class="inbox-head">
+                <button class="inbox-view"
+                        type="button"
+                        popovertarget="inbox-views"
+                        aria-haspopup="listbox"
+                        aria-label="{{ text.th_views }}">
+                    <span class="inbox-view__current"><span class="inbox-view__label">{{ inbox.current.label }}</span>
+                    {% if inbox.current.count is not none %}<span class="inbox-view__count">{{ inbox.current.count }}</span>{% endif %}
+                </span>
+                {{ <icon name="chevron-down" size={14} /> }}
+            </button>
+            <nav class="menu inbox-menu"
+                 id="inbox-views"
+                 popover
+                 aria-label="{{ text.th_views }}">
+                {% for group in inbox.groups %}
+                    <p class="inbox-menu__group">{{ group.title }}</p>
+                    {% for entry in group.entries %}
+                        <a class="menu__item inbox-menu__item"
+                           href="{{ entry.link }}"
+                           {% if entry.is_on %}aria-current="true"{% endif %}>
+                            <span class="inbox-menu__label">{{ entry.label }}</span>
+                            <span class="inbox-menu__end">
+                                {% if entry.count is not none %}<span class="inbox-menu__count">{{ entry.count }}</span>{% endif %}
+                                {% if entry.is_on %}{{ <icon name="check" size={14} /> }}{% endif %}
+                            </span>
+                        </a>
+                    {% endfor %}
+                {% endfor %}
+            </nav>
+        </div>
+        <form class="inbox-search"
+              action="{{ inbox.base }}"
+              role="search"
+              data-in-place
+              data-inbox-search
+              data-first="{{ inbox.first or "" }}">
+            <input type="hidden"
+                   name="view"
+                   value="{% if inbox.view != "open" %}{{ inbox.view }}{% endif %}">
+            <input type="hidden"
+                   name="sort"
+                   value="{% if inbox.sort != "newest" %}{{ inbox.sort }}{% endif %}">
+            <input type="hidden"
+                   name="ticket"
+                   value="{% if opened %}{{ opened.id }}{% endif %}">
+            <label class="inbox-search__label">
+                <span class="sr-only">{{ text.th_search }}</span>
+                <span class="inbox-search__icon">{{ <icon name="search" size={14} /> }}</span>
+                <input class="input inbox-search__field"
+                       id="inbox-search"
+                       type="search"
+                       name="q"
+                       value="{{ inbox.query }}"
+                       placeholder="{{ text.th_search_placeholder }}"
+                       aria-keyshortcuts="/"
+                       autocomplete="off">
+            </label>
+            {% if inbox.query %}
+            <span class="inbox-search__end"><kbd class="kbd-key">{{ text.tkt2_esc }}</kbd>
+            <button class="inbox-clear"
+                    type="button"
+                    aria-label="{{ text.tkt2_clear_search }}"
+                    data-inbox-clear>
+                {{ <icon name="x" size={12} /> }}
+            </button>
+        </span>
+    {% else %}
+        <kbd class="kbd-key inbox-search__kbd" aria-hidden="true">Ctrl F</kbd>
+    {% endif %}
+</form>
+<div class="inbox-meta">
+    <span>{{ inbox.count }}</span>
+    <a class="inbox-meta__sort" href="{{ inbox.sort_link }}">{{ inbox.sort_label }}{{ <icon name="chevron-down" size={11} /> }}</a>
+</div>
+<div class="inbox-rows" role="listbox" aria-label="{{ text.th_views }}">
+    {% if inbox.rows is none %}
+        <div class="inbox-empty">
+            {{ <callout text={text.e1_tickets_err_load_system} level="danger" /> }}
+        </div>
+    {% elif not inbox.rows %}
+        <div class="inbox-empty">
+            <p class="inbox-empty__title">{{ inbox.empty_title }}</p>
+            <p class="inbox-empty__text">{{ text.th_empty_desc }}</p>
+        </div>
+    {% else %}
+        <div data-items>
+            {% for row in inbox.rows %}
+                <a class="inbox-row{% if row.is_on %} inbox-row--active{% endif %}"
+                   id="inbox-row-{{ row.id }}"
+                   href="{{ row.link }}"
+                   role="option"
+                   aria-selected="{% if row.is_on %}true{% else %}false{% endif %}"
+                   data-style="--i: {% if loop.index0 < 8 %}{{ loop.index0 }}{% else %}8{% endif %}">
+                    <span class="inbox-row__face">
+                        {% if row.avatar %}
+                            <img class="inbox-row__avatar"
+                                 src="{{ row.avatar }}"
+                                 alt=""
+                                 loading="lazy">
+                        {% else %}
+                            <span class="inbox-row__avatar inbox-row__avatar--none">{{ row.initial }}</span>
+                        {% endif %}
+                        <span class="inbox-dot inbox-dot--{{ row.tone }}"
+                              title="{{ text.tkt2_status_dot }}"></span>
+                    </span>
+                    <span class="inbox-row__main">
+                        <span class="inbox-row__top">
+                            <span class="inbox-row__name">{{ row.name }}</span>
+                            <span class="inbox-row__age{% if row.is_breached %} inbox-row__age--late{% endif %}"
+                                  title="{{ row.created }}">{{ row.age }}</span>
+                        </span>
+                        <span class="inbox-row__subject">{{ row.subject }}</span>
+                        {{ <origin_badge name={row.origin} /> }}
+                        <span class="inbox-pills">
+                            <span class="inbox-pill inbox-pill--{{ row.tone }}">{{ row.status }}</span>
+                            {% if row.is_breached %}<span class="inbox-pill inbox-pill--bad">{{ text.th_view_breached }}</span>{% endif %}
+                            {% if row.priority %}<span class="inbox-pill inbox-pill--warn">{{ row.priority }}</span>{% endif %}
+                        </span>
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+        {% if inbox.more %}
+            <a class="inbox-more" href="{{ inbox.more }}" data-more>{{ text.e1_tickets_load_more }}</a>
+        {% endif %}
+    {% endif %}
+</div>
+</section>
+{% endcomponent ticket_inbox_list %}

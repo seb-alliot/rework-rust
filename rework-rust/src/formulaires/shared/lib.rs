@@ -18,12 +18,14 @@
 //! 2. `ValidationForm::try_form`, which refuses what the form alone can judge;
 //! 3. `save`.
 //!
-//! The page keeps its own markup (`data-writes`, labels, hints, buttons) and
+//! The page keeps its own markup (labels, hints, buttons) and
 //! puts `{% form.x.field %}` in place of the control, in a parent of the class
 //! `bare-fields`, or in the `field` component that has its label.
 mod action_form;
 mod lists;
+pub mod menu_pin;
 pub mod page_form;
+pub mod role_access;
 pub mod role_tier_lines;
 pub mod sent_columns;
 pub mod settings_parts;

@@ -4,12 +4,8 @@
     {{ editor.title }} · {{ shell.guild.name }}
 {% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/bare_fields.css" %}'>
     <link rel="stylesheet"
@@ -18,7 +14,7 @@
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/event_editor.css" %}'>
+          href='{% static "pages/dashboard/moderation/event_editor/event_editor.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% set text = editor.text %}
@@ -58,6 +54,6 @@
     {% if editor.event %}
         <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
         <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
-        <script {% csp %} type="module" src='{% static "js/pages/dashboard/moderation/events/event_editor.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "pages/dashboard/moderation/event_editor/event_editor.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

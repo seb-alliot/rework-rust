@@ -9,13 +9,11 @@
     <link rel="stylesheet"
           href='{% static "components/data/identity_card.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
+          href='{% static "pages/dashboard/moderation/member_sheet/member_sheet.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/member_sheet.css" %}'>
+          href='{% static "pages/dashboard/moderation/member_case/member_case.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/moderation/member_case.css" %}'>
-    <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/general/analytics_sheets.css" %}'>
+          href='{% static "pages/dashboard/shared/analytics_sheets.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/role_sheet/overview.css" %}'>
 {% endblock styles %}
@@ -38,5 +36,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/shared/dates/local_dates.js" %}'></script>
+            src='{% static "shared/dates/local_dates.js" %}'></script>
 {% endblock scripts %}

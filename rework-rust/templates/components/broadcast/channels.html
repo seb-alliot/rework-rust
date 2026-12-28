@@ -2,7 +2,7 @@
    `Channels` of `pages/administration/broadcast/channels.rs`; `channels.js`
    writes what is chosen. #}
 {% component broadcast_source_fields(id: string, lang: string, sources, chosen, server_label: string, channel_label: string, save: string, text, may_follow: bool = false) %}
-<form data-source="{{ lang }}">
+{% <action_form address={"/admin/broadcast/sources/" ~ lang ~ "/save"} class="bc-source" named="broadcast_source" asks_bot={true} answers_parts={true} sync="this:drop" disables={"#bc-source-" ~ lang ~ " :is(button, select)"}> %}
     <div class="bc-halves">
         {% <field id={id ~ "-server"} label={server_label}> %}
         <select class="input" id="{{ id }}-server" name="guildId">
@@ -30,14 +30,14 @@
         <button class="btn btn-primary btn-sm" data-saves-source data-busy="{{ text.ste_saving }}" disabled>{{ save }}</button>
         {% if chosen.server %}
             {% if may_follow %}
-                <button class="btn btn-secondary btn-sm" type="button" data-follows-all data-busy="{{ text.cns_bc_following }}">{{ text.cns_bc_follow_all }}</button>
+                <button class="btn btn-secondary btn-sm" type="submit" formaction="/admin/broadcast/sources/follow" data-busy="{{ text.cns_bc_following }}">{{ text.cns_bc_follow_all }}</button>
             {% endif %}
-            <button class="btn btn-ghost btn-sm" type="button" data-clears-source>{{ text.ba_remove }}</button>
+            <button class="btn btn-ghost btn-sm" type="submit" formaction="/admin/broadcast/sources/{{ lang }}/clear">{{ text.ba_remove }}</button>
         {% endif %}
     </div>
-</form>
+{% </action_form> %}
 {% endcomponent broadcast_source_fields %}
-{% component broadcast_channels(channels, text) %}
+{% component broadcast_channels(channels, followed, text) %}
 {% set sources = channels.sources %}
 <div class="console__parts">
     <div id="bc-channels-failure" data-live-part="">
@@ -52,13 +52,22 @@
     <div id="bc-source-fr" data-live-part="">
         {{ <broadcast_source_fields id="bc-fr" lang="fr" sources={sources} chosen={sources.fr} server_label={text.cns_bc_fr_server} channel_label={text.cns_bc_fr_channel} save={text.cns_bc_fr_save} text={text} may_follow={true} /> }}
     </div>
-    <div class="bc-summary" data-followed role="status" hidden>
-        <p class="bc-box"><b data-followed-title></b> <span data-followed-counts></span></p>
-        <div class="bc-alert bc-alert--warning" data-unfollowed hidden>
-            <b data-unfollowed-title></b>
-            <ul></ul>
-            <p>{{ text.cns_bc_sum_help }}</p>
-        </div>
+    <div id="bc-followed" data-live-part="" {% if followed.stays %}data-kept{% endif %} role="status">
+        {% if followed.summary %}
+            {% set summary = followed.summary %}
+            <div class="bc-summary">
+                <p class="bc-box"><b>{{ summary.title }}</b> <span>{{ summary.counts }}</span></p>
+                {% if summary.left %}
+                    <div class="bc-alert bc-alert--warning">
+                        <b>{{ summary.left_title }}</b>
+                        <ul>
+                            {% for line in summary.left %}<li>{{ line.before }}<b>{{ line.server }}</b>{{ line.after }}</li>{% endfor %}
+                        </ul>
+                        <p>{{ text.cns_bc_sum_help }}</p>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
     </div>
     {% </admin_card> %}
     <div class="console__parts" data-searched-list>
@@ -87,15 +96,18 @@
                             {{ <admin_badge label={server.status} tone={server.tone} size="sm" /> }}
                             {% if server.may_follow %}
                                 <button class="btn btn-secondary btn-sm"
-                                        type="button"
-                                        data-follows="{{ server.id }}"
-                                        data-server-name="{{ server.name }}">{{ text.cns_bc_srv_follow }}</button>
+                                        type="submit"
+                                        form="console-action"
+                                        formaction="/admin/broadcast/servers/{{ server.id }}/follow"
+                                        name="server"
+                                        value="{{ server.name }}">{{ text.cns_bc_srv_follow }}</button>
                             {% endif %}
                         </td>
                         <td>
+                            {% <action_form address={"/admin/broadcast/servers/" ~ server.id ~ "/channel"} class="bc-server-channel" named="broadcast_channel" asks_bot={true} answers_parts={true} trigger="change" disables="find select"> %}
                             <select class="input"
-                                    data-channel-of="{{ server.id }}"
-                                    data-server-name="{{ server.name }}"
+                                    id="bc-channel-{{ server.id }}"
+                                    name="channelId"
                                     aria-label="{{ text.cns_bc_srv_channel | replace(from="{name}", to=server.name) }}">
                                 {% if server.is_missing %}<option value="{{ server.chosen }}" selected disabled>{{ text.e1_tickets_status_orphaned }}</option>{% endif %}
                                 <option value="">{{ text.cns_bc_srv_none }}</option>
@@ -104,6 +116,7 @@
                                             {% if channel.id == server.chosen %}selected{% endif %}>{{ channel.name }}</option>
                                 {% endfor %}
                             </select>
+                            {% </action_form> %}
                         </td>
                     </tr>
                 {% endfor %}

@@ -1,0 +1,69 @@
+{# The switch of the module, what it did, and the consent asked. Of `_aegis.html`. #}
+<div class="stack" id="aegis-state" data-page-part>
+{% if content.may_edit %}
+    {% <action_form id="aegis-consent-form" address={aegis.here ~ "/consent"} target="#aegis-state" select="#aegis-state" select_oob="#aegis-training-choice" swap="outerHTML show:none" hidden={true}> %}
+        <input type="hidden" name="sub" value="{{ content.sub }}">
+    {% </action_form> %}
+{% endif %}
+<section class="aegis-hero">
+    <div class="aegis-hero__brand">
+        <span class="aegis-hero__logo" aria-hidden="true">{{ <icon name="shield-check" size={22} /> }}</span>
+        <div>
+            <h2 class="aegis-hero__title">{{ text.aegis_enable_label }}</h2>
+            <div class="aegis-hero__status">
+                <span class="aegis-pill aegis-pill--{{ content.api_tone }}"><span class="aegis-pill__dot" aria-hidden="true"></span>{{ content.api_label }}</span>
+                {% if content.queue %}<span class="aegis-pill">{{ content.queue }}</span>{% endif %}
+            </div>
+        </div>
+    </div>
+    {# Saved at once: the save bar doesn't follow it. Never asked about the
+training: the question comes first. #}
+    {% <action_form class="aegis-hero__toggle" address={aegis.here ~ "/switch"} target="#aegis-state" select="#aegis-state" swap="outerHTML show:none" disables="find button"> %}
+        <input type="hidden" name="sub" value="{{ content.sub }}">
+        <button class="toggle"
+                type="submit"
+                role="switch"
+                name="enabled"
+                value="{% if content.enabled %}off{% else %}on{% endif %}"
+                aria-checked="{% if content.enabled %}true{% else %}false{% endif %}"
+                aria-label="{{ text.aegis_enable_label }}"
+                {% if not content.may_edit or not content.configured %}disabled{% endif %}
+                {% if content.asks_consent and not content.enabled %}data-asks-consent="aegis-consent"{% endif %}></button>
+    {% </action_form> %}
+</section>
+{% if not content.configured %}
+    {{ <callout text={text.aegis_off_api} level="warning" /> }}
+{% elif not content.enabled %}
+    {{ <callout title={text.aegis_disabled_title} text={text.aegis_disabled_desc} /> }}
+{% endif %}
+{% if content.asks_consent and content.may_edit %}
+    {% set consent_footer -%}
+        <button class="btn btn-secondary"
+                type="submit"
+                form="aegis-consent-form"
+                formaction="{{ aegis.here }}/start"
+                name="consent"
+                value="false">{{ text.aegis_consent_no }}</button>
+        <button class="btn btn-primary"
+                type="submit"
+                form="aegis-consent-form"
+                formaction="{{ aegis.here }}/start"
+                name="consent"
+                value="true">{{ text.aegis_consent_yes }}</button>
+    {%- endset %}
+    {% <modal id="aegis-consent" title={text.aegis_consent_title} close_label={text.common_close} footer={consent_footer}> %}
+    <div class="aegis-consent">
+        <p>{{ text.aegis_consent_intro }}</p>
+        <ul>
+            <li>
+                <span class="aegis-consent__yes">{{ <icon name="check-circle" size={16} /> }}</span><span>{{ text.aegis_consent_yes_desc }}</span>
+            </li>
+            <li>
+                <span class="aegis-consent__no">{{ <icon name="lock" size={16} /> }}</span><span>{{ text.aegis_consent_no_desc }}</span>
+            </li>
+        </ul>
+        <p class="aegis-consent__note">{{ text.aegis_consent_note }}</p>
+    </div>
+    {% </modal> %}
+{% endif %}
+</div>

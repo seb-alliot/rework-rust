@@ -1,0 +1,143 @@
+{# The invitation links, their filters and what is done to each. Of `_invitations_content.html`. #}
+{% set invites = invitations.invites %}
+<section class="section-card iv-invites">
+    <form class="iv-filters"
+          action="{{ invitations.here }}"
+          hx-get="{{ invitations.here }}"
+          hx-push-url="true"
+          data-submits-on-change>
+        <input class="input iv-search"
+               id="iv-search"
+               type="search"
+               name="q"
+               value="{{ invites.search }}"
+               placeholder="{{ text.iv_search_placeholder }}"
+               aria-label="{{ text.iv_search_placeholder }}">
+        <div class="iv-filters__picks">
+            <select class="input input--sm"
+                    id="iv-status"
+                    name="status"
+                    aria-label="{{ text.iv_filter_status }}">
+                {% for choice in invites.statuses %}
+                    <option value="{{ choice.value }}"{% if choice.picked %} selected{% endif %}>{{ choice.label }}</option>
+                {% endfor %}
+            </select>
+            <select class="input input--sm"
+                    id="iv-sort"
+                    name="sort"
+                    aria-label="{{ text.a11y_sort_by }}">
+                {% for choice in invites.sorts %}
+                    <option value="{{ choice.value }}"{% if choice.picked %} selected{% endif %}>{{ choice.label }}</option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="order" value="{{ invites.order }}">
+            <a class="btn btn-secondary btn-sm" href="{{ invites.turned }}" hx-boost="true">
+                {% if invites.is_rising %}
+                    {{ <icon name="arrow-up" size={12} /> }}
+                {% else %}
+                    {{ <icon name="arrow-down" size={12} /> }}
+                {% endif %}
+                {% if invites.is_rising %}
+                    Asc
+                {% else %}
+                    Desc
+                {% endif %}
+            </a>
+        </div>
+    </form>
+    <div class="table-scroll">
+        <table class="table iv-table">
+            <thead>
+                <tr>
+                    <th>{{ text.iv_col_code }}</th>
+                    <th>{{ text.iv_col_source }}</th>
+                    <th>{{ text.iv_col_creator }}</th>
+                    <th>{{ text.iv_col_status }}</th>
+                    <th class="iv-number">{{ text.iv_col_joins }}</th>
+                    <th class="iv-number">{{ text.iv_col_uses }}</th>
+                    <th class="iv-number">{{ text.iv_retention }}</th>
+                    <th>{{ text.iv_col_last_join }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in invites.rows %}
+                    <tr>
+                        <td>
+                            <a class="iv-code" href="{{ row.details }}" hx-boost="true">{{ row.code }}</a>
+                        </td>
+                        <td class="iv-source-cell">
+                            {% if row.is_named_here and invitations.may_moderate %}
+                                <form class="iv-source-inline"
+                                      method="post"
+                                      action="{{ links }}{{ row.code }}/source{{ invitations.query }}"
+                                      hx-post="{{ links }}{{ row.code }}/source{{ invitations.query }}"
+                                      hx-disabled-elt="find button[type=submit]">
+                                    {% csrf %}
+                                    <input type="hidden" name="runique_form" value="invite_source">
+                                    <input class="input input--sm"
+                                           name="source_label"
+                                           value="{{ row.source or "" }}"
+                                           maxlength="60"
+                                           placeholder="{{ text.iv_source_placeholder }}"
+                                           aria-label="{{ text.iv_source_aria }}"
+                                           autofocus
+                                           data-cancels>
+                                    <button class="btn btn-ghost btn-sm btn-icon iv-ok"
+                                            type="submit"
+                                            title="{{ text.iv_save }}"
+                                            aria-label="{{ text.iv_save }}">
+                                        {{ <icon name="check" size={14} /> }}
+                                    </button>
+                                    <a class="btn btn-ghost btn-sm btn-icon"
+                                       hx-boost="true"
+                                       href="{{ invites.cancels }}"
+                                       title="{{ text.iv_cancel }}"
+                                       aria-label="{{ text.iv_cancel }}">{{ <icon name="x" size={14} /> }}</a>
+                                </form>
+                            {% elif row.source %}
+                                {% if invitations.may_moderate %}
+                                    <a class="iv-source-chip" href="{{ row.names }}" hx-boost="true"><span class="iv-dot"></span>{{ row.source }}</a>
+                                {% else %}
+                                    <span class="iv-source-chip" title="{{ text.common_reason_no_permission }}"><span class="iv-dot"></span>{{ row.source }}</span>
+                                {% endif %}
+                            {% elif invitations.may_moderate %}
+                                <a class="iv-name-link" href="{{ row.names }}" hx-boost="true">{{ <icon name="plus" size={13} /> }}{{ text.iv_name }}</a>
+                            {% else %}
+                                <span class="iv-faint">{{ text.iv_unattributed }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="iv-creator">
+                                {% if row.inviter and row.inviter.file %}
+                                    <a class="iv-creator__name"
+                                       href="{{ row.inviter.file }}"
+                                       title="{{ row.open_title }}">{{ row.inviter_name }}</a>
+                                {% else %}
+                                    <span class="iv-creator__name">{{ row.inviter_name }}</span>
+                                {% endif %}
+                                <span class="table__quiet">{{ row.created }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="iv-badges">
+                                {{ <badge label={row.status} tone={row.tone} /> }}
+                                {% if row.inviter_suspended %}{{ <badge label={text.iv_inviter_suspended_badge} tone="danger" /> }}{% endif %}
+                                {% if row.is_dormant %}{{ <badge label={text.iv_dormant} /> }}{% endif %}
+                            </div>
+                        </td>
+                        <td class="iv-number iv-tone--success">{{ row.joined }}</td>
+                        <td class="iv-number iv-tone--orange">{{ row.uses }}</td>
+                        <td class="iv-number iv-tone--{{ row.retention_tone }}">{{ row.retention }}</td>
+                        <td class="table__quiet">{{ row.last_join }}</td>
+                        <td hx-boost="true">
+                            {{ <menu id={"iv-menu-" ~ loop.index} label={text.d7_inv_actions} items={row.menu} icon="more-vertical" /> }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if not invites.rows %}<p class="iv-empty">{{ text.iv_no_match_filters }}</p>{% endif %}
+    <script type="application/json" id="iv-export">{{ invites.export | json_encode | replace(from="<", to="\\u003c") | safe }}</script>
+</section>

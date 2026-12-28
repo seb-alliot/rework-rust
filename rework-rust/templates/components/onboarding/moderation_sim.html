@@ -1,0 +1,48 @@
+{# The moderation at work in a made-up room. `scene`: a `Scene` of
+   `pages/dashboard/onboarding/steps/moderation.rs`; `moderation_sim.js` plays it at the
+   level picked. #}
+{% component onboarding_moderation_sim(scene, text) %}
+<div data-moderation-sim>
+    {% <discord_scope class_name="moderation-sim"> %}
+    <div class="discord-message-preview__channel moderation-sim__head">
+        <span>{{ scene.channel }}</span>
+        <button type="button" data-replays>{{ <icon name="refresh-cw" size={11} /> }}{{ text.onb_sim_replay }}</button>
+    </div>
+    <div class="moderation-sim__scene" aria-live="polite">
+        {% for line in scene.lines %}
+            <div class="moderation-sim__line"
+                 data-line
+                 {% if line.fate %}data-levels="{{ line.fate.levels }}"{% endif %}
+                 hidden>
+                <span class="moderation-sim__avatar"
+                      aria-hidden="true"
+                      data-style="background: {{ line.color }};">{{ line.author | truncate(length=1, end="") | upper }}</span>
+                <div>
+                    <p>
+                        <strong>{{ line.author }}</strong><time data-now></time>
+                        {% if line.is_newcomer %}<span class="moderation-sim__fresh">{{ text.onb_sim_new_member }}</span>{% endif %}
+                    </p>
+                    <div class="moderation-sim__said">{{ line.said }}</div>
+                    {% if line.fate %}
+                        <p class="moderation-sim__fate{% if line.fate.is_held %} is-held{% endif %}"
+                           data-fate
+                           hidden>
+                            {% if line.fate.is_held %}
+                                {{ <icon name="clock" size={10} /> }}{{ text.onb_sim_held }}
+                            {% else %}
+                                {{ <icon name="trash" size={10} /> }}{{ text.onb_sim_deleted_by }}
+                            {% endif %}
+                            <span>· {{ line.fate.reason }}</span>
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+        <p class="moderation-sim__waiting" data-waiting>{{ text.onb_sim_title }}…</p>
+    </div>
+    {% </discord_scope> %}
+    <p class="moderation-sim__caption"
+       data-caption
+       data-captions="{{ scene.captions | json_encode }}"></p>
+</div>
+{% endcomponent onboarding_moderation_sim %}

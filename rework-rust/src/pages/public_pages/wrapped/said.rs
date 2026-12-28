@@ -1,4 +1,4 @@
-//! What the modules of `static/js/pages/wrapped/` say.
+//! What the modules of `static/pages/wrapped/` say.
 use super::server_said::OF_SERVERS;
 
 const EVERYWHERE: [&str; 209] = [

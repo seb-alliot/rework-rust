@@ -42,8 +42,7 @@
 {% component rpg_tower_tiles(tiles) %}
 <div class="tower-tiles">
     {% for tile in tiles %}
-        <div {% if tile.hint %}title="{{ tile.hint }}"{% endif %}
-             {% if tile.id is defined %}data-result="{{ tile.id }}"{% endif %}>
+        <div {% if tile.hint %}title="{{ tile.hint }}"{% endif %}>
             {{ <metric_card label={tile.label} value={tile.value} note={tile.note} icon={tile.icon} /> }}
         </div>
     {% endfor %}

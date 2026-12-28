@@ -1,0 +1,53 @@
+{# Who those it brought are. Of `_sheet.html`. #}
+{% if sheet.quality %}
+    {% set q = sheet.quality %}
+    {% if q.sampled %}{{ <callout text={q.sampled} level="warning" /> }}{% endif %}
+    <section class="section-card iv-kpis-card">
+        <dl class="iv-kpis">
+            {% for kpi in q.kpis %}
+                <div>
+                    <dt>
+                        {{ <icon name={kpi.icon} size={13} /> }}{{ kpi.label }}
+                    </dt>
+                    <dd class="iv-tone--{{ kpi.tone }}">
+                        {{ kpi.value }}
+                    </dd>
+                    <span class="iv-tone--{{ kpi.hint_tone }}">{{ kpi.hint }}</span>
+                </div>
+            {% endfor %}
+        </dl>
+    </section>
+    <div class="iv-two">
+        {% <section_card title={text.d7_inv_ghost_title} description={text.d7_inv_ghost_subtitle}> %}
+        {{ <bar_list items={q.ghosts} empty={text.d7_inv_no_data_available} /> }}
+        {% if q.bots %}<p class="iv-tone--warning iv-small">{{ q.bots }}</p>{% endif %}
+        {% </section_card> %}
+        {% <section_card title={text.d7_inv_top_sanctioned} flush={true}> %}
+        {% if q.sanctioned %}
+            <ul class="iv-rows">
+                {% for row in q.sanctioned %}
+                    <li>
+                        {% if row.member.file %}
+                            <a class="iv-row" href="{{ row.member.file }}">
+                            {% else %}
+                                <span class="iv-row">
+                                {% endif %}
+                                <span class="iv-ellipsis">{{ row.member.name }}</span><span class="iv-tone--danger">{{ row.count }}</span>
+                                {% if row.member.file %}
+                                </a>
+                            {% else %}
+                            </span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="iv-empty">{{ text.d7_inv_no_sanctioned }}</p>
+        {% endif %}
+        {% </section_card> %}
+    </div>
+{% else %}
+    {% <section_card> %}
+    <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+    {% </section_card> %}
+{% endif %}

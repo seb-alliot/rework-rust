@@ -9,13 +9,10 @@
     <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/stat.css" %}'>
     <link rel="stylesheet"
-          href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/feedback/inline_feedback.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/forms/search_select.css" %}'>
@@ -23,7 +20,7 @@
           href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/community/game_channels.css" %}'>
+          href='{% static "pages/dashboard/community/game_channels/game_channels.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/beside.css" %}'>
 {% endblock styles %}
 {% block content %}
@@ -42,7 +39,7 @@
             src='{% static "components/forms/search_select.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/community/game_channels.js" %}'></script>
+            src='{% static "pages/dashboard/community/game_channels/game_channels.js" %}'></script>
     {% if fun.may_manage and not fun.is_off %}
         <script {% csp %}
                 type="module"

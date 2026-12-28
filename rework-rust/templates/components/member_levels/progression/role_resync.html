@@ -1,0 +1,30 @@
+{# The roles left to put right. While the bot does, it is asked how far it went.
+   `resync`: a `Resync` of `pages/dashboard/leveling/member_levels/tab_pages/progression.rs`. #}
+{% component level_role_resync(resync, address: string, may_manage: bool, text) %}
+<section class="level-resync"
+         id="role-resync"
+         {% if resync.is_running %}hx-get="{{ address }}/progression/resync-progress"
+         hx-trigger="every 3s"{% endif %}
+         hx-target="this"
+         hx-swap="outerHTML show:none"
+         {% if not resync.is_shown %}hidden{% endif %}>
+    <div>
+        <b>{{ resync.title }}</b>
+        <p>{{ text.lv_role_resync_desc }}</p>
+    </div>
+    {% if resync.is_running %}<span>{{ resync.progress }}</span>{% endif %}
+    {% if may_manage %}
+        {% if resync.is_running %}
+            <button class="btn btn-secondary btn-sm"
+                    type="submit"
+                    form="role-resync-deeds"
+                    formaction="{{ address }}/progression/resync/stop">{{ text.lv_role_resync_stop }}</button>
+        {% else %}
+            <button class="btn btn-primary btn-sm"
+                    type="submit"
+                    form="role-resync-deeds"
+                    formaction="{{ address }}/progression/resync/start">{{ text.lv_role_resync_start }}</button>
+        {% endif %}
+    {% endif %}
+</section>
+{% endcomponent level_role_resync %}

@@ -1,0 +1,239 @@
+{# What the bot writes: its panel, its welcome, its recording notice. `settings`: a `Settings` of `pages/dashboard/staff/tickets/settings/mod.rs`. #}
+{% component tkc_section_embed(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="embed"
+         {% if s.section != "embed" %}hidden{% endif %}>
+    {{ <tkc_head title={text.e1_tickets_sec_embed_title} description={text.e1_tickets_sec_embed_desc} /> }}
+    <div class="tkc-templates">
+        <span>{{ text.tkh_tpl_label }}</span>
+        {% for template in s.panel_templates %}
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-panel-template
+                    data-title="{{ template.title }}"
+                    data-description="{{ template.description }}"
+                    data-button="{{ template.button }}"
+                    data-colour="{{ template.colour }}">{{ template.label }}</button>
+        {% endfor %}
+    </div>
+    <div class="tkc-with-preview">
+        <div class="tkc-card">
+            <div class="tkc-grid2">
+                <div class="field">
+                    <label class="field__label" for="tkc-embed-title">{{ text.e1_tickets_field_title }}</label>
+                    <input class="input"
+                           id="tkc-embed-title"
+                           name="ticketEmbedTitle"
+                           value="{{ v.ticketEmbedTitle }}"
+                           placeholder="{{ text.e1_tickets_embed_title_ph }}">
+                </div>
+                <div class="field">
+                    <label class="field__label" for="tkc-embed-button">{{ text.e1_tickets_field_button_text }}</label>
+                    <input class="input"
+                           id="tkc-embed-button"
+                           name="ticketEmbedButtonText"
+                           value="{{ v.ticketEmbedButtonText }}"
+                           placeholder="{{ text.e1_tickets_embed_button_ph }}">
+                </div>
+            </div>
+            <div class="field">
+                <label class="field__label" for="tkc-embed-desc">{{ text.e1_tickets_field_description }}</label>
+                <textarea class="input"
+                          id="tkc-embed-desc"
+                          name="ticketEmbedDesc"
+                          rows="3"
+                          placeholder="{{ text.e1_tickets_embed_desc_ph }}">{{ v.ticketEmbedDesc }}</textarea>
+                <p class="field__hint">{{ text.e1_tickets_default_hint }}</p>
+            </div>
+            <div class="tkc-grid2">
+                <div class="field">
+                    <label class="field__label" for="tkc-embed-thumbnail">{{ text.e1_tickets_field_thumbnail }}</label>
+                    <input class="input"
+                           id="tkc-embed-thumbnail"
+                           name="ticketEmbedThumbnail"
+                           value="{{ v.ticketEmbedThumbnail }}"
+                           placeholder="https://...">
+                </div>
+                <div class="field">
+                    <label class="field__label" for="tkc-embed-image">{{ text.e1_tickets_field_image }}</label>
+                    <input class="input"
+                           id="tkc-embed-image"
+                           name="ticketEmbedImage"
+                           value="{{ v.ticketEmbedImage }}"
+                           placeholder="https://...">
+                </div>
+                <div class="field">
+                    <label class="field__label" for="tkc-embed-author">{{ text.e1_tickets_field_author_name }}</label>
+                    <input class="input"
+                           id="tkc-embed-author"
+                           name="ticketEmbedAuthorName"
+                           value="{{ v.ticketEmbedAuthorName }}"
+                           placeholder="{{ text.e1_tickets_embed_author_ph }}">
+                </div>
+                <div class="field">
+                    <label class="field__label" for="tkc-embed-author-icon">{{ text.e1_tickets_field_author_icon }}</label>
+                    <input class="input"
+                           id="tkc-embed-author-icon"
+                           name="ticketEmbedAuthorIcon"
+                           value="{{ v.ticketEmbedAuthorIcon }}"
+                           placeholder="https://...">
+                </div>
+                <div class="field">
+                    <label class="field__label" for="tkc-embed-color">{{ text.e1_tickets_field_color }}</label>
+                    <input class="color-input"
+                           id="tkc-embed-color"
+                           type="color"
+                           name="ticketEmbedColor"
+                           value="{{ v.ticketEmbedColor }}">
+                </div>
+                <div class="field">
+                    <label class="field__label" for="tkc-embed-footer">{{ text.e1_tickets_field_footer }}</label>
+                    <input class="input"
+                           id="tkc-embed-footer"
+                           name="ticketEmbedFooter"
+                           value="{{ v.ticketEmbedFooter }}"
+                           placeholder="{{ text.e1_tickets_embed_footer_ph }}">
+                </div>
+            </div>
+            <div class="field">
+                <span class="field__label">{{ text.e1_tickets_interaction_type }}</span>
+                {{ <segmented
+                    name="ticketEmbedType"
+                    label={text.e1_tickets_interaction_type}
+                    options={s.embed_types}
+                    value={v.ticketEmbedType}
+                /> }}
+                <p class="field__hint"
+                   data-when="ticketEmbedType"
+                   data-is="BUTTONS"
+                   data-stays-sent>{{ text.e1_tickets_interaction_buttons_desc }}</p>
+                <p class="field__hint"
+                   data-when="ticketEmbedType"
+                   data-is="DROPDOWN"
+                   data-stays-sent>{{ text.e1_tickets_interaction_dropdown_desc }}</p>
+            </div>
+            <div class="tkc-between">
+                <div>
+                    <span class="tkc-label">{{ text.tkp_show_types }}</span>
+                    <p class="field__hint">{{ text.tkp_show_types_desc }}</p>
+                </div>
+                {{ <toggle
+                    name="ticketPanelShowTypes"
+                    label={text.tkp_show_types}
+                    checked={v.ticketPanelShowTypes}
+                /> }}
+            </div>
+        </div>
+        {{ <tkc_preview name="panel" label={text.tk_preview} /> }}
+    </div>
+</section>
+{% endcomponent tkc_section_embed %}
+{% component tkc_section_welcome(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="welcome"
+         {% if s.section != "welcome" %}hidden{% endif %}>
+    {{ <tkc_head title={text.e1_tickets_sec_welcome_title} description={text.e1_tickets_sec_welcome_desc} /> }}
+    <div class="tkc-with-preview">
+        <div class="tkc-card">
+            <div class="field">
+                <label class="field__label" for="tkc-welcome-title">{{ text.e1_tickets_welcome_title_label }}</label>
+                <input class="input"
+                       id="tkc-welcome-title"
+                       name="ticketWelcomeTitle"
+                       value="{{ v.ticketWelcomeTitle }}"
+                       placeholder="{{ s.welcome_title_placeholder }}">
+            </div>
+            <div class="field">
+                <label class="field__label" for="tkc-welcome-desc">{{ text.e1_tickets_welcome_desc_label }}</label>
+                <textarea class="input"
+                          id="tkc-welcome-desc"
+                          name="ticketWelcomeDesc"
+                          rows="5"
+                          placeholder="{{ s.welcome_desc_placeholder }}">{{ v.ticketWelcomeDesc }}</textarea>
+                <p class="field__hint">{{ text.e1_tickets_default_hint }}</p>
+            </div>
+            <div class="tkc-grid2">
+                <div class="field">
+                    <label class="field__label" for="tkc-welcome-thumbnail">{{ text.e1_tickets_field_thumbnail }}</label>
+                    <input class="input"
+                           id="tkc-welcome-thumbnail"
+                           name="ticketWelcomeThumbnail"
+                           value="{{ v.ticketWelcomeThumbnail }}"
+                           placeholder="https://...">
+                </div>
+                <div class="field">
+                    <label class="field__label" for="tkc-welcome-image">{{ text.e1_tickets_field_image }}</label>
+                    <input class="input"
+                           id="tkc-welcome-image"
+                           name="ticketWelcomeImage"
+                           value="{{ v.ticketWelcomeImage }}"
+                           placeholder="https://...">
+                </div>
+                <div class="field">
+                    <label class="field__label" for="tkc-welcome-color">{{ text.e1_tickets_field_embed_color }}</label>
+                    <input class="color-input"
+                           id="tkc-welcome-color"
+                           type="color"
+                           name="ticketWelcomeColor"
+                           value="{{ v.ticketWelcomeColor }}">
+                </div>
+                <div class="field">
+                    <label class="field__label" for="tkc-welcome-footer">{{ text.e1_tickets_field_footer }}</label>
+                    <input class="input"
+                           id="tkc-welcome-footer"
+                           name="ticketWelcomeFooter"
+                           value="{{ v.ticketWelcomeFooter }}"
+                           placeholder="{{ s.welcome_footer_placeholder }}">
+                </div>
+            </div>
+        </div>
+        {{ <tkc_preview name="welcome" label={text.tk_preview} /> }}
+    </div>
+</section>
+{% endcomponent tkc_section_welcome %}
+{% component tkc_section_recording(settings, text) %}
+{% set s = settings %}{% set v = settings.values %}
+<section class="tkc-section"
+         data-section="recording"
+         {% if s.section != "recording" %}hidden{% endif %}>
+    {{ <tkc_head title={text.tn_section_title} description={text.tn_section_desc} badge="recording" /> }}
+    <div class="tkc-with-preview">
+        {% <list_group> %}
+        {% <settings_row
+            label={text.tn_enable}
+            description={text.tn_enable_desc}
+        > %}{{ <toggle
+            name="ticketRecordingNoticeEnabled"
+            label={text.tn_enable}
+            checked={v.ticketRecordingNoticeEnabled}
+        /> }}{% </settings_row> %}
+        <div data-when="ticketRecordingNoticeEnabled" data-is="on" data-stays-sent>
+            {{ <tkc_number
+                id="tkc-notice-seconds"
+                name="ticketRecordingNoticeSeconds"
+                label={text.tn_seconds}
+                description={text.tn_seconds_hint}
+                value={v.ticketRecordingNoticeSeconds}
+                min={5}
+                max={30}
+                unit={text.tkc2_unit_s}
+            /> }}
+            {% <settings_row
+                label={text.tn_text}
+                description={text.tn_text_hint}
+                label_for="tkc-notice-text"
+                stacked={true}
+            > %}<textarea class="input" id="tkc-notice-text" name="ticketRecordingNoticeText" rows="4" placeholder="{{ text.tn_text_ph }}">{{ v.ticketRecordingNoticeText }}</textarea>{% </settings_row> %}
+        </div>
+        {% </list_group> %}
+        <div data-when="ticketRecordingNoticeEnabled"
+             data-is="on"
+             aria-label="{{ text.tn_preview }}"
+             data-stays-sent>
+            {{ <tkc_preview name="notice" label={text.tk_preview} /> }}
+        </div>
+    </div>
+</section>
+{% endcomponent tkc_section_recording %}

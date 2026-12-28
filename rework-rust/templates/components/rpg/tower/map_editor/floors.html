@@ -1,0 +1,175 @@
+{% component rpg_tower_floor_settings(editor, text) %}
+<div class="tower-tools">
+    <div class="field">
+        <label class="field__label" for="floor-name">
+            {{ text.eco_tower_floor_name }} · <span data-shows="floor-name"></span>
+        </label>
+        <input class="input"
+               id="floor-name"
+               data-floor="name"
+               maxlength="40"
+               placeholder="{{ text.eco_tower_floor_name_placeholder }}">
+    </div>
+    <div class="field">
+        <label class="field__label" for="floor-width">{{ text.eco_tower_map_width }}</label>
+        <input class="input"
+               id="floor-width"
+               type="number"
+               data-floor="width"
+               data-usual="{{ editor.smallest }}"
+               min="{{ editor.smallest }}"
+               max="{{ editor.largest }}">
+    </div>
+    <div class="field">
+        <label class="field__label" for="floor-height">{{ text.eco_tower_map_height }}</label>
+        <input class="input"
+               id="floor-height"
+               type="number"
+               data-floor="height"
+               data-usual="{{ editor.smallest }}"
+               min="{{ editor.smallest }}"
+               max="{{ editor.largest }}">
+    </div>
+    <div class="field" title="{{ text.eco_tower_modifier_tip }}">
+        <label class="field__label" for="floor-modifier">{{ text.eco_tower_modifier }}</label>
+        <select class="input" id="floor-modifier" data-floor="modifier">
+            {% for modifier in editor.modifiers %}<option value="{{ modifier.value }}">{{ modifier.label }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="field" title="{{ text.eco_tower_theme_tip }}">
+        <label class="field__label" for="floor-theme">{{ text.eco_tower_theme }}</label>
+        <select class="input" id="floor-theme" data-floor="theme">
+            {% for theme in editor.themes %}<option value="{{ theme.value }}">{{ theme.label }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="field" title="{{ text.eco_tower_floor_weight_tip }}" hidden>
+        <label class="field__label" for="floor-weight"></label>
+        <input class="input"
+               id="floor-weight"
+               type="number"
+               data-floor="weight"
+               data-usual="10"
+               min="1"
+               max="100">
+    </div>
+    <label class="tower-tools__switch">
+        <input class="toggle" type="checkbox" role="switch" data-floor="fog">
+        {{ <icon name="eye" size={14} /> }}{{ text.eco_tower_fog }}
+    </label>
+    <label class="tower-tools__switch">
+        <input class="toggle" type="checkbox" role="switch" data-floor="variant">
+        {{ <icon name="copy" size={14} /> }}{{ text.eco_tower_floor_variant }}
+    </label>
+</div>
+<div class="tower-buttons">
+    <button class="btn btn-ghost btn-sm" type="button" data-does="example">
+        {{ <icon name="sparkles" size={14} /> }}{{ text.eco_tower_map_example }}
+    </button>
+    <button class="btn btn-ghost btn-sm" type="button" data-does="clear">
+        {{ <icon name="trash-2" size={14} /> }}{{ text.eco_tower_map_clear }}
+    </button>
+    {{ <rpg_tower_action does="flip-x" icon="arrow-left-right" label={text.eco_tower_map_flip_x} /> }}
+    <span class="tower-tools__upright">{{ <rpg_tower_action does="flip-y" icon="arrow-left-right" label={text.eco_tower_map_flip_y} /> }}</span>
+    {{ <rpg_tower_action does="rotate" icon="refresh-cw" label={text.eco_tower_map_rotate} /> }}
+    {{ <rpg_tower_action does="export" icon="download" label={text.eco_tower_map_export} hint={text.eco_tower_map_export_tip} /> }}
+    <label class="btn btn-ghost btn-sm btn-icon rpg-import"
+           title="{{ text.eco_tower_map_import_tip }}"
+           data-names-key>
+        {{ <icon name="upload" size={15} /> }}
+        <input class="sr-only"
+               type="file"
+               accept="application/json,.json"
+               data-reads="floor"
+               aria-label="{{ text.eco_tower_map_import }}">
+    </label>
+    <button class="btn btn-ghost btn-sm"
+            type="button"
+            data-does="deaths"
+            title="{{ text.eco_tower_death_map_tip }}">
+        {{ <icon name="skull" size={14} /> }}<span></span>
+    </button>
+    <button class="btn btn-ghost btn-sm"
+            type="button"
+            data-does="preview"
+            title="{{ text.eco_tower_preview_tip }}">
+        {{ <icon name="image" size={14} /> }}{{ text.eco_tower_preview_btn }}
+    </button>
+    <p class="field__error" data-shows="floor-file" role="alert" hidden></p>
+</div>
+{% endcomponent rpg_tower_floor_settings %}
+{# The floors one above the other, the ground floor at the bottom. #}
+{% component rpg_tower_floors(editor, may_manage: bool, text) %}
+<section class="tower-floors">
+    <div class="rpg-heading">
+        <h3>{{ text.eco_tower_floors_title }}</h3>
+        <p>{{ text.eco_tower_floors_desc }}</p>
+    </div>
+    {% if may_manage %}
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-does="add"
+                title="{{ editor.most_floors }}">
+            {{ <icon name="plus" size={14} /> }}{{ text.eco_tower_floor_add }}
+        </button>
+    {% endif %}
+    <template data-floor-row>
+        <button type="button">
+            <span class="tower-floors__title"><b data-part="title"></b><i data-part="wrong" hidden>{{ <icon name="alert-triangle" size={12} /> }}</i></span>
+            <svg data-part="picture" aria-hidden="true">
+            </svg>
+            <span><span data-part="name"></span><small data-part="rooms"></small></span>
+        </button>
+    </template>
+    <div class="tower-floors__list" data-floors></div>
+    <p class="field__hint" data-shows="count"></p>
+    <div class="tower-buttons" data-long-tower hidden>
+        <input class="input tower-floors__jump"
+               type="number"
+               min="1"
+               data-jumps
+               placeholder="{{ text.eco_tower_floor_jump_placeholder }}"
+               aria-label="{{ text.eco_tower_floor_jump }}">
+        <button class="btn btn-ghost btn-sm" type="button" data-does="jump">{{ text.eco_tower_floor_jump }}</button>
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                data-does="next-wrong"
+                title="{{ text.eco_tower_floor_next_invalid }}"
+                aria-label="{{ text.eco_tower_floor_next_invalid }}"
+                hidden>
+            {{ <icon name="alert-triangle" size={14} /> }}<span></span>
+        </button>
+    </div>
+    <p class="field__hint">{{ editor.after_note }}</p>
+    {% if may_manage %}
+        <div class="tower-buttons">
+            <button class="btn btn-ghost btn-sm" type="button" data-does="up">
+                {{ <icon name="arrow-up" size={14} /> }}{{ text.eco_tower_floor_up }}
+            </button>
+            <button class="btn btn-ghost btn-sm" type="button" data-does="down">
+                {{ <icon name="arrow-down" size={14} /> }}{{ text.eco_tower_floor_down }}
+            </button>
+            <button class="btn btn-ghost btn-sm" type="button" data-does="duplicate">
+                {{ <icon name="copy" size={14} /> }}{{ text.eco_tower_floor_duplicate }}
+            </button>
+            <button class="btn btn-ghost btn-sm" type="button" data-does="remove">
+                {{ <icon name="trash-2" size={14} /> }}{{ text.eco_tower_floor_delete }}
+            </button>
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    data-does="export-all"
+                    title="{{ text.eco_tower_export_all_tip }}">
+                {{ <icon name="download" size={14} /> }}{{ text.eco_tower_export_all }}
+            </button>
+            <label class="btn btn-ghost btn-sm rpg-import"
+                   title="{{ text.eco_tower_import_all_tip }}">
+                {{ <icon name="upload" size={14} /> }}{{ text.eco_tower_import_all }}
+                <input class="sr-only"
+                       type="file"
+                       accept="application/json,.json"
+                       data-reads="tower">
+            </label>
+        </div>
+        <p class="field__error" data-shows="tower-file" role="alert" hidden></p>
+    {% endif %}
+</section>
+{% endcomponent rpg_tower_floors %}

@@ -1,0 +1,58 @@
+{# The thread a button opens: its name, its first message, who it calls. Its fields name
+   the form `own`. #}
+{% component panel_button_thread(button, edited, key: string, own: string, settings, limits, text) %}
+<h5>{{ text.tp_thread_title }}</h5>
+<div class="field-pair">
+    {% <field id={"thread-" ~ key} label={text.tp_name_template_label} hint={edited.name_hint}> %}
+    <input form="panel-button-{{ key }}" class="input"
+           id="thread-{{ key }}"
+           type="text"
+           name="nameTemplate"
+           maxlength="{{ limits.thread_name }}"
+           value="{{ settings.name_template }}"
+           aria-describedby="thread-{{ key }}-help">
+    {% </field> %}
+    <div>
+        <p class="field__label">{{ text.tp_name_preview }}</p>
+        <p class="thread-name" aria-live="polite">
+            🧵 <span data-thread-name></span>
+        </p>
+    </div>
+    {% <field
+        id={"starter-" ~ key}
+        label={text.tp_starter_label}
+        hint={edited.message_hint}
+    > %}<textarea form="panel-button-{{ key }}" class="input" id="starter-{{ key }}" name="starterMessage" rows="3" maxlength="{{ limits.first_message }}" placeholder="{{ text.tp_starter_placeholder }}" aria-describedby="starter-{{ key }}-help">{{ settings.starter_message }}</textarea>{% </field> %}
+    {% <field
+        id={"mentions-" ~ key}
+        label={text.tp_mention_roles_label}
+        hint={text.tp_mention_roles_hint}
+    > %}{{ <multi_select form={own}
+        id={"mentions-" ~ key}
+        name="mentionRoleIds"
+        options={edited.roles}
+        options_from="roles"
+        values={settings.mention_role_ids}
+        placeholder={text.tp_roles_placeholder}
+        described_by={"mentions-" ~ key ~ "-help"}
+        most={limits.roles}
+    /> }}{% </field> %}
+    {% <field id={"archive-" ~ key} label={text.tp_archive_label}> %}
+    <select form="panel-button-{{ key }}" class="input"
+            id="archive-{{ key }}"
+            name="archiveMinutes"
+            data-number>
+        {% for option in button.archives %}
+            <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+    </select>
+    {% </field> %}
+    {% <field id={"slow-" ~ key} label={text.tp_slowmode_label}> %}
+    <select form="panel-button-{{ key }}" class="input" id="slow-{{ key }}" name="slowmodeSeconds" data-number>
+        {% for option in button.slow_modes %}
+            <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+    </select>
+    {% </field> %}
+</div>
+{% endcomponent panel_button_thread %}

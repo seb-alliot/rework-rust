@@ -5,14 +5,12 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet"
-          href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet"
           href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/onboarding/recovered_content.css" %}'>
     <link rel="stylesheet"
-          href='{% static "css/pages/dashboard/configuration/bot_migration.css" %}'>
+          href='{% static "pages/dashboard/configuration/bot_migration/bot_migration.css" %}'>
 {% endblock styles %}
 {% block content %}
     {% include "pages/dashboard/configuration/_bot_migration_content.html" %}
@@ -20,5 +18,5 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/dashboard/configuration/bot_migration.js" %}'></script>
+            src='{% static "pages/dashboard/configuration/bot_migration/bot_migration.js" %}'></script>
 {% endblock scripts %}

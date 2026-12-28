@@ -4,6 +4,7 @@
 mod bot_answers;
 mod page_content;
 mod page_texts;
+mod writes;
 
 use runique::prelude::*;
 
@@ -16,11 +17,11 @@ use tools::{
     writing::translated_texts::text,
 };
 
+pub use writes::{add, edit, import, remove};
+
 const TEMPLATE: &str = "pages/administration/feature_pages.html";
 
 const PATH: &str = "/admin/feature-pages";
-
-const API: &str = "/api/admin/feature-pages";
 
 /// `?open=` of a page not written yet.
 const NEW: &str = "new";
