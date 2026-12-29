@@ -1551,6 +1551,7 @@
   "tournament_rules_locked": "Le format ne change plus une fois le tournoi lancé : seuls les noms et les affiches bougent.",
   "tournament_changed": "Le tournoi vient de changer d'état : recharge la page.",
   "tournament_not_draft": "Ce tournoi a déjà été publié.",
+  "tournament_start_past": "La date de début est déjà passée : choisis une date à venir.",
   "tournament_no_channel": "Choisis un salon avant de publier.",
   "tournament_channel_unavailable": "Le bot ne peut pas écrire dans ce salon.",
   "tournament_not_cancellable": "Ce tournoi est déjà terminé ou annulé.",

@@ -1551,6 +1551,7 @@
   "tournament_rules_locked": "The format can't change once the tournament has started: only the names and the matches picked by hand can.",
   "tournament_changed": "The tournament's status just changed: reload the page.",
   "tournament_not_draft": "This tournament has already been published.",
+  "tournament_start_past": "The start date has already passed. Pick a later one.",
   "tournament_no_channel": "Pick a channel before publishing.",
   "tournament_channel_unavailable": "The bot can't write in this channel.",
   "tournament_not_cancellable": "This tournament is already over or cancelled.",

@@ -3,7 +3,7 @@ use runique::prelude::{serde_json::json, *};
 
 use crate::{
     TournamentInPath,
-    drafts::record_write,
+    drafts::{check_start, record_write},
     held::{DRAFT, REGISTRATION, enter, read},
     on_discord::{self, planned_event, take_away},
     refused,
@@ -29,6 +29,7 @@ pub async fn publish(
     if tournament.status != DRAFT {
         return Err(not_draft());
     }
+    check_start(tournament.scheduled_at)?;
     let bad_request = |code: &str| refused(StatusCode::BAD_REQUEST, code);
     let channel_id = tournament.channel_id.as_deref().filter(|id| !id.is_empty());
     let channel_id = channel_id.ok_or_else(|| bad_request("tournament_no_channel"))?;

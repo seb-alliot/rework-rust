@@ -13,7 +13,7 @@ use runique::{
 use super::{
     TournamentInPath,
     board::phases::{self, Phase},
-    drafts::{check_channel, check_votes, details, note},
+    drafts::{check_channel, check_start, check_votes, details, note},
     held::{CANCELLED, REGISTRATION, enter, is_started, read},
     on_discord::{changed, planned_event},
     refused, waiting_list,
@@ -120,6 +120,12 @@ pub async fn save(
     }
     let has_started = is_started(&current);
     let mut row = details(&over(&current, &sent))?;
+    // The date it already has may be gone: the rest is still saved. The page has no seconds.
+    let minute = |at: NaiveDateTime| at.and_utc().timestamp().div_euclid(60);
+    let start = row.scheduled_at.try_as_ref().copied().flatten();
+    if start.map(minute) != current.scheduled_at.map(minute) {
+        check_start(start)?;
+    }
     let team_size = row.team_size.try_as_ref().copied();
     if is_size_locked(db, &current, team_size.unwrap_or(current.team_size)).await? {
         return Err(conflict("tournament_team_size_locked"));

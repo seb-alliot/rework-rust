@@ -12,9 +12,10 @@ use runique::{
 use super::{
     TOURNAMENTS,
     board::phases::{self, Phase, Rules},
+    refused,
 };
 use crate::{formulaires::TournamentDetails, on_discord::tell_change};
-use base_database::db::short_id;
+use base_database::db::{now, short_id};
 use base_discord::server_content::channels;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
@@ -164,6 +165,14 @@ pub(super) async fn check_channel(guild_id: &str, channel_id: &str) -> Result<()
     Err(bad_request("tournament_bad_channel", &why))
 }
 
+/// Refuses a date that is gone: nobody could come any more.
+pub(super) fn check_start(starts_at: Option<NaiveDateTime>) -> Result<(), Failure> {
+    if starts_at.is_some_and(|start| start <= now()) {
+        return Err(refused(StatusCode::BAD_REQUEST, "tournament_start_past"));
+    }
+    Ok(())
+}
+
 /// Refuses votes on lobbies that have more players than a message has buttons.
 pub(super) fn check_votes(phases: &[Phase]) -> Result<(), Failure> {
     if !phases.iter().any(is_too_big_to_vote) {
@@ -185,6 +194,7 @@ async fn save(
     if let Some(channel_id) = channel_id {
         check_channel(&member.guild_id, channel_id).await?;
     }
+    check_start(draft.scheduled_at.try_as_ref().copied().flatten())?;
     let phases = phases::read(phases);
     if draft.vote_minutes.try_as_ref() != Some(&0) {
         check_votes(&phases)?;
