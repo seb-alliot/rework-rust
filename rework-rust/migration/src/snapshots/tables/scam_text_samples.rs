@@ -53,6 +53,18 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
+                    .name("scam_text_samples_global_fingerprint_key")
+                    .table(Alias::new("scam_text_samples"))
+                    .col(Alias::new("fingerprint"))
+                    .unique()
+                    .and_where(Expr::col(Alias::new("guildId")).is_null())
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_index(
+                Index::create()
                     .name("scam_text_samples_fingerprint_idx")
                     .table(Alias::new("scam_text_samples"))
                     .col(Alias::new("fingerprint"))
@@ -75,6 +87,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("scam_text_samples_guildId_fingerprint_key").table(Alias::new("scam_text_samples")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("scam_text_samples_global_fingerprint_key").table(Alias::new("scam_text_samples")).to_owned())
             .await?;
 
         manager

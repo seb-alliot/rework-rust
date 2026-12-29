@@ -122,6 +122,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
+                    .name("site_pages_search_idx")
+                    .table(Alias::new("site_pages"))
+                    .index_type(IndexType::Custom(Alias::new("gin").into_iden()))
+                    .col(Func::cust(Alias::new("to_tsvector")).arg("simple").arg(Expr::col(Alias::new("searchText"))))
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_index(
+                Index::create()
                     .name("idx_site_pages_parentId")
                     .table(Alias::new("site_pages"))
                     .col(Alias::new("parentId"))
@@ -165,6 +176,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("site_pages_scheduledAt_idx").table(Alias::new("site_pages")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("site_pages_search_idx").table(Alias::new("site_pages")).to_owned())
             .await?;
 
         manager

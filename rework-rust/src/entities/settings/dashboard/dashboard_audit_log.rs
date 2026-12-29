@@ -33,6 +33,7 @@ model! {
         indexes: [
             (guild_id, date_iso) as "dashboard_audit_logs_guildId_dateIso_idx",
             (guild_id, event_type, date_iso) as "dashboard_audit_logs_guildId_eventType_dateIso_idx",
+            (guild_id, date_iso) where (event_type ne "Discord") as "dashboard_audit_logs_guildId_dateIso_hors_discord_idx",
         ],
     },
 }

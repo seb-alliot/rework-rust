@@ -66,6 +66,8 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             )
             .await?;
 
+        runique_cli::migration::runtime::create_extension(manager, "unaccent").await?;
+
         manager
             .create_foreign_key(
                 ForeignKey::create()

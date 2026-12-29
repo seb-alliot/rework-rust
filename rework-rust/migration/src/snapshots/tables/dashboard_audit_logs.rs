@@ -62,6 +62,18 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             )
             .await?;
 
+        manager
+            .create_index(
+                Index::create()
+                    .name("dashboard_audit_logs_guildId_dateIso_hors_discord_idx")
+                    .table(Alias::new("dashboard_audit_logs"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("dateIso"))
+                    .and_where(Expr::col(Alias::new("eventType")).ne("Discord"))
+                    .to_owned(),
+            )
+            .await?;
+
         Ok(())
 }
 
@@ -81,6 +93,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("dashboard_audit_logs_guildId_eventType_dateIso_idx").table(Alias::new("dashboard_audit_logs")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("dashboard_audit_logs_guildId_dateIso_hors_discord_idx").table(Alias::new("dashboard_audit_logs")).to_owned())
             .await?;
 
         manager

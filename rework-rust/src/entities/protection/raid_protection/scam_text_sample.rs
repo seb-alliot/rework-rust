@@ -33,6 +33,9 @@ model! {
     meta: {
         unique_together: [
             (guild_id, fingerprint) as "scam_text_samples_guildId_fingerprint_key",
+            // Two empty servers are different to a unique index: this one covers
+            // the lines of every server.
+            (fingerprint) where (guild_id isnull) as "scam_text_samples_global_fingerprint_key",
         ],
         indexes: [
             (fingerprint) as "scam_text_samples_fingerprint_idx",

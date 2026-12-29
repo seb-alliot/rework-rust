@@ -38,6 +38,7 @@ model! {
             (guild_id, author_id, created_at) as "message_logs_guildId_authorId_createdAt_idx",
             (guild_id, deleted_at) as "message_logs_guildId_deletedAt_idx",
             (guild_id, replied_to_author_id) as "message_logs_guildId_repliedToAuthorId_idx",
+            (content) using contains as "message_logs_content_trgm_idx",
         ],
     },
 }

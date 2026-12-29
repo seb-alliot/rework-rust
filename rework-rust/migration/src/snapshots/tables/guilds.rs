@@ -379,6 +379,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
+                    .name("guilds_accessExpiresAt_idx")
+                    .table(Alias::new("guilds"))
+                    .col(Alias::new("accessExpiresAt"))
+                    .and_where(Expr::col(Alias::new("accessExpiresAt")).is_not_null())
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_index(
+                Index::create()
                     .name("idx_guilds_instanceId")
                     .table(Alias::new("guilds"))
                     .col(Alias::new("instanceId"))
@@ -401,6 +412,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("guilds_billingOwnerId_idx").table(Alias::new("guilds")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("guilds_accessExpiresAt_idx").table(Alias::new("guilds")).to_owned())
             .await?;
 
         manager

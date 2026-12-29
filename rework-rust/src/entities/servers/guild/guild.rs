@@ -799,6 +799,7 @@ model! {
     meta: {
         indexes: [
             (billing_owner_id) as "guilds_billingOwnerId_idx",
+            (access_expires_at) where (access_expires_at not_null) as "guilds_accessExpiresAt_idx",
         ],
     },
 }

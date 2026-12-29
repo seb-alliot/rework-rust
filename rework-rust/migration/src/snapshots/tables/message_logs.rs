@@ -35,6 +35,8 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             )
             .await?;
 
+        runique_cli::migration::runtime::create_extension(manager, "pg_trgm").await?;
+
         manager
             .create_foreign_key(
                 ForeignKey::create()
@@ -103,6 +105,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             )
             .await?;
 
+        manager
+            .create_index(
+                Index::create()
+                    .name("message_logs_content_trgm_idx")
+                    .table(Alias::new("message_logs"))
+                    .index_type(IndexType::Custom(Alias::new("gin").into_iden()))
+                    .col(IndexColumn::from(Alias::new("content")).with_operator_class(Alias::new("gin_trgm_ops")))
+                    .to_owned(),
+            )
+            .await?;
+
         Ok(())
 }
 
@@ -134,6 +147,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("message_logs_guildId_repliedToAuthorId_idx").table(Alias::new("message_logs")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("message_logs_content_trgm_idx").table(Alias::new("message_logs")).to_owned())
             .await?;
 
         manager

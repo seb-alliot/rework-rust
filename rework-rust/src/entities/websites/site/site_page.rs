@@ -81,6 +81,7 @@ model! {
             (site_id, kind, parent_id, sort_order) as "site_pages_siteId_kind_parentId_sortOrder_idx",
             (site_id, kind, published_at) as "site_pages_siteId_kind_publishedAt_idx",
             (scheduled_at) as "site_pages_scheduledAt_idx",
+            (search_text) using full_text("simple") as "site_pages_search_idx",
         ],
     },
 }

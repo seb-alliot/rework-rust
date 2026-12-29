@@ -50,6 +50,18 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
+                    .name("scam_domains_global_domain_key")
+                    .table(Alias::new("scam_domains"))
+                    .col(Alias::new("domain"))
+                    .unique()
+                    .and_where(Expr::col(Alias::new("guildId")).is_null())
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_index(
+                Index::create()
                     .name("scam_domains_domain_idx")
                     .table(Alias::new("scam_domains"))
                     .col(Alias::new("domain"))
@@ -72,6 +84,10 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
         manager
             .drop_index(Index::drop().name("scam_domains_guildId_domain_key").table(Alias::new("scam_domains")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("scam_domains_global_domain_key").table(Alias::new("scam_domains")).to_owned())
             .await?;
 
         manager

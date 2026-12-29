@@ -593,6 +593,14 @@ mod m20261229_171150_drop_codepolicematchtype_enum;
 mod m20261229_171150_drop_codepolicerulecategory_enum;
 mod m20261229_171150_drop_codepoliceseverity_enum;
 mod m20261229_180000_remove_rows_of_dropped_modules;
+mod m20261229_231619_alter_banned_words_table;
+mod m20261229_231619_alter_dashboard_audit_logs_table;
+mod m20261229_231619_alter_guilds_table;
+mod m20261229_231619_alter_member_profiles_table;
+mod m20261229_231619_alter_message_logs_table;
+mod m20261229_231619_alter_scam_domains_table;
+mod m20261229_231619_alter_scam_text_samples_table;
+mod m20261229_231619_alter_site_pages_table;
 
 pub struct Migrator;
 
@@ -1200,6 +1208,14 @@ impl MigratorTrait for Migrator {
             Box::new(m20261229_171150_drop_codepolicerulecategory_enum::Migration),
             Box::new(m20261229_171150_drop_codepoliceseverity_enum::Migration),
             Box::new(m20261229_180000_remove_rows_of_dropped_modules::Migration),
+            Box::new(m20261229_231619_alter_banned_words_table::Migration),
+            Box::new(m20261229_231619_alter_dashboard_audit_logs_table::Migration),
+            Box::new(m20261229_231619_alter_guilds_table::Migration),
+            Box::new(m20261229_231619_alter_member_profiles_table::Migration),
+            Box::new(m20261229_231619_alter_message_logs_table::Migration),
+            Box::new(m20261229_231619_alter_scam_domains_table::Migration),
+            Box::new(m20261229_231619_alter_scam_text_samples_table::Migration),
+            Box::new(m20261229_231619_alter_site_pages_table::Migration),
         ]
     }
 }

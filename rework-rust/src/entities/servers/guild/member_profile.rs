@@ -96,6 +96,8 @@ model! {
         belongs_to: Guild via guild_id [cascade, cascade] as "member_profiles_guildId_fkey",
     },
     meta: {
+        // The search of a member by name leaves the accents aside.
+        extensions: ["unaccent"],
         unique_together: [
             (guild_id, user_id) as "member_profiles_guildId_userId_key",
         ],

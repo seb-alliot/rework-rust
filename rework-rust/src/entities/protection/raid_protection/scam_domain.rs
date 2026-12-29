@@ -28,6 +28,9 @@ model! {
     meta: {
         unique_together: [
             (guild_id, domain) as "scam_domains_guildId_domain_key",
+            // Two empty servers are different to a unique index: this one covers
+            // the lines of every server.
+            (domain) where (guild_id isnull) as "scam_domains_global_domain_key",
         ],
         indexes: [
             (domain) as "scam_domains_domain_idx",

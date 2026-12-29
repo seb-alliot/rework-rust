@@ -23,6 +23,9 @@ model! {
         // Two sends of the same word at once: the database keeps one.
         unique_together: [
             (guild_id, word) as "banned_words_guildId_word_key",
+            // Two empty servers are different to a unique index: this one covers
+            // the words of every server.
+            (word) where (guild_id isnull) as "banned_words_global_word_unique",
         ],
         indexes: [
             (guild_id, enabled) as "banned_words_guildId_enabled_idx",
