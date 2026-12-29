@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import type { FileFilterRule, RaidProtectionConfig } from '@prisma/client';
 import type { GuildBasedChannel } from 'discord.js';
 import { extractGuildLinks, extractInviteCodes, isRefused } from '../../services/moderation/otherServersFilter.js';
-import { extensionOf, normalizeExtensions, resolveRule } from '../../services/moderation/fileExtensionFilter.js';
+import { extensionOf, resolveRule } from '../../services/moderation/fileExtensionFilter.js';
 
 const OWN = '100000000000000001';
 const PARTNER = '200000000000000002';
@@ -53,10 +53,9 @@ describe('autres serveurs : lecture des invitations', () => {
 });
 
 describe('extensions de fichiers', () => {
-  test('extensionOf et normalizeExtensions', () => {
+  test('extensionOf', () => {
     expect(extensionOf('setup.EXE')).toBe('exe');
     expect(extensionOf('sans-extension')).toBe('');
-    expect(normalizeExtensions('.exe, msi  bat,, ../x')).toEqual(['exe', 'msi', 'bat']);
   });
 
   const config = { fileFilterMode: 'BLACKLIST', fileGroups: ['ARCHIVES'], fileExtensions: [] } as unknown as RaidProtectionConfig;

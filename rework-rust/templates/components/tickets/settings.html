@@ -28,7 +28,6 @@
             form="ticket-config"
             hidden
             {% if not s.may_save %}disabled{% endif %}></button>
-    {{ <ticket_connection_form name="ai-key" form="ticket_ai_key" here={here} /> }}
     {{ <ticket_connection_form name="github" form="ticket_repository" here={here} /> }}
     {{ <ticket_connection_form name="storage" form="ticket_storage" here={here} /> }}
     {{ <tkc_status settings={s} here={here} text={text} /> }}
@@ -60,7 +59,7 @@
             {{ <tkc_section_sla settings={s} text={text} /> }}
             {{ <tkc_section_inactivity settings={s} text={text} /> }}
             {{ <tkc_section_hours settings={s} text={text} /> }}
-            {{ <tkc_section_ai settings={s} here={here} text={text} /> }}
+            {{ <tkc_section_ai settings={s} text={text} /> }}
             {{ <tkc_section_kb settings={s} text={text} /> }}
             {{ <tkc_section_embed settings={s} text={text} /> }}
             {{ <tkc_section_welcome settings={s} text={text} /> }}

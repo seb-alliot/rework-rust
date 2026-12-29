@@ -1,0 +1,32 @@
+{# `daily_questions`: a `DailyQuestionsPage` of `pages/dashboard/community/daily_questions/lib.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ daily_questions.text.nav_daily_questions }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "pages/dashboard/community/daily_questions/daily_questions.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% include "pages/dashboard/community/_daily_questions_content.html" %}
+    {{ <asked_dialog /> }}
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/asked_dialog.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "pages/dashboard/community/daily_questions/daily_questions.js" %}'></script>
+{% endblock scripts %}

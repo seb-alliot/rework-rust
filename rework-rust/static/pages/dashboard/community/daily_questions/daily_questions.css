@@ -1,0 +1,11 @@
+/* The questions of the day: `pages/dashboard/community/daily_questions.html`. */
+.question-series { display: grid; gap: 0.75rem; min-width: 0; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); }
+.question-series header, .question-series li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.question-series header > div:first-child, .question-series li > div:first-child { min-width: 0; }
+.question-series h2 { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.question-series p { color: var(--on-surface-variant); font-size: 0.875rem; overflow-wrap: anywhere; }
+.question-series ul { margin: 0; padding: 0; list-style: none; }
+.question-series li { padding: 0.5rem 0; }
+.question-series li + li { border-top: 1px solid var(--outline-variant); }
+.question-series .question-series__prompt { color: var(--on-surface); font-size: 1rem; white-space: pre-wrap; }
+.question-series__actions { display: flex; flex: none; gap: 0.5rem; }

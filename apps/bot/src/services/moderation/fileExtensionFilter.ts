@@ -33,18 +33,10 @@ export const FILE_GROUPS: Record<string, string[]> = {
   DOCUMENTS: ['pdf', 'doc', 'docx', 'docm', 'xls', 'xlsx', 'xlsm', 'ppt', 'pptx', 'pptm', 'odt', 'ods', 'odp', 'rtf', 'txt', 'csv', 'md', 'epub', 'html', 'htm', 'xml', 'json'],
 };
 
-export const MAX_CUSTOM_EXTENSIONS = 50;
-export const MAX_FILE_RULES = 20;
-
 /** Extension d'un nom de fichier, en minuscules, sans le point. */
 export function extensionOf(name: string): string {
   const match = /\.([a-z0-9]{1,10})$/i.exec(name.trim());
   return match ? match[1].toLowerCase() : '';
-}
-
-export function normalizeExtensions(input: unknown): string[] {
-  const raw = Array.isArray(input) ? input : typeof input === 'string' ? input.split(/[,\s]+/) : [];
-  return [...new Set(raw.map((e) => String(e).trim().toLowerCase().replace(/^\./, '')).filter((e) => /^[a-z0-9]{1,10}$/.test(e)))].slice(0, MAX_CUSTOM_EXTENSIONS);
 }
 
 type Rule = { mode: 'BLACKLIST' | 'WHITELIST'; groups: string[]; extensions: string[]; scope: string };
@@ -60,10 +52,6 @@ async function loadRules(guildId: string): Promise<FileFilterRule[]> {
   const rules = await prisma.fileFilterRule.findMany({ where: { guildId } });
   await cache.set(key, rules, 60);
   return rules;
-}
-
-export async function invalidateFileRules(guildId: string): Promise<void> {
-  await cache.delete(`guild:${guildId}:fileFilterRules`);
 }
 
 /** Règle applicable à un salon : salon (ou parent d'un fil), puis catégorie, puis serveur. */

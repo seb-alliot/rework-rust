@@ -1,0 +1,104 @@
+{# `daily_questions`: a `DailyQuestionsPage` of
+   `pages/dashboard/community/daily_questions/lib.rs`. What the windows and the buttons
+   change: alone when htmx asks. #}
+<div id="daily-questions"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = daily_questions.text %}
+    {% set address = daily_questions.address %}
+    {% set may_manage = daily_questions.may_manage %}
+    {% set new_series -%}
+        <button class="btn btn-primary btn-md"
+                type="button"
+                hx-get="{{ address }}?new=1"
+                hx-target="#asked-dialog"
+                hx-swap="innerHTML">{{ <icon name="plus" size={15} /> }}{{ text.qotd_new_series }}</button>
+    {%- endset %}
+    {% <page_header title={text.nav_daily_questions} description={text.qotd_description} module={daily_questions.module}> %}
+    {% if may_manage and not daily_questions.is_off %}{{ new_series }}{% endif %}
+    {% </page_header> %}
+    {% if daily_questions.is_off %}
+        {{ <module_off module={daily_questions.module} title={text.nav_daily_questions} /> }}
+    {% elif daily_questions.series is none %}
+        {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="help-circle" /> }}{% </section_card> %}
+    {% elif not daily_questions.series %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.qotd_empty_title}
+            description={text.qotd_empty_hint}
+        > %}{% if may_manage %}{{ new_series }}{% endif %}{% </empty_state> %}{% </section_card> %}
+    {% else %}
+        {{ <action_form id="daily-question-deeds" address={address} only_htmx={true} hidden={true} /> }}
+        <div class="stack">
+            {% for series in daily_questions.series %}
+                {% set its_address = address ~ "/series/" ~ series.id %}
+                <section class="question-series">
+                    <header>
+                        <div>
+                            <h2>{{ series.name }}</h2>
+                            <p>
+                                {% if series.next %}{{ <dated_text said={series.next} /> }}{% else %}{{ text.qotd_paused }}{% endif %}
+                            </p>
+                        </div>
+                        {% if may_manage %}
+                            <div class="question-series__actions">
+                                <button class="btn btn-secondary btn-sm"
+                                        type="button"
+                                        hx-get="{{ address }}?ask={{ series.id }}"
+                                        hx-target="#asked-dialog"
+                                        hx-swap="innerHTML">{{ <icon name="plus" size={14} /> }}{{ text.qotd_add_question }}</button>
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="button"
+                                        aria-label="{{ text.qotd_edit_series }}"
+                                        hx-get="{{ address }}?edit={{ series.id }}"
+                                        hx-target="#asked-dialog"
+                                        hx-swap="innerHTML">{{ <icon name="pencil" size={14} /> }}</button>
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="submit"
+                                        form="daily-question-deeds"
+                                        formaction="{{ its_address }}/remove"
+                                        aria-label="{{ text.qotd_delete_series }}"
+                                        data-confirms-label="{{ text.qotd_delete_series }}"
+                                        data-confirms-tone="danger"
+                                        data-confirms="{{ series.delete_question }}">{{ <icon name="trash" size={14} /> }}</button>
+                            </div>
+                        {% endif %}
+                    </header>
+                    {% if series.questions %}
+                        <ul>
+                            {% for question in series.questions %}
+                                {% set deeds = address ~ "/questions/" ~ question.id %}
+                                <li>
+                                    <div>
+                                        <p class="question-series__prompt">{{ question.prompt }}</p>
+                                        <p>{{ question.facts }}</p>
+                                    </div>
+                                    {% if may_manage %}
+                                        <div class="question-series__actions">
+                                            {% if question.is_suggested %}
+                                                <button class="btn btn-primary btn-sm"
+                                                        type="submit"
+                                                        form="daily-question-deeds"
+                                                        formaction="{{ deeds }}/approve">{{ text.qotd_approve }}</button>
+                                            {% endif %}
+                                            <button class="btn btn-ghost btn-sm btn-icon"
+                                                    type="submit"
+                                                    form="daily-question-deeds"
+                                                    formaction="{{ deeds }}/remove"
+                                                    aria-label="{{ text.qotd_delete_question }}"
+                                                    data-confirms-label="{{ text.qotd_delete_question }}"
+                                                    data-confirms-tone="danger"
+                                                    data-confirms="{{ question.prompt }}">{{ <icon name="trash" size={14} /> }}</button>
+                                        </div>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>{{ text.qotd_no_question }}</p>
+                    {% endif %}
+                </section>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>

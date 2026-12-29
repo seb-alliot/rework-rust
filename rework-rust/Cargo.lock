@@ -2725,6 +2725,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "guild_ai_features"
+version = "0.1.0"
+dependencies = [
+ "base_cache",
+ "base_database",
+ "base_security",
+ "base_settings",
+ "base_web",
+ "base_writing",
+ "entities_servers",
+ "entities_settings",
+ "form_shared",
+ "guild_core",
+ "reqwest",
+ "runique",
+ "serde",
+]
+
+[[package]]
 name = "guild_analytics"
 version = "0.1.0"
 dependencies = [
@@ -3074,6 +3093,23 @@ dependencies = [
  "guild_core",
  "guild_recruitment_forms",
  "reqwest",
+ "runique",
+ "serde",
+]
+
+[[package]]
+name = "guild_daily_questions"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
+ "entities_community_life",
+ "entities_servers",
+ "form_shared",
+ "guild_core",
  "runique",
  "serde",
 ]
@@ -5820,6 +5856,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "page_ai_features"
+version = "0.1.0"
+dependencies = [
+ "base_web",
+ "dashboard_frame",
+ "guild_ai_features",
+ "runique",
+ "serde",
+ "tools",
+]
+
+[[package]]
 name = "page_alert_settings"
 version = "0.1.0"
 dependencies = [
@@ -6084,6 +6132,18 @@ dependencies = [
  "guild_custom_forms",
  "guild_recruitment",
  "guild_staff",
+ "runique",
+ "serde",
+ "tools",
+]
+
+[[package]]
+name = "page_daily_questions"
+version = "0.1.0"
+dependencies = [
+ "base_web",
+ "dashboard_frame",
+ "guild_daily_questions",
  "runique",
  "serde",
  "tools",
@@ -8270,6 +8330,7 @@ dependencies = [
  "form_fields",
  "frontend",
  "guild_absences",
+ "guild_ai_features",
  "guild_analytics",
  "guild_automod",
  "guild_backups",
@@ -8284,6 +8345,7 @@ dependencies = [
  "guild_core",
  "guild_custom_domains",
  "guild_custom_forms",
+ "guild_daily_questions",
  "guild_discord_logs",
  "guild_doing_lists",
  "guild_drops",
@@ -8344,6 +8406,7 @@ dependencies = [
  "page_administration_supervision",
  "page_aegis",
  "page_ai_connection",
+ "page_ai_features",
  "page_alert_settings",
  "page_anti_raid",
  "page_archipelago",
@@ -8362,6 +8425,7 @@ dependencies = [
  "page_command_access",
  "page_confessions",
  "page_custom_forms",
+ "page_daily_questions",
  "page_discord_logs",
  "page_doing_lists",
  "page_double_accounts",

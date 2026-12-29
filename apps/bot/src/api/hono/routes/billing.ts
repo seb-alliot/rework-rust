@@ -982,82 +982,6 @@ export function createBillingRouter(client: Client): OpenAPIHono {
   // Un serveur rattaché partage les données du réseau mais ne le modifie pas.
   const PRIMARY_ONLY = 'Seul le serveur principal peut modifier le réseau.';
 
-  router.get(`${GUARDED}/network`, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const membership = await prisma.guildNetworkMember.findFirst({
-      where: { guildId },
-      include: {
-        network: {
-          include: {
-            members: { orderBy: { addedAt: 'asc' } },
-          },
-        },
-      },
-    });
-    const network = membership?.network ?? null;
-    return c.json({
-      canEdit: !membership || membership.role === 'PRIMARY',
-      network: network
-        ? {
-            id: network.id,
-            name: network.name,
-            planKey: network.planKey,
-            maxGuilds: network.maxGuilds,
-            billingStatus: network.billingStatus,
-            members: network.members.map((m) => {
-              const g = client.guilds.cache.get(m.guildId);
-              return {
-                guildId: m.guildId,
-                // `Guild` n'a pas de nom en base : seul le cache Discord le connaît.
-                name: g?.name ?? m.guildId,
-                iconUrl: g?.iconURL({ size: 64, extension: 'png' }) ?? null,
-                role: m.role,
-                localGroups: m.localGroups,
-                addedAt: m.addedAt.toISOString(),
-              };
-            }),
-          }
-        : null,
-    });
-  });
-
-  router.post(`${GUARDED}/network`, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const userId = c.var.auth.userId;
-    const raw = await c.req.json().catch(() => ({})) as { name?: string };
-    const name = raw.name?.trim().slice(0, 80) || 'Réseau multi-serveurs';
-
-    const existing = await prisma.guildNetworkMember.findFirst({ where: { guildId } });
-    if (existing) {
-      if (existing.role !== 'PRIMARY') return c.json({ error: PRIMARY_ONLY }, 403);
-      const updated = await prisma.guildNetwork.update({
-        where: { id: existing.networkId },
-        data: { name },
-      });
-      return c.json({ network: updated });
-    }
-
-    // Le serveur principal doit avoir une offre payante (Plus, Pro, Ultimate ou sur mesure).
-    if ((await getGuildPlan(guildId)) === 'FREE') {
-      return c.json({ error: 'Le réseau de serveurs demande l’offre Plus (ou sur mesure) sur le serveur principal.' }, 402);
-    }
-
-    const created = await prisma.guildNetwork.create({
-      data: {
-        name,
-        ownerUserId: userId,
-        members: {
-          create: {
-            guildId,
-            role: 'PRIMARY',
-            addedById: userId,
-          },
-        },
-      },
-    });
-    return c.json({ network: created }, 201);
-  });
-
   router.post(`${GUARDED}/network/guilds`, async (c) => {
     const guildId = c.req.param('guildId')!;
     const userId = c.var.auth.userId;
@@ -1149,24 +1073,6 @@ export function createBillingRouter(client: Client): OpenAPIHono {
     });
     invalidateNetworkScope();
     return c.json({ ok: true, merge });
-  });
-
-  router.delete(`${GUARDED}/network/guilds/:targetGuildId`, async (c) => {
-    const guildId = c.req.param('guildId')!;
-    const targetGuildId = c.req.param('targetGuildId')!;
-    const membership = await prisma.guildNetworkMember.findFirst({ where: { guildId } });
-    if (!membership) return c.json({ error: 'Réseau introuvable.' }, 404);
-    // Seule exception : un serveur rattaché peut se retirer lui-même.
-    if (membership.role !== 'PRIMARY' && targetGuildId !== guildId) return c.json({ error: PRIMARY_ONLY }, 403);
-    if (membership.role === 'PRIMARY' && targetGuildId === guildId) {
-      return c.json({ error: 'Impossible de retirer le serveur principal.' }, 400);
-    }
-
-    await prisma.guildNetworkMember.deleteMany({
-      where: { networkId: membership.networkId, guildId: targetGuildId },
-    });
-    invalidateNetworkScope();
-    return c.json({ ok: true });
   });
 
   /**

@@ -20,6 +20,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("itemId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("quantity")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("price")).integer().not_null())
+                    .col(ColumnDef::new(Alias::new("tax")).integer().null())
                     .col(ColumnDef::new(Alias::new("upgrade")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()

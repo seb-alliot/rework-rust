@@ -1,0 +1,136 @@
+{# `ai_features`: a `FeaturesPage` of `pages/dashboard/configuration/ai_features/lib.rs`.
+   Each change is sent as soon as it is made, and draws all this again: only the lists of
+   models, read once, and what is typed of a new key stay. #}
+<div class="stack"
+     id="ai-features"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = ai_features.text %}
+    {% set address = ai_features.address %}
+    {% if ai_features.refusal %}
+        {{ <callout text={ai_features.refusal} level="danger" title={text.common_error} /> }}
+    {% else %}
+        {% if not ai_features.plan_ok %}{{ <callout text={text.aif_plan_desc} title={text.aif_plan_title} /> }}{% endif %}
+        {% <list_group title={text.aif_modules} footer={text.aif_modules_footer}> %}
+        {% for module in ai_features.modules %}
+            {% <list_row label={module.label} description={module.description}> %}
+            {% <action_form address={address ~ "/modules"} named="ai_module" trigger="change" saved={text.aif_saved}> %}
+            <input type="hidden" name="module" value="{{ module.name }}">
+            <select class="input ai-features__field"
+                    id="ai-module-{{ module.name }}"
+                    name="choice"
+                    aria-label="{{ module.label }}"
+                    {% if not ai_features.plan_ok %}disabled{% endif %}>
+                {% for choice in module.choices %}
+                    <option value="{{ choice.value }}"
+                            {% if choice.is_chosen %}selected{% endif %}
+                            {% if choice.is_closed %}disabled{% endif %}>{{ choice.label }}</option>
+                {% endfor %}
+            </select>
+            {% </action_form> %}
+            {% </list_row> %}
+        {% endfor %}
+        {% <list_row label="AegisAI" description={text.aif_aegis_desc}> %}
+        <a class="btn btn-secondary btn-md" href="{{ ai_features.aegis }}">{{ text.aif_open }}</a>
+        {% </list_row> %}
+        {% </list_group> %}
+        {% if ai_features.keys %}
+            {{ <action_form id="ai-key-removal" address={address} only_htmx={true} hidden={true} saved={text.aif_key_removed} /> }}
+            {% <list_group title={text.aif_keys} footer={text.aif_limits_footer}> %}
+            {% for key in ai_features.keys %}
+                {% set its_address = address ~ "/keys/" ~ key.id %}
+                {% <list_row label={key.label} description={key.usage}> %}
+                <div class="ai-features__key">
+                    {% if key.picks_model %}
+                        {% <action_form address={its_address ~ "/model"} named="ai_key_model" trigger="change" saved={text.aif_saved}> %}
+                        <select class="input ai-features__model"
+                                id="ai-model-{{ key.id }}"
+                                name="model"
+                                aria-label="{{ text.aif_model }}"
+                                hx-get="{{ address }}?models={{ key.id }}"
+                                hx-trigger="load"
+                                hx-target="this"
+                                hx-swap="innerHTML"
+                                hx-preserve="true">
+                            <option value="" disabled {% if not key.model %}selected{% endif %}>{{ text.aif_model_pick }}</option>
+                            {% if key.model %}<option value="{{ key.model }}" selected>{{ key.model }}</option>{% endif %}
+                        </select>
+                        {% </action_form> %}
+                    {% endif %}
+                    {% <action_form class="ai-features__limits" address={its_address ~ "/limits"} named="ai_key_limits" trigger="change" saved={text.aif_saved}> %}
+                    <label>
+                        {{ text.aif_hourly }}
+                        <input class="input"
+                               id="ai-hourly-{{ key.id }}"
+                               type="number"
+                               name="hourly_limit"
+                               min="1"
+                               max="5000"
+                               value="{{ key.hourly }}"
+                               required>
+                    </label>
+                    <label>
+                        {{ text.aif_monthly }}
+                        <input class="input"
+                               id="ai-monthly-{{ key.id }}"
+                               type="number"
+                               name="monthly_limit"
+                               min="0"
+                               max="1000000"
+                               value="{{ key.monthly }}"
+                               required>
+                    </label>
+                    {% </action_form> %}
+                    <button class="btn btn-ghost btn-md ai-features__removal"
+                            type="submit"
+                            form="ai-key-removal"
+                            formaction="{{ its_address }}/remove"
+                            data-confirms="{{ key.removal }}"
+                            data-confirms-label="{{ text.common_delete }}"
+                            data-confirms-tone="danger">{{ <icon name="trash" size={15} /> }}{{ text.common_delete }}</button>
+                </div>
+                {% </list_row> %}
+            {% endfor %}
+            {% </list_group> %}
+        {% endif %}
+        <form id="ai-key-addition"
+              method="post"
+              action="{{ address }}/keys/new"
+              hx-post="{{ address }}/keys/new"
+              hx-disabled-elt="find button[type=submit]"
+              data-saved="{{ text.aif_key_saved }}"
+              {% if ai_features.keeps_addition %}hx-preserve="true"{% endif %}>
+            <input type="hidden" name="runique_form" value="new_ai_key">
+            {% csrf %}
+            {% <list_group title={text.aif_add} footer={text.aif_add_footer}> %}
+            {% <list_row label={text.aif_name}> %}
+            <input class="input ai-features__field"
+                   name="label"
+                   maxlength="40"
+                   placeholder="{{ text.aif_name_ph }}"
+                   aria-label="{{ text.aif_name }}"
+                   required>
+            {% </list_row> %}
+            {% <list_row label={text.aif_provider}> %}
+            <select class="input ai-features__field"
+                    name="provider"
+                    aria-label="{{ text.aif_provider }}">
+                {% for provider in ai_features.providers %}<option value="{{ provider.id }}">{{ provider.name }}</option>{% endfor %}
+            </select>
+            {% </list_row> %}
+            {% <list_row label={text.aif_key}> %}
+            <div class="ai-features__key">
+                <input class="input ai-features__field"
+                       type="password"
+                       name="api_key"
+                       autocomplete="new-password"
+                       aria-label="{{ text.aif_key }}"
+                       required>
+                <button class="btn btn-primary btn-md" type="submit" {% if not ai_features.plan_ok %}disabled{% endif %}>{{ text.common_save }}</button>
+            </div>
+            {% </list_row> %}
+            {% </list_group> %}
+        </form>
+    {% endif %}
+</div>

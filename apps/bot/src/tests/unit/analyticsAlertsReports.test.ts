@@ -19,11 +19,11 @@ const dbJsPath = path.resolve(import.meta.dir, '../../utils/db.js');
 mock.module(dbPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb, upsertRetryingRace: (upsert: () => Promise<unknown>) => upsert() }));
 mock.module(dbJsPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb, upsertRetryingRace: (upsert: () => Promise<unknown>) => upsert() }));
 
-const { periodKeyOf, evaluateCondition, inCooldown, validateAlertRule, supportsWindow, runAnalyticsAlerts } = await import('../../services/analytics/analyticsAlertsService');
+const { periodKeyOf, evaluateCondition, inCooldown, supportsWindow, runAnalyticsAlerts } = await import('../../services/analytics/analyticsAlertsService');
 const { liveMessage } = await import('../../services/analytics/analyticsLiveService');
 // La fenêtre temps réel compte son âge depuis le chargement de son module.
 const DEMARRAGE = Date.now();
-const { computeNextRun, reportRange, validateReportSchedule } = await import('../../services/analytics/analyticsReportService');
+const { computeNextRun, reportRange } = await import('../../services/analytics/analyticsReportService');
 
 const NOW = Date.parse('2026-10-03T10:20:00Z');
 
@@ -54,12 +54,6 @@ describe('alertes', () => {
     expect(supportsWindow('sanctions', 'hour')).toBe(false);
   });
 
-  test('validation : destinataire obligatoire, salon requis pour le rythme', () => {
-    const base = { name: 'Baisse', metric: 'messages', condition: 'drop_pct', threshold: 30, window: 'day', notifyChannelId: '123456789012345678' };
-    expect(validateAlertRule(base)).toMatchObject({ name: 'Baisse', cooldownHours: 24, notifyUserIds: [] });
-    expect(validateAlertRule({ ...base, notifyChannelId: null })).toBe('recipients');
-    expect(validateAlertRule({ ...base, metric: 'channelRate', window: 'hour' })).toBe('channelId');
-  });
 });
 
 describe('alertes sur le rythme d’un salon', () => {
@@ -145,9 +139,4 @@ describe('rapports', () => {
     expect(reportRange('monthly', '2026-10-01')).toMatchObject({ start: '2026-09-01', end: '2026-09-30', days: 30 });
   });
 
-  test('validation : sections par défaut, bornes des réglages', () => {
-    const r = validateReportSchedule({ frequency: 'weekly', hour: 40, channelId: '123456789012345678' });
-    expect(r).toMatchObject({ hour: 23, sections: ['kotbo_work', 'overview', 'top_members', 'top_channels', 'anomalies'] });
-    expect(validateReportSchedule({ frequency: 'daily', channelId: '123456789012345678' })).toBe('frequency');
-  });
 });

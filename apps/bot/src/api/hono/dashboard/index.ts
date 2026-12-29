@@ -21,12 +21,10 @@ import { createChannelsManagementRouter } from '../../routes/dashboard/modules/c
 import { createTicketHelpdeskRouter } from '../../routes/dashboard/modules/ticketHelpdesk.js';
 import { createTicketsRouter } from '../../routes/dashboard/modules/tickets.js';
 import { createTranscriptsRouter } from '../../routes/dashboard/transcripts.js';
-import { createTagAutomodRouter } from '../../routes/dashboard/modules/tag-automod.js';
 import { createSocialFollowsRouter } from '../../routes/dashboard/modules/social-follows.js';
 import { createArchipelagoRouter } from '../../routes/dashboard/archipelago.js';
 import { createBirthdaysRouter } from '../../routes/dashboard/birthdays.js';
 import { createMarketplaceRouter } from '../../routes/dashboard/marketplace.js';
-import { createDailyQuestionsRouter } from '../../routes/dashboard/dailyQuestions.js';
 import { createWorkflowsRouter } from '../../routes/dashboard/workflows.js';
 import { createBackupsRouter } from '../../routes/dashboard/backups.js';
 import { createMemberProfileRouter } from '../../routes/dashboard/memberProfile.js';
@@ -34,7 +32,6 @@ import { createAutomodSimulationRouter } from '../../routes/dashboard/automodSim
 import { createLogsApiRouter } from '../../routes/dashboard/modules/logsApi.js';
 import { createModuleToggleRouter } from '../../routes/dashboard/modules/modules.js';
 import { createMcpKeysRouter } from '../../routes/dashboard/mcp.js';
-import { createAiSettingsRouter } from '../../routes/dashboard/aiSettings.js';
 import { createAiAssistRouter } from '../../routes/dashboard/aiAssist.js';
 import { createSatisfactionRouter } from '../../routes/dashboard/satisfaction.js';
 
@@ -44,7 +41,6 @@ export function createDashboardRouter(client: Client) {
   router.route('/', createSatisfactionRouter(client));
 
   router.route('/', createMcpKeysRouter(client));
-  router.route('/', createAiSettingsRouter(client));
   router.route('/', createAiAssistRouter(client));
   router.route('/', createModuleToggleRouter(client));
   router.route('/', createLogsApiRouter(client));
@@ -55,9 +51,7 @@ export function createDashboardRouter(client: Client) {
   router.route('/', createBirthdaysRouter(client));
   router.route('/', createArchipelagoRouter(client));
   router.route('/', createMarketplaceRouter(client));
-  router.route('/', createDailyQuestionsRouter(client));
   router.route('/', createSocialFollowsRouter(client));
-  router.route('/', createTagAutomodRouter(client));
   router.route('/', createTicketHelpdeskRouter(client));
   router.route('/', createTicketsRouter(client));
   router.route('/', createTranscriptsRouter(client));

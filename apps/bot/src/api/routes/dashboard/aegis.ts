@@ -1,12 +1,10 @@
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import type { Client } from 'discord.js';
-import type { Prisma } from '@prisma/client';
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
-import { pushAudit, getGuildName, type DashboardAccess } from '../../shared.js';
+import { type DashboardAccess } from '../../shared.js';
 import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
 import { getAegisClient, AegisRequestError, AegisUnavailableError } from '../../../services/moderation/aegis/aegisClient.js';
-import { AegisConfigError, invalidateAegisConfig, sanitizeAegisPatch } from '../../../services/moderation/aegis/aegisConfig.js';
 import { getAegisQueueStats } from '../../../services/moderation/aegis/aegisQueue.js';
 import { prepareText } from '../../../services/moderation/aegis/aegisText.js';
 import { classifyTopics, scanText } from '../../../services/moderation/aegis/aegisProcessor.js';
@@ -70,36 +68,14 @@ function canReview(access: DashboardAccess): boolean {
  * Kotbo × AegisAI.
  *
  *   GET    /aegis                              réglages, état de l'API et de la file
- *   PATCH  /aegis                              réglages (consentement d'entraînement compris)
  *   POST   /aegis/test                         noter une phrase (partagée si le serveur l'a accepté)
- *   GET    /aegis/detections                   détections (filtres status, kind, before)
- *   POST   /aegis/detections/:id/confirm       confirmer (sanction pour un message toxique)
- *   POST   /aegis/detections/:id/dismiss       faux positif (défait l'action automatique)
- *   POST   /aegis/detections/:id/unslow        lever le mode lent d'une escalade
  */
 export function createAegisRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId';
   const gate = guildRoute(client);
 
-  const helpers = (c: Context) => {
-    const guildId = c.req.param('guildId')!;
-    const user = c.var.dashboardUser;
-    return {
-      audit: (action: string, details: string) => pushAudit(guildId, {
-        user: user.username ?? `User${user.userId}`,
-        action,
-        context: getGuildName(client, guildId),
-        module: 'AutoMod',
-        eventType: 'Settings',
-        details,
-        channelId: null,
-      }).catch((err) => logger.warn(LOG, 'Journal non écrit :', err)),
-    };
-  };
-
   router.onError((err, c) => {
-    if (err instanceof AegisConfigError) return send(c, { error: err.message }, 400);
     if (err instanceof AegisUnavailableError || err instanceof AegisRequestError) {
       // Le détail (clé absente, route en échec) concerne l'hébergeur, pas
       // l'administrateur du serveur : il reste dans les journaux.
@@ -130,50 +106,6 @@ export function createAegisRouter(client: Client) {
       canEdit: access.canManageSettings,
       canReview: canReview(access),
     });
-  });
-
-  router.patch(`${base}/aegis`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const access = c.var.effectiveAccess;
-    const { audit } = helpers(c);
-    if (!access.canManageSettings) {
-      return send(c, { error: 'Réglage réservé aux administrateurs du dashboard.' }, 403);
-    }
-    const body = (await readBody<Record<string, unknown>>(c)) ?? {};
-    const existing = await prisma.aegisConfig.findUnique({ where: { guildId } });
-    const current = existing ?? defaultConfig(guildId);
-    const patch: Record<string, unknown> = sanitizeAegisPatch(body, current);
-    if (body.trainingConsent !== undefined) {
-      if (typeof body.trainingConsent !== 'boolean') {
-        return send(c, { error: "Réponds par oui ou par non au partage pour l'entraînement." }, 400);
-      }
-      patch.trainingConsent = body.trainingConsent;
-      patch.trainingConsentById = user.userId;
-      patch.trainingConsentAt = new Date();
-    }
-
-    // La question du partage se pose avant la première mise en route.
-    const consent = patch.trainingConsent ?? current.trainingConsent;
-    if (patch.enabled === true && consent === null) {
-      return send(c, { error: "Indique d'abord si les messages peuvent servir à entraîner le modèle d'AegisAI.", needsConsent: true }, 409);
-    }
-
-    const config = await prisma.aegisConfig.upsert({
-      where: { guildId },
-      create: { guildId, ...patch } as Prisma.AegisConfigUncheckedCreateInput,
-      update: patch as Prisma.AegisConfigUncheckedUpdateInput,
-    });
-    await invalidateAegisConfig(guildId);
-
-    const changes: string[] = [];
-    if (patch.enabled !== undefined) changes.push(patch.enabled ? 'module activé' : 'module désactivé');
-    if (patch.trainingConsent !== undefined) changes.push(`partage pour l'entraînement : ${patch.trainingConsent ? 'oui' : 'non'}`);
-    const others = Object.keys(patch).filter((k) => !['enabled', 'trainingConsent', 'trainingConsentById', 'trainingConsentAt'].includes(k));
-    if (others.length) changes.push(`réglages : ${others.join(', ')}`);
-    if (changes.length) await audit('Kotbo × AegisAI', changes.join(' ; '));
-
-    return send(c, { config, saved: true });
   });
 
   router.post(`${base}/aegis/test`, ...gate, async (c) => {

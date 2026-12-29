@@ -93,5 +93,4 @@ if (document.getElementById('ticket-settings')) dress();
 document.addEventListener('kotbo:added', ({ target }) => {
   if (target.querySelector('#ticket-settings')) dress();
   else if (form?.contains(target) && target.matches('[data-row]')) welcomeLine(target);
-  else if (target.id === 'ticket-ai-key') drawAll();
 });

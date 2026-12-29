@@ -1,0 +1,9 @@
+{# The models a key opens, in its list. `models`: a `Models` of
+   `pages/dashboard/configuration/ai_features/lib.rs`. #}
+<option value="" disabled {% if not models.chosen %}selected{% endif %}>{{ models.text.aif_model_pick }}</option>
+{% if models.chosen and models.chosen not in models.names %}
+    <option value="{{ models.chosen }}" selected>{{ models.chosen }}</option>
+{% endif %}
+{% for name in models.names %}
+    <option value="{{ name }}" {% if name == models.chosen %}selected{% endif %}>{{ name }}</option>
+{% endfor %}

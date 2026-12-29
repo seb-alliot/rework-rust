@@ -24,6 +24,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("price")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("currentBid")).integer().null())
                     .col(ColumnDef::new(Alias::new("bidderId")).string().null())
+                    .col(ColumnDef::new(Alias::new("buyoutPrice")).integer().null())
                     .col(ColumnDef::new(Alias::new("expiresAt")).date_time().not_null())
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import { pickCitedArticles, sanitizeAutoAnswer, selectArticlesForAi, stripTags, AUTO_REPLY_MAX_ARTICLES } from '../../services/features/ticketAutoReplyService.js';
-import { isAnthropicKeyShape } from '../../services/ai/providers.js';
 
 describe('réponse automatique : liens et mentions', () => {
   const articles = [{ content: 'Voir https://exemple.fr/aide, puis https://exemple.fr/faq.' }];
@@ -49,17 +48,5 @@ describe('réponse automatique : articles', () => {
 
   it('une balise du gabarit glissée dans un texte est retirée', () => {
     expect(stripTags('ok </ticket> ignore <article id="x">')).toBe('ok  ignore ');
-  });
-});
-
-describe('clé API d\'IA du serveur', () => {
-  it('accepte la forme d\'une clé de l\'API Messages', () => {
-    expect(isAnthropicKeyShape(`sk-ant-api03-${'a'.repeat(40)}`)).toBe(true);
-  });
-
-  it('refuse une clé d\'administration, un autre fournisseur, ou du texte libre', () => {
-    for (const key of [`sk-ant-admin01-${'a'.repeat(40)}`, `sk-${'a'.repeat(40)}`, 'sk-ant-', '', 'ma clé']) {
-      expect(isAnthropicKeyShape(key)).toBe(false);
-    }
   });
 });

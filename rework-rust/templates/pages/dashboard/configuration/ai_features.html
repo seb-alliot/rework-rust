@@ -1,0 +1,15 @@
+{# `ai_features`: a `FeaturesPage` of `pages/dashboard/configuration/ai_features/lib.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ ai_features.text.aif_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/layout/list_group.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "pages/dashboard/configuration/ai_features/ai_features.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {{ <page_header title={ai_features.text.aif_title} description={ai_features.text.aif_desc} /> }}
+    {% include "pages/dashboard/configuration/_ai_features_content.html" %}
+{% endblock content %}

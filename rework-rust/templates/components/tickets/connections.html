@@ -18,21 +18,6 @@
     {% csrf %}
 </form>
 {% endcomponent ticket_connection_form %}
-{# The key of AI of the server, which then pays for what its tickets ask. `connection`:
-   `{address, has_key, may_save}`. Its removal turns the automatic answer off. #}
-{% component ticket_ai_key(connection, text) %}
-<div id="ticket-ai-key" data-has-key="{{ connection.has_key }}" data-page-part>
-        {% <list_group title={text.tkak_title} footer={text.tkak_footer}> %}
-        {% <list_row label={text.tkak_label} description={text.tkak_kept if connection.has_key else text.tkak_hint}> %}
-        <div class="ticket-connection__key">
-            {{ <ticket_secret form="ticket-ai-key-form" name="apiKey" label={text.tkak_label} has_one={connection.has_key} example="sk-ant-…" required={true} /> }}
-            <button class="btn btn-primary btn-md" type="submit" form="ticket-ai-key-form" {% if not connection.may_save %}disabled{% endif %}>{{ text.common_save }}</button>
-            {% if connection.has_key %}{{ <ticket_connection_removal form="ticket-ai-key-form" address={connection.address} label={text.tkak_remove} title={text.tkak_remove_title} description={text.tkak_remove_desc} text={text} /> }}{% endif %}
-        </div>
-        {% </list_row> %}
-        {% </list_group> %}
-</div>
-{% endcomponent ticket_ai_key %}
 {# The repository of GitHub where the staff makes an issue of a ticket. `connection`:
    `{address, may_save, is_set, repo, labels, has_token, created, last_ok, last_error,
    last_error_at, test}`, the dates being `LocalDate`s; `test`, once it was asked for:
@@ -118,15 +103,14 @@
     {{ <ticket_connection_foot connection={connection} form="ticket-storage-form" test={text.tks_test} remove={text.tks_remove} title={text.tks_remove_title} description={text.tks_remove_desc} text={text} /> }}
 </div>
 {% endcomponent ticket_transcript_storage %}
-{% component ticket_secret(form: string, name: string, label: string, has_one: bool, example: string, required: bool = false) %}
+{% component ticket_secret(form: string, name: string, label: string, has_one: bool, example: string) %}
 <input class="input ticket-connection__field"
        type="password"
        form="{{ form }}"
        name="{{ name }}"
        autocomplete="new-password"
        placeholder="{{ "••••••••••••" if has_one else example }}"
-       aria-label="{{ label }}"
-       {% if required %}required{% endif %}>
+       aria-label="{{ label }}">
 {% endcomponent ticket_secret %}
 {% component ticket_connection_state(connection, ok: string, error: string) %}
 {% if connection.last_ok %}

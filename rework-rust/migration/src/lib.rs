@@ -559,6 +559,34 @@ mod m20261227_211721_alter_sanctions_table;
 mod m20261227_211721_alter_staff_activities_table;
 mod m20261227_211721_alter_tickets_table;
 mod m20261227_211721_alter_welcome_experiment_assignments_table;
+mod m20261229_012228_alter_archipelago_sailors_table;
+mod m20261229_012228_alter_archipelago_seas_table;
+mod m20261229_012228_alter_confessions_table;
+mod m20261229_012228_alter_economy_configs_table;
+mod m20261229_012228_alter_fun_game_states_table;
+mod m20261229_012228_alter_giveaway_configs_table;
+mod m20261229_012228_alter_guilds_table;
+mod m20261229_012228_alter_marketplace_listings_table;
+mod m20261229_012228_alter_marketplace_transactions_table;
+mod m20261229_012228_alter_rpg_profiles_table;
+mod m20261229_012228_alter_welcome_configs_table;
+mod m20261229_012228_create_archipelago_bestiaries_table;
+mod m20261229_012228_create_archipelago_kraken_hits_table;
+mod m20261229_012228_create_archipelago_raid_hits_table;
+mod m20261229_012228_create_confession_replies_table;
+mod m20261229_012228_create_confession_reports_table;
+mod m20261229_012228_create_confession_reveals_table;
+mod m20261229_012228_create_confessionstatus_enum;
+mod m20261229_012228_create_daily_question_responses_table;
+mod m20261229_012228_create_daily_question_series_table;
+mod m20261229_012228_create_daily_questions_table;
+mod m20261229_012228_create_dailyquestionstatus_enum;
+mod m20261229_012228_create_fun_game_players_table;
+mod m20261229_012228_create_fun_word_chain_words_table;
+mod m20261229_012228_create_guild_ai_keys_table;
+mod m20261229_012228_create_guild_ai_usage_table;
+mod m20261229_012228_create_mass_ping_stats_table;
+mod m20261229_012228_extend_rpgquestobjective_enum;
 
 pub struct Migrator;
 
@@ -1132,6 +1160,34 @@ impl MigratorTrait for Migrator {
             Box::new(m20261227_211721_alter_staff_activities_table::Migration),
             Box::new(m20261227_211721_alter_tickets_table::Migration),
             Box::new(m20261227_211721_alter_welcome_experiment_assignments_table::Migration),
+            Box::new(m20261229_012228_create_confessionstatus_enum::Migration),
+            Box::new(m20261229_012228_create_dailyquestionstatus_enum::Migration),
+            Box::new(m20261229_012228_extend_rpgquestobjective_enum::Migration),
+            Box::new(m20261229_012228_create_archipelago_bestiaries_table::Migration),
+            Box::new(m20261229_012228_create_archipelago_kraken_hits_table::Migration),
+            Box::new(m20261229_012228_create_archipelago_raid_hits_table::Migration),
+            Box::new(m20261229_012228_create_confession_replies_table::Migration),
+            Box::new(m20261229_012228_create_confession_reports_table::Migration),
+            Box::new(m20261229_012228_create_confession_reveals_table::Migration),
+            Box::new(m20261229_012228_create_daily_question_series_table::Migration),
+            Box::new(m20261229_012228_create_daily_questions_table::Migration),
+            Box::new(m20261229_012228_create_daily_question_responses_table::Migration),
+            Box::new(m20261229_012228_create_fun_game_players_table::Migration),
+            Box::new(m20261229_012228_create_fun_word_chain_words_table::Migration),
+            Box::new(m20261229_012228_create_guild_ai_keys_table::Migration),
+            Box::new(m20261229_012228_create_guild_ai_usage_table::Migration),
+            Box::new(m20261229_012228_create_mass_ping_stats_table::Migration),
+            Box::new(m20261229_012228_alter_archipelago_sailors_table::Migration),
+            Box::new(m20261229_012228_alter_archipelago_seas_table::Migration),
+            Box::new(m20261229_012228_alter_confessions_table::Migration),
+            Box::new(m20261229_012228_alter_economy_configs_table::Migration),
+            Box::new(m20261229_012228_alter_fun_game_states_table::Migration),
+            Box::new(m20261229_012228_alter_giveaway_configs_table::Migration),
+            Box::new(m20261229_012228_alter_guilds_table::Migration),
+            Box::new(m20261229_012228_alter_marketplace_listings_table::Migration),
+            Box::new(m20261229_012228_alter_marketplace_transactions_table::Migration),
+            Box::new(m20261229_012228_alter_rpg_profiles_table::Migration),
+            Box::new(m20261229_012228_alter_welcome_configs_table::Migration),
         ]
     }
 }

@@ -45,6 +45,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("lastBattle")).date_time().null())
                     .col(ColumnDef::new(Alias::new("lastBossBattle")).date_time().null())
                     .col(ColumnDef::new(Alias::new("favoriteItemIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("marketDmEnabled")).boolean().not_null().default(true))
                     .col(ColumnDef::new(Alias::new("trackedMonsterId")).string().null())
                     .col(ColumnDef::new(Alias::new("activeTitleId")).string().null())
                     .col(ColumnDef::new(Alias::new("heroCape")).string().null())

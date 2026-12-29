@@ -1,0 +1,31 @@
+{# `window`: a `QuestionWindow` of `pages/dashboard/community/daily_questions/window.rs`,
+   put by htmx in the `asked_dialog` of the page: a question for a series. #}
+{% set text = window.text %}
+{% <modal id="new-question" title={text.qotd_add_question} close_label={text.common_close}> %}
+<form class="stack"
+      method="post"
+      action="{{ window.address }}"
+      hx-post="{{ window.address }}"
+      hx-target="#daily-questions"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[type=submit]"
+      data-closes-saved>
+    <input type="hidden" name="runique_form" value="question">
+    {% csrf %}
+    {% <field id="question-prompt" label={text.qotd_field_question}> %}
+    <textarea class="input"
+              id="question-prompt"
+              name="prompt"
+              rows="3"
+              maxlength="1000"
+              required></textarea>
+    {% </field> %}
+    {% <field id="question-choices" label={text.qotd_field_choices}> %}
+    <textarea class="input" id="question-choices" name="choices" rows="4"></textarea>
+    {% </field> %}
+    {% <field id="question-answers" label={text.qotd_field_answers}> %}
+    <textarea class="input" id="question-answers" name="answers" rows="2"></textarea>
+    {% </field> %}
+    <div>{{ <button label={text.qotd_save} kind="submit" variant="primary" /> }}</div>
+</form>
+{% </modal> %}

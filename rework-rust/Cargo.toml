@@ -97,6 +97,7 @@ forms_updates = { path = "src/formulaires/updates" }
 forms_user = { path = "src/formulaires/user" }
 forms_welcome_messages = { path = "src/formulaires/welcome_messages" }
 frontend = { path = "src/frontend" }
+guild_ai_features = { path = "src/guild/ai_features" }
 guild_absences = { path = "src/guild/absences" }
 guild_analytics = { path = "src/guild/analytics" }
 guild_automod = { path = "src/guild/automod" }
@@ -112,6 +113,7 @@ guild_confessions = { path = "src/guild/confessions" }
 guild_core = { path = "src/guild/core" }
 guild_custom_domains = { path = "src/guild/custom_domains" }
 guild_custom_forms = { path = "src/guild/custom_forms" }
+guild_daily_questions = { path = "src/guild/daily_questions" }
 guild_discord_logs = { path = "src/guild/discord_logs" }
 guild_doing_lists = { path = "src/guild/doing_lists" }
 guild_drops = { path = "src/guild/drops" }
@@ -179,6 +181,7 @@ page_administration_servers = { path = "src/pages/administration/servers" }
 page_administration_supervision = { path = "src/pages/administration/supervision" }
 page_aegis = { path = "src/pages/dashboard/security/aegis" }
 page_ai_connection = { path = "src/pages/dashboard/configuration/ai_connection" }
+page_ai_features = { path = "src/pages/dashboard/configuration/ai_features" }
 page_alert_settings = { path = "src/pages/dashboard/configuration/alert_settings" }
 page_anti_raid = { path = "src/pages/dashboard/security/anti_raid" }
 page_archipelago = { path = "src/pages/dashboard/economy/archipelago" }
@@ -197,6 +200,7 @@ page_channels_management = { path = "src/pages/dashboard/configuration/channels_
 page_clans = { path = "src/pages/dashboard/leveling/clans" }
 page_command_access = { path = "src/pages/dashboard/configuration/command_access" }
 page_custom_forms = { path = "src/pages/dashboard/moderation/custom_forms" }
+page_daily_questions = { path = "src/pages/dashboard/community/daily_questions" }
 page_difficulties = { path = "src/pages/dashboard/economy/difficulties" }
 page_discord_logs = { path = "src/pages/dashboard/moderation/discord_logs" }
 page_doing_lists = { path = "src/pages/dashboard/staff/doing_lists" }
@@ -314,6 +318,7 @@ base_settings.workspace = true
 dashboard_frame.workspace = true
 form_fields.workspace = true
 frontend.workspace = true
+guild_ai_features.workspace = true
 guild_absences.workspace = true
 guild_analytics.workspace = true
 guild_automod.workspace = true
@@ -329,6 +334,7 @@ guild_confessions.workspace = true
 guild_core.workspace = true
 guild_custom_domains.workspace = true
 guild_custom_forms.workspace = true
+guild_daily_questions.workspace = true
 guild_discord_logs.workspace = true
 guild_doing_lists.workspace = true
 guild_drops.workspace = true
@@ -389,6 +395,7 @@ page_administration_servers.workspace = true
 page_administration_supervision.workspace = true
 page_aegis.workspace = true
 page_ai_connection.workspace = true
+page_ai_features.workspace = true
 page_alert_settings.workspace = true
 page_anti_raid.workspace = true
 page_archipelago.workspace = true
@@ -407,6 +414,7 @@ page_channels_management.workspace = true
 page_clans.workspace = true
 page_command_access.workspace = true
 page_custom_forms.workspace = true
+page_daily_questions.workspace = true
 page_discord_logs.workspace = true
 page_doing_lists.workspace = true
 page_double_accounts.workspace = true

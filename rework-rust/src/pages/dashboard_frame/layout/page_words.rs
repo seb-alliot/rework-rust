@@ -70,6 +70,10 @@ const SYNONYMS: &[(&str, &str)] = &[
         "/mcp-settings",
         "mcp ia ai claude chatgpt agent api cle token llm",
     ),
+    (
+        "/ai-features",
+        "ia ai cle api anthropic openai mistral gemini groq openrouter intelligence artificielle modele",
+    ),
     ("/webhooks", "webhook http integration evenements sortants"),
     (
         "/network",
@@ -119,6 +123,7 @@ const MODULES: &[(&str, &str)] = &[
     ("/lotteries", "lottery"),
     ("/birthdays", "birthdays"),
     ("/confessions", "confessions"),
+    ("/daily-questions", "events"),
     ("/giveaways", "giveaways"),
     ("/starboard", "starboard"),
     ("/site/wiki", "site_wiki"),

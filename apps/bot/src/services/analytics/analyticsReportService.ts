@@ -240,51 +240,5 @@ export async function runAnalyticsReports(client: Client, now = new Date()): Pro
 }
 
 /** Envoi immédiat, pour le bouton « Envoyer un essai » du dashboard. */
-export async function sendReportNow(client: Client, scheduleId: string, guildId: string): Promise<boolean> {
-  const schedule = await prisma.analyticsReportSchedule.findFirst({ where: { id: scheduleId, guildId } });
-  if (!schedule) return false;
-  return sendReport(client, schedule);
-}
 
 // ── Saisie ─────────────────────────────────────────────────────────────────
-
-export const REPORT_SCHEDULES_PER_GUILD_MAX = 10;
-const SNOWFLAKE_RE = /^\d{17,20}$/;
-
-export interface ReportScheduleInput {
-  frequency: 'weekly' | 'monthly';
-  weekday: number;
-  monthDay: number;
-  hour: number;
-  channelId: string | null;
-  userIds: string[];
-  sections: ReportSection[];
-  enabled: boolean;
-}
-
-export function validateReportSchedule(body: Record<string, unknown>): ReportScheduleInput | string {
-  const frequency = body.frequency === 'monthly' ? 'monthly' : body.frequency === 'weekly' ? 'weekly' : null;
-  if (!frequency) return 'frequency';
-  const int = (v: unknown, min: number, max: number, fallback: number) => {
-    const n = Math.round(Number(v));
-    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
-  };
-  const channelId = typeof body.channelId === 'string' && SNOWFLAKE_RE.test(body.channelId) ? body.channelId : null;
-  const userIds = Array.isArray(body.userIds)
-    ? [...new Set(body.userIds.filter((v): v is string => typeof v === 'string' && SNOWFLAKE_RE.test(v)))].slice(0, 10)
-    : [];
-  if (!channelId && userIds.length === 0) return 'recipients';
-  const sections = Array.isArray(body.sections)
-    ? body.sections.filter((s): s is ReportSection => (REPORT_SECTIONS as readonly string[]).includes(s as string))
-    : [];
-  return {
-    frequency,
-    weekday: int(body.weekday, 0, 6, 1),
-    monthDay: int(body.monthDay, 1, 28, 1),
-    hour: int(body.hour, 0, 23, 9),
-    channelId,
-    userIds,
-    sections: sections.length > 0 ? [...new Set(sections)] : DEFAULT_SECTIONS,
-    enabled: body.enabled !== false,
-  };
-}

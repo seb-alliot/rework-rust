@@ -14,7 +14,7 @@ const dbJsPath = path.resolve(import.meta.dir, '../../utils/db.js');
 mock.module(dbPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb }));
 mock.module(dbJsPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb }));
 
-const { bucketize, detectAnomalies, getActivityInsights, validateAnnotation } = await import('../../services/analytics/activityInsightsService');
+const { bucketize, detectAnomalies, getActivityInsights } = await import('../../services/analytics/activityInsightsService');
 
 /** Historique de `days` jours finissant le 2026-09-30, une valeur par jour de semaine. */
 function history(days: number, valueOf: (dateKey: string) => number): Map<string, number> {
@@ -89,21 +89,5 @@ describe('bucketize', () => {
     const out = bucketize(values, 30);
     expect(out.length).toBe(30);
     expect(out.reduce((s, v) => s + v, 0)).toBe(90);
-  });
-});
-
-describe('validateAnnotation', () => {
-  test('accepte une date et un texte, espaces resserrés', () => {
-    expect(validateAnnotation({ dateKey: '2026-10-01', label: '  Tournoi   inter-serveurs ' }))
-      .toEqual({ dateKey: '2026-10-01', label: 'Tournoi inter-serveurs' });
-  });
-
-  test('refuse une date mal formée', () => {
-    expect(validateAnnotation({ dateKey: '01/10/2026', label: 'x' })).toBe('invalid_date');
-  });
-
-  test('refuse un texte vide ou trop long', () => {
-    expect(validateAnnotation({ dateKey: '2026-10-01', label: '   ' })).toBe('invalid_label');
-    expect(validateAnnotation({ dateKey: '2026-10-01', label: 'x'.repeat(81) })).toBe('invalid_label');
   });
 });

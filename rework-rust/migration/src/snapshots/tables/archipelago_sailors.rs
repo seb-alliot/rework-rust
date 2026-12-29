@@ -28,6 +28,8 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("sosAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("sosOpen")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("photoDay")).string().null())
+                    .col(ColumnDef::new(Alias::new("hunts")).json().not_null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("contracts")).json().not_null().default("{}"))
                     .col(ColumnDef::new(Alias::new("riddleFound")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("bonusPaid")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("version")).integer().not_null().default(0))

@@ -128,7 +128,7 @@ describe('accès entre serveurs', () => {
   test('chaque action sur un ticket le cherche aussi par son serveur', () => {
     const source = readRouteSource('modules/tickets.ts');
     expect(source).not.toContain('prisma.ticket.findUnique({ where: { id: ticketId } })');
-    expect(source.split('prisma.ticket.findFirst({ where: { id: ticketId, guildId } })').length - 1).toBe(2);
+    expect(source.split('prisma.ticket.findFirst({ where: { id: ticketId, guildId } })').length - 1).toBe(1);
   });
 
   test('une alerte de santé d\'un autre serveur ne se résout pas', async () => {

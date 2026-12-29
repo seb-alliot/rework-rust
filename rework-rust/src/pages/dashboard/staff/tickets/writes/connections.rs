@@ -1,4 +1,5 @@
-//! What the tickets are connected to: a key of AI, a repository of GitHub, a storage.
+//! What the tickets are connected to: a repository of GitHub, a storage. Their key of AI
+//! is chosen with those of the other modules, on `/ai-features`.
 //! Each is drawn apart, asked for once its section shows, and drawn again after each
 //! write. The bot holds the keys, which never come back from it.
 use runique::{
@@ -18,7 +19,7 @@ use dashboard_frame::{
         opened_page::OpenedPage,
     },
 };
-use guild_tickets::formulaires::{TicketAiKey, TicketRepository, TicketStorage};
+use guild_tickets::formulaires::{TicketRepository, TicketStorage};
 use tools::{
     forms::htmx_forms::{check_token, refused, with_failure_message},
     page::page_links::link_to,
@@ -41,13 +42,7 @@ struct Kind {
     removed: &'static str,
 }
 
-static KINDS: [Kind; 3] = [
-    Kind {
-        name: "ai-key",
-        at_bot: "/tickets/ai-key",
-        saved: "tkak_saved",
-        removed: "tkak_removed",
-    },
+static KINDS: [Kind; 2] = [
     Kind {
         name: "github",
         at_bot: "/tickets/github",
@@ -68,7 +63,6 @@ static KINDS: [Kind; 3] = [
 #[derive(Default)]
 struct State {
     plan_ok: bool,
-    has_key: bool,
     configured: bool,
     repo: String,
     labels: Vec<String>,
@@ -92,7 +86,6 @@ struct State {
 struct Connection {
     address: String,
     may_save: bool,
-    has_key: bool,
     is_set: bool,
     repo: String,
     labels: String,
@@ -167,7 +160,6 @@ async fn drawn(
                 &format!("{PATH}/config/connections/{}", kind.name),
             ),
             may_save: state.plan_ok,
-            has_key: state.has_key,
             is_set: state.configured,
             repo: state.repo,
             labels: state.labels.join(", "),
@@ -206,7 +198,6 @@ pub async fn connection(
 /// What the form of `kind` holds, as the bot reads it.
 async fn body_of(kind: &Kind, request: &Page) -> Result<Map<String, Value>, Failure> {
     match kind.name {
-        "ai-key" => Ok(sent_form_and_values::<TicketAiKey>(request).await?.1),
         "storage" => Ok(sent_form_and_values::<TicketStorage>(request).await?.1),
         _ => {
             let (_, mut body) = sent_form_and_values::<TicketRepository>(request).await?;

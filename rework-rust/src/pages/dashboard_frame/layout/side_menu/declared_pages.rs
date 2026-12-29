@@ -167,6 +167,9 @@ pub(super) const COMMUNITY: &[Page] = &[
     page("nav_birthdays", "gift", "/birthdays")
         .of("birthdays")
         .beta(),
+    page("nav_daily_questions", "help-circle", "/daily-questions")
+        .of("events")
+        .beta(),
     page("nav_suggestions", "thumbs-up", "/suggestions").of("suggestions"),
     page("nav_reaction_roles", "mouse-pointer", "/reaction-roles").of("reaction_roles"),
     page("nav_starboard", "star", "/starboard")
@@ -231,6 +234,9 @@ pub(super) const CONFIG: &[Page] = &[
 pub(super) const INTEGRATIONS: &[Page] = &[
     page("nav_mcp_api", "cpu", "/mcp-settings")
         .of("mcp_integrations")
+        .with_plan(Plan::Plus),
+    page("nav_ai_features", "sparkles", "/ai-features")
+        .of("settings")
         .with_plan(Plan::Plus),
     page("nav_outgoing_webhooks", "send", "/webhooks")
         .of("settings")

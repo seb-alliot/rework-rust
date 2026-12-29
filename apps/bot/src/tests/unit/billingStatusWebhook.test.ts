@@ -31,7 +31,7 @@ const fakePrisma = {
       (select ? Object.fromEntries(Object.keys(select).map((key) => [key, guildRow[key] ?? null])) : guildRow)),
     upsert: mock(async () => guildRow),
   },
-  guildNetworkMember: { findFirst: mock(async () => networkMembership), deleteMany: mock(async () => ({ count: 1 })) },
+  guildNetworkMember: { findFirst: mock(async () => networkMembership) },
   billingEvent: {
     create: mock(async ({ data }: { data: { id: string } }) => {
       if (insertError) throw insertError;
@@ -96,16 +96,13 @@ const client = { guilds: { cache: new Map([[GUILD_ID, { memberCount: 40 }]]) } }
 const router = createBillingRouter(client);
 
 describe('réseau de serveurs', () => {
-  test('un serveur rattaché ne peut ni renommer, ni rattacher, ni retirer', async () => {
+  test('un serveur rattaché ne peut ni rattacher un autre, ni changer ses partages', async () => {
     networkMembership = { networkId: 'net_1', role: 'MEMBER', network: { members: [], maxGuilds: 5 } };
     const base = `/api/dashboard/guilds/${GUILD_ID}/billing/network`;
-    const writes = [['POST', base], ['POST', `${base}/guilds`], ['DELETE', `${base}/guilds/400000000000000001`]] as const;
-    for (const [method, url] of writes) {
-      const body = method === 'POST' ? JSON.stringify({ targetGuildId: '400000000000000001' }) : undefined;
-      expect((await router.request(url, { method, body })).status).toBe(403);
+    const writes = [['POST', `${base}/guilds`, { targetGuildId: '400000000000000001' }], ['PATCH', `${base}/guilds/400000000000000001`, { group: 'progression', synced: true }]] as const;
+    for (const [method, url, body] of writes) {
+      expect((await router.request(url, { method, body: JSON.stringify(body) })).status).toBe(403);
     }
-    // Mais il peut se retirer lui-même.
-    expect((await router.request(`${base}/guilds/${GUILD_ID}`, { method: 'DELETE' })).status).toBe(200);
     networkMembership = null;
   });
 });

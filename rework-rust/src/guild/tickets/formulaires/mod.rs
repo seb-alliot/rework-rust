@@ -15,7 +15,7 @@ pub use handling::ticket_closing::TicketClosing;
 pub use handling::web_ticket::WebTicket;
 pub use setup::article_details::ArticleDetails;
 pub use setup::blacklisted_member::BlacklistedMember;
-pub use setup::connections::{TicketAiKey, TicketRepository, TicketStorage};
+pub use setup::connections::{TicketRepository, TicketStorage};
 pub use setup::foreign_tickets::{ForeignTicketSearch, ForeignTickets};
 pub use setup::macro_details::MacroDetails;
 pub use setup::signature::Signature;

@@ -63,6 +63,8 @@ pub struct Settings<'a> {
     days: Vec<Day<'a>>,
     /// The server gave its key of AI: the automatic answer needs it.
     has_ai_key: bool,
+    /// Where that key is chosen.
+    ai_features: String,
     panel_templates: Vec<PanelTemplate>,
     spaces: Vec<Space>,
     types_item: NavItem,
@@ -196,6 +198,7 @@ impl Answers {
             staff_server: self.staff_server(),
             days: days_of(config),
             has_ai_key: self.has_ai_key,
+            ai_features: link_to(id, "/ai-features"),
             panel_templates: panel_templates(),
             spaces: spaces_of(&tab, section),
             types_item: NavItem {

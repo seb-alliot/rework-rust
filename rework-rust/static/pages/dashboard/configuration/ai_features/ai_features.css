@@ -1,0 +1,9 @@
+/* The AI features: `pages/dashboard/configuration/ai_features.html`. */
+#ai-features .list-row { flex-wrap: wrap; }
+#ai-features .list-row__text { flex-basis: 12rem; }
+.ai-features__field { width: 16rem; max-width: 100%; }
+.ai-features__key, .ai-features__limits { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+.ai-features__model { width: 14rem; max-width: 100%; }
+.ai-features__limits label { color: var(--on-surface-variant); font-size: 0.75rem; }
+.ai-features__limits .input { display: block; width: 7rem; }
+.ai-features__removal { color: var(--error-color); }

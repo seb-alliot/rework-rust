@@ -140,48 +140,6 @@ export function createTicketsRouter(client: Client) {
       }
   });
 
-  router.post(`${base}/tickets/:ticketId/:lockAction{lock|unlock}`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const lockAction = c.req.param('lockAction');
-      const ticketId = c.req.param('ticketId');
-      const locking = lockAction === 'lock';
-      try {
-        const ticket = await prisma.ticket.findFirst({ where: { id: ticketId, guildId } });
-        if (!ticket) {
-          return send(c, { error: 'Ticket introuvable' }, 404);
-        }
-
-        const actor = { id: user.userId, username: user.username || 'Staff' };
-        const { lockTicketDeletion, unlockTicketDeletion } = await import('../../../../services/features/ticketLifecycleService.js');
-        const { logTicketEvent } = await import('../../../../services/features/ticketService.js');
-        const guildConfig = await prisma.guild.findUnique({ where: { id: guildId } });
-
-        let updated;
-        if (locking) {
-          const body = await readBody<{ durationMs?: number | null; reason?: string | null }>(c);
-          updated = await lockTicketDeletion(ticketId, actor, {
-            durationMs: typeof body?.durationMs === 'number' ? body.durationMs : null,
-            reason: body?.reason ?? null,
-          });
-          if (guildConfig) {
-            await logTicketEvent(
-              client, guildConfig, 'LOCKED', updated, actor,
-              updated.deletionLockedUntil ? `<t:${Math.floor(updated.deletionLockedUntil.getTime() / 1000)}:f>` : undefined,
-            );
-          }
-        } else {
-          updated = await unlockTicketDeletion(ticketId);
-          if (guildConfig) await logTicketEvent(client, guildConfig, 'UNLOCKED', updated, actor);
-        }
-
-        return send(c, { success: true, ticket: updated });
-      } catch (err: unknown) {
-        logger.error('TicketsAPI', `Error on ticket ${lockAction}: ${errorMessage(err)}`);
-        return send(c, { error: 'Erreur lors de la mise à jour du verrou' }, 500);
-      }
-  });
-
   return router;
 }
 

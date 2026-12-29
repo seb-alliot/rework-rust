@@ -2,8 +2,6 @@
 //! them: each form only says what it reads.
 use form_shared::page_form::{Field, Sent::*};
 
-pub const API_KEY: &[Field] = &[("apiKey", Words)];
-
 /// `labels` is separated by commas in the page, a list for the bot.
 pub const REPOSITORY: &[Field] = &[("repo", Words), ("token", Words), ("labels", Words)];
 
@@ -16,13 +14,6 @@ pub const STORAGE: &[Field] = &[
     ("accessKeyId", Words),
     ("secretAccessKey", Words),
 ];
-
-form_shared::page_form!(
-    /// The key of AI of the server.
-    TicketAiKey,
-    "ticket_ai_key",
-    API_KEY
-);
 
 form_shared::page_form!(
     /// Where the staff makes an issue of a ticket.

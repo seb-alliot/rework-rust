@@ -1,6 +1,6 @@
 {# What answers or keeps the tickets besides Discord: AI, articles, storage, GitHub, web
    form and email. `settings`: a `Settings` of `pages/dashboard/staff/tickets/settings/mod.rs`. #}
-{% component tkc_section_ai(settings, here: string, text) %}
+{% component tkc_section_ai(settings, text) %}
 {% set s = settings %}{% set v = settings.values %}
 <section class="tkc-section"
          data-section="ai"
@@ -13,16 +13,13 @@
         checked={v.ticketAiEnabled}
     /> }}{% </settings_row> %}
     {% </list_group> %}
-    <div class="tkc-connection"
-         id="ticket-ai-key"
-         hx-get="{{ here }}/config/connections/ai-key"
-         hx-trigger="intersect once"
-         hx-target="this"
-         hx-swap="outerHTML show:none"
-         data-has-key="{{ s.has_ai_key }}"
-         data-page-part></div>
+    {% <list_group> %}
+    {% <settings_row label={text.tkai_keys_label} description={text.tkai_keys_desc}> %}
+    <a class="btn btn-secondary btn-md" href="{{ s.ai_features }}">{{ text.aif_open }}</a>
+    {% </settings_row> %}
+    {% </list_group> %}
     {% <list_group title={text.tkai_auto_group}> %}
-    <div data-auto-reply>
+    <div data-auto-reply data-has-key="{{ s.has_ai_key }}">
         {% <settings_row
             label={text.tkai_auto_enable}
             description={text.tkai_auto_enable_desc if s.has_ai_key else text.tkai_auto_needs_key}

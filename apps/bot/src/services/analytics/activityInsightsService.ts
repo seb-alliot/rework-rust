@@ -13,7 +13,7 @@
 
 import { Prisma } from '@prisma/client';
 import type { Client, Guild } from 'discord.js';
-import { prisma, prismaRead } from '../../utils/db.js';
+import { prismaRead } from '../../utils/db.js';
 import {
   addDays,
   dailyActivity,
@@ -561,59 +561,4 @@ export async function getActivityBreakdown(
 
 // ── Annotations ────────────────────────────────────────────────────────────
 
-export const ANNOTATION_LABEL_MAX = 80;
-const ANNOTATIONS_PER_GUILD_MAX = 1000;
-const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-export async function listAnnotations(client: Client, guildId: string, start: string, end: string) {
-  const rows = await prismaRead.analyticsAnnotation.findMany({
-    where: { guildId, dateKey: { gte: start, lte: end } },
-    orderBy: [{ dateKey: 'asc' }, { createdAt: 'asc' }],
-    take: 300,
-  });
-  const guild = client.guilds.cache.get(guildId) ?? null;
-  const missing = [...new Set(rows.map((r) => r.authorId))].filter((id) => !guild?.members.cache.has(id));
-  const profiles = missing.length > 0
-    ? await prismaRead.memberProfile.findMany({
-        where: { guildId, userId: { in: missing } },
-        select: { userId: true, displayName: true, globalName: true, username: true },
-      })
-    : [];
-  const profileOf = new Map(profiles.map((p) => [p.userId, p]));
-  return rows.map((r) => {
-    const profile = profileOf.get(r.authorId);
-    return {
-      id: r.id,
-      dateKey: r.dateKey,
-      label: r.label,
-      authorId: r.authorId,
-      authorName: guild?.members.cache.get(r.authorId)?.displayName ?? profile?.displayName ?? profile?.globalName ?? profile?.username ?? null,
-      createdAt: r.createdAt.toISOString(),
-    };
-  });
-}
-
-export type AnnotationInputError = 'invalid_date' | 'invalid_label' | 'too_many';
-
-export function validateAnnotation(input: { dateKey?: unknown; label?: unknown }): { dateKey: string; label: string } | AnnotationInputError {
-  const dateKey = typeof input.dateKey === 'string' ? input.dateKey : '';
-  if (!DATE_KEY_RE.test(dateKey) || Number.isNaN(Date.parse(`${dateKey}T00:00:00Z`))) return 'invalid_date';
-  const label = typeof input.label === 'string' ? input.label.replace(/\s+/g, ' ').trim() : '';
-  if (label.length === 0 || label.length > ANNOTATION_LABEL_MAX) return 'invalid_label';
-  return { dateKey, label };
-}
-
-export async function createAnnotation(guildId: string, authorId: string, input: { dateKey: string; label: string }) {
-  const count = await prisma.analyticsAnnotation.count({ where: { guildId } });
-  if (count >= ANNOTATIONS_PER_GUILD_MAX) return 'too_many' as const;
-  return prisma.analyticsAnnotation.create({ data: { guildId, authorId, dateKey: input.dateKey, label: input.label } });
-}
-
 /** L'auteur retire sa note ; un administrateur du dashboard retire n'importe laquelle. */
-export async function deleteAnnotation(guildId: string, id: string, userId: string, canManage: boolean) {
-  const row = await prisma.analyticsAnnotation.findFirst({ where: { id, guildId } });
-  if (!row) return 'not_found' as const;
-  if (row.authorId !== userId && !canManage) return 'forbidden' as const;
-  await prisma.analyticsAnnotation.delete({ where: { id } });
-  return 'ok' as const;
-}

@@ -1,8 +1,6 @@
 {# `part`: a `Part` of `pages/dashboard/staff/tickets/writes/connections.rs`: one connection
    of the settings of the tickets. #}
-{% if part.kind == "ai-key" %}
-    {{ <ticket_ai_key connection={part.connection} text={part.text} /> }}
-{% elif part.kind == "github" %}
+{% if part.kind == "github" %}
     {{ <ticket_github connection={part.connection} text={part.text} /> }}
 {% else %}
     {{ <ticket_transcript_storage connection={part.connection} text={part.text} /> }}

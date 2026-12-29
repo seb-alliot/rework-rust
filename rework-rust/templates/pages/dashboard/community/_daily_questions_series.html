@@ -1,0 +1,72 @@
+{# `window`: a `SeriesWindow` of `pages/dashboard/community/daily_questions/window.rs`, put
+   by htmx in the `asked_dialog` of the page: a series, new or not. #}
+{% set text = window.text %}
+{% <modal id="question-series" title={window.title} close_label={text.common_close}> %}
+<form class="stack"
+      method="post"
+      action="{{ window.address }}"
+      hx-post="{{ window.address }}"
+      hx-target="#daily-questions"
+      hx-swap="outerHTML show:none"
+      hx-disabled-elt="find button[type=submit]"
+      data-zoned-form
+      data-closes-saved>
+    <input type="hidden" name="runique_form" value="series">
+    <input type="hidden" name="timezone" value="{{ window.zone }}">
+    {% csrf %}
+    {% <field id="series-name" label={text.qotd_field_name}> %}
+    <input class="input"
+           id="series-name"
+           name="name"
+           value="{{ window.name }}"
+           maxlength="80"
+           required>
+    {% </field> %}
+    {% <field
+        id="series-channel"
+        label={text.qotd_field_channel}
+    > %}{{ <searchable_select
+        id="series-channel"
+        name="channelId"
+        options={window.channels}
+        value={window.channel_id}
+        placeholder={text.qotd_field_channel}
+        clearable={false}
+        show_id={false}
+    /> }}{% </field> %}
+    {% <field id="series-next" label={text.qotd_field_next}> %}
+    <input class="input"
+           id="series-next"
+           type="datetime-local"
+           name="nextRunAt"
+           value="{{ window.next_run }}"
+           data-instant="{{ window.next_instant }}"
+           required>
+    {% </field> %}
+    <div class="field-pair">
+        {% for number in window.numbers %}
+            {{ <number_field
+                id={"series-" ~ number.name}
+                name={number.name}
+                label={number.label}
+                value={number.value}
+                min={number.min}
+                max={number.max}
+            /> }}
+        {% endfor %}
+    </div>
+    <div>
+        {% <settings_row label={text.qotd_field_submissions}> %}{{ <toggle
+            name="allowMemberSubmissions"
+            label={text.qotd_field_submissions}
+            checked={window.takes_suggestions}
+        /> }}{% </settings_row> %}
+        {% <settings_row label={text.qotd_field_enabled}> %}{{ <toggle
+            name="enabled"
+            label={text.qotd_field_enabled}
+            checked={window.is_enabled}
+        /> }}{% </settings_row> %}
+    </div>
+    <div>{{ <button label={text.qotd_save} kind="submit" variant="primary" /> }}</div>
+</form>
+{% </modal> %}

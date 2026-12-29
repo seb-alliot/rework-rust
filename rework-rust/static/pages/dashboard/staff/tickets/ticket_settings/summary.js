@@ -52,15 +52,14 @@ export function drawStatus() {
 }
 
 const openDays = () => [...form.querySelectorAll('[data-opens-day]:checked')];
-const hasKey = () => document.getElementById('ticket-ai-key').dataset.hasKey === 'true';
 
 export function drawDependents() {
   form.querySelector('[data-sla-alerts]').hidden = !Number(value('ticketSlaFirstResponseMinutes')) && !Number(value('ticketSlaResolutionHours'));
   form.querySelector('[data-out-of-hours]').hidden = !openDays().length;
   const reply = form.querySelector('[data-auto-reply]');
   const toggle = reply.querySelector('.toggle');
-  toggle.disabled = !hasKey();
-  // The bot turns it off with the key.
+  // The server turns it off with the key.
+  toggle.disabled = reply.dataset.hasKey !== 'true';
   if (toggle.disabled) toggle.checked = false;
   reply.querySelector('.settings-row__description').textContent = toggle.disabled ? texts.autoNeedsKey : texts.autoReply;
 }

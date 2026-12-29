@@ -35,11 +35,6 @@ export class AiProviderError extends Error {
   }
 }
 
-/** Forme d'une clé de l'API Messages. Une clé d'administration d'organisation ne peut pas écrire de message : refusée d'emblée. */
-export function isAnthropicKeyShape(key: string): boolean {
-  return /^sk-ant-[\w-]{20,300}$/.test(key) && !key.startsWith('sk-ant-admin');
-}
-
 const anthropicClient = (cred: AiCredentials) => (cred.apiKey ? new Anthropic({ apiKey: cred.apiKey }) : new Anthropic());
 
 function anthropicParams(request: AiRequest) {
@@ -150,26 +145,4 @@ export async function generateJson<T>(cred: AiCredentials, request: AiRequest, s
   if (response.stop_reason === 'max_tokens') throw new AiProviderError('truncated');
   if (!response.parsed_output) throw new AiProviderError('empty');
   return response.parsed_output as T;
-}
-
-/** Vérifie la clé auprès du fournisseur sans rien consommer : lire la liste des modèles est gratuit. */
-export async function listModels(cred: AiCredentials & { apiKey: string }): Promise<string[]> {
-  if (cred.provider !== 'anthropic') {
-    try {
-      // La liste d'OpenRouter est publique : seule la fiche de la clé la vérifie.
-      if (cred.provider === 'openrouter') await compatibleFetch(cred, '/key');
-      const body = (await compatibleFetch(cred, '/models')) as { data?: Array<{ id?: string }> };
-      return (body.data ?? []).flatMap((model) => (model.id ? [model.id] : [])).sort();
-    } catch (err) {
-      // Google répond 400, et non 401, à une clé inconnue.
-      if (err instanceof AiProviderError && err.kind === 'bad_request') throw new AiProviderError('auth', err.message);
-      throw err;
-    }
-  }
-  try {
-    const page = await new Anthropic({ apiKey: cred.apiKey, maxRetries: 0, timeout: 10_000 }).models.list({ limit: 100 });
-    return page.data.map((model) => model.id);
-  } catch (err) {
-    throw anthropicError(err);
-  }
 }
