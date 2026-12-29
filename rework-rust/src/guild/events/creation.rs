@@ -5,7 +5,8 @@ use runique::sea_orm::ActiveValue;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
-    EVENTS, bad_request, event_not_found, on_discord::planned_event, seasonal_settings, tell_change,
+    EVENTS, bad_request, dates, event_not_found, on_discord::planned_event, seasonal_settings,
+    tell_change,
 };
 use base_database::{db::short_id, whole_row::whole_row};
 use base_discord::server_content::channels;
@@ -47,6 +48,7 @@ pub async fn create(
         kind: Set(kind.clone()),
         ..described(&sent, &kind)?
     };
+    dates::check(&kind, &row, None)?;
     check_form(db, &data_id, &row).await?;
 
     let is_sent = |name: &str| sent.get(name).is_some_and(is_truthy);

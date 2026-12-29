@@ -14,7 +14,7 @@ use runique::{
 use super::{
     EventInPath, bad_request,
     creation::{check_channels, check_form},
-    data_of, event_not_found,
+    data_of, dates, event_not_found,
     on_discord::announcement,
     own_event, seasonal_settings, tell_change,
 };
@@ -174,6 +174,7 @@ pub async fn save(
     }
     check_channels(guild_id, &sent).await?;
     let row = columns_sent(guild_id, &event, &sent).await?;
+    dates::check(&event.kind, &row, Some(&event))?;
     check_form(db, &data_of(db, &member).await?, &row).await?;
 
     let (before, event) = write(db, &event_id, row, &sent).await?;

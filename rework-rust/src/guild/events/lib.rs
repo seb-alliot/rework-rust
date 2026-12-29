@@ -7,6 +7,7 @@ pub mod changes;
 pub mod closing;
 pub mod contents;
 pub mod creation;
+mod dates;
 pub mod formulaires;
 mod on_discord;
 pub mod public_quiz;
