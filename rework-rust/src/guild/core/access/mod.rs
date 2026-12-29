@@ -3,7 +3,7 @@ pub mod activity;
 mod doing;
 mod gate;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 pub use self::{
     doing::Doing,

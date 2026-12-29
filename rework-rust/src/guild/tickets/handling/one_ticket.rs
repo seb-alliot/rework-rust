@@ -2,9 +2,9 @@
 //! reads it.
 use runique::prelude::Serialize;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 pub(crate) use crate::cycle::Actor;

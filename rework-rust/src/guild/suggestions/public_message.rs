@@ -2,12 +2,12 @@
 //! again from the database.
 use runique::sea_orm::DerivePartialModel;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{self, Value},
         *,
     },
     translation::Lang,
-    utils::aliases::ADb,
 };
 
 use super::{how_many, status::Status};

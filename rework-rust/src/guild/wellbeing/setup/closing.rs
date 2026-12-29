@@ -3,7 +3,7 @@
 // Bot: wellbeingDissolution.ts. The bot closes the cell when the day comes.
 use runique::chrono::TimeDelta;
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::{Cell, alerts, closed, listed, refused};
 use base_database::db::now;

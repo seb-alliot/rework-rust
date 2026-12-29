@@ -1,11 +1,11 @@
 //! What Discord is asked for a pinned message: posting it again below the others, and
 //! taking it away. `stickyMessageService.ts` in the bot.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::settings::message_in;

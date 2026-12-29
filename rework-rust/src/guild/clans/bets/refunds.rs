@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use runique::sea_orm::{Condition, DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{JOINED, OPEN, refunded_message};
 use base_bot::told::{

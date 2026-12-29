@@ -1,6 +1,6 @@
 //! The staff told that a verification points to another account.
 // Bot: securityVerificationService.ts, `notifyStaffOfDuplicate`.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::duplicates::{Duplicate, Method};
 use base_database::db::now;

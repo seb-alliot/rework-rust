@@ -3,7 +3,7 @@
 // Bot: recruitmentPanelService.ts, recruitmentFormAvailability.ts.
 pub mod panels;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::ExprTrait;
 
 use entities_questionnaires::{

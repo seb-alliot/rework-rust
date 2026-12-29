@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use runique::chrono::{Datelike, NaiveDate, TimeDelta, TimeZone, Timelike};
 use runique::chrono_tz::Tz;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::MOST_MESSAGES;
 use crate::member_file::member_profile::day_key;

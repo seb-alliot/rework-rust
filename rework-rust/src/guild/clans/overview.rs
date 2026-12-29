@@ -1,9 +1,9 @@
 //! `GET /clans`: the settings in force, the clans with their members and their
 //! points of the season, and what is being done to all of them.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{

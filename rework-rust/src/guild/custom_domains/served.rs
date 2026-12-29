@@ -5,7 +5,6 @@ use std::time::Duration;
 use runique::{
     prelude::*,
     sea_orm::{JoinType, RelationDef},
-    utils::aliases::ADb,
 };
 
 use base_web::custom_domain::{self, Domain};

@@ -6,7 +6,7 @@ use answers::line;
 pub use answers::{
     ClosedLine, LeaderboardReadAnswer, Named, RankedLine, ServerLeaderboardAnswer, named,
 };
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     Doing, enter,

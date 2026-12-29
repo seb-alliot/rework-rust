@@ -1,12 +1,12 @@
 //! The mails that open a ticket or answer one.
 use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
+    aliases::ADb,
     axum::{body::Bytes, http::HeaderMap},
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::{

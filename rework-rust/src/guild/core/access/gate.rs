@@ -2,7 +2,7 @@
 use std::sync::Arc;
 
 use runique::translation::t;
-use runique::{axum::http, prelude::*, utils::aliases::ADb};
+use runique::{axum::http, prelude::*};
 
 use super::{Access, activity, resolve_with_setup};
 use crate::features::sections::admins_only;

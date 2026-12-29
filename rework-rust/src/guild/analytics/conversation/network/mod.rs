@@ -8,7 +8,7 @@ pub use answers::{Isolated, ShownBridge, ShownGroup, ShownNetwork, ShownPair, To
 
 use std::cmp::Reverse;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::{
     Asked, enter_paid_analysis, identities_of, kept_if, kept_or_read,

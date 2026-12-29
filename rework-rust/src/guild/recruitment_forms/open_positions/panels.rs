@@ -2,7 +2,7 @@
 //! each.
 // Bot: recruitmentPanelService.ts. The bot writes the same messages, in the same words:
 // French, whatever the language of the server.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::{Expr, extension::postgres::PgExpr};
 
 use base_discord::{

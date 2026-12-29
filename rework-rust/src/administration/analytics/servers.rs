@@ -1,7 +1,7 @@
 //! `GET /api/admin/analytics/guilds`: the servers behind a figure, the latest
 //! to install Kotbo first.
+use runique::prelude::*;
 use runique::sea_orm::{Condition, QueryTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::SelectStatement;
 
 use super::{

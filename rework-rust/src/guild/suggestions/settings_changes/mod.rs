@@ -3,9 +3,9 @@ mod sent_settings;
 
 use runique::sea_orm::TransactionTrait;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{

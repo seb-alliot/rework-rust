@@ -1,7 +1,7 @@
 //! What the staff and the channels add to the measures: tickets, answers, alerts.
 use runique::chrono::NaiveDate;
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::HABIT_DAYS;
 use crate::{

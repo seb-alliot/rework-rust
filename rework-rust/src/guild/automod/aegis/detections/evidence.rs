@@ -2,8 +2,8 @@
 //! before it is removed.
 // Bot: aegisEvidence.ts.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, tracing},
-    utils::aliases::ADb,
 };
 
 use base_discord::{requests::api::as_bot, server_content::channels};

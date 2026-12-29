@@ -12,10 +12,10 @@ use std::time::Instant;
 use runique::chrono::TimeDelta;
 use runique::chrono_tz::Tz;
 use runique::{
+    aliases::ADb,
     axum::{body::Body, http},
     prelude::{serde_json::Value, *},
     translation::{current_lang, t},
-    utils::aliases::ADb,
 };
 
 pub use self::rule::is_about_scams;

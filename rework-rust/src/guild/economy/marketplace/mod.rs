@@ -11,7 +11,7 @@ pub mod statistics;
 mod suspicious_sales;
 pub mod withdrawal;
 
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use crate::ECONOMY;
 use base_discord_people::identities;

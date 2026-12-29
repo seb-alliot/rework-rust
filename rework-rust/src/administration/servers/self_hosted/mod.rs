@@ -6,7 +6,7 @@ pub use answers::{InstancesAnswer, ListedOrphan, ShownBan, ShownInstance};
 use runique::chrono::TimeDelta;
 use runique::prelude::serde_json::{Value, json};
 use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 use sea_query::OnConflict;
 
 use base_database::{db::now, whole_row::whole_row};

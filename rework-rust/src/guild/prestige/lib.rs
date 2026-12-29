@@ -23,7 +23,7 @@ mod tier_announcement;
 pub mod tier_roles;
 
 pub use routes::routes;
-use runique::utils::aliases::ADb;
+use runique::aliases::ADb;
 
 use base_web::response::Failure;
 use guild_core::{

@@ -8,9 +8,9 @@ mod staff_message;
 
 use runique::sea_orm::{TransactionTrait, UpdateMany};
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::{current_lang, t, with_lang},
-    utils::aliases::ADb,
 };
 
 use crate::{Doing, answer_of, enter, reports::report_as_json, settings};

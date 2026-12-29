@@ -1,5 +1,5 @@
 //! Who climbed the highest, this season and today.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use entities_games::{rpg_tower_profile as climber, rpg_tower_run as run};
 

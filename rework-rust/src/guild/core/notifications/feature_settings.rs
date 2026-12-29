@@ -1,6 +1,6 @@
 //! `GET …/notifications/features`: the line of every section (channel, role,
 //! journal) with who may do what in it. Many pages read it to find their own.
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 use sea_query::Query as Statement;
 
 use crate::{

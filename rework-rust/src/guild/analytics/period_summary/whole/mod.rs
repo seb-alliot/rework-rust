@@ -7,12 +7,12 @@ mod rankings;
 mod tag;
 
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, to_value},
         *,
     },
     translation::current_lang,
-    utils::aliases::ADb,
 };
 
 use super::{period::Period, summary};

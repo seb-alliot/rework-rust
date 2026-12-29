@@ -1,6 +1,6 @@
 //! The monsters a server knows: the shipped ones and its own.
+use runique::prelude::*;
 use runique::sea_orm::{Condition, DerivePartialModel, PartialModelTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::shipped_monsters;
 use entities_games::rpg_monster::{Column, Entity, Model};

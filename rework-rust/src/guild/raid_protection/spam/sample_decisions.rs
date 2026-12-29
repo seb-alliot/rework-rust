@@ -2,12 +2,12 @@
 //! which teaches the anti-spam what each of its signals is worth on the server.
 // Bot: spam/learning.ts, `recordSpamDecision`, `recalibrateSpamWeights`.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 use sea_query::{OnConflict, extension::postgres::PgExpr};
 

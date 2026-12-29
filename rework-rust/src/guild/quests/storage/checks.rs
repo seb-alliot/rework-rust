@@ -1,5 +1,5 @@
 //! What a quest may depend on.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::unknown;
 use crate::{

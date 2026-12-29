@@ -1,7 +1,7 @@
 //! The journals of a server: what happens on Discord, and on its dashboard.
 use std::cmp::Reverse;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::access::InGuild;
 use base_discord::server_content::server;

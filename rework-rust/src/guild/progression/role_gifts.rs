@@ -2,7 +2,7 @@
 //! birthday. For a time, its end is written first and the bot takes the role
 //! back once it is past.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::OnConflict;
 
 use crate::levels::reward_roles::is_given_by_itself;

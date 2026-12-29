@@ -21,7 +21,7 @@ pub mod transparency_channel;
 pub use routes::routes;
 use std::collections::BTreeMap;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_web::response::Failure;
 use guild_core::{

@@ -2,11 +2,11 @@
 //! or written alone when the server asks for none.
 // Bot: sanctionService.ts, `emitSanctionReportReminder`.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{self, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::super::Order;

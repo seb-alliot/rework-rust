@@ -5,7 +5,6 @@ use runique::{
     axum::http::{HeaderMap, header},
     prelude::*,
     translation::t,
-    utils::aliases::ADb,
 };
 
 use crate::{

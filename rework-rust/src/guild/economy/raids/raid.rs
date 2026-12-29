@@ -2,7 +2,7 @@
 //! or how the last one went, and those before.
 use runique::prelude::serde_json::{Value, json};
 use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, translation::tf, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf};
 use sea_query::SelectStatement;
 use std::borrow::Cow;
 

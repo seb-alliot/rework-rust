@@ -3,7 +3,7 @@
 //! who.
 mod shown_draws;
 
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::GIVEAWAYS;
 use base_cache::shared_with_bot;

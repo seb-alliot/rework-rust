@@ -1,7 +1,7 @@
 //! `PATCH /economy/config`: what a server changes in the settings of its
 //! game. A field left out stays as it is.
+use runique::prelude::*;
 use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::settings;
 use crate::{

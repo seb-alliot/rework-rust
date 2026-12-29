@@ -1,7 +1,7 @@
 //! `GET /raid-protection/hierarchy`: the roles the bot can neither give nor take back, the
 //! members out of reach of its sanctions, and why.
 // Bot: roleHierarchyService.ts, `analyzeRoleHierarchy`.
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use crate::{Doing, answer_of, enter};
 use base_discord::{

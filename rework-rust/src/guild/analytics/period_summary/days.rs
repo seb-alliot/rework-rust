@@ -2,8 +2,8 @@
 //! beyond three months.
 use runique::chrono::{Datelike, NaiveDate};
 use runique::chrono_tz::Tz;
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{super::rounded, period::Period};
 use crate::{

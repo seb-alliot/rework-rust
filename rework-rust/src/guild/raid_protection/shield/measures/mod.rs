@@ -8,9 +8,9 @@
 mod on_discord;
 
 use runique::{
+    aliases::ADb,
     prelude::{serde_json, *},
     translation::Lang,
-    utils::aliases::ADb,
 };
 
 use super::levels::{Level, has_captcha};

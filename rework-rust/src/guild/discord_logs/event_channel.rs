@@ -1,6 +1,6 @@
 //! Where the bot publishes an event of the journals on Discord.
 // Bot: logDispatch.ts, `resolveEventLogChannel`; logEvents/index.ts, `routeLogEvent`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::{formulaires::is_usually_published, publication_settings};
 use base_discord::{

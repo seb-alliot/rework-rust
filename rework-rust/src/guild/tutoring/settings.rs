@@ -1,7 +1,7 @@
 //! `/tutoring/config`: how often a tutor reports, how long a trial lasts at
 //! least and what the tutor sees of the newcomer's activity.
 use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{Doing, enter, note};
 use base_cache::shared_with_bot::forget_server_at_once;

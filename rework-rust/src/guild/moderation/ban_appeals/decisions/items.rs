@@ -1,5 +1,5 @@
 //! The verdict on one contested sanction, done as from the page of the sanctions.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{is_by, refused};
 use crate::{

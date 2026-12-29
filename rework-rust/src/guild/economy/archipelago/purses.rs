@@ -1,8 +1,8 @@
 //! `/archipelago/purses/{user_id}`: the doubloons of a member, the currency of the game.
 use runique::sea_orm::ExprTrait;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 use sea_query::{Func, OnConflict};
 

@@ -8,7 +8,7 @@ pub use answers::{
 };
 use runique::chrono::{NaiveDateTime, TimeDelta};
 use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 use sea_query::{Asterisk, Func};
 
 use super::{PICTURE, STARBOARD, entries_as_json, settings};

@@ -1,7 +1,7 @@
 //! The message of a tournament before it starts, with what members sign up with, and once
 //! it is called off.
 // Bot: tournamentMessage.ts.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     public_page,

@@ -1,8 +1,8 @@
 //! `/linked-accounts`: the links between accounts, which those who moderate read.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{Doing, enter};

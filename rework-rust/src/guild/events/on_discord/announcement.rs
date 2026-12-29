@@ -1,8 +1,8 @@
 //! The announcement of a custom event or of a quick tournament, with the button to sign
 //! up. It follows the event when it changes, and goes with it.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use super::{

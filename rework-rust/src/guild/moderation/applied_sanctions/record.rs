@@ -1,8 +1,8 @@
 //! A sanction in the member's record, with its line in the journal, the counts of the
 //! day and the member's name.
 use runique::chrono::TimeDelta;
+use runique::prelude::*;
 use runique::sea_orm::{ConnectionTrait, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::OnConflict;
 
 use super::{Deed, Order, Reach, renewed_at};

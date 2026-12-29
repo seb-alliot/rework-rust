@@ -3,12 +3,12 @@
 //! staff again.
 // Bot: adminLockService.ts, `decideAdminLockRequest`.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::{Lang, current_lang, t},
-    utils::aliases::ADb,
 };
 
 use super::{RequestInPath, enter, find_request, request_as_json};

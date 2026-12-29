@@ -1,7 +1,7 @@
 //! `POST /ranked/ladder/impact`: how the members would spread over a ladder
 //! before it is saved.
 use runique::prelude::serde_json::Value;
-use runique::{axum::body::Bytes, prelude::*, utils::aliases::ADb};
+use runique::{axum::body::Bytes, prelude::*};
 
 use super::{
     Doing, enter,

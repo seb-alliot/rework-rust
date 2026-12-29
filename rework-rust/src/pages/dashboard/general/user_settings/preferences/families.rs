@@ -1,5 +1,5 @@
 //! Where each family of notifications reaches the member.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use entities_settings::notification_preference::{Entity, Model};
 use member_notifications::CATEGORIES;

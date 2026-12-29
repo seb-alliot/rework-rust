@@ -1,10 +1,10 @@
 //! What every public page of a server shares: anyone opens them, signed in or
 //! not, so each says how often it may be read.
 use runique::{
+    aliases::ADb,
     axum::http::HeaderMap,
     prelude::{serde_json::json, *},
     translation::{current_lang, t},
-    utils::aliases::ADb,
 };
 
 use super::features;

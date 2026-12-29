@@ -6,13 +6,13 @@ mod settings_in_force;
 
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
+    aliases::ADb,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::{CLANS, LEVELING, record_write};

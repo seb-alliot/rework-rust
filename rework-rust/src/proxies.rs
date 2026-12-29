@@ -1,5 +1,5 @@
 //! The proxies in front of Kotbo, whose `X-Forwarded-For` is believed.
-use runique::middleware::config::TrustedProxiesConfig;
+use runique::prelude::TrustedProxiesConfig;
 
 /// Cloudflare's addresses, from <https://www.cloudflare.com/ips/>
 /// (read on 2026-12-24).

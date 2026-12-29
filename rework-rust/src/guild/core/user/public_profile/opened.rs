@@ -1,6 +1,6 @@
 //! The profiles of a member no server knows yet, opened on those they share
 //! with the bot without waiting for a first message.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::AVATAR;
 use crate::{network::data_servers, user::guilds};

@@ -5,9 +5,9 @@ mod sent_and_shown;
 
 use runique::sea_orm::TransactionTrait;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use base_cache::shared_with_bot::forget_server_at_once;

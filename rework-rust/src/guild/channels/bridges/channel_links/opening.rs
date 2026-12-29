@@ -2,11 +2,11 @@
 //! administers too, created there when asked.
 use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::{

@@ -1,7 +1,7 @@
 //! What a reading of the statistics is narrowed to: some channels, one
 //! member, those with a role, a tag or a tenure, everyone but the staff.
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{ExprTrait, extension::postgres::PgFunc};
 
 use super::{

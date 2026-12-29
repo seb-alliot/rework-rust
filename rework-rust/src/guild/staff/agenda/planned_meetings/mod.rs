@@ -8,7 +8,7 @@ mod told_staff;
 
 use runique::chrono::TimeDelta;
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::meetings::MEETINGS;
 use crate::{record_write, refused};

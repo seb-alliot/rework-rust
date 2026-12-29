@@ -3,7 +3,6 @@
 use runique::{
     prelude::*,
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::{Actor, CHANGES, Event, Page, shortened, shortened_to};

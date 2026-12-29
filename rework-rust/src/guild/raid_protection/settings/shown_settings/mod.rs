@@ -3,7 +3,7 @@ mod arrivals;
 mod refused;
 mod watched;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use arrivals::Arrivals;
 use base_writing::format::iso_date;

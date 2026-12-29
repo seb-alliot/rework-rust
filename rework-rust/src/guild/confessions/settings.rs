@@ -1,6 +1,6 @@
 //! The settings of the confessions, held by the row of the server.
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use entities_servers::guild;
 

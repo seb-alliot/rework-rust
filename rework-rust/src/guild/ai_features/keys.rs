@@ -1,10 +1,10 @@
 //! `/ai/keys`: the keys of AI of a server. Outside Anthropic, whose model Kotbo picks, the
 //! server chooses the one of each key.
 use runique::{
+    aliases::ADb,
     http::request::Request as Page,
     prelude::{serde_json::json, *},
     sea_orm::{ActiveValue::Unchanged, TransactionTrait},
-    utils::aliases::ADb,
 };
 
 use super::{

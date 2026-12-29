@@ -2,11 +2,11 @@
 //! next to the average of the server.
 use runique::chrono::TimeDelta;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use sea_query::Func;

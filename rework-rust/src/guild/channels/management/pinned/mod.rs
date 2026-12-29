@@ -9,11 +9,11 @@ mod settings;
 mod shown;
 
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use crate::threads::auto_threads::{Doing, enter};

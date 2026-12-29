@@ -1,5 +1,5 @@
 //! What the counters and the voice sessions add up to for a category.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::{Func, Query as Statement, SelectStatement};
 
 use crate::channels::channel_tree::{Activity, Days};

@@ -2,7 +2,7 @@
 //! its announcement.
 // Bot: staffLeadershipService.ts, `updateMeeting` and `deleteMeeting`.
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     LONGEST_DESCRIPTION, LONGEST_NAME, USUAL_LENGTH, announcement::show_again,

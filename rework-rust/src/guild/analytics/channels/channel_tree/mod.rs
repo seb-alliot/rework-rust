@@ -3,8 +3,8 @@
 mod channel_kinds;
 mod tree;
 
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
     Asked, discord_server, enter_paid_analysis, kept_if, kept_or_read,

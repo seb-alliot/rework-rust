@@ -1,6 +1,6 @@
 //! The invitations to a server that go with a bridge, and
 //! `POST /channel-links/{group_id}/invite`, which makes one.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     super::channel_link_invites::enter_to_change,

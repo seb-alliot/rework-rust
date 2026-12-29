@@ -15,8 +15,8 @@ pub mod voters;
 
 pub use routes::routes;
 use runique::prelude::Serialize;
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::Func;
 
 use base_discord_people::identities;

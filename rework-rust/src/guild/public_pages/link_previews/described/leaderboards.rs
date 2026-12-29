@@ -1,6 +1,6 @@
 //! The public leaderboards of a server, and where one member stands in the
 //! one of the levels.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     super::page::{Description, picture_of},

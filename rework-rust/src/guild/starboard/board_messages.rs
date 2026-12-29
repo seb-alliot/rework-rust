@@ -2,9 +2,9 @@
 //! starboard for good (`block`), or lets back there (`unblock`).
 use runique::sea_orm::UpdateMany;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{STARBOARD, entries_as_json, settings, written};

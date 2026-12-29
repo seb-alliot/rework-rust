@@ -14,7 +14,7 @@ pub mod unfollowing;
 pub use routes::routes;
 pub use shown_follows::{ShownGithub, ShownHuggingFace, ShownTwitch, ShownYoutube};
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;

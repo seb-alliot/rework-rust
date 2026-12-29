@@ -1,8 +1,8 @@
 //! `GET /logs/settings`: how the logs look on Discord, and where each family
 //! goes.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use crate::{LOGS, formulaires::FAMILIES};

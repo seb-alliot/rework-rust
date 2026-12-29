@@ -1,5 +1,5 @@
 //! The inbox of the dashboard, where the staff reads its notifications.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::ExprTrait;
 
 use super::sending::Notice;

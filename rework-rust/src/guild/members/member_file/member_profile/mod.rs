@@ -10,7 +10,7 @@ mod timeline;
 
 use runique::chrono::NaiveDate;
 use runique::chrono_tz::Tz;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use self::timeline::Asked;
 use base_database::db::read_column;

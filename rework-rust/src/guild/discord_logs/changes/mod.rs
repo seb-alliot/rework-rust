@@ -7,9 +7,9 @@ pub mod publication;
 pub mod trial;
 
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use crate::LOGS;

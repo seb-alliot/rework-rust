@@ -10,11 +10,11 @@ mod timing;
 use runique::chrono::{Days, NaiveDate};
 use runique::chrono_tz::Tz;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::invitation_links::{link_of, refuse_wrong_code};

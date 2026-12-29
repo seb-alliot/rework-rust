@@ -1,6 +1,6 @@
 //! The groups the confirmed links make: every account of one member, one of them
 //! being the main one.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Doing, links::enter_as_moderator};
 use base_web::response::Failure;

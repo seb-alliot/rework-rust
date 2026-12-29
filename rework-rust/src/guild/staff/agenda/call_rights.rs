@@ -1,7 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/calls/config`: who may plan a call of the
 //! staff, everyone or some roles and members only.
 use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use crate::{record_write, refused};
 use base_bot::told::live_updates;

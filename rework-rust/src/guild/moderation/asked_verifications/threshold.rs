@@ -2,7 +2,7 @@
 // Bot: verificationWarnThresholdService.ts.
 use runique::chrono::TimeDelta;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     Wording, ask,

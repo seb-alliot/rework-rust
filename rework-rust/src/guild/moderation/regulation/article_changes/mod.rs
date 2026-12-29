@@ -5,12 +5,12 @@ mod article_order;
 
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use article_order::{renumber, sent_rank};

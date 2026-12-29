@@ -1,8 +1,8 @@
 //! How much happened in each part of a period, counted by the database.
 use runique::chrono::{TimeZone, Timelike};
 use runique::chrono_tz::Tz;
+use runique::prelude::*;
 use runique::sea_orm::sea_query::{Asterisk, Expr, ExprTrait, Func};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     Reading,

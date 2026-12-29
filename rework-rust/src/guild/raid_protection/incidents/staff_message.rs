@@ -1,7 +1,7 @@
 //! The message of an incident in the channel of the staff, closed with the decision, and
 //! its thread, put away.
 // Bot: reportService.ts, `buildIncidentEmbed`, `freezeIncidentMessage`.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::Settled;
 use base_discord::{

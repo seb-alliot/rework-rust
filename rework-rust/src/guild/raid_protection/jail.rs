@@ -2,9 +2,9 @@
 //! `GET /raid-protection/jail/members` the members kept there, the latest
 //! first. `POST /raid-protection/jail/provision` sets it up.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{Doing, enter};

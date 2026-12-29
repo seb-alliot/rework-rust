@@ -2,11 +2,11 @@
 //! grade by grade.
 // Bot: staffListPanelService.ts.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::list_panels::{ListedPanel, PanelInPath};

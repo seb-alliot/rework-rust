@@ -3,8 +3,8 @@
 use runique::chrono::{Months, NaiveTime, TimeDelta};
 use runique::sea_orm::DerivePartialModel;
 use runique::{
+    aliases::ADb,
     prelude::{tokio::time::timeout, *},
-    utils::aliases::ADb,
 };
 
 use super::{

@@ -1,9 +1,9 @@
 //! One bridge between channels, and what every change of it needs.
 use runique::prelude::*;
 use runique::{
+    aliases::ADb,
     prelude::serde_json::{Value, json},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{ListedBridge, group, linked, servers_of, traffic::shown_member};

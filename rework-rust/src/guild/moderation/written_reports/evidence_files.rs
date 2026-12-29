@@ -7,7 +7,6 @@ use runique::{
     axum::http::{HeaderValue, header},
     prelude::*,
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use base_cache::shared_with_bot::forget_server_at_once;

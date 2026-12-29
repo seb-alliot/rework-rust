@@ -2,7 +2,7 @@
 //! moment: the bot reads the clans again each time it needs them.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{enter, record_write};
 use base_database::{db::short_id, whole_row::whole_row};

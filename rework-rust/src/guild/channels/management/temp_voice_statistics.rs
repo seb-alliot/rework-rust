@@ -2,8 +2,8 @@
 //! the temporary voice channels are used. The bot remembers who opened each one, and
 //! when, once Discord has forgotten it.
 use runique::chrono::{NaiveDate, NaiveTime, TimeDelta, Utc};
+use runique::prelude::*;
 use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::threads::auto_threads::{Doing, enter};
 use base_database::db::read_column;

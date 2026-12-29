@@ -4,7 +4,7 @@
 //! `written_pages.json` and `module_drafts.json` are the bot's
 //! (`featurePageRichSeeds.ts`, `featurePageSeeds.ts`).
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_database::db::now;
 use entities_settings::feature_page::{ActiveModel, Column, Entity};

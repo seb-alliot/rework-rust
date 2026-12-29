@@ -1,5 +1,5 @@
 //! What a member has left to read, for the bell over every page and their inbox.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use entities_settings::notification::{Column, Entity};
 

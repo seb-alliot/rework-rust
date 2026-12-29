@@ -1,6 +1,6 @@
 //! The member told of the decision on their appeal, and what the decision changes for
 //! an appeal about a ban alone.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Decision, Judgement, way_back};
 use crate::{

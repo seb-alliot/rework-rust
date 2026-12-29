@@ -4,9 +4,9 @@
 //! A private server Kotbo is in isn't told to another one, as on Discord.
 use runique::sea_orm::{Condition, DerivePartialModel};
 use runique::{
+    aliases::ADb,
     db::sql_dialect::like_pattern,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 use sea_query::{NullOrdering, Order};
 

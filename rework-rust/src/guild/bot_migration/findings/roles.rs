@@ -5,7 +5,6 @@ use std::{cmp::Reverse, collections::BTreeMap};
 use runique::{
     prelude::*,
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::{Entity, Finding, Work};

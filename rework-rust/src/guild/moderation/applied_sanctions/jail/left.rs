@@ -1,5 +1,5 @@
 //! Lifting the quarantine of a member.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{super::linked_accounts, nickname, of_member, settings_of};
 use base_bot::told::live_updates::{self, tell_pages};

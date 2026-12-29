@@ -1,7 +1,7 @@
 //! `GET /staff-server`: the servers linked with this one, as a community's or
 //! as its staff's, with the roles that stand for each other.
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     STAFF_SERVER,

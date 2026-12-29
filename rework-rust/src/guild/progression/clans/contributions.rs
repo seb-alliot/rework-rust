@@ -1,7 +1,7 @@
 //! What a member brings to a clan in a season. Every point goes through
 //! [`credit_in`], which first repays what the member owes.
+use runique::prelude::*;
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{ExprTrait, OnConflict};
 
 use super::{

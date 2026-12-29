@@ -7,7 +7,7 @@ pub mod threshold;
 
 use runique::chrono::TimeDelta;
 use runique::sea_orm::{DerivePartialModel, TransactionTrait};
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use crate::bot_texts::said;
 use base_database::db::now;

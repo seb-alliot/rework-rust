@@ -4,12 +4,12 @@ mod server_settings;
 
 use runique::sea_orm::ActiveValue::{self, Unchanged};
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{

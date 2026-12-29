@@ -1,9 +1,9 @@
 //! `PATCH /pages/{page_id}`: changes what was sent of a page, its draft included. What the
 //! public reads of its content waits for the next publication.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     sea_orm::ActiveValue::Unchanged,
-    utils::aliases::ADb,
 };
 
 use crate::{

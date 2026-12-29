@@ -1,5 +1,5 @@
 //! Who brought the most to their clan in a season, and the role that says it.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::overview::points_of_clans;
 use base_discord::{

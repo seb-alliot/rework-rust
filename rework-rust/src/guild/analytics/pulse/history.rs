@@ -2,8 +2,8 @@
 use runique::chrono::NaiveDate;
 use runique::sea_orm::Condition;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use super::score_of_day::{Metrics, Scored};

@@ -1,8 +1,8 @@
 //! The secret the events are signed with.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{WebhookInPath, check_admin, find, not_found, note};

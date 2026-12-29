@@ -1,6 +1,6 @@
 //! Where the newcomers come from: the kinds of link, the links, the inviters.
 use runique::prelude::Serialize;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     SHOWN_INVITERS, SHOWN_LINKS,

@@ -11,10 +11,10 @@ pub use sent_settings::send;
 
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
+    aliases::ADb,
     http::request::Request as Page,
     prelude::{serde_json::json, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use crate::formulaires::AegisSettings;

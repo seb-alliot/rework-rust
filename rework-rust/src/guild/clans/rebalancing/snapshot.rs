@@ -1,6 +1,6 @@
 //! The clans and their members as they are now: how active each one is, and who
 //! can't leave.
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{
     Asked,

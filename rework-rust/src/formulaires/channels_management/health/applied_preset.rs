@@ -1,7 +1,7 @@
 //! `POST /dashboard/{guild_id}/channel-health`: the limits of a preset, all at
 //! once (`pages::dashboard::configuration::channel_health`). The form is written
 //! by hand: a preset is no column.
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_database::db::{create_or_change, read_column};
 use entities_channels::channel_health_config as config;

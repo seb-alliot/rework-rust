@@ -1,12 +1,12 @@
 //! The links of a card to the others.
 use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::tf,
-    utils::aliases::ADb,
 };
 
 use crate::{

@@ -1,8 +1,8 @@
 //! The fields of a card a request changes.
 use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use super::{DEEPEST, LONGEST_DESCRIPTION, new_card::parent_in};

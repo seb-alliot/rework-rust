@@ -1,5 +1,5 @@
 //! Who and what the page names: the members, their clan and its color.
-use runique::{prelude::*, translation::tf, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf};
 
 use super::answers::Face;
 use base_discord::server_content::server::{self, Member, Role, Server};

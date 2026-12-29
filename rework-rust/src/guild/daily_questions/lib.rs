@@ -10,7 +10,7 @@ pub mod written_question;
 
 pub use answers::{ListedQuestion, ListedSeries, SavedRow, SeriesAnswer};
 pub use routes::routes;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_discord_people::identities;
 use base_web::response::Failure;

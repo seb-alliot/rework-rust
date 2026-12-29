@@ -9,9 +9,9 @@ use std::{
 
 use runique::chrono::TimeDelta;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::Lang,
-    utils::aliases::ADb,
 };
 
 use super::{Recent, recent};

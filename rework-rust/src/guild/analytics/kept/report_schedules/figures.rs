@@ -1,9 +1,9 @@
 //! The figures of a report, read from the analyses the pages show.
 use runique::{
+    aliases::ADb,
     axum::body::to_bytes,
     prelude::{serde_json::from_slice, *},
     serde::de::DeserializeOwned,
-    utils::aliases::ADb,
 };
 
 use crate::{

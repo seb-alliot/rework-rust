@@ -1,8 +1,8 @@
 //! `PUT /wellbeing/config`: the owner says who is in the cell, who directs it, and how it
 //! works. Those it told until now and those it tells from now on all learn of it.
 use runique::prelude::serde_json::Value;
+use runique::prelude::*;
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     closing,

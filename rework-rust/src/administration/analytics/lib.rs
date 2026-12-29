@@ -19,7 +19,6 @@ use runique::chrono_tz::Europe::Paris;
 use runique::{
     prelude::*,
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use base_cache::shared_with_bot::{keep_text, kept_text};

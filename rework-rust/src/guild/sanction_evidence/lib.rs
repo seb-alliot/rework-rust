@@ -10,7 +10,7 @@ mod routes;
 mod shown_message;
 pub mod transcripts;
 
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_web::response::Failure;
 use entities_sanctions::sanction;

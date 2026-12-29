@@ -16,12 +16,12 @@ pub mod thread_rows;
 pub use message_changes::save as save_messages;
 pub use routes::routes;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Map, Value},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use base_discord::server_content::choices::are_of_server;

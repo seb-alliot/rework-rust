@@ -1,8 +1,8 @@
 //! What was learned of the servers, kept for the next readings.
 use std::time::Duration;
 
+use runique::prelude::*;
 use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::OnConflict;
 
 use super::described::{Described, described};

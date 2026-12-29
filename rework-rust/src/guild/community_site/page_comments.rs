@@ -1,7 +1,7 @@
 //! `/api/site/{site_id}/pages/{page_id}/comments`: the comments under an
 //! article, and the one a member writes. What looks like a scam or an insult
 //! waits for the staff.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     activity::reward_participation,

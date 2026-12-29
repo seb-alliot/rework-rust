@@ -3,7 +3,7 @@
 //! is `null` when the older page must stay: no site to open, none of its
 //! public pages shows it, or the server turned the redirection off.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_cache::shared_with_bot::{keep, kept};
 use base_web::response::Failure;

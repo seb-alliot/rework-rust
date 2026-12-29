@@ -1,12 +1,12 @@
 //! What the staff does to the points of the members: `POST /reputation/adjustments`,
 //! `POST /reputation/reset` and `DELETE /reputation/votes/{vote_id}`.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::{PICTURE, REPUTATION, tier_roles};

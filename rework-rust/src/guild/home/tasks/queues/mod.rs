@@ -7,8 +7,8 @@ mod surveillance;
 use runique::chrono::TimeDelta;
 use runique::sea_orm::{PaginatorTrait, Select, TryGetableMany};
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 
 use super::{PREVIEWS, Preview, Severity, Subject, Task};

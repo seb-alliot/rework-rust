@@ -6,7 +6,7 @@ pub mod planned_event;
 pub mod sign_up_message;
 mod texts;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::held::{REGISTRATION, is_started};
 use base_bot::told::{

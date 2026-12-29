@@ -7,7 +7,7 @@ use answers::{
     AppealAnswer, AppealsAnswer, ContestedLine, Contesting, ListedEarlierAppeal,
     ListedPastSanction, ShownContested,
 };
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::enter;
 use base_web::response::Failure;

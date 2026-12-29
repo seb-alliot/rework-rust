@@ -1,5 +1,5 @@
 //! The channels under their category, each with its figures.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     Activity, activity, authors, by_channel,

@@ -1,5 +1,5 @@
 //! The XP a server adds to the members of the clan that won its last season.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::of_server;
 use base_discord::server_content::server;

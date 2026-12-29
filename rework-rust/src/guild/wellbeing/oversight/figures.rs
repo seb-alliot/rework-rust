@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use runique::chrono::{Datelike, Months, NaiveDate, TimeDelta};
 use runique::prelude::Serialize;
+use runique::prelude::*;
 use runique::sea_orm::{Condition, DerivePartialModel, QueryTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::Func;
 
 use crate::{

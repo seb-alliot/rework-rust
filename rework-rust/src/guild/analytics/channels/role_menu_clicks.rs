@@ -1,6 +1,6 @@
 //! `GET /analytics/reaction-roles/stats`: the roles taken and given back with
 //! the buttons of the role menus, day by day and role by role.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::{
     Asked, discord_server, enter_paid_analysis, kept_if, kept_or_read,

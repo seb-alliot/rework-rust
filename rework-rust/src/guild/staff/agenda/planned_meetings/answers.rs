@@ -2,8 +2,8 @@
 //! of the announcement do. Who is away already is excused by itself.
 // Bot: staffLeadershipService.ts, `checkInMeeting` and `syncMeetingPresencesWithAbsences`.
 use runique::prelude::serde_json::json;
+use runique::prelude::*;
 use runique::sea_orm::{Condition, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::OnConflict;
 
 use super::{USUAL_LENGTH, announcement::show_again, not_found, own_meeting, tell_plannings};

@@ -1,7 +1,7 @@
 //! A notification written to the member by this server itself, for who needs to
 //! know whether it arrived: the bot, asked to, doesn't say.
 // Bot: notifyService.ts, `buildSingleDm`.
-use runique::{prelude::tracing, utils::aliases::ADb};
+use runique::{aliases::ADb, prelude::tracing};
 
 use super::sending::{PrivateMessage, Severity};
 use base_discord::{

@@ -1,10 +1,10 @@
 //! What Discord and the journal of the messages still hold of someone.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use base_discord::{

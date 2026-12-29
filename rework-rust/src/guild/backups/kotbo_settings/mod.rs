@@ -5,7 +5,7 @@ mod tables;
 use std::collections::BTreeMap;
 
 use runique::prelude::serde_json::{Map, Value};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_database::{data_server::data_server, db::now};
 use entities_servers::guild;

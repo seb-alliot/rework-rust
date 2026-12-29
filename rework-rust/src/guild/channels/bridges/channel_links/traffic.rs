@@ -1,7 +1,7 @@
 //! What the bridges relayed over the last month.
 use runique::chrono::TimeDelta;
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::missing_permissions::{Seen, lacks};
 use base_discord_people::identities::icon_of;

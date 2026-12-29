@@ -1,5 +1,5 @@
 //! The free trial: once for each account, and once for each server.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::offers::TRIAL_DAYS;
 use entities_kotbo_admin::billing_trial as trial;

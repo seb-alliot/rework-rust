@@ -3,12 +3,12 @@ use std::collections::hash_map::Entry;
 
 use runique::sea_orm::QueryTrait;
 use runique::{
+    aliases::ADb,
     db::sql_dialect::like_pattern,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 use sea_query::{Asterisk, Func, Order, Query as Statement};
 

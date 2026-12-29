@@ -25,7 +25,7 @@ pub use new_winner::draw_again;
 pub(super) use refreshing::refresh;
 pub use removal::remove;
 
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{Doing, enter};
 use base_discord::requests::messages::{self, Mentions, Message};

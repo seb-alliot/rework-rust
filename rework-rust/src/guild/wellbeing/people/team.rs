@@ -1,7 +1,7 @@
 //! Who is in the cell, and how much each one follows.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::{CLOSED, Cell, listed};
 use base_cache::wellbeing_team;

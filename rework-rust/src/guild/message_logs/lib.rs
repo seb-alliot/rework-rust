@@ -7,7 +7,7 @@ mod search;
 
 pub use routes::routes;
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 pub use self::{
     recording::{record, remember_deleted, save_sent, save_settings as configure, state},

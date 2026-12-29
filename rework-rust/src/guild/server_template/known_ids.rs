@@ -2,8 +2,8 @@
 //! its key in the plan. It is what keeps a channel from being made twice.
 use runique::sea_orm::TransactionTrait;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use entities_servers::guild::{ActiveModel, Column, Entity};

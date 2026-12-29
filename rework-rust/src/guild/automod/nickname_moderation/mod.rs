@@ -6,7 +6,7 @@ pub mod changes;
 
 use runique::prelude::Serialize;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_web::response::Failure;
 use entities_servers::guild;

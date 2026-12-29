@@ -1,7 +1,7 @@
 //! The list of the other channels of a bridge, at the end of the description of each.
 use std::time::Duration;
 
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{bridge::Bridge, linked, server_invitations};
 use base_discord::{

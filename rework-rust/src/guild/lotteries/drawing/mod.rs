@@ -5,8 +5,8 @@ mod chance;
 
 use runique::sea_orm::TransactionTrait;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 
 use super::{

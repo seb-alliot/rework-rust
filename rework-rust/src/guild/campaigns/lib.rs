@@ -12,7 +12,7 @@ pub use routes::routes;
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
 use runique::sea_orm::{Condition, JoinType};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_web::response::Failure;
 use base_writing::format::iso_date;

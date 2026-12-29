@@ -1,6 +1,6 @@
 //! The roles the past seasons gave, taken back as this one ends. What can't be taken goes
 //! to the log: the season is over by now.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::planned::{self, Planned, RoleStatus};
 use base_cache::wellbeing_team;

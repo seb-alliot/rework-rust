@@ -3,13 +3,13 @@ use std::collections::HashMap;
 
 use runique::sea_orm::{Condition, ExprTrait, QueryTrait};
 use runique::{
+    aliases::ADb,
     db::sql_dialect::like_pattern,
     prelude::{
         Serialize,
         serde_json::{Map, Value},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::kept_conversation::{HTML_FORMAT, JSON_FORMAT, conversation};

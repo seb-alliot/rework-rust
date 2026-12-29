@@ -1,6 +1,6 @@
 //! Who hears of a decision on an order: who paid, who receives the present,
 //! and the channel where the server keeps its sales.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::in_words_of_bot;
 use base_discord::{

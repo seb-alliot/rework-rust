@@ -3,7 +3,7 @@
 // Bot: sanctionService.ts, `resolveStaffToNotify`, `notifyStaffOfSanction`.
 use std::borrow::Cow;
 
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::super::Order;
 use entities_sanctions::sanction::{self, SanctionType};

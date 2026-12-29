@@ -5,7 +5,7 @@ mod staff_duties;
 
 use std::future::Future;
 
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{Doing, enter};
 use base_web::response::Failure;

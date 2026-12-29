@@ -11,7 +11,6 @@ use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::*,
     translation::{Lang, t},
-    utils::aliases::ADb,
 };
 
 use crate::candidatures::CandidatureInPath;

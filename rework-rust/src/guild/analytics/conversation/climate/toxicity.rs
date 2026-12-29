@@ -1,7 +1,7 @@
 //! The most toxic channels and members, and their curves.
 use std::collections::BTreeMap;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     MOST_MEMBERS,

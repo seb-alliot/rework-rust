@@ -1,11 +1,11 @@
 //! `PUT /logs/event-configs`: which events are published, and in which channel.
 use runique::{
+    aliases::ADb,
     prelude::{
         sea_query::OnConflict,
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::{channel_sent, enter, refused, refused_about, takes_journals};

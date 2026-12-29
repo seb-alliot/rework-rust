@@ -1,5 +1,5 @@
 //! The emojis and the stickers of a server, and how much they are used here.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::reading::periods::{each_day, key, moved, today};
 use entities_measures::{content_item_daily_stat as item, discord_asset_source as asset};

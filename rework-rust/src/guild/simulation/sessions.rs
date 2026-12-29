@@ -1,7 +1,7 @@
 //! `/simulation/sessions`: the exercises done, and how each incident was
 //! answered.
 use runique::prelude::Serialize;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::refused;
 use base_web::{request::non_empty, response::Failure};

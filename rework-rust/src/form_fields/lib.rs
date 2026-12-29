@@ -3,7 +3,7 @@
 //! `templates/`, where they would be loaded a second time and refused.
 //!
 //! None links its sheets or its script: the page showing the form does.
-use runique::component::form::Field;
+use runique::component::keys::form::Field;
 
 /// What `with_component` is given, field by field. The hidden fields, the trap
 /// for robots and the token stay Runique's.

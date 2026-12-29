@@ -7,13 +7,13 @@ mod sent_settings;
 
 use runique::sea_orm::ActiveValue;
 use runique::{
+    aliases::ADb,
     http::request::Request as Page,
     prelude::{
         serde_json::{self, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::ticket_types;

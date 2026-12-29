@@ -1,7 +1,7 @@
 //! The silence a trusted member gave while waiting for the staff: it becomes the sanction
 //! of who accepts the report, or is lifted.
 // Bot: reportService.ts, `settlePreventive`.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::Settled;
 use crate::public_journal;

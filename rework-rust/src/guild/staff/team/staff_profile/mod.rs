@@ -8,7 +8,7 @@ mod public_profile;
 mod rows;
 mod shown;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::{DIRECTORY, refused, section_closed};
 use base_auth::signed_in::SignedIn;

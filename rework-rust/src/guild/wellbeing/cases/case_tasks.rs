@@ -1,6 +1,6 @@
 //! `/wellbeing/cases/{case_id}/tasks`: what the cell plans to do about a case.
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{http::request::Request as Page, prelude::*, utils::aliases::ADb};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     CaseInPath,

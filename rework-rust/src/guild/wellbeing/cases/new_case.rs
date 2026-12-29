@@ -1,8 +1,8 @@
 //! `POST /wellbeing/cases`: a case opened by the cell, from its page or from a message
 //! that worried it. `POST /wellbeing/cases/from-ticket`: a ticket that becomes one.
 use runique::prelude::serde_json::json;
+use runique::prelude::*;
 use runique::sea_orm::{DatabaseTransaction, SqlErr, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     case_changes::{SEVERITIES, known_tags, one_of, review_day},

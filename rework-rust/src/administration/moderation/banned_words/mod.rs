@@ -4,12 +4,12 @@ mod added_words;
 
 use runique::sea_orm::ActiveValue;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use base_database::whole_row::whole_row;

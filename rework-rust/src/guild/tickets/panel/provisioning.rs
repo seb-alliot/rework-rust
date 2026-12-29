@@ -2,9 +2,9 @@
 //! identifier, never by name: a channel renamed would be made twice.
 // Bot: ticketProvisioning.ts; channelProvisioningService.ts.
 use runique::{
+    aliases::ADb,
     prelude::{Serialize, *},
     translation::Lang,
-    utils::aliases::ADb,
 };
 
 use crate::{

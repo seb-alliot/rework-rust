@@ -3,7 +3,7 @@
 //! `member_profiles`; Discord is only asked for those it never saw.
 use std::sync::OnceLock;
 
-use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
+use runique::{prelude::*, tokio::task::JoinSet};
 
 use base_database::data_server::data_server;
 use base_discord::server_content::server::{self, Member, Server, User};

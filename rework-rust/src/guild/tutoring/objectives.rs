@@ -1,7 +1,7 @@
 //! `/tutoring/items`: what a newcomer has to reach, for every tutoring or
 //! for those of one pole and grade.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{Doing, enter, note, tutoring_changes::non_empty_text};
 use base_cache::shared_with_bot::forget_server_at_once;

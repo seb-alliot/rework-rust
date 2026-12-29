@@ -1,12 +1,12 @@
 //! `PATCH /api/dashboard/guilds/{guild_id}/verification`: saves how a newcomer proves who
 //! they are, what warnings weigh and the cleaning of old bans.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Map, Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::security_verification::{DOUBLE_ACCOUNTS, SECURITY_VERIFICATION};

@@ -4,8 +4,8 @@
 // staffScope.ts.
 use std::time::{Duration, Instant};
 
+use runique::prelude::*;
 use runique::sea_orm::{Condition, DerivePartialModel};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::filters;
 use base_cache::member_directory;

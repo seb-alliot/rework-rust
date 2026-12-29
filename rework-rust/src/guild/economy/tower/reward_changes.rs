@@ -3,7 +3,7 @@
 //! what it gives at a floor.
 use runique::prelude::serde_json::Value;
 use runique::sea_orm::ActiveValue::Unchanged;
-use runique::{prelude::*, translation::tf, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf};
 
 use super::MOST_REWARDS;
 use crate::{

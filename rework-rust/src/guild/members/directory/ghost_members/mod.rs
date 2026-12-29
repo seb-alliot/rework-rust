@@ -10,8 +10,8 @@ mod recount;
 mod settings;
 
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use base_web::response::Failure;

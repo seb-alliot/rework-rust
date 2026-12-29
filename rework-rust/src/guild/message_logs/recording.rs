@@ -1,6 +1,6 @@
 //! What the bot records of the server's messages, and for how long.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::check_write;
 use base_bot::told::after_write::{MESSAGE_RECORDING, tell_bot_about};

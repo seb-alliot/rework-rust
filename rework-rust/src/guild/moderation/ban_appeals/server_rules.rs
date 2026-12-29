@@ -1,8 +1,8 @@
 //! What the server allows of an appeal: the sanctions that can be contested, how long
 //! after a refusal, and with which form.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use base_writing::sent_values::number;

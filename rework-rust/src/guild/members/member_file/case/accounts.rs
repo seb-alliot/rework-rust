@@ -1,12 +1,12 @@
 //! The other accounts of the member, and the verifications asked of them.
 use runique::sea_orm::Condition;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::About;

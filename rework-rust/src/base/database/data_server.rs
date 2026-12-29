@@ -6,7 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use entities_support::guild_network_member::{Column, Entity};
 

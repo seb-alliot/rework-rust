@@ -1,6 +1,6 @@
 //! What each member gains in a day, for their yearly recap. Neither what the
 //! staff corrects nor what goes from a member to another counts.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::{Alias, ExprTrait, OnConflict};
 
 use crate::as_column;

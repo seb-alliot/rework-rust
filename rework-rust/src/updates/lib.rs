@@ -5,9 +5,9 @@ mod answers_of_members;
 mod routes;
 
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::{current_lang, t},
-    utils::aliases::ADb,
 };
 
 use announcement::{English, Poll, Sent, count_votes};

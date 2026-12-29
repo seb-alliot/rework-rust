@@ -1,11 +1,11 @@
 //! The transcript of a channel: everything said there, kept as Discord tells it.
 // Bot: transcriptService.ts, `generateTranscript`; transcriptData.ts.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::NotDone;

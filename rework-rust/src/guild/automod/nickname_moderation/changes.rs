@@ -2,12 +2,12 @@
 // Bot: modules/nickname-moderation.ts.
 use runique::sea_orm::ActiveValue;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Map, Value, json},
         *,
     },
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::check_write;

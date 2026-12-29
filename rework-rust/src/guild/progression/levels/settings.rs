@@ -1,6 +1,6 @@
 //! The settings of the levels a gain needs.
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::Curve;
 use entities_progression::level_config;

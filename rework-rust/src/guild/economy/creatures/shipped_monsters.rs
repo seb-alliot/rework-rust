@@ -1,9 +1,9 @@
 //! The monsters Kotbo comes with, written once for every server
 //! (`RPG_MONSTERS` in `rpgContent.ts`).
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     tokio::sync::Mutex,
-    utils::aliases::ADb,
 };
 
 use entities_games::rpg_monster::{ActiveModel, Column, Entity};

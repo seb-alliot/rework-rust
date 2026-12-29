@@ -22,7 +22,7 @@ pub mod statistics;
 pub mod tournament;
 
 pub use routes::routes;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_bot::told::live_updates::{self, tell_pages};
 use base_cache::shared_with_bot::forget_server_at_once;

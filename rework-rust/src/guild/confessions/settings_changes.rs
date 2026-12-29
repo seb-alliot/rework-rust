@@ -1,7 +1,7 @@
 //! `PATCH /confessions/config`: where the members confide, how long they wait, and
 //! what the staff sees of it.
+use runique::aliases::ADb;
 use runique::prelude::{serde_json::Value, *};
-use runique::utils::aliases::ADb;
 
 use super::{CONFESSIONS, SavedSettings, refused, settings::Settings, unknown_server};
 use crate::formulaires::ConfessionSettings;

@@ -1,5 +1,5 @@
 //! What was read in the messages: the greeting and the rules.
-use runique::{prelude::*, sea_orm::TransactionTrait, utils::aliases::ADb};
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use crate::findings::Article;
 use base_database::db::{create_or_change, now, read_column};

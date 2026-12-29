@@ -3,11 +3,11 @@
 //! another format would change what the results mean.
 use runique::sea_orm::{ExprTrait, QueryTrait};
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{self, Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::{

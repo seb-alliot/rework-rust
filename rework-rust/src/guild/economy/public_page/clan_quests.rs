@@ -1,6 +1,6 @@
 //! The quests the clans run together, and where each clan is in the window
 //! running now. Those of the guilds of the game are left out.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::answers::{Progress, ShownQuest};
 use crate::rewards::quests::window_key;

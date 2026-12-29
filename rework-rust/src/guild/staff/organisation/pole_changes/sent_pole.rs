@@ -1,8 +1,8 @@
 //! What a write sends of a pole, and what it may not say.
 use runique::sea_orm::ActiveValue;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use super::super::grade_changes::sent_grade::Sent;

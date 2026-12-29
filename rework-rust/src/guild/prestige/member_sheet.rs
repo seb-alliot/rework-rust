@@ -1,7 +1,7 @@
 //! `GET /ranked/members/{user_id}`: where a member stands in the ranking, and
 //! how their points moved over a month.
 use runique::chrono::{TimeDelta, Utc};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     Doing, enter,

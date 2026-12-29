@@ -8,7 +8,7 @@ pub mod saved_views;
 pub mod sensitive_actions;
 
 use runique::sea_orm::Condition;
-use runique::{db::sql_dialect::like_pattern, prelude::*, translation::t, utils::aliases::ADb};
+use runique::{db::sql_dialect::like_pattern, prelude::*, translation::t};
 
 use super::LOGS;
 use base_web::response::Failure;

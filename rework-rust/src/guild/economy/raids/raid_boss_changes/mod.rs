@@ -6,9 +6,9 @@ mod shipped_bosses;
 
 use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::tf,
-    utils::aliases::ADb,
 };
 
 use crate::{

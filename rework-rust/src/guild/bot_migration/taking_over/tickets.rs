@@ -1,12 +1,12 @@
 //! The panel of the tickets and its subjects. Subjects are only added, and the panel is
 //! only written where there were none: its words then belong to the staff.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     sea_orm::TransactionTrait,
-    utils::aliases::ADb,
 };
 
 use crate::{

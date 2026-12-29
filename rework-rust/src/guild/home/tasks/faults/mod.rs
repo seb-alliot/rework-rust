@@ -3,7 +3,7 @@
 mod chosen_by_modules;
 mod references;
 
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{Preview, Severity, Subject, Task};
 use Target::{Channel, Role};

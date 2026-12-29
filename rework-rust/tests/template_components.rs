@@ -3,8 +3,8 @@ use std::{fs, path::Path, sync::Arc};
 use runique::{
     templates::{
         constants::{ERROR_CORPS, SIMPLE_TEMPLATES},
-        loader::preprocess,
-        static_tera::register_asset_filters,
+        filters::assets::register_asset_filters,
+        preprocess::preprocess,
     },
     tera::{Context, Tera},
 };

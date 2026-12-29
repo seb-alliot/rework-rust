@@ -2,7 +2,7 @@
 //! temporary voice channel, which the bot writes down as they live. Those deleted
 //! before it did have their name in their transcripts.
 // Bot: channelRegistryService.ts.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_discord::server_content::server::Server;
 use entities_measures::guild_channel_record as record;

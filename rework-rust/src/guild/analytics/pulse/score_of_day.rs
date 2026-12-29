@@ -1,8 +1,8 @@
 //! Scoring the last full day again.
 use runique::chrono::NaiveDate;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 
 use super::{

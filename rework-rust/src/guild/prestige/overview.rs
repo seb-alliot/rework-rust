@@ -1,7 +1,7 @@
 //! `GET /ranked`: the page of the ranking as a whole. Its settings, its ladder and its
 //! roles, how far these are given, some figures, the first members and the events.
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Asterisk, Func};
 
 use super::{

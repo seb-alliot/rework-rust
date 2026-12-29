@@ -1,7 +1,7 @@
 //! The team of a member in the game: their clan, or their guild of the game,
 //! as the server or the quest chose. A raid and a quest always give the same
 //! answer.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::{
     characters::{self, GUILDS, TeamsInForce},

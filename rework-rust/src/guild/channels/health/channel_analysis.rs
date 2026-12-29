@@ -1,6 +1,6 @@
 //! `GET /api/dashboard/guilds/{guild_id}/channel-health/analyse`: each text
 //! channel judged now on its latest days, without waiting for the night.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::channel_health::{Doing, enter};
 use base_database::db::now;

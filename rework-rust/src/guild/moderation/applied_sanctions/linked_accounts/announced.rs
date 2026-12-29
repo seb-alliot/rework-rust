@@ -1,5 +1,5 @@
 //! The message of the journal about a sanction that went to linked accounts.
-use runique::utils::aliases::ADb;
+use runique::aliases::ADb;
 
 use base_database::db::now;
 use base_discord::requests::messages::{

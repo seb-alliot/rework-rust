@@ -12,7 +12,7 @@ pub mod whitelabel;
 pub mod wrapped;
 
 use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_web::{request::GuildInPath, response::Failure};
 use bot_administrators::{Admin, Decision, server_names};

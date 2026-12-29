@@ -1,6 +1,6 @@
 //! The tickets of the period, read in the database.
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::service_clock::{Objectives, Ticket};
 use entities_servers::guild;

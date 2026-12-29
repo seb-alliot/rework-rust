@@ -1,7 +1,7 @@
 //! The boosts of the member: since when, and the periods gone by.
 // Bot: boostService.ts, `getMemberBoostStats`.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_database::db::now;
 use base_writing::format::IsoDate;

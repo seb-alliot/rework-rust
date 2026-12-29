@@ -4,12 +4,12 @@ mod person_notes;
 
 use runique::sea_orm::{ActiveValue::Unchanged, DerivePartialModel};
 use runique::{
+    aliases::ADb,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use crate::{Cell, formulaires::ProfileTags, refused, setup::customization::tags_of};

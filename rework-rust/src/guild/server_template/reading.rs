@@ -1,9 +1,9 @@
 //! `GET /server-template`: the plan, and what the server already has of it.
 use runique::sea_orm::DerivePartialModel;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::tf,
-    utils::aliases::ADb,
 };
 
 use crate::{

@@ -1,6 +1,6 @@
 //! `GET /api/admin/sites`: the community sites, the last changed first, among all
 //! of them or those a search is about.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_auth::signed_in::SignedIn;
 use base_web::response::Failure;

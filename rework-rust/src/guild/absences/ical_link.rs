@@ -7,7 +7,6 @@ use runique::{
     hmac::{Hmac, KeyInit, Mac},
     prelude::*,
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{Doing, enter, told};

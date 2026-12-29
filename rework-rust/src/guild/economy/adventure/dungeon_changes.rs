@@ -2,8 +2,8 @@
 //! /economy/dungeons/{dungeon_id}`: the dungeons a server builds out of the
 //! bosses of its bestiary.
 use runique::prelude::serde_json::{Value, json};
+use runique::prelude::*;
 use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::dungeon_settlement;
 use crate::{

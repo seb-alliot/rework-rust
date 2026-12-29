@@ -1,7 +1,7 @@
 //! What is said of a request once it is decided: a private message to the member, and its
 //! notice in the channel of the requests, which loses its buttons.
+use runique::prelude::*;
 use runique::translation::Lang;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
     announcement::say,

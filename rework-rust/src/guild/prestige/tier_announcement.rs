@@ -1,5 +1,5 @@
 //! The message that tells of a member who changed tier.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::member_points::Moved;
 use base_discord::{

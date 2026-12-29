@@ -16,7 +16,7 @@ mod sea;
 mod seeded;
 pub mod settings;
 
-use runique::{prelude::StatusCode, translation::t, utils::aliases::ADb};
+use runique::{aliases::ADb, prelude::StatusCode, translation::t};
 
 use base_web::response::Failure;
 use guild_core::{

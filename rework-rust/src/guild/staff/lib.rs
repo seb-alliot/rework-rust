@@ -16,7 +16,7 @@ pub mod team;
 pub use guild_tutoring::by_owner;
 pub use routes::routes;
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;

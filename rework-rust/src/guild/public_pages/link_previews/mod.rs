@@ -16,7 +16,6 @@ use runique::{
     },
     prelude::*,
     translation::t,
-    utils::aliases::ADb,
 };
 
 use base_bot::relay::forward_to_bot_at;

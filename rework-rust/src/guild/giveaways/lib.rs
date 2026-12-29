@@ -17,7 +17,7 @@ pub mod settings_changes;
 pub mod templates;
 
 pub use routes::routes;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_discord::{rights::permissions::MANAGE_MESSAGES, server_content::server};
 use base_web::response::Failure;

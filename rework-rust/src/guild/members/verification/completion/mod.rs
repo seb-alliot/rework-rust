@@ -8,9 +8,9 @@ mod way_in;
 
 use runique::sea_orm::DerivePartialModel;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::{Lang, current_lang, t, with_lang},
-    utils::aliases::ADb,
 };
 
 use self::closing::Closing;

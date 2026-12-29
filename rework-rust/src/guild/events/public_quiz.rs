@@ -3,7 +3,7 @@
 //! answer when they are signed in.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
-use runique::{axum::http::HeaderMap, prelude::*, translation::t, utils::aliases::ADb};
+use runique::{axum::http::HeaderMap, prelude::*, translation::t};
 
 use super::{EVENTS, ShownServer, shown_server};
 use base_auth::session::session_of;

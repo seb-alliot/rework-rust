@@ -1,6 +1,6 @@
 //! The event planned on Discord for an open lottery: it starts at the draw.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::cover;
 use base_database::db::now;

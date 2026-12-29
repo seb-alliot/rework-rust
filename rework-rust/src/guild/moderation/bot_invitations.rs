@@ -1,7 +1,7 @@
 //! The invitations the bot makes itself, noted with what they are for: the arrivals they
 //! bring are counted under it.
 // Bot: inviteService.ts, `recordBotInvite`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::OnConflict;
 
 use base_database::db::now;

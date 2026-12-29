@@ -1,11 +1,11 @@
 //! A grade as it is sent.
 use runique::sea_orm::ActiveValue;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::bad_request;

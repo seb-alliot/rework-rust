@@ -1,13 +1,13 @@
 //! The boats on the map: those who sailed lately, moored side by side when they share a
 //! cell.
 use runique::{
+    aliases::ADb,
     chrono::TimeDelta,
     prelude::{
         serde_json::{Map, Value},
         *,
     },
     sea_orm::DerivePartialModel,
-    utils::aliases::ADb,
 };
 
 use super::hexagons::Cell;

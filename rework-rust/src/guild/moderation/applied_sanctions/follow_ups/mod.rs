@@ -4,7 +4,7 @@ mod notices;
 mod other_servers;
 pub(super) mod report;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Deed, Order, Person, Reach, Source, linked_accounts};
 use crate::{asked_verifications::threshold, ban_appeals::contest_notice};

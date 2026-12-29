@@ -1,8 +1,8 @@
 //! A card, who it is given to and how many comments it got.
 use runique::sea_orm::{JoinType, RelationDef};
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use super::COMMENT;

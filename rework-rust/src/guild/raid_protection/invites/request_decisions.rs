@@ -2,9 +2,9 @@
 //! asked for, made again by the bot when the staff agrees, and the member told.
 // Bot: inviteGuardService.ts, `approveInviteRequest`, `rejectInviteRequest`.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::{current_lang, t, with_lang},
-    utils::aliases::ADb,
 };
 
 use super::invite_requests::request_as_json;

@@ -1,7 +1,7 @@
 //! How many tickets a member may open, and how many one of the staff may have.
 // Bot: ticketQuotaService.ts.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::panel_types::PanelType;
 use crate::setup::settings::TicketSettings;

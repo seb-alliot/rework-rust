@@ -1,5 +1,5 @@
 //! The link a server gives first.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::invites::invitation_links::is_code;
 use base_discord::server_content::{previews, server::Server};

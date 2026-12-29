@@ -1,7 +1,7 @@
 //! The public journal of the sanctions, when the server shows one. The bot posts each
 //! sanction there as it is given; the one confirmed later is posted here.
 // Bot: modTransparencyService.ts, `publishModlogEntry`; modTransparencyPolicy.ts.
-use runique::{prelude::*, regex::Regex, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, regex::Regex, translation::Lang};
 
 use base_database::db::now;
 use base_discord::{

@@ -1,6 +1,6 @@
 //! What the monsters leave, scaled with their difficulty.
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
     formulaires::{DroppedItem, drops_in},

@@ -1,5 +1,5 @@
 //! What the staff is told of a meeting just planned.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use crate::agenda::clock_of_server;
 use base_scheduling::{time_zones::zone_of, written_dates};

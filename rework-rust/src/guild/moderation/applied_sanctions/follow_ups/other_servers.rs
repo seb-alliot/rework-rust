@@ -1,6 +1,6 @@
 //! The servers that asked to be told of the sanctions given on the others.
 // Bot: sanctionService.ts, `propagateSanction`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::notices::kind_label;
 use base_database::db::{now, read_column};

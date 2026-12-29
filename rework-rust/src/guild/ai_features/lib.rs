@@ -15,7 +15,7 @@ mod routes;
 use std::collections::BTreeMap;
 
 pub use routes::routes;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_database::db::read_column;
 use base_settings::text as setting;

@@ -1,5 +1,5 @@
 //! What the dashboard keeps of those who come to it.
-use runique::{axum::http, prelude::*, utils::aliases::ADb};
+use runique::{axum::http, prelude::*};
 
 use super::InGuild;
 use crate::network::data_server;

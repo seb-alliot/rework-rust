@@ -1,12 +1,12 @@
 //! What the staff asks the author of an appeal, and what they answer.
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{

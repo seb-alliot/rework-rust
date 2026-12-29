@@ -4,12 +4,12 @@
 //! wait, it loses its answer and takes votes again.
 use runique::sea_orm::PartialModelTrait;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::{

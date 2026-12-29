@@ -2,9 +2,9 @@
 //! word to the staff, the automatic answers and the workflows. What fails is only logged.
 // Bot: customFormService.ts, `processCustomFormSubmissionSideEffects`, `publishFormSubmitted`.
 use runique::{
+    aliases::ADb,
     prelude::{Serialize, serde_json::Value, *},
     translation::Lang,
-    utils::aliases::ADb,
 };
 
 use crate::closure;

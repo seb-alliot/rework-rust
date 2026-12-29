@@ -2,7 +2,7 @@
 //! or that the member didn't earn, gives way to the usual choice: a usual card
 //! is better than a `/rank` that fails.
 use runique::prelude::serde_json::{Map, Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::OnConflict;
 
 use super::{

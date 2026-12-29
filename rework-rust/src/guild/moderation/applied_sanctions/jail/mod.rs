@@ -7,8 +7,8 @@ mod left;
 mod nickname;
 pub mod setup;
 
+use runique::prelude::*;
 use runique::sea_orm::ConnectionTrait;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use base_discord::rights::reach::BotReach;
 use base_web::response::Failure;

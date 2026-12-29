@@ -5,7 +5,7 @@
 //! the banner and the custom status, which only the bot sees, and the vote on Top.gg,
 //! which runs out in twelve hours.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::counted::counted;
 use crate::entry_conditions::{EntryCondition, usable};

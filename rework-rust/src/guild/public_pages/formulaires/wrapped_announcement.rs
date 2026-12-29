@@ -1,6 +1,6 @@
 //! `POST /dashboard/{guild_id}/public-pages/wrapped`: whether the bot announces
 //! the Wrapped, and in which channel.
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_database::db::create_or_change;
 use entities_wrapped_recaps::wrapped_announcement;

@@ -2,11 +2,11 @@
 //! week or every month, and the public journal of the sanctions. The bot posts
 //! them and makes their channel; here their settings are read and written.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Map, Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::{

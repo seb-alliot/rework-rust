@@ -4,8 +4,8 @@
 mod staff_and_channels;
 
 use runique::chrono::{Datelike, NaiveDate};
+use runique::prelude::*;
 use runique::sea_orm::{Condition, DerivePartialModel};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::scoring::{Day, Habit, Measures, Week};
 use crate::{

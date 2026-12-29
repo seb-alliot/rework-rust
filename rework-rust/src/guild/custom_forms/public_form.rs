@@ -2,7 +2,7 @@
 //! a form as its public page shows it, to anyone who has its address.
 use runique::prelude::serde_json::Value;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::appearance;
 use base_web::{custom_domain::is_out_of_reach, response::Failure};

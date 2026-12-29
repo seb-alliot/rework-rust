@@ -2,7 +2,7 @@
 //! mode or with the second level of Shield, and ends once both are over. No member is
 //! named there.
 // Bot: raidLogService.ts, `syncRaidLog`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_database::db::{now, read_column};
 use entities_protection::raid_protection_config::Model;

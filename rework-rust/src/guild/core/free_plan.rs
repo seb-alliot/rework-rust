@@ -1,5 +1,5 @@
 //! How many of each thing a server on the free plan may have (`freeQuota.ts`).
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     language,

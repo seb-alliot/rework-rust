@@ -2,7 +2,7 @@
 //! failed, an end asked, a trial ending, or nobody using it anymore.
 use runique::chrono::TimeDelta;
 use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 use std::borrow::Cow;
 
 use super::{Admin, Names};

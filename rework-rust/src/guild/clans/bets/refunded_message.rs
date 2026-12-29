@@ -1,6 +1,6 @@
 //! What the message of a bet becomes once it is called off, without its buttons, and
 //! what is said where the outcomes of the bets are announced.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{JOINED, refunds::CalledOff};
 use base_discord::requests::messages::{

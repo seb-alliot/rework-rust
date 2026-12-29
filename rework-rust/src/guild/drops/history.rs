@@ -1,6 +1,6 @@
 //! `GET /drops/history`: the past drops of a server, a page at a time.
 use runique::prelude::Serialize;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_web::{request::non_empty, response::Failure};
 use base_writing::format::iso_date;

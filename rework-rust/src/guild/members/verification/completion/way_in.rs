@@ -1,5 +1,5 @@
 //! What a member gets back once they proved who they are.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::AppealRules;
 use base_database::db::read_column;

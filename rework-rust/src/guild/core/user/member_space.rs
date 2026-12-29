@@ -1,7 +1,7 @@
 //! The servers offered in a member's own space (`/me`): those where the module
 //! runs and that the member is still in. The identifier comes from an address or
 //! from the database: it proves nothing.
-use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
+use runique::{prelude::*, tokio::task::JoinSet};
 
 use crate::public_page::runs;
 use base_discord::{DiscordError, server_content::server};

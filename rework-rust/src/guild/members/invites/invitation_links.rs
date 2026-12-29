@@ -1,12 +1,12 @@
 //! What the dashboard changes of an invite link: where it was shared and whether it still
 //! counts, which Discord isn't told of, and its removal.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use base_cache::shared_with_bot::forget_server_at_once;

@@ -6,8 +6,8 @@ mod addresses;
 mod scam_words;
 mod toxicity;
 
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use base_security::crypto::sha256_hex;
 use entities_protection::{scam_domain as domain, scam_text_sample as sample};

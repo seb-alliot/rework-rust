@@ -1,10 +1,10 @@
 //! `/daily-questions` and `/daily-questions/{series_id}`: a series is added, changed or
 //! removed, with its questions and their answers.
 use runique::{
+    aliases::ADb,
     http::request::Request as Page,
     prelude::{serde_json::Value, *},
     sea_orm::ActiveValue::Unchanged,
-    utils::aliases::ADb,
 };
 
 use super::{EVENTS, SavedRow, note, refused, series_of, unknown_series};

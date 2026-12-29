@@ -10,8 +10,8 @@ pub use answers::{
 use std::cmp::Reverse;
 
 use runique::chrono::TimeDelta;
+use runique::prelude::*;
 use runique::sea_orm::{Condition, Select};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::Func;
 
 use super::{enter, settings::ShownShopSettings};

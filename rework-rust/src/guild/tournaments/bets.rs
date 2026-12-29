@@ -1,6 +1,6 @@
 //! The bets open on the matches of a tournament. The stakes go back when a match won't be
 //! played; the bot settles the others once their result is there.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::board::Board;
 use base_database::db::now;

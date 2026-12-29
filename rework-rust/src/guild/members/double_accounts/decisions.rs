@@ -1,6 +1,6 @@
 //! What the staff decided about a detection. Each detection left a sample of
 //! what raised it; the decision labels it, and the bot learns from the labels.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::evidence;
 use base_bot::told::after_write::{self, tell_bot};

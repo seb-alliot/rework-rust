@@ -1,6 +1,6 @@
 //! `GET /wellbeing/cases/{case_id}`: what a case holds. Each opening is written in its
 //! history.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     CaseInPath,

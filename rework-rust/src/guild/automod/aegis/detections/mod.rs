@@ -6,12 +6,12 @@ mod evidence;
 mod sanctioned;
 
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::note;

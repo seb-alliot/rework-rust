@@ -1,6 +1,6 @@
 //! The filters a server starts with: the « standard » preset of the page, the one it
 //! recommends.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_bot::told::after_write::{NATIVE_AUTOMOD, tell_bot};
 use base_cache::shared_with_bot::forget_server_at_once;

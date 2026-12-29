@@ -3,7 +3,7 @@
 // Bot: modules/tickets.ts, `POST /tickets/:ticketId/delete`.
 use std::time::Duration;
 
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{Actor, NotDone, said, said_with, settings_of, ticket_channel, transcript_writing};
 use crate::{

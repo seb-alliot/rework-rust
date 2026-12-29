@@ -1,6 +1,6 @@
 //! The items a birthday may give.
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::ListedGift;
 use entities_games::rpg_item as item;

@@ -1,5 +1,5 @@
 //! What this page reads.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::reading::periods::Range;
 use entities_sanctions::{

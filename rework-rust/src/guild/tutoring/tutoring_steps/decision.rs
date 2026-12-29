@@ -1,6 +1,6 @@
 //! `POST /tutoring/periods/{period_id}/decision`: how a tutoring ends.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{account_of, check_ongoing, coached, told};
 use crate::{

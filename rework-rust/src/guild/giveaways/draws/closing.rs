@@ -1,8 +1,8 @@
 //! `POST /giveaways/{giveaway_id}/end`: the winners are drawn at once, paid, and named
 //! where the draw is held; or first shown to the staff, when it has its word.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 
 use super::{

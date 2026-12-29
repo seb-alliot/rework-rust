@@ -1,7 +1,7 @@
 //! What the database says of the seasons, the points and the bets of the
 //! members.
+use runique::prelude::*;
 use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::activity::Window;
 use crate::{

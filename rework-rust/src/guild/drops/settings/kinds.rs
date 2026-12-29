@@ -1,11 +1,11 @@
 //! What each kind of drop gives.
 use runique::prelude::Serialize;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use crate::history::KINDS;

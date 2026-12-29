@@ -1,7 +1,7 @@
 //! `GET /raid-protection/lineage/{user_id}`: who invited a member, up to the
 //! root, and whom they brought in. A newcomer invited by someone banned
 //! deserves more caution; a raider unmasked rarely came alone.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::{Doing, answer_of, enter};
 use base_web::response::Failure;

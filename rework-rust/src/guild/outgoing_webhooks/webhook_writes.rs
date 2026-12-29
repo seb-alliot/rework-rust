@@ -1,12 +1,12 @@
 //! Creating a webhook, changing it and removing it.
 use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::tf,
-    utils::aliases::ADb,
 };
 
 use super::{

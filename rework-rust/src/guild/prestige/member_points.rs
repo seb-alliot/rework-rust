@@ -2,7 +2,7 @@
 //! The tier, its role and the announcement follow, as when they are earned.
 use runique::prelude::serde_json::Value;
 use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{
     Doing, enter,

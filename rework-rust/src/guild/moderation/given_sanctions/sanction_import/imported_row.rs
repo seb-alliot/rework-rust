@@ -1,8 +1,8 @@
 //! A sanction read in the file.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::{Lang, tf},
-    utils::aliases::ADb,
 };
 
 use base_database::db::now;

@@ -1,7 +1,7 @@
 //! Two accounts that use the same voice channels and are never in one at the same time.
 // Bot: dc/voiceSignals.ts.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{DAYS_BACK, signal};
 use crate::double_accounts::evidence::signals::Signal;

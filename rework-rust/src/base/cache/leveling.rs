@@ -1,5 +1,5 @@
 //! The settings of a server's levels.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use entities_progression::level_config::{Column, Entity};
 

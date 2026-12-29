@@ -1,7 +1,7 @@
 //! What the newcomers did after their arrival.
 use runique::chrono::TimeDelta;
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::Func;
 
 use super::{Arrival, among};

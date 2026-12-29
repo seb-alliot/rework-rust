@@ -1,8 +1,8 @@
 //! `PATCH /archipelago/config`: the size of the next seas and the channel of the
 //! announcements. Each server of a network has its own.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use super::{enter_to_manage, note, refused, rules::Size};

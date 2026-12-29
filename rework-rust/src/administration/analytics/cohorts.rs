@@ -4,7 +4,7 @@ use runique::prelude::Serialize;
 use std::collections::BTreeMap;
 
 use runique::chrono::{Datelike, Months};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Admin, percent};
 use base_web::response::Failure;

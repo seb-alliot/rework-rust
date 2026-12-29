@@ -1,7 +1,7 @@
 //! `POST /staff/hierarchies/separators/apply`: the role that separates each
 //! pole from the others, put just above its highest grade.
 use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use crate::enter;
 use base_cache::{self as cache, shared_with_bot::forget_server_at_once};

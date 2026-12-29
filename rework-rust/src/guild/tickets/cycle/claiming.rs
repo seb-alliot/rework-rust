@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use runique::sea_orm::{Condition, QueryTrait};
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     Actor, NotDone, notices, quotas, roles::TicketRoles, said, said_with, settings_of, success,

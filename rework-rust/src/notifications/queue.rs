@@ -1,6 +1,6 @@
 //! The queue of private messages, which the bot empties.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::sending::PrivateMessage;
 use base_database::db::now;

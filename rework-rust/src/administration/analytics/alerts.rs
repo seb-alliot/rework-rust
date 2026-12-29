@@ -1,7 +1,7 @@
 //! `/api/admin/analytics/alerts`: when the bot warns Kotbo's administrators,
 //! and what it last warned them of.
 use runique::prelude::Serialize;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 use sea_query::OnConflict;
 use std::collections::BTreeMap;
 

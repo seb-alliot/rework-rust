@@ -2,7 +2,7 @@
 //! answer.
 // Bot: staffLeadershipService.ts, `buildMeetingAnnouncementEmbed` and
 // `updateMeetingAnnouncement`.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::channels_of;
 use base_discord::{

@@ -3,7 +3,7 @@
 //! its leader may touch it, who may be gone.
 use runique::prelude::serde_json::Value;
 use runique::sea_orm::{ActiveValue::Unchanged, DerivePartialModel};
-use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
+use runique::{db::sql_dialect::like_pattern, prelude::*};
 
 use crate::{
     answer_of, enter, formulaires::PlayerGuild, record_write, refused, refused_by_bot,

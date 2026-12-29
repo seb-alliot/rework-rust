@@ -1,7 +1,7 @@
 //! Who joined the server through its site.
 use runique::chrono::{NaiveDate, NaiveTime};
 use runique::prelude::serde_json::Value;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_database::db::now;
 use entities_measures::{guild_invite, member_invite};

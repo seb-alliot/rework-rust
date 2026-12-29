@@ -2,7 +2,7 @@
 //! member at once.
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{
     LEVELING, Right, enter_to_change,

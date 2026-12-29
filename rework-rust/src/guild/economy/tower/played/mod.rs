@@ -5,8 +5,8 @@ mod answers;
 pub use answers::{DeadliestFloor, ListedKiller, PlayedFloor, ShownInsights};
 use std::cmp::Reverse;
 
+use runique::prelude::*;
 use runique::sea_orm::{ExprTrait, QueryTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Asterisk, Func, Query as Statement};
 
 use super::floors::{Floor, Place};

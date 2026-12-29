@@ -2,8 +2,8 @@
 //! own tutoring, those they tutor and, for those in charge, all of them.
 use runique::chrono::TimeDelta;
 use runique::prelude::Serialize;
+use runique::prelude::*;
 use runique::sea_orm::{Condition, DerivePartialModel};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Doing, enter, is_in_charge, settings, staff_line};
 use base_web::response::Failure;

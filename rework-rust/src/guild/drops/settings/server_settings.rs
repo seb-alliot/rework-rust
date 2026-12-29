@@ -2,8 +2,8 @@
 use runique::prelude::Serialize;
 use runique::sea_orm::DerivePartialModel;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use super::kinds::{

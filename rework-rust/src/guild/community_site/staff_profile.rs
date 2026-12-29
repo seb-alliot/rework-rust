@@ -1,7 +1,7 @@
 //! `/staff-profile`: what a staff member writes about themselves for the
 //! team page of the site, and whether they stay off it.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::OnConflict;
 
 use super::SiteMember;

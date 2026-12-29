@@ -1,7 +1,7 @@
 //! What the audit reads: Discord and the database, all asked together.
 use runique::chrono::{NaiveDateTime, TimeDelta};
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, serde::de::DeserializeOwned, utils::aliases::ADb};
+use runique::{prelude::*, serde::de::DeserializeOwned};
 
 use super::known_members::{Members, members_of};
 use super::waiting::{Waiting, waiting};

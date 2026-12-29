@@ -2,7 +2,7 @@
 use std::sync::{Mutex, PoisonError};
 
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use base_discord::{
     DiscordError,

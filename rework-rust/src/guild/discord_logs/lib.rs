@@ -9,7 +9,7 @@ mod routes;
 pub mod structural_changes;
 
 pub use routes::routes;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 pub use crate::formulaires::EVENT_TYPES;
 use crate::formulaires::is_usually_published;

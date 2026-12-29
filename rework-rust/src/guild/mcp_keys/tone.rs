@@ -1,5 +1,5 @@
 //! How the server talks, written in its row.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::enter;
 use base_web::response::Failure;

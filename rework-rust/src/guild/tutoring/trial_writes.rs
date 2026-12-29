@@ -1,7 +1,7 @@
 //! What changes the trials outside of the pages of the tutoring:
 //! `/api/dashboard/guilds/{guild_id}/testing-periods` and `mentor-reports`.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     TUTORING, staff_line,

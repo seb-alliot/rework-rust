@@ -1,5 +1,5 @@
 //! What each tab gives, line by line.
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{Row, Table};
 use crate::{

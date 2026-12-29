@@ -3,8 +3,8 @@
 mod ranking;
 
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use runique::chrono::TimeDelta;

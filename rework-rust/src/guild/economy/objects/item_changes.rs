@@ -2,7 +2,7 @@
 //! server adds to its shop. The shipped ones are shared by every server:
 //! nobody changes them here.
 use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::tf, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf};
 
 use super::{
     item_references::{Change, follow_in_recipes, follow_in_rewards},

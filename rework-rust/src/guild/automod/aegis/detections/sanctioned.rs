@@ -2,7 +2,7 @@
 //! it, as the settings of AegisAI say.
 // Bot: aegisActions.ts, `sanctionAuthor`, `moderateNickname`.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use base_discord::{
     members::nickname_and_voice::rename, rights::reach::BotReach, server_content::server,

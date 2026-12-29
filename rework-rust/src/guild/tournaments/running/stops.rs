@@ -2,8 +2,8 @@
 //! that were to come won't be played as they are, and their bets are given back.
 use runique::sea_orm::{Condition, QueryTrait, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 
 use crate::{

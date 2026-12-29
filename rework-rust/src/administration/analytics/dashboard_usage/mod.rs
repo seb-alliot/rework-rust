@@ -7,7 +7,7 @@ mod counters;
 use runique::prelude::Serialize;
 use std::collections::BTreeMap;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Admin, Asked, UtcDays, compares, kept_or_read, percent, text_asked};
 use base_web::response::Failure;

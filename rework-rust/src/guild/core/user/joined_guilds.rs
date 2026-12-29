@@ -1,6 +1,6 @@
 //! `/api/user/member-guilds`: the servers with the bot the member is on, whether or not
 //! they open the dashboard: a Wrapped is for every member.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::guilds::{self, Guild};
 use base_auth::{session::Session, signed_in::SignedIn};

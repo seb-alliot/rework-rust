@@ -2,8 +2,8 @@
 //! account, from the page of the double accounts; `/detections/{user_id}/restore`
 //! takes a dismissal back.
 use runique::prelude::serde_json::json;
+use runique::prelude::*;
 use runique::sea_orm::{ConnectionTrait, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     Doing, MemberInPath,

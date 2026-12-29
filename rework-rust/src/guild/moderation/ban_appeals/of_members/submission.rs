@@ -2,12 +2,12 @@
 //! whose sanctions it contests.
 use runique::sea_orm::TransactionTrait;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::eligibility::{self, Blocked};

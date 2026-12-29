@@ -1,5 +1,5 @@
 //! The verification a link opens, while it waits for its answer.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_database::db::now;
 use entities_protection::security_verification::{ActiveModel, Entity, Model, VerificationStatus};

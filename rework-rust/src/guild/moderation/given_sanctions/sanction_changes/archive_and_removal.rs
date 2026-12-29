@@ -1,6 +1,6 @@
 //! Archiving, closing to appeals and deleting several sanctions.
 use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{Change, bin::snapshot};
 use crate::{

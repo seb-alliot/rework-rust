@@ -1,5 +1,5 @@
 //! The invitation that lets a member back on the server they were banned from.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::{bot_invitations, bot_texts::said};
 use base_discord::{

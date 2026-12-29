@@ -1,8 +1,8 @@
 //! `POST /ranked/decay/run`: today's pass, without waiting for the bot's. Only the
 //! prestige points go down: the experience, and the levels with it, never do.
 use runique::chrono::{NaiveDate, Utc};
+use runique::prelude::*;
 use runique::sea_orm::{Condition, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::OnConflict;
 
 use super::{Bill, Doing, Rules, after_pass, away, day_key, enter, ladder};

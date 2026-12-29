@@ -2,8 +2,8 @@
 //! which emotions. Everything is read from the daily counters, never from the
 //! messages themselves.
 use runique::chrono::TimeDelta;
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{day_key, rounded, to_tenth};
 use base_database::db::now;

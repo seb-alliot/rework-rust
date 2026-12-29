@@ -9,8 +9,8 @@ pub mod other_servers;
 mod settings_changes;
 mod shown_settings;
 
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Doing, enter};
 use base_database::db::now;

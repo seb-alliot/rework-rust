@@ -6,7 +6,7 @@ mod changes;
 mod opened;
 pub mod roles;
 
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use crate::access;
 use base_auth::signed_in::SignedIn;

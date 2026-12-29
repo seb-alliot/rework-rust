@@ -2,7 +2,7 @@
 //! `/owners`: the titles of a server, and who is given one.
 use runique::prelude::serde_json::Value;
 use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
-use runique::{prelude::*, translation::tf, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf};
 
 use crate::{answer_of, enter, formulaires::Title, many_rows::update_each, record_write, refused};
 use base_database::{db::now, whole_row::whole_row};

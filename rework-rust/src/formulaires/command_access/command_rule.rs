@@ -1,6 +1,6 @@
 //! `POST /dashboard/{guild_id}/command-access?command=…`: who may use a command,
 //! and where.
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::rules::{self, Rule, discord_ids};
 

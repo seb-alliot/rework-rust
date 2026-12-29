@@ -1,7 +1,7 @@
 //! What the wearers of a tag do here, against the other members.
 use runique::chrono::TimeDelta;
+use runique::prelude::*;
 use runique::sea_orm::{Condition, ExprTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Func, extension::postgres::PgFunc};
 
 use super::DAYS;

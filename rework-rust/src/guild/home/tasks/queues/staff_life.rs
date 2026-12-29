@@ -1,6 +1,6 @@
 //! The absences and the meetings of the staff.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Queue, Waiting, first_of};
 use crate::tasks::{LONGEST_TITLE, Preview, Severity, Subject, first_filled, shortened};

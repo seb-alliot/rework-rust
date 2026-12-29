@@ -1,6 +1,6 @@
 //! Setting the quarantine of a server up: its role, the channel kept for it, and every
 //! other channel hidden from it.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::settings_of;
 use base_database::db::{create_or_change, now};

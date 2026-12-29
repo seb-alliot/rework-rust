@@ -2,7 +2,7 @@
 //! shows of it to anyone, else what was kept of it
 //! (`resolveExternalGuild` of the bot).
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::kept_sheets::keep;
 use base_database::db::now;

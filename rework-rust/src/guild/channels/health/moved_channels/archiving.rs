@@ -1,9 +1,9 @@
 //! A channel nobody writes in any more, put away.
 use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::to_value, *},
     translation::Lang,
-    utils::aliases::ADb,
 };
 
 use super::{changed, failed, settings, settings_of, text_channel};

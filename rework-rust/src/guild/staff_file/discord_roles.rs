@@ -1,7 +1,7 @@
 //! The Discord roles that follow the grade of a member of the staff, and those they
 //! lose with it.
 // Bot: staffManagementService.ts, `syncStaffDiscordRoles` and `stripStaffDiscordRoles`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     Team,

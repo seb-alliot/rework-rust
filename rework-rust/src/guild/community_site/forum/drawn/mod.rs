@@ -7,7 +7,7 @@ pub(super) mod index;
 pub(super) mod posts;
 pub(super) mod topics;
 
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{pages_of, topic};
 use crate::{

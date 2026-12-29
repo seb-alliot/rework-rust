@@ -1,6 +1,6 @@
 //! Who went the furthest alone, and the quests everyone runs for themselves: a
 //! server without clans has a game too.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     answers::ShownQuest,

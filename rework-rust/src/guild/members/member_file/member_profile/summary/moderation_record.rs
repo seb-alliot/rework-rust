@@ -1,7 +1,7 @@
 //! The sanctions and the warnings of the member.
 use runique::chrono::TimeDelta;
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Asterisk, Func};
 
 use super::PENDING;

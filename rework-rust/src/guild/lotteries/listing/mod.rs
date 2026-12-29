@@ -5,8 +5,8 @@ mod answers;
 pub use answers::{ListedLottery, ListedRequest, ListedWinner, ListingAnswer, ListingCurrency};
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{LOTTERY, PICTURE, WithIdentity, look, stored, with_identity};
 use base_cache::scheduled_events;

@@ -1,9 +1,9 @@
 //! The element of another module a card pins.
 use runique::sea_orm::{JoinType, RelationDef};
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::tf,
-    utils::aliases::ADb,
 };
 
 use crate::{

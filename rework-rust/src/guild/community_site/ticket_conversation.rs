@@ -1,7 +1,7 @@
 //! What was said in the channel of a ticket, or of an application, as its member reads it
 //! on the site: what the staff writes on Discord, and what they answered from the site.
 // Bot: siteTicketService.ts, `readTicketThread`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::relayed_messages::SENT_FROM_SITE;
 use base_discord::{

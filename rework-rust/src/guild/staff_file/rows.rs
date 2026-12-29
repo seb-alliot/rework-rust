@@ -2,8 +2,8 @@
 // Bot: staffRowUpsert.ts. An old database may miss the unique indexes of these two
 // tables: they are read, then written, and the second of two writes at once changes
 // the line of the first.
+use runique::prelude::*;
 use runique::sea_orm::{ActiveValue, Condition, SqlErr};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     Team,

@@ -1,7 +1,7 @@
 //! Keeping the coming raid in step with its boss.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 
 use crate::raids::raid_spells;

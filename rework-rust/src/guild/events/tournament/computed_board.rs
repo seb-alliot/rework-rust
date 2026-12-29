@@ -1,7 +1,7 @@
 //! The board, worked out and shown.
 use std::collections::HashMap;
 
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{bracket, language, refused};
 use crate::{

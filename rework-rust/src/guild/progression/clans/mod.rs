@@ -7,8 +7,8 @@ pub mod member_points;
 pub mod points_feed;
 pub(crate) mod winners_bonus;
 
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use entities_community_life::clan;
 use entities_sanctions::linked_account::{self as link, LinkedAccountStatus};

@@ -1,7 +1,7 @@
 //! The pages that open one thing: the record of a ticket, an appeal, a check, a piece of evidence, a profile. What is behind a sign-in is named
 //! without saying whose it is.
 use runique::chrono::Datelike;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 use sea_query::Func;
 
 use super::{

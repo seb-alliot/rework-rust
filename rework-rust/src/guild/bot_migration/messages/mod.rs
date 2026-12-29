@@ -7,7 +7,7 @@ mod ticket_panel;
 mod welcome;
 mod wording;
 
-use runique::{prelude::*, tokio::task::JoinSet, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, tokio::task::JoinSet, translation::Lang};
 
 use crate::{
     Site,

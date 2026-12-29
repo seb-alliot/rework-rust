@@ -9,9 +9,9 @@ mod subject;
 
 use reqwest::Url;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::Lang,
-    utils::aliases::ADb,
 };
 
 use super::described::asked_in;

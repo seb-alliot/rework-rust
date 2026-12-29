@@ -12,9 +12,9 @@ mod profile;
 mod talks;
 
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use self::profile::{Known, Profile, ServerTag, ShownRole};

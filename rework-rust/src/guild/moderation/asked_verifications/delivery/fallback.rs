@@ -1,6 +1,6 @@
 //! The private thread, or the ticket, a member closed to private messages gets their
 //! link in.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{Fallback, FallbackKind, Parcel};
 use crate::bot_texts::said;

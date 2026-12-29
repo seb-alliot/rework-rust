@@ -1,7 +1,7 @@
 //! How far the bot is in counting the messages from before it came.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use entities_servers::guild;

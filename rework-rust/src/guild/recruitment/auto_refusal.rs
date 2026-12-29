@@ -1,7 +1,7 @@
 //! What refuses by itself an application received through Google Forms
 //! (`packages/shared/src/recruitmentAutoReject.ts`).
+use runique::aliases::ADb;
 use runique::prelude::{serde_json::Value, *};
-use runique::utils::aliases::ADb;
 
 use base_database::db::read_column;
 use entities_servers::guild;

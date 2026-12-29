@@ -1,8 +1,8 @@
 //! Linking two accounts as one member's and undoing it, from a detection or
 //! from the sheet of a member, and `/members/{user_id}/link`.
 use runique::prelude::serde_json::{Value, json};
+use runique::prelude::*;
 use runique::sea_orm::ConnectionTrait;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     MemberInPath,

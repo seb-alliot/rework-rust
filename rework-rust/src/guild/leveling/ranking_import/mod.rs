@@ -9,7 +9,7 @@ mod sources;
 
 use runique::prelude::serde_json::{Value, json};
 use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 use sea_query::OnConflict;
 
 use super::{LEVELING, Right, enter_to_change};

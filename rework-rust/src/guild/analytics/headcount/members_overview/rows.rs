@@ -1,6 +1,6 @@
 //! The days, the arrivals and the newcomers of the period, read in the database.
+use runique::prelude::*;
 use runique::sea_orm::{Condition, ExprTrait, QueryTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Asterisk, Func, Query as Statement};
 
 use super::{

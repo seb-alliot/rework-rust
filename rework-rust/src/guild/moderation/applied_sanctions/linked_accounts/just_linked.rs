@@ -2,7 +2,7 @@
 //! the other one, and the quarantine when each member has a single account.
 // Bot: linkedSanctionService.ts, `onAccountsLinked`, `enforceOneAccount`,
 // `enforceGroupSanction`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     super::{Deed, Order, Person, Reach, Source, apply, jail},

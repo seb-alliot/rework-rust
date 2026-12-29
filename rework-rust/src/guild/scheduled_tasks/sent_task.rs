@@ -1,10 +1,10 @@
 //! A task as it is sent: what it aims at, and the message it posts.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Map, Value},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::{

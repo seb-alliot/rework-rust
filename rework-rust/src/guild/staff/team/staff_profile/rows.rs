@@ -1,7 +1,7 @@
 //! What the file of a member of the staff is read from.
 use std::future::Future;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::Visibility;
 use entities_servers::member_profile as profile;

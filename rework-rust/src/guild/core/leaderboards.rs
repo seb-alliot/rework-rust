@@ -2,7 +2,7 @@
 //! is about, where a score stands, and who the lines are.
 use runique::prelude::serde_json::{Value, json};
 use runique::sea_orm::{Condition, QueryTrait};
-use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
+use runique::{db::sql_dialect::like_pattern, prelude::*};
 use sea_query::{Asterisk, Func};
 
 use base_discord_people::identities::Identity;

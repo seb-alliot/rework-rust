@@ -1,7 +1,7 @@
 //! `PUT /tutoring/periods/{period_id}/objectives/{item_id}`: where the newcomer is with an
 //! objective.
 use runique::prelude::serde_json::Value;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{account_of, check_ongoing, coached};
 use crate::{note, ongoing_in_full::ShownState, overview::applies_to, tutoring_changes::refused};

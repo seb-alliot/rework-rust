@@ -1,10 +1,10 @@
 //! `PATCH /audit-events/config`: which changes of the server are kept, and for how long.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::refused;

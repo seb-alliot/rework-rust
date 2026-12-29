@@ -4,7 +4,7 @@
 use runique::chrono::TimeDelta;
 use runique::prelude::Serialize;
 use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 use sea_query::{Asterisk, Func};
 
 use crate::{DIRECTORY, section_closed};

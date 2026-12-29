@@ -1,5 +1,5 @@
 //! `GET /archipelago`: the settings, the last sea and its best explorers.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     enter,

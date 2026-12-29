@@ -11,7 +11,7 @@ mod risk;
 mod social;
 
 use runique::chrono_tz::Tz;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Servers, linked_accounts};
 use entities_servers::guild;

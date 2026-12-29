@@ -4,12 +4,12 @@ mod view;
 
 use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{self, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 pub use self::view::{NewView, SavedFilters, SavedPeriod, SavedView, ViewChanges};

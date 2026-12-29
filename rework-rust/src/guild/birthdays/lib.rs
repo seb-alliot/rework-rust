@@ -12,8 +12,8 @@ pub use answers::{
 };
 pub use routes::routes;
 use runique::chrono::{Datelike, Months, NaiveDate, NaiveTime};
+use runique::prelude::*;
 use runique::sea_orm::{Condition, QueryTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Asterisk, Func};
 
 use base_database::db::now;

@@ -1,7 +1,7 @@
 //! The channel that traps spam bots, with the message that warns the members off.
 // Bot: moderation/honeypotProvisioning.ts.
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use base_discord::{
     DiscordError,

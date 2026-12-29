@@ -4,10 +4,10 @@ mod alert_rules;
 
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
+    aliases::ADb,
     http::request::Request as Page,
     prelude::{serde_json::json, *},
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use crate::{enter, enter_to_configure, formulaires::AlertRule};

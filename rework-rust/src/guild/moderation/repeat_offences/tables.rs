@@ -1,7 +1,7 @@
 //! The tables giving the sanction of each repetition.
 use runique::prelude::Serialize;
+use runique::prelude::*;
 use runique::sea_orm::{TransactionTrait, TryInsertResult};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use base_database::db::now;
 use entities_sanctions::{

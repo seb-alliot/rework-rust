@@ -1,6 +1,6 @@
 //! The staff told in their channel that the raid mode is on.
 // Bot: raidProtectionService.ts, `sendRaidAlert`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_database::db::now;
 use base_discord::{

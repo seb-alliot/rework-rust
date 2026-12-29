@@ -7,12 +7,12 @@ mod measures;
 use std::sync::{Mutex, PoisonError};
 
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::{Lang, current_lang, t, with_lang},
-    utils::aliases::ADb,
 };
 
 use self::levels::{Level, has_captcha};

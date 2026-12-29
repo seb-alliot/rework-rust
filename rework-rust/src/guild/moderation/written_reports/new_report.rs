@@ -3,7 +3,7 @@
 // Bot: modules/sanctions.ts, `POST /sanctions/reports`; sanctionService.ts,
 // `announceSanctionReportToStaff`.
 use runique::sea_orm::{PaginatorTrait, TransactionTrait};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::report_changes::copy_to_linked_accounts;
 use crate::{applied_sanctions::duration_label, bot_texts::said};

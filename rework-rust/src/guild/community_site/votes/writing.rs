@@ -1,12 +1,12 @@
 //! The writes on the listings where the members vote, under `/votes`, by those who manage
 //! the site.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     sea_orm::{ActiveValue::Unchanged, TransactionTrait},
-    utils::aliases::ADb,
 };
 
 use super::providers::{Checked, Provider};

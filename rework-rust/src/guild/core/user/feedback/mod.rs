@@ -9,7 +9,6 @@ use runique::{
     axum::http::{HeaderName, header},
     prelude::*,
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::access::is_bot_admin;

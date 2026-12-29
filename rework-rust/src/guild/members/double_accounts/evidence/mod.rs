@@ -12,7 +12,7 @@ mod signals;
 pub mod suspects;
 
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 pub(super) use self::learned_model::forget;
 use self::{

@@ -1,9 +1,9 @@
 //! An article just published, told on Discord in the channel of its category, then to the
 //! staff in their notifications.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::Lang,
-    utils::aliases::ADb,
 };
 
 use base_discord::requests::messages::{

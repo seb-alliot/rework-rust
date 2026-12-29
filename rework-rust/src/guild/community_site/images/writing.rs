@@ -9,6 +9,7 @@ use std::{
 };
 
 use runique::{
+    aliases::ADb,
     axum::{
         body::{Body, Bytes, to_bytes},
         extract::{FromRequest, Multipart},
@@ -18,7 +19,6 @@ use runique::{
     sea_orm::TransactionTrait,
     sha2::Digest,
     tokio::fs,
-    utils::aliases::ADb,
 };
 
 use super::{Listed, image_as_json};

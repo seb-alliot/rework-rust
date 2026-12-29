@@ -15,7 +15,7 @@ mod routes;
 mod shown_form;
 pub mod submissions;
 
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_web::response::Failure;
 use entities_community_life::event::{self, EventStatus};

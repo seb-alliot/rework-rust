@@ -2,7 +2,7 @@
 //! aims, its list of missions, the newcomer's logbook, the modules it
 //! unlocked, and its removal. Its steps are in `tutoring_steps`.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{
     note,

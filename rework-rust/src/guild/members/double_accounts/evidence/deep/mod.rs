@@ -7,7 +7,7 @@ mod technical;
 mod voice;
 
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use self::alike::correlation;
 use super::{Place, signals::Signal};

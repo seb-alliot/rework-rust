@@ -3,8 +3,8 @@ use std::collections::BTreeMap;
 
 use runique::sea_orm::{DerivePartialModel, JoinType, QueryTrait, RelationDef};
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use entities_community_life::{

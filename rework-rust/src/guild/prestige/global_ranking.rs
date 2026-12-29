@@ -1,8 +1,8 @@
 //! `GET /ranked/global`: the members with the most prestige points over every
 //! server that takes part, themselves included unless they left it.
 use runique::prelude::serde_json::{Value, json};
+use runique::prelude::*;
 use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::Order;
 
 use super::{Doing, enter, ladder, leaderboard::PICTURE};

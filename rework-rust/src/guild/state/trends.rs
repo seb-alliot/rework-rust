@@ -1,7 +1,7 @@
 //! The last days of a server in figures.
 use runique::chrono::{Days, Local};
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use entities_measures::guild_daily_stat;
 

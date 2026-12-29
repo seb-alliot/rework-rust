@@ -1,9 +1,9 @@
 //! Asking to leave the staff, and what the administrators decide of it.
 use runique::sea_orm::TransactionTrait;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::resignations::ListedResignation;

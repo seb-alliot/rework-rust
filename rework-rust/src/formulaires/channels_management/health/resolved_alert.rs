@@ -1,7 +1,7 @@
 //! `POST /dashboard/{guild_id}/channel-health/alerts/{alert_id}`: what was done
 //! about an alert (`pages::dashboard::configuration::channel_health`). The page
 //! sends it as `action`.
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_database::db::now;
 use entities_channels::{

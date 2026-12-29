@@ -5,7 +5,7 @@
 // Bot: wellbeingAlerts.ts, wellbeingAlertPolicy.ts.
 use std::sync::LazyLock;
 
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use crate::{Cell, listed};
 use base_discord::{

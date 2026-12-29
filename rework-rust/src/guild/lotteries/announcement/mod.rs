@@ -6,7 +6,7 @@ pub(super) mod planned_event;
 pub(super) mod results;
 mod words;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::stored;
 use base_discord::{

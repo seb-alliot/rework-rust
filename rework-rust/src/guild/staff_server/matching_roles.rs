@@ -1,7 +1,7 @@
 //! Each grade of the community's server finds its role on the staff's: the one of the same
 //! name, else one made alike.
 // Bot: staffServerService.ts, `autoSetupRoleMappings`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_database::db::now;
 use base_discord::server_content::{

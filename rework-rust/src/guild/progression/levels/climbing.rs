@@ -1,7 +1,7 @@
 //! What climbing a level leads to: points for the member's clan, the roles of
 //! the levels and a message. The coins are already paid, with the level.
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Curve, LevelSettings, level_message, reward_roles};
 use crate::{

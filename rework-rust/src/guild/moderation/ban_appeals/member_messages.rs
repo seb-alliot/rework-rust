@@ -1,7 +1,7 @@
 //! What a member gets in private about their appeals.
 use std::borrow::Cow;
 
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use crate::bot_texts::said;
 use base_discord::server_content::server;

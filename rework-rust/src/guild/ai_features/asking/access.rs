@@ -1,6 +1,6 @@
 //! What a server asks a model with: its plan, the key its module uses, and what that key
 //! may still do this hour and this month.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{hourly_limit, refused};
 use crate::{

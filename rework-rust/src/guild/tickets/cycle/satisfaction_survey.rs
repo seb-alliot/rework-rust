@@ -1,6 +1,6 @@
 //! What the member of a closed ticket thinks of the support, asked in private.
 // Bot: ticketSatisfactionService.ts, `sendSatisfactionSurvey`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{embed, said, said_with, tell_member};
 use crate::records::journal;

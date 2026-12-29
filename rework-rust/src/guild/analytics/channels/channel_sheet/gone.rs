@@ -1,6 +1,6 @@
 //! What is left of a channel Discord has forgotten: its name, its category, and
 //! the transcripts written in it.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::Reading;
 use crate::remembered_channels::{OF_CHANNELS, remembered};

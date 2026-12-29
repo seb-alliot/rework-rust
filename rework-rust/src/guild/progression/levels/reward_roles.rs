@@ -1,5 +1,5 @@
 //! The roles the levels give.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::LevelSettings;
 use base_discord::{

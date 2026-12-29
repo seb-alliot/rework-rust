@@ -1,8 +1,8 @@
 //! Who may read the statistics, and what the free plan leaves out.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use crate::reading::periods;

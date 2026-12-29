@@ -1,8 +1,8 @@
 //! `POST /evaluations/generate`: works out how the members of the staff did over the
 //! last days, from what the database holds; and the note a manager adds to one.
 use runique::prelude::serde_json::{Value, json};
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     done_over_period::{Done, Period, done_by},

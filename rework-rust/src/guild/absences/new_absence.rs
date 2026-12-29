@@ -2,7 +2,7 @@
 //! chose. An administrator declares it for anyone.
 // Bot: routes/dashboard/leadership/absences.ts and staffLeadershipService.ts, `createAbsence`.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{
     ABSENCES,

@@ -1,5 +1,5 @@
 //! The clans the page shows, and the name of who nobody knows.
-use runique::{prelude::*, translation::tf, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf};
 
 use base_discord::server_content::server::{self, Server};
 use entities_community_life::clan;

@@ -3,7 +3,7 @@
 //! reader's time zone.
 use runique::chrono::{Datelike, NaiveDate, TimeZone};
 use runique::chrono_tz::Tz;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_database::db::now;
 use base_scheduling::calendar::next_celebration;

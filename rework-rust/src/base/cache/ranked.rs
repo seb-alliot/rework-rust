@@ -1,5 +1,5 @@
 //! The settings of a server's ranking.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use entities_progression::ranked_config;
 

@@ -1,10 +1,10 @@
 //! The settings as sent, checked and saved.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Map, Value},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::{corrections::correct_sent_settings, of_server, shown_settings::shown_settings};

@@ -1,5 +1,5 @@
 //! Where the emojis and the stickers posted come from.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::Posted;
 use base_discord::server_content::expressions;

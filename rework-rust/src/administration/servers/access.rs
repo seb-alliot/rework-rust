@@ -5,7 +5,6 @@ use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::*,
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::{log, server_in, unknown};

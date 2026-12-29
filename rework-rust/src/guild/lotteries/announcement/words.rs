@@ -1,8 +1,8 @@
 //! How the messages of a lottery call its offers and its prizes, in the language of the
 //! server.
+use runique::prelude::*;
 use runique::sea_orm::Condition;
 use runique::translation::Lang;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::stored::{self, Offer, Prize, Terms};
 use base_writing::format::grouped_number;

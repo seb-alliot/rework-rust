@@ -1,6 +1,6 @@
 //! The members one by one, with what keeps each from being kicked.
 // Bot: ghostMembersService.ts, `listGhostMembers`, `buildProtectionContext`, `toRow`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     Doing, STATUSES, enter, present,

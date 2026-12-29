@@ -1,5 +1,5 @@
 //! The message of an appeal where the staff reads them: published, then written again.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{server_rules::ServerRules, staff_card::card};
 use base_discord::{

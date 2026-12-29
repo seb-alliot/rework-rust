@@ -9,7 +9,7 @@ pub use steps::Step;
 
 use runique::prelude::serde_json::json;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_web::response::{Failure, json_error};
 use entities_servers::{guild, welcome_config};

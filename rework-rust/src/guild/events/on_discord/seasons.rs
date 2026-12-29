@@ -1,7 +1,7 @@
 //! The advent calendar and the egg hunt: their opening, their ranking once over, and
 //! the eggs still to be found.
 use runique::chrono::{NaiveTime, TimeDelta};
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{OVER, embed, place, take_away};
 use crate::{bad_request, seasonal_settings};

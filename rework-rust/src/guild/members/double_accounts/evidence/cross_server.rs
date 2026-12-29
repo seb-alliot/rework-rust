@@ -2,7 +2,7 @@
 //! one instance that all share what they decide; who made the link is never told.
 // Bot: crossServerLinkService.ts; crossServerSanctionService.ts, `getSharingSiblingGuildIds`.
 use runique::sea_orm::{Condition, DerivePartialModel};
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::signals::Signal;
 use entities_sanctions::linked_account::{

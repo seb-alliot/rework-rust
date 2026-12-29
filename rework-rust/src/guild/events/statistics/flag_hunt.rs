@@ -1,6 +1,6 @@
 //! Who solved each challenge of a flag hunt.
+use runique::prelude::*;
 use runique::sea_orm::{JoinType, QueryTrait, RelationDef};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::name_of;
 use base_writing::format::iso_date;

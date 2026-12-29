@@ -1,7 +1,7 @@
 //! How the message of arrival looks, which `components/welcome/appearance.html` edits.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json, *},
-    utils::aliases::ADb,
 };
 
 use entities_servers::welcome_config::Entity;

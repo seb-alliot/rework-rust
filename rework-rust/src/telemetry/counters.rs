@@ -5,7 +5,7 @@ use std::{
     sync::{Mutex, MutexGuard, OnceLock, PoisonError},
 };
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::{Alias, OnConflict};
 
 use super::entry::{Entry, Key};

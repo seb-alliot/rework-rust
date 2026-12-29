@@ -1,10 +1,10 @@
 //! What each fix changes, on Discord or in the settings of the bot.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Map, Value},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use crate::{

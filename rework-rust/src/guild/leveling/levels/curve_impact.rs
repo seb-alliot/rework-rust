@@ -2,7 +2,7 @@
 //! saved, without rewriting anything: how many members change level, how
 //! many lose one, where they stand and which reward roles change hands
 //! (`countCurveImpact` of the bot's `levelingService.ts`).
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::bands::Bands;
 use crate::{LEVELING, enter_to_read};

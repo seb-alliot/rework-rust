@@ -11,7 +11,7 @@ pub mod staff_view;
 mod webhook;
 pub mod writing;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::visitors::{Viewer, Visit};
 use base_bot::told::after_write::tell_site;

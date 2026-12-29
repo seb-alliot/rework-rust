@@ -4,7 +4,7 @@
 // `createShieldStatusChannel`, `refreshShieldDisplays`.
 use std::time::Duration;
 
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::levels::{self, Level};
 use crate::settings::of_server;

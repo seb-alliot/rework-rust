@@ -1,7 +1,7 @@
 //! `/wellbeing/cases/{case_id}/reporter-reply` and `/extend`: answering who
 //! reported a case, and keeping a closed one another year.
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{http::request::Request as Page, prelude::*, utils::aliases::ADb};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     CaseInPath,

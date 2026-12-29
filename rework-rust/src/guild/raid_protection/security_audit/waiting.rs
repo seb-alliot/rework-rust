@@ -1,6 +1,6 @@
 //! What waits for the staff.
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Asterisk, Func};
 
 use entities_protection::{dc_detection_sample as sample, member_report as report};

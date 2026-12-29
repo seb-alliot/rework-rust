@@ -4,7 +4,6 @@ use runique::prelude::serde_json::json;
 use runique::{
     prelude::*,
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::rights::{self, Rights, RightsMap};

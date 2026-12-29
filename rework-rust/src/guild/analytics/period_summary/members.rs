@@ -1,6 +1,6 @@
 //! Who came, who left, who stays, and the names and pictures the summary shows.
+use runique::prelude::*;
 use runique::sea_orm::{Condition, ExprTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Asterisk, Func};
 use std::borrow::Cow;
 

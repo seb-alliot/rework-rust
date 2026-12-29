@@ -6,7 +6,7 @@
 use runique::chrono::TimeDelta;
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::known_monsters::Bestiary;
 use crate::{

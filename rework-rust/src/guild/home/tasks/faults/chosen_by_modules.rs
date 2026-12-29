@@ -1,5 +1,5 @@
 //! What the modules chose in their own settings.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use entities_settings::dashboard_feature_config as feature;
 

@@ -2,7 +2,7 @@
 //! someone else to answer, and how many never are, by day and by channel.
 use std::ops::AddAssign;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::{
     Asked, discord_server, enter_paid_analysis, kept_if, kept_or_read,

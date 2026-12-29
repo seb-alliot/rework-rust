@@ -1,8 +1,8 @@
 //! What the achievements count about a member, on every server at once.
 mod progress;
 
+use runique::prelude::*;
 use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::Func;
 
 use crate::user::access::is_bot_admin;

@@ -4,7 +4,7 @@
 mod fallback;
 mod staff;
 
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use crate::{applied_sanctions::Person, bot_texts::said};
 use base_discord::{

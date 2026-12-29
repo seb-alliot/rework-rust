@@ -1,5 +1,5 @@
 //! The last sea of a server, and what its members did there.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     hexagons::Cell,

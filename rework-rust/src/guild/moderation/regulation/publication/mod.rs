@@ -6,9 +6,9 @@ mod staff_notice;
 
 use runique::sea_orm::DerivePartialModel;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::article_changes::{enter, record_write};

@@ -1,6 +1,6 @@
 //! Whether an action counts for a quest: where, by whom, what and when.
 use runique::chrono::{Datelike, Timelike};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::Quest;
 use base_database::db::read_column;

@@ -13,7 +13,7 @@ pub mod settings;
 pub(crate) mod suspected_links;
 pub mod young_accounts;
 
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 pub use self::{
     detections::{check_detection_decision, dismiss, link as link_detected, restore},

@@ -3,9 +3,9 @@
 //! replaces theirs.
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::public_quiz::{ONGOING, QuizInPath, options_of, running_quiz};

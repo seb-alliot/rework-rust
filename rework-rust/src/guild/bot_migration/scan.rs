@@ -1,11 +1,11 @@
 //! `GET /migration`: the bots of the server, what was found of their work, and what is
 //! left to do by hand.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use crate::{

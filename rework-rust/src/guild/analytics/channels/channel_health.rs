@@ -1,6 +1,6 @@
 //! `GET /analytics/conversation/channel-health`: how each text channel is
 //! doing, the worst first, and what could be done about it.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::channel_tree::{self, ChannelsById, Days, is_text};
 use crate::{

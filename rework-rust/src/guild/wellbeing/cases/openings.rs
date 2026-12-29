@@ -7,8 +7,8 @@ use std::{
 };
 
 use runique::chrono::TimeDelta;
+use runique::prelude::*;
 use runique::sea_orm::{QueryTrait, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::case_record::add_events;
 use crate::{Cell, alerts};

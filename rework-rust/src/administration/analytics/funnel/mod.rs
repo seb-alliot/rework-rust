@@ -5,7 +5,7 @@ mod answer;
 use std::{borrow::Cow, collections::BTreeMap};
 
 use runique::sea_orm::{JoinType, RelationDef};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{Admin, Asked, Period, Unmeasured, compares, median, percent, seconds_between};
 use answer::{Comparison, First, FunnelAnswer, Place, Range, places};

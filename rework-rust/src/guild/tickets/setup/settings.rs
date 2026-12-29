@@ -2,9 +2,9 @@
 //! are settings of the server itself, even inside a network.
 use runique::sea_orm::DerivePartialModel;
 use runique::{
+    aliases::ADb,
     prelude::{Serialize, serde_json::Value, *},
     serde::Serializer,
-    utils::aliases::ADb,
 };
 
 use crate::enter;

@@ -7,7 +7,7 @@ use std::{
     time::Instant,
 };
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     on_member::{Outcome, TierRoles},

@@ -1,7 +1,7 @@
 //! What follows the end of a season: the open bets given back, the debts kept,
 //! the winners named and rewarded, then told of.
+use runique::prelude::*;
 use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     announcements::{self, Told},

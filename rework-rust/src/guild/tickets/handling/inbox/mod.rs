@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 
 use runique::sea_orm::Condition;
 use runique::{
+    aliases::ADb,
     prelude::{Serialize, *},
-    utils::aliases::ADb,
 };
 
 use crate::{

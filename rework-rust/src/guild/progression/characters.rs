@@ -1,7 +1,7 @@
 //! The RPG character of a member and their guild in the game: the experience
 //! they gain, and the levels it climbs.
+use runique::prelude::*;
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{ExprTrait, OnConflict};
 
 use crate::{as_column, game_rules, worth::Belongings};

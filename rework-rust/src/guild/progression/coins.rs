@@ -1,6 +1,6 @@
 //! The coins of a member: the balance of the character they play.
+use runique::prelude::*;
 use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Alias, ExprTrait, OnConflict};
 
 use crate::as_column;

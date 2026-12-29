@@ -1,6 +1,6 @@
 //! What the staff is told of a verification: the link that didn't get to the member, and
 //! the proof given.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Fallback, FallbackKind, Parcel};
 use crate::bot_texts::said;

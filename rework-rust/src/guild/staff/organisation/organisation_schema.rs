@@ -1,8 +1,8 @@
 //! `GET /staff/hierarchies/schema`: the poles in use as the organisation chart
 //! draws them, with their grades and members, and who leads the whole staff.
 use runique::prelude::Serialize;
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::grades_from_discord;
 use crate::enter;

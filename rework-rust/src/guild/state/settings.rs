@@ -1,6 +1,6 @@
 //! The settings of a server, and those of its dashboard.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_database::db::{now, read_column};
 use entities_progression::level_config;

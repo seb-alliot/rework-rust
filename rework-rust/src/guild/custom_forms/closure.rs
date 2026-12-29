@@ -1,6 +1,6 @@
 //! When a form closes by itself: its date has passed, or it has all its answers.
 // Bot: formClosure.ts; customFormService.ts, `syncFormClosure`.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use base_database::db::now;
 use entities_questionnaires::{custom_form as form, custom_form_submission as answer};

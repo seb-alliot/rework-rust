@@ -1,5 +1,5 @@
 //! The settled bets of the season, and the ranking of who bets.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     answers::{BetMember, Bettor, ShownBet},

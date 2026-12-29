@@ -5,7 +5,7 @@ mod module_use;
 use runique::prelude::Serialize;
 use std::collections::BTreeMap;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Admin, Asked, UtcDays, kept_or_read, percent, rounded};
 use base_web::response::Failure;

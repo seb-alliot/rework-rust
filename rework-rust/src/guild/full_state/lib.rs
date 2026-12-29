@@ -4,8 +4,8 @@ mod routes;
 
 pub use routes::routes;
 
+use runique::prelude::*;
 use runique::translation::t;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use base_web::response::json_error;
 

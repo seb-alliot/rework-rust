@@ -1,8 +1,8 @@
 //! What is said under the announcement of a lottery once it is drawn: its winners, or
 //! the new one of a prize drawn again.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 
 use super::{Words, channel_of};

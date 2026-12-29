@@ -2,7 +2,6 @@
 use runique::{
     prelude::*,
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::{Followed, MEMBER_PAUSE, said, twin_role};

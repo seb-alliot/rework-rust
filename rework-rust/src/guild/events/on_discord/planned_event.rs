@@ -1,8 +1,8 @@
 //! The event planned on Discord for a custom event or a quick tournament.
 use runique::chrono::TimeDelta;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use base_database::db::now;

@@ -1,6 +1,6 @@
 //! The answer of the staff in the channel of the ticket, under the name they chose.
 use runique::prelude::serde_json::Value;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Author, Sent};
 use crate::{

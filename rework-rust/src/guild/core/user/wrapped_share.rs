@@ -5,7 +5,7 @@
 //! Sharing stays with the bot: it computes a Wrapped never opened yet.
 use runique::prelude::serde_json::{Value, json};
 use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 use sea_query::Expr;
 
 use super::wrapped::{YEAR, is_published};

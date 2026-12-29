@@ -1,6 +1,6 @@
 //! A tournament with all that its sheet and its public page show of it: its
 //! board with the times of its matches, its teams and its players' pictures.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     board::{Board, Schedule},

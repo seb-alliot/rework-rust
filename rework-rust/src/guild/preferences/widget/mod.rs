@@ -7,7 +7,7 @@ pub mod pushing;
 use std::borrow::Cow;
 
 use runique::prelude::Serialize;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;

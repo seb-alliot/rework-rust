@@ -1,12 +1,12 @@
 //! Adding a bot, changing it and removing it.
 use runique::sea_orm::ActiveValue;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::{InstanceInPath, TARGET, bad_request, named, not_found};

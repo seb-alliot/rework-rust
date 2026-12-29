@@ -2,12 +2,12 @@
 //! to the member and the list of those who may not appeal anymore.
 // Bot: routes/dashboard/banAppeals.ts.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::{

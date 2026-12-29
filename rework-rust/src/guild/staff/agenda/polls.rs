@@ -2,7 +2,7 @@
 //! `new_poll` opens one.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::OnConflict;
 
 use crate::{enter, record_write, refused};

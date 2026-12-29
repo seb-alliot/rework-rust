@@ -1,8 +1,8 @@
 //! `GET /api/dashboard/guilds/{guild_id}/automod`: the filters of the server
 //! (spam, links, capitals, mentions…) and whether the reader owns it.
 //! They are changed by `filter_changes.rs`.
+use runique::prelude::*;
 use runique::prelude::{Serialize, serde_json::Value};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::check_read;
 use base_database::whole_row::whole_row;

@@ -4,9 +4,9 @@
 // Bot: inviteLineageService.ts, `quarantineLineage`.
 use runique::chrono::TimeDelta;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::{current_lang, t, with_lang},
-    utils::aliases::ADb,
 };
 
 use super::invite_lineage::{DEEPEST, Tree};

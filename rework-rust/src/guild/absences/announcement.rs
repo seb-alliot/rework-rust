@@ -2,8 +2,8 @@
 //! server gave, the superior chosen, and those who lead the staff.
 // Bot: staffLeadershipService.ts, `sendAbsenceDiscordRelay` and the end of `createAbsence`.
 use runique::prelude::serde_json::{Value, json};
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     ABSENCES,

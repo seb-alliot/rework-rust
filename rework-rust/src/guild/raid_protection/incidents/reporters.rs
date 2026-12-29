@@ -2,7 +2,7 @@
 //! sanctioned, as the server chose.
 // Bot: reportService.ts, `reporterNotice`, `checkReporterAbuse`.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::Settled;
 use base_database::db::{create_or_change, now};

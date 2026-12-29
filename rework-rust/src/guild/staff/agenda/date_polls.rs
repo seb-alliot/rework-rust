@@ -2,7 +2,7 @@
 //! call. Reading, voting and deleting.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_query::OnConflict;
 
 use super::staff_only;

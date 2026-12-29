@@ -15,7 +15,7 @@ mod routes;
 pub mod setup;
 
 pub use routes::routes;
-use runique::utils::aliases::ADb;
+use runique::aliases::ADb;
 
 use base_web::response::Failure;
 use guild_core::{

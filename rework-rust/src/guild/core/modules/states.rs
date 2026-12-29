@@ -1,6 +1,6 @@
 //! Which modules run on a server.
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{MODULES, Module, find, requirements};
 use crate::network::data_server;

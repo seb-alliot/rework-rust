@@ -1,7 +1,7 @@
 //! What is said in the channel of a season as it opens and as it ends, worded as the
 //! preview of the page (`packages/shared/src/seasons/announcement.ts`). One that can't be
 //! said goes to the log and holds nothing back.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     season_closing::planned::Planned,

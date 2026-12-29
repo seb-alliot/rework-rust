@@ -12,7 +12,6 @@ use runique::sea_orm::Condition;
 use runique::{
     prelude::*,
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 use sea_query::extension::postgres::PgExpr;
 pub use sent_settings::configure;

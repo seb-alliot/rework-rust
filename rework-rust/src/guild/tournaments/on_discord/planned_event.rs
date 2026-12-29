@@ -1,6 +1,6 @@
 //! The event planned on Discord for a tournament that has a date, until it is over.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::{held::REGISTRATION, loading::RUNNING};
 use base_database::db::now;

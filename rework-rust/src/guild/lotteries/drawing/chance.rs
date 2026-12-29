@@ -1,5 +1,5 @@
 //! Who wins: each ticket is a chance, and a member wins one prize at the most.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_discord::{DiscordError, server_content::server};
 use base_security::crypto::random_bytes;

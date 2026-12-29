@@ -1,9 +1,9 @@
 //! An article removed, and the channel each category is announced in:
 //! `POST /news/category-configs` and `DELETE /news/category-configs/{link_id}`.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{NEWS, articles, shown_category_channel};

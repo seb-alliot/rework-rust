@@ -1,6 +1,6 @@
 //! The settings of the count.
 use runique::sea_orm::ConnectionTrait;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{Doing, JOURNAL, enter};
 use crate::formulaires::GhostMembersSettings;

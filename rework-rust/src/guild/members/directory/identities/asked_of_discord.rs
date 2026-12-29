@@ -1,5 +1,5 @@
 //! The identities asked of Discord, and those written down.
-use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
+use runique::{prelude::*, tokio::task::JoinSet};
 
 use super::{IMAGE_SIZE, Identity, shown_tag};
 use base_cache::{member_directory::ServerTag, unknown_accounts};

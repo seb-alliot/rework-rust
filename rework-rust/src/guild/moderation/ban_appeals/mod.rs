@@ -16,7 +16,7 @@ mod staff_message;
 pub mod wording;
 
 use runique::prelude::Serialize;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 pub use self::{
     appeals::{read, read_one},

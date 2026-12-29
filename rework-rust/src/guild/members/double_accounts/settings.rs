@@ -1,11 +1,11 @@
 //! The roles of the workflow and the automatic detection, in the line of the
 //! section (`dashboard_feature_configs`). Its switch is the module's own.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Map, Value},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::DOUBLE_ACCOUNTS;

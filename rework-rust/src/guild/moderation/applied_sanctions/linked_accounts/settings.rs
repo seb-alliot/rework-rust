@@ -1,8 +1,8 @@
 //! What the server does with the linked accounts of a sanctioned member, kept with the
 //! module of the double accounts.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use entities_sanctions::sanction::SanctionType;

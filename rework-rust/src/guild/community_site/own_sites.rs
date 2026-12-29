@@ -1,6 +1,6 @@
 //! `GET /api/site-editor/mine`: the sites whose wiki or blog the member writes
 //! by one of their roles, on servers whose dashboard they often can't open.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::state::{self, ShownPageOfState};
 use base_auth::{session::Session, signed_in::SignedIn};

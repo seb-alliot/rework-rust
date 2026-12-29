@@ -1,7 +1,7 @@
 //! What the card says: the server, and how its owner does there.
 use runique::chrono::NaiveDateTime;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use base_database::data_server::data_server;
 use base_discord::{

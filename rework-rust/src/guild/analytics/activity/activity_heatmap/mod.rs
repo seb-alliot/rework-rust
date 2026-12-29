@@ -8,8 +8,8 @@ mod usual_week;
 
 use runique::chrono::{Datelike, LocalResult, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike};
 use runique::chrono_tz::Tz;
+use runique::prelude::*;
 use runique::sea_orm::{Condition, DerivePartialModel};
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Asterisk, Func};
 
 use crate::{

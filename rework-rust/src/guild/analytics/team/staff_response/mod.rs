@@ -2,8 +2,8 @@
 //! closed, by whom, and the hours when they wait.
 mod work;
 
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
     Asked,

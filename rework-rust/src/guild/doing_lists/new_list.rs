@@ -1,9 +1,9 @@
 //! Creating a list.
 use runique::sea_orm::TransactionTrait;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
     translation::{Lang, tf},
-    utils::aliases::ADb,
 };
 
 use super::{

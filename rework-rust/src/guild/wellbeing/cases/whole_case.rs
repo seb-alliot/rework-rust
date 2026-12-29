@@ -1,5 +1,5 @@
 //! A case with everything it holds, read and given back.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     case_record::{context, not_found},

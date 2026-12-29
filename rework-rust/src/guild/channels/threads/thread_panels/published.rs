@@ -1,11 +1,11 @@
 //! A panel saved, published or removed: its message on Discord follows.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{

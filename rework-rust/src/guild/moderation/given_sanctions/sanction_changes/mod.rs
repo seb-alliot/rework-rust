@@ -5,7 +5,7 @@
 mod archive_and_removal;
 mod bin;
 
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use crate::applied_sanctions::{Person, linked_accounts::with_their_groups};
 use archive_and_removal::note;

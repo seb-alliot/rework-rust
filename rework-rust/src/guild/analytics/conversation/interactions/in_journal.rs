@@ -1,6 +1,6 @@
 //! The exchanges the journal tells: its lines are texts, where the members are
 //! written as mentions.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Kind, Links};
 use entities_settings::dashboard_audit_log as journal;

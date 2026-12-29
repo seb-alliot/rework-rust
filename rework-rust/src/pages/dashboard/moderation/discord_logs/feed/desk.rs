@@ -1,5 +1,5 @@
 //! Who reads the logs, and what they may do of them.
-use runique::{http::request::Request as Page, prelude::*, utils::aliases::ADb};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     PATH, address::Address, reading::Reader, saved_views::KeptView, server_names::ServerNames,

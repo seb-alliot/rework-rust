@@ -1,5 +1,5 @@
 //! The public pages of a server: its giveaways, its news, its leaderboards.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     super::page::{Description, picture_of, said},

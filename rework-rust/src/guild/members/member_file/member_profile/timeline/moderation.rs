@@ -5,7 +5,6 @@ use runique::sea_orm::DerivePartialModel;
 use runique::{
     prelude::*,
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use super::{Actor, Event, MODERATION, Page, shortened, span};

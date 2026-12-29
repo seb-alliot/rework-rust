@@ -1,6 +1,6 @@
 //! `GET /api/public/rss/{guild_id}[/{category}[/{subcategory}]]`: the published
 //! articles of a server as a feed anyone may follow.
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 use sea_query::{ExprTrait, Func};
 
 use super::published;

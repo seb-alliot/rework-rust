@@ -6,12 +6,12 @@ use std::{
 };
 
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{self, Value},
         *,
     },
     translation::tf,
-    utils::aliases::ADb,
 };
 
 use super::{

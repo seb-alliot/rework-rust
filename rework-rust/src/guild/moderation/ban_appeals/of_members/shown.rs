@@ -1,11 +1,11 @@
 //! The appeals of a server as their public page reads them.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Map, Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{

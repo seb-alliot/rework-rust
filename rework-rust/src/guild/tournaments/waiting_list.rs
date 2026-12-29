@@ -1,7 +1,7 @@
 //! Those who wait for a place: the first get the ones that come free. A team waits and
 //! enters as a whole.
+use runique::prelude::*;
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     held::{REGISTRATION, hold},

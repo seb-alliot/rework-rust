@@ -1,7 +1,7 @@
 //! The sanction a filter costs, as the server chose it, given by the bot itself.
 // Bot: autoSanction.ts, `applyAutoSanction`.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{Deed, Order, Person, Reach, Source, apply, jail};
 use base_database::db::read_column;

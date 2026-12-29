@@ -7,7 +7,7 @@ mod resources;
 mod server_pages;
 
 use reqwest::Url;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 use sea_query::Func;
 
 use super::page::{Description, picture_of, said};

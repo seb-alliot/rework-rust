@@ -1,12 +1,12 @@
 //! `GET /triggers`: the automatic answers of a server, what the workflows
 //! replaced. They are read whether the workflows run or not.
 use runique::{
+    aliases::ADb,
     prelude::{
         Serialize,
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::WORKFLOWS;

@@ -7,7 +7,7 @@ mod people;
 mod raids;
 mod solo;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use self::{
     answers::{Closed, Game, ShownClan},

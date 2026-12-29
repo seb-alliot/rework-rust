@@ -1,7 +1,7 @@
 //! `POST /staff-server/{link_id}/sync`: copies the roles paired by a link from one server
 //! to the other, for every member they share.
 // Bot: staffServerService.ts, `fullSyncStaffRoles`.
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{enter_to_configure, own_link};
 use base_discord::{

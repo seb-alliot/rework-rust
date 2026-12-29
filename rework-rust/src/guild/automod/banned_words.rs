@@ -5,12 +5,12 @@
 //! is told after each write.
 use runique::sea_orm::SqlErr;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::{t, tf},
-    utils::aliases::ADb,
 };
 
 use base_bot::told::after_write::{self, tell_bot};

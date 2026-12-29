@@ -2,12 +2,12 @@
 //! verification from the same address or the same device.
 use runique::sea_orm::sea_query::SimpleExpr;
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::Lang,
-    utils::aliases::ADb,
 };
 
 use super::Proof;

@@ -1,7 +1,7 @@
 //! What the page of the double accounts does to a link: confirmed, rejected or
 //! removed.
 use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::{Doing, links::enter_as_moderator};
 use base_cache::shared_with_bot::forget_server_at_once;

@@ -11,7 +11,7 @@ mod social;
 mod words;
 
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::tf, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf};
 
 use super::{Asked, enter_paid_analysis, kept_or_read, rounded, to_keep};
 use crate::{

@@ -3,7 +3,7 @@
 // Bot: dcDetectionService.ts, `scanGuildMembersForYoungAccounts`.
 use runique::chrono::TimeDelta;
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 use sea_query::OnConflict;
 
 use super::{Doing, enter, refused};

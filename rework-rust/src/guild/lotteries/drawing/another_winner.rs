@@ -2,8 +2,8 @@
 //! that wasn't given. The other prizes keep theirs.
 use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 
 use super::chance;

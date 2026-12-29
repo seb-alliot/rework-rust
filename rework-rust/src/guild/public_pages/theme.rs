@@ -2,7 +2,7 @@
 //! served as it is to visitors without an account: only the keys known stay,
 //! with values within bounds.
 use runique::prelude::serde_json::{Map, Value, json};
-use runique::{axum::http::HeaderMap, prelude::*, utils::aliases::ADb};
+use runique::{axum::http::HeaderMap, prelude::*};
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{create_or_change, read_column};

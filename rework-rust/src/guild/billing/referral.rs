@@ -1,6 +1,6 @@
 //! The code an account shares: the server that enters it on its first subscription gets
 //! the trial, and a discount.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::offers::REFERRAL_DISCOUNT;
 use base_database::db::{now, read_column};

@@ -1,8 +1,8 @@
 //! An announcement as the members read it, with its poll.
 use runique::prelude::Serialize;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use runique::sea_orm::DerivePartialModel;

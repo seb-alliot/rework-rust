@@ -1,7 +1,7 @@
 //! `GET /reputation`: the settings, the figures and the leaderboard.
 use runique::chrono::{NaiveDateTime, TimeDelta};
 use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 use sea_query::{Asterisk, Func};
 use std::borrow::Cow;
 

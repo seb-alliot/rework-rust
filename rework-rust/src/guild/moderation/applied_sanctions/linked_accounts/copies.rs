@@ -1,6 +1,6 @@
 //! Giving a linked account the sanction of another one.
 use runique::chrono::TimeDelta;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{
     super::{Deed, Order, Person, Reach, Source, apply, follow_ups::tell_of_copies, jail},

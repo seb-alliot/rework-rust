@@ -4,11 +4,11 @@ mod contents_sent;
 
 use runique::sea_orm::{ActiveValue, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    utils::aliases::ADb,
 };
 
 use super::{

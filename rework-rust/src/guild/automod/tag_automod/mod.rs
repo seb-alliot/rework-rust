@@ -13,7 +13,7 @@ pub mod servers;
 pub mod settings;
 mod shown_settings;
 
-use runique::utils::aliases::ADb;
+use runique::aliases::ADb;
 
 use base_bot::told::after_write::{self, tell_bot};
 use base_web::response::Failure;

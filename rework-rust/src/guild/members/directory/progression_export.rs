@@ -1,6 +1,6 @@
 //! `GET /api/dashboard/guilds/{guild_id}/exports/progression`: the level, the
 //! coins and the quests of every member, for the file the page offers.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_web::response::Failure;
 use entities_games::{rpg_profile as player, rpg_quest_progress as quest};

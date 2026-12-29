@@ -1,7 +1,7 @@
 //! `…/recruitment/panels`: posting a panel, changing it, taking it away.
 // Bot: recruitmentPanelService.ts, `saveRecruitmentPanel` and `deleteRecruitmentPanel`.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use crate::status_panels::ShownPanel;
 use base_cache::shared_with_bot::forget_server_at_once;

@@ -1,7 +1,7 @@
 //! `/doing-lists/{list_id}/columns`: the steps a card goes through.
 use runique::prelude::serde_json::Value;
 use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
-use runique::{prelude::*, translation::tf, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf};
 
 use super::{
     Board, Doing, ListInPath, MOST_STEPS, answer_of, answer_ok, note,

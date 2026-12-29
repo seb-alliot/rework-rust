@@ -8,12 +8,12 @@ mod submission;
 use std::sync::{Arc, LazyLock};
 
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::{more_info, server_rules::ServerRules};

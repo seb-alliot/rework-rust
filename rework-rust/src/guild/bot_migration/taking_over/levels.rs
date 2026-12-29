@@ -1,5 +1,5 @@
 //! The levels: how they are earned, and the roles they give.
-use runique::{prelude::*, sea_orm::TransactionTrait, utils::aliases::ADb};
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use crate::{bots::profiles::LevelingProfile, findings::roles::LevelRole};
 use base_cache::shared_with_bot::forget_key;

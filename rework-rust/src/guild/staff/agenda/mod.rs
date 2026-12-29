@@ -11,7 +11,7 @@ pub mod planned_meetings;
 pub mod polls;
 pub mod tasks;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use crate::refused;
 use base_database::db::read_column;

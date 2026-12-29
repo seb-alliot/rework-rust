@@ -2,8 +2,8 @@
 //! server.
 use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 use sea_query::extension::postgres::PgFunc;
 

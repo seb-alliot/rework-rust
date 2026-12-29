@@ -1,7 +1,7 @@
 //! The settings as sent, read and checked.
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use super::bad_request;

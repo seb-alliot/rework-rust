@@ -1,12 +1,12 @@
 //! Two accounts verified from one place, one device, or with the same other accounts.
 // Bot: dc/technicalSignals.ts.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Map, Value},
         *,
     },
     translation::Lang,
-    utils::aliases::ADb,
 };
 
 use super::signal;

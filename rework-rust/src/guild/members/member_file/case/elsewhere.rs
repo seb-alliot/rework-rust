@@ -2,7 +2,7 @@
 //! the accounts they linked to theirs.
 // Bot: crossServerSanctionService.ts; crossServerLinkService.ts.
 use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use super::About;
 use crate::double_accounts::evidence::cross_server::{self, MOST_SHOWN, Partner};

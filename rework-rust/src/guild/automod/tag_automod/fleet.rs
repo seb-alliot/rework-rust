@@ -1,6 +1,6 @@
 //! What the other servers using Kotbo think of a tag's server: how many of
 //! them reported it after a wave, or block it by a rule of their own.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use entities_protection::{tag_automod_rule as rule, tag_risk_report as report};
 

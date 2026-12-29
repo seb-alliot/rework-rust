@@ -1,7 +1,7 @@
 //! The server of the staff, where some tickets live.
 use std::sync::Arc;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_discord::{
     DiscordError,

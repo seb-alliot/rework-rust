@@ -5,7 +5,7 @@ mod written_grades;
 
 use runique::prelude::serde_json::json;
 use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
+use runique::{prelude::*, tokio::task::JoinSet};
 
 use base_cache::shared_with_bot::{keep, kept};
 use base_database::{db::read_column, redis_db::shared_redis};

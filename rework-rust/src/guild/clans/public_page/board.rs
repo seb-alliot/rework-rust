@@ -1,6 +1,6 @@
 //! The whole page: every clan with the best of its members.
+use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     answers::{Bettor, BettorRewards, Board, Closed, Ranked, ShownClan},

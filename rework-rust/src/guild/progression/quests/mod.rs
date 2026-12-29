@@ -9,8 +9,8 @@ mod member_progress;
 mod team_progress;
 pub mod teams;
 
+use runique::prelude::*;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use base_database::data_server::data_server;
 pub use conditions::Action;

@@ -6,7 +6,7 @@
 //! the queue and leaves when the bot is back.
 use reqwest::Url;
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use base_bot::told::{live_updates, notifications::deliver};
 use base_settings::SETTINGS;

@@ -2,8 +2,8 @@
 //! away, back to the first season. The members keep their roles.
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 
 use crate::{enter, record_write};

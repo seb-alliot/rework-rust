@@ -13,7 +13,7 @@ pub mod sessions;
 
 pub use routes::routes;
 use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 use scenarios::ShownScenario;
 use sea_query::OnConflict;
 

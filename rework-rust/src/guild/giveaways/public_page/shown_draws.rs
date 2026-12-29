@@ -2,7 +2,7 @@
 use std::borrow::Cow;
 
 use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::tf, utils::aliases::ADb};
+use runique::{prelude::*, translation::tf};
 
 use base_discord_people::{
     identities::once_each,

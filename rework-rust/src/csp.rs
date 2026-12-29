@@ -1,6 +1,6 @@
 //! What the dashboard loads besides its own origin (Content-Security-Policy).
 use base_settings::SETTINGS;
-use runique::middleware::config::{CspConfig, Set};
+use runique::config::server::headers::{CspConfig, Set};
 
 /// The captcha of `/verify`: its script, and the frame it draws itself in.
 const CAPTCHA: &str = "https://challenges.cloudflare.com";

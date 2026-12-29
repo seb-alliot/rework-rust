@@ -1,5 +1,5 @@
 //! One bet called off outside the end of a season: what it was about won't be played.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     refunded_message,

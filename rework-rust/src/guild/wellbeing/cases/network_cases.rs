@@ -1,8 +1,8 @@
 //! `GET /wellbeing/network/cases` and `…/{case_id}`: the cases other servers
 //! of the network entrust to the member. Both cells must share, and the member
 //! still be in theirs: it is checked each time.
+use runique::prelude::*;
 use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::SelectStatement;
 
 use super::{

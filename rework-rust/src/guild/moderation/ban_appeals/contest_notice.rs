@@ -1,6 +1,6 @@
 //! Telling a member how to contest the sanction they got.
+use runique::prelude::*;
 use runique::urlencoding::encode;
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     member_messages::{About, Sender},

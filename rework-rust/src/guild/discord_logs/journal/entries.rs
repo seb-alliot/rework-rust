@@ -1,5 +1,5 @@
 //! The entries of a journal, from the latest to the oldest.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{DISCORD_EVENT, Reading, sensitive_actions::is_sensitive};
 use base_web::page_cursor;

@@ -14,9 +14,9 @@ use std::{
 };
 
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
     translation::t,
-    utils::aliases::ADb,
 };
 
 use self::scoring::MODEL_VERSION;

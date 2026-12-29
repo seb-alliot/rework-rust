@@ -8,8 +8,8 @@
 use std::time::{Duration, Instant};
 
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::Value, *},
-    utils::aliases::ADb,
 };
 
 use super::signals::{FAMILY_COUNT, KINDS, Signal};

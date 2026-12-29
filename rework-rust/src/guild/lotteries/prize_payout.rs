@@ -2,8 +2,8 @@
 //! `POST /lotteries/{lottery_id}/retry-prizes`, which tries again those that wait.
 use runique::sea_orm::TransactionTrait;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 
 use super::{

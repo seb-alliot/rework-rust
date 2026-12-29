@@ -1,7 +1,7 @@
 //! Where a member talks, and with whom.
 use runique::chrono::TimeDelta;
 use runique::prelude::Serialize;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::MOST_MESSAGES;
 use crate::member_file::member_profile::{Servers, rounded};

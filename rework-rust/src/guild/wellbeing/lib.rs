@@ -16,7 +16,7 @@ pub mod status;
 pub use routes::routes;
 use runique::prelude::serde_json::json;
 use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use base_cache::{shared_with_bot::forget_server_at_once, wellbeing_team};
 use base_database::db::now;

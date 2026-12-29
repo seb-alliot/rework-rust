@@ -5,7 +5,7 @@ pub mod writing;
 
 use runique::chrono::{Datelike, NaiveTime, TimeDelta};
 use runique::chrono_tz::Europe::Paris;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::{SiteMember, forbidden};
 use base_database::{data_server::data_server, db::now};

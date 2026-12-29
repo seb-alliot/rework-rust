@@ -1,7 +1,7 @@
 //! What the end of a season does to the prestige ranking: it is written down, and each
 //! member goes on with a share of their points.
+use runique::prelude::*;
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     change_settings::spread,

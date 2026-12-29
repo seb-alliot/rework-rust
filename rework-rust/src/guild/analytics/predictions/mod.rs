@@ -8,7 +8,7 @@ mod trend_lines;
 
 use runique::chrono::{Datelike, NaiveDate, NaiveTime};
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
 use self::{
     habits::{Habits, habits},

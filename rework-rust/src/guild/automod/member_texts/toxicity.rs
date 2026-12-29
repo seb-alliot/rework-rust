@@ -4,8 +4,8 @@ use std::time::Instant;
 
 use reqwest::Client;
 use runique::{
+    aliases::ADb,
     prelude::{serde_json::json, *},
-    utils::aliases::ADb,
 };
 
 use base_settings::text as setting;

@@ -1,7 +1,7 @@
 //! The members of a server as the bot shows those it holds in its memory:
 //! someone who left keeps their account's name at most, whatever name they
 //! had on the server. The day they left is written in `member_profiles`.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::identities::{avatar_of, most_asked, resized};
 use base_database::data_server::data_server;

@@ -1,6 +1,6 @@
 //! The best bettors of a season: points in the season that opens, and a role for
 //! the first.
-use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
 use super::ending::Ending;
 use crate::{

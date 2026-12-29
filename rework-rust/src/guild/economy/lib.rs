@@ -27,9 +27,9 @@ pub use routes::routes;
 use std::collections::BTreeMap;
 
 use runique::{
+    aliases::ADb,
     prelude::{AEngine, IntoResponse, Json, Response, Serialize, StatusCode, serde_json::Value},
     translation::{Lang, t},
-    utils::aliases::ADb,
 };
 
 use crate::formulaires::BotRefusal;

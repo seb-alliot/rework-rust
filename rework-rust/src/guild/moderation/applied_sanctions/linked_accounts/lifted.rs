@@ -1,5 +1,5 @@
 //! Lifting the sanction of a group from all its accounts.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 
 use super::super::jail::{self, Release, release_one};
 use base_bot::told::live_updates::{self, tell_pages};

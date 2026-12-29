@@ -1,12 +1,12 @@
 //! `POST /members/bulk-roles`: a role given to the members picked, or taken from them.
 // Bot: bulkMemberRoles.ts, wellbeingRoles.ts.
 use runique::{
+    aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
     translation::t,
-    utils::aliases::ADb,
 };
 
 use super::MEMBERS;

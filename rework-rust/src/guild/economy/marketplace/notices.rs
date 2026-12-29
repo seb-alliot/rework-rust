@@ -1,7 +1,7 @@
 //! What the market writes in private to the members it concerns, once all is done: what
 //! was given back stays so, whether Discord takes the message or not.
 use runique::prelude::*;
-use runique::{translation::Lang, utils::aliases::ADb};
+use runique::{aliases::ADb, translation::Lang};
 
 use crate::in_words_of_bot;
 use base_discord::{
