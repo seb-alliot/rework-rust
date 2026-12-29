@@ -1,0 +1,17 @@
+/* `templates/components/ai_help/ai_help.html`. */
+.ai-help { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.ai-help__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: min(16rem, 100%);
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--surface-container-low) 40%, transparent);
+}
+.ai-help__draft { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
+.ai-help__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ai-help .field__error { margin: 0; }

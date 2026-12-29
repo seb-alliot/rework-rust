@@ -12,6 +12,7 @@
 //
 // TipTap is made with `injectCSS: false`: the page's policy has no place for
 // the `<style>` it would add, and its rules are in the page's stylesheet.
+import { wire } from 'kotbo/ai-help';
 import { resolveSiteTheme, siteFontStylesheetUrl, sitePaletteVars } from 'kotbo/site';
 import { h } from './dom.js';
 import { addCollaboration } from './site_editor/collaboration.js';
@@ -75,11 +76,28 @@ export function createSiteEditor(given) {
   const fonts = h('link', { rel: 'stylesheet', href: siteFontStylesheetUrl(resolved) });
   document.head.append(fonts);
 
+  // ─── The AI's help: it reads what is selected ─────────────────────────────
+
+  const help = document.querySelector('[data-site-help]');
+  const drawHelp = () => { help.hidden = !site.editor || site.readOnly; };
+  wire(help.querySelector('[data-ai-help]'), {
+    reads() {
+      const { doc, selection } = site.editor.state;
+      return doc.textBetween(selection.from, selection.to, '\n');
+    },
+    // Takes the place of the selection, or goes where the caret is: a paragraph a line.
+    uses(text) {
+      const paragraphs = text.split(/\n+/).filter(Boolean).map((line) => ({ type: 'paragraph', content: [{ type: 'text', text: line }] }));
+      site.editor?.chain().focus().insertContent(paragraphs).run();
+    },
+  });
+
   function setEditor(next) {
     site.editor = next;
     given.onEditor?.(site.editor);
     site.drawBubble();
     site.drawHandle();
+    drawHelp();
   }
 
   Object.assign(site, {
@@ -107,6 +125,7 @@ export function createSiteEditor(given) {
       canvas.classList.toggle('is-readonly', site.readOnly);
       site.editor?.setEditable(!site.readOnly);
       site.drawHandle();
+      drawHelp();
     },
     /** The width the canvas previews: `desktop` or `mobile`. */
     setDevice(device) {

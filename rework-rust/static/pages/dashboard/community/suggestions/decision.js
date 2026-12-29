@@ -40,6 +40,7 @@ function open(suggestion) {
   document.getElementById('suggestion-decision-title').textContent = isPending ? said.title : said.revise;
   part('about').textContent = opened.about;
   part('content').textContent = opened.content;
+  dialog.querySelector('[data-ai-help]').dataset.names = JSON.stringify([opened.author]);
   form.querySelector('[name="status"][value="PENDING"]').closest('label').hidden = isPending;
   status.value = isPending ? 'APPROVED' : opened.status;
   comment.value = opened.response ?? '';

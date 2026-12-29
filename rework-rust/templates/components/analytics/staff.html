@@ -121,6 +121,11 @@
             </tbody>
         </table>
     </div>
+    {% if performance.rows %}
+        {% <ai_help task="staff_review"> %}
+        {% for row in performance.rows %}<p><b>{{ row.member.name }}</b> : {{ text.sp_metric_sanctions }} {{ row.counts[0] }}, {{ text.sp_metric_reports }} {{ row.counts[1] }}, {{ text.sp_metric_warns }} {{ row.counts[2] }}, {{ text.sp_metric_bans }} {{ row.counts[3] }}, {{ text.sp_accuracy_label }} {{ row.rate }}</p>{% endfor %}
+        {% </ai_help> %}
+    {% endif %}
 </div>
 {% endcomponent analytics_staff_performance %}
 {% component analytics_staff_tickets(desk, text) %}

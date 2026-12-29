@@ -129,6 +129,7 @@
             {% endif %}
         </div>
     </div>
+    {% <ai_help task="ban_appeal_summary" names={detail.for_ai.names}> %}{% for line in detail.for_ai.lines %}<p>{{ line }}</p>{% endfor %}{% </ai_help> %}
     {% if detail.is_open %}
         <div class="ba-decide stack">
             <textarea class="input"
@@ -138,6 +139,7 @@
                       name="reason"
                       form="sc-actions"
                       data-decision-reason></textarea>
+            {{ <ai_help task="ban_appeal_reply" names={detail.for_ai.names} about="[data-ai-lines]" into="[data-decision-reason]" /> }}
             <div class="ba-decide__buttons">
                 <button class="btn btn-sm ba-accept"
                         type="submit"

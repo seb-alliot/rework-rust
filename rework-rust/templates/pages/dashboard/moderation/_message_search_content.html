@@ -144,6 +144,7 @@
                     {% endif %}
                 </p>
                 {% if form.messages %}
+                    {{ <ai_help task="message_summary" rows="messages" /> }}
                     <ul class="messages">
                         {% for message in form.messages %}
                             <li {% if message.is_deleted %}class="messages__deleted"{% endif %}>

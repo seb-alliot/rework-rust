@@ -121,7 +121,7 @@
         {% if row.is_gone %}{{ <badge label={text.tl_removed_badge} tone="danger" /> }}{% endif %}
     </div>
     <p class="transcript-entry__summary">
-        {%- if row.actor %}<b>{{ row.actor }}</b>{% endif %}
+        {%- if row.actor %}<b data-actor>{{ row.actor }}</b>{% endif %}
         {%- if row.actor and row.target %}<i> → </i>{% endif %}
         {%- if row.target %}<b>{{ row.target }}</b>{% endif %}
         {%- if row.actor or row.target %}<i> · </i>{% endif -%}

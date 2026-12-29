@@ -8,6 +8,10 @@ pub(super) struct Answer {
 }
 
 impl Answer {
+    pub(super) fn line(&self) -> String {
+        format!("{} : {}", self.label, self.value)
+    }
+
     pub(super) fn of(key: &str, value: &Value) -> Self {
         Self {
             label: key.strip_prefix("appeal_").unwrap_or(key).replace('_', " "),

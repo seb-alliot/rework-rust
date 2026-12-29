@@ -80,6 +80,13 @@
                   placeholder="{{ text.sc_describe_facts_ph }}"
                   required>{{ form.reason }}</textarea>
     </div>
+    {# The pictures are those of the member, then of the moderator. #}
+    {% <ai_help
+        task="sanction_report"
+        names={[dossier.pictures[0].alt, dossier.pictures[1].alt]}
+        reads={[["Règles visées", ".selected-rule-chips__chip:not([hidden])"], ["Brouillon", "#sc-reason"], ["Contexte", "#sc-notes"]]}
+        into="#sc-reason"
+    > %}<p>Sanction : {{ dossier.title }}, membre {{ dossier.pictures[0].alt }}</p>{% </ai_help> %}
     <div class="field">
         {{ <sanction_proof_links links={form.links} text={text} /> }}
     </div>

@@ -31,6 +31,8 @@ filter();
 document.addEventListener('click', ({ target }) => {
   const row = target.closest('#responses [data-items] > tr');
   if (!row) return;
-  document.getElementById('response-content').replaceChildren(row.querySelector('template').content.cloneNode(true));
+  const content = document.getElementById('response-content');
+  content.replaceChildren(row.querySelector('template').content.cloneNode(true));
+  content.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
   document.getElementById('response-detail').showModal();
 });

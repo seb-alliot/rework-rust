@@ -67,6 +67,7 @@
                           id="welcome-message"
                           name="{{ form.message }}"
                           placeholder="{{ form.placeholder }}">{{ form.written }}</textarea>
+                {% if may_manage %}{{ <ai_help task="announcement" reads={[["", "#welcome-message"]]} into="#welcome-message" /> }}{% endif %}
                 {% if form.more_words %}<p class="field__hint">{{ form.more_words | join(sep=" ") }}</p>{% endif %}
                 {% if form.look %}
                     <div>{{ <button label={text.wa_open} size="sm" icon="edit" opens="welcome-look" /> }}</div>

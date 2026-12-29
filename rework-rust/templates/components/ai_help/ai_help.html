@@ -1,0 +1,52 @@
+{# The AI's help beside a field or a file: an instruction, a draft to read again, then
+   « use » or « copy ». Nothing is sent nor saved from here. It stays hidden while the
+   server's plan, the module or the member's rights don't allow `task`, a name of
+   `guild/ai_features/assist/tasks.rs`. `ai_help.js` fills it with `ai_help_parts`.
+   What the model is given, in this order, each a line:
+   - the `<p>`s between its tags, not shown, or in the element `about`;
+   - `rows`: a list on the screen, a name of `ON_SCREEN` in `what_is_read.js`;
+   - `reads`: fields, read when it is asked, `[label, selector]`; no label: as it is.
+   `names`: the members it cites besides those in a `<b>`: none leaves for the provider.
+   `into`: the field « use » fills; several take the parts of the draft between its
+   `---`. A selector is looked for around it, the nearest first. #}
+{% component ai_help(task: string, names = [], about: string = "", rows: string = "", reads = [], into: string = "") %}
+<div class="ai-help"
+     hidden
+     data-ai-help="{{ task }}"
+     {% if names %}data-names="{{ names | json_encode }}"{% endif %}
+     {% if about %}data-about="{{ about }}"{% endif %}
+     {% if rows %}data-rows="{{ rows }}"{% endif %}
+     {% if reads %}data-reads="{{ reads | json_encode }}"{% endif %}
+     {% if into %}data-into="{{ into }}"{% endif %}>
+    {% if body %}<div hidden data-ai-lines>{{ body }}</div>{% endif %}
+</div>
+{% endcomponent ai_help %}
+{# What each `ai_help` of the page is made of: the dashboard's layout holds it, once. #}
+{% component ai_help_parts(text) %}
+<template id="ai-help-parts"
+          data-nothing="{{ text.aia_nothing }}"
+          data-copied="{{ text.aia_copied }}"
+          data-failed="{{ text.common_error }}">
+    <button class="btn btn-ghost btn-sm"
+            type="button"
+            aria-expanded="false"
+            data-ai-opens>{{ <icon name="sparkles" size={15} /> }}{{ text.aia_button }}</button>
+    <div class="ai-help__panel" hidden data-ai-panel>
+        <textarea class="input"
+                  rows="2"
+                  maxlength="500"
+                  aria-label="{{ text.aia_instruction }}"
+                  placeholder="{{ text.aia_instruction }}"
+                  data-ai-instruction></textarea>
+        <button class="btn btn-primary btn-sm" type="button" data-ai-writes>{{ text.aia_generate }}</button>
+        <p class="field__error" role="alert" hidden data-ai-refused></p>
+        <div class="ai-help__draft" hidden data-ai-draft>
+            <textarea class="input" rows="8" aria-label="{{ text.aia_result }}" data-ai-result></textarea>
+            <div class="ai-help__buttons">
+                <button class="btn btn-primary btn-sm" type="button" data-ai-uses>{{ text.aia_use }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-ai-copies>{{ text.aia_copy }}</button>
+            </div>
+        </div>
+    </div>
+</template>
+{% endcomponent ai_help_parts %}

@@ -41,6 +41,11 @@
     {% elif pulse.overview %}
         {% set overview = pulse.overview %}
         <div class="stack">
+            {% <ai_help task="pulse_summary"> %}
+            <p>Note du jour : {{ overview.day.score.value }}/100</p>
+            {% for reason in overview.lifting %}<p>{{ reason.label }} : {{ reason.detail }} ({{ reason.impact }})</p>{% endfor %}
+            {% for reason in overview.dragging %}<p>{{ reason.label }} : {{ reason.detail }} ({{ reason.impact }})</p>{% endfor %}
+            {% </ai_help> %}
             <div class="pulse-top">
                 {{ <pulse_day day={overview.day} text={text} /> }}
                 {{ <pulse_reasons overview={overview} text={text} /> }}

@@ -103,6 +103,7 @@
 .wf-pick { position: relative; display: inline-flex; }
 .wf-pick__arrow { position: absolute; top: 50%; right: 0.5rem; color: var(--on-surface-variant); transform: translateY(-50%); pointer-events: none; }
 .wf-rich { display: inline-flex; flex-direction: column; gap: 0.25rem; vertical-align: middle; }
+.wf-rich > .ai-help { max-width: 28rem; }
 .wf-rich__tokens { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
 .wf-token { padding: 0.125rem 0.375rem; border: 1px solid color-mix(in srgb, var(--primary-color) 20%, transparent); border-radius: 0.375rem; background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--primary-color); font-size: 0.6875rem; cursor: pointer; }
 .wf-token:hover { background: color-mix(in srgb, var(--primary-color) 20%, transparent); }

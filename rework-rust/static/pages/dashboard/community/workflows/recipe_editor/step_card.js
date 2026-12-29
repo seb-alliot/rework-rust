@@ -15,6 +15,9 @@ import { DURATION_UNITS, UNIT_LABELS, splitDuration, toSeconds } from './duratio
 /** The actions whose step shows what Discord will display. */
 const PREVIEWED_ACTIONS = new Set(['SendMessage', 'SendEmbed', 'KeepMessage']);
 
+/** A field that holds a message, which the AI can help to write. */
+const isMessage = ({ key }) => key === 'text' || key === 'description';
+
 /** A sentence with holes, cut into words and fields. */
 function parts(sentence) {
   return sentence
@@ -70,6 +73,7 @@ export function addStepCards(editor) {
               placeholder: field.placeholder,
               label: field.label,
               optional: field.optional,
+              ai: isMessage(field),
               onChange: (value, quiet) => setValue(field.key, value, quiet),
             });
           })));
@@ -82,6 +86,7 @@ export function addStepCards(editor) {
               value: step.values[option.key],
               triggerType: editor.recipe.trigger.type,
               label: option.label,
+              ai: isMessage(option),
               onChange: (value, quiet) => setValue(option.key, value, quiet),
             })));
         }

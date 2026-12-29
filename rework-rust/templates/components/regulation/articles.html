@@ -143,6 +143,7 @@
         label={text.regulation_field_desc_label}
         required={true}
     > %}<textarea class="input" id="article-description" name="description" rows="5" placeholder="{{ text.regulation_field_desc_ph }}" required></textarea>{% </field> %}
+    {{ <ai_help task="rule" reads={[["Titre", "#article-title"], ["Texte actuel", "#article-description"]]} into="#article-description" /> }}
     <div class="regulation-rows">
         {% <settings_row
             label={text.regulation_field_active_title}

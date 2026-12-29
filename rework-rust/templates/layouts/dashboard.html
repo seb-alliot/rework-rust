@@ -46,6 +46,7 @@
               href='{% static "components/actions/segmented.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/forms/field.css" %}'>
+        <link rel="stylesheet" href='{% static "components/ai_help/ai_help.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/forms/color_code.css" %}'>
         <link rel="stylesheet"
@@ -129,6 +130,7 @@
         {{ <phone_tab_bar shell={shell} /> }}
         {{ <channel_select_parts text={shell.text} /> }}
         {{ <notices text={shell.text} /> }}
+        {{ <ai_help_parts text={shell.text} /> }}
         {{ <command_palette text={shell.text} /> }}
         {{ <keyboard_shortcuts text={shell.text} /> }}
         {{ <guided_tour text={shell.text} setup={"/dashboard/" ~ shell.guild_id ~ "/setup"} /> }}
@@ -167,6 +169,9 @@
         <script {% csp %}
                 type="module"
                 src='{% static "components/forms/server_channels.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/ai_help/ai_help.js" %}'></script>
         <script {% csp %} src='{% runique_static "js/htmx.min.js" %}' defer></script>
         <script {% csp %}
                 type="module"

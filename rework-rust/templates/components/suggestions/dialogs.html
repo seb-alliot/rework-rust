@@ -49,6 +49,7 @@
                     </span><small data-part="count" data-longest="{{ decision.longest }}"></small>
                 </p>
                 {% </field> %}
+                {{ <ai_help task="suggestion_reply" reads={[["Statut", "[name=status]:checked ~ span"], ["Suggestion", "[data-part=content]"], ["Brouillon", "#decision-comment"]]} into="#decision-comment" /> }}
             </fieldset>
         </div>
         <footer class="modal__footer">

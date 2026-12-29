@@ -71,6 +71,7 @@ struct ToDecide<'a> {
     content: &'a str,
     status: Status,
     response: Option<&'a str>,
+    author: &'a str,
     about: String,
 }
 
@@ -87,6 +88,7 @@ impl Reader<'_> {
                 content: &suggestion.content,
                 status: suggestion.status,
                 response: suggestion.response_text.as_deref(),
+                author: &author,
                 about: text_with(
                     "suggestions_decision_subtitle",
                     &[

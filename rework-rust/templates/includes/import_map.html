@@ -39,6 +39,7 @@
 {% set search_focus = "components/forms/search_focus.js" %}
 {% set channel_menu = "components/forms/channel_select.js" %}
 {% set server_channels = "components/forms/server_channels.js" %}
+{% set ai_help = "components/ai_help/ai_help.js" %}
 {% set color_picker = "components/forms/color_picker.js" %}
 {% set palette_search = "components/navigation/palette_search.js" %}
 {% set sheet_magnet = "components/layout/sheet_magnet.js" %}
@@ -136,6 +137,7 @@
     "kotbo/search-focus": "{{ search_focus | static | safe }}",
     "kotbo/channel-select": "{{ channel_menu | static | safe }}",
     "kotbo/server-channels": "{{ server_channels | static | safe }}",
+    "kotbo/ai-help": "{{ ai_help | static | safe }}",
     "kotbo/color-picker": "{{ color_picker | static | safe }}",
     "kotbo/palette-search": "{{ palette_search | static | safe }}",
     "kotbo/sheet-magnet": "{{ sheet_magnet | static | safe }}",
@@ -198,6 +200,7 @@
     "{{ search_focus | static | safe }}": "{{ search_focus | static_integrity | safe }}",
     "{{ channel_menu | static | safe }}": "{{ channel_menu | static_integrity | safe }}",
     "{{ server_channels | static | safe }}": "{{ server_channels | static_integrity | safe }}",
+    "{{ ai_help | static | safe }}": "{{ ai_help | static_integrity | safe }}",
     "{{ color_picker | static | safe }}": "{{ color_picker | static_integrity | safe }}",
     "{{ palette_search | static | safe }}": "{{ palette_search | static_integrity | safe }}",
     "{{ sheet_magnet | static | safe }}": "{{ sheet_magnet | static_integrity | safe }}",

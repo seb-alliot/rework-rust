@@ -81,6 +81,7 @@ cursor: pointer;
 .site-bubble-link { display: flex; align-items: center; gap: 4px; }
 .site-bubble-input, .site-bubble-select { height: 30px; border-radius: 7px; border: 1px solid var(--field-border-color); background: var(--surface-container); color: var(--on-surface); padding: 0 8px; font: 13px Inter, system-ui, sans-serif; }
 .site-bubble-input { width: 220px; }
+.spe-help { margin-bottom: 0.5rem; }
 .site-canvas-wrap { position: relative; }
 .site-block-handle { position: absolute; z-index: 15; }
 .site-block-grip { width: 26px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 6px; background: var(--surface-container-high); color: var(--on-surface-variant); cursor: grab; box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); }

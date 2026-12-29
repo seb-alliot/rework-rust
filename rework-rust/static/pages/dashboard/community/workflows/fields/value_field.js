@@ -1,6 +1,7 @@
 // A hole of a sentence of the editor, as `ValueField.svelte`.
 // A control calls `onChange(value, quiet)`: `quiet` while one types, so that the
 // editor keeps the field (and its caret) instead of drawing everything again.
+import { drawnHelp } from 'kotbo/ai-help';
 import { tokensOfType } from '../workflow_format/library.js';
 import { bare, editing, el, icon, text } from '../dom.js';
 import { roleFilterField } from './filter_fields.js';
@@ -18,8 +19,8 @@ function chipClass(value, optional) {
   return `wf-chip${isEmptyValue(value) && !optional ? ' wf-chip--missing' : ''}`;
 }
 
-/** `ValueField.svelte`: the control follows the kind of the field. */
-export function valueField({ kind, value, triggerType, placeholder = '', label = '', optional = false, onChange }) {
+/** `ValueField.svelte`: the control follows the kind of the field. `ai`: a text the AI can help to write. */
+export function valueField({ kind, value, triggerType, placeholder = '', label = '', optional = false, ai = false, onChange }) {
   const named = label || undefined;
 
   if (kind === 'richtext') {
@@ -48,6 +49,11 @@ export function valueField({ kind, value, triggerType, placeholder = '', label =
     };
     return el('span', { class: 'wf-rich' },
       input,
+      ai && drawnHelp('auto_response', {
+        reads: () => input.value,
+        // The field holds one line.
+        uses: (draft) => onChange({ from: 'text', template: draft.replace(/\s*\n+\s*/g, ' ') }),
+      }),
       tokens.length > 0 && el('span', { class: 'wf-rich__tokens' },
         el('span', { class: 'wf-quiet' }, text.wf_insert),
         tokens.slice(0, 8).map((token) => el('button', { type: 'button', class: 'wf-token', onclick: () => insert(token.path) }, token.label)),

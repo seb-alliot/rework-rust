@@ -87,6 +87,9 @@
         <p class="rc-file__quiet">{{ text.recruit_no_answers }}</p>
     {% endif %}
 </div>
+{% if file.answers %}
+    {% <ai_help task="application_summary" names={[file.name]}> %}{% for one in file.answers %}<p>{{ one.question }} : {{ one.answer }}</p>{% endfor %}{% </ai_help> %}
+{% endif %}
 {% <field id="rc-notes" label={text.recruit_notes_label} hint={text.recruit_notes_hint}> %}<form method="post"
           action="{{ file.address }}/notes"
           hx-post="{{ file.address }}/notes"

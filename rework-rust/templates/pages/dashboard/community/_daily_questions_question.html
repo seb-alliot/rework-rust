@@ -26,6 +26,7 @@
     {% <field id="question-answers" label={text.qotd_field_answers}> %}
     <textarea class="input" id="question-answers" name="answers" rows="2"></textarea>
     {% </field> %}
+    {{ <ai_help task="daily_question" reads={[["", "#question-prompt"]]} into="#question-prompt, #question-choices, #question-answers" /> }}
     <div>{{ <button label={text.qotd_save} kind="submit" variant="primary" /> }}</div>
 </form>
 {% </modal> %}

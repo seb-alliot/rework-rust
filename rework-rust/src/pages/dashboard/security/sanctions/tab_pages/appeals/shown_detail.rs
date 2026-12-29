@@ -26,6 +26,15 @@ pub(super) struct ShownDetail {
     previous: Vec<ShownPrevious>,
     decision_hint: String,
     decision: Option<Decision>,
+    for_ai: ForAi,
+}
+
+/// What `ai_help` gives the model, as `BanAppeals.svelte`: in French, as its prompt.
+#[derive(Serialize)]
+struct ForAi {
+    lines: Vec<String>,
+    /// Who it cites: none leaves for the provider.
+    names: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -95,6 +104,7 @@ impl ShownDetail {
         cooldown: i64,
         zone: &Tz,
     ) -> Self {
+        let for_ai = ForAi::of(&detail);
         let mut appeal = detail.appeal;
         let is_open = matches!(appeal.status.as_str(), "PENDING" | "NEEDS_INFO");
         let items = appeal.sanctions.take().unwrap_or_default();
@@ -141,6 +151,60 @@ impl ShownDetail {
                 .collect(),
             decision_hint: text_with("ba_decision_hint", &[("days", &cooldown.to_string())]),
             decision: (!is_open).then(|| Decision::of(appeal, zone)),
+            for_ai,
+        }
+    }
+}
+
+impl ForAi {
+    fn of(detail: &Detail) -> Self {
+        let appeal = &detail.appeal;
+        let messages = appeal.messages.as_deref().unwrap_or_default();
+        let day = |date: &DateTime<Utc>| date.format("%Y-%m-%d").to_string();
+        let mut lines = vec![format!(
+            "Appel de {}",
+            appeal.user_tag.as_deref().unwrap_or("membre")
+        )];
+        lines.extend(
+            appeal
+                .data
+                .iter()
+                .map(|(key, value)| Answer::of(key, value).line()),
+        );
+        lines.extend(messages.iter().map(|message| {
+            let who = if message.author == "staff" {
+                "Staff"
+            } else {
+                "Membre"
+            };
+            format!("{who} : {}", message.content)
+        }));
+        lines.push("Sanctions :".to_string());
+        lines.extend(detail.sanctions.iter().map(|sanction| {
+            format!(
+                "- {} du {} : {}",
+                sanction.kind,
+                day(&sanction.created_at),
+                sanction.reason
+            )
+        }));
+        lines.extend(detail.previous_appeals.iter().map(|previous| {
+            format!(
+                "Appel précédent du {} : {}",
+                day(&previous.created_at),
+                previous.status
+            )
+        }));
+        let moderators = detail.sanctions.iter().map(|past| &past.moderator_tag);
+        let writers = messages.iter().map(|message| &message.author_tag);
+        Self {
+            lines,
+            names: std::iter::once(&appeal.user_tag)
+                .chain(moderators)
+                .chain(writers)
+                .flatten()
+                .cloned()
+                .collect(),
         }
     }
 }

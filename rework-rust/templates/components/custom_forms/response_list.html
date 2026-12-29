@@ -100,6 +100,8 @@
                 </div>
             </dl>
             <h3>{{ text.cfr_answers }}</h3>
+            {% set name = response.member.name if response.member else "" %}
+            {% <ai_help task="application_summary" names={[name, response.tag or ""]}> %}{% for answer in response.answers %}<p>{{ answer.question }} : {{ answer.answer }}</p>{% endfor %}{% </ai_help> %}
             <dl class="response-answers">
                 {% for answer in response.answers %}
                     <div>

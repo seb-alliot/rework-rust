@@ -54,6 +54,7 @@
         </div>
         <aside class="transcript-viewer__aside">
             {% if transcript.is_editable %}{{ <transcript_edit transcript={transcript} text={text} token={token} /> }}{% endif %}
+            {{ <ai_help task="transcript_summary" rows={"conversation" if transcript.messages is defined and transcript.messages is not none else "transcript"} into={"#transcript-edit-notes" if transcript.is_editable else ""} /> }}
             {% if transcript.may_write %}{{ <transcript_copy address={transcript.address} copy={transcript.copy} text={text} token={token} /> }}{% endif %}
         </aside>
     </div>
