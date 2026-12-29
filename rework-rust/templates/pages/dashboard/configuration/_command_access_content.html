@@ -36,8 +36,6 @@
                       hx-disabled-elt="find button[type=submit]"
                       data-saved="{{ text.commands_saved_toast }}"
                       data-guards>
-                    {% form.rule_form.runique_form %}
-                    {% form.rule_form.csrf_token %}
                     <fieldset class="settings-form stack"
                               {% if not may_configure %}disabled{% endif %}>
                         <div class="stack">

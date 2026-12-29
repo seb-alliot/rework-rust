@@ -37,8 +37,6 @@
           hx-target="#ai-dialog"
           hx-swap="innerHTML show:none"
           hx-disabled-elt="#ai-create [type=submit]">
-        {% form.key_form.runique_form %}
-        {% form.key_form.csrf_token %}
         {% for error in editor.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
         {% <field
             id="id_key-name"

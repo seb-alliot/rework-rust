@@ -13,8 +13,6 @@
       data-public-look
       data-usual-radius="14"
       data-guards>
-    {% form.look_form.runique_form %}
-    {% form.look_form.csrf_token %}
     {% for error in public_look.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
     <fieldset class="stack settings-form"
               {% if not public_look.may_manage %}disabled{% endif %}>

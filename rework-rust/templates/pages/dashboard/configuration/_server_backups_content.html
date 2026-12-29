@@ -27,8 +27,6 @@
                   hx-post="{{ backups.address }}"
                   hx-disabled-elt="find button[type=submit]"
                   data-asks-bot>
-                {% form.backup_form.runique_form %}
-                {% form.backup_form.csrf_token %}
                 {% for error in editor.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
                 <div class="field-pair">
                     {% <field id="id_new_backup-name" label={text.backups_field_name}> %}<div class="bare-fields">{% form.backup_form.name %}</div>{% </field> %}
@@ -81,8 +79,6 @@
                   hx-encoding="multipart/form-data"
                   hx-disabled-elt="find button[type=submit]"
                   data-asks-bot>
-                {% form.import_form.runique_form %}
-                {% form.import_form.csrf_token %}
                 {% for error in backups.import.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
                 <div class="field-pair">
                     {% <field id="id_imported_backup-file" label={text.backups_field_file} required={true}> %}<div class="bare-fields">{% form.import_form.file %}</div>{% </field> %}

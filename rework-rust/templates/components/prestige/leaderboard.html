@@ -236,8 +236,6 @@
 {% endif %}
 {% if may_manage %}
 <form class="prestige-adjust" method="post" action="{{ file.adjusts }}" hx-post="{{ file.adjusts }}" data-asks-bot>
-{% form.points_form.runique_form %}
-{% form.points_form.csrf_token %}
 <p class="field__hint">{{ text.prg_member_adjust_hint }}</p>
 {% <field id="id_points-amount" label={text.prg_member_adjust_amount}> %}<div class="bare-fields">{% form.points_form.amount %}</div>{% </field> %}
 {% <field id="id_points-reason" label={text.prg_member_adjust_reason}> %}<div class="bare-fields">{% form.points_form.reason %}</div>{% </field> %}

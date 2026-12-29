@@ -29,8 +29,6 @@
                   hx-disabled-elt="find button[type=submit]"
                   data-asks-bot
                   data-guards>
-                {% form.task_form.runique_form %}
-                {% form.task_form.csrf_token %}
                 {% for error in editor.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
                 <div class="field-pair">
                     {% <field id="id_task_details-name" label={text.schedules_form_task_name} required={true}> %}<div class="bare-fields">{% form.task_form.name %}</div>{% </field> %}

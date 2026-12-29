@@ -8,7 +8,6 @@
           hx-post="{{ inviters }}suspend{{ invitations.query }}"
           hx-disabled-elt="find button[type=submit]"
           data-asks-bot>
-        {% form.suspends.runique_form %}{% form.suspends.csrf_token %}
         {% form.suspends.user_id %}
         {% form.suspends.user_tag %}
         {% form.suspends.reason %}

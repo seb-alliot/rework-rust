@@ -14,7 +14,7 @@
           data-asks-bot
           data-guards
           data-saved="{{ text.eve_saved_toast }}">
-        {% form.event.runique_form %}{% form.event.csrf_token %}{% form.event.timezone %}
+        {% form.event.timezone %}
         {% for error in event.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
         {% <section_card title={text.eve_section_info} icon="file-text"> %}
         <div class="stack">

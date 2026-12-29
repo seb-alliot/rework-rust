@@ -9,8 +9,6 @@
       hx-disabled-elt="find button[type=submit]"
       data-asks-bot
       data-guards>
-    {% form.season_form.runique_form %}
-    {% form.season_form.csrf_token %}
     {% for error in editor.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
     {% <section_card title={editor.title} description={editor.description} icon="flag"> %}
     <div class="stack">

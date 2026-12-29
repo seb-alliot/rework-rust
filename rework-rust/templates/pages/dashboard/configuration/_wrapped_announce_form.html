@@ -8,8 +8,6 @@
       hx-target="this"
       hx-swap="outerHTML show:none"
       hx-trigger="submit, change from:find [name=enabled], change from:find [name=channel_id]">
-    {% form.wrapped_form.runique_form %}
-    {% form.wrapped_form.csrf_token %}
     {% if wrapped.is_refused %}{{ <callout text={wrapped.text.wr_announce_save_error} level="danger" /> }}{% endif %}
     {% <settings_row
         label={wrapped.text.wr_announce_toggle}
