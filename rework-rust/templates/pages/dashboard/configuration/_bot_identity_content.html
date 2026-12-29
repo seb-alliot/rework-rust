@@ -64,6 +64,7 @@
         {% if identity.secrets_unreadable %}{{ <callout text={text.cbx_secrets_unreadable} level="warning" /> }}{% endif %}
         </div>
         {{ <profile_form identity={identity} address={address} profile={profile} text={text} /> }}
+        {{ <kotbo_name identity={identity} address={address} text={text} /> }}
         {{ <own_bot identity={identity} address={address} text={text} /> }}
         {{ <own_domain identity={identity} address={address} profile={profile} text={text} /> }}
     {% endif %}

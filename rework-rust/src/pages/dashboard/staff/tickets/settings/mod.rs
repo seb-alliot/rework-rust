@@ -17,7 +17,7 @@ use runique::prelude::{
 };
 
 use super::{PATH, Rights};
-use base_settings::SETTINGS;
+use base_web::custom_domain::dashboard_url;
 use choices::{Field, Fields, Lists, Picks, StaffAnswer, StaffServer, string};
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use fields::{SPACES, TYPES};
@@ -187,7 +187,7 @@ impl Answers {
         }
         let left = [("next", "{next}"), ("relative", "{relative}")];
         let slug = string(config, "ticketWebSlug");
-        let origin = &SETTINGS.dashboard_origin;
+        let origin = dashboard_url();
         let support = if slug.is_empty() { id } else { slug };
         Settings {
             values,

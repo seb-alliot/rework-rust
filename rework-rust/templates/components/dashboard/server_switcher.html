@@ -85,7 +85,7 @@
         <span class="server-switcher__name"><span class="palette__label">{{ server.name }}</span>
             {% if server.is_staff %}<span class="server-switcher__staff">{{ text.d7_staff }}</span>{% endif %}
         </span>
-        <span class="palette__about">{{ text.d7_admin if server.access_level == "admin" else text.d7_moderator }}</span>
+        <span class="palette__about">{% if server.access_level == "admin" %}{{ text.d7_admin }}{% elif server.access_level == "member" %}{{ text.d7_member }}{% else %}{{ text.d7_moderator }}{% endif %}</span>
     </span>
     {% if server.current %}
         <span class="server-switcher__current">{{ <icon name="check" size={11} /> }}{{ text.d7_current }}</span>

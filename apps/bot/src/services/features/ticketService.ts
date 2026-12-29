@@ -29,6 +29,7 @@ import { resolveExecutor } from '../analytics/auditDiffService.js';
 import { buildMemberCasePanel } from '../moderation/memberCaseService.js';
 import { handleTicketTrigger } from './autoResponseService.js';
 import { embedToV2 } from '../../utils/patchV2.js';
+import { refusalLevel } from '../../utils/errors.js';
 import { type BotLocale, resolveGuildLocale } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
 import { isModuleEnabled } from '../core/moduleGate.js';
@@ -384,7 +385,8 @@ function buildTicketStatusContainer(
   return new ContainerBuilder()
     .setAccentColor(color)
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(m.y3_ticket_status_title({ type: ticket.ticketTypeLabel || 'Ticket' }, { locale })))
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(bodyText))
+    // La description seule peut remplir les 4000 caractères admis pour tout le message.
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(clipText(bodyText, 3800)))
     .addSeparatorComponents(new SeparatorBuilder().setDivider(false).setSpacing(SeparatorSpacingSize.Small))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# Kotbo · Ticket ID: ${ticket.id}`));
 }
@@ -1817,7 +1819,7 @@ export async function handleTicketButton(client: Client, customId: string, inter
         await interaction.message.edit({
           components: [updatedContainer, row],
           flags: MessageFlags.IsComponentsV2,
-          allowedMentions: { users: [user.id, ticket.userId] },
+          allowedMentions: { users: [...new Set([user.id, ticket.userId])] },
         });
       } catch (err) {
         logger.error('Ticket', 'Error updating welcome message container:', err);
@@ -2054,7 +2056,7 @@ export async function handleTicketButton(client: Client, customId: string, inter
           await welcomeMessage.edit({
             components: [updatedContainer, row],
             flags: MessageFlags.IsComponentsV2,
-            allowedMentions: { users: [user.id, ticket.userId] },
+            allowedMentions: { users: [...new Set([user.id, ticket.userId])] },
           }).catch(() => null);
         }
       } catch (err) {
@@ -2064,7 +2066,7 @@ export async function handleTicketButton(client: Client, customId: string, inter
       // Supprimer le message d'interaction précédent ou juste en envoyer un nouveau
       await ticketChannel.send({
         embeds: [successEmbed(m.y3_ticket_reopened_title({}, { locale }), m.y3_ticket_staff_reopened_desc({ id: user.id }, { locale }))],
-        allowedMentions: { users: [user.id, ticket.userId] },
+        allowedMentions: { users: [...new Set([user.id, ticket.userId])] },
       });
     }
 
@@ -2970,7 +2972,7 @@ export class TicketReviewError extends UserFacingError {
 
 export function approvalErrorMessage(err: unknown, locale: BotLocale = 'fr'): string {
   if (err instanceof TicketReviewError) return err.message;
-  logger.error('Ticket', 'Error reviewing ticket request:', err);
+  logger[refusalLevel(err)]('Ticket', 'Error reviewing ticket request:', err);
   return err instanceof Error && err.message.startsWith('❌')
     ? err.message
     : m.y3_ticket_create_failed_config({}, { locale });
@@ -3829,7 +3831,7 @@ export async function autoClaimTicketOnStaffMessage(client: Client, message: Mes
       await welcomeMessage.edit({
         components: [updatedContainer, new ActionRowBuilder<ButtonBuilder>().addComponents(componentsList)],
         flags: MessageFlags.IsComponentsV2,
-        allowedMentions: { users: [message.author.id, ticket.userId] },
+        allowedMentions: { users: [...new Set([message.author.id, ticket.userId])] },
       });
     }
 
@@ -4204,7 +4206,7 @@ export async function closeTicket(
           await welcomeMessage.edit({
             components: [updatedContainer, ...disabledRows],
             flags: MessageFlags.IsComponentsV2,
-            allowedMentions: { users: [closedByUserId, ticket.userId] },
+            allowedMentions: { users: [...new Set([closedByUserId, ticket.userId])] },
           }).catch(() => null);
         }
       } catch (err) {

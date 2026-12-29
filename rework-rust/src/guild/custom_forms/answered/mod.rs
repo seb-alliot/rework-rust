@@ -22,6 +22,7 @@ use afterwards::Answered;
 use base_auth::{session::Session, signed_in::SignedIn};
 use base_database::db::{now, short_id};
 use base_web::{
+    custom_domain::is_out_of_reach,
     limits::rate_limiter,
     request::{JsonBody, VisitorIp},
     response::Failure,
@@ -109,6 +110,7 @@ pub async fn take_custom(
     let form = search!(form::Entity => Id eq form_id, IsActive eq true)
         .first(db)
         .await?
+        .filter(|form| !is_out_of_reach(&form.guild_id))
         .ok_or_else(not_found)?;
     let most_by_member = form.max_submissions_per_user.filter(|most| *most != 0);
     let asks_sign_in =
@@ -202,6 +204,7 @@ pub async fn take_former(
     let form = search!(former::Entity => Id eq form_id, IsActive eq true)
         .first(db)
         .await?
+        .filter(|form| !is_out_of_reach(&form.guild_id))
         .ok_or_else(not_found)?;
     let member = visitor.ok_or_else(sign_in)?;
     let answers = answers_in(body)?;

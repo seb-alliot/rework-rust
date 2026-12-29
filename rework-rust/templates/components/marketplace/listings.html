@@ -1,0 +1,75 @@
+{# `listings`: a `Listings` of `pages/dashboard/economy/marketplace/lines.rs`. #}
+{% component market_listings(listings, address: string, text, @action_form: map) %}
+<div class="market-filters">
+    {% <market_search address={address} search={listings.search} kind={listings.kind} text={text}> %}{{ <filter_select select={listings.sorts} id="market-sort" /> }}{% </market_search> %}
+    <div hx-boost="true">{{ <filters label={text.mar_filter_type} filters={listings.kinds} /> }}</div>
+</div>
+{% if listings.cards %}
+    <ul class="market">
+        {% for listing in listings.cards %}
+            <li class="listing">
+                <div class="listing__title">
+                    <h2>{{ listing.item }} <small>x{{ listing.quantity }}</small></h2>
+                    {{ <badge label={listing.kind} /> }}
+                </div>
+                <strong>{{ listing.price }}</strong>
+                {% if listing.bid %}
+                    <div class="listing__bid">
+                        {{ listing.bid.label }}{% if listing.bid.bidder %}{{ <linked_user member={listing.bid.bidder} /> }}{% endif %}
+                    </div>
+                {% endif %}
+                {% if listing.buyout %}<small>{{ listing.buyout }}</small>{% endif %}
+                <small class="listing__left">{{ <icon name="clock" size={12} /> }}{{ listing.left }}</small>
+                <div class="listing__seller">
+                    {{ <linked_user member={listing.seller} /> }}
+                    {% if listing.withdraws %}
+                        {{ <button label={text.mar_withdraw} variant="danger" size="sm" opens={"withdraw-" ~ listing.id} /> }}
+                    {% endif %}
+                </div>
+                {% if listing.withdraws %}
+                    {{ <market_withdrawal listing={listing} address={address} longest={listings.longest_reason} text={text} /> }}
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    {{ <market_none
+        search={listings.search}
+        title={text.mar_empty_listings_title}
+        description={text.mar_empty_listings_desc}
+        icon="shopping-bag"
+        text={text}
+    /> }}
+{% endif %}
+{% if listings.pages %}{{ <market_pages pages={listings.pages} text={text} /> }}{% endif %}
+{% endcomponent market_listings %}
+{# The window the staff takes a listing off the market from. #}
+{% component market_withdrawal(listing, address: string, longest: integer, text, @action_form: map) %}
+{% set id = "withdraw-" ~ listing.id %}
+{% <modal id={id} title={listing.withdraws} close_label={text.common_close} size="sm"> %}
+{% <action_form
+    address={address ~ "/listings/" ~ listing.id ~ "/withdraw"}
+    class="stack"
+    disables="find button[type=submit]"
+> %}
+    <p>
+        {% if listing.bid %}
+            {{ text.mar_withdraw_desc_bid }}
+        {% else %}
+            {{ text.mar_withdraw_desc }}
+        {% endif %}
+    </p>
+    {% <field id={id ~ "-reason"} label={text.mar_withdraw_reason}> %}
+    <textarea class="input"
+              id="{{ id }}-reason"
+              name="reason"
+              rows="3"
+              maxlength="{{ longest }}"></textarea>
+    {% </field> %}
+    <div class="form-buttons">
+        <button class="btn btn-secondary btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+        {{ <button label={text.mar_withdraw} kind="submit" variant="danger" /> }}
+    </div>
+{% </action_form> %}
+{% </modal> %}
+{% endcomponent market_withdrawal %}

@@ -1,0 +1,32 @@
+{# `sales`: a `Sales` of `pages/dashboard/economy/marketplace/lines.rs`. #}
+{% component market_sales(sales, address: string, text) %}
+{{ <market_search address={address ~ "/history"} search={sales.search} text={text} /> }}
+{% if sales.rows %}
+    <ul class="sales">
+        {% for sale in sales.rows %}
+            <li>
+                <p>
+                    <b>{{ sale.item }}</b> <small>x{{ sale.quantity }}</small>
+                </p>
+                <div class="sales__traders">
+                    {{ <linked_user member={sale.seller} /> }}{{ <icon name="arrow-right" size={16} /> }}{{ <linked_user member={sale.buyer} /> }}
+                </div>
+                <p class="sales__price">
+                    <strong>{{ sale.price }}</strong>
+                    {% if sale.tax %}<small>{{ sale.tax }}</small>{% endif %}
+                    <small>{{ sale.date }}</small>
+                </p>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    {{ <market_none
+        search={sales.search}
+        title={text.mar_empty_history_title}
+        description={text.mar_empty_history_desc}
+        icon="shopping-bag"
+        text={text}
+    /> }}
+{% endif %}
+{% if sales.pages %}{{ <market_pages pages={sales.pages} text={text} /> }}{% endif %}
+{% endcomponent market_sales %}

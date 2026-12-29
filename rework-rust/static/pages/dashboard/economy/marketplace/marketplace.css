@@ -1,19 +1,34 @@
 /* What the members sell to each other: `pages/dashboard/economy/marketplace.html`. */
-.trader { min-width: 0; color: inherit; text-decoration: none; }
-.trader:hover { text-decoration: underline; }
+#marketplace .linked-user { min-width: 0; color: inherit; text-decoration: none; }
+#marketplace .linked-user:hover { text-decoration: underline; }
+.market-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
+.market-filters { display: grid; gap: 0.75rem; }
+.market-search { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.market-search > input { flex: 1 1 14rem; min-width: 0; }
+.market-search > select { flex: 0 1 auto; width: auto; }
 .market { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
-.market strong, .sales strong { color: var(--warning-color); }
-.market small, .sales small { color: var(--on-surface-variant); font-size: 0.75rem; }
+.market small, .sales small, .market-rows small { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
 .listing { display: grid; align-content: start; gap: 0.75rem; min-width: 0; padding: 1.25rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); font-size: 0.875rem; }
-.listing p { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; overflow-wrap: anywhere; }
-.listing .badge { flex: none; }
-.listing .listing__bid { justify-content: start; gap: 0.375rem; color: var(--primary-color); font-size: 0.75rem; font-weight: 500; }
-.listing .listing__facts { justify-content: start; color: var(--on-surface-variant); font-size: 0.75rem; }
-.listing__facts span { display: inline-flex; align-items: center; gap: 0.25rem; }
-.listing > :last-child { padding-top: 0.75rem; border-top: 1px solid var(--outline-variant); }
+.listing > strong, .sales strong { color: var(--warning-color); }
+.listing__title, .listing__seller { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; }
+.listing__title { align-items: flex-start; }
+.listing__title h2 { min-width: 0; font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; }
+.listing .badge, .listing__seller > .btn { flex: none; }
+.listing__bid { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--primary-color); font-size: 0.75rem; font-weight: 500; }
+.listing__left { display: flex; align-items: center; gap: 0.25rem; }
+.listing__seller { padding-top: 0.75rem; border-top: 1px solid var(--outline-variant); }
 .sales { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
 .sales li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.75rem 1.25rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); }
 .sales li > :first-child { flex: 0 1 12rem; overflow-wrap: anywhere; }
-.sales .sales__traders { display: flex; flex: 1 1 14rem; align-items: center; gap: 0.5rem; min-width: 0; }
+.sales .sales__traders { flex: 1 1 14rem; }
+.sales__traders { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
 .sales__traders .icon { flex: none; color: var(--primary-color); }
 .sales__price { display: grid; justify-items: end; margin-left: auto; }
+.market-pages { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.market-tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.5rem; }
+.market-rows { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.market-rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; padding: 0.625rem 0; }
+.market-rows li + li { border-top: 1px solid var(--outline-variant); }
+.market-rows p { min-width: 0; overflow-wrap: anywhere; }
+.market-rows small { display: block; }
+ol.market-rows p:last-child { text-align: right; }

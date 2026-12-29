@@ -2,7 +2,7 @@
 use runique::prelude::Serialize;
 
 use super::image_url;
-use guild_core::user::views::OpenGuild;
+use guild_core::user::{joined_guilds::JoinedGuild, views::OpenGuild};
 use tools::{
     page::page_links::home_of,
     writing::translated_texts::{text, text_with},
@@ -15,7 +15,7 @@ pub struct Server {
     icon_url: Option<String>,
     href: String,
     current: bool,
-    /// `admin`, `moderator`, or what else opens the server to the member.
+    /// `admin`, `moderator`, or `member` where the dashboard is closed to them.
     access_level: &'static str,
     is_staff: bool,
 }
@@ -77,6 +77,20 @@ impl ServerGroup {
                     .map(|staff| Server::of(staff, current)),
             })
             .collect()
+    }
+
+    /// A server the member is on without opening its dashboard.
+    pub fn of_member(guild: &JoinedGuild, current: Option<&str>) -> Self {
+        let main = Server {
+            id: guild.id.clone(),
+            name: guild.name.clone(),
+            icon_url: image_url("icons", &guild.id, guild.icon.as_deref()),
+            href: home_of(&guild.id),
+            current: current == Some(guild.id.as_str()),
+            access_level: "member",
+            is_staff: false,
+        };
+        Self { main, staff: None }
     }
 
     /// Switching servers then stays on `page`, which isn't in the dashboard.

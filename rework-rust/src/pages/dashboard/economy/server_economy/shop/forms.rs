@@ -5,7 +5,7 @@ use super::{
     Reader,
     bot_answers::{Code, Kind, Offer, Role},
 };
-use base_settings::SETTINGS;
+use base_web::custom_domain::dashboard_url;
 use tools::{
     forms::form_choices::{Choice, SelectOption, with_missing_choices, with_missing_ids},
     writing::translated_texts::{text, text_with},
@@ -133,7 +133,7 @@ impl<'a> Reader<'a> {
             grace_days: settings.grace_days,
             has_page: settings.web_shop_enabled,
             page_hint: text_with("ste_shop_web_url", &[("id", guild_id)]),
-            page_address: format!("{}/boutique/{guild_id}", SETTINGS.dashboard_url),
+            page_address: format!("{}/boutique/{guild_id}", dashboard_url()),
             title: written(&settings.web_shop_title),
             description: written(&settings.web_shop_description),
             color: settings

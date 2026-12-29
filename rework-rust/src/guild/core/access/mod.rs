@@ -12,7 +12,7 @@ pub use self::{
 use crate::user::access::{self as member_access, Rules};
 use base_discord::server_content::server;
 use base_settings::SETTINGS;
-use base_web::response::Failure;
+use base_web::{custom_domain::is_closed_here, response::Failure};
 
 /// What a member may do on a server's dashboard.
 #[derive(Clone, Copy, PartialEq)]
@@ -70,6 +70,9 @@ async fn resolve_with_setup(
         member_access::is_bot_admin(db, user_id),
         member_access::rules(db, &ids),
     )?;
+    if is_closed_here(guild_id, is_bot_admin) {
+        return Ok((None, false));
+    }
     let Some(rules) = rules.get(guild_id) else {
         return Ok((is_bot_admin.then_some(Access::BotAdmin), false));
     };

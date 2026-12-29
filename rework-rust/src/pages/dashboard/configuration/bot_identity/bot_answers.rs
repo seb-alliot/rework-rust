@@ -11,6 +11,7 @@ pub(super) struct Answer {
     pub(super) config: Option<Config>,
     pub(super) is_running: bool,
     pub(super) own_bot: Option<OwnBot>,
+    pub(super) hide_branding: bool,
 }
 
 /// What Discord says of a token.

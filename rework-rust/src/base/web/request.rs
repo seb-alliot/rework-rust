@@ -13,8 +13,8 @@ use runique::{
     prelude::*,
 };
 
-use super::response::json_error;
-use base_settings::{SETTINGS, origin_of};
+use super::{custom_domain, response::json_error};
+use base_settings::origin_of;
 use base_writing::format::is_discord_id;
 
 /// A URL value really sent: an empty one counts as absent. For a field read
@@ -67,7 +67,7 @@ pub struct GuildInPath {
     pub guild_id: Option<String>,
 }
 
-/// Whether a write comes from a page of the dashboard. In development, any
+/// Whether a write comes from a page of the dashboard, at the address it is visited at. In development, any
 /// local page and a tool sending no origin are accepted too.
 pub fn is_from_dashboard(headers: &http::HeaderMap) -> bool {
     let Some(origin) = headers.get(http::header::ORIGIN) else {
@@ -76,7 +76,7 @@ pub fn is_from_dashboard(headers: &http::HeaderMap) -> bool {
     let Ok(origin) = origin.to_str() else {
         return false;
     };
-    origin_of(origin) == SETTINGS.dashboard_origin
+    origin_of(origin) == origin_of(&custom_domain::dashboard_url())
         || is_dev()
             && Url::parse(origin)
                 .is_ok_and(|url| matches!(url.host_str(), Some("localhost" | "127.0.0.1")))

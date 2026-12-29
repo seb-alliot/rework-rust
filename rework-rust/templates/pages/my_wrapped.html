@@ -85,7 +85,7 @@
                 <section class="wr-hub__unread">
                     <h2>{{ text.wr_error_title }}</h2>
                     <p>{{ text.wr_error_desc }}</p>
-                    <a class="btn btn-primary btn-md" href="/wrapped?guild={{ server.id }}">{{ text.wr_retry }}</a>
+                    <a class="btn btn-primary btn-md" href="/wrapped{% if server %}?guild={{ server.id }}{% endif %}">{{ text.wr_retry }}</a>
                 </section>
             {% else %}
                 {% if wrapped.state == "locked" %}

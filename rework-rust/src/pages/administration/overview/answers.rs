@@ -29,23 +29,9 @@ pub struct Stats {
 struct Memory {
     /// All the process holds, in bytes.
     rss: f64,
-    heap_used: f64,
-    heap_total: f64,
 }
 
 impl Stats {
-    /// What is used of its heap, in percent. Bun counts in `heapUsed` memory that
-    /// isn't in `heapTotal`: above it, the share means nothing.
-    pub fn heap_percent(&self) -> Option<i64> {
-        let Memory {
-            heap_used,
-            heap_total,
-            ..
-        } = self.memory_usage;
-        let is_share = heap_total > 0.0 && heap_used <= heap_total;
-        is_share.then(|| (heap_used / heap_total * 100.0).round() as i64)
-    }
-
     /// All the bot holds, in megabytes.
     pub fn memory_megabytes(&self) -> i64 {
         (self.memory_usage.rss / BYTES_PER_MEGABYTE).round() as i64

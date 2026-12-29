@@ -1,0 +1,18 @@
+{# Whether the messages the bot sends on the server still say "Kotbo". #}
+{% component kotbo_name(identity, address: string, text) %}
+<section id="cb-branding" class="section-card cb-card" aria-labelledby="cb-branding-title">
+    <div class="cb-card__head">
+        <div>
+            <h2 id="cb-branding-title" class="cb-card__title">{{ text.cbd_branding_title }}</h2>
+            <p class="cb-card__description cb-prose">{{ text.cbd_branding_desc }}</p>
+        </div>
+        <button class="toggle toggle--large"
+                type="submit"
+                form="cb-changes"
+                formaction="{{ address }}/kotbo-name-{% if identity.hides_kotbo_name %}on{% else %}off{% endif %}"
+                role="switch"
+                aria-checked="{{ identity.hides_kotbo_name }}"
+                aria-label="{{ text.cbd_branding_title }}"></button>
+    </div>
+</section>
+{% endcomponent kotbo_name %}

@@ -13,7 +13,7 @@ use runique::{
     translation::t,
 };
 
-use super::response::json_error;
+use super::{custom_domain::visited, response::json_error};
 use base_settings::{SETTINGS, origin_of};
 
 const METHODS: &str = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
@@ -35,8 +35,8 @@ pub enum Caller {
 }
 
 /// The page that calls, or the 403 for one that may not. The bot also lets
-/// the white-label dashboards and the custom domains it knows in: this
-/// server knows neither, and none of them calls the routes answered here.
+/// the white-label dashboards in: this server doesn't know them, and none of
+/// them calls the routes answered here.
 pub fn caller(headers: &HeaderMap) -> std::result::Result<Caller, Response> {
     let Some(sent) = headers.get(header::ORIGIN) else {
         return Ok(Caller::KnownToRunique);
@@ -108,7 +108,11 @@ enum Allowed {
 
 fn allowed(origin: &str) -> Option<Allowed> {
     let normalized = origin_of(origin);
-    if normalized == SETTINGS.dashboard_origin || SETTINGS.extra_origins.contains(&normalized) {
+    // A server's own domain calls itself: there is no other site to let in.
+    if visited().is_some_and(|domain| normalized == domain.address())
+        || normalized == SETTINGS.dashboard_origin
+        || SETTINGS.extra_origins.contains(&normalized)
+    {
         return Some(Allowed::ByRunique);
     }
     if LOCAL_DASHBOARDS.contains(&normalized.as_str()) {

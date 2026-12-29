@@ -1,4 +1,4 @@
-// runique: column lengths recorded
+// runique: from m20261221_172249_create_code_police_rules_table
 use sea_orm_migration::prelude::*;
 
 #[derive(DeriveMigrationName)]
@@ -7,6 +7,16 @@ pub struct Migration;
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
 async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .drop_table(Table::drop()
+                .table(Alias::new("code_police_rules"))
+                .if_exists()
+                .to_owned())
+            .await?;
+        Ok(())
+}
+
+async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
@@ -25,19 +35,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
                     .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .foreign_key(
+                        ForeignKey::create()
+                            .name("code_police_rules_guildId_fkey")
+                            .from(Alias::new("code_police_rules"), Alias::new("guildId"))
+                            .to(Alias::new("guilds"), Alias::new("id"))
+                            .on_delete(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade)
+                    )
                     .to_owned()
-            )
-            .await?;
-
-        manager
-            .create_foreign_key(
-                ForeignKey::create()
-                    .name("code_police_rules_guildId_fkey")
-                    .from(Alias::new("code_police_rules"), Alias::new("guildId"))
-                    .to(Alias::new("guilds"), Alias::new("id"))
-                    .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::Cascade)
-                    .to_owned(),
             )
             .await?;
 
@@ -73,36 +79,6 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             )
             .await?;
 
-        Ok(())
-}
-
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        manager
-            .drop_foreign_key(
-                ForeignKey::drop()
-                    .table(Alias::new("code_police_rules"))
-                    .name("code_police_rules_guildId_fkey")
-                    .to_owned(),
-            )
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("code_police_rules_guildId_category_idx").table(Alias::new("code_police_rules")).to_owned())
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("code_police_rules_category_enabled_idx").table(Alias::new("code_police_rules")).to_owned())
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("code_police_rules_language_idx").table(Alias::new("code_police_rules")).to_owned())
-            .await?;
-
-        manager
-            .drop_table(Table::drop()
-                .table(Alias::new("code_police_rules"))
-                .to_owned())
-            .await?;
         Ok(())
 }
 }

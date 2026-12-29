@@ -22,7 +22,6 @@ form_shared.workspace = true
 forms_administration.workspace = true
 frontend.workspace = true
 guild_core.workspace = true
-guild_custom_domains.workspace = true
 guild_moderation.workspace = true
 guild_settings.workspace = true
 guild_setup.workspace = true

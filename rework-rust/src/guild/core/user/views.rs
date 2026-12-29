@@ -9,7 +9,10 @@ use super::{
 use base_auth::{session::Session, signed_in::SignedIn};
 use base_discord::DiscordError;
 use base_settings::SETTINGS;
-use base_web::response::{Failure, missing_settings_response};
+use base_web::{
+    custom_domain::is_closed_here,
+    response::{Failure, missing_settings_response},
+};
 use base_writing::format::name_sort_key;
 use entities_team::staff_server_link;
 
@@ -149,6 +152,7 @@ async fn open_guilds<'a>(
     let candidates: Vec<&'a Guild> = present
         .iter()
         .filter(|guild| is_bot_admin || mine.contains_key(guild.id.as_str()))
+        .filter(|guild| !is_closed_here(&guild.id, is_bot_admin))
         .collect();
     let ids: Vec<&str> = candidates.iter().map(|guild| guild.id.as_str()).collect();
     let mut rules = access::rules(db, &ids).await?;

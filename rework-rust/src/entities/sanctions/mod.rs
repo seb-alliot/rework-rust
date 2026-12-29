@@ -14,8 +14,6 @@ pub mod ban_appeal_config;
 pub mod ban_appeal_sanction;
 #[path = "moderation/ban_hygiene_record.rs"]
 pub mod ban_hygiene_record;
-#[path = "moderation/code_police_rule.rs"]
-pub mod code_police_rule;
 #[path = "moderation/linked_account.rs"]
 pub mod linked_account;
 #[path = "moderation/linked_account_primary.rs"]

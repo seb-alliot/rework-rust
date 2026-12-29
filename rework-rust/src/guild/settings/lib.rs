@@ -4,6 +4,7 @@
 //! What the dashboard keeps for itself is in `own_settings`, its sections in `sections`,
 //! the ready-made sets of modules in `module_presets`.
 mod changes;
+pub mod kotbo_name;
 pub mod module_presets;
 mod own_settings;
 mod routes;

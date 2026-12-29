@@ -9,6 +9,7 @@ pub fn routes() -> Routes {
         "/api/admin/feedback" => get(user::feedback::read_all), name = "all_feedback",
         "/api/user/me" => get(user::views::read_own_account), name = "me",
         "/api/user/guilds" => get(user::views::guilds), name = "my_guilds",
+        "/api/user/member-guilds" => get(user::joined_guilds::read), name = "my_joined_guilds",
         "/api/user/servers" => get(user::views::servers), name = "my_servers",
         "/api/user/wrapped/status" => get(user::wrapped::global_status), name = "wrapped_global_status",
         "/api/user/wrapped/guilds/{guild_id}/status" => get(user::wrapped::guild_status), name = "wrapped_status",

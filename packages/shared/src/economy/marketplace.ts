@@ -52,10 +52,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   marketAnnounceChannelId: null,
 };
 
-export const MARKET_BLOCKED_ITEMS_MAX = 200;
-
 const NUMBER_KEYS = Object.keys(MARKET_SETTING_RANGES) as MarketSettingNumber[];
-const SNOWFLAKE_RE = /^\d{17,20}$/;
 
 type MarketSettingsSource = { [Key in keyof MarketSettings]?: MarketSettings[Key] | null };
 
@@ -73,41 +70,4 @@ export function marketSettings(source: MarketSettingsSource | null | undefined):
   settings.marketBlockedItemIds = [...(source?.marketBlockedItemIds ?? [])];
   settings.marketAnnounceChannelId = source?.marketAnnounceChannelId ?? null;
   return settings;
-}
-
-/** Champs envoyés par le dashboard, ou `null` si l'un d'eux est invalide ou qu'aucun n'est connu. */
-export function parseMarketSettingsPatch(body: unknown): Partial<MarketSettings> | null {
-  if (!body || typeof body !== 'object') return null;
-  const input = body as Record<string, unknown>;
-  const patch: Partial<MarketSettings> = {};
-
-  for (const key of NUMBER_KEYS) {
-    const value = input[key];
-    if (value === undefined) continue;
-    const { min, max } = MARKET_SETTING_RANGES[key];
-    if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) return null;
-    patch[key] = value;
-  }
-  for (const key of MARKET_SETTING_SWITCHES) {
-    const value = input[key];
-    if (value === undefined) continue;
-    if (typeof value !== 'boolean') return null;
-    patch[key] = value;
-  }
-
-  const blocked = input.marketBlockedItemIds;
-  if (blocked !== undefined) {
-    if (!Array.isArray(blocked) || blocked.length > MARKET_BLOCKED_ITEMS_MAX) return null;
-    if (!blocked.every((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 64)) return null;
-    patch.marketBlockedItemIds = [...new Set(blocked)];
-  }
-
-  const channel = input.marketAnnounceChannelId;
-  if (channel !== undefined) {
-    // Cas séparés : hors mode strict (dashboard), `null` ne restreint pas `unknown`.
-    if (channel === null) patch.marketAnnounceChannelId = null;
-    else if (typeof channel === 'string' && SNOWFLAKE_RE.test(channel)) patch.marketAnnounceChannelId = channel;
-    else return null;
-  }
-  return Object.keys(patch).length > 0 ? patch : null;
 }

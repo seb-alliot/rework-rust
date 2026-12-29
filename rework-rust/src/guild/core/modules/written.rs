@@ -15,9 +15,7 @@ use entities_sanctions::ban_appeal_config;
 use entities_servers::guild;
 
 /// The modules whose activation is counted, and the name they are counted under.
-const COUNTED: [(&str, &str); 9] = [
-    ("codepolice", "codePolice"),
-    ("translation", "translation"),
+const COUNTED: [(&str, &str); 7] = [
     ("sanctions", "sanction"),
     ("nickname_moderation", "nicknameModeration"),
     ("auto_thread", "autoThread"),
@@ -51,7 +49,6 @@ fn older_columns(states: &[(&str, bool)]) -> guild::ActiveModel {
             "autoNicknameModerationEnabled" => row.auto_nickname_moderation_enabled = on,
             "autoThreadEnabled" => row.auto_thread_enabled = on,
             "clansEnabled" => row.clans_enabled = on,
-            "codePoliceEnabled" => row.code_police_enabled = on,
             "confessionEnabled" => row.confession_enabled = on,
             "digestEnabled" => row.digest_enabled = on,
             "dropsEnabled" => row.drops_enabled = on,
@@ -61,7 +58,6 @@ fn older_columns(states: &[(&str, bool)]) -> guild::ActiveModel {
                 row.sanction_report_enabled = Set(*enabled);
                 row.sanction_sync_enabled = on;
             }
-            "translationEnabled" => row.translation_enabled = on,
             "verificationEnabled" => row.verification_enabled = on,
             "youtubeEnabled" => row.youtube_enabled = on,
             _ => {}

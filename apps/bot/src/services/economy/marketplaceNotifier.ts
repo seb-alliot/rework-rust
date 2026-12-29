@@ -19,7 +19,6 @@ type NoticeItem = { itemId: string; quantity: number; upgrade?: number | null; n
 type MemberNotice = { guildId: string; item: NoticeItem; userId: string } & (
   | { kind: 'OUTBID' | 'BID_LOST' | 'WON'; amount: number }
   | { kind: 'EXPIRED' }
-  | { kind: 'REMOVED'; reason: string | null }
 );
 
 export type MarketNotice =
@@ -80,9 +79,6 @@ function memberText(notice: MemberNotice, { item, emoji, locale }: Context): str
     case 'BID_LOST': return m.mkt_dm_bid_lost({ item, amount: notice.amount, emoji }, { locale });
     case 'WON': return m.mkt_dm_won({ item, amount: notice.amount, emoji }, { locale });
     case 'EXPIRED': return m.mkt_dm_expired({ item }, { locale });
-    case 'REMOVED': return notice.reason
-      ? m.mkt_dm_removed_reason({ item, reason: notice.reason }, { locale })
-      : m.mkt_dm_removed({ item }, { locale });
   }
 }
 

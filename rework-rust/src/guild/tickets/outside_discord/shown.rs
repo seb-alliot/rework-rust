@@ -11,7 +11,9 @@ use super::{
     web_form::{ServerInPath, TokenInPath, is_open_on_web, is_server_id, too_many},
 };
 use base_discord_people::identities;
-use base_web::{limits::rate_limiter, request::VisitorIp, response::Failure};
+use base_web::{
+    custom_domain::is_out_of_reach, limits::rate_limiter, request::VisitorIp, response::Failure,
+};
 use base_writing::format::IsoDate;
 use entities_servers::guild;
 use entities_support::{ticket, ticket_web_message as message};
@@ -105,7 +107,9 @@ pub async fn desk(engine: &AEngine, named: &str) -> Result<Desk, Failure> {
         .one(&engine.db)
         .await?;
     let unknown = || refused(StatusCode::NOT_FOUND, "api.audit_server_not_found");
-    let (guild_id, enabled, types, title, description) = server.ok_or_else(unknown)?;
+    let (guild_id, enabled, types, title, description) = server
+        .filter(|(guild_id, ..)| !is_out_of_reach(guild_id))
+        .ok_or_else(unknown)?;
 
     let types = types.as_ref().and_then(Value::as_array);
     let types = types.into_iter().flatten();

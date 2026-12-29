@@ -1,7 +1,7 @@
 //! The addresses this crate answers.
 use runique::prelude::*;
 
-use super::read;
+use super::traefik::read;
 
 pub fn routes() -> Routes {
     urlpatterns! {

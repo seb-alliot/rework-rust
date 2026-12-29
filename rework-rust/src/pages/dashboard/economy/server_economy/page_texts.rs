@@ -117,8 +117,6 @@ pub(super) const TEXTS: &[&str] = &[
     "eco_item_type",
     "eco_limits_desc",
     "eco_limits_title",
-    "eco_market_tax",
-    "eco_market_tax_hint",
     "eco_max_bet",
     "eco_max_bet_hint",
     "eco_max_daily_bets",

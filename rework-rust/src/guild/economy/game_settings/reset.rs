@@ -8,10 +8,16 @@ use crate::{
     answer_of, enter,
     formulaires::Reset,
     many_rows::unequipped,
+    marketplace::{
+        MARKET_BLOCK,
+        closing::{close_all, close_unsellable},
+        notices::{self, News, Notice},
+    },
     objects::item_references::{Change, follow_in_recipes, follow_in_rewards},
     people::title_changes::forget_in_journeys,
     record_write,
 };
+use base_bot::told::after_write::tell_site;
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use entities_games::{
@@ -20,6 +26,7 @@ use entities_games::{
     rpg_quest as quest, rpg_raid as raid, rpg_raid_boss as raid_boss, rpg_title as title,
 };
 use entities_progression::member_level;
+use entities_settings::marketplace_listing as listing;
 use guild_core::{access::InGuild, network::data_server};
 
 /// A database takes so many values in a statement and no more.
@@ -74,12 +81,13 @@ async fn reset_settings(
     Ok(())
 }
 
-/// The items of the server. What names them forgets them, unless it goes too.
+/// The items of the server. What names them forgets them, unless it goes too. Gives what
+/// to tell the members who had made a bid on one.
 async fn reset_items(
     db: &impl ConnectionTrait,
     data_id: &str,
     is_whole: bool,
-) -> Result<(), DbErr> {
+) -> Result<Vec<Notice>, DbErr> {
     let items: Vec<(String, String)> = search!(item::Entity => GuildId eq data_id)
         .into_select()
         .select_only()
@@ -96,9 +104,20 @@ async fn reset_items(
         .filter(player::Column::GuildId.eq(data_id))
         .exec(db)
         .await?;
+    let refunded = close_unsellable(db, listing::Column::ItemId.in_subquery(of_server)).await?;
+    let names: HashMap<&str, &String> =
+        items.iter().map(|(id, name)| (id.as_str(), name)).collect();
+    let lost = refunded.into_iter().map(|listing| Notice {
+        item_name: names
+            .get(listing.item_id.as_str())
+            .map(|name| name.to_string()),
+        listing,
+        news: News::BidLost,
+    });
+    let lost = lost.collect();
     clear::<item::Entity>(db, item::Column::GuildId, data_id).await?;
     if is_whole {
-        return Ok(());
+        return Ok(lost);
     }
     if !items.is_empty() {
         let change = Change {
@@ -113,7 +132,7 @@ async fn reset_items(
         .filter(config::Column::GuildId.eq(data_id))
         .exec(db)
         .await?;
-    Ok(())
+    Ok(lost)
 }
 
 /// The monsters of the server: the shipped ones come back by themselves.
@@ -220,9 +239,11 @@ pub async fn reset_game(
     let includes = |other: &str| is_whole || part == other;
 
     let transaction = db.begin().await?;
-    if includes("items") {
-        reset_items(&transaction, data_id, is_whole).await?;
-    }
+    let lost_bids = if includes("items") {
+        reset_items(&transaction, data_id, is_whole).await?
+    } else {
+        Vec::new()
+    };
     if includes("guilds") {
         clear::<team::Entity>(&transaction, team::Column::GuildId, data_id).await?;
     }
@@ -240,6 +261,7 @@ pub async fn reset_game(
         reset_titles(&transaction, data_id).await?;
     }
     let (players, coins) = if includes("profiles") {
+        close_all(&transaction, data_id).await?;
         reset_players(&transaction, data_id).await?
     } else {
         (0, 0)
@@ -248,6 +270,10 @@ pub async fn reset_game(
         reset_settings(&transaction, data_id, is_whole).await?;
     }
     transaction.commit().await?;
+    if includes("profiles") {
+        tell_site(&member.guild_id, MARKET_BLOCK);
+    }
+    notices::tell(db, &member.guild_id, data_id, lost_bids);
 
     let mut details = format!("Composant réinitialisé : {label}");
     if players > 0 {

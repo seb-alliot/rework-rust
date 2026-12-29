@@ -8,7 +8,6 @@ import { upsertRetryingRace } from '../../../utils/upsertRetry.js';
 import { logger } from '../../../utils/logger.js';
 import { fetchExternal } from '../../../utils/http.js';
 import { SecretBoxUnavailableError, openSecret, sealSecret } from '../../../utils/secretBox.js';
-import { forgetBranding } from '../../../utils/branding.js';
 import { getDefaultInstance } from '../../../utils/instanceResolver.js';
 import { refreshGuildOwnership } from '../../../utils/guildOwnership.js';
 import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
@@ -497,22 +496,6 @@ export function createCustomBotRouter(client: Client) {
     } catch (err) {
       logger.error('CustomBot', 'Stop error:', err);
       return fail(c, err, 'Erreur lors de l\'arrêt', 'CustomBot');
-    }
-  });
-
-  router.post(`${base}/custom-bot/branding`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const hideBranding = (await readBody(c))?.hideBranding;
-      if (typeof hideBranding !== 'boolean') return send(c, { error: 'Valeur invalide' }, 400);
-      await prisma.guild.update({ where: { id: guildId }, data: { hideBranding } });
-      await forgetBranding(guildId);
-
-      audit(guildId, c.var.dashboardUser, 'Nom Kotbo', hideBranding ? 'Nom Kotbo retiré des messages Discord.' : 'Nom Kotbo réaffiché.');
-      return send(c, { ok: true });
-    } catch (err) {
-      logger.error('CustomBot', 'Branding error:', err);
-      return fail(c, err, 'Erreur lors de l\'enregistrement', 'CustomBot');
     }
   });
 

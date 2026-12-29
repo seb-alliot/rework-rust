@@ -424,6 +424,11 @@ const KNOWN: &[Known] = &[
     ("arc_sea_ended", "api_err_arc_sea_ended", &[]),
     ("arc_bad_settings", "api_err_arc_bad_settings", &[]),
     ("arc_channel_missing", "api_err_bday_channel_missing", &[]),
+    ("mar_forbidden", "api_err_forbidden", &[]),
+    ("mar_bad_settings", "api_err_arc_bad_settings", &[]),
+    ("mar_channel_missing", "api_err_bday_channel_missing", &[]),
+    ("mar_price_range", "api_err_mar_price_range", &[]),
+    ("mar_listing_closed", "api_err_mar_listing_closed", &[]),
 ];
 
 /// The text of `code`; `None` for one it doesn't know.

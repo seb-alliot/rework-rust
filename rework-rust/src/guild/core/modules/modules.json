@@ -148,17 +148,6 @@
     "settingsPath": "/security/sanctions/appeals"
   },
   {
-    "key": "codepolice",
-    "name": "Code Police",
-    "description": "Vérification de la syntaxe et des bonnes pratiques sur les extraits de code.",
-    "category": "moderation",
-    "icon": "Code",
-    "legacyField": "codePoliceEnabled",
-    "aliases": [
-      "code_police"
-    ]
-  },
-  {
     "key": "security_verification",
     "name": "Vérification de sécurité",
     "description": "Captcha et parcours de vérification à l'arrivée des membres.",
@@ -581,17 +570,6 @@
     "defaultEnabled": true,
     "settingsPath": "/embed-builder",
     "free": true
-  },
-  {
-    "key": "translation",
-    "name": "Traduction automatique",
-    "description": "Traduction à la demande des messages vers la langue configurée.",
-    "category": "content",
-    "icon": "Languages",
-    "legacyField": "translationEnabled",
-    "aliases": [
-      "traduction"
-    ]
   },
   {
     "key": "digest",

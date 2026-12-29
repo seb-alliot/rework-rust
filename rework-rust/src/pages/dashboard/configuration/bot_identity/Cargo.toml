@@ -14,6 +14,8 @@ base_bot.workspace = true
 base_web.workspace = true
 dashboard_frame.workspace = true
 forms_custom_bot.workspace = true
+guild_custom_domains.workspace = true
+guild_settings.workspace = true
 tools.workspace = true
 
 runique.workspace = true

@@ -46,6 +46,8 @@ struct IdentityPage {
     is_missing: bool,
     allowed: bool,
     running_without_plan: bool,
+    /// Whether the messages on Discord no longer say "Kotbo".
+    hides_kotbo_name: bool,
     own_on: bool,
     has_token: bool,
     is_running: bool,
@@ -183,6 +185,7 @@ fn page_of(
         is_missing,
         allowed,
         running_without_plan: !allowed && answer.is_running,
+        hides_kotbo_name: answer.hide_branding,
         own_on: config.enabled,
         has_token,
         is_running: config.is_running,

@@ -5,8 +5,6 @@ use runique::prelude::*;
 use super::answers::{Answers, Billing, Customer, ErrorGroup, Health, Stats};
 use tools::writing::translated_texts::{number, text, text_with};
 
-/// Past it, the bot is about to run out of memory.
-const FULL_MEMORY: i64 = 85;
 /// Past it, a command may expire before its answer, in milliseconds.
 pub const SLOW_PING: i64 = 250;
 /// A memory that grew this much over the period looks like a leak, in percent.
@@ -51,10 +49,6 @@ impl Todo {
 fn one_or_many(count: usize, one: &str, many: &str) -> String {
     let name = if count == 1 { one } else { many };
     text_with(name, &[("n", &number(count as i64))])
-}
-
-pub fn is_memory_full(stats: &Stats) -> bool {
-    stats.heap_percent() > Some(FULL_MEMORY)
 }
 
 pub fn todos(answers: &Answers) -> Vec<Todo> {
@@ -103,15 +97,7 @@ fn of_bot(stats: Option<&Stats>, health: Option<&Health>) -> Vec<Todo> {
         Some(_) => {}
     }
     let growth = health.and_then(memory_growth);
-    if let Some(stats) = stats.filter(|stats| is_memory_full(stats)) {
-        let percent = number(stats.heap_percent().unwrap_or_default());
-        todos.push(Todo::danger(
-            "cpu",
-            text_with("cns_todo_memory", &[("n", &percent)]),
-            text("cns_todo_memory_desc"),
-            "/admin/shards",
-        ));
-    } else if let Some(growth) = growth.filter(|growth| *growth > LEAKING) {
+    if let Some(growth) = growth.filter(|growth| *growth > LEAKING) {
         let percent = number(growth.round() as i64);
         todos.push(Todo::warning(
             "trending-up",

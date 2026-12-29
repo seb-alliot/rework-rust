@@ -63,7 +63,6 @@ import {
   isPrivilegedCommandExecutor,
   normalizeCommandRestrictions,
 } from './utils/commandAccess.js';
-import { registerCodePoliceListener } from './events/codePolice.js';
 import { registerAdvancedLogsListener } from './events/advancedLogs.js';
 import { registerCloseSourceWarningListener } from './events/closeSourceWarning.js';
 import { registerNicknameModerationListener } from './events/nicknameModeration.js';
@@ -558,7 +557,6 @@ client.once(Events.ClientReady, async (c) => {
   // serveurs où le module est allumé. Les écouteurs sans module (avertissement
   // code source, rôle de tag serveur) gardent le client brut.
   client.setMaxListeners(30);
-  registerCodePoliceListener(scopeClientToModule(client, 'codepolice'));
   registerAdvancedLogsListener(scopeClientToModule(client, 'logs'));
   registerCloseSourceWarningListener(client);
   registerNicknameModerationListener(scopeClientToModule(client, 'nickname_moderation'));
@@ -1072,7 +1070,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
     interactionFailed = true;
     captureException(err, 'interaction-create');
-    logger.error('Event', 'InteractionCreate error:', err);
+    // Sans l'origine, une erreur Discord ne dit pas quel écran a échoué. La cellule de
+    // suivi reste anonyme : son nom accolé à l'utilisateur désignerait un signalement.
+    const origin = 'commandName' in interaction ? `/${interaction.commandName}`
+      : 'customId' in interaction ? interaction.customId.split(':').slice(0, 2).join(':')
+      : 'inconnue';
+    logger.error('Event', `InteractionCreate error (${/confidential|wellbeing/.test(origin) ? 'privé' : origin}):`, err);
     try {
       // « Une erreur est survenue » ne disait ni quoi faire, ni si cela
       // valait la peine de reessayer. Une base injoignable, une permission

@@ -4,7 +4,7 @@ use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::{address_of, builder_of, responses_of};
-use base_settings::SETTINGS;
+use base_web::custom_domain::dashboard_url;
 use guild_custom_forms::formulaires::{MOST_STEPS, RecruitmentSteps};
 use tools::{forms::form_choices::SelectOption, writing::translated_texts::text};
 
@@ -125,7 +125,7 @@ impl Card {
     pub fn of(form: Form, hierarchies: &[Hierarchy], guild_id: &str, zone: &Tz) -> Self {
         let must_need_discord = form.is_recruitment || form.max_submissions_per_user.is_some();
         Self {
-            address: format!("{}/form/{}", SETTINGS.dashboard_url, form.id),
+            address: format!("{}/form/{}", dashboard_url(), form.id),
             submissions: form.count.submissions,
             needs_discord: must_need_discord || form.requires_discord_auth,
             must_need_discord,

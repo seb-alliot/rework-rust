@@ -43,6 +43,7 @@ pub(super) const TEXTS: &[&str] = &[
     "d7_confirm",
     "d7_confirm_required",
     "d7_current",
+    "d7_member",
     "d7_moderator",
     "d7_navigate",
     "d7_no_server_found",

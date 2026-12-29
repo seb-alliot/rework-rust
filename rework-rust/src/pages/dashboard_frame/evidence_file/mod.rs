@@ -11,7 +11,7 @@ use runique::{
 
 use crate::rendered;
 use base_auth::signed_in::SignedIn;
-use base_settings::SETTINGS;
+use base_web::custom_domain::dashboard_url;
 use frontend::link_preview;
 use guild_moderation::written_reports::evidence_access;
 use tools::{
@@ -155,7 +155,7 @@ impl Evidence {
             share: access.share.map(|share| {
                 format!(
                     "{}/sanction-evidence/{file_id}?share={share}",
-                    SETTINGS.dashboard_url
+                    dashboard_url()
                 )
             }),
             ..Self::default()

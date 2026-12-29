@@ -8,6 +8,7 @@ use redis::{AsyncCommands, RedisError, aio::ConnectionManager};
 use runique::{axum::http, prelude::*};
 
 use super::{
+    application::application_visited,
     cipher::{Encrypted, decrypt, encrypt},
     cookies::session_id_of,
 };
@@ -194,7 +195,7 @@ async fn load_session(
         delete_session(redis, id).await?;
         return Ok(None);
     };
-    let tokens = match oauth::renew(&refresh_token).await {
+    let tokens = match oauth::renew(&application_visited()?, &refresh_token).await {
         Ok(tokens) => tokens,
         Err(DiscordError::Refused(_)) => {
             // The bot shares the sessions: it may have renewed this one first.

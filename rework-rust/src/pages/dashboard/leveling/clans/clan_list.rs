@@ -7,7 +7,7 @@ use super::{
     answer::{Clan, Overview, Task},
     next_season, season_badge, version_of,
 };
-use base_settings::SETTINGS;
+use base_web::custom_domain::dashboard_url;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_clans::formulaires::{ClanDetails, ClansSettings, Rebalancing};
 use tools::{
@@ -160,7 +160,7 @@ pub fn load(
         form: request.form(ClansSettings::NAME),
         details: request.form(ClanDetails::NAME),
         version,
-        public_page: format!("{}/{}/clan-rpg", SETTINGS.dashboard_url, visit.guild_id()),
+        public_page: format!("{}/{}/clan-rpg", dashboard_url(), visit.guild_id()),
         assigns_on_join: overview.clan_auto_assign_on_join,
         sends_digest: overview.clan_weekly_digest,
         without_headquarters: if lacking.is_empty() {

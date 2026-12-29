@@ -1659,7 +1659,6 @@ dependencies = [
  "forms_administration",
  "frontend",
  "guild_core",
- "guild_custom_domains",
  "guild_moderation",
  "guild_settings",
  "guild_setup",
@@ -3073,12 +3072,13 @@ dependencies = [
 name = "guild_custom_domains"
 version = "0.1.0"
 dependencies = [
- "base_cache",
  "base_security",
  "base_settings",
  "base_web",
+ "base_writing",
  "entities_servers",
  "entities_settings",
+ "entities_team",
  "guild_core",
  "reqwest",
  "runique",
@@ -6032,6 +6032,8 @@ dependencies = [
  "base_web",
  "dashboard_frame",
  "forms_custom_bot",
+ "guild_custom_domains",
+ "guild_settings",
  "runique",
  "serde",
  "tools",
@@ -6104,7 +6106,6 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
- "base_settings",
  "base_web",
  "base_writing",
  "dashboard_frame",
@@ -6151,7 +6152,6 @@ name = "page_custom_forms"
 version = "0.1.0"
 dependencies = [
  "base_bot",
- "base_settings",
  "base_web",
  "dashboard_frame",
  "guild_core",
@@ -6387,7 +6387,6 @@ dependencies = [
 name = "page_giveaways"
 version = "0.1.0"
 dependencies = [
- "base_settings",
  "base_web",
  "dashboard_frame",
  "guild_core",
@@ -6410,7 +6409,6 @@ dependencies = [
  "guild_absences",
  "guild_analytics",
  "guild_core",
- "guild_custom_domains",
  "guild_home",
  "guild_preferences",
  "guild_staff",
@@ -6498,7 +6496,6 @@ dependencies = [
 name = "page_lotteries"
 version = "0.1.0"
 dependencies = [
- "base_settings",
  "base_web",
  "base_writing",
  "dashboard_frame",
@@ -6540,6 +6537,7 @@ version = "0.1.0"
 dependencies = [
  "base_web",
  "dashboard_frame",
+ "guild_core",
  "guild_economy",
  "runique",
  "serde",
@@ -6582,7 +6580,6 @@ name = "page_member_levels"
 version = "0.1.0"
 dependencies = [
  "base_bot",
- "base_settings",
  "base_web",
  "dashboard_frame",
  "form_shared",
@@ -6853,7 +6850,6 @@ name = "page_prestige"
 version = "0.1.0"
 dependencies = [
  "base_bot",
- "base_settings",
  "base_web",
  "dashboard_frame",
  "form_shared",
@@ -6942,7 +6938,6 @@ name = "page_recruitment"
 version = "0.1.0"
 dependencies = [
  "base_discord",
- "base_settings",
  "base_web",
  "dashboard_frame",
  "guild_core",
@@ -7023,7 +7018,6 @@ dependencies = [
 name = "page_rpg"
 version = "0.1.0"
 dependencies = [
- "base_settings",
  "base_web",
  "dashboard_frame",
  "form_shared",
@@ -7149,7 +7143,6 @@ dependencies = [
 name = "page_server_economy"
 version = "0.1.0"
 dependencies = [
- "base_settings",
  "base_web",
  "base_writing",
  "dashboard_frame",
@@ -7460,7 +7453,6 @@ dependencies = [
 name = "page_tournaments"
 version = "0.1.0"
 dependencies = [
- "base_settings",
  "base_web",
  "dashboard_frame",
  "form_shared",
@@ -7943,7 +7935,6 @@ dependencies = [
  "base_settings",
  "base_web",
  "frontend",
- "guild_custom_domains",
  "runique",
  "telemetry",
 ]

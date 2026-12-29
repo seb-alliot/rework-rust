@@ -8,11 +8,21 @@ use super::{
     item_references::{Change, follow_in_recipes, follow_in_rewards},
     items::item_as_json,
 };
-use crate::{answer_of, enter, formulaires::Item, many_rows::unequipped, record_write, refused};
+use crate::{
+    answer_of, enter,
+    formulaires::Item,
+    many_rows::unequipped,
+    marketplace::{
+        closing::close_unsellable,
+        notices::{self, News, Notice},
+    },
+    record_write, refused,
+};
 use base_database::db::short_id;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_games::rpg_item::{ActiveModel, Column, Entity};
+use entities_settings::marketplace_listing as listing;
 use guild_core::{access::InGuild, network::data_server};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
@@ -129,12 +139,20 @@ pub async fn remove(
     Entity::delete_by_id(item_id.as_str())
         .exec(&transaction)
         .await?;
+    let about = listing::Column::ItemId.eq(item_id.as_str());
+    let refunded = close_unsellable(&transaction, about).await?;
     let change = Change {
         from: HashSet::from([name.as_str()]),
         to: None,
     };
     let monsters = follow(&transaction, &data_id, &change).await?;
     transaction.commit().await?;
+    let lost = refunded.into_iter().map(|listing| Notice {
+        listing,
+        item_name: Some(name.clone()),
+        news: News::BidLost,
+    });
+    notices::tell(db, &member.guild_id, &data_id, lost.collect());
 
     let mut details = format!("Objet {name} supprimé.");
     if wearers > 0 {

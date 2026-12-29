@@ -12,6 +12,7 @@ pub mod fishing;
 pub mod formulaires;
 pub mod game_settings;
 mod many_rows;
+pub mod marketplace;
 pub mod objects;
 pub mod people;
 pub mod public_page;

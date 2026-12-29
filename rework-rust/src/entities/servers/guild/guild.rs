@@ -89,9 +89,6 @@ model! {
         digest_role_id: text [nullable],
         digest_custom_text: text [nullable],
 
-        translation_enabled: bool [default: false],
-        default_translate_to: text [default: "FR"],
-
         // Langue des réponses du bot sur ce serveur (override de la locale Discord).
         // null = pas de préférence explicite, on retombe sur interaction.locale/guildLocale.
         language: text [nullable],
@@ -105,8 +102,6 @@ model! {
         global_exclude_keywords: array(text) [nullable, default: []],
         global_ignored_keywords: array(text) [nullable, default: []],
         preferences_migrated: bool [default: false],
-
-        code_police_enabled: bool [default: false],
 
         auto_nickname_moderation_enabled: bool [default: false],
         nickname_moderation_whitelist: array(text) [nullable, default: []],

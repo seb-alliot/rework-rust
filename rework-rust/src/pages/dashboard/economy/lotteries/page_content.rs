@@ -11,8 +11,7 @@ use crate::{
     sales::{SalesPage, SalesReader},
     tabs_and_facts::{Fact, facts, tabs},
 };
-use base_settings::SETTINGS;
-use base_web::response::Failure;
+use base_web::{custom_domain::dashboard_url, response::Failure};
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
     people::assignable_roles::AssignableRoles,
@@ -141,7 +140,7 @@ pub(super) async fn show(
     let page = LotteriesPage {
         is_off: state.is_off(MODULE),
         module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
-        public_address: format!("{}/{}{PATH}", SETTINGS.dashboard_url, visit.guild_id()),
+        public_address: format!("{}/{}{PATH}", dashboard_url(), visit.guild_id()),
         address: &address,
         opens: format!("{list}{}", if list.contains('?') { '&' } else { '?' }),
         closes_to: list,

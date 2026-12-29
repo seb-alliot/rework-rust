@@ -8,17 +8,15 @@ import { read } from 'kotbo/read';
 const REFRESH = 30_000;
 /** What was read last, for the next page not to ask again. */
 const KEPT_KEY = 'kotbo_console_health';
-const FULL_MEMORY = 85;
 const SLOW_PING = 250;
 const said = JSON.parse(document.body.dataset.healthSaid);
 
 const filled = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
 
 /** `tone`: `ok`, `warn` or `bad`. */
-function judged({ online, count, ping, heap }) {
+function judged({ online, count, ping }) {
   const off = count - online;
   if (off > 0) return { tone: 'bad', label: filled(off === 1 ? said.cns_health_shard_off : said.cns_health_shards_off, { n: off }) };
-  if (heap > FULL_MEMORY) return { tone: 'warn', label: filled(said.cns_health_memory, { n: heap }) };
   if (ping > SLOW_PING) return { tone: 'warn', label: filled(said.cns_health_latency, { n: ping }) };
   return { tone: 'ok', label: said.cns_health_ok };
 }
@@ -37,11 +35,9 @@ function tell({ tone, label }, health) {
 async function readHealth() {
   try {
     const { onlineShardCount: online = 0, shardCount: count = 0, averageShardPing: ping = 0, memoryUsage = {} } = await read('/api/admin/stats');
-    const { heapUsed = 0, heapTotal = 0, rss = 0 } = memoryUsage;
-    // Bun counts in `heapUsed` memory that isn't in `heapTotal`: above it, the share means nothing.
-    const heap = heapTotal > 0 && heapUsed <= heapTotal ? Math.round((heapUsed / heapTotal) * 100) : 0;
+    const { rss = 0 } = memoryUsage;
     // A bot Discord hasn't answered yet says -1.
-    const health = { online, count, ping: ping < 0 ? '–' : ping, heap, memory: Math.round(rss / 1024 / 1024) };
+    const health = { online, count, ping: ping < 0 ? '–' : ping, memory: Math.round(rss / 1024 / 1024) };
     sessionStorage.setItem(KEPT_KEY, JSON.stringify({ at: Date.now(), health }));
     tell(judged(health), health);
   } catch {

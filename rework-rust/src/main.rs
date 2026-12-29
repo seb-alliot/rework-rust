@@ -70,6 +70,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .layer(from_fn(bot::blocked_instance::refuse_while_blocked))
                         .layer(map_response(frontend::allow_outside_images))
                         .layer(map_response(bot::presence::tell_pages))
+                        // The outermost: a server's own domain opens little else.
+                        .layer(from_fn(guild_custom_domains::check_host))
                 })
                 // Small JSON answers gain a few bytes and cost a third of the
                 // throughput: only what fills a packet is compressed.
@@ -79,8 +81,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 // every new visitor was then refused.
                 .with_session_memory_limit(128 * 1024 * 1024, 256 * 1024 * 1024)
                 .with_session_cleanup_interval(5)
+                // Checked by `check_host`, which knows the servers' own domains too.
+                // The list still tells where a page may redirect.
                 .with_allowed_hosts(|h| {
-                    h.host(format!("localhost:{port}"))
+                    h.enabled(false)
+                        .host(format!("localhost:{port}"))
                         .host(format!("127.0.0.1:{port}"))
                         // Where signing in redirects: Runique refuses the others.
                         .host("discord.com")
@@ -100,6 +105,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .await
         .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?;
 
+    guild_custom_domains::keep_read(app.engine.db.clone()).await;
     let bot = typescript_bot::start().await;
     let stopped = app.run().await;
     telemetry::flush().await;

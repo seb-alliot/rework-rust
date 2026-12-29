@@ -17,10 +17,9 @@ pub mod writes;
 use runique::chrono::{Datelike, Timelike};
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
-use base_web::response::Failure;
+use base_web::{custom_domain::visited, response::Failure};
 use blocks::Block;
 use dashboard_frame::visit::member_visit::Visit;
-use guild_custom_domains::owner_visited;
 use home_blocks::{
     activity_card::{Measure, Period},
     todo_list::{PutAside, Todo},
@@ -169,11 +168,10 @@ pub async fn home(
     let layout = layout::complete(saved.layout.as_ref());
     // A layout saved before a right was withdrawn keeps the block: it isn't shown.
     let shown = layout.iter().filter(|item| item.visible).cloned().collect();
-    let ((todo, summary), agenda, blocks, owner) = tokio::join!(
+    let ((todo, summary), agenda, blocks) = tokio::join!(
         opened.waiting(&engine, &visit, saved.aside),
         Agenda::ask(&visit, &opened.state, &opened.zone),
         opened.first_blocks(&engine, &visit, &asked, shown),
-        owner_visited(&engine.db, visit.headers()),
     );
     let blocks = blocks?;
     let now = Utc::now().with_timezone(&opened.zone);
@@ -189,7 +187,7 @@ pub async fn home(
         summary,
         is_part: false,
         picture: Picture::of_day(now.weekday().num_days_from_sunday() as usize),
-        is_white_label: owner?.is_some(),
+        is_white_label: visited().is_some(),
         support: SUPPORT,
         vote: VOTE,
         todo,

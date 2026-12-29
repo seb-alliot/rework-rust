@@ -32,8 +32,6 @@ export async function isBrandingHidden(guildId: string | null | undefined): Prom
   }
 }
 
-export const forgetBranding = (guildId: string) => cache.delete(cacheKey(guildId));
-
 // Ni `@Kotbo`, ni `kotbo.fr`, ni `Kotbo-Bot` : seulement le nom écrit seul.
 const NAME = /(?<![\w./@-])Kotbo(?![\w/-]|\.\w)/;
 const LOGO = /(?:<a?:ktb_logo:\d+>|🔮(?=\s*Kotbo))\s*/g;

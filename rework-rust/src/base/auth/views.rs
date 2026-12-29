@@ -9,6 +9,7 @@ use runique::{
 };
 
 use super::{
+    application::application_visited,
     cookies::{
         ATTRIBUTION_COOKIE, RETURN_COOKIE, STATE_COOKIE, VERIFIER_COOKIE, cookie_value,
         expired_oauth_cookies, expired_session_cookies, oauth_cookie, session_cookie,
@@ -20,6 +21,7 @@ use base_discord::requests::oauth;
 use base_security::crypto::random_text;
 use base_settings::SETTINGS;
 use base_web::{
+    custom_domain,
     request::{is_from_dashboard, non_empty, valid_discord_id},
     response::{json_error, missing_settings_response, redirect_with_cookies, set_cookies},
 };
@@ -70,11 +72,14 @@ fn send_to_discord(return_to: Option<String>, scope: &str) -> Response {
     if !missing.is_empty() {
         return missing_settings_response(&missing);
     }
+    let Ok(application) = application_visited() else {
+        return redirect_to_dashboard("/login?error=auth_failed", &[]);
+    };
     let (Some(state), Some(verifier)) = (random_text::<24>(), random_text::<48>()) else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
     let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
-    let Some(url) = oauth::authorize_url(scope, &state, &challenge) else {
+    let Some(url) = oauth::authorize_url(&application, scope, &state, &challenge) else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
     let return_to = safe_dashboard_path(return_to);
@@ -127,7 +132,14 @@ pub async fn callback(
         Ok(id) => {
             let mut cookies = expired_oauth_cookies();
             cookies.push(session_cookie(&id));
-            redirect_to_dashboard(&safe_dashboard_path(return_to), &cookies)
+            let mut landing = safe_dashboard_path(return_to);
+            // A server's own domain has that server's dashboard for home.
+            if landing == "/"
+                && let Some(domain) = custom_domain::visited()
+            {
+                landing = format!("/dashboard/{}", domain.guild_id);
+            }
+            redirect_to_dashboard(&landing, &cookies)
         }
         Err(error) => {
             tracing::error!(%error, "connexion Discord impossible");
@@ -137,7 +149,7 @@ pub async fn callback(
 }
 
 async fn sign_in(engine: &AEngine, code: &str, verifier: &str) -> Result<String, SessionError> {
-    let tokens = oauth::exchange(code, verifier).await?;
+    let tokens = oauth::exchange(&application_visited()?, code, verifier).await?;
     let user = oauth::signed_in_user(&tokens.access_token).await?;
     open_session(engine, user, &tokens).await
 }
@@ -215,5 +227,8 @@ fn safe_dashboard_path(path: Option<String>) -> String {
 }
 
 fn redirect_to_dashboard(path: &str, cookies: &[String]) -> Response {
-    redirect_with_cookies(&format!("{}{path}", SETTINGS.dashboard_url), cookies)
+    redirect_with_cookies(
+        &format!("{}{path}", custom_domain::dashboard_url()),
+        cookies,
+    )
 }

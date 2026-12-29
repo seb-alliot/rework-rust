@@ -4,8 +4,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, Config, MODULE, PART, PATH, Saved, TEMPLATE, Tab, page_texts::TEXTS};
 use crate::tabs::{Read, Shown};
-use base_settings::SETTINGS;
-use base_web::response::Failure;
+use base_web::{custom_domain::dashboard_url, response::Failure};
 use dashboard_frame::{
     economy::currency::Currency,
     layout::{
@@ -144,7 +143,7 @@ pub(super) async fn show(
         module: PageModule::of(&state, id, MODULE, PATH),
         may_manage,
         tabs: tabs(id, tab),
-        public_page: format!("{}/{id}/clan-rpg", SETTINGS.dashboard_url),
+        public_page: format!("{}/{id}/clan-rpg", dashboard_url()),
         closes_to: match asked.search() {
             search if search.is_empty() => addresses.tab.clone(),
             search => format!("{}?{search}", addresses.tab),

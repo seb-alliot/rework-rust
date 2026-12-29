@@ -1,6 +1,8 @@
 //! The texts the templates read.
 pub const TEXTS: &[&str] = &[
     "banner_unsaved_leave",
+    "cbd_branding_desc",
+    "cbd_branding_title",
     "cbd_cancel",
     "cbd_connect",
     "cbd_dns_check",

@@ -1,6 +1,6 @@
 //! The enchantments put on the gear (`rpgEnchantments.ts`): what each tier of
 //! them gives. Their names and texts are in the item form of `guild_economy`.
-use runique::prelude::serde_json::Value;
+use runique::prelude::serde_json::{Value, json};
 
 use super::bonuses::Bonuses;
 use crate::chance::js_numbers::floor_i32;
@@ -25,21 +25,36 @@ fn first_tier(id: &str) -> Option<Bonuses> {
     Some(bonuses)
 }
 
-/// Adds the enchantments written on a piece: `[{ id, tier }]`. What can't be
-/// read is left out, and an enchantment counts once.
-pub(super) fn add_written(total: &mut Bonuses, written: &Value) {
-    let mut seen: Vec<&str> = Vec::new();
+/// The enchantments written on a piece: `[{ id, tier }]`. What can't be read is left out,
+/// and an enchantment counts once.
+fn known(written: &Value) -> Vec<(&str, i32, Bonuses)> {
+    let mut found: Vec<(&str, i32, Bonuses)> = Vec::new();
     for one in written.as_array().into_iter().flatten() {
         let Some(id) = one.get("id").and_then(Value::as_str) else {
             continue;
         };
         let tier = one.get("tier").and_then(Value::as_f64).map_or(0, floor_i32);
-        if tier < 1 || seen.contains(&id) {
+        if tier < 1 || found.iter().any(|(seen, ..)| *seen == id) {
             continue;
         }
         if let Some(bonuses) = first_tier(id) {
-            seen.push(id);
-            total.add(&bonuses, f64::from(Ord::min(tier, MOST_TIER)));
+            found.push((id, Ord::min(tier, MOST_TIER), bonuses));
         }
     }
+    found
+}
+
+/// Adds the enchantments written on a piece.
+pub(super) fn add_written(total: &mut Bonuses, written: &Value) {
+    for (_, tier, bonuses) in known(written) {
+        total.add(&bonuses, f64::from(tier));
+    }
+}
+
+/// The enchantments written on a piece, without what the game doesn't know.
+pub fn cleaned(written: &Value) -> Vec<Value> {
+    known(written)
+        .into_iter()
+        .map(|(id, tier, _)| json!({ "id": id, "tier": tier }))
+        .collect()
 }

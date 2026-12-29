@@ -7,7 +7,7 @@ use super::{
 };
 use crate::server::events::{Header, Notice, notice_of, state_of};
 use base_bot::relay::Refusal;
-use base_settings::SETTINGS;
+use base_web::custom_domain::dashboard_url;
 use tools::writing::{
     kept_texts::kept_texts,
     translated_texts::{Texts, text, text_with},
@@ -170,7 +170,7 @@ impl Shown {
                 "qz_ranking"
             }),
             leaders: (is_screen || is_over || !leaders.is_empty()).then_some(leaders),
-            join: (is_screen && !is_over).then(|| format!("{}{path}", SETTINGS.dashboard_url)),
+            join: (is_screen && !is_over).then(|| format!("{}{path}", dashboard_url())),
             header: Header {
                 server: answer.guild_name,
                 server_icon: answer.guild_icon,

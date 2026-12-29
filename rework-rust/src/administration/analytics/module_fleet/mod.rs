@@ -15,9 +15,7 @@ use guild_core::modules::{self, MODULES};
 use module_use::{activations, module_runs, used, used_by};
 
 /// The names the usage was first counted under, with their module's key.
-const OLDER_NAMES: [(&str, &str); 12] = [
-    ("codePolice", "codepolice"),
-    ("translation", "translation"),
+const OLDER_NAMES: [(&str, &str); 10] = [
     ("sanction", "sanctions"),
     ("nicknameModeration", "nickname_moderation"),
     ("autoThread", "auto_thread"),

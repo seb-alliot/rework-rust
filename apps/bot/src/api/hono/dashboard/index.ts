@@ -24,7 +24,6 @@ import { createTranscriptsRouter } from '../../routes/dashboard/transcripts.js';
 import { createSocialFollowsRouter } from '../../routes/dashboard/modules/social-follows.js';
 import { createArchipelagoRouter } from '../../routes/dashboard/archipelago.js';
 import { createBirthdaysRouter } from '../../routes/dashboard/birthdays.js';
-import { createMarketplaceRouter } from '../../routes/dashboard/marketplace.js';
 import { createWorkflowsRouter } from '../../routes/dashboard/workflows.js';
 import { createBackupsRouter } from '../../routes/dashboard/backups.js';
 import { createMemberProfileRouter } from '../../routes/dashboard/memberProfile.js';
@@ -48,7 +47,6 @@ export function createDashboardRouter(client: Client) {
   router.route('/', createWorkflowsRouter(client));
   router.route('/', createBirthdaysRouter(client));
   router.route('/', createArchipelagoRouter(client));
-  router.route('/', createMarketplaceRouter(client));
   router.route('/', createSocialFollowsRouter(client));
   router.route('/', createTicketHelpdeskRouter(client));
   router.route('/', createTicketsRouter(client));

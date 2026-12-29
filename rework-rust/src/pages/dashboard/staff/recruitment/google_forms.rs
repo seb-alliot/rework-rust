@@ -3,7 +3,7 @@ use runique::prelude::serde_json::{Value as Json, json};
 use runique::prelude::*;
 
 use super::saved::{FormsAnswer, GoogleForm};
-use base_settings::SETTINGS;
+use base_web::custom_domain::dashboard_url;
 use tools::writing::translated_texts::{number, text, text_with};
 
 /// The questions every new form starts with: their id, their kind and their
@@ -98,7 +98,7 @@ impl GoogleForms {
                     "recruit_applications_received",
                     &[("count", &number(form.received()))],
                 ),
-                link: format!("{}/form/{}", SETTINGS.dashboard_url, form.id),
+                link: format!("{}/form/{}", dashboard_url(), form.id),
                 name: form.name,
                 description: form.description.filter(|written| !written.is_empty()),
                 is_active: form.is_active == Some(true),

@@ -6,7 +6,7 @@
          data-page-part
          hx-target="#cb-own-bot"
          hx-select="#cb-own-bot"
-         hx-select-oob="#cb-head,#cb-alerts,#cb-domain-link,#cb-domain-state,#cb-domain-dns"
+         hx-select-oob="#cb-branding,#cb-head,#cb-alerts,#cb-domain-link,#cb-domain-state,#cb-domain-dns"
          hx-swap="outerHTML show:none">
     {{ <action_form id="cb-changes" address={address} disables="#custom-bot button:not([disabled])" asks_bot={true} hidden={true} /> }}
     {% if identity.next_read %}

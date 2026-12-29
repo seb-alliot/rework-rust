@@ -190,6 +190,8 @@ const TABS: &[(&str, &[Tab])] = &[
         &[
             tab("listings", "mar_tab_listings_label", "grid"),
             tab("history", "mar_tab_history_label", "clock"),
+            tab("stats", "mar_tab_stats", "bar-chart"),
+            tab("settings", "mar_tab_settings", "settings"),
         ],
     ),
     (

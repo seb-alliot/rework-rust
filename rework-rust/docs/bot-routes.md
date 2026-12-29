@@ -582,12 +582,13 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 ## `routes/dashboard/customBot.ts`
 
-8 routes, 4 tables.
+9 routes, 4 tables.
 
 | | Route | Needs |
 |---|---|---|
 | GET | `…/custom-bot` | acts on Discord |
 | PATCH | `…/custom-bot` | acts on Discord |
+| POST | `…/custom-bot/branding` | in Rust only |
 | POST | `…/custom-bot/domain/verify` | acts on Discord |
 | POST | `…/custom-bot/validate` | acts on Discord |
 | POST | `…/custom-bot/start` | acts on Discord |
@@ -1228,11 +1229,17 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 ## `routes/dashboard/marketplace.ts`
 
-1 routes, 7 tables.
+7 routes, 7 tables.
 
 | | Route | Needs |
 |---|---|---|
 | GET | `…/marketplace` | in Rust only |
+| GET | `…/marketplace/listings` | in Rust only |
+| POST | `…/marketplace/listings/:listingId/withdraw` | in Rust only |
+| GET | `…/marketplace/history` | in Rust only |
+| GET | `…/marketplace/stats` | in Rust only |
+| GET | `…/marketplace/settings` | in Rust only |
+| PATCH | `…/marketplace/settings` | in Rust only |
 
 ## `routes/dashboard/mcp.ts`
 
@@ -2005,7 +2012,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 ## `routes/user.ts`
 
-13 routes, 22 tables.
+14 routes, 22 tables.
 
 | | Route | Needs |
 |---|---|---|
@@ -2015,6 +2022,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | POST | `/api/user/rank-card/preview` | draws an image |
 | GET | `/api/user/servers` | in Rust only |
 | GET | `/api/user/guilds` | in Rust only |
+| GET | `/api/user/member-guilds` | in Rust only |
 | GET | `/api/user/me/birthdays` | in Rust only |
 | PUT | `/api/user/me/birthdays/:guildId` | in Rust only |
 | DELETE | `/api/user/me/birthdays/:guildId` | in Rust only |

@@ -388,25 +388,22 @@ export async function placeBid(
   }
 }
 
-/** Qui retire l'annonce : son vendeur, ou le staff depuis le dashboard. */
-type Withdrawer = { sellerId: string } | 'STAFF';
-
 /**
- * Retire une annonce : l'objet revient au vendeur, la mise en cours à l'enchérisseur.
+ * Son vendeur retire une annonce : l'objet revient au vendeur, la mise en cours à l'enchérisseur.
  *
  * L'annonce est réclamée avant tout mouvement. Sans ça, deux clics sur « annuler » -
  * l'annonce n'étant fermée qu'à la fin - rendaient l'objet deux fois et remboursaient
  * l'enchérisseur deux fois : une duplication d'objet à la portée d'un double-clic.
  */
-async function withdrawListing(guildId: string, listingId: string, by: Withdrawer) {
+async function withdrawListing(guildId: string, listingId: string, sellerId: string) {
   const withdrawn = await prisma.$transaction(async (tx) => {
     const listing = await tx.marketplaceListing.findFirst({
-      where: { id: listingId, guildId, status: 'ACTIVE', ...(by === 'STAFF' ? {} : { sellerId: by.sellerId }) },
+      where: { id: listingId, guildId, status: 'ACTIVE', sellerId },
     });
     if (!listing) throw new MarketplacePurchaseError((locale) => m.mkt_err_listing_missing({}, { locale }));
 
     const { bidderId, currentBid } = listing;
-    if (by !== 'STAFF' && bidderId && (await readMarketSettings(tx, guildId)).marketLockBidAuctions) {
+    if (bidderId && (await readMarketSettings(tx, guildId)).marketLockBidAuctions) {
       throw new MarketplacePurchaseError((locale) => m.mkt_err_withdraw_has_bids({}, { locale }));
     }
 
@@ -441,21 +438,9 @@ export async function cancelListing(
   listingId: string,
 ): Promise<{ success: boolean; error?: string; reason?: LocalizedError; listing?: { itemId: string } }> {
   try {
-    return { success: true, listing: await withdrawListing(guildId, listingId, { sellerId: userId }) };
+    return { success: true, listing: await withdrawListing(guildId, listingId, userId) };
   } catch (error) {
     if (error instanceof MarketplacePurchaseError) return marketFailure(error);
-    throw error;
-  }
-}
-
-/** Retrait par le staff, enchère en cours comprise. `null` si l'annonce est déjà close. */
-export async function moderateListing(guildId: string, listingId: string, reason: string | null): Promise<MarketplaceListing | null> {
-  try {
-    const listing = await withdrawListing(guildId, listingId, 'STAFF');
-    notifyMarket({ kind: 'REMOVED', guildId, item: listing, userId: listing.sellerId, reason });
-    return listing;
-  } catch (error) {
-    if (error instanceof MarketplacePurchaseError) return null;
     throw error;
   }
 }

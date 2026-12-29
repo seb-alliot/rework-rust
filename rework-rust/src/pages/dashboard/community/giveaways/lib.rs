@@ -21,8 +21,7 @@ use runique::{
     prelude::*,
 };
 
-use base_settings::SETTINGS;
-use base_web::response::Failure;
+use base_web::{custom_domain::dashboard_url, response::Failure};
 use contests::Card;
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
@@ -277,7 +276,7 @@ async fn show(
         may_manage,
         may_set,
         address,
-        public_address: format!("{}/{}{PATH}", SETTINGS.dashboard_url, visit.guild_id()),
+        public_address: format!("{}/{}{PATH}", dashboard_url(), visit.guild_id()),
         shown,
         entrants,
         known,

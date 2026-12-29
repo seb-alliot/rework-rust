@@ -105,7 +105,7 @@ export function createHonoApp(client: Client): OpenAPIHono {
   app.route('/', createWrappedRouter(client));
   app.route('/', createWrappedAnnounceRouter(client));
   app.route('/', createWrappedDiscordRouter(client));
-  app.route('/', createUserRouter(client));
+  app.route('/', createUserRouter());
   app.route('/', createReportErrorRouter(client));
   app.route('/', createReportFeedbackRouter(client));
   app.route('/', createTicketsRestRouter(client));

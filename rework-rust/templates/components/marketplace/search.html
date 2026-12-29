@@ -1,0 +1,42 @@
+{# The search of the listings and of the past sales. `kind`: the type it keeps, if any.
+   The rest of its filters goes between its tags. #}
+{% component market_search(address: string, search: string, text, kind: string = "") %}
+<form class="market-search"
+      role="search"
+      action="{{ address }}"
+      hx-get="{{ address }}"
+      hx-replace-url="true"
+      hx-trigger="submit, input changed delay:300ms from:find input[type=search], change from:find select"
+      hx-sync="this:replace">
+    {% if kind %}<input type="hidden" name="type" value="{{ kind }}">{% endif %}
+    <input class="input"
+           id="market-search"
+           type="search"
+           name="search"
+           maxlength="100"
+           value="{{ search }}"
+           placeholder="{{ text.mar_search_placeholder }}"
+           aria-label="{{ text.mar_search_placeholder }}">
+    {% if body %}{{ body }}{% endif %}
+</form>
+{% endcomponent market_search %}
+{# What a list shows when it is empty: that nothing matches the search, or `title`. #}
+{% component market_none(search: string, title: string, description: string, icon: string, text) %}
+{% <section_card flush={true}> %}
+{% if search %}
+    {{ <empty_state title={text.mar_no_match} icon="search" /> }}
+{% else %}
+    {{ <empty_state title={title} description={description} icon={icon} /> }}
+{% endif %}
+{% </section_card> %}
+{% endcomponent market_none %}
+{# `pages`: a `Pages` of `pages/dashboard/economy/marketplace/paging.rs`. #}
+{% component market_pages(pages, text) %}
+<nav class="market-pages"
+     aria-label="{{ text.mar_pages }}"
+     hx-boost="true">
+    {{ <button label={text.mar_previous} href={pages.previous or ""} size="sm" icon="chevron-left" disabled={not pages.previous} /> }}
+    <span>{{ pages.position }}</span>
+    {{ <button label={pages.next_label} href={pages.next or ""} size="sm" icon="chevron-right" disabled={not pages.next} /> }}
+</nav>
+{% endcomponent market_pages %}

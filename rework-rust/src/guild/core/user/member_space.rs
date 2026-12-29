@@ -6,6 +6,7 @@ use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
 use crate::public_page::runs;
 use base_discord::{DiscordError, server_content::server};
 use base_discord_people::identities::still_icon_of;
+use base_web::custom_domain::is_closed_here;
 use base_writing::{format::is_discord_id, name_order::place_of};
 
 const ICON: u16 = 64;
@@ -27,7 +28,10 @@ pub async fn offered(
     guild_id: &str,
     module: &str,
 ) -> Result<Option<OfferedServer>, DbErr> {
-    if !is_discord_id(guild_id) || !runs(db, guild_id, module).await? {
+    if !is_discord_id(guild_id)
+        || is_closed_here(guild_id, false)
+        || !runs(db, guild_id, module).await?
+    {
         return Ok(None);
     }
     Ok(joined(user_id, guild_id).await.unwrap_or_else(|error| {
@@ -56,7 +60,10 @@ pub async fn offered_among(
     module: &'static str,
 ) -> Result<Vec<OfferedServer>, DbErr> {
     let user_id: Arc<str> = Arc::from(user_id);
-    let mut to_ask = guild_ids.into_iter();
+    // Decided here: a task on the side doesn't know the domain visited.
+    let mut to_ask = guild_ids
+        .into_iter()
+        .filter(|id| !is_closed_here(id, false));
     let mut answers = JoinSet::new();
     let mut servers = Vec::new();
     loop {

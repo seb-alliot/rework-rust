@@ -17,7 +17,7 @@ use entities_measures::{
 use entities_servers::guild;
 
 /// The names the bot counts its modules under (`KOTBO_MODULES`).
-const MODULES: [&str; 36] = [
+const MODULES: [&str; 34] = [
     "sanction",
     "ticket",
     "staffManagement",
@@ -27,10 +27,8 @@ const MODULES: [&str; 36] = [
     "giveaway",
     "leveling",
     "autoMod",
-    "codePolice",
     "bannedWords",
     "nicknameModeration",
-    "translation",
     "news",
     "welcomeGoodbye",
     "autoResponse",

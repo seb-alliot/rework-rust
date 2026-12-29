@@ -31,37 +31,29 @@ use guild_core::{
 struct Preset {
     key: &'static str,
     label: &'static str,
-    code_police: bool,
     nicknames: bool,
     /// Whether the sanctions follow to the other servers.
     shared_sanctions: bool,
-    translation: bool,
 }
 
 const PRESETS: [Preset; 3] = [
     Preset {
         key: "general",
         label: "Communauté générale",
-        code_police: false,
         nicknames: true,
         shared_sanctions: false,
-        translation: true,
     },
     Preset {
         key: "gaming",
         label: "Gaming/Esport",
-        code_police: true,
         nicknames: true,
         shared_sanctions: true,
-        translation: true,
     },
     Preset {
         key: "dev",
         label: "Dev/Tech",
-        code_police: false,
         nicknames: false,
         shared_sanctions: false,
-        translation: false,
     },
 ];
 
@@ -188,20 +180,14 @@ fn kept_to(command: &str, roles: &[String], user_id: &str) -> Rule {
 impl Preset {
     fn columns(&self) -> guild::ActiveModel {
         guild::ActiveModel {
-            code_police_enabled: Set(self.code_police),
             auto_nickname_moderation_enabled: Set(self.nicknames),
             sanction_sync_enabled: Set(self.shared_sanctions),
-            translation_enabled: Set(self.translation),
             ..Default::default()
         }
     }
 
     /// Their lines decide whether they run: the columns alone would change nothing.
-    fn modules(&self) -> [(&'static str, bool); 3] {
-        [
-            ("codepolice", self.code_police),
-            ("nickname_moderation", self.nicknames),
-            ("translation", self.translation),
-        ]
+    fn modules(&self) -> [(&'static str, bool); 1] {
+        [("nickname_moderation", self.nicknames)]
     }
 }

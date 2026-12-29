@@ -1,159 +1,184 @@
-//! `/dashboard/{guild_id}/marketplace`: what the members sell to each other, and
-//! their past sales on `/history`.
-mod market;
+//! `/dashboard/{guild_id}/marketplace`: what the members sell to each other, their past
+//! sales, what these come to and the rules of the market. The address holds the filters.
+mod answer;
+mod lines;
+mod names;
+mod paging;
 mod routes;
+mod rules;
+mod statistics;
+mod texts;
+mod writes;
 
+pub use routes::routes;
 use runique::{
-    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+    axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
+    prelude::*,
 };
 
+use answer::Overview;
 use base_web::response::Failure;
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
+    people::shown_members::MemberFiles,
     visit::member_visit::{Visit, render_page},
 };
-use guild_economy::objects::marketplace;
-use market::{Content, Market};
+use guild_economy::marketplace::overview;
+use lines::{Listings, Sales};
+use names::Reader;
+use paging::Filters;
+use rules::Rules;
+use statistics::Statistics;
 use tools::{
     answers::route_answers::read_answer,
-    writing::translated_texts::{Texts, texts, without_custom_emoji},
+    figures::measures::PageTab,
+    page::page_links::link_to,
+    writing::translated_texts::{Texts, number, text, texts},
 };
-
-pub use routes::routes;
+pub use writes::{save_rules, withdraw};
 
 const TEMPLATE: &str = "pages/dashboard/economy/marketplace.html";
-
-/// What the tabs change, for htmx.
+/// What the tabs, the filters and the forms change: alone when htmx asks.
 const PART: &str = "pages/dashboard/economy/_marketplace_content.html";
-
 const PATH: &str = "/marketplace";
-
-const HISTORY: &str = "history";
-
 const MODULE: &str = "marketplace";
 
-const TEXTS: &[&str] = &[
-    "mar_active_listings_stat",
-    "mar_empty_history_desc",
-    "mar_empty_history_title",
-    "mar_empty_listings_desc",
-    "mar_empty_listings_title",
-    "mar_load_error",
-    "mar_page_desc",
-    "mar_page_title",
-    "mar_total_tx_stat",
-    "mar_total_volume_stat",
-];
+#[derive(Clone, Copy, PartialEq)]
+enum Tab {
+    Listings,
+    History,
+    Statistics,
+    Rules,
+}
+
+impl Tab {
+    const ALL: [(Self, &'static str, &'static str, &'static str); 4] = [
+        (Self::Listings, "", "mar_tab_listings_label", "grid"),
+        (Self::History, "history", "mar_tab_history_label", "clock"),
+        (Self::Statistics, "stats", "mar_tab_stats", "bar-chart"),
+        (Self::Rules, "settings", "mar_tab_settings", "settings"),
+    ];
+}
 
 #[derive(Deserialize)]
-pub struct Tab {
+pub struct InPath {
     tab: Option<String>,
 }
 
-/// `/marketplace`, as the bot answers it.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Answer {
-    active_listings: Vec<Listing>,
-    recent_transactions: Vec<Sale>,
-    total_transactions: i64,
-    total_volume: i64,
-    #[serde(default)]
-    members: HashMap<String, Person>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Listing {
-    #[serde(flatten)]
-    entry: Entry,
+/// What the address may ask, each tab reading its own.
+#[derive(Default, Deserialize)]
+pub struct Asked {
+    search: Option<String>,
     #[serde(rename = "type")]
-    kind: String,
-    status: String,
-    current_bid: Option<i64>,
-    expires_at: DateTime<Utc>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Sale {
-    #[serde(flatten)]
-    entry: Entry,
-    buyer_id: String,
-    created_at: DateTime<Utc>,
-}
-
-/// What a listing and a sale share.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Entry {
-    seller_id: String,
-    item_id: String,
-    quantity: i64,
-    price: i64,
-    /// How many times it was forged.
-    upgrade: Option<i64>,
-    item: Option<Item>,
-}
-
-#[derive(Deserialize)]
-struct Item {
-    name: String,
-    #[serde(default)]
-    emoji: Option<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Person {
-    display_name: Option<String>,
-    avatar_url: Option<String>,
+    kind: Option<String>,
+    sort: Option<String>,
+    /// From 1.
+    page: Option<String>,
+    days: Option<String>,
 }
 
 /// What `pages/dashboard/economy/marketplace.html` shows.
 #[derive(Serialize)]
-struct MarketplacePage<'a> {
+struct MarketplacePage {
+    /// Where the forms go.
+    address: String,
     is_off: bool,
     module: PageModule,
-    /// `None` when the bot doesn't answer.
-    content: Option<Content<'a>>,
+    /// `None` when they can't be read.
+    totals: Option<Totals>,
+    tabs: Vec<PageTab>,
+    /// One of them, the tab's; none when it can't be read.
+    listings: Option<Listings>,
+    sales: Option<Sales>,
+    statistics: Option<Statistics>,
+    rules: Option<Rules>,
     text: Texts,
+}
+
+#[derive(Serialize)]
+struct Totals {
+    on_sale: String,
+    sales: String,
+    volume: String,
+    tax: String,
 }
 
 pub async fn marketplace(
     Extension(engine): Extension<AEngine>,
-    tab: Result<Path<Tab>, PathRejection>,
+    in_path: Result<Path<InPath>, PathRejection>,
+    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let is_history = match tab.ok().and_then(|Path(Tab { tab })| tab).as_deref() {
-        None => false,
-        Some(HISTORY) => true,
-        Some(_) => return Ok(StatusCode::NOT_FOUND.into_response()),
+    let in_path = in_path.ok().and_then(|Path(InPath { tab })| tab);
+    let Query(asked) = asked.unwrap_or_default();
+    let name = in_path.unwrap_or_default();
+    show(&engine, &visit, request, &name, &asked).await
+}
+
+/// The tab `name` of the page, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    name: &str,
+    asked: &Asked,
+) -> Result<Response, Failure> {
+    let Some((tab, ..)) = Tab::ALL.into_iter().find(|(_, each, ..)| *each == name) else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let (shell, answer, zone) = tokio::join!(
-        page_frame::load_asked(&engine, &visit.member, PATH, &request.headers),
-        read_answer::<Answer>(marketplace::read(visit.engine(), visit.member.clone())),
-        visit.timezone(&engine),
+    let (shell, zone, totals) = tokio::join!(
+        page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
+        visit.timezone(engine),
+        read_answer::<Overview>(overview::read(visit.engine(), visit.member.clone())),
     );
     let (Some((shell, state)), zone) = (shell?, zone?) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
-    let nobody = HashMap::new();
-    let market = Market {
-        members: answer.as_ref().map_or(&nobody, |answer| &answer.members),
-        guild_id: id,
-        shows_files: state.may_view("members"),
-    };
-    let page = MarketplacePage {
+    let access = visit.member.access;
+    let mut page = MarketplacePage {
+        address: link_to(id, PATH),
         is_off: state.is_off(MODULE),
         module: PageModule::of(&state, id, MODULE, PATH),
-        content: answer
-            .as_ref()
-            .map(|answer| market.content(answer, is_history, &zone)),
-        text: texts(TEXTS),
+        totals: totals.map(Totals::of),
+        tabs: Tab::ALL
+            .into_iter()
+            .map(|(each, name, label, icon)| PageTab {
+                label: text(label),
+                icon,
+                href: address_of(id, name),
+                active: each == tab,
+            })
+            .collect(),
+        listings: None,
+        sales: None,
+        statistics: None,
+        rules: None,
+        text: texts(texts::TEXTS),
     };
+    if !page.is_off {
+        let reader = Reader {
+            zone,
+            files: MemberFiles::of(visit, &state),
+        };
+        let filters = Filters::of(id, name, asked);
+        match tab {
+            Tab::Listings => {
+                let may_withdraw = state.may_settle(MODULE, access);
+                page.listings = lines::on_sale(visit, &reader, filters, may_withdraw).await;
+            }
+            Tab::History => page.sales = lines::sold(visit, &reader, filters).await,
+            Tab::Statistics => {
+                page.statistics = statistics::load(visit, &reader, asked.days.as_deref()).await;
+            }
+            Tab::Rules => {
+                let may_manage = access.can_manage_settings() || state.may_configure(MODULE);
+                page.rules = rules::load(visit, may_manage).await;
+            }
+        }
+    }
     let template = if shell.is_some() { TEMPLATE } else { PART };
     Ok(render_page(
         request,
@@ -164,17 +189,18 @@ pub async fn marketplace(
     ))
 }
 
-impl Entry {
-    /// `⚔️ Sword +2`.
-    fn item_name(&self) -> String {
-        let named = self.item.as_ref().map(|item| {
-            let emoji = without_custom_emoji(item.emoji.as_deref().unwrap_or_default());
-            format!("{emoji} {}", item.name)
-        });
-        let name = named.as_deref().map_or(self.item_id.as_str(), str::trim);
-        match self.upgrade {
-            Some(upgrade) if upgrade > 0 => format!("{name} +{upgrade}"),
-            _ => name.to_string(),
+/// The address of a tab.
+fn address_of(guild_id: &str, tab: &str) -> String {
+    link_to(guild_id, format!("{PATH}/{tab}").trim_end_matches('/'))
+}
+
+impl Totals {
+    fn of(overview: Overview) -> Self {
+        Self {
+            on_sale: number(overview.active_listings),
+            sales: number(overview.total_transactions),
+            volume: number(overview.total_volume),
+            tax: number(overview.total_tax),
         }
     }
 }

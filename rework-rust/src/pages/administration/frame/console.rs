@@ -93,7 +93,6 @@ static SPACES: [Space; 6] = [
 const SAID: &[&str] = &[
     "cns_health_detail",
     "cns_health_latency",
-    "cns_health_memory",
     "cns_health_ok",
     "cns_health_shard_off",
     "cns_health_shards_off",

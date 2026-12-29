@@ -5,7 +5,7 @@ use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::appearance;
-use base_web::response::Failure;
+use base_web::{custom_domain::is_out_of_reach, response::Failure};
 use entities_questionnaires::{custom_form, recruitment_form};
 
 /// A browser asks again after half a minute, and shows what it has meanwhile.
@@ -43,11 +43,12 @@ struct OpenForm {
 type FormerForm = (String, String, Option<String>, Value, String);
 
 async fn open_custom_form(db: &ADb, form_id: &str) -> Result<Option<OpenForm>, DbErr> {
-    search!(custom_form::Entity => Id eq form_id, IsActive eq true)
+    let form: Option<OpenForm> = search!(custom_form::Entity => Id eq form_id, IsActive eq true)
         .into_select()
         .into_partial_model()
         .one(db)
-        .await
+        .await?;
+    Ok(form.filter(|form| !is_out_of_reach(&form.guild_id)))
 }
 
 /// What the page reads of a form.
@@ -118,6 +119,7 @@ pub async fn read_any(
         .into_tuple::<FormerForm>()
         .one(db);
     let (former, custom) = tokio::try_join!(former, open_custom_form(db, &form_id))?;
+    let former = former.filter(|(.., guild_id)| !is_out_of_reach(guild_id));
     if let Some((id, name, description, structure, guild_id)) = former {
         let answer = ShownForm {
             id,

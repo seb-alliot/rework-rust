@@ -41,7 +41,6 @@ pub struct Config {
     pub max_daily_bets: i64,
     pub max_transfer_amount: i64,
     pub transfer_cooldown_min: i64,
-    pub marketplace_tax_percent: i64,
     pub black_market_enabled: bool,
     pub black_market_interval_days: i64,
     pub black_market_duration_min: i64,

@@ -50,13 +50,35 @@ pub struct User {
     pub avatar: Option<String>,
 }
 
+/// The Discord application a member signs in with, and where it sends them back.
+pub struct Application {
+    pub client_id: String,
+    pub client_secret: String,
+    pub return_address: String,
+}
+
+impl Application {
+    pub fn of_kotbo() -> Self {
+        Self {
+            client_id: SETTINGS.discord_client_id.clone(),
+            client_secret: SETTINGS.discord_client_secret.clone(),
+            return_address: SETTINGS.discord_redirect_uri.clone(),
+        }
+    }
+}
+
 /// Discord's page asking the member to sign in.
-pub fn authorize_url(scope: &str, state: &str, challenge: &str) -> Option<String> {
+pub fn authorize_url(
+    application: &Application,
+    scope: &str,
+    state: &str,
+    challenge: &str,
+) -> Option<String> {
     Url::parse_with_params(
         AUTHORIZE_URL,
         [
-            ("client_id", SETTINGS.discord_client_id.as_str()),
-            ("redirect_uri", SETTINGS.discord_redirect_uri.as_str()),
+            ("client_id", application.client_id.as_str()),
+            ("redirect_uri", application.return_address.as_str()),
             ("response_type", "code"),
             ("scope", scope),
             ("state", state),
@@ -69,14 +91,18 @@ pub fn authorize_url(scope: &str, state: &str, challenge: &str) -> Option<String
 }
 
 /// The tokens behind the code Discord sent back with the member.
-pub async fn exchange(code: &str, verifier: &str) -> Result<Tokens, DiscordError> {
-    request_tokens(&[
+pub async fn exchange(
+    application: &Application,
+    code: &str,
+    verifier: &str,
+) -> Result<Tokens, DiscordError> {
+    let grant = [
         ("grant_type", "authorization_code"),
         ("code", code),
-        ("redirect_uri", SETTINGS.discord_redirect_uri.as_str()),
+        ("redirect_uri", application.return_address.as_str()),
         ("code_verifier", verifier),
-    ])
-    .await
+    ];
+    request_tokens_as(application, &grant).await
 }
 
 /// The same for a sign-in asked without a verifier, which came back to `return_address`.
@@ -89,21 +115,29 @@ pub async fn exchange_from(code: &str, return_address: &str) -> Result<Tokens, D
     .await
 }
 
-pub async fn renew(refresh_token: &str) -> Result<Tokens, DiscordError> {
-    request_tokens(&[
+pub async fn renew(application: &Application, refresh_token: &str) -> Result<Tokens, DiscordError> {
+    let grant = [
         ("grant_type", "refresh_token"),
         ("refresh_token", refresh_token),
-    ])
-    .await
+    ];
+    request_tokens_as(application, &grant).await
 }
 
 /// What Discord gives for `grant`: tokens, and a webhook when one was asked.
 pub(super) async fn request_tokens<T: DeserializeOwned>(
     grant: &[(&str, &str)],
 ) -> Result<T, DiscordError> {
+    request_tokens_as(&Application::of_kotbo(), grant).await
+}
+
+/// The same for another application than Kotbo's.
+async fn request_tokens_as<T: DeserializeOwned>(
+    application: &Application,
+    grant: &[(&str, &str)],
+) -> Result<T, DiscordError> {
     let mut form = vec![
-        ("client_id", SETTINGS.discord_client_id.as_str()),
-        ("client_secret", SETTINGS.discord_client_secret.as_str()),
+        ("client_id", application.client_id.as_str()),
+        ("client_secret", application.client_secret.as_str()),
     ];
     form.extend_from_slice(grant);
     read(HTTP.post(TOKEN_URL).form(&form).send().await?).await

@@ -1,0 +1,71 @@
+{# `statistics`: a `Statistics` of
+   `pages/dashboard/economy/marketplace/statistics.rs`. #}
+{% component market_statistics(statistics, text) %}
+<div hx-boost="true" hx-replace-url="true">{{ <filters label={text.mar_period} filters={statistics.periods} /> }}</div>
+{% if statistics.truncated %}<p class="field__hint">{{ statistics.truncated }}</p>{% endif %}
+<div class="market-figures">
+    {{ <stat label={text.mar_stat_sales} value={statistics.sales} icon="shopping-bag" tone="primary" /> }}
+    {{ <stat label={text.mar_stat_volume} value={statistics.volume} icon="trending-up" tone="warning" /> }}
+    {{ <stat label={text.mar_stat_tax} value={statistics.tax} icon="dollar-sign" tone="success" /> }}
+</div>
+{% if statistics.details %}
+    {% set details = statistics.details %}
+    {% <section_card title={text.mar_daily_title} description={text.mar_daily_desc} icon="bar-chart"> %}{{ <series_chart chart={details.daily} /> }}{% </section_card> %}
+    <div class="market-tops">
+        {% <section_card title={text.mar_top_items_title} description={text.mar_top_items_desc} icon="shopping-bag"> %}
+        <ol class="market-rows">
+            {% for item in details.items %}
+                <li>
+                    <p>
+                        <b>{{ item.name }}</b><small>{{ item.sold }}</small>
+                    </p>
+                    <p>
+                        <b>{{ item.price }}</b><small>{{ item.trend }}</small>
+                    </p>
+                </li>
+            {% endfor %}
+        </ol>
+        {% </section_card> %}
+        {% <section_card title={text.mar_top_sellers_title} description={text.mar_top_sellers_desc} icon="award"> %}
+        <ol class="market-rows">
+            {% for seller in details.sellers %}
+                <li>
+                    {{ <linked_user member={seller.member} /> }}
+                    <p>
+                        <b>{{ seller.volume }}</b><small>{{ seller.sales }}</small>
+                    </p>
+                </li>
+            {% endfor %}
+        </ol>
+        {% </section_card> %}
+    </div>
+{% else %}
+    {% <section_card flush={true}> %}{{ <empty_state title={text.mar_stats_empty} icon="shopping-bag" /> }}{% </section_card> %}
+{% endif %}
+{% <section_card title={text.mar_suspicious_title} description={text.mar_suspicious_desc} icon="alert-triangle"> %}
+{% if statistics.pairs or statistics.prices %}
+    <ul class="market-rows">
+        {% for pair in statistics.pairs %}
+            <li>
+                <div class="sales__traders">
+                    {{ <linked_user member={pair.members[0]} /> }}{{ <linked_user member={pair.members[1]} /> }}
+                </div>
+                <p>{{ pair.label }}</p>
+            </li>
+        {% endfor %}
+        {% for sale in statistics.prices %}
+            <li>
+                <div class="sales__traders">
+                    {{ <linked_user member={sale.seller} /> }}{{ <icon name="arrow-right" size={14} /> }}{{ <linked_user member={sale.buyer} /> }}
+                </div>
+                <p>
+                    {{ sale.label }}<small>{{ sale.date }}</small>
+                </p>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="field__hint">{{ text.mar_suspicious_empty }}</p>
+{% endif %}
+{% </section_card> %}
+{% endcomponent market_statistics %}

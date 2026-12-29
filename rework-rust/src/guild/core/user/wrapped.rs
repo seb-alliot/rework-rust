@@ -13,6 +13,7 @@ use base_auth::signed_in::SignedIn;
 use base_discord::server_content::server;
 use base_settings::text;
 use base_web::{
+    custom_domain::is_closed_here,
     limits::rate_limiter,
     request::GuildInPath,
     response::{Failure, json_error},
@@ -59,7 +60,8 @@ pub async fn guild_status(
         ));
     }
     let unknown = || json_error(StatusCode::NOT_FOUND, &t("api.server_not_found"));
-    let Some(guild_id) = path.guild_id.as_deref() else {
+    let known = path.guild_id.as_deref();
+    let Some(guild_id) = known.filter(|id| !is_closed_here(id, false)) else {
         return Ok(unknown());
     };
     let db = &engine.db;

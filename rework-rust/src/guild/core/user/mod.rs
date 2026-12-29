@@ -4,6 +4,7 @@ pub mod birthdays;
 pub mod feedback;
 pub mod former_sign_in;
 pub mod guilds;
+pub mod joined_guilds;
 pub mod member_space;
 pub mod public_profile;
 pub mod rank_card;

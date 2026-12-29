@@ -270,8 +270,9 @@ export async function syncDiscordAutoModRules(client: Client, guildId: string, c
     })();
 
     // Définir les rôles et salons exemptés (limités par Discord : max 20 rôles, max 50 salons)
-    const exemptRoles = (config.bypassRoles || []).slice(0, 20);
-    const exemptChannels = (config.bypassChannels || []).slice(0, 50);
+    // Un rôle ou salon supprimé depuis fait refuser toute la règle.
+    const exemptRoles = (config.bypassRoles || []).filter(id => guild.roles.cache.has(id)).slice(0, 20);
+    const exemptChannels = (config.bypassChannels || []).filter(id => guild.channels.cache.has(id)).slice(0, 50);
 
     const ruleNames = NATIVE_RULE_NAMES;
 
@@ -664,7 +665,7 @@ export async function syncDiscordAutoModProfileRule(client: Client, guildId: str
       return;
     }
 
-    const exemptRoles = (guildDb.nicknameModerationBypass || []).slice(0, 20);
+    const exemptRoles = (guildDb.nicknameModerationBypass || []).filter(id => guild.roles.cache.has(id)).slice(0, 20);
     // Limite Discord pour l'allowList : max 100
     const allowList = (guildDb.nicknameModerationWhitelist || [])
       .map(w => w.trim().toLowerCase())
@@ -1515,23 +1516,28 @@ export async function handleAntiBotAdd(member: GuildMember, client: Client): Pro
     const reason = m.y2_am_bot_reason({}, { locale });
 
     // Appliquer l'action
+    let failed = false;
     if (action === 'BAN') {
       await member.ban({ reason }).catch(err => {
-        logger.error('AutoModService', `Impossible de bannir le bot ${member.user.tag} :`, err);
+        failed = true;
+        logger.warn('AutoModService', `Impossible de bannir le bot ${member.user.tag} :`, err);
       });
     } else {
       await member.kick(reason).catch(err => {
-        logger.error('AutoModService', `Impossible d'expulser le bot ${member.user.tag} :`, err);
+        failed = true;
+        logger.warn('AutoModService', `Impossible d'expulser le bot ${member.user.tag} :`, err);
       });
     }
 
-    logger.info('AutoModService', `Bot ${member.user.tag} (${member.id}) ${action === 'BAN' ? 'banni' : 'expulsé'} du serveur ${guildId} - ajouté par ${addedById ?? 'inconnu'} (non propriétaire)`);
+    if (!failed) logger.info('AutoModService', `Bot ${member.user.tag} (${member.id}) ${action === 'BAN' ? 'banni' : 'expulsé'} du serveur ${guildId} - ajouté par ${addedById ?? 'inconnu'} (non propriétaire)`);
 
     // Notifier dans le salon de log
     try {
       const embed = new EmbedBuilder()
         .setTitle(m.y2_am_bot_title({}, { locale }))
-        .setDescription(action === 'BAN'
+        .setDescription(failed
+          ? m.y2_am_bot_desc_failed({ bot: member.user.tag }, { locale })
+          : action === 'BAN'
           ? m.y2_am_bot_desc_banned({ bot: member.user.tag }, { locale })
           : m.y2_am_bot_desc_kicked({ bot: member.user.tag }, { locale }))
         .addFields(
@@ -1556,7 +1562,7 @@ export async function handleAntiBotAdd(member: GuildMember, client: Client): Pro
     }
 
     // Notifier la personne qui a ajouté le bot (si identifiable)
-    if (addedById) {
+    if (addedById && !failed) {
       const { notify } = await import('../notifications/notifyService.js');
       await notify({
         guildId: member.guild.id,

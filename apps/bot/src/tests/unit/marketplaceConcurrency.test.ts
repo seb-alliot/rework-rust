@@ -119,7 +119,7 @@ const dbJsPath = path.resolve(import.meta.dir, '../../utils/db.js');
 mock.module(dbPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb }));
 mock.module(dbJsPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb }));
 
-const { buyListing, cancelListing, closeListingsAfterReset, closeListingsOfDeletedItems, moderateListing, processExpiredListings } = await import('../../services/economy/marketplaceService.js');
+const { buyListing, cancelListing, closeListingsAfterReset, closeListingsOfDeletedItems, processExpiredListings } = await import('../../services/economy/marketplaceService.js');
 
 beforeEach(() => {
   state = {
@@ -220,19 +220,6 @@ describe('enchère en cours', () => {
     expect(state.refunded).toBe(60);
   });
 
-  test('le staff retire l’annonce une seule fois : objet rendu, mise remboursée', async () => {
-    auction = bidBy('bidder-1');
-    const results = await Promise.all([
-      moderateListing('guild-1', 'listing-1', 'abus'),
-      moderateListing('guild-1', 'listing-1', 'abus'),
-    ]);
-
-    expect(results.filter(Boolean)).toHaveLength(1);
-    expect(state.listingStatus).toBe('CANCELLED');
-    expect(state.inventoryQuantity).toBe(1);
-    expect(state.refunded).toBe(60);
-  });
-
   test('l’achat immédiat paie le prix demandé et rend sa mise à l’enchérisseur', async () => {
     auction = bidBy('bidder-1');
     state.buyerBalance = 150;
@@ -281,14 +268,6 @@ describe('objet supprimé ou économie remise à zéro', () => {
     expect(state.refunded).toBe(60);
     expect(state.sellerBalance).toBe(0);
     expect(state.transactionCount).toBe(0);
-  });
-
-  test('le staff peut retirer l’annonce d’un objet disparu', async () => {
-    auction = bid;
-    itemInCatalog = false;
-    expect(await moderateListing('guild-1', 'listing-1', null)).not.toBeNull();
-    expect(state.refunded).toBe(60);
-    expect(state.inventoryQuantity).toBe(0);
   });
 
   test('sans objet ou sans vendeur, l’achat est refusé et rien n’est débité', async () => {

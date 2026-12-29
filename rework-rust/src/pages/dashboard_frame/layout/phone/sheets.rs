@@ -12,8 +12,7 @@ use crate::{
     },
     visit::member_visit::Visit,
 };
-use base_web::response::Failure;
-use guild_custom_domains::owner_visited;
+use base_web::{custom_domain::visited, response::Failure};
 use tools::{
     page::page_links::link_to,
     writing::{
@@ -142,13 +141,10 @@ pub async fn of_server(
     visit: Visit,
     Query(asked): Query<Asked>,
 ) -> Result<Response, Failure> {
-    let (framed, owner) = tokio::join!(
-        page_frame::load(&engine, &visit.member, &asked.page),
-        owner_visited(&engine.db, visit.headers()),
-    );
-    let Some((shell, _)) = framed? else {
+    let framed = page_frame::load(&engine, &visit.member, &asked.page).await?;
+    let Some((shell, _)) = framed else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let sheets = Sheets::of(&shell, owner?.is_some());
+    let sheets = Sheets::of(&shell, visited().is_some());
     Ok(visit.show(TEMPLATE, &shell, "sheets", &sheets).await)
 }

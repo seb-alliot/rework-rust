@@ -1,10 +1,10 @@
 //! `PATCH /economy/players/{user_id}` and its `/inventory`: what the staff
 //! corrects on a player, statistics and items.
 use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::{ActiveValue::Unchanged, ExprTrait, TransactionTrait};
+use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_query::{Func, OnConflict};
 
+use super::bags;
 use crate::{
     answer_of, enter,
     formulaires::{GivenItem, PlayerStatistics},
@@ -130,23 +130,7 @@ pub async fn give(
         return Err(refused_by_bot(db, &member, StatusCode::NOT_FOUND, why, &[]).await);
     };
 
-    // An old line below zero starts again from zero: what is given would only
-    // fill the hole.
-    let held = Expr::col((owned::Entity, owned::Column::Quantity));
-    let held = Func::greatest([held, Expr::val(0)]);
-    owned::Entity::insert(owned::ActiveModel {
-        id: Set(Uuid::now_v7().to_string()),
-        rpg_profile_id: Set(profile_id),
-        item_id: Set(item_id.to_string()),
-        quantity: Set(quantity),
-    })
-    .on_conflict(
-        OnConflict::columns([owned::Column::RpgProfileId, owned::Column::ItemId])
-            .value(owned::Column::Quantity, Expr::expr(held).add(quantity))
-            .to_owned(),
-    )
-    .exec_without_returning(db)
-    .await?;
+    bags::add(db, &profile_id, item_id, quantity).await?;
 
     let details = format!("{quantity} x {name} donné(s) à {user_id}");
     record_write(&engine, &member, "Manuel", "Don objet RPG joueur", &details).await;

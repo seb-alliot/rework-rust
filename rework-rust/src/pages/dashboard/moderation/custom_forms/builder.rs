@@ -6,8 +6,7 @@ use runique::{
 };
 
 use super::{MODULE, PATH, builder_of, is_form_id, saved_form, texts};
-use base_settings::SETTINGS;
-use base_web::response::Failure;
+use base_web::{custom_domain::dashboard_url, response::Failure};
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
     moderation::answers::from_bot,
@@ -239,7 +238,7 @@ impl Content {
             })
             .unwrap_or_default(),
             words: serde_json::to_string(kept_texts(WORDS)).unwrap_or_default(),
-            address: format!("{}/form/{id}", SETTINGS.dashboard_url),
+            address: format!("{}/form/{id}", dashboard_url()),
             colors: COLORS
                 .map(|value| Color {
                     value,

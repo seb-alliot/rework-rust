@@ -97,7 +97,6 @@ pub(super) static SEVERAL: &[Table] = tables! { Id:
     "ScheduledTask" Own entities_automations::scheduled_task;
     "AutoResponse" Shared entities_automations::auto_response;
     "BannedWord" Shared entities_protection::banned_word;
-    "CodePoliceRule" Shared entities_sanctions::code_police_rule;
     "SanctionTable" Shared entities_sanctions::sanction_table;
     "GuildLogEventConfig" Own entities_servers::guild_log_event_config;
     "GuildRegulationArticle" Shared entities_servers::guild_regulation_article;

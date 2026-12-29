@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use crate::{Asked, answer::Stats, level_curve::LevelCurve};
-use base_settings::SETTINGS;
+use base_web::custom_domain::dashboard_url;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;
 use guild_leveling::levels::leaderboard;
@@ -139,7 +139,7 @@ pub async fn load(
         None => None,
     };
     Leaderboard {
-        public_page: format!("{}/{id}/leveling/classement", SETTINGS.dashboard_url),
+        public_page: format!("{}/{id}/leveling/classement", dashboard_url()),
         title: text_with(
             "lv_leaderboard_title",
             &[("count", &stats.member_count.to_string())],

@@ -1,5 +1,6 @@
 //! What a request brings, and what the answer says.
 pub mod cors;
+pub mod custom_domain;
 pub mod limits;
 pub mod page_cursor;
 pub mod public_address;

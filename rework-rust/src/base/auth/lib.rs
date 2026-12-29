@@ -1,4 +1,5 @@
 //! Signing in to the dashboard, and inviting the bot.
+mod application;
 mod cipher;
 pub mod cookies;
 pub mod former_session;

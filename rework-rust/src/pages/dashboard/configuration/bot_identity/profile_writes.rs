@@ -1,4 +1,5 @@
-//! What the page changes: the bot, its connection, its profile.
+//! What the page changes: the bot, its connection, its profile. The bot may then serve
+//! the server's domain or stop: this server reads the domains again at once.
 use runique::{
     axum::http::Method,
     http::request::Request as Page,
@@ -19,6 +20,7 @@ use base_bot::relay::Refusal;
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use forms_custom_bot::{BotProfile, BotToken};
+use guild_settings::kotbo_name;
 use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{check_action, leaving_for, refused, why_refused},
@@ -34,6 +36,9 @@ pub async fn change_bot(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let change = request.get_path("change").unwrap_or_default().to_string();
+    if let "kotbo-name-on" | "kotbo-name-off" = change.as_str() {
+        return change_kotbo_name(&engine, &visit, request, change == "kotbo-name-off").await;
+    }
     let (method, path, body) = match change.as_str() {
         "start" | "stop" | "switch" | "revert" => {
             (Method::POST, format!("{PATH}/{change}"), json!({}))
@@ -52,6 +57,7 @@ pub async fn change_bot(
         Ok(changed) => changed,
         Err(refusal) => return Ok(refused_by_bot(&visit, &request, refusal).await),
     };
+    guild_custom_domains::refresh(&engine.db).await;
     let mut just = Just::default();
     let mut said = None;
     let mut failed = None;
@@ -79,6 +85,23 @@ pub async fn change_bot(
     }
     just.checks = changed.checks;
     show_page_again(&engine, &visit, request, just, said, failed).await
+}
+
+/// Whether the messages on Discord still say "Kotbo".
+async fn change_kotbo_name(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    is_hidden: bool,
+) -> Result<Response, Failure> {
+    let back = link_to(visit.guild_id(), PATH);
+    match kotbo_name::hide(engine, &visit.member, is_hidden).await {
+        Ok(true) => {}
+        Ok(false) => return Ok(StatusCode::NOT_FOUND.into_response()),
+        Err(failure) => return Ok(refused(&request, failure, &back).await),
+    }
+    let said = Some(text("cb_config_saved"));
+    show_page_again(engine, visit, request, Just::default(), said, None).await
 }
 
 /// `POST /custom-bot/token`: tried on Discord, then kept; the application's id is
@@ -125,6 +148,7 @@ pub async fn connect_bot(
         Ok(changed) => changed,
         Err(refusal) => return Ok(refused_by_bot(&visit, &request, refusal).await),
     };
+    guild_custom_domains::refresh(&engine.db).await;
     let mut just = Just::default();
     let mut failed = None;
     if changed.config.is_some_and(|config| config.is_running) {
@@ -162,6 +186,7 @@ pub async fn save_profile(
         Ok(changed) => changed,
         Err(refusal) => return Ok(refused_by_bot(&visit, &request, refusal).await),
     };
+    guild_custom_domains::refresh(&engine.db).await;
     form.forms_mut().clear_values();
     let just = Just {
         profile_form: Some(form),

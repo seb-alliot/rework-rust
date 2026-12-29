@@ -587,6 +587,11 @@ mod m20261229_012228_create_guild_ai_keys_table;
 mod m20261229_012228_create_guild_ai_usage_table;
 mod m20261229_012228_create_mass_ping_stats_table;
 mod m20261229_012228_extend_rpgquestobjective_enum;
+mod m20261229_171150_alter_guilds_table;
+mod m20261229_171150_drop_code_police_rules_table;
+mod m20261229_171150_drop_codepolicematchtype_enum;
+mod m20261229_171150_drop_codepolicerulecategory_enum;
+mod m20261229_171150_drop_codepoliceseverity_enum;
 
 pub struct Migrator;
 
@@ -1188,6 +1193,11 @@ impl MigratorTrait for Migrator {
             Box::new(m20261229_012228_alter_marketplace_transactions_table::Migration),
             Box::new(m20261229_012228_alter_rpg_profiles_table::Migration),
             Box::new(m20261229_012228_alter_welcome_configs_table::Migration),
+            Box::new(m20261229_171150_alter_guilds_table::Migration),
+            Box::new(m20261229_171150_drop_code_police_rules_table::Migration),
+            Box::new(m20261229_171150_drop_codepolicematchtype_enum::Migration),
+            Box::new(m20261229_171150_drop_codepolicerulecategory_enum::Migration),
+            Box::new(m20261229_171150_drop_codepoliceseverity_enum::Migration),
         ]
     }
 }

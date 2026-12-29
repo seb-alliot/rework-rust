@@ -136,6 +136,8 @@ const PAGES: &[&str] = &[
     "/management/salons",
     "/marketplace",
     "/marketplace/history",
+    "/marketplace/settings",
+    "/marketplace/stats",
     "/mcp-settings",
     "/ai-features",
     "/meetings",

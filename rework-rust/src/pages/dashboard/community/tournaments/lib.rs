@@ -22,8 +22,7 @@ use runique::{
 };
 
 use answer::{Answer, Detail, Status};
-use base_settings::SETTINGS;
-use base_web::response::Failure;
+use base_web::{custom_domain::dashboard_url, response::Failure};
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
     visit::{
@@ -241,5 +240,5 @@ async fn show(
 
 /// The same tournament, for whoever has the link.
 fn public_address(guild_id: &str, id: &str) -> String {
-    format!("{}/{guild_id}/brackets/{id}", SETTINGS.dashboard_url)
+    format!("{}/{guild_id}/brackets/{id}", dashboard_url())
 }

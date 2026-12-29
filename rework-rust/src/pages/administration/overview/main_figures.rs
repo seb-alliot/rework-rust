@@ -4,7 +4,7 @@ use runique::prelude::*;
 use super::{DAYS_OF_A_WEEK, FREE_PLAN};
 use crate::{
     answers::{Answers, Billing, Sample, Stats},
-    todo::{SLOW_PING, is_memory_full},
+    todo::SLOW_PING,
 };
 use administration_frame::figures::{NOTHING, Tile};
 use tools::{
@@ -40,7 +40,6 @@ pub(super) fn tiles(answers: &Answers) -> Vec<Tile> {
         .map(|stats| (stats.user_count as f64 / stats.guild_count as f64).round() as i64);
     let health_tone = match stats {
         Some(stats) if stats.shards_off() != 0 || stats.shard_count == 0 => "danger",
-        Some(stats) if is_memory_full(stats) => "danger",
         Some(stats) if stats.ping() > Some(SLOW_PING) => "warning",
         _ => "success",
     };

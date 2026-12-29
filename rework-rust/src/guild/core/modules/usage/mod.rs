@@ -20,7 +20,7 @@ use entities_measures::{
 use ranking::{Rank, ranking};
 
 /// The names the bot counts the modules under.
-const COUNTED: [&str; 36] = [
+const COUNTED: [&str; 34] = [
     "sanction",
     "ticket",
     "staffManagement",
@@ -30,10 +30,8 @@ const COUNTED: [&str; 36] = [
     "giveaway",
     "leveling",
     "autoMod",
-    "codePolice",
     "bannedWords",
     "nicknameModeration",
-    "translation",
     "news",
     "welcomeGoodbye",
     "autoResponse",

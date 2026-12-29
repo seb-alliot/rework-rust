@@ -8,6 +8,7 @@ use runique::translation::Lang;
 use super::{Actor, buttons::staff_buttons, said_with, ticket_channel::messages_of_bot};
 use crate::records::journal::{self, message_footer};
 use base_discord::requests::messages::{self, Posted, components::Component};
+use base_writing::sent_values::cut_text;
 use entities_support::ticket::Model;
 
 /// The flag of a message made of containers.
@@ -17,6 +18,9 @@ const ROW: u64 = 1;
 const BUTTON: u64 = 2;
 const TEXT: u64 = 10;
 const CONTAINER: u64 = 17;
+
+/// A description alone may fill the 4000 characters Discord allows for the whole message.
+const LONGEST_BODY: usize = 3800;
 
 /// Whether `message` is the first one of the ticket, which its foot tells.
 // Bot: ticketService.ts, `findTicketWelcomeMessage`.
@@ -72,7 +76,7 @@ async fn rewrite_welcome(
                 "y3_ticket_status_title",
                 &[("type", label)],
             )),
-            Component::text(body),
+            Component::text(cut_text(&body, LONGEST_BODY)),
             Component::separator(false),
             Component::text(format!("-# {}", message_footer(&ticket.id))),
         ],

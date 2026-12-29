@@ -10,7 +10,7 @@ use crate::{
     Asked,
     answer::{Overview, Streak},
 };
-use base_settings::SETTINGS;
+use base_web::custom_domain::dashboard_url;
 use bot_answers::{File, Global, Ranking};
 use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;
@@ -180,7 +180,7 @@ pub async fn load(
         None => None,
     };
     Board {
-        public_page: format!("{}/{id}/prestige/classement", SETTINGS.dashboard_url),
+        public_page: format!("{}/{id}/prestige/classement", dashboard_url()),
         global_address: format!("{address}?vue={GLOBAL}"),
         is_global,
         search: search.to_string(),
