@@ -173,6 +173,9 @@ pub(super) const COMMUNITY: &[Page] = &[
         .of("starboard")
         .beta(),
     page("nav_fun_channels", "smile", "/fun").of("fun"),
+    page("nav_confessions", "message-circle", "/confessions")
+        .of("confessions")
+        .beta(),
     page("nav_triggers", "git-branch", "/triggers").of("workflows"),
 ];
 

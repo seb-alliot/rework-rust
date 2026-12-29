@@ -22,14 +22,16 @@ model! {
         lit: array(i32) [nullable, default: []],
         // Cells of the wrecks already searched
         looted: array(text) [nullable, default: []],
-        // One kraken number per hit, all members together
-        kraken_hits: array(i32) [nullable, default: []],
         // Goods given to the town near the start
         town_gifts: int [default: 0],
         // Last day the white whale was photographed, "2026-12-22"
         whale_photo_day: text [nullable],
         // Last exploration milestone reached: 0, 50 or 100
         milestone: int [default: 0],
+        // Last day the siege and the pillage were announced
+        raid_notice: text [nullable],
+        // Day the town, pillaged the day before, pays no bonus
+        pillaged_on: text [nullable],
 
         started_at: timestamp [auto_now],
         // Fully explored: the next sea is open
@@ -39,6 +41,8 @@ model! {
         belongs_to: Guild via guild_id [cascade, cascade] as "archipelago_seas_guildId_fkey",
         has_many: ArchipelagoSailor via sea_id as sailors,
         has_many: ArchipelagoDiscovery via sea_id as discoveries,
+        has_many: ArchipelagoKrakenHit via sea_id as kraken_hits,
+        has_many: ArchipelagoRaidHit via sea_id as raid_hits,
     },
     meta: {
         unique_together: [

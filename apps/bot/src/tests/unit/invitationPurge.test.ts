@@ -1,7 +1,6 @@
 /**
  * Chaque purge vise les mêmes arrivées : une expulsion acceptée, une refusée par
- * Discord, un membre déjà parti et, pour la cascade (seule à épargner les gradés),
- * un membre placé plus haut que l'auteur.
+ * Discord et un membre déjà parti.
  */
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
 import path from 'node:path';
@@ -12,13 +11,11 @@ import { dashboardCall, mockDashboardGate } from '../helpers/honoDashboard.js';
 const GUILD = '100000000000000001';
 const ACTOR = '200000000000000001';
 const OWNER = '200000000000000099';
-const INVITER = '300000000000000001';
 const CODE = 'abc123';
 
 const EXPELLED = '400000000000000001';
 const REFUSED = '400000000000000002';
 const GONE = '400000000000000003';
-const PROTECTED = '400000000000000004';
 const UNREADABLE = '400000000000000005';
 
 let activeJoins: Array<{ id: string; userId: string }> = [];
@@ -26,7 +23,6 @@ const markedLeft = mock(async (_args: { where: { id: { in: string[] } }; data: {
 const auditWrites = mock(async (_args: { data: { details: string } }) => ({}));
 
 const mockDb = {
-  suspendedInviter: { upsert: mock(async () => ({ id: 'suspension-1', guildId: GUILD, userId: INVITER })) },
   guildInvite: {
     updateMany: mock(async () => ({ count: 1 })),
     findUnique: mock(async () => ({ code: CODE, guildId: GUILD })),
@@ -57,22 +53,17 @@ const { createMembersRouter } = await import('../../api/routes/dashboard/members
 
 // ─── Faux serveur Discord ───
 
-const kicks: string[] = [];
 function member(id: string, position: number, kick: () => Promise<unknown>) {
   return {
     id,
     roles: { highest: { position } },
-    kick: async (_reason?: string) => {
-      kicks.push(id);
-      return kick();
-    },
+    kick: async (_reason?: string) => kick(),
   };
 }
 const members: Record<string, ReturnType<typeof member>> = {
   [ACTOR]: member(ACTOR, 5, async () => undefined),
   [EXPELLED]: member(EXPELLED, 1, async () => undefined),
   [REFUSED]: member(REFUSED, 1, async () => { throw new Error('Missing Permissions'); }),
-  [PROTECTED]: member(PROTECTED, 10, async () => undefined),
 };
 const guild = {
   id: GUILD,
@@ -102,34 +93,12 @@ const leftJoinIds = () => markedLeft.mock.calls.flatMap(([args]) => args.where.i
 const auditDetails = () => auditWrites.mock.calls.map(([args]) => args.data.details);
 
 beforeEach(() => {
-  kicks.length = 0;
   markedLeft.mockClear();
   auditWrites.mockClear();
   activeJoins = [join(EXPELLED), join(REFUSED), join(GONE)];
 });
 
 describe("purges d'invitations", () => {
-  test("la cascade d'un créateur suspendu ne compte ni ne marque partis le membre protégé et l'expulsion refusée", async () => {
-    activeJoins = [join(EXPELLED), join(REFUSED), join(GONE), join(PROTECTED)];
-
-    const { status, body } = await post('suspended-inviters', { userId: INVITER, cascade: true });
-
-    expect(status).toBe(201);
-    expect(body.cascade).toEqual({ purgedCount: 1, failedCount: 1 });
-    // Le gradé n'est pas expulsé : il reste, son suivi d'invitation aussi.
-    expect(kicks).toEqual([EXPELLED, REFUSED]);
-    expect(leftJoinIds()).toEqual([`join-${EXPELLED}`, `join-${GONE}`]);
-  });
-
-  test("la purge par créateur ne compte ni ne marque partie l'expulsion refusée", async () => {
-    const { status, body } = await post(`inviters/${INVITER}/purge`);
-
-    expect(status).toBe(200);
-    expect(body).toEqual({ ok: true, purgedCount: 1, failedCount: 1 });
-    expect(leftJoinIds()).toEqual([`join-${EXPELLED}`, `join-${GONE}`]);
-    expect(auditDetails()).toEqual([`Membres invités par ${INVITER} purgés : 1 membre(s) exclu(s), 1 échec(s).`]);
-  });
-
   test("la purge d'une invitation ne compte ni ne marque partie l'expulsion refusée", async () => {
     const { status, body } = await post(`${CODE}/purge`);
 

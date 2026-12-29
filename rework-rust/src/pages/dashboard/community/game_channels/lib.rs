@@ -15,7 +15,7 @@ use runique::{
 };
 
 use base_web::response::Failure;
-use bot_answers::{Answer, Confessions, Riddles};
+use bot_answers::{Answer, Riddles};
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
     visit::{
@@ -23,9 +23,9 @@ use dashboard_frame::{
         server_choices,
     },
 };
-use forms::{ConfessionsTab, Form, RiddlesTab};
+use forms::{Form, RiddlesTab};
 use games::{Overview, Status};
-use guild_fun::{self as fun, confessions, emoji_riddles};
+use guild_fun::{self as fun, emoji_riddles};
 use page_texts::TEXTS;
 use tools::{
     answers::route_answers::read_answer,
@@ -52,20 +52,13 @@ const MODULE: &str = "fun";
 #[derive(Clone, Copy, PartialEq)]
 enum Tab {
     Overview,
-    Confessions,
     Riddles,
     Settings,
 }
 
 impl Tab {
-    const ALL: [(Self, &str, &str, &str); 4] = [
+    const ALL: [(Self, &str, &str, &str); 3] = [
         (Self::Overview, "", "fun_tab_overview", "gamepad-2"),
-        (
-            Self::Confessions,
-            "confessions",
-            "fun_tab_confessions",
-            "message-circle",
-        ),
         (Self::Riddles, "riddles", "fun_tab_riddles", "puzzle"),
         (Self::Settings, "settings", "fun_tab_settings", "settings"),
     ];
@@ -92,7 +85,7 @@ pub struct Asked {
 struct FunPage {
     is_off: bool,
     module: PageModule,
-    tabs: [PageTab; 4],
+    tabs: [PageTab; 3],
     /// Where the forms go.
     address: String,
     may_manage: bool,
@@ -101,7 +94,6 @@ struct FunPage {
     /// Beside every tab, when the bot answers.
     status: Option<Status>,
     overview: Option<Overview>,
-    confessions: Option<ConfessionsTab>,
     riddles: Option<RiddlesTab>,
     form: Option<Form>,
     /// For the form of a riddle. Their panel stays in the page as the tabs change.
@@ -132,18 +124,10 @@ async fn show(
     let Some((tab, ..)) = Tab::ALL.into_iter().find(|(_, each, ..)| *each == name) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let (shell, answer, zone, channels, confessions, riddles) = tokio::join!(
+    let (shell, answer, channels, riddles) = tokio::join!(
         page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         read_answer::<Answer>(fun::read(visit.engine(), visit.member.clone())),
-        visit.timezone(engine),
         server_choices::writable_channels(visit),
-        async {
-            if tab != Tab::Confessions {
-                return None;
-            }
-            let read = confessions::read(visit.engine(), visit.member.clone());
-            read_answer::<Confessions>(read).await
-        },
         async {
             if tab != Tab::Riddles {
                 return None;
@@ -155,7 +139,6 @@ async fn show(
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let zone = zone?;
     let channels = channels.unwrap_or_default();
     let id = visit.guild_id();
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
@@ -171,20 +154,23 @@ async fn show(
         may_manage,
         settings: link_to(id, &Tab::Settings.path()),
         is_answered: match tab {
-            Tab::Confessions => answer.is_some() && confessions.is_some(),
             Tab::Riddles => answer.is_some() && riddles.is_some(),
             _ => answer.is_some(),
         },
         status: None,
         overview: None,
-        confessions: None,
         riddles: None,
         form: None,
         emojis: Emojis::of(id),
         text: texts(TEXTS),
         address: link_to(id, PATH),
     };
-    if let Some(Answer { config, game_state }) = answer {
+    if let Some(Answer {
+        config,
+        game_state,
+        rewards_per_day,
+    }) = answer
+    {
         page.status = Some(Status::of(&config, &channels));
         match tab {
             Tab::Overview => {
@@ -197,23 +183,13 @@ async fn show(
                 let names = named_members::members(visit, &ids).await;
                 page.overview = Some(Overview::of(&config, &game_state, &channels, &names));
             }
-            Tab::Confessions => {
-                page.confessions = confessions.map(|told| ConfessionsTab {
-                    is_on: config.fun_confession_channel_id.is_some(),
-                    list: told
-                        .confessions
-                        .into_iter()
-                        .map(|confession| confession.shown(&zone))
-                        .collect(),
-                });
-            }
             Tab::Riddles => {
                 page.riddles = riddles.map(|riddles| {
                     let address = link_to(id, &Tab::Riddles.path());
                     RiddlesTab::of(riddles, &config, asked, address, may_manage)
                 });
             }
-            Tab::Settings => page.form = Some(Form::of(config, channels)),
+            Tab::Settings => page.form = Some(Form::of(config, channels, rewards_per_day)),
         }
     }
     let template = if shell.is_some() { TEMPLATE } else { PART };

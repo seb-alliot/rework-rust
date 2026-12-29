@@ -1,4 +1,5 @@
 //! `POST /fun/{game}/reset`: starts a game again. A new riddle is posted in its channel.
+use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{Serialize, *},
     translation::t,
@@ -9,8 +10,8 @@ use super::{
 };
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
-use entities_community_life::fun_game_state::ActiveModel;
-use guild_core::{access::InGuild, network::data_server};
+use entities_community_life::{fun_game_state::ActiveModel, fun_word_chain_word};
+use guild_core::{access::InGuild, language::spoken_on, network::data_server};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -33,12 +34,21 @@ async fn restarted(
 
     // A server that never played has no line yet.
     games(db, &data_id).await?;
+    let transaction = db.begin().await?;
+    if matches!(changes.word_chain_last_word, Set(None)) {
+        // The words of the chain may be played again.
+        fun_word_chain_word::Entity::delete_many()
+            .filter(fun_word_chain_word::Column::GuildId.eq(data_id.as_str()))
+            .exec(&transaction)
+            .await?;
+    }
     let games = ActiveModel {
         guild_id: Set(data_id),
         ..changes
     }
-    .update(db)
+    .update(&transaction)
     .await?;
+    transaction.commit().await?;
 
     note(db, member, action, details).await;
     forget_server_at_once(engine, &member.guild_id).await;
@@ -92,6 +102,7 @@ pub async fn word_chain(
     let changes = ActiveModel {
         word_chain_last_word: Set(None),
         word_chain_last_user_id: Set(None),
+        word_chain_length: Set(0),
         ..Default::default()
     };
     let details = "La chaîne de mots a été réinitialisée depuis le dashboard.";
@@ -109,18 +120,18 @@ pub async fn emoji_riddle(
     let server = ServerGames::read(db, guild_id)
         .await?
         .ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found")))?;
-    let data_id = data_server(db, guild_id).await;
+    let (data_id, lang) = tokio::join!(data_server(db, guild_id), spoken_on(db, guild_id));
 
     let before = games(db, &data_id).await?;
     let uses_given = server.fun_emoji_riddle_use_defaults;
-    let games = riddle_under_way::change_riddle(db, &before, uses_given).await?;
+    let games = riddle_under_way::change_riddle(db, &before, uses_given, lang).await?;
 
     let channel_id = server.fun_emoji_riddle_channel_id.as_deref();
     if let (Some(channel_id), Some(emojis)) = (
         channel_id.filter(|id| !id.is_empty()),
         &games.emoji_riddle_emojis,
     ) {
-        riddle_under_way::announce(db, guild_id, channel_id, emojis).await;
+        riddle_under_way::announce(guild_id, channel_id, emojis, lang).await;
     }
     let details = "Un nouveau rébus emoji a été généré depuis le dashboard.";
     note(db, &member, "Nouveau Rébus Emoji", details).await;

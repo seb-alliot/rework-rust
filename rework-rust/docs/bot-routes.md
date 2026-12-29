@@ -802,9 +802,11 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/automod` | in Rust only |
 | PATCH | `…/automod` | in Rust only |
 | POST | `…/embed-builder` | in Rust only |
+| GET | `…/confessions` | in Rust only |
+| PATCH | `…/confessions/config` | in Rust only |
+| POST | `…/confessions/panel` | in Rust only |
 | GET | `…/fun` | in Rust only |
 | PATCH | `…/fun` | in Rust only |
-| GET | `…/fun/confessions` | in Rust only |
 | POST | `…/fun/counting/reset` | in Rust only |
 | POST | `…/fun/guess-number/reset` | in Rust only |
 | POST | `…/fun/word-chain/reset` | in Rust only |

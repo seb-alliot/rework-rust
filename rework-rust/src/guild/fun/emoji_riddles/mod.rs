@@ -1,5 +1,6 @@
 //! `/fun/emoji-riddles`: the riddles the staff writes for the channel where
 //! members guess what a few emojis stand for.
+mod given_riddles;
 mod riddle_storage;
 pub(crate) mod riddle_under_way;
 
@@ -17,7 +18,7 @@ use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_community_life::fun_emoji_riddle::{ActiveModel, Column, Entity};
 use form_shared::why_refused;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, language::spoken_on, network::data_server};
 pub use riddle_storage::Riddle;
 use riddle_storage::{
     Written, change_under_way, check_has_room, former, of_server, read_riddle, record_saved_riddle,
@@ -28,25 +29,6 @@ use riddle_storage::{
 const ADDED: &str = "Ajout Rébus Emoji";
 
 const CHANGED: &str = "Modification Rébus Emoji";
-
-/// The riddles the bot brings, drawn with those of the staff.
-const GIVEN: [(&str, &[&str]); 12] = [
-    ("🦁👑", &["le roi lion", "roi lion"]),
-    ("🕷️👨", &["spider-man", "spiderman"]),
-    (
-        "🧊👸❄️",
-        &["la reine des neiges", "reine des neiges", "frozen"],
-    ),
-    ("🦇👨", &["batman"]),
-    ("🍫🏭", &["charlie et la chocolaterie"]),
-    ("👽📞🏠", &["et", "e.t."]),
-    ("🧙‍♂️💍", &["le seigneur des anneaux", "seigneur des anneaux"]),
-    ("🐉🎂", &["shrek"]),
-    ("🚢🧊💔", &["titanic"]),
-    ("👨‍🚀🌾🥔", &["seul sur mars"]),
-    ("🐟🔍", &["le monde de nemo", "nemo"]),
-    ("🦖🏝️", &["jurassic park"]),
-];
 
 #[derive(Deserialize)]
 pub struct RiddleInPath {
@@ -66,7 +48,7 @@ pub struct RiddlesAnswer<'a> {
 #[derive(Serialize)]
 pub struct GivenRiddle<'a> {
     pub emojis: &'a str,
-    pub answers: &'a [&'a str],
+    pub answers: Vec<&'a str>,
 }
 
 pub async fn read(
@@ -77,9 +59,9 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let riddles = of_server(db, &data_id).await?;
-    let given: Vec<_> = GIVEN
-        .iter()
+    let (riddles, lang) = tokio::join!(of_server(db, &data_id), spoken_on(db, &member.guild_id));
+    let riddles = riddles?;
+    let given: Vec<_> = given_riddles::given(lang)
         .map(|(emojis, answers)| GivenRiddle { emojis, answers })
         .collect();
     Ok(Json(RiddlesAnswer {

@@ -28,6 +28,13 @@ model! {
         leave_enabled: bool [default: false],
         leave_channel_id: text [nullable],
         leave_message: text [default: "Au revoir {user}... 😢"],
+        leave_image_enabled: bool [default: false],
+        leave_image_url: text [nullable],
+
+        // Drawings of the card editor; null = the usual card.
+        welcome_card_design: json_binary [nullable],
+        boost_card_design: json_binary [nullable],
+        leave_card_design: json_binary [nullable],
 
         // Custom Boost Announcement
         boost_enabled: bool [default: false],

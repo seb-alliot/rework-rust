@@ -1031,7 +1031,7 @@
   "staff_date_invalid": "Date invalide",
   "staff_note_category_invalid": "Catégorie de rapport invalide.",
   "staff_note_warning_not_found": "Avertissement introuvable pour ce membre.",
-  "staff_task_incomplete": "title et assigneeId sont obligatoires",
+  "staff_task_incomplete": "title est obligatoire",
   "staff_task_creator_not_staff": "Le créateur n'est pas un membre du staff.",
   "staff_task_assignee_not_found": "Membre du staff introuvable",
   "resignation_reason_missing": "Le motif est obligatoire",
@@ -1882,5 +1882,13 @@
   "migration_manual_automod": "Listes de mots et règles personnalisées",
   "migration_manual_automod_why": "Les filtres d'un bot tiers ne sont pas exposés par Discord.",
   "migration_manual_stats": "Historique de statistiques",
-  "migration_manual_stats_why": "Kotbo commence ses mesures à son arrivée ; l'antériorité ne se transfère pas."
+  "migration_manual_stats_why": "Kotbo commence ses mesures à son arrivée ; l'antériorité ne se transfère pas.",
+  "conf_admin_only": "Seul un administrateur du serveur peut afficher les auteurs.",
+  "conf_invalid": "Réglages de confessions invalides.",
+  "conf_guild_not_found": "Serveur Discord introuvable.",
+  "conf_rate_limited": "Trop d'essais. Réessayez dans une minute.",
+  "conf_channel_unavailable": "Salon introuvable ou fermé au bot.",
+  "conf_log_unavailable": "Salon introuvable ou fermé au bot.",
+  "conf_log_not_private": "Le journal doit être un salon distinct, invisible pour @everyone.",
+  "conf_log_required": "Choisissez un salon de journal pour utiliser cette option."
 }

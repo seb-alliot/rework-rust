@@ -40,6 +40,9 @@
                             </button>
                         {% endif %}
                     </div>
+                    {% if game.story %}
+                        <p class="fun-games__facts">{{ text.fun_story_words }}{{ text.common_colon }} {{ game.story }}</p>
+                    {% endif %}
                 </div>
                 {% if game.reset %}
                     <button class="btn btn-secondary btn-sm"

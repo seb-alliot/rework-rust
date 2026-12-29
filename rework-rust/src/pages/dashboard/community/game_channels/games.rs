@@ -16,7 +16,6 @@ use tools::{
 #[derive(Serialize)]
 pub(super) struct Status {
     games: Vec<Place>,
-    pub(super) confessions: Place,
     punitive: String,
 }
 
@@ -46,6 +45,8 @@ struct Running {
     /// none yet.
     secret: Option<String>,
     clue: Vec<Piece>,
+    /// The story its members write, empty for the other games.
+    story: String,
     reset: Option<Reset>,
 }
 
@@ -95,10 +96,6 @@ impl Status {
                 .iter()
                 .map(|game| place(game.title(), (game.channel)(saved)))
                 .collect(),
-            confessions: place(
-                text("fun_confession_title"),
-                &saved.fun_confession_channel_id,
-            ),
             punitive: punitive(saved),
         }
     }
@@ -171,6 +168,7 @@ impl Game {
             said(label, name)
         };
         let (mut secret, mut clue) = (None, Vec::new());
+        let mut story = String::new();
         let facts = match self.key {
             "counting" => vec![
                 said("fun_stat_counting", number(progress.counting_current)),
@@ -192,6 +190,14 @@ impl Game {
                         "fun_wordchain_last_word",
                         last.unwrap_or_else(|| text("fun_none")),
                     ),
+                    said(
+                        "fun_wordchain_length",
+                        progress.word_chain_length.to_string(),
+                    ),
+                    said(
+                        "fun_wordchain_record",
+                        progress.word_chain_record.to_string(),
+                    ),
                     player("fun_last_player", &progress.word_chain_last_user_id),
                 ]
             }
@@ -199,10 +205,13 @@ impl Game {
                 clue = pieces(progress.emoji_riddle_emojis.as_deref().unwrap_or("❓"));
                 vec![said("fun_emojiriddle_current_clue", String::new())]
             }
-            "oneword" => vec![player(
-                "fun_last_author",
-                &progress.one_word_story_last_user_id,
-            )],
+            "oneword" => {
+                story.clone_from(&progress.one_word_story_text);
+                vec![player(
+                    "fun_last_author",
+                    &progress.one_word_story_last_user_id,
+                )]
+            }
             _ => vec![Fact {
                 label: self.subtitle(),
                 value: String::new(),
@@ -216,6 +225,7 @@ impl Game {
             facts,
             secret,
             clue,
+            story,
             reset: self.reset.map(|path| Reset {
                 path,
                 label: text(&format!("fun_reset_{}_btn", self.key)),

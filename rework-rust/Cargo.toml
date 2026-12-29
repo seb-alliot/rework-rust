@@ -108,6 +108,7 @@ guild_campaigns = { path = "src/guild/campaigns" }
 guild_channels = { path = "src/guild/channels" }
 guild_clans = { path = "src/guild/clans" }
 guild_community_site = { path = "src/guild/community_site" }
+guild_confessions = { path = "src/guild/confessions" }
 guild_core = { path = "src/guild/core" }
 guild_custom_domains = { path = "src/guild/custom_domains" }
 guild_custom_forms = { path = "src/guild/custom_forms" }
@@ -187,6 +188,7 @@ page_banners = { path = "src/pages/dashboard/studio/banners" }
 page_behavioral_filter = { path = "src/pages/dashboard/security/behavioral_filter" }
 page_billing = { path = "src/pages/dashboard/configuration/billing" }
 page_birthdays = { path = "src/pages/dashboard/community/birthdays" }
+page_confessions = { path = "src/pages/dashboard/community/confessions" }
 page_bot_identity = { path = "src/pages/dashboard/configuration/bot_identity" }
 page_bot_migration = { path = "src/pages/dashboard/configuration/bot_migration" }
 page_channel_health = { path = "src/pages/dashboard/configuration/channel_health" }
@@ -323,6 +325,7 @@ guild_campaigns.workspace = true
 guild_channels.workspace = true
 guild_clans.workspace = true
 guild_community_site.workspace = true
+guild_confessions.workspace = true
 guild_core.workspace = true
 guild_custom_domains.workspace = true
 guild_custom_forms.workspace = true
@@ -395,6 +398,7 @@ page_banners.workspace = true
 page_behavioral_filter.workspace = true
 page_billing.workspace = true
 page_birthdays.workspace = true
+page_confessions.workspace = true
 page_bot_identity.workspace = true
 page_bot_migration.workspace = true
 page_channel_health.workspace = true

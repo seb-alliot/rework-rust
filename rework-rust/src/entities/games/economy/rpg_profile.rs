@@ -70,6 +70,8 @@ model! {
         // profil et non par la ligne d'inventaire : celle-ci disparaît avec le dernier
         // exemplaire, et la potion rachetée perdrait son étoile.
         favorite_item_ids: array(text) [nullable, default: []],
+        // Private messages of the market, turned off by the player.
+        market_dm_enabled: bool [default: true],
         // Créature traquée, choisie dans le bestiaire. Pas de clé étrangère : un monstre global
         // personnalisé change de ligne, et la cible est relue par `findGuildMonsterById`.
         tracked_monster_id: text [nullable],

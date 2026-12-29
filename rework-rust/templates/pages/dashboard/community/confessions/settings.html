@@ -1,0 +1,114 @@
+{# Where the members confide, and what the staff sees of it: `confessions.settings`. #}
+{% set form = confessions.settings %}
+{% set address = confessions.settings_address %}
+<form id="confession-settings"
+      method="post"
+      action="{{ address }}/save"
+      hx-post="{{ address }}/save"
+      hx-disabled-elt="find .save-bar button[type=submit]"
+      data-asks-bot
+      data-guards>
+    <input type="hidden" name="runique_form" value="guild">
+    {% csrf %}
+    <fieldset class="settings-form stack"
+              {% if not confessions.may_manage %}disabled{% endif %}>
+        {% <section_card title={text.cfs_section_channels} icon="message-circle"> %}
+        <div class="field-pair">
+            {% <field
+                id="confession-channel"
+                label={text.cfs_channel_label}
+            > %}{{ <searchable_select
+                id="confession-channel"
+                name="funConfessionChannelId"
+                options={form.channels}
+                value={form.channel_id}
+                placeholder={text.cfs_no_channel}
+                show_id={false}
+            /> }}{% </field> %}
+            {% <field
+                id="confession-log"
+                label={text.cfs_log_label}
+            > %}{{ <searchable_select
+                id="confession-log"
+                name="funConfessionLogChannelId"
+                options={form.channels}
+                value={form.log_id}
+                placeholder={text.cfs_no_channel}
+                show_id={false}
+            /> }}{% </field> %}
+            {{ <number_field
+                id="confession-wait"
+                name="funConfessionCooldownSeconds"
+                label={text.cfs_cooldown_label}
+                value={form.cooldown}
+                max={86400}
+                hint={text.cfs_cooldown_hint}
+                required={false}
+            /> }}
+            {{ <number_field
+                id="confession-reply-wait"
+                name="confessionReplyCooldownSeconds"
+                label={text.cfs_reply_cooldown_label}
+                value={form.reply_cooldown}
+                max={86400}
+                hint={text.cfs_cooldown_hint}
+                required={false}
+            /> }}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.cfs_section_moderation} icon="shield"> %}
+        <div class="stack">
+            <div>
+                {% <settings_row
+                    label={text.cfs_review_title}
+                    description={text.cfs_review_desc}
+                > %}{{ <toggle
+                    name="confessionReviewEnabled"
+                    label={text.cfs_review_title}
+                    checked={form.is_reviewed}
+                /> }}{% </settings_row> %}
+                {% <settings_row
+                    label={text.cfs_show_author_title}
+                    description={text.cfs_show_author_desc}
+                > %}{{ <toggle
+                    name="confessionShowAuthor"
+                    label={text.cfs_show_author_title}
+                    checked={form.shows_author}
+                /> }}{% </settings_row> %}
+            </div>
+            <div class="confession-log-missing">{{ <callout text={text.cfs_log_required} level="warning" /> }}</div>
+            <p class="field__hint">
+                {{ text.cfs_words_hint }}
+                <a href="{{ confessions.words_address }}">{{ text.cfs_words_link }}</a>
+            </p>
+        </div>
+        {% </section_card> %}
+        {% if confessions.may_manage %}
+            <div class="save-bar" data-shown-edited hidden>
+                <button class="btn btn-ghost" type="button" data-reverts>{{ text.common_cancel }}</button>
+                {{ <button label={text.common_save} kind="submit" variant="primary" icon="check" /> }}
+            </div>
+        {% endif %}
+    </fieldset>
+</form>
+{# The bot posts where the settings saved say: not while they are being changed. #}
+<form method="post"
+      action="{{ address }}/panel"
+      hx-post="{{ address }}/panel"
+      hx-disabled-elt="find button[type=submit]"
+      data-asks-bot
+      data-part-of="confession-settings">
+    {% csrf %}
+    {% <section_card title={text.cfs_panel_title} description={text.cfs_panel_desc} icon="send"> %}
+    <div class="stack">
+        <div>
+            <button class="btn btn-secondary btn-md"
+                    type="submit"
+                    {% if confessions.may_manage and form.channel_id %}data-needs-saved{% else %}disabled{% endif %}>
+                {{ <icon name="send" size={15} /> }}{{ text.cfs_panel_action }}
+            </button>
+        </div>
+        <p class="field__hint" data-shown-edited hidden>{{ text.cfs_panel_save_first }}</p>
+    </div>
+    {% </section_card> %}
+</form>

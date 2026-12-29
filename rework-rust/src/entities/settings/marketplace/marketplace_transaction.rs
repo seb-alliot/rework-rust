@@ -15,6 +15,8 @@ model! {
         quantity: int [required],
         // Prix final payé
         price: int [required],
+        // Kept from the seller; unknown for the sales older than this column.
+        tax: int [nullable],
         // Niveau de forge vendu : le prix moyen proposé à la mise en vente compare les ventes
         // d'un même objet au même niveau.
         upgrade: int [default: 0],

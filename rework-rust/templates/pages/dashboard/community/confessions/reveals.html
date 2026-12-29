@@ -1,0 +1,21 @@
+{# Who read the name of an author: `confessions.reveals`. #}
+<p class="field__hint">{{ text.cfs_reveals_desc }}</p>
+{% if confessions.reveals %}
+    <ul class="confessions">
+        {% for reveal in confessions.reveals %}
+            <li>
+                <p class="confessions__facts">
+                    {% if reveal.by.file %}
+                        <a href="{{ reveal.by.file }}"><b>{{ reveal.by.name }}</b></a>
+                    {% else %}
+                        <b>{{ reveal.by.name }}</b>
+                    {% endif %}
+                    <span>· {{ reveal.of }} · {{ <local_date date={reveal.date} /> }}</span>
+                </p>
+                <p class="confessions__reason">{{ reveal.reason }}</p>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    {% <section_card flush={true}> %}{{ <empty_state title={text.cfs_reveals_empty} icon="eye" /> }}{% </section_card> %}
+{% endif %}

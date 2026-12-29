@@ -111,6 +111,22 @@ model! {
         // Taxe de l'hôtel des ventes : part du prix de vente retenue sur ce que touche le vendeur.
         // Les pièces retenues disparaissent, ce qui freine l'inflation de la monnaie.
         marketplace_tax_percent: int [default: 5],
+        // The market between players. Bounds: `economy/marketplace.ts` of @kotbo/shared.
+        market_max_duration_hours: int [default: 168],
+        // Open listings of a member, 0 = no limit.
+        market_max_listings: int [default: 0],
+        market_min_unit_price: int [default: 1],
+        market_max_unit_price: int [default: 100000000],
+        market_blocked_item_ids: array(text) [nullable, default: []],
+        // An auction with a bid can't be taken back.
+        market_lock_bid_auctions: bool [default: true],
+        market_bid_step_percent: int [default: 5],
+        market_anti_snipe_min: int [default: 5],
+        market_dm_enabled: bool [default: true],
+        market_announce_channel_id: text [nullable],
+        market_announce_listings: bool [default: true],
+        // 0 = big sales are never announced.
+        market_big_sale_price: int [default: 0],
 
         // ── Marché noir ─────────────────────────────────────────────────────────
         // Une fenêtre d'ouverture courte, à heure imprévisible, où chaque membre se voit

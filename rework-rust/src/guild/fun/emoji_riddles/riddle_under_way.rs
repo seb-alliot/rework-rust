@@ -1,15 +1,18 @@
 //! The riddle members are guessing: the next one, and the message that shows it.
 //! Its emojis stand only in the database: that message is all the players see of it.
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, translation::Lang};
 
-use super::{GIVEN, riddle_storage::of_server};
+use super::{given_riddles::given, riddle_storage::of_server};
 use crate::one_below;
+use base_database::db::now;
 use base_discord::{
-    requests::messages::{self, Message},
+    requests::messages::{
+        self, Message,
+        components::{Button, Component, Style},
+    },
     server_content::channels,
 };
 use entities_community_life::fun_game_state::{ActiveModel, Model};
-use guild_core::language::spoken_on;
 
 /// Puts another riddle under way than the one of `games`: one of the staff, or of those
 /// the bot brings when the server keeps them or has none of its own.
@@ -17,6 +20,7 @@ pub(crate) async fn change_riddle<C: ConnectionTrait>(
     db: &C,
     games: &Model,
     uses_given: bool,
+    lang: Lang,
 ) -> Result<Model, DbErr> {
     let own = of_server(db, &games.guild_id).await?;
     let mut riddles: Vec<(String, Vec<String>)> = own
@@ -25,9 +29,9 @@ pub(crate) async fn change_riddle<C: ConnectionTrait>(
         .map(|riddle| (riddle.emojis, riddle.answers))
         .collect();
     if uses_given || riddles.is_empty() {
-        riddles.extend(GIVEN.iter().map(|(emojis, answers)| {
-            let answers = answers.iter().map(|answer| String::from(*answer));
-            (String::from(*emojis), answers.collect())
+        riddles.extend(given(lang).map(|(emojis, answers)| {
+            let answers = answers.into_iter().map(String::from);
+            (String::from(emojis), answers.collect())
         }));
     }
     // The answer just given would serve again at once.
@@ -44,6 +48,7 @@ pub(crate) async fn change_riddle<C: ConnectionTrait>(
         guild_id: Set(games.guild_id.clone()),
         emoji_riddle_emojis: Set(Some(emojis)),
         emoji_riddle_answer: Set(Some(answers)),
+        emoji_riddle_started_at: Set(Some(now())),
         ..Default::default()
     }
     .update(db)
@@ -52,7 +57,7 @@ pub(crate) async fn change_riddle<C: ConnectionTrait>(
 
 /// Shows the riddle in `channel_id`. The change is written by then: a failure is only
 /// logged, as in the bot.
-pub(crate) async fn announce(db: &ADb, guild_id: &str, channel_id: &str, emojis: &str) {
+pub(crate) async fn announce(guild_id: &str, channel_id: &str, emojis: &str, lang: Lang) {
     let channel = match channels::to_write_in(guild_id, channel_id).await {
         Ok(Some(channel)) => channel,
         Ok(None) => return,
@@ -61,11 +66,16 @@ pub(crate) async fn announce(db: &ADb, guild_id: &str, channel_id: &str, emojis:
             return;
         }
     };
-    let lang = spoken_on(db, guild_id).await;
     let text = lang
         .get("bot.y1_fun_riddle_new")
         .replace("{emojis}", emojis);
-    if let Err(error) = messages::post(&channel.id, &Message::text(text)).await {
+    let button =
+        |id: &str, label: &str| Button::new(Style::Secondary, id, lang.get(label).to_string());
+    let message = Message::text(text).with_components(vec![Component::buttons(vec![
+        button("funriddle:hint", "bot.fun_riddle_btn_hint"),
+        button("funriddle:skip", "bot.fun_riddle_btn_skip"),
+    ])]);
+    if let Err(error) = messages::post(&channel.id, &message).await {
         tracing::warn!(%error, guild_id, channel_id, "rébus non publié");
     }
 }

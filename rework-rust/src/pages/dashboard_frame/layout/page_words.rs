@@ -118,6 +118,7 @@ const MODULES: &[(&str, &str)] = &[
     ("/wellbeing", "wellbeing"),
     ("/lotteries", "lottery"),
     ("/birthdays", "birthdays"),
+    ("/confessions", "confessions"),
     ("/giveaways", "giveaways"),
     ("/starboard", "starboard"),
     ("/site/wiki", "site_wiki"),

@@ -1,9 +1,5 @@
 //! What the bot answers about the games.
-use runique::chrono_tz::Tz;
 use runique::prelude::*;
-
-use super::forms::Told;
-use tools::writing::translated_texts::day_and_time;
 
 /// `/fun`, as the bot answers it.
 #[derive(Deserialize)]
@@ -11,6 +7,8 @@ use tools::writing::translated_texts::day_and_time;
 pub(super) struct Answer {
     pub(super) config: Settings,
     pub(super) game_state: Progress,
+    /// The games won that bring a reward, for each member.
+    pub(super) rewards_per_day: i64,
 }
 
 #[derive(Deserialize)]
@@ -24,10 +22,9 @@ pub(super) struct Settings {
     pub(super) fun_never_say_channel_id: Option<String>,
     pub(super) fun_emoji_only_channel_id: Option<String>,
     pub(super) fun_image_of_day_channel_id: Option<String>,
-    pub(super) fun_confession_channel_id: Option<String>,
-    pub(super) fun_confession_log_channel_id: Option<String>,
-    pub(super) fun_confession_cooldown_seconds: Option<i64>,
     pub(super) fun_punitive_mode: Option<bool>,
+    pub(super) fun_reward_coins: i64,
+    pub(super) fun_reward_xp: i64,
     pub(super) fun_emoji_riddle_use_defaults: Option<bool>,
 }
 
@@ -37,25 +34,13 @@ pub(super) struct Progress {
     pub(super) counting_current: i64,
     pub(super) counting_last_user_id: Option<String>,
     pub(super) one_word_story_last_user_id: Option<String>,
+    pub(super) one_word_story_text: String,
     pub(super) guess_number_target: i64,
     pub(super) word_chain_last_word: Option<String>,
     pub(super) word_chain_last_user_id: Option<String>,
+    pub(super) word_chain_length: i64,
+    pub(super) word_chain_record: i64,
     pub(super) emoji_riddle_emojis: Option<String>,
-}
-
-#[derive(Deserialize)]
-pub(super) struct Confessions {
-    pub(super) confessions: Vec<Confession>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct Confession {
-    number: i64,
-    content: String,
-    created_at: DateTime<Utc>,
-    revealed_at: Option<String>,
-    deleted_at: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -76,16 +61,4 @@ pub(super) struct Riddle {
 pub(super) struct GivenRiddle {
     pub(super) emojis: String,
     pub(super) answers: Vec<String>,
-}
-
-impl Confession {
-    pub(super) fn shown(self, zone: &Tz) -> Told {
-        Told {
-            number: self.number,
-            date: day_and_time(&self.created_at, zone),
-            content: self.content,
-            is_revealed: self.revealed_at.is_some(),
-            is_deleted: self.deleted_at.is_some(),
-        }
-    }
 }

@@ -1,8 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/fun`: the small games played in the
-//! channels of a server, and the anonymous confessions.
+//! channels of a server.
 //!
 //! A new riddle is posted in its channel.
-pub mod confessions;
 pub mod emoji_riddles;
 pub mod formulaires;
 pub mod restarts;
@@ -28,6 +27,8 @@ use guild_core::{
 const FUN: &str = "fun";
 /// The number to guess is between 1 and this.
 const HIGHEST_NUMBER: usize = 1000;
+/// The games won that bring a reward, for each member. The bot counts them.
+const REWARDS_PER_DAY: u32 = 5;
 
 /// Refuses a server where the games are off, and a member whose role hides
 /// the section: hiding it in the menu isn't enough.
@@ -86,11 +87,10 @@ pub struct ShownSettings<'a> {
     pub fun_never_say_channel_id: Option<&'a str>,
     pub fun_emoji_only_channel_id: Option<&'a str>,
     pub fun_image_of_day_channel_id: Option<&'a str>,
-    pub fun_confession_channel_id: Option<&'a str>,
-    pub fun_confession_log_channel_id: Option<&'a str>,
-    pub fun_confession_cooldown_seconds: i32,
     pub fun_punitive_mode: bool,
     pub fun_emoji_riddle_use_defaults: bool,
+    pub fun_reward_coins: i32,
+    pub fun_reward_xp: i32,
 }
 
 /// What a server's row says of its games, without its other columns.
@@ -106,11 +106,10 @@ struct ServerGames {
     fun_never_say_channel_id: Option<String>,
     fun_emoji_only_channel_id: Option<String>,
     fun_image_of_day_channel_id: Option<String>,
-    fun_confession_channel_id: Option<String>,
-    fun_confession_log_channel_id: Option<String>,
-    fun_confession_cooldown_seconds: i32,
     fun_punitive_mode: bool,
     fun_emoji_riddle_use_defaults: bool,
+    fun_reward_coins: i32,
+    fun_reward_xp: i32,
 }
 
 impl ServerGames {
@@ -135,11 +134,10 @@ fn settings(server: &ServerGames) -> ShownSettings<'_> {
         fun_never_say_channel_id: server.fun_never_say_channel_id.as_deref(),
         fun_emoji_only_channel_id: server.fun_emoji_only_channel_id.as_deref(),
         fun_image_of_day_channel_id: server.fun_image_of_day_channel_id.as_deref(),
-        fun_confession_channel_id: server.fun_confession_channel_id.as_deref(),
-        fun_confession_log_channel_id: server.fun_confession_log_channel_id.as_deref(),
-        fun_confession_cooldown_seconds: server.fun_confession_cooldown_seconds,
         fun_punitive_mode: server.fun_punitive_mode,
         fun_emoji_riddle_use_defaults: server.fun_emoji_riddle_use_defaults,
+        fun_reward_coins: server.fun_reward_coins,
+        fun_reward_xp: server.fun_reward_xp,
     }
 }
 
@@ -150,9 +148,12 @@ pub struct GameState<'a> {
     pub counting_current: i32,
     pub counting_last_user_id: Option<&'a str>,
     pub one_word_story_last_user_id: Option<&'a str>,
+    pub one_word_story_text: &'a str,
     pub guess_number_target: i32,
     pub word_chain_last_word: Option<&'a str>,
     pub word_chain_last_user_id: Option<&'a str>,
+    pub word_chain_length: i32,
+    pub word_chain_record: i32,
     pub emoji_riddle_emojis: Option<&'a str>,
 }
 
@@ -161,9 +162,12 @@ fn progress(games: &Model) -> GameState<'_> {
         counting_current: games.counting_current,
         counting_last_user_id: games.counting_last_user_id.as_deref(),
         one_word_story_last_user_id: games.one_word_story_last_user_id.as_deref(),
+        one_word_story_text: &games.one_word_story_text,
         guess_number_target: games.guess_number_target,
         word_chain_last_word: games.word_chain_last_word.as_deref(),
         word_chain_last_user_id: games.word_chain_last_user_id.as_deref(),
+        word_chain_length: games.word_chain_length,
+        word_chain_record: games.word_chain_record,
         emoji_riddle_emojis: games.emoji_riddle_emojis.as_deref(),
     }
 }
@@ -172,12 +176,14 @@ fn progress(games: &Model) -> GameState<'_> {
 #[serde(rename_all = "camelCase")]
 pub struct FunAnswer<'a> {
     pub config: ShownSettings<'a>,
+    pub rewards_per_day: u32,
     pub game_state: GameState<'a>,
 }
 
 fn answer(server: &ServerGames, games: &Model) -> Response {
     let answer = FunAnswer {
         config: settings(server),
+        rewards_per_day: REWARDS_PER_DAY,
         game_state: progress(games),
     };
     Json(answer).into_response()

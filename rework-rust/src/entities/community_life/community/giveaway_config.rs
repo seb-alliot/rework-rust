@@ -52,6 +52,14 @@ model! {
         // savoir que d'autres avaient plus de chances que lui.
         show_bonus_roles: bool [default: true],
 
+        // Members the staff excluded, handled from the list of the entrants. Neither the
+        // presets nor the reset touch them.
+        blocked_user_ids: array(text) [default: []],
+        // Shows how many take part on the button.
+        show_participant_count: bool [default: false],
+        // Adds a button that shows who takes part.
+        show_participants_button: bool [default: false],
+
         // Salon proposé d'office au lancement. `null` n'en propose aucun : un serveur
         // qui publie toujours au même endroit le resélectionnait à chaque concours.
         default_channel_id: text [nullable],

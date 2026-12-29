@@ -40,6 +40,8 @@ model! {
         current_bid: int [nullable],
         // Dernier enchérisseur
         bidder_id: text [nullable],
+        // Buying an auction at once, when the seller offered it.
+        buyout_price: int [nullable],
 
         expires_at: timestamp [required],
 

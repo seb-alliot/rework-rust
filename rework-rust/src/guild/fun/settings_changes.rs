@@ -2,7 +2,11 @@
 //! moves to another channel, is posted there.
 use runique::prelude::serde_json::Value;
 use runique::sea_orm::{ActiveValue, DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{
+    prelude::*,
+    translation::{Lang, t},
+    utils::aliases::ADb,
+};
 
 use super::{
     ServerGames, answer, emoji_riddles::riddle_under_way, enter, games, note, number_to_guess,
@@ -14,7 +18,7 @@ use base_writing::sent_values::is_truthy;
 use entities_community_life::fun_game_state as state;
 use entities_servers::guild as server_row;
 use form_shared::why_refused;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, language::spoken_on, network::data_server};
 
 fn bad_request(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &t(why))
@@ -27,15 +31,6 @@ fn unknown_server() -> Failure {
 /// The settings sent, the others left as they are. `funEnabled` isn't read:
 /// the Modules page turns the games on and off.
 fn changes_in(sent: &Value) -> Result<server_row::ActiveModel, Failure> {
-    let wait = match sent.get("funConfessionCooldownSeconds") {
-        None => NotSet,
-        Some(seconds) => {
-            let seconds = seconds
-                .as_f64()
-                .ok_or_else(|| bad_request("api.confession_wait_invalid"))?;
-            Set(seconds.round().clamp(0.0, FunSettings::LONGEST_WAIT.into()) as i32)
-        }
-    };
     let channel = |name: &str| match sent.get(name) {
         None => Ok(NotSet),
         Some(Value::Null) => Ok(Set(None)),
@@ -47,6 +42,11 @@ fn changes_in(sent: &Value) -> Result<server_row::ActiveModel, Failure> {
         Some(Value::Bool(is_on)) => Set(*is_on),
         Some(_) => return Err(bad_request("api.payload_invalid")),
     };
+    // Anything but a number leaves the reward as it is.
+    let reward = |name: &str| match sent.get(name).and_then(Value::as_f64) {
+        None => NotSet,
+        Some(reward) => Set(reward.round().clamp(0.0, FunSettings::MOST_REWARD.into()) as i32),
+    };
     let use_defaults = sent.get("funEmojiRiddleUseDefaults");
     Ok(server_row::ActiveModel {
         fun_counting_channel_id: channel("funCountingChannelId")?,
@@ -57,10 +57,9 @@ fn changes_in(sent: &Value) -> Result<server_row::ActiveModel, Failure> {
         fun_never_say_channel_id: channel("funNeverSayChannelId")?,
         fun_emoji_only_channel_id: channel("funEmojiOnlyChannelId")?,
         fun_image_of_day_channel_id: channel("funImageOfDayChannelId")?,
-        fun_confession_channel_id: channel("funConfessionChannelId")?,
-        fun_confession_log_channel_id: channel("funConfessionLogChannelId")?,
-        fun_confession_cooldown_seconds: wait,
         fun_punitive_mode: punitive_mode,
+        fun_reward_coins: reward("funRewardCoins"),
+        fun_reward_xp: reward("funRewardXp"),
         fun_emoji_riddle_use_defaults: use_defaults.and_then(Value::as_bool).map_or(NotSet, Set),
         ..Default::default()
     })
@@ -75,16 +74,22 @@ fn named(text: &Option<String>) -> Option<&str> {
 struct Before {
     server: ServerGames,
     data_id: String,
+    /// What the bot writes a new riddle in.
+    lang: Lang,
 }
 
 impl Before {
     async fn of(db: &ADb, member: &InGuild) -> Result<Self, Failure> {
         let guild_id = member.guild_id.as_str();
+        let (data_id, server, lang) = tokio::join!(
+            data_server(db, guild_id),
+            ServerGames::read(db, guild_id),
+            spoken_on(db, guild_id)
+        );
         Ok(Self {
-            data_id: data_server(db, guild_id).await,
-            server: ServerGames::read(db, guild_id)
-                .await?
-                .ok_or_else(unknown_server)?,
+            data_id,
+            server: server?.ok_or_else(unknown_server)?,
+            lang,
         })
     }
 }
@@ -116,7 +121,8 @@ async fn finish(
     let is_under_way = named(&games.emoji_riddle_emojis).is_some();
     if riddles_in.is_some() && !is_under_way {
         let uses_given = after.fun_emoji_riddle_use_defaults;
-        games = riddle_under_way::change_riddle(&transaction, &games, uses_given).await?;
+        games =
+            riddle_under_way::change_riddle(&transaction, &games, uses_given, before.lang).await?;
     }
     transaction.commit().await?;
 
@@ -124,7 +130,7 @@ async fn finish(
     if let (Some(channel_id), Some(emojis)) = (riddles_in, &games.emoji_riddle_emojis)
         && (has_moved || !is_under_way)
     {
-        riddle_under_way::announce(&engine.db, guild_id, channel_id, emojis).await;
+        riddle_under_way::announce(guild_id, channel_id, emojis, before.lang).await;
     }
 
     let details = format!(

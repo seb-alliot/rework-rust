@@ -27,6 +27,10 @@ pub mod dashboard_telemetry_visitor;
 pub mod dashboard_user_settings;
 #[path = "feature_pages/feature_page.rs"]
 pub mod feature_page;
+#[path = "ai/guild_ai_key.rs"]
+pub mod guild_ai_key;
+#[path = "ai/guild_ai_usage.rs"]
+pub mod guild_ai_usage;
 #[path = "dashboard/log_saved_view.rs"]
 pub mod log_saved_view;
 #[path = "marketplace/marketplace_listing.rs"]

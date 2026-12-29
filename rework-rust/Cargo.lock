@@ -2989,6 +2989,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "guild_confessions"
+version = "0.1.0"
+dependencies = [
+ "base_cache",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_web",
+ "base_writing",
+ "entities_community_life",
+ "entities_servers",
+ "form_shared",
+ "guild_core",
+ "runique",
+ "serde",
+]
+
+[[package]]
 name = "guild_core"
 version = "0.1.0"
 dependencies = [
@@ -3208,6 +3226,7 @@ name = "guild_fun"
 version = "0.1.0"
 dependencies = [
  "base_cache",
+ "base_database",
  "base_discord",
  "base_web",
  "base_writing",
@@ -6042,6 +6061,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "page_confessions"
+version = "0.1.0"
+dependencies = [
+ "base_web",
+ "dashboard_frame",
+ "guild_confessions",
+ "runique",
+ "serde",
+ "tools",
+]
+
+[[package]]
 name = "page_custom_forms"
 version = "0.1.0"
 dependencies = [
@@ -8249,6 +8280,7 @@ dependencies = [
  "guild_channels",
  "guild_clans",
  "guild_community_site",
+ "guild_confessions",
  "guild_core",
  "guild_custom_domains",
  "guild_custom_forms",
@@ -8328,6 +8360,7 @@ dependencies = [
  "page_channels_management",
  "page_clans",
  "page_command_access",
+ "page_confessions",
  "page_custom_forms",
  "page_discord_logs",
  "page_doing_lists",

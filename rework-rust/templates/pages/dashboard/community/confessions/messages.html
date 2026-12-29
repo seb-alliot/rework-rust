@@ -1,0 +1,28 @@
+{# The last confessions, without their authors: `confessions.messages`. #}
+{% set told = confessions.messages %}
+{% if not told.has_channel %}
+    {% <callout title={text.cfs_setup_title} text={text.cfs_setup_desc}> %}<div hx-boost="true" hx-replace-url="true">{{ <button
+        label={text.cfs_setup_action}
+        href={confessions.settings_address}
+        icon="settings"
+        size="sm"
+    /> }}</div>{% </callout> %}
+{% endif %}
+{% if told.list %}
+    <p class="field__hint">{{ text.cfs_author_hint }}</p>
+    <ul class="confessions">
+        {% for confession in told.list %}
+            <li {% if confession.is_removed %}class="confessions__removed"{% endif %}>
+                <p class="confessions__facts">
+                    <b>#{{ confession.number }}</b>
+                    <span>{{ <local_date date={confession.date} /> }}</span>
+                    {% if confession.replies %}<span>{{ confession.replies }}</span>{% endif %}
+                    {% if confession.status %}{{ <badge label={confession.status.label} tone={confession.status.tone} /> }}{% endif %}
+                </p>
+                <p class="confessions__text">{{ confession.content }}</p>
+            </li>
+        {% endfor %}
+    </ul>
+{% elif told.has_channel %}
+    {% <section_card flush={true}> %}{{ <empty_state title={text.cfs_empty} icon="message-circle" /> }}{% </section_card> %}
+{% endif %}

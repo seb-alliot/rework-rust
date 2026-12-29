@@ -8,7 +8,10 @@ mod sent_settings;
 use runique::sea_orm::ActiveValue;
 use runique::{
     http::request::Request as Page,
-    prelude::{serde_json::json, *},
+    prelude::{
+        serde_json::{self, json},
+        *,
+    },
     translation::t,
     utils::aliases::ADb,
 };
@@ -165,15 +168,16 @@ async fn keep_answer_with_key(
     Ok(())
 }
 
-/// Whether the server gave a key of AI for its tickets.
+/// Whether the tickets use a key of AI of the server. Without a choice they use the one of
+/// Kotbo, and `off` uses none.
 pub async fn has_ai_key(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
-    let key = read_column::<Entity, Option<String>>(
-        db,
-        Column::TicketAiApiKeyEnc,
-        (Column::Id, guild_id),
-    )
-    .await?;
-    Ok(key.flatten().is_some_and(|key| !key.is_empty()))
+    let modules =
+        read_column::<Entity, serde_json::Value>(db, Column::AiModules, (Column::Id, guild_id))
+            .await?;
+    let choice = modules
+        .as_ref()
+        .and_then(|modules| modules["tickets"].as_str());
+    Ok(choice.is_some_and(|choice| !matches!(choice, "kotbo" | "off")))
 }
 
 /// Refuses an address of the form that another server took.

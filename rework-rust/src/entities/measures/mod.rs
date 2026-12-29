@@ -57,6 +57,8 @@ pub mod guild_invite;
 pub mod guild_lifecycle;
 #[path = "analytics/guild_word_stat.rs"]
 pub mod guild_word_stat;
+#[path = "analytics/mass_ping_stat.rs"]
+pub mod mass_ping_stat;
 #[path = "analytics/member_daily_stat.rs"]
 pub mod member_daily_stat;
 #[path = "analytics/member_interaction_daily_stat.rs"]

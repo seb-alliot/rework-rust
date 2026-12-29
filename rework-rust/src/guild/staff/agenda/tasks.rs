@@ -86,7 +86,7 @@ pub async fn read(
     Ok(Json(TasksAnswer { tasks }).into_response())
 }
 
-/// `POST /tasks`: `{ title, assigneeId, description?, priority?, dueDate? }`. For
+/// `POST /tasks`: `{ title, assigneeId?, description?, priority?, dueDate? }`. For
 /// administrators who are in the staff.
 pub async fn add(
     Extension(engine): Extension<AEngine>,
@@ -98,7 +98,7 @@ pub async fn add(
         let sent = sent.get(name).and_then(Value::as_str);
         sent.filter(|sent| !sent.is_empty())
     };
-    let (Some(title), Some(assignee_id)) = (sent_text("title"), sent_text("assigneeId")) else {
+    let Some(title) = sent_text("title") else {
         return Err(refused(
             StatusCode::BAD_REQUEST,
             "api.staff_task_incomplete",
@@ -120,10 +120,20 @@ pub async fn add(
     };
     let creator_id = member.session.user_id.as_str();
     let creator = staff_of(staff_member::Column::UserId, creator_id).first(db);
-    let assignee = staff_of(staff_member::Column::Id, assignee_id).first(db);
+    let assignee = async {
+        match sent_text("assigneeId") {
+            Some(id) => staff_of(staff_member::Column::Id, id).first(db).await,
+            None => Ok(None),
+        }
+    };
     let (creator, assignee) = tokio::try_join!(creator, assignee)?;
     let creator = creator.ok_or_else(|| stopped("api.staff_task_creator_not_staff"))?;
-    let assignee = assignee.ok_or_else(|| stopped("api.staff_task_assignee_not_found"))?;
+    let assignee = match (assignee, sent_text("assigneeId")) {
+        (Some(assignee), _) => assignee,
+        (None, Some(_)) => return Err(stopped("api.staff_task_assignee_not_found")),
+        // Given to nobody, it goes to who writes it.
+        (None, None) => creator.clone(),
+    };
     let task = task::ActiveModel {
         guild_id: Set(data_id.clone()),
         title: Set(title.to_string()),
@@ -145,7 +155,7 @@ pub async fn add(
         actor_id: &creator.user_id,
     };
     tell_of_task(db, &member, &assignee.user_id, told).await;
-    let details = format!("Tâche \"{title}\" créée pour {assignee_id}");
+    let details = format!("Tâche \"{title}\" créée pour {}", assignee.id);
     record_write(&engine, &member, "Création tâche", &details).await;
     tell_pages(&member.guild_id, live_updates::PLANNING);
     let staff = [creator, assignee].map(|person| (person.id.clone(), person));

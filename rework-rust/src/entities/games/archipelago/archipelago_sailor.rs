@@ -29,6 +29,10 @@ model! {
         sos_open: bool [default: false],
         // Day of their last photo of the white whale
         photo_day: text [nullable],
+        // Day of their last victory over each prowler: { "CORSAIR:0": "2026-12-22" }
+        hunts: json_binary [default: "{}"],
+        // Bounties of the day: { "day": "2026-12-22", "counts": { "KRAKEN": 2 }, "paid": ["CORSAIR"] }
+        contracts: json_binary [default: "{}"],
         // Found the sunken treasure of this sea: one sailor per sea
         riddle_found: bool [default: false],
         // Last milestone of the sea whose shared bonus was paid

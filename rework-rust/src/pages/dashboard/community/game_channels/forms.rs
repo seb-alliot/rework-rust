@@ -1,4 +1,4 @@
-//! The settings of a game, the confessions and the riddles.
+//! The settings of the games, and the riddles.
 use runique::prelude::*;
 
 use super::{
@@ -7,6 +7,7 @@ use super::{
     game_list::GAMES,
     games::channel_of,
 };
+use guild_fun::formulaires::FunSettings;
 use tools::{
     discord::discord_text::{Piece, pieces},
     forms::form_choices::{Choice, with_missing_choices},
@@ -15,21 +16,6 @@ use tools::{
 
 /// The bot's own limit.
 const MOST_RIDDLES: usize = 200;
-
-#[derive(Serialize)]
-pub(super) struct ConfessionsTab {
-    pub(super) is_on: bool,
-    pub(super) list: Vec<Told>,
-}
-
-#[derive(Serialize)]
-pub(super) struct Told {
-    pub(super) number: i64,
-    pub(super) date: String,
-    pub(super) content: String,
-    pub(super) is_revealed: bool,
-    pub(super) is_deleted: bool,
-}
 
 #[derive(Serialize)]
 pub(super) struct RiddlesTab {
@@ -70,9 +56,11 @@ pub(super) struct Form {
     games: Vec<GameField>,
     channels: Vec<Choice>,
     is_punitive: bool,
-    confessions_id: String,
-    log_id: String,
-    cooldown: i64,
+    coins: i64,
+    xp: i64,
+    most_reward: i32,
+    /// How many of them a day; empty when the bot doesn't say.
+    reward_limit: String,
 }
 
 #[derive(Serialize)]
@@ -166,12 +154,8 @@ impl RiddlesTab {
 }
 
 impl Form {
-    pub(super) fn of(saved: Settings, channels: Vec<Choice>) -> Self {
-        let mut used: Vec<_> = GAMES.iter().map(|game| (game.channel)(&saved)).collect();
-        used.extend([
-            &saved.fun_confession_channel_id,
-            &saved.fun_confession_log_channel_id,
-        ]);
+    pub(super) fn of(saved: Settings, channels: Vec<Choice>, rewards_per_day: i64) -> Self {
+        let used: Vec<_> = GAMES.iter().map(|game| (game.channel)(&saved)).collect();
         let games = GAMES
             .iter()
             .map(|game| {
@@ -192,9 +176,15 @@ impl Form {
             games,
             channels: with_missing_choices(channels, &used, &text("fun_channel_gone")),
             is_punitive: saved.fun_punitive_mode.unwrap_or(true),
-            confessions_id: saved.fun_confession_channel_id.unwrap_or_default(),
-            log_id: saved.fun_confession_log_channel_id.unwrap_or_default(),
-            cooldown: saved.fun_confession_cooldown_seconds.unwrap_or(60),
+            coins: saved.fun_reward_coins,
+            xp: saved.fun_reward_xp,
+            most_reward: FunSettings::MOST_REWARD,
+            reward_limit: if rewards_per_day > 0 {
+                let count = rewards_per_day.to_string();
+                text_with("fun_rewards_limit", &[("count", &count)])
+            } else {
+                String::new()
+            },
         }
     }
 }

@@ -413,6 +413,16 @@
     "free": true
   },
   {
+    "key": "confessions",
+    "name": "Confessions",
+    "description": "Messages anonymes postés depuis un bouton, réponses masquées dans un fil et contrôle par le staff.",
+    "category": "community",
+    "icon": "MessageCircle",
+    "legacyField": "confessionEnabled",
+    "settingsPath": "/confessions",
+    "free": true
+  },
+  {
     "key": "tickets",
     "name": "Tickets support",
     "description": "Système d'assistance avec catégories, prise en charge et transcriptions.",

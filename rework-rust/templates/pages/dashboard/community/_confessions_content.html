@@ -1,0 +1,39 @@
+{# `confessions`: a `ConfessionsPage` of `pages/dashboard/community/confessions/lib.rs`.
+   What the tabs and the forms change: alone when htmx asks. #}
+<div id="confessions-page"
+     data-page-part
+     hx-target="this"
+     hx-swap="outerHTML show:none">
+    {% set text = confessions.text %}
+    {{ <page_header title={text.cfs_title} description={text.cfs_desc} module={confessions.module} /> }}
+    {% if confessions.is_off %}
+        {{ <module_off module={confessions.module} title={text.cfs_title} /> }}
+    {% else %}
+        <div class="stack">
+            <nav class="tabs"
+                 aria-label="{{ text.cfs_tabs_label }}"
+                 hx-boost="true"
+                 hx-replace-url="true">
+                {% for tab in confessions.tabs %}
+                    <a class="tabs__tab"
+                       href="{{ tab.href }}"
+                       {% if tab.active %}aria-current="page"{% endif %}>
+                        {{ <icon name={tab.icon} size={14} /> }}{{ tab.label }}
+                        {% if tab.active and confessions.settings %}
+                            <span data-part-of="confession-settings"><span class="tabs__count" data-shown-edited hidden>{{ text.cfs_tab_modified }}</span></span>
+                        {% endif %}
+                    </a>
+                {% endfor %}
+            </nav>
+            {% if confessions.messages %}
+                {% include "pages/dashboard/community/confessions/messages.html" %}
+            {% elif confessions.settings %}
+                {% include "pages/dashboard/community/confessions/settings.html" %}
+            {% elif confessions.reveals is not none %}
+                {% include "pages/dashboard/community/confessions/reveals.html" %}
+            {% else %}
+                {% <section_card flush={true}> %}{{ <empty_state title={text.cfs_load_error} icon="message-circle" /> }}{% </section_card> %}
+            {% endif %}
+        </div>
+    {% endif %}
+</div>

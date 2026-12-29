@@ -145,6 +145,9 @@ model! {
         // Thème structuré, validé par `sanitizePublicTheme` ; null = apparence par défaut.
         public_theme: json_binary [nullable],
 
+        // Plus offer: takes the name of Kotbo off the Discord messages.
+        hide_branding: bool [default: false],
+
         // Configuration de la modération du personnel
         warns_to_demote: int [default: 3],
         warns_to_blacklist: int [default: 5],
@@ -470,10 +473,10 @@ model! {
         ticket_out_of_hours_message: text [default: ""],
         // Summary and draft by AI: the content goes to the model provider.
         ticket_ai_enabled: bool [default: false],
-        // Encrypted API key of the guild, never sent back to the dashboard.
-        ticket_ai_api_key_enc: text [nullable],
         // Answers a new ticket from the knowledge base; needs the key of the guild.
         ticket_ai_auto_reply_enabled: bool [default: false],
+        // The key each module of AI uses: { "tickets": "kotbo" | "off" | <id of a key> }.
+        ai_modules: json_binary [default: "{}"],
         // Suggests knowledge base articles before a ticket is opened.
         ticket_kb_suggest_enabled: bool [default: false],
         ticket_inactivity_message: text [default: "Bonjour {user}, votre ticket est inactif depuis un moment. N'hésitez pas à y répondre si vous avez toujours besoin d'aide !"],
@@ -663,16 +666,25 @@ model! {
         fun_emoji_only_channel_id: text [nullable],
         fun_image_of_day_channel_id: text [nullable],
         // Confessions anonymes : salon public, et salon staff où l'auteur est consigné.
+        confession_enabled: bool [default: false],
+        // The staff log shows the author without revealing them first.
+        confession_show_author: bool [default: false],
+        confession_review_enabled: bool [default: false],
         fun_confession_channel_id: text [nullable],
         fun_confession_log_channel_id: text [nullable],
         // Délai minimal entre deux confessions d'un même membre, en secondes (0 = aucun).
         fun_confession_cooldown_seconds: int [default: 60],
+        // The same delay for the replies: a conversation goes faster.
+        confession_reply_cooldown_seconds: int [default: 60],
         // Comptage et chaîne de mots : une erreur remet le jeu à zéro quand actif ;
         // sinon le message fautif est juste supprimé, sans casser la progression.
         fun_punitive_mode: bool [default: true],
         // Rébus fournis avec Kotbo, tirés avec ceux du staff. Désactivé, seuls les
         // rébus du staff sortent (les nôtres restent le repli si la liste est vide).
         fun_emoji_riddle_use_defaults: bool [default: true],
+        // What a victory at the guessing number or the riddle gives (0 = nothing).
+        fun_reward_coins: int [default: 0],
+        fun_reward_xp: int [default: 0],
 
         // Economy & RPG Module
         economy_enabled: bool [default: false],

@@ -1031,7 +1031,7 @@
   "staff_date_invalid": "Invalid date",
   "staff_note_category_invalid": "Invalid report category.",
   "staff_note_warning_not_found": "This member has no such warning.",
-  "staff_task_incomplete": "title and assigneeId are required",
+  "staff_task_incomplete": "title is required",
   "staff_task_creator_not_staff": "The creator isn't a staff member.",
   "staff_task_assignee_not_found": "Staff member not found",
   "resignation_reason_missing": "A reason is required",
@@ -1882,5 +1882,13 @@
   "migration_manual_automod": "Word lists and custom rules",
   "migration_manual_automod_why": "Discord doesn't show the filters of another bot.",
   "migration_manual_stats": "Statistics history",
-  "migration_manual_stats_why": "Kotbo starts measuring when it joins. Earlier data doesn't transfer."
+  "migration_manual_stats_why": "Kotbo starts measuring when it joins. Earlier data doesn't transfer.",
+  "conf_admin_only": "Only a server administrator can show the authors.",
+  "conf_invalid": "Invalid confession settings.",
+  "conf_guild_not_found": "Discord server not found.",
+  "conf_rate_limited": "Too many attempts. Try again in a minute.",
+  "conf_channel_unavailable": "Channel not found or closed to the bot.",
+  "conf_log_unavailable": "Channel not found or closed to the bot.",
+  "conf_log_not_private": "The log must be a separate channel, hidden from @everyone.",
+  "conf_log_required": "Choose a log channel to use this option."
 }

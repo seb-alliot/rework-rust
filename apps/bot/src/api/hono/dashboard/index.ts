@@ -27,7 +27,6 @@ import { createArchipelagoRouter } from '../../routes/dashboard/archipelago.js';
 import { createBirthdaysRouter } from '../../routes/dashboard/birthdays.js';
 import { createMarketplaceRouter } from '../../routes/dashboard/marketplace.js';
 import { createDailyQuestionsRouter } from '../../routes/dashboard/dailyQuestions.js';
-import { createConfessionsRouter } from '../../routes/dashboard/confessions.js';
 import { createWorkflowsRouter } from '../../routes/dashboard/workflows.js';
 import { createBackupsRouter } from '../../routes/dashboard/backups.js';
 import { createMemberProfileRouter } from '../../routes/dashboard/memberProfile.js';
@@ -54,7 +53,6 @@ export function createDashboardRouter(client: Client) {
   router.route('/', createBackupsRouter(client));
   router.route('/', createWorkflowsRouter(client));
   router.route('/', createBirthdaysRouter(client));
-  router.route('/', createConfessionsRouter(client));
   router.route('/', createArchipelagoRouter(client));
   router.route('/', createMarketplaceRouter(client));
   router.route('/', createDailyQuestionsRouter(client));

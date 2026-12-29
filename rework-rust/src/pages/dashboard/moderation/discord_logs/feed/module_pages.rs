@@ -20,6 +20,7 @@ const PAGES: &[(&str, &str)] = &[
     ("gestion des salons", "/channels-management"),
     ("salons", "/channels-management"),
     ("fun", "/fun"),
+    ("confessions", "/confessions"),
     ("raidprotection", "/security/anti-raid"),
     ("mcp", "/mcp-settings"),
     ("sauvegardes", "/backups"),

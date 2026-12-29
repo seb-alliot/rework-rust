@@ -317,6 +317,7 @@ export const API_ERRORS_EN: Readonly<Record<string, string>> = {
   'Plafond invalide': 'Invalid limit',
   'Module inconnu': 'Unknown module',
   'Rédaction du rapport impossible': 'Couldn\'t write the report',
+  'Rédaction impossible': 'Couldn\'t write the text',
   'Impossible d\'enregistrer la clé': 'Couldn\'t save the key',
   'Modèle invalide': 'Invalid model',
   'Choisis d’abord le modèle de cette clé': 'Choose this key\'s model first',

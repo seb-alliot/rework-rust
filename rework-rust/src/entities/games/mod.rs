@@ -3,12 +3,18 @@
 // `model!` looks for the tables it refers to beside its own.
 use entities_servers::guild;
 
+#[path = "archipelago/archipelago_bestiary.rs"]
+pub mod archipelago_bestiary;
 #[path = "archipelago/archipelago_config.rs"]
 pub mod archipelago_config;
 #[path = "archipelago/archipelago_discovery.rs"]
 pub mod archipelago_discovery;
+#[path = "archipelago/archipelago_kraken_hit.rs"]
+pub mod archipelago_kraken_hit;
 #[path = "archipelago/archipelago_purse.rs"]
 pub mod archipelago_purse;
+#[path = "archipelago/archipelago_raid_hit.rs"]
+pub mod archipelago_raid_hit;
 #[path = "archipelago/archipelago_sailor.rs"]
 pub mod archipelago_sailor;
 #[path = "archipelago/archipelago_sea.rs"]

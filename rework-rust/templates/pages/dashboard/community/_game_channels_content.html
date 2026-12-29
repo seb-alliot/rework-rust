@@ -25,12 +25,6 @@
                             </div>
                         {% endfor %}
                         <div class="fun-status__rules">
-                            <dt>{{ status.confessions.title }}</dt>
-                            <dd {% if not status.confessions.is_on %}class="fun-status__off"{% endif %}>
-                                {{ status.confessions.channel }}
-                            </dd>
-                        </div>
-                        <div>
                             <dt>{{ text.fun_punitive_title }}</dt>
                             <dd>
                                 {{ status.punitive }}
@@ -66,8 +60,6 @@
                 {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="smile" /> }}{% </section_card> %}
             {% elif fun.overview %}
                 {% include "pages/dashboard/community/game_channels/overview.html" %}
-            {% elif fun.confessions %}
-                {% include "pages/dashboard/community/game_channels/confessions.html" %}
             {% elif fun.riddles %}
                 {% include "pages/dashboard/community/game_channels/riddles.html" %}
             {% elif fun.form %}

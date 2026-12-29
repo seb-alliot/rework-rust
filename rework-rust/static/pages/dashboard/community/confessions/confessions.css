@@ -1,0 +1,10 @@
+/* The confessions: `pages/dashboard/community/confessions.html`. */
+.confessions { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.confessions li { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; font-size: 0.875rem; }
+.confessions__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.confessions__facts b { color: var(--on-surface); font-weight: 600; }
+.confessions__text { overflow-wrap: anywhere; white-space: pre-wrap; }
+.confessions__removed .confessions__text { color: var(--on-surface-variant); text-decoration: line-through; }
+.confessions__reason { color: var(--on-surface-variant); overflow-wrap: anywhere; }
+/* Its text isn't read, nor the author shown, without a log to read them in. */
+#confession-settings:not(:has([name="funConfessionLogChannelId"] option[value=""]:checked):has([name="confessionReviewEnabled"]:checked, [name="confessionShowAuthor"]:checked)) .confession-log-missing { display: none; }

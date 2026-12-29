@@ -90,42 +90,29 @@
             checked={form.is_punitive}
         /> }}{% </settings_row> %}
         {% </section_card> %}
-        {% <section_card title={text.fun_confession_title} description={text.fun_confession_subtitle} icon="message-circle"> %}
+        {% <section_card title={text.fun_rewards_title} description={text.fun_rewards_desc} icon="gift"> %}
         <div class="stack">
             <div class="field-pair">
-                {% <field
-                    id="confessions"
-                    label={text.fun_channel_label}
-                > %}{{ <searchable_select
-                    id="confessions"
-                    name="funConfessionChannelId"
-                    options={form.channels}
-                    value={form.confessions_id}
-                    placeholder={text.fun_no_channel}
-                    show_id={false}
-                /> }}{% </field> %}
-                {% <field
-                    id="confessions-log"
-                    label={text.fun_confession_log_label}
-                > %}{{ <searchable_select
-                    id="confessions-log"
-                    name="funConfessionLogChannelId"
-                    options={form.channels}
-                    value={form.log_id}
-                    placeholder={text.fun_no_channel}
-                    show_id={false}
-                /> }}{% </field> %}
                 {{ <number_field
-                    id="cooldown"
-                    name="funConfessionCooldownSeconds"
-                    label={text.fun_confession_cooldown_label}
-                    value={form.cooldown}
-                    max={86400}
-                    hint={text.fun_confession_cooldown_hint}
+                    id="reward-coins"
+                    name="funRewardCoins"
+                    label={text.fun_rewards_coins}
+                    value={form.coins}
+                    max={form.most_reward}
+                    hint={text.fun_rewards_coins_hint}
+                    required={false}
+                /> }}
+                {{ <number_field
+                    id="reward-xp"
+                    name="funRewardXp"
+                    label={text.fun_rewards_xp}
+                    value={form.xp}
+                    max={form.most_reward}
+                    hint={text.fun_rewards_xp_hint}
                     required={false}
                 /> }}
             </div>
-            <p class="field__hint">{{ text.fun_confession_hint }}</p>
+            {% if form.reward_limit %}<p class="field__hint">{{ form.reward_limit }}</p>{% endif %}
         </div>
         {% </section_card> %}
         {% if fun.may_manage %}

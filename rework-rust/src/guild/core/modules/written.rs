@@ -52,6 +52,7 @@ fn older_columns(states: &[(&str, bool)]) -> guild::ActiveModel {
             "autoThreadEnabled" => row.auto_thread_enabled = on,
             "clansEnabled" => row.clans_enabled = on,
             "codePoliceEnabled" => row.code_police_enabled = on,
+            "confessionEnabled" => row.confession_enabled = on,
             "digestEnabled" => row.digest_enabled = on,
             "dropsEnabled" => row.drops_enabled = on,
             "economyEnabled" => row.economy_enabled = on,
