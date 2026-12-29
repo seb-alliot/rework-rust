@@ -44,7 +44,6 @@ export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
 const MAX_TEMPLATES_PER_GUILD = 5;
 const MAX_TEMPLATE_PAGES = 20;
 /** Au-delà, un modèle partagé disparaît de la galerie en attendant l'administration Kotbo. */
-const HIDE_AFTER_REPORTS = 5;
 const OFFICIAL_PREFIX = 'official:';
 
 type Lang = 'fr' | 'en';
@@ -296,19 +295,6 @@ function collectNavPageIdsShallow(navigation: unknown): string[] {
   return ids;
 }
 
-export async function deleteTemplate(guildId: string, templateId: string) {
-  const result = await prisma.siteTemplate.deleteMany({ where: { id: templateId, authorGuildId: guildId } });
-  if (result.count === 0) throw new SiteAdminError('template_missing', 404);
-}
-
-export async function reportTemplate(templateId: string, userId: string) {
-  const row = await prisma.siteTemplate.findUnique({ where: { id: templateId }, select: { reporterIds: true } });
-  if (!row) throw new SiteAdminError('template_missing', 404);
-  if (row.reporterIds.includes(userId)) return;
-  const reporters = [...row.reporterIds, userId];
-  await prisma.siteTemplate.update({ where: { id: templateId }, data: { reporterIds: reporters, ...(reporters.length >= HIDE_AFTER_REPORTS ? { hidden: true } : {}) } });
-}
-
 // ─── Appliquer, annuler ─────────────────────────────────────────────────────
 
 interface TemplateUndo {
@@ -450,9 +436,3 @@ export async function undoTemplate(guildId: string) {
 }
 
 /** L'annulation n'a plus de sens une fois le site retravaillé : « Garder » l'oublie. */
-export async function keepTemplate(guildId: string) {
-  const site = await prisma.communitySite.findUnique({ where: { guildId }, select: { id: true, settings: true } });
-  if (!site) throw new SiteAdminError('site_missing', 404);
-  const { templateUndo: _undo, ...rest } = (site.settings ?? {}) as Record<string, unknown>;
-  await prisma.communitySite.update({ where: { id: site.id }, data: { settings: rest as Prisma.InputJsonValue } });
-}

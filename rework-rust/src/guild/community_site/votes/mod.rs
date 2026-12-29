@@ -1,5 +1,8 @@
 //! `GET /api/site-admin/{guild_id}/votes`: the listings where the members vote
 //! for the server, and who votes the most this month.
+pub mod providers;
+pub mod writing;
+
 use runique::chrono::{Datelike, NaiveTime, TimeDelta};
 use runique::chrono_tz::Europe::Paris;
 use runique::{prelude::*, utils::aliases::ADb};

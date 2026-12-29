@@ -40,6 +40,9 @@ pub const STICKY_MESSAGE: &str = "sticky_message";
 /// A block of the community site changed: its visitors read it again. Told
 /// with `channel`, one of those of the bot's `siteLive.ts`.
 pub const SITE: &str = "site";
+/// A version of a page of the website is its draft again: the bot closes the shared editing
+/// of the page, which starts from that draft. Told with `pageId`.
+pub const SITE_PAGE_RESTORED: &str = "site_page_restored";
 /// The transcript of a ticket was written: the bot copies it to the storage the
 /// server chose, if any. Told with `transcriptId` and `ticketId`.
 pub const TICKET_TRANSCRIPT: &str = "ticket_transcript";

@@ -123,8 +123,8 @@ export function registerSiteTools(ctx: McpToolContext) {
   }
 
   /** Prend la main avant d'écrire ; lève si un humain a interrompu l'agent. */
-  function lock(keyName: string | undefined, activity: string, pageId?: string) {
-    beginAgentWrite(guildId, keyName ?? 'MCP', activity, pageId ?? null);
+  function lock(keyName: string | undefined, activity: string, pageId?: string): Promise<void> {
+    return beginAgentWrite(guildId, keyName ?? 'MCP', activity, pageId ?? null);
   }
 
   // ═══════════════════════════════════════════════════════════════ LECTURE
@@ -348,7 +348,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     guard('WRITE_SITE', async ({ slug, template, key_name }) => {
       try {
         if (!isSiteTemplate(template)) return err('Modèle inconnu.');
-        lock(key_name, 'Création du site');
+        await lock(key_name, 'Création du site');
         const guild = client.guilds.cache.get(guildId);
         const site = await createSite(client, guildId, actorId, { slug: slug ?? (await suggestSiteSlug(guild?.name ?? guildId)), template });
         await audit(key_name, 'Site créé (MCP)', `/s/${site.slug}`, `Modèle ${template}`);
@@ -369,7 +369,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     },
     guard('WRITE_SITE', async ({ key_name }) => {
       try {
-        lock(key_name, 'Création du site');
+        await lock(key_name, 'Création du site');
         const result = await ensureInstantSite(client, guildId, actorId);
         if (!result) return err('Serveur introuvable sur cette instance du bot.');
         if (result.created) await audit(key_name, 'Site instantané créé (MCP)', `/s/${result.slug}`, `Modèle ${result.template}, ${result.articles} article(s) repris`);
@@ -412,7 +412,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     },
     guard('WRITE_SITE', async (args) => {
       try {
-        lock(args.key_name, 'Réglages du site');
+        await lock(args.key_name, 'Réglages du site');
         const site = await updateSite(guildId, {
           slug: args.slug,
           name: args.name,
@@ -462,7 +462,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     },
     guard('WRITE_SITE', async (args) => {
       try {
-        lock(args.key_name, 'Thème du site');
+        await lock(args.key_name, 'Thème du site');
         const current = await requireSite();
         const settings = { ...((current.themeSettings ?? {}) as Record<string, unknown>) };
         if (args.accent) settings.accent = args.accent;
@@ -489,7 +489,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     },
     guard('WRITE_SITE', async ({ items, key_name }) => {
       try {
-        lock(key_name, 'Menu du site');
+        await lock(key_name, 'Menu du site');
         const site = await updateSite(guildId, { navigation: items });
         await audit(key_name, 'Menu du site (MCP)', `/s/${site.slug}`, `${(site.navigation as unknown[]).length} entrées`);
         return ok({ navigation: site.navigation });
@@ -504,7 +504,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     { description: 'Met le site en ligne, ou hors ligne.', inputSchema: { published: z.boolean(), key_name: keyName }, _meta: toolMeta },
     guard('WRITE_SITE', async ({ published, key_name }) => {
       try {
-        lock(key_name, published ? 'Mise en ligne du site' : 'Mise hors ligne du site');
+        await lock(key_name, published ? 'Mise en ligne du site' : 'Mise hors ligne du site');
         const site = await updateSite(guildId, { published });
         await audit(key_name, published ? 'Site mis en ligne (MCP)' : 'Site mis hors ligne (MCP)', `/s/${site.slug}`, '');
         return ok({ published: site.published, url: siteUrl(site.slug) });
@@ -532,11 +532,11 @@ export function registerSiteTools(ctx: McpToolContext) {
     },
     guard('WRITE_SITE', async ({ kind, title, slug, parent_id, markdown, content, publish, key_name }) => {
       try {
-        lock(key_name, `Création de « ${title} »`);
+        await lock(key_name, `Création de « ${title} »`);
         const site = await requireSite();
         const doc = readContent(markdown, content) ?? undefined;
         const page = await createPage(site, actorId, { kind, title, slug, parentId: parent_id, content: doc });
-        lock(key_name, `Création de « ${title} »`, page.id);
+        await lock(key_name, `Création de « ${title} »`, page.id);
         if (publish) await publishPage(client, guildId, page.id, actorId, 'Publiée par un agent');
         await audit(key_name, 'Page du site créée (MCP)', `/s/${site.slug}`, `${kind} ${page.slug}${publish ? ' (publiée)' : ''}`);
         return ok({ page: { ...page, url: pagePublicUrl(site.slug, page), published: publish } });
@@ -574,7 +574,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     guard('WRITE_SITE', async (args) => {
       try {
         const site = await requireSite();
-        lock(args.key_name, `Modification d'une page`, args.page_id);
+        await lock(args.key_name, `Modification d'une page`, args.page_id);
         const doc = readContent(args.markdown, args.content);
         const page = await updatePage(
           site,
@@ -622,7 +622,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     guard('WRITE_SITE', async ({ page_id, markdown, blocks, position, key_name }) => {
       try {
         const site = await requireSite();
-        lock(key_name, 'Ajout de contenu', page_id);
+        await lock(key_name, 'Ajout de contenu', page_id);
         await flushCollabRoom(page_id);
         const page = await getAdminPage(site.id, page_id);
         if (!page) return err('Page introuvable.');
@@ -658,7 +658,7 @@ export function registerSiteTools(ctx: McpToolContext) {
       try {
         if (!isSiteModuleKey(module)) return err(`Module inconnu : ${module}. Liste dans get_site_reference.`);
         const site = await requireSite();
-        lock(key_name, `Ajout du bloc ${module}`, page_id);
+        await lock(key_name, `Ajout du bloc ${module}`, page_id);
         await flushCollabRoom(page_id);
         const page = await getAdminPage(site.id, page_id);
         if (!page) return err('Page introuvable.');
@@ -731,7 +731,7 @@ export function registerSiteTools(ctx: McpToolContext) {
   /** Brouillon lu en sections, transformé par `change`, réécrit ; l'édition à plusieurs repart de lui. */
   async function editSections(pageId: string, keyName: string | undefined, activity: string, change: (sections: SiteNode[]) => SiteNode[]) {
     const site = await requireSite();
-    lock(keyName, activity, pageId);
+    await lock(keyName, activity, pageId);
     await flushCollabRoom(pageId);
     const page = await getAdminPage(site.id, pageId);
     if (!page) throw new SiteAdminError('page_missing', 404, 'Page introuvable.');
@@ -886,7 +886,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     guard('WRITE_SITE', async ({ template_id, key_name }) => {
       try {
         const site = await requireSite();
-        lock(key_name, 'Application d\'un modèle');
+        await lock(key_name, 'Application d\'un modèle');
         const result = await applyTemplate(client, guildId, actorId, template_id);
         await audit(key_name, 'Modèle de site appliqué (MCP)', `/s/${site.slug}`, template_id);
         return ok(result);
@@ -902,7 +902,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     guard('WRITE_SITE', async ({ key_name }) => {
       try {
         const site = await requireSite();
-        lock(key_name, 'Annulation d\'un modèle');
+        await lock(key_name, 'Annulation d\'un modèle');
         await undoTemplate(guildId);
         await audit(key_name, 'Modèle de site annulé (MCP)', `/s/${site.slug}`, '');
         return ok({ ok: true });
@@ -923,7 +923,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     guard('WRITE_SITE', async ({ name, description, category, key_name }) => {
       try {
         const site = await requireSite();
-        lock(key_name, 'Partage du site en modèle');
+        await lock(key_name, 'Partage du site en modèle');
         const template = await publishTemplate(client, guildId, actorId, { name, description, category });
         await audit(key_name, 'Site partagé en modèle (MCP)', `/s/${site.slug}`, template.name);
         return ok({ template });
@@ -939,7 +939,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     guard('WRITE_SITE', async ({ page_id, note, key_name }) => {
       try {
         const site = await requireSite();
-        lock(key_name, 'Publication d\'une page', page_id);
+        await lock(key_name, 'Publication d\'une page', page_id);
         await flushCollabRoom(page_id);
         const page = await publishPage(client, guildId, page_id, actorId, note ?? 'Publiée par un agent');
         await audit(key_name, 'Page du site publiée (MCP)', `/s/${site.slug}`, page.slug);
@@ -955,7 +955,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     { description: 'Retire une page du site publié (le brouillon reste).', inputSchema: { page_id: z.string(), key_name: keyName }, _meta: toolMeta },
     guard('WRITE_SITE', async ({ page_id, key_name }) => {
       try {
-        lock(key_name, 'Dépublication d\'une page', page_id);
+        await lock(key_name, 'Dépublication d\'une page', page_id);
         await unpublishPage(guildId, page_id);
         await audit(key_name, 'Page du site dépubliée (MCP)', page_id, '');
         return ok({ ok: true });
@@ -970,7 +970,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     { description: 'Programme la publication du brouillon (ISO 8601), ou l\'annule avec at: null.', inputSchema: { page_id: z.string(), at: z.string().nullable(), key_name: keyName }, _meta: toolMeta },
     guard('WRITE_SITE', async ({ page_id, at, key_name }) => {
       try {
-        lock(key_name, 'Programmation d\'une page', page_id);
+        await lock(key_name, 'Programmation d\'une page', page_id);
         const when = await schedulePage(guildId, page_id, at);
         await audit(key_name, 'Publication programmée (MCP)', page_id, when ? when.toISOString() : 'annulée');
         return ok({ scheduledAt: when });
@@ -985,7 +985,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     { description: "Remet une version de l'historique en brouillon (à republier ensuite).", inputSchema: { page_id: z.string(), revision_id: z.string(), key_name: keyName }, _meta: toolMeta },
     guard('WRITE_SITE', async ({ page_id, revision_id, key_name }) => {
       try {
-        lock(key_name, 'Restauration d\'une version', page_id);
+        await lock(key_name, 'Restauration d\'une version', page_id);
         await restoreRevision(guildId, page_id, revision_id, actorId);
         await resetCollabRoom(page_id);
         await audit(key_name, 'Version restaurée (MCP)', page_id, revision_id);
@@ -1002,7 +1002,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     guard('WRITE_SITE', async ({ page_id, key_name }) => {
       try {
         const site = await requireSite();
-        lock(key_name, 'Suppression d\'une page', page_id);
+        await lock(key_name, 'Suppression d\'une page', page_id);
         await resetCollabRoom(page_id);
         await deletePage(site, page_id);
         await audit(key_name, 'Page du site supprimée (MCP)', `/s/${site.slug}`, page_id);
@@ -1019,7 +1019,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     guard('WRITE_SITE', async ({ kind, page_ids, key_name }) => {
       try {
         const site = await requireSite();
-        lock(key_name, 'Réorganisation des pages');
+        await lock(key_name, 'Réorganisation des pages');
         const owned = await prisma.sitePage.count({ where: { siteId: site.id, kind, id: { in: page_ids } } });
         if (owned !== page_ids.length) return err('Des identifiants ne sont pas des pages de ce type sur ce site.');
         await reorderPages(site.id, guildId, page_ids);
@@ -1036,7 +1036,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     { description: 'Affiche, masque ou supprime un commentaire du blog.', inputSchema: { comment_id: z.string(), action: z.enum(['show', 'hide', 'delete']), key_name: keyName }, _meta: toolMeta },
     guard('WRITE_SITE', async ({ comment_id, action, key_name }) => {
       try {
-        lock(key_name, 'Modération des commentaires');
+        await lock(key_name, 'Modération des commentaires');
         if (action === 'delete') await deleteComment(guildId, comment_id);
         else await setCommentStatus(guildId, comment_id, action === 'show' ? 'VISIBLE' : 'HIDDEN');
         await audit(key_name, 'Commentaire modéré (MCP)', comment_id, action);
@@ -1057,7 +1057,7 @@ export function registerSiteTools(ctx: McpToolContext) {
     guard('WRITE_SITE', async ({ url, file_name, key_name }) => {
       try {
         const site = await requireSite();
-        lock(key_name, 'Import d\'une image');
+        await lock(key_name, 'Import d\'une image');
         const safe = await assertWebhookUrlReachable(url);
         // Pas de redirection suivie : elle pourrait mener vers une adresse interne.
         const res = await fetch(safe, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
@@ -1236,7 +1236,7 @@ export function registerSiteTools(ctx: McpToolContext) {
       try {
         const site = await requireSite();
         if (confirm_slug !== site.slug) return err('confirm_slug ne correspond pas à l\'adresse du site.');
-        lock(key_name, 'Suppression du site');
+        await lock(key_name, 'Suppression du site');
         await deleteSite(guildId);
         releaseAgentLock(guildId);
         await audit(key_name, 'Site supprimé (MCP)', `/s/${site.slug}`, '');

@@ -2,7 +2,7 @@
 //! published before.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, sea_orm::DerivePartialModel, utils::aliases::ADb};
 
 use super::{SiteMember, forbidden, is_row_id, refused};
 use base_web::response::Failure;
@@ -18,13 +18,13 @@ const MOST_REVISIONS: u64 = 100;
 
 #[derive(Deserialize)]
 pub struct PageInPath {
-    page_id: String,
+    pub(crate) page_id: String,
 }
 
 #[derive(Deserialize)]
 pub struct RevisionInPath {
-    page_id: String,
-    revision_id: String,
+    pub(crate) page_id: String,
+    pub(crate) revision_id: String,
 }
 
 fn page_missing() -> Failure {
@@ -43,26 +43,46 @@ fn page_of_site<'a>(
     Ok((site, page))
 }
 
-/// The site whose page `page_id` the member may write. The page itself, with
-/// its whole content, isn't read.
-async fn site_of_editable<'a>(
+/// What a write needs to know of a page, without its content.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "page::Entity")]
+pub(crate) struct EditedPage {
+    pub kind: SitePageKind,
+    pub slug: String,
+    pub parent_id: Option<String>,
+}
+
+/// The page `page_id` the member may write, and its site.
+pub(crate) async fn editable_page<'a>(
     db: &ADb,
     member: &'a SiteMember,
     page_id: &str,
-) -> Result<&'a site::Model, Failure> {
+) -> Result<(&'a site::Model, EditedPage), Failure> {
     let (site, page) = page_of_site(member, page_id)?;
-    let kind: Option<SitePageKind> = page
-        .select_only()
-        .column(page::Column::Kind)
-        .into_tuple()
-        .one(db)
-        .await?;
-    let kind = kind.ok_or_else(page_missing)?;
-    if member.can_edit(&kind) {
-        Ok(site)
+    let page = page.into_partial_model::<EditedPage>().one(db).await?;
+    let page = page.ok_or_else(page_missing)?;
+    if member.can_edit(&page.kind) {
+        Ok((site, page))
     } else {
         Err(forbidden())
     }
+}
+
+/// A version of a page of the site, with its content.
+pub(crate) async fn kept_revision(
+    db: &ADb,
+    site: &site::Model,
+    page_id: &str,
+    revision_id: &str,
+) -> Result<revision::Model, Failure> {
+    // The versions are stored under the server whose data this one uses.
+    let data_id = data_server(db, &site.guild_id).await;
+    let kept = search!(
+        revision::Entity => Id eq revision_id, PageId eq page_id, GuildId eq data_id
+    )
+    .first(db)
+    .await?;
+    kept.ok_or_else(|| refused(StatusCode::NOT_FOUND, "revision_missing"))
 }
 
 #[derive(Serialize)]
@@ -110,7 +130,7 @@ pub async fn read_revisions(
     Path(PageInPath { page_id }): Path<PageInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let site = site_of_editable(db, &member, &page_id).await?;
+    let (site, _) = editable_page(db, &member, &page_id).await?;
     // The versions are stored under the server whose data this one uses.
     let data_id = data_server(db, &site.guild_id).await;
 
@@ -169,17 +189,8 @@ pub async fn read_revision(
     }): Path<RevisionInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let site = site_of_editable(db, &member, &page_id).await?;
-    let data_id = data_server(db, &site.guild_id).await;
-
-    let kept = search!(
-        revision::Entity => Id eq revision_id, PageId eq page_id.as_str(), GuildId eq data_id
-    )
-    .first(db)
-    .await?;
-    let Some(kept) = kept else {
-        return Err(refused(StatusCode::NOT_FOUND, "revision_missing"));
-    };
+    let (site, _) = editable_page(db, &member, &page_id).await?;
+    let kept = kept_revision(db, site, &page_id, &revision_id).await?;
     let revision = ShownRevision {
         id: &kept.id,
         title: &kept.title,

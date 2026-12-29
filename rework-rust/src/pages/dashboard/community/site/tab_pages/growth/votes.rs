@@ -3,71 +3,8 @@ use runique::prelude::Serialize;
 
 use super::{Asked, Moves, moves_in};
 use crate::saved::{VoteSite, VotesAnswer};
+use guild_community_site::votes::providers::{self, Checked, PROVIDERS};
 use tools::writing::translated_texts::{number, text, text_with};
-
-/// The ranking sites Kotbo knows, as `packages/shared/src/site/votes.ts`: key,
-/// label, how a vote is checked (`webhook`, `user` or `ip`), hours between two
-/// votes, name of the key it gives if any, host.
-const PROVIDERS: [(&str, &str, &str, i64, &str, &str); 9] = [
-    ("topgg", "top.gg", "webhook", 12, "", "top.gg"),
-    (
-        "discordtop",
-        "DiscordTop",
-        "user",
-        24,
-        "api_key",
-        "discordtop.net",
-    ),
-    (
-        "topserveurs",
-        "Top-Serveurs",
-        "ip",
-        2,
-        "token",
-        "top-serveurs.net",
-    ),
-    ("topgames", "Top-Games", "ip", 2, "token", "top-games.net"),
-    (
-        "serveurprive",
-        "Serveur Privé",
-        "ip",
-        2,
-        "api_key",
-        "serveur-prive.net",
-    ),
-    (
-        "serveursminecraft",
-        "Serveurs-Minecraft.org",
-        "ip",
-        24,
-        "server_id",
-        "serveurs-minecraft.org",
-    ),
-    (
-        "listeserveurs",
-        "Liste-Serveurs.fr",
-        "ip",
-        3,
-        "server_id",
-        "liste-serveurs.fr",
-    ),
-    (
-        "serveurliste",
-        "ServeurListe",
-        "ip",
-        3,
-        "api_key",
-        "serveurliste.com",
-    ),
-    (
-        "serveurminecraftvote",
-        "Serveur-Minecraft-Vote.fr",
-        "ip",
-        3,
-        "server_id",
-        "serveur-minecraft-vote.fr",
-    ),
-];
 
 #[derive(Serialize)]
 pub(super) struct Votes {
@@ -140,26 +77,25 @@ struct Provider {
     key_label: String,
 }
 
-fn provider(key: &str) -> Option<Provider> {
-    PROVIDERS.iter().find(|(each, ..)| *each == key).map(
-        |(key, label, checked, cooldown_hours, key_name, host)| Provider {
-            key,
-            label,
-            host,
-            cooldown_hours: *cooldown_hours,
-            checked: match *checked {
-                "webhook" => text("ste_votes_verify_webhook"),
-                "user" => text("ste_votes_verify_user"),
-                _ => text("ste_votes_verify_ip"),
-            },
-            url_hint: text_with("ste_votes_url_hint", &[("host", *host)]),
-            key_label: if key_name.is_empty() {
-                String::new()
-            } else {
-                text_with("ste_votes_key", &[("name", *key_name)])
-            },
+fn shown(provider: &'static providers::Provider) -> Provider {
+    let host = provider.host;
+    Provider {
+        key: provider.key,
+        label: provider.label,
+        host,
+        cooldown_hours: i64::from(provider.cooldown_hours),
+        checked: text(match provider.checked {
+            Checked::Webhook => "ste_votes_verify_webhook",
+            Checked::ByMember => "ste_votes_verify_user",
+            Checked::ByAddress => "ste_votes_verify_ip",
+        }),
+        url_hint: text_with("ste_votes_url_hint", &[("host", host)]),
+        key_label: if provider.key_name.is_empty() {
+            String::new()
+        } else {
+            text_with("ste_votes_key", &[("name", provider.key_name)])
         },
-    )
+    }
 }
 
 pub(super) fn votes(answer: Option<VotesAnswer>, asked: &Asked, here: &str) -> Votes {
@@ -209,10 +145,8 @@ pub(super) fn votes(answer: Option<VotesAnswer>, asked: &Asked, here: &str) -> V
 }
 
 fn vote_row(site: VoteSite, [up, down]: Moves, here: &str) -> VoteRow {
-    let host = PROVIDERS
-        .iter()
-        .find(|(key, ..)| *key == site.provider)
-        .map_or(site.provider.as_str(), |(.., host)| host);
+    let host = providers::Provider::of(&site.provider)
+        .map_or(site.provider.as_str(), |provider| provider.host);
     let every = text_with(
         "ste_votes_cooldown",
         &[("hours", &site.cooldown_hours.to_string())],
@@ -245,7 +179,10 @@ fn vote_row(site: VoteSite, [up, down]: Moves, here: &str) -> VoteRow {
 /// The form for `edited`, or for a new vote site, which starts on the first
 /// provider.
 fn vote_form(edited: Option<&VoteSite>) -> Option<VoteForm> {
-    let first = provider(edited.map_or(PROVIDERS[0].0, |site| site.provider.as_str()))?;
+    let first = match edited {
+        Some(site) => shown(providers::Provider::of(&site.provider)?),
+        None => shown(&PROVIDERS[0]),
+    };
     Some(VoteForm {
         title: text(if edited.is_some() {
             "ste_votes_edit"
@@ -257,10 +194,7 @@ fn vote_form(edited: Option<&VoteSite>) -> Option<VoteForm> {
             None => "/votes/add".to_string(),
         },
         is_new: edited.is_none(),
-        providers: PROVIDERS
-            .iter()
-            .filter_map(|(key, ..)| provider(key))
-            .collect(),
+        providers: PROVIDERS.iter().map(shown).collect(),
         label: edited.map(|site| site.label.clone()).unwrap_or_default(),
         vote_url: edited.map(|site| site.vote_url.clone()).unwrap_or_default(),
         cooldown_hours: edited.map_or(first.cooldown_hours, |site| site.cooldown_hours),

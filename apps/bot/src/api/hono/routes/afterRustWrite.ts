@@ -33,6 +33,7 @@ import { invalidateTagAutomod } from '../../../services/moderation/tagAutomod/ta
 import { invalidateVisionCache } from '../../../services/moderation/visionService.js';
 import { invalidateNetworkScope } from '../../../services/network/networkScope.js';
 import { scheduleAutoModulePages } from '../../../services/site/siteAutoService.js';
+import { resetCollabRoom } from '../../../services/site/siteCollabService.js';
 import { isAllowedLiveChannel, publishGuildSignal } from '../../../services/site/siteLive.js';
 import { sendWellbeingAlert } from '../../../services/staff/wellbeingAlerts.js';
 import { retireCustomBotIfIneligible } from '../../../services/system/customBotRetire.js';
@@ -117,6 +118,8 @@ export const AFTER_WRITE: Record<string, (client: Client, guildId: string, about
     if (!isAllowedLiveChannel(channel, userId)) throw new Error('Canal du site inconnu.');
     publishGuildSignal(guildId, channel);
   },
+  // Une ancienne version redevient le brouillon : les éditeurs connectés repartent d'elle.
+  site_page_restored: async (_client, _guildId, about) => resetCollabRoom(text(about, 'pageId')),
   // Un message banni du starboard y est de nouveau admis : ses votes sont recomptés.
   starboard_entry: async (client, guildId, about) => {
     await refreshEntry(client, guildId, discordId(about, 'channelId'), discordId(about, 'messageId'));

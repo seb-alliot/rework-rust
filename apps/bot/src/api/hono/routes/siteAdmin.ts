@@ -5,52 +5,42 @@ import type { SitePageKind } from '@prisma/client';
 import { SITE_MODULE_KEYS, siteModuleBotDependency, getSiteModuleSpec } from '@kotbo/shared';
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
-import { deleteVoteSite, regenerateVoteWebhookSecret, reorderVoteSites, saveVoteSite, SiteVoteError } from '../../../services/site/siteVoteService.js';
 import {
   deleteForumCategory,
   deleteForumPost,
   ForumError,
   importForumHistory,
-  reorderForumCategories,
   saveForumCategory,
   setForumTopicFlags,
 } from '../../../services/site/siteForumService.js';
 import { publishWeeklySummary, syncAutoModulePages } from '../../../services/site/siteAutoService.js';
 import { getSiteByGuild } from '../../../services/site/siteService.js';
 import { requireAuth } from '../middleware/auth.js';
-import { getDashboardUrl } from '../../shared.js';
 import { recordAdminAudit } from '../../../services/system/adminAuditService.js';
 import { getModuleStates } from '../../../services/core/moduleGate.js';
 import { canEditKind, resolveSiteRights, type SiteRights } from '../../../services/site/siteRights.js';
 import {
   createPage,
   createSite,
-  deleteComment,
-  deletePage,
   deleteSite,
   getAdminPage,
   getAdminSite,
   publishPage,
   reorderPages,
-  restoreRevision,
-  schedulePage,
   setCommentStatus,
   SiteAdminError,
-  unpublishPage,
-  updatePage,
   updateSite,
 } from '../../../services/site/siteAdminService.js';
 import { deleteSiteAsset, storeSiteAsset, SITE_UPLOAD_MAX_BYTES } from '../../../services/site/siteUploads.js';
-import { createPreviewToken } from '../../../services/site/sitePreview.js';
 import { ensureInstantSite } from '../../../services/site/siteInstantService.js';
 import { isSiteTemplate } from '../../../services/site/siteTemplates.js';
-import { flushCollabRoom, resetCollabRoom } from '../../../services/site/siteCollabService.js';
+import { flushCollabRoom } from '../../../services/site/siteCollabService.js';
 import { allowAgentAgain, getAgentLockStatus, interruptAgent, isSiteAgentLocked } from '../../../services/site/siteAgentLock.js';
 import { isPubliclyVisible } from '../../../services/site/blocks/discordBlocks.js';
 import { generateSiteVisuals } from '../../../services/site/siteVisuals.js';
 import { importStockImage } from '../../../services/site/siteStockImages.js';
 import { rateLimit } from '../middleware/rateLimit.js';
-import { applyTemplate, deleteTemplate, keepTemplate, publishTemplate, reportTemplate, undoTemplate } from '../../../services/site/siteTemplateGallery.js';
+import { applyTemplate, publishTemplate } from '../../../services/site/siteTemplateGallery.js';
 
 /** Génération de visuels et banque d'images : coûteux (dessin) ou relayé chez un tiers. */
 const siteMediaRateLimiter = new Map<string, number[]>();
@@ -77,7 +67,6 @@ const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 function fail(c: Context, err: unknown) {
   if (err instanceof SiteAdminError) return c.json({ error: err.code, detail: err.detail ?? null }, err.status as 400);
-  if (err instanceof SiteVoteError) return c.json({ error: err.code, detail: null }, err.status as 400);
   if (err instanceof ForumError) return c.json({ error: err.code, detail: null }, err.status as 400);
   logger.error('SiteAdmin', 'Erreur non gérée :', err);
   return c.json({ error: 'internal' }, 500);
@@ -259,27 +248,6 @@ export function createSiteAdminRouter(client: Client): OpenAPIHono {
     return { site: current, page } as const;
   }
 
-  app.patch('/api/site-admin/:guildId/pages/:pageId', async (c) => {
-    const found = await editablePage(c);
-    if ('error' in found) return found.error;
-    try {
-      return c.json({ page: await updatePage(found.site, found.page.id, await body(c), c.var.siteRights.userId) });
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
-  app.delete('/api/site-admin/:guildId/pages/:pageId', async (c) => {
-    const found = await editablePage(c);
-    if ('error' in found) return found.error;
-    try {
-      await deletePage(found.site, found.page.id);
-      return c.json({ ok: true });
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
   app.post('/api/site-admin/:guildId/pages/:pageId/publish', async (c) => {
     const found = await editablePage(c);
     if ('error' in found) return found.error;
@@ -288,44 +256,6 @@ export function createSiteAdminRouter(client: Client): OpenAPIHono {
     await flushCollabRoom(found.page.id);
     try {
       return c.json({ page: await publishPage(client, found.site.guildId, found.page.id, c.var.siteRights.userId, typeof input.note === 'string' ? input.note : null) });
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
-  app.post('/api/site-admin/:guildId/pages/:pageId/unpublish', async (c) => {
-    const found = await editablePage(c);
-    if ('error' in found) return found.error;
-    await unpublishPage(found.site.guildId, found.page.id);
-    return c.json({ ok: true });
-  });
-
-  app.post('/api/site-admin/:guildId/pages/:pageId/schedule', async (c) => {
-    const found = await editablePage(c);
-    if ('error' in found) return found.error;
-    try {
-      const scheduledAt = await schedulePage(found.site.guildId, found.page.id, (await body(c)).at ?? null);
-      return c.json({ scheduledAt });
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
-  app.post('/api/site-admin/:guildId/pages/:pageId/preview', async (c) => {
-    const found = await editablePage(c);
-    if ('error' in found) return found.error;
-    const { token, expiresAt } = createPreviewToken(found.page.id);
-    return c.json({ url: `${getDashboardUrl().replace(/\/$/, '')}/s/${found.site.slug}/preview/${token}`, expiresAt });
-  });
-
-  app.post('/api/site-admin/:guildId/pages/:pageId/revisions/:revisionId/restore', async (c) => {
-    const found = await editablePage(c);
-    if ('error' in found) return found.error;
-    try {
-      const page = await restoreRevision(found.site.guildId, found.page.id, c.req.param('revisionId'), c.var.siteRights.userId);
-      // Les éditeurs connectés repartent du brouillon restauré.
-      await resetCollabRoom(found.page.id);
-      return c.json({ page });
     } catch (err) {
       return fail(c, err);
     }
@@ -388,49 +318,10 @@ export function createSiteAdminRouter(client: Client): OpenAPIHono {
     }
   });
 
-  app.post('/api/site-admin/:guildId/templates/undo', async (c) => {
-    if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
-    try {
-      await undoTemplate(c.req.param('guildId'));
-      return c.json({ ok: true });
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
-  app.post('/api/site-admin/:guildId/templates/keep', async (c) => {
-    if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
-    try {
-      await keepTemplate(c.req.param('guildId'));
-      return c.json({ ok: true });
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
   app.post('/api/site-admin/:guildId/templates/:templateId/apply', async (c) => {
     if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
     try {
       return c.json(await applyTemplate(client, c.req.param('guildId'), c.var.siteRights.userId, c.req.param('templateId')));
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
-  app.post('/api/site-admin/:guildId/templates/:templateId/report', async (c) => {
-    try {
-      await reportTemplate(c.req.param('templateId'), c.var.siteRights.userId);
-      return c.json({ ok: true });
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
-  app.delete('/api/site-admin/:guildId/templates/:templateId', async (c) => {
-    if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
-    try {
-      await deleteTemplate(c.req.param('guildId'), c.req.param('templateId'));
-      return c.json({ ok: true });
     } catch (err) {
       return fail(c, err);
     }
@@ -450,62 +341,6 @@ export function createSiteAdminRouter(client: Client): OpenAPIHono {
     } catch (err) {
       return fail(c, err);
     }
-  });
-
-  app.delete('/api/site-admin/:guildId/comments/:commentId', async (c) => {
-    if (!c.var.siteRights.moderateComments) return c.json({ error: 'forbidden' }, 403);
-    await deleteComment(c.req.param('guildId'), c.req.param('commentId'));
-    return c.json({ ok: true });
-  });
-
-  app.post('/api/site-admin/:guildId/votes', async (c) => {
-    if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
-    try {
-      const created = await saveVoteSite(c.req.param('guildId'), null, await body(c));
-      return c.json({ id: created.id }, 201);
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
-  app.post('/api/site-admin/:guildId/votes/reorder', async (c) => {
-    if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
-    try {
-      await reorderVoteSites(c.req.param('guildId'), (await body(c)).ids);
-      return c.json({ ok: true });
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
-  app.patch('/api/site-admin/:guildId/votes/:voteSiteId', async (c) => {
-    if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
-    const voteSiteId = c.req.param('voteSiteId');
-    if (!CUID.test(voteSiteId)) return c.json({ error: 'vote_site_missing' }, 404);
-    try {
-      await saveVoteSite(c.req.param('guildId'), voteSiteId, await body(c));
-      return c.json({ ok: true });
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
-  app.post('/api/site-admin/:guildId/votes/:voteSiteId/secret', async (c) => {
-    if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
-    const voteSiteId = c.req.param('voteSiteId');
-    if (!CUID.test(voteSiteId)) return c.json({ error: 'vote_site_missing' }, 404);
-    try {
-      await regenerateVoteWebhookSecret(c.req.param('guildId'), voteSiteId);
-      return c.json({ ok: true });
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
-  app.delete('/api/site-admin/:guildId/votes/:voteSiteId', async (c) => {
-    if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
-    await deleteVoteSite(c.req.param('guildId'), c.req.param('voteSiteId'));
-    return c.json({ ok: true });
   });
 
   // ── Site automatique : actions immédiates ───────────────────────────────
@@ -542,12 +377,6 @@ export function createSiteAdminRouter(client: Client): OpenAPIHono {
     } catch (err) {
       return fail(c, err);
     }
-  });
-
-  app.post('/api/site-admin/:guildId/forum/categories/reorder', async (c) => {
-    if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
-    await reorderForumCategories(c.req.param('guildId'), (await body(c)).ids);
-    return c.json({ ok: true });
   });
 
   app.patch('/api/site-admin/:guildId/forum/categories/:categoryId', async (c) => {

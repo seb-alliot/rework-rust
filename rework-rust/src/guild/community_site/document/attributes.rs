@@ -174,7 +174,8 @@ fn module(sent: &Value) -> Option<Value> {
     Some(json!({ "module": key, "config": config }))
 }
 
-fn section(sent: &Value) -> Value {
+/// The look of a section; what isn't sent is as usual.
+pub(super) fn section(sent: &Value) -> Value {
     let color = sent["bgColor"].as_str().filter(|color| is_hex_color(color));
     let color = color.map(str::to_lowercase).unwrap_or_default();
     let image = addresses::image(&sent["bgImage"]).unwrap_or_default();

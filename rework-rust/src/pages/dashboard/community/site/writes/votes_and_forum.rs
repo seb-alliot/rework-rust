@@ -1,13 +1,20 @@
 //! The ranking sites and the forum.
 use runique::{
     http::request::Request as Page,
-    prelude::{serde_json::json, *},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
-use super::{Then, accepted, answer, ask_site, order, remove, segment};
-use base_web::response::Failure;
+use super::{Then, accepted, answer, ask_route, ask_site, ordered, part, remove, segment};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
-use guild_community_site::formulaires::{ForumCategoryCard, VoteSiteCard};
+use guild_community_site::{
+    formulaires::{ForumCategoryCard, VoteSiteCard},
+    forum::order as categories,
+    votes::writing as votes,
+};
 use tools::{
     forms::htmx_forms::check_action,
     writing::translated_texts::{text, text_with},
@@ -19,30 +26,42 @@ pub async fn add_vote_site(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    save_vote_site(&engine, &visit, request, Method::POST, "/votes").await
+    let written = match accepted::<VoteSiteCard>(&request, VoteSiteCard::NAME).await {
+        Ok(form) => {
+            let sent = JsonBody(form.body());
+            ask_route(&visit, |engine, member| votes::add(engine, member, sent)).await
+        }
+        Err(failure) => Err(failure),
+    };
+    vote_site_saved(&engine, &visit, request, written).await
 }
 
-/// `POST /site/votes/{vote_id}/change`
+/// `POST /site/votes/{vote_site_id}/change`
 pub async fn change_vote_site(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let path = format!("/votes/{}", segment(&request, "vote_id"));
-    save_vote_site(&engine, &visit, request, Method::PATCH, &path).await
+    let id = part(&request, "vote_site_id")?;
+    let written = match accepted::<VoteSiteCard>(&request, VoteSiteCard::NAME).await {
+        Ok(form) => {
+            let sent = JsonBody(form.body());
+            ask_route(&visit, |engine, member| {
+                votes::change(engine, member, id, sent)
+            })
+            .await
+        }
+        Err(failure) => Err(failure),
+    };
+    vote_site_saved(&engine, &visit, request, written).await
 }
 
-async fn save_vote_site(
+async fn vote_site_saved(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    method: Method,
-    path: &str,
+    written: Result<Value, Failure>,
 ) -> Result<Response, Failure> {
-    let written = match accepted::<VoteSiteCard>(&request, VoteSiteCard::NAME).await {
-        Ok(form) => ask_site(visit, method, path, &form.body()).await,
-        Err(failure) => Err(failure),
-    };
     let said = text("ste_votes_saved");
     answer(engine, visit, request, written, &said, Then::Closed).await
 }
@@ -53,27 +72,36 @@ pub async fn order_vote_sites(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    order(&engine, &visit, request, "/votes/reorder", json!({})).await
+    let ids = JsonBody(ordered(&request).await?);
+    let written = ask_route(&visit, |engine, member| votes::reorder(engine, member, ids)).await;
+    answer(&engine, &visit, request, written, "", Then::Same).await
 }
 
-/// `POST /site/votes/{vote_id}/{deed}`: `on`, `off`, `secret` for a new one, or `delete`.
+/// `POST /site/votes/{vote_site_id}/{deed}`: `on`, `off`, `secret` for a new one, or `delete`.
 pub async fn settle_vote_site(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let path = format!("/votes/{}", segment(&request, "vote_id"));
+    let id = part(&request, "vote_site_id")?;
     let written = match request.get_path("deed") {
         Some(deed @ ("on" | "off")) => {
-            let body = json!({ "enabled": deed == "on" });
-            ask_site(&visit, Method::PATCH, &path, &body).await
+            let sent = JsonBody(json!({ "enabled": deed == "on" }));
+            ask_route(&visit, |engine, member| {
+                votes::change(engine, member, id, sent)
+            })
+            .await
         }
         Some("secret") => {
-            let path = format!("{path}/secret");
-            ask_site(&visit, Method::POST, &path, &json!({})).await
+            ask_route(&visit, |engine, member| {
+                votes::renew_secret(engine, member, id)
+            })
+            .await
         }
-        Some("delete") => remove(&visit, &path).await,
+        Some("delete") => {
+            ask_route(&visit, |engine, member| votes::remove(engine, member, id)).await
+        }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     answer(&engine, &visit, request, written, "", Then::Same).await
@@ -128,8 +156,12 @@ pub async fn order_categories(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let path = "/forum/categories/reorder";
-    order(&engine, &visit, request, path, json!({})).await
+    let ids = JsonBody(ordered(&request).await?);
+    let written = ask_route(&visit, |engine, member| {
+        categories::reorder(engine, member, ids)
+    })
+    .await;
+    answer(&engine, &visit, request, written, "", Then::Same).await
 }
 
 /// `POST /site/forum/categories/{category_id}/{deed}`: `import` takes the threads of its

@@ -4,10 +4,10 @@ use runique::{
     prelude::{serde_json::json, *},
 };
 
-use super::{Then, accepted, answer, answer_alone, ask_site, remove, segment};
+use super::{Then, accepted, answer, answer_alone, ask_route, ask_site, part, segment};
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::OwnVisit;
-use guild_community_site::formulaires::SharedTemplate;
+use guild_community_site::{formulaires::SharedTemplate, templates::writing};
 use tools::{
     forms::htmx_forms::check_action,
     writing::translated_texts::{text, text_with},
@@ -34,12 +34,14 @@ pub async fn settle_template(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let (path, said) = match request.get_path("deed") {
-        Some("keep") => ("/templates/keep", String::new()),
-        Some("undo") => ("/templates/undo", text("ste_gal_undone")),
+    let (written, said) = match request.get_path("deed") {
+        Some("keep") => (ask_route(&visit, writing::keep).await, String::new()),
+        Some("undo") => (
+            ask_route(&visit, writing::undo).await,
+            text("ste_gal_undone"),
+        ),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let written = ask_site(&visit, Method::POST, path, &json!({})).await;
     answer(&engine, &visit, request, written, &said, Then::Same).await
 }
 
@@ -50,10 +52,10 @@ pub async fn change_template(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let path = format!("/templates/{}", segment(&request, "template_id"));
+    let id = part(&request, "template_id")?;
     let (written, said, then) = match request.get_path("deed") {
         Some("apply") => {
-            let path = format!("{path}/apply");
+            let path = format!("/templates/{}/apply", segment(&request, "template_id"));
             let written = ask_site(&visit, Method::POST, &path, &json!({})).await;
             let pages = written
                 .as_ref()
@@ -64,12 +66,15 @@ pub async fn change_template(
             (written, said, Then::Closed)
         }
         Some("report") => {
-            let path = format!("{path}/report");
-            let written = ask_site(&visit, Method::POST, &path, &json!({})).await;
+            let written =
+                ask_route(&visit, |engine, member| writing::report(engine, member, id)).await;
             let written = written.map(|_| text("ste_gal_reported"));
             return Ok(answer_alone(&visit, &request, written).await);
         }
-        Some("delete") => (remove(&visit, &path).await, String::new(), Then::Same),
+        Some("delete") => {
+            let removed = ask_route(&visit, |engine, member| writing::remove(engine, member, id));
+            (removed.await, String::new(), Then::Same)
+        }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     answer(&engine, &visit, request, written, &said, then).await

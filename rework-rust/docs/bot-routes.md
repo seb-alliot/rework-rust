@@ -7,19 +7,19 @@ a route is ported.
 
 - **reads Discord** (36): also names, roles or channels the bot holds in memory.
 - **acts on Discord** (32): sends, changes or deletes something there.
-- **bot memory** (8): asks Discord nothing, but reads or must empty what only the bot's
+- **bot memory** (9): asks Discord nothing, but reads or must empty what only the bot's
   process holds: the queue of AegisAI, the images Kotbo Vision compares, the role passes under way,
-  the MCP connections, the automatic refusal of applications.
-- **draws an image** (10): the database, then a PNG drawn with `@napi-rs/canvas`: no crate here draws.
-- **site lock** (19): writes of a server's website, which wait for the agent that may hold it; the lock
-  is in the bot's memory. Left aside until its owner decides.
+  the MCP connections, the automatic refusal of applications, the files of the images
+  sent to the websites.
+- **draws an image** (11): the database, then an image drawn or written again with `@napi-rs/canvas`: no
+  crate here draws, nor writes WebP.
 - **other** (8): a paid or outside service, or a part of the bot to write first: AegisAI for
   `aegis/test`, Anthropic for `leveling/import/extract`, the Tower's fights for `tower/simulate`,
   YouTube, Twitch and GitHub, with the bot's keys, for what `social-follows` adds;
   `backups/import` waits for a decision; `/api/admin` is the catch-all of `routes/admin.ts`, whose
   branches aren't listed.
 - **in Rust** (4): answered by Rust, and still in the bot, because Rust hands it some cases or a page of Rust asks the bot for it.
-- **in Rust only** (968): the bot no longer has the route: it was removed on 2026-12-28 or 2026-12-29, with the services nothing else read.
+- **in Rust only** (985): the bot no longer has the route: it was removed on 2026-12-28 or 2026-12-29, with the services nothing else read.
 
 Answered in Rust only, the bot has no such route, and not counted above:
 `GET /api/dashboard/guilds/{guild_id}/members/live-counts`, how many members are online, idle,
@@ -285,43 +285,43 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `/api/site-editor/mine` | in Rust only |
 | GET | `/api/site-admin/:guildId` | in Rust only |
 | GET | `/api/site-admin/:guildId/pages/:pageId` | in Rust only |
-| PATCH | `/api/site-admin/:guildId/pages/:pageId` | site lock |
-| DELETE | `/api/site-admin/:guildId/pages/:pageId` | site lock |
+| PATCH | `/api/site-admin/:guildId/pages/:pageId` | in Rust only |
+| DELETE | `/api/site-admin/:guildId/pages/:pageId` | in Rust only |
 | POST | `/api/site-admin/:guildId/pages/:pageId/publish` | acts on Discord |
-| POST | `/api/site-admin/:guildId/pages/:pageId/unpublish` | site lock |
-| POST | `/api/site-admin/:guildId/pages/:pageId/schedule` | site lock |
-| POST | `/api/site-admin/:guildId/pages/:pageId/preview` | site lock |
+| POST | `/api/site-admin/:guildId/pages/:pageId/unpublish` | in Rust only |
+| POST | `/api/site-admin/:guildId/pages/:pageId/schedule` | in Rust only |
+| POST | `/api/site-admin/:guildId/pages/:pageId/preview` | in Rust only |
 | GET | `/api/site-admin/:guildId/pages/:pageId/revisions` | in Rust only |
 | GET | `/api/site-admin/:guildId/pages/:pageId/revisions/:revisionId` | in Rust only |
-| POST | `/api/site-admin/:guildId/pages/:pageId/revisions/:revisionId/restore` | site lock |
+| POST | `/api/site-admin/:guildId/pages/:pageId/revisions/:revisionId/restore` | in Rust only |
 | GET | `/api/site-admin/:guildId/assets` | in Rust only |
-| POST | `/api/site-admin/:guildId/assets` | site lock |
+| POST | `/api/site-admin/:guildId/assets` | draws an image |
 | POST | `/api/site-admin/:guildId/visuals` | reads Discord |
 | GET | `/api/site-admin/:guildId/stock` | in Rust only |
 | POST | `/api/site-admin/:guildId/stock/import` | acts on Discord |
 | GET | `/api/site-admin/:guildId/templates` | in Rust only |
 | POST | `/api/site-admin/:guildId/templates` | reads Discord |
-| POST | `/api/site-admin/:guildId/templates/undo` | site lock |
-| POST | `/api/site-admin/:guildId/templates/keep` | site lock |
+| POST | `/api/site-admin/:guildId/templates/undo` | in Rust only |
+| POST | `/api/site-admin/:guildId/templates/keep` | in Rust only |
 | POST | `/api/site-admin/:guildId/templates/:templateId/apply` | reads Discord |
-| POST | `/api/site-admin/:guildId/templates/:templateId/report` | site lock |
-| DELETE | `/api/site-admin/:guildId/templates/:templateId` | site lock |
-| DELETE | `/api/site-admin/:guildId/assets/:assetId` | site lock |
+| POST | `/api/site-admin/:guildId/templates/:templateId/report` | in Rust only |
+| DELETE | `/api/site-admin/:guildId/templates/:templateId` | in Rust only |
+| DELETE | `/api/site-admin/:guildId/assets/:assetId` | bot memory |
 | GET | `/api/site-admin/:guildId/comments` | in Rust only |
 | PATCH | `/api/site-admin/:guildId/comments/:commentId` | reads Discord |
-| DELETE | `/api/site-admin/:guildId/comments/:commentId` | site lock |
+| DELETE | `/api/site-admin/:guildId/comments/:commentId` | in Rust only |
 | GET | `/api/site-admin/:guildId/analytics` | in Rust only |
 | GET | `/api/site-admin/:guildId/votes` | in Rust only |
-| POST | `/api/site-admin/:guildId/votes` | site lock |
-| POST | `/api/site-admin/:guildId/votes/reorder` | site lock |
-| PATCH | `/api/site-admin/:guildId/votes/:voteSiteId` | site lock |
-| POST | `/api/site-admin/:guildId/votes/:voteSiteId/secret` | site lock |
-| DELETE | `/api/site-admin/:guildId/votes/:voteSiteId` | site lock |
+| POST | `/api/site-admin/:guildId/votes` | in Rust only |
+| POST | `/api/site-admin/:guildId/votes/reorder` | in Rust only |
+| PATCH | `/api/site-admin/:guildId/votes/:voteSiteId` | in Rust only |
+| POST | `/api/site-admin/:guildId/votes/:voteSiteId/secret` | in Rust only |
+| DELETE | `/api/site-admin/:guildId/votes/:voteSiteId` | in Rust only |
 | POST | `/api/site-admin/:guildId/auto/weekly` | acts on Discord |
 | POST | `/api/site-admin/:guildId/auto/module-pages` | acts on Discord |
 | GET | `/api/site-admin/:guildId/forum` | in Rust only |
 | POST | `/api/site-admin/:guildId/forum/categories` | acts on Discord |
-| POST | `/api/site-admin/:guildId/forum/categories/reorder` | site lock |
+| POST | `/api/site-admin/:guildId/forum/categories/reorder` | in Rust only |
 | PATCH | `/api/site-admin/:guildId/forum/categories/:categoryId` | acts on Discord |
 | DELETE | `/api/site-admin/:guildId/forum/categories/:categoryId` | reads Discord |
 | POST | `/api/site-admin/:guildId/forum/categories/:categoryId/import` | reads Discord |

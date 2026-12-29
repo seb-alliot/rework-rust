@@ -4,7 +4,7 @@ use runique::{
     prelude::{serde_json::json, *},
 };
 
-use super::{Then, accepted, answer, ask_site, order, remove, segment};
+use super::{Then, accepted, answer, ask_route, ask_site, ordered, part, remove, segment};
 use crate::{PATH, saved::SiteState, tab_pages::appearance};
 use base_web::response::Failure;
 use dashboard_frame::visit::{
@@ -12,9 +12,9 @@ use dashboard_frame::visit::{
     opened_page::OpenedPage,
 };
 use guild_community_site::{
-    SiteMember,
+    SiteMember, comments,
     formulaires::{NewSitePage, SiteLook, SiteMenu},
-    state as site_state,
+    page_writing, state as site_state,
 };
 use tools::{
     answers::route_answers::read_answer,
@@ -71,8 +71,10 @@ pub async fn order_pages(
     request: Page,
 ) -> Result<Response, Failure> {
     let kind = request.get_path("kind").unwrap_or_default().to_string();
-    let more = json!({ "kind": kind });
-    order(&engine, &visit, request, "/pages/reorder", more).await
+    let mut body = ordered(&request).await?;
+    body["kind"] = json!(kind);
+    let written = ask_site(&visit, Method::POST, "/pages/reorder", &body).await;
+    answer(&engine, &visit, request, written, "", Then::Same).await
 }
 
 /// `POST /site/pages/{page_id}/{deed}`: `home` or `delete`.
@@ -82,7 +84,7 @@ pub async fn change_page(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = segment(&request, "page_id");
+    let id = part(&request, "page_id")?;
     let (written, said) = match request.get_path("deed") {
         Some("home") => {
             let id = request.get_path("page_id").unwrap_or_default();
@@ -90,7 +92,12 @@ pub async fn change_page(
             let written = ask_site(&visit, Method::PATCH, "", &body).await;
             (written, text("ste_home_set"))
         }
-        Some("delete") => (remove(&visit, &format!("/pages/{id}")).await, String::new()),
+        Some("delete") => {
+            let removed = ask_route(&visit, |engine, member| {
+                page_writing::delete(engine, member, id)
+            });
+            (removed.await, String::new())
+        }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     answer(&engine, &visit, request, written, &said, Then::Same).await
@@ -115,7 +122,13 @@ pub async fn change_comment(
             let body = json!({ "status": status });
             ask_site(&visit, Method::PATCH, &path, &body).await
         }
-        None => remove(&visit, &path).await,
+        None => {
+            let id = part(&request, "comment_id")?;
+            ask_route(&visit, |engine, member| {
+                comments::remove(engine, member, id)
+            })
+            .await
+        }
     };
     answer(&engine, &visit, request, written, "", Then::Same).await
 }

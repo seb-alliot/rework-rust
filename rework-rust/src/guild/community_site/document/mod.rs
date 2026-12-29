@@ -2,9 +2,10 @@
 //! it. Only what is known here is kept: a node, a mark, an attribute or an address that
 //! isn't disappears, and what is too long is cut.
 // Shared: packages/shared/src/site/document.ts, `normalizeSiteDocument`.
-mod addresses;
+pub(crate) mod addresses;
 mod attributes;
 mod blocks;
+pub(crate) mod sections;
 pub(crate) mod sent;
 mod words;
 

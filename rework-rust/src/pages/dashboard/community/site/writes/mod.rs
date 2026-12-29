@@ -1,5 +1,5 @@
-//! What the page changes. The bot keeps the lock an agent may hold on the site, and
-//! what it serves of it: every write is its own, but the member's card.
+//! What the page changes, by the routes of the site or, for what announces on Discord or
+//! reads its channels, by the bot. Both wait for the agent that may hold the site.
 mod pages_and_look;
 mod site_state;
 mod templates;
@@ -11,13 +11,18 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    serde::de::DeserializeOwned,
 };
 
 use super::{Asked, Making, PATH, reasons, show};
 use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
+use guild_community_site::SiteMember;
 use tools::{
-    answers::refusal_texts::refused_saying,
+    answers::{
+        refusal_texts::refused_saying,
+        route_answers::{path_with, read_long_answer_or_why},
+    },
     forms::htmx_forms::{
         accepted, check_action, is_from_htmx, moved_to, refused, with_failure_message,
     },
@@ -50,15 +55,9 @@ enum Then {
     Gallery,
 }
 
-/// Has the bot put in order what the button names, with what `body` says of it.
-async fn order(
-    engine: &AEngine,
-    visit: &Visit,
-    request: Page,
-    path: &str,
-    mut body: Value,
-) -> Result<Response, Failure> {
-    check_action(&request).await?;
+/// `ids`, in the order the button names.
+async fn ordered(request: &Page) -> Result<Value, Failure> {
+    check_action(request).await?;
     let ids = request
         .prisme
         .checked_data()
@@ -66,9 +65,7 @@ async fn order(
     let ids: Vec<&str> = ids
         .map(|ids| ids.split(',').map(str::trim).collect())
         .unwrap_or_default();
-    body["ids"] = json!(ids);
-    let written = ask_site(visit, Method::POST, path, &body).await;
-    answer(engine, visit, request, written, "", Then::Same).await
+    Ok(json!({ "ids": ids }))
 }
 
 /// `name` of the address, as another one holds it.
@@ -89,6 +86,29 @@ async fn ask_site(
         .send_to_bot_at(method, &path, body)
         .await
         .map_err(|refusal| refused_saying(refusal, reasons::refusal_text))
+}
+
+/// What `route`, one of the site's routes, answers to the member, or why it refused; an
+/// agent holding the site refuses too.
+async fn ask_route<F>(
+    visit: &Visit,
+    route: impl FnOnce(Extension<AEngine>, SiteMember) -> F,
+) -> Result<Value, Failure>
+where
+    F: Future<Output = Result<Response, Failure>>,
+{
+    let written = async {
+        let Extension(engine) = visit.engine();
+        let member = SiteMember::who_writes(&engine, &visit.member).await?;
+        route(Extension(engine), member).await
+    };
+    let answer = read_long_answer_or_why::<Value>(written).await;
+    answer.map_err(|refusal| refused_saying(refusal, reasons::refusal_text))
+}
+
+/// `name` of the address, as a route reads it in its own.
+fn part<T: DeserializeOwned>(request: &Page, name: &str) -> Result<Path<T>, Failure> {
+    path_with(name, request.get_path(name).unwrap_or_default())
 }
 
 async fn remove(visit: &Visit, path: &str) -> Result<Value, Failure> {

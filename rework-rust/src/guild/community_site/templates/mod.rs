@@ -1,7 +1,7 @@
 //! `GET /templates`: the site templates a server can start from, Kotbo's own first, then
-//! those the servers shared. Sharing one, applying it, undoing it, reporting it and
-//! deleting it stay with the bot.
+//! those the servers shared. Sharing one and applying it stay with the bot.
 mod official;
+pub mod writing;
 
 use runique::prelude::{serde_json::Value, *};
 use runique::sea_orm::Condition;

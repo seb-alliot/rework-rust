@@ -42,7 +42,7 @@ pub fn routes() -> Routes {
         "/dashboard/{guild_id}/site/templates/{template_id}/{deed}" => post(change_template), name = "server_site_template",
         "/dashboard/{guild_id}/site/votes/add" => post(add_vote_site), name = "server_site_vote_add",
         "/dashboard/{guild_id}/site/votes/order" => post(order_vote_sites), name = "server_site_vote_order",
-        "/dashboard/{guild_id}/site/votes/{vote_id}/change" => post(change_vote_site), name = "server_site_vote_change",
-        "/dashboard/{guild_id}/site/votes/{vote_id}/{deed}" => post(settle_vote_site), name = "server_site_vote_action",
+        "/dashboard/{guild_id}/site/votes/{vote_site_id}/change" => post(change_vote_site), name = "server_site_vote_change",
+        "/dashboard/{guild_id}/site/votes/{vote_site_id}/{deed}" => post(settle_vote_site), name = "server_site_vote_action",
     }
 }

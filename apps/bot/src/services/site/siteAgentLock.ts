@@ -13,9 +13,12 @@
  * qu'un humain l'y autorise de nouveau.
  *
  * L'état vit en mémoire : la production tourne en un seul processus, et un
- * redémarrage qui le perd ne fait que relâcher le verrou.
+ * redémarrage qui le perd ne fait que relâcher le verrou. Chaque changement est
+ * recopié dans Redis pour le serveur Rust, qui répond à une partie des écritures
+ * du site : il lit le verrou, ce module est le seul à le poser et à le lever.
  */
 
+import { getRedis } from '../../infra/redis.js';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 import { publishGuildSignal } from './siteLive.js';
@@ -50,6 +53,22 @@ export class AgentLockError extends UserFacingError {
     public readonly until: number,
   ) {
     super(code);
+  }
+}
+
+/** Tant qu'un agent a la main : son état, tel que `getAgentLockStatus` le rend. Lue par `community_site/agent_lock.rs`. */
+const sharedKey = (guildId: string) => `kotbo:site-agent:${guildId}`;
+
+/** Sans Redis, ou s'il échoue, l'agent travaille quand même : le verrou de ce processus reste posé. */
+async function share(guildId: string): Promise<void> {
+  const redis = getRedis();
+  if (!redis) return;
+  const status = getAgentLockStatus(guildId);
+  try {
+    if (status.active) await redis.set(sharedKey(guildId), JSON.stringify(status), 'PX', AGENT_IDLE_MS);
+    else await redis.del(sharedKey(guildId));
+  } catch (err) {
+    logger.warn('SiteAgent', `Verrou de ${guildId} non partagé avec le serveur Rust :`, err);
   }
 }
 
@@ -93,9 +112,10 @@ function activeInterruption(guildId: string, now = Date.now()): Interruption | n
 
 /**
  * L'agent prend (ou garde) la main avant une écriture. Lève `AgentLockError`
- * si un humain l'a interrompu sur ce site.
+ * si un humain l'a interrompu sur ce site. La promesse attend que le serveur Rust
+ * puisse lire le verrou : écrire avant laisserait passer un humain en même temps.
  */
-export function beginAgentWrite(guildId: string, keyName: string, activity: string, pageId?: string | null): void {
+export function beginAgentWrite(guildId: string, keyName: string, activity: string, pageId?: string | null): Promise<void> {
   const now = Date.now();
   const interruption = activeInterruption(guildId, now);
   if (interruption) throw new AgentLockError('interrupted', interruption.byName, interruption.until);
@@ -107,12 +127,16 @@ export function beginAgentWrite(guildId: string, keyName: string, activity: stri
   sessions.set(guildId, session);
   armIdleTimer(guildId);
   signalAgent(guildId);
+  return share(guildId);
 }
 
 /** L'agent rend la main. */
 export function releaseAgentLock(guildId: string): boolean {
   const released = sessions.delete(guildId);
-  if (released) signalAgent(guildId);
+  if (released) {
+    void share(guildId);
+    signalAgent(guildId);
+  }
   return released;
 }
 
@@ -153,6 +177,7 @@ export async function interruptAgent(guildId: string, user: { id: string; name: 
   sessions.delete(guildId);
   const now = Date.now();
   interruptions.set(guildId, { byUserId: user.id, byName: user.name, at: now, until: now + INTERRUPT_BLOCK_MS });
+  await share(guildId);
   await prisma.dashboardAuditLog
     .create({
       data: {

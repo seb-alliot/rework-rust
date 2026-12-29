@@ -1,17 +1,17 @@
 //! `/api/site-admin/{guild_id}`: the website of a server, as its staff and
 //! its writers see it.
 //!
-//! Here is what the bot's memory isn't needed for: the site with the list of
-//! its pages, a page and its past versions, the images, the comments, the
-//! visits, the card each staff member writes for the team page, and the
-//! gallery of templates. Every other write waits for the agent that may hold the site (the bot keeps that
-//! lock in its memory) or empties what the bot keeps of the site: they stay
-//! with the bot.
+//! Here is what the bot isn't needed for: the site with the list of its pages, a page with
+//! its draft and its past versions, the images, the comments, the visits, the votes, the
+//! card each staff member writes for the team page, and the gallery of templates. What
+//! announces on Discord, reads its channels or draws an image stays with the bot. A write
+//! waits for the agent that may hold the site (`agent_lock`).
 //!
 //! `/api/site/{site_id}`: what the script of the site asks for its visitors
 //! (`visitors`): the comments of an article, the forum, a report.
 //! `/api/site/redirect` leads the dashboard's older public pages to the site.
 mod activity;
+mod agent_lock;
 pub mod comments;
 mod document;
 pub mod formulaires;
@@ -21,11 +21,15 @@ pub mod images;
 pub mod old_addresses;
 pub mod own_sites;
 pub mod page_comments;
+pub mod page_writing;
 pub mod pages;
+mod previews;
+mod public_copy;
 mod relayed_messages;
 pub mod reports;
 mod rights;
 mod routes;
+mod sent_fields;
 mod site_html;
 mod site_modules;
 pub mod staff_profile;

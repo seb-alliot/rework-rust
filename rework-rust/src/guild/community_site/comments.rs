@@ -1,7 +1,6 @@
-//! `GET /comments`: what visitors wrote under the pages, for those who
-//! moderate them.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+//! `/comments`: what visitors wrote under the pages, for those who moderate
+//! them.
+use runique::prelude::{Serialize, serde_json::json, *};
 use runique::sea_orm::{JoinType, RelationDef};
 
 use super::{SiteMember, forbidden};
@@ -129,4 +128,28 @@ pub async fn read(
         )
         .collect();
     Ok(Json(CommentsAnswer { comments }).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct CommentInPath {
+    comment_id: String,
+}
+
+/// `DELETE /comments/{comment_id}`
+pub async fn remove(
+    Extension(engine): Extension<AEngine>,
+    member: SiteMember,
+    Path(CommentInPath { comment_id }): Path<CommentInPath>,
+) -> Result<Response, Failure> {
+    if !member.moderate_comments {
+        return Err(forbidden());
+    }
+    let db = &engine.db;
+    let data_id = data_server(db, &member.guild_id).await;
+    Entity::delete_many()
+        .filter(Column::Id.eq(comment_id))
+        .filter(Column::GuildId.eq(data_id))
+        .exec(db)
+        .await?;
+    Ok(Json(json!({ "ok": true })).into_response())
 }

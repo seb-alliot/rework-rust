@@ -3,17 +3,11 @@
 mod answers;
 
 pub use answers::{ShownModule, ShownPageOfState, ShownServer, StateAnswer, StateRights};
-use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use runique::chrono::TimeDelta;
 use runique::prelude::serde_json::json;
 use runique::sea_orm::DerivePartialModel;
-use runique::{
-    hmac::{Hmac, KeyInit, Mac},
-    prelude::*,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 
-use super::SiteMember;
+use super::{SiteMember, previews};
 use base_database::whole_row::whole_row;
 use base_discord::server_content::server;
 use base_discord_people::identities::{banner_of, icon_of};
@@ -48,7 +42,6 @@ const RESERVED: [&str; 15] = [
     "staff-kotbo",
 ];
 const MOST_PAGES: u64 = 6000;
-const PREVIEWED_FOR: TimeDelta = TimeDelta::days(7);
 /// The size of the server's pictures, in pixels.
 const ICON: u16 = 128;
 const BANNER: u16 = 1024;
@@ -146,23 +139,6 @@ pub(crate) async fn modules(db: &ADb, guild_id: &str) -> Result<ShownModule, DbE
     })
 }
 
-/// What opens the whole site before it is online, for a week: the site, the
-/// end in base 36, then a signature only Kotbo can write. `None` without the
-/// secret that signs it.
-fn preview_token(site_id: &str) -> Option<String> {
-    if SETTINGS.jwt_secret.is_empty() {
-        return None;
-    }
-    let end = (Utc::now() + PREVIEWED_FOR).timestamp_millis();
-    let named = format!("site.{site_id}.{}", number_in_base_36(end.unsigned_abs()));
-    let secret = format!("site-preview-all:{}", SETTINGS.jwt_secret);
-    let mut signed =
-        Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC takes a key of any length");
-    signed.update(named.as_bytes());
-    let signature = URL_SAFE_NO_PAD.encode(signed.finalize().into_bytes());
-    Some(format!("{named}.{signature}"))
-}
-
 /// A free address for the site of a server called `name`.
 async fn free_slug(db: &ADb, name: &str) -> Result<String, DbErr> {
     let mut seed = slug(name, LONGEST_SEED);
@@ -243,7 +219,7 @@ pub async fn read(
     let preview_url = site
         .filter(|site| !site.published && member.manage)
         .and_then(|site| {
-            let token = preview_token(&site.id)?;
+            let token = previews::of_site(&site.id)?.token;
             Some(format!("{base_url}{}?apercu={token}", site.slug))
         });
     let suggested = match site {

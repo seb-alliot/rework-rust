@@ -4,6 +4,7 @@
 //! copies here what is written there.
 pub mod board;
 mod drawn;
+pub mod order;
 pub mod removal;
 pub mod solution;
 pub mod staff_view;

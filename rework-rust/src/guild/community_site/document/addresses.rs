@@ -33,7 +33,7 @@ pub(super) fn link(sent: &Value) -> Option<String> {
 }
 
 /// `https`, or an image sent to a site.
-pub(super) fn image(sent: &Value) -> Option<String> {
+pub(crate) fn image(sent: &Value) -> Option<String> {
     let sent = text(sent, LONGEST).trim();
     if sent.starts_with('/') {
         return is_sent_image(sent).then(|| sent.to_string());

@@ -146,25 +146,8 @@ export async function saveVoteSite(guildId: string, id: string | null, input: Vo
   });
 }
 
-export async function regenerateVoteWebhookSecret(guildId: string, id: string) {
-  const row = await prisma.siteVoteSite.findFirst({ where: { id, guildId } });
-  if (!row) throw new SiteVoteError('vote_site_missing', 404);
-  if (SITE_VOTE_PROVIDERS[row.provider as SiteVoteProvider]?.verification !== 'webhook') throw new SiteVoteError('invalid_provider');
-  await prisma.siteVoteSite.update({ where: { id }, data: { webhookSecret: sealSecret(randomBytes(24).toString('hex')) } });
-}
-
 export async function deleteVoteSite(guildId: string, id: string): Promise<void> {
   await prisma.siteVoteSite.deleteMany({ where: { id, guildId } });
-}
-
-export async function reorderVoteSites(guildId: string, ids: unknown): Promise<void> {
-  if (!Array.isArray(ids)) throw new SiteVoteError('invalid_field');
-  await prisma.$transaction(
-    ids
-      .filter((id): id is string => typeof id === 'string')
-      .slice(0, VOTE_SITES_MAX)
-      .map((id, index) => prisma.siteVoteSite.updateMany({ where: { id, guildId }, data: { sortOrder: index } })),
-  );
 }
 
 // ─── Comptage d'un vote ─────────────────────────────────────────────────────

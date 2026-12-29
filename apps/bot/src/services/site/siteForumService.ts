@@ -177,16 +177,6 @@ export async function deleteForumCategory(client: Client, guildId: string, id: s
   publishGuildSignal(guildId, 'forum:index');
 }
 
-export async function reorderForumCategories(guildId: string, ids: unknown): Promise<void> {
-  if (!Array.isArray(ids)) return;
-  await prisma.$transaction(
-    ids
-      .filter((id): id is string => typeof id === 'string')
-      .slice(0, FORUM_LIMITS.categories)
-      .map((id, index) => prisma.siteForumCategory.updateMany({ where: { id, guildId }, data: { sortOrder: index } })),
-  );
-}
-
 // ─── Lecture publique ───────────────────────────────────────────────────────
 
 export async function getForumCategoryBySlug(siteId: string, slug: string) {

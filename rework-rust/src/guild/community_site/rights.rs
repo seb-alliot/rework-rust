@@ -8,7 +8,7 @@
 //! - the comments: those who manage the site or moderate the blog.
 use runique::{axum::http, prelude::*, translation::t, utils::aliases::ADb};
 
-use super::refused;
+use super::{agent_lock, refused};
 use base_auth::signed_in::SignedIn;
 use base_discord::server_content::server;
 use base_web::{
@@ -86,27 +86,34 @@ impl<S: Send + Sync> FromRequestParts<S> for SiteMember {
         );
         let access = access.map_err(IntoResponse::into_response)?;
         let mut member = member.map_err(IntoResponse::into_response)?;
-        if let Some(access) = access {
-            let in_guild = InGuild {
-                session,
-                guild_id,
-                access,
-            };
+        let in_guild = access.map(|access| InGuild {
+            session,
+            guild_id,
+            access,
+        });
+        if let Some(in_guild) = &in_guild {
             member
-                .open_by_sections(db, &in_guild)
+                .open_by_sections(db, in_guild)
                 .await
                 .map_err(IntoResponse::into_response)?;
-            if !is_read && access == Access::BotAdmin {
-                access::activity::record_admin_write(db.clone(), &in_guild, parts);
-            }
         }
         member.open_by_role().await;
-
-        if access.is_some() || member.wiki || member.blog {
-            Ok(member)
-        } else {
-            Err(super::forbidden().into_response())
+        if in_guild.is_none() && !member.wiki && !member.blog {
+            return Err(super::forbidden().into_response());
         }
+        if is_read {
+            return Ok(member);
+        }
+        // An agent holding the site doesn't keep a member from their own card.
+        if !parts.uri.path().ends_with("/staff-profile") {
+            agent_lock::check(&engine, &member.guild_id)
+                .await
+                .map_err(IntoResponse::into_response)?;
+        }
+        if let Some(in_guild) = in_guild.filter(|member| member.access == Access::BotAdmin) {
+            access::activity::record_admin_write(db.clone(), &in_guild, parts);
+        }
+        Ok(member)
     }
 }
 
@@ -119,6 +126,16 @@ impl SiteMember {
         member.open_by_sections(db, in_guild).await?;
         member.open_by_role().await;
         Ok(member)
+    }
+
+    /// The same for a page that writes on the site: refused while an agent holds it.
+    pub async fn who_writes(engine: &AEngine, in_guild: &InGuild) -> Result<Self, Failure> {
+        let (member, unheld) = tokio::join!(
+            Self::of(&engine.db, in_guild),
+            agent_lock::check(engine, &in_guild.guild_id),
+        );
+        unheld?;
+        member
     }
 
     /// The member and the site, which is the server's own even inside a
