@@ -193,9 +193,9 @@ fn is_met(condition: &EntryCondition, guild_id: &str, member: &Member) -> bool {
     let has_role = |role_id: &&str| member.has_role(role_id);
     let mut roles = condition.role_ids.iter().flatten();
     match condition.kind {
-        "roles_all" => roles.all(|role_id| has_role(role_id)),
-        "roles_any" => roles.any(|role_id| has_role(role_id)),
-        "roles_none" => !roles.any(|role_id| has_role(role_id)),
+        "roles_all" => roles.all(has_role),
+        "roles_any" => roles.any(has_role),
+        "roles_none" => !roles.any(has_role),
         "account_age" => is_older(account_date(member.id()), condition.days),
         "member_age" => {
             let joined = member.joined_at.as_deref().and_then(date_in);

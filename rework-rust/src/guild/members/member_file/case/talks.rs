@@ -137,7 +137,7 @@ fn edges(from: &str, to: &str, counted: &Counted) -> Vec<Edge> {
     ties.map(|(kind, count)| Edge {
         from: from.to_string(),
         to: to.to_string(),
-        kind: *kind,
+        kind,
         count: *count,
     })
     .collect()

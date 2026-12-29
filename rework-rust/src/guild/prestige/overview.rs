@@ -122,6 +122,10 @@ fn usual_settings(data_id: &str) -> ranked_config::Model {
     }
 }
 
+/// The figures as the database counts them, in the order of the fields of `Figures`:
+/// without any member, there is no sum and no longest streak.
+type Counted = (i64, i64, i64, Option<i64>, Option<i32>);
+
 /// The figures of all the members of the server.
 #[derive(Default)]
 struct Figures {
@@ -135,7 +139,7 @@ struct Figures {
 impl Figures {
     async fn read(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
         let counted = |which: Condition| Func::count(Expr::col(Asterisk)).filter(which);
-        let counts: Option<(i64, i64, i64, Option<i64>, Option<i32>)> = Entity::find()
+        let counts: Option<Counted> = Entity::find()
             .select_only()
             .expr_as(Func::count(Expr::col(Asterisk)), "members")
             .expr_as(counted(Condition::all().add(Column::Rp.gt(0))), "ranked")

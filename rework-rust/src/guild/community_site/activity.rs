@@ -88,7 +88,6 @@ async fn reward_once(
         coins: Set(i32::try_from(gains.coins).unwrap_or_default()),
         xp: Set(i32::try_from(gains.xp).unwrap_or_default()),
         created_at: Set(now()),
-        ..Default::default()
     })
     .on_conflict(
         OnConflict::columns([

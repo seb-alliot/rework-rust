@@ -45,7 +45,11 @@ pub fn cards(drawings: &[Floor]) -> Vec<Card> {
             let is_variant = variants.len() > 1;
             cards.push(Card {
                 floor,
-                variant: is_variant.then(|| letter.to_string()).unwrap_or_default(),
+                variant: if is_variant {
+                    letter.to_string()
+                } else {
+                    String::new()
+                },
                 chance: rounded_i32(weight / total * 100.0),
             });
         }
