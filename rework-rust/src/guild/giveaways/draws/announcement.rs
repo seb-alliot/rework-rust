@@ -15,6 +15,7 @@ const LONGEST_TITLE: usize = 256;
 const LONGEST_DESCRIPTION: usize = 4096;
 const LONGEST_FOOTER: usize = 2048;
 const LONGEST_MESSAGE: usize = 2000;
+const LONGEST_LABEL: usize = 80;
 /// `#5865F2`, for a colour that can't be read.
 const USUAL_COLOR: u32 = 0x58_65_F2;
 
@@ -157,6 +158,27 @@ fn with_own_emoji(button: Button, look: &Look) -> Button {
     }
 }
 
+/// `label`, followed by how many entered when the server shows it.
+fn counted_label(label: &str, draw: &Model, look: &Look) -> String {
+    if !look.counts_entrants {
+        return label.to_string();
+    }
+    let count = format!(" ({})", entrants(draw));
+    format!("{}{count}", cut_text(label, LONGEST_LABEL - count.len()))
+}
+
+/// The button that lists those who entered, for a server that offers it.
+fn list_button(draw: &Model, look: &Look) -> Option<Button> {
+    look.lists_entrants.then(|| {
+        let label = look.lang.get("bot.gvw_list_button");
+        Button::new(
+            Style::Secondary,
+            format!("giveaway_list:{}", draw.id),
+            label,
+        )
+    })
+}
+
 /// The announcement of a draw still open.
 pub(super) fn open(draw: &Model, look: &Look) -> Message {
     let roles = favoured_roles(look);
@@ -188,7 +210,8 @@ pub(super) fn open(draw: &Model, look: &Look) -> Message {
         _ => Style::Primary,
     };
     let join = format!("giveaway_join:{}", draw.id);
-    let join = Button::new(style, join, look.text("joinButtonLabel"));
+    let label = counted_label(look.text("joinButtonLabel"), draw, look);
+    let join = Button::new(style, join, label);
     let mut buttons = vec![with_own_emoji(join, look)];
     // With conditions, a member may check them without entering.
     if !conditions.is_empty() {
@@ -196,6 +219,7 @@ pub(super) fn open(draw: &Model, look: &Look) -> Message {
         let check = format!("giveaway_check:{}", draw.id);
         buttons.push(Button::new(Style::Secondary, check, label));
     }
+    buttons.extend(list_button(draw, look));
     Message::embed(embed(draw, look, &description, "embedColorActive", ""))
         .with_components(vec![Component::buttons(buttons)])
 }
@@ -220,23 +244,30 @@ pub(super) fn over(draw: &Model, look: &Look, told: Over) -> Message {
         .with_components(vec![Component::buttons(told.buttons)])
 }
 
-/// The button that enters no more: it keeps the emoji of the draw.
-pub(super) fn ended_button(draw: &Model, look: &Look) -> Button {
-    let label = look.lang.get("bot.gvw_btn_ended");
+/// The button that enters no more, which keeps the emoji of the draw, and the list of
+/// those who entered.
+pub(super) fn ended_buttons(draw: &Model, look: &Look) -> Vec<Button> {
+    let label = counted_label(&look.lang.get("bot.gvw_btn_ended"), draw, look);
     let button = format!("giveaway_ended:{}", draw.id);
-    with_own_emoji(Button::new(Style::Secondary, button, label), look).disabled(true)
+    let ended = with_own_emoji(Button::new(Style::Secondary, button, label), look);
+    let mut buttons = vec![ended.disabled(true)];
+    buttons.extend(list_button(draw, look));
+    buttons
 }
 
-/// The buttons the staff accepts the winners with, or has others drawn.
+/// The buttons the staff accepts the winners with, or has others drawn, and the list of
+/// those who entered.
 pub(super) fn decision_buttons(draw: &Model, look: &Look, accept: &str) -> Vec<Button> {
     let button = |style, does: &str, label: &str| {
         let label = look.lang.get(label);
         Button::new(style, format!("giveaway_val_{does}:{}", draw.id), label)
     };
-    vec![
+    let mut buttons = vec![
         button(Style::Success, "approve", accept),
         button(Style::Danger, "reroll", "bot.gvw_btn_reroll"),
-    ]
+    ];
+    buttons.extend(list_button(draw, look));
+    buttons
 }
 
 /// What the server says of the result; `None` when it says nothing.

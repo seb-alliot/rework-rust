@@ -238,7 +238,7 @@ async fn restore_settings(
 
 /// `PUT /giveaways/config`
 async fn apply(visit: &Visit, sent: &Value) -> Result<SavedSettings, Failure> {
-    let member = visit.member.clone();
+    let member = Own(visit.member.clone());
     let applied = settings_changes::save(visit.engine(), member, JsonBody(sent.clone()));
     let mut applied = done_by(applied).await?;
     if !applied["config"].is_object() {

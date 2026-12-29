@@ -443,10 +443,10 @@ export async function getSeaOverview(guildId: string): Promise<SeaOverview | nul
 }
 
 /** Ce qu'il faut pour dessiner la dernière mer du serveur en entier, telle qu'elle est aujourd'hui. */
-export async function getSeaChart(guildId: string): Promise<{ sea: Sea; progress: SeaProgress; crew: CrewMate[]; dayKey: string } | null> {
+export async function getSeaChart(guildId: string): Promise<{ sea: Sea; progress: SeaProgress; dayKey: string } | null> {
   const row = await prisma.archipelagoSea.findFirst({ where: { guildId }, orderBy: { number: 'desc' }, include: seaInclude });
   if (!row) return null;
-  return { sea: chartOf(row), progress: readProgress(row), crew: await listCrew(guildId, row.number), dayKey: await dayKeyAt(guildId, new Date()) };
+  return { sea: chartOf(row), progress: readProgress(row), dayKey: await dayKeyAt(guildId, new Date()) };
 }
 
 /** Une mer terminée, avec son bilan. */
@@ -466,18 +466,6 @@ export async function getEndedSea(guildId: string, number: number) {
 export async function closeSea(guildId: string, number: number): Promise<boolean> {
   const closed = await prisma.archipelagoSea.updateMany({ where: { guildId, number, completedAt: null }, data: { completedAt: new Date() } });
   return closed.count > 0;
-}
-
-export function getDoubloons(guildId: string, userId: string): Promise<number> {
-  return readPurse(prisma, guildId, userId);
-}
-
-/** Donne ou retire des doublons, et rend le nouveau solde. Un retrait s'arrête à zéro. */
-export async function grantDoubloons(guildId: string, userId: string, amount: number): Promise<number> {
-  if (amount > 0) await changePurse(prisma, guildId, userId, amount);
-  // En une instruction : le membre peut dépenser au même instant.
-  else await prisma.$executeRaw`UPDATE "archipelago_purses" SET "doubloons" = GREATEST(0, "doubloons" + ${amount}) WHERE "guildId" = ${guildId} AND "userId" = ${userId}`;
-  return getDoubloons(guildId, userId);
 }
 
 /** Noms à écrire sur les images, où une mention ne se lirait pas. */

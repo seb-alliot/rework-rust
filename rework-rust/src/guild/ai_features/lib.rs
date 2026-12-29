@@ -1,6 +1,11 @@
 //! `/api/dashboard/guilds/{guild_id}/ai`: the keys of AI a server entrusts to Kotbo, and
 //! the one each module uses. For the administrators only. A key is checked with its
 //! provider, then sealed: it is never given again.
+//!
+//! `asking` is the way any module takes to have a model write, `assist` the help the
+//! pages offer with it.
+pub mod asking;
+pub mod assist;
 pub mod choices;
 pub mod formulaires;
 pub mod keys;

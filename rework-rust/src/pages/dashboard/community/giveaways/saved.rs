@@ -41,8 +41,18 @@ pub struct Contest {
 #[serde(rename_all = "camelCase")]
 pub struct Profile {
     pub user_id: String,
+    pub username: Option<String>,
     pub display_name: String,
     pub avatar_url: Option<String>,
+}
+
+/// `/giveaways/{id}/participants`: who entered, and who may enter none.
+#[derive(Deserialize)]
+pub struct Members {
+    #[serde(default)]
+    pub participants: Vec<Profile>,
+    #[serde(default)]
+    pub blocked: Vec<Profile>,
 }
 
 /// `/giveaways/config`: the settings of the server, the look and the texts the

@@ -20,6 +20,8 @@ pub(super) async fn winners_among(
     count: usize,
 ) -> Result<Vec<String>, Failure> {
     let db = &engine.db;
+    // Those kept out since still take part in a draw that is over: not in a new one.
+    candidates.retain(|user_id| !look.blocked.contains(user_id));
     if candidates.is_empty() {
         return Ok(candidates);
     }

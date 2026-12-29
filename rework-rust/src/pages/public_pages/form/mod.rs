@@ -93,6 +93,8 @@ struct ShownForm {
 struct ShownSection {
     about: Section,
     questions: Vec<Question>,
+    /// The mark of a required answer is then explained above them.
+    has_required: bool,
 }
 
 pub async fn public_form(
@@ -147,11 +149,14 @@ impl ShownForm {
             fill_who_asks(&mut questions, visitor);
         }
         let sections = sections_of(&form.structure).into_iter().enumerate();
-        let sections = sections.map(|(at, about)| ShownSection {
-            about,
-            questions: questions
-                .extract_if(.., |question| question.is_in(at))
-                .collect(),
+        let sections = sections.map(|(at, about)| {
+            let asked = questions.extract_if(.., |question| question.is_in(at));
+            let asked: Vec<Question> = asked.collect();
+            ShownSection {
+                about,
+                has_required: asked.iter().any(|question| question.is_required),
+                questions: asked,
+            }
         });
         Self {
             sections: sections.collect(),

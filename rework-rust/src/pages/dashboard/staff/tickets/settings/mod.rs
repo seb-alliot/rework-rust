@@ -22,7 +22,7 @@ use choices::{Field, Fields, Lists, Picks, StaffAnswer, StaffServer, string};
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use fields::{SPACES, TYPES};
 use guild_staff_server as staff_server;
-use guild_tickets as tickets;
+use guild_tickets::{self as tickets, formulaires::MOST_SLOTS_A_DAY};
 use labels::Offers;
 use navigation::{NavItem, Space, script_texts, spaces_of};
 use panel_templates::{PanelTemplate, panel_templates};
@@ -61,6 +61,9 @@ pub struct Settings<'a> {
     profiles: Vec<Profile<'a>>,
     staff_server: Option<StaffServer<'a>>,
     days: Vec<Day<'a>>,
+    most_slots_a_day: usize,
+    /// Where the hours the staff is free are read.
+    hours_of_staff: String,
     /// The server gave its key of AI: the automatic answer needs it.
     has_ai_key: bool,
     /// Where that key is chosen.
@@ -197,6 +200,8 @@ impl Answers {
             profiles: profiles_of(config),
             staff_server: self.staff_server(),
             days: days_of(config),
+            most_slots_a_day: MOST_SLOTS_A_DAY,
+            hours_of_staff: format!("/api/dashboard/guilds/{id}/tickets/support-hours-auto"),
             has_ai_key: self.has_ai_key,
             ai_features: link_to(id, "/ai-features"),
             panel_templates: panel_templates(),

@@ -7,7 +7,7 @@ use dashboard_frame::people::shown_members::MemberFiles;
 use server_analytics_activity::{commands, compare, heatmap, traffic, weekly};
 use server_analytics_channels::channel_views::{channel_health, channels, reaction_roles};
 use server_analytics_exchanges::{
-    climate, concentration, content, interactions, responses, social, words,
+    climate, concentration, content, interactions, mass_mentions, responses, social, words,
 };
 use server_analytics_frame::{
     advanced,
@@ -40,6 +40,8 @@ pub(super) struct Views {
     /// Salons et catégories.
     pub(super) channels: Option<channels::ChannelTree>,
     pub(super) responses: Option<responses::Responses>,
+    /// Under the response times.
+    pub(super) mass_mentions: Option<mass_mentions::MassMentions>,
     pub(super) health: Option<channel_health::ChannelHealth>,
     pub(super) concentration: Option<concentration::Concentration>,
     pub(super) reaction_roles: Option<reaction_roles::ReactionRoles>,
@@ -144,8 +146,9 @@ async fn load_exchanges(views: &mut Views, opened: &Opened<'_>) {
         }
         Some("words") => views.words = Some(words::load(opened.ask).await),
         Some("responses") => {
-            views.responses = responses::load(opened.ask).await;
-            views.is_unavailable = views.responses.is_none();
+            // Each says by itself when it can't be read.
+            (views.responses, views.mass_mentions) =
+                tokio::join!(responses::load(opened.ask), mass_mentions::load(opened.ask),);
         }
         Some("concentration") => {
             views.concentration = concentration::load(opened.ask).await;

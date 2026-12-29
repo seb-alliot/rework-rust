@@ -49,7 +49,7 @@ pub struct Question {
     pub kind: String,
     label: String,
     description: String,
-    is_required: bool,
+    pub is_required: bool,
     placeholder: String,
     options: Vec<String>,
     rows: Vec<Line>,

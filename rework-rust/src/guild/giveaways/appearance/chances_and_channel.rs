@@ -89,7 +89,13 @@ pub(crate) fn kept_settings(source: &Value) -> Map<String, Value> {
             );
         }
     }
-    for key in ["blockLinkedAccounts", "clanBonusEnabled", "showBonusRoles"] {
+    for key in [
+        "blockLinkedAccounts",
+        "clanBonusEnabled",
+        "showBonusRoles",
+        "showParticipantCount",
+        "showParticipantsButton",
+    ] {
         if let Some(sent) = source.get(key) {
             settings.insert(key.to_string(), json!(sent.as_bool() == Some(true)));
         }

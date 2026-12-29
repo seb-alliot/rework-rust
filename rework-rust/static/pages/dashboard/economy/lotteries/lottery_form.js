@@ -130,12 +130,24 @@ function placeLooks(rows) {
   return kept;
 }
 
-function drawButton(button, look, usual, usualStyle) {
+const buttonOf = (textContent, style) => Object.assign(document.createElement('span'), { className: `${BUTTON} ${BUTTON}--${style}`, textContent });
+
+function dressedButton(look, usual, usualStyle) {
   // A server's emoji is written `<:name:id>`: only its name fits here.
   const emoji = read(look, 'emoji').replace(/^<a?:(\w+):\d+>$/, ':$1:');
-  button.className = `${BUTTON} ${BUTTON}--${read(look, 'style') || usualStyle}`;
-  button.textContent = `${emoji} ${(read(look, 'label') || usual).slice(0, LONGEST_BUTTON)}`.trim();
-  return button;
+  return buttonOf(`${emoji} ${(read(look, 'label') || usual).slice(0, LONGEST_BUTTON)}`.trim(), read(look, 'style') || usualStyle);
+}
+
+/** Two buttons at the most, as the bot does: what doesn't fit goes in the menu or in its answer. */
+function drawButtons(offers, looks) {
+  const { usualMine, pick: usualPick } = preview.dataset;
+  const ofOffers = looks.map((look, at) => dressedButton(look, look.querySelector('[data-look-of]').textContent, offers[at].dataset.usualStyle));
+  const mine = dressedButton(form.querySelector('[data-mine-button]'), usualMine, 'secondary');
+  const areTooMany = offers.length > 2;
+  const shown = areTooMany ? [buttonOf(usualPick, 'primary'), mine] : [...ofOffers, offers.length === 2 ? buttonOf('...', 'secondary') : mine];
+  part('buttons').replaceChildren(...shown);
+  part('picked').hidden = !areTooMany;
+  part('offers-to-pick').replaceChildren(...(areTooMany ? ofOffers : []));
 }
 
 function drawImage(address) {
@@ -160,7 +172,7 @@ function draw() {
   const advice = form.querySelector('[data-advice]');
   if (advice) advice.hidden = !advice.dataset.advice.split(' ').some((kind) => kinds.includes(kind));
 
-  const { usualTitle, usualColor, usualMine, zone } = preview.dataset;
+  const { usualTitle, usualColor, zone } = preview.dataset;
   const value = (name) => form.elements[name].value.trim();
   part('title').textContent = value('title') || usualTitle;
   part('description').textContent = value('description');
@@ -172,8 +184,7 @@ function draw() {
   for (const field of embed.querySelectorAll('dl > div')) field.hidden = !field.querySelector('dd').textContent;
   embed.style.setProperty('--embed-color', value('appearance.embedColor') || usualColor);
   drawImage(value('appearance.imageUrl'));
-  part('offer-buttons').replaceChildren(...looks.map((look, at) => drawButton(document.createElement('span'), look, look.querySelector('[data-look-of]').textContent, offers[at].dataset.usualStyle)));
-  drawButton(part('mine-button'), form.querySelector('[data-mine-button]'), usualMine, 'secondary');
+  drawButtons(offers, looks);
 }
 
 function pick({ target }) {

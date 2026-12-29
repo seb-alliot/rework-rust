@@ -2,6 +2,7 @@
 pub mod climate;
 pub mod concentration;
 pub mod interactions;
+pub mod mass_mentions;
 pub mod network;
 pub mod posted_content;
 pub mod response_times;

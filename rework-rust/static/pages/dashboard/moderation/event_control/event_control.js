@@ -1,8 +1,13 @@
 // Following an event: `pages/dashboard/moderation/event_control.html`. htmx sends
-// its forms and `live_parts.js` reads it again when the event changes; this copies
-// the link of a tournament, opens a match from the keyboard, and follows the sets
-// written in its dialog. `board_image.js` exports the board.
+// its forms and `live_parts.js` reads it again when the event changes; this follows
+// what the members do, copies the link of a tournament, opens a match from the
+// keyboard, and follows the sets written in its dialog. `board_image.js` exports the
+// board.
+//   data-read-often     the event isn't over: read again every few seconds
+//   data-keeps-scroll   a list that stays where it was scrolled once drawn again
+import { show } from 'kotbo/live-parts';
 import { notices } from 'kotbo/notices';
+import { every, onPage } from 'kotbo/page';
 
 const panel = () => document.querySelector('.tournament-panel');
 const said = () => JSON.parse(panel()?.dataset.said ?? '{}');
@@ -18,6 +23,31 @@ async function copyLink() {
     notices.error(said().tn_link_copy_failed);
   }
 }
+
+// ── What the members do ──────────────────────────────────────────────────────
+
+// The server doesn't tell of what they do on Discord.
+const OFTEN = 3000;
+
+/** The page is asked for already, or something is open or being filled in. */
+const isBusy = () => document.hidden
+  || Boolean(document.querySelector('#event-control[aria-busy], #event-control [aria-busy], dialog[open], [popover]:popover-open'))
+  || Boolean(document.activeElement?.matches('#event-control :is(input, select, textarea)'));
+
+onPage('#event-control', (_, signal) => {
+  every(OFTEN, () => {
+    if (document.querySelector('[data-read-often]') && !isBusy()) show(location.href, { isAsked: false });
+  }, signal);
+});
+
+const scrolled = new Map();
+document.addEventListener('scroll', ({ target }) => {
+  if (target.matches?.('[data-keeps-scroll]')) scrolled.set(target.closest('[id]').id, target.scrollTop);
+}, { capture: true, passive: true });
+document.addEventListener('kotbo:added', ({ target }) => {
+  const list = target.querySelector?.('[data-keeps-scroll]');
+  if (list && scrolled.has(target.id)) list.scrollTop = scrolled.get(target.id);
+});
 
 // ── The sets of a match ──────────────────────────────────────────────────────
 

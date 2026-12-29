@@ -47,8 +47,10 @@ async fn replace(
         return Err(not_pending());
     }
 
+    // Held too: a prize being given meanwhile isn't won by another.
     let winners = winner::Entity::find()
         .filter(winner::Column::LotteryId.eq(lottery_id))
+        .lock_exclusive()
         .all(&transaction)
         .await?;
     let replaced = winners.iter().find(|winner| winner.id == winner_id);

@@ -36,7 +36,7 @@
   --success-color: #166534;
   --on-warning-container-color: #78350f;
   --on-success-container-color: #14532d;
-  --field-border-color: rgba(73, 29, 17, 0.22);
+  --field-border-color: color-mix(in srgb, var(--on-surface) 62%, transparent);
   --error-color: #b91c1c;
   --on-error-container-color: #991b1b;
 }
@@ -69,7 +69,7 @@
   --success-color: #4ade80;
   --on-warning-container-color: #f2b14a;
   --on-success-container-color: #4ade80;
-  --field-border-color: rgba(255, 255, 255, 0.18);
+  --field-border-color: color-mix(in srgb, var(--on-surface) 62%, transparent);
   --error-color: #ff6b63;
   --on-error-container-color: #fecaca;
 }

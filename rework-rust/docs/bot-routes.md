@@ -11,7 +11,7 @@ a route is ported.
   process holds: the queue of AegisAI, the images Kotbo Vision compares, the role passes under way,
   the MCP connections, the automatic refusal of applications, the files of the images
   sent to the websites.
-- **draws an image** (11): the database, then an image drawn or written again with `@napi-rs/canvas`: no
+- **draws an image** (13): the database, then an image drawn or written again with `@napi-rs/canvas`: no
   crate here draws, nor writes WebP.
 - **other** (8): a paid or outside service, or a part of the bot to write first: AegisAI for
   `aegis/test`, Anthropic for `leveling/import/extract`, the Tower's fights for `tower/simulate`,
@@ -19,7 +19,7 @@ a route is ported.
   `backups/import` waits for a decision; `/api/admin` is the catch-all of `routes/admin.ts`, whose
   branches aren't listed.
 - **in Rust** (4): answered by Rust, and still in the bot, because Rust hands it some cases or a page of Rust asks the bot for it.
-- **in Rust only** (985): the bot no longer has the route: it was removed on 2026-12-28 or 2026-12-29, with the services nothing else read.
+- **in Rust only** (999): the bot no longer has the route: it was removed on 2026-12-28 or 2026-12-29, with the services nothing else read.
 
 Answered in Rust only, the bot has no such route, and not counted above:
 `GET /api/dashboard/guilds/{guild_id}/members/live-counts`, how many members are online, idle,
@@ -351,6 +351,15 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | ALL | `/api/admin` | other |
 | ALL | `/api/admin/*` | other |
 
+## `routes/dashboard/aiAssist.ts`
+
+2 routes.
+
+| | Route | Needs |
+|---|---|---|
+| GET | `…/ai/assist` | in Rust only |
+| POST | `…/ai/assist` | in Rust only |
+
 ## `routes/dashboard/aiSettings.ts`
 
 7 routes, 3 tables.
@@ -389,11 +398,12 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 ## `routes/dashboard/analytics.ts`
 
-33 routes, 25 tables.
+35 routes, 25 tables.
 
 | | Route | Needs |
 |---|---|---|
 | POST | `…/analytics/ask` | in Rust only |
+| POST | `…/analytics/ai-report` | in Rust only |
 | POST | `…/analytics/rescan-members` | reads Discord |
 | ALL | `…/analytics/annotations` | in Rust only |
 | DELETE | `…/analytics/annotations/:id` | in Rust only |
@@ -405,6 +415,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/analytics/activity/:view{hourly/rankings/breakdown}` | in Rust (filtered by role, tag or tenure: the bot) |
 | GET | `…/analytics/audience/:view{engagement/cohorts/funnel/lifecycle}` | reads Discord (`engagement` and `cohorts` in Rust) |
 | GET | `…/analytics/conversation/:view{responses/concentration/channel-health/network}` | reads Discord (`network`; the others in Rust) |
+| GET | `…/analytics/conversation/mentions` | in Rust only |
 | GET | `…/analytics/commands/stats` | in Rust only |
 | GET | `…/analytics/reaction-roles/stats` | in Rust only |
 | GET | `…/analytics/climate` | in Rust only |
@@ -426,6 +437,20 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/analytics/growth-retention` | in Rust only |
 | GET | `…/analytics/interactions` | in Rust only |
 | GET | `…/analytics` | in Rust only |
+
+## `routes/dashboard/archipelago.ts`
+
+7 routes.
+
+| | Route | Needs |
+|---|---|---|
+| GET | `…/archipelago` | in Rust only |
+| PATCH | `…/archipelago/config` | in Rust only |
+| GET | `…/archipelago/chart` | in Rust only |
+| GET | `…/archipelago/chart.webp` | draws an image |
+| POST | `…/archipelago/close` | draws an image |
+| GET | `…/archipelago/purses/:userId` | in Rust only |
+| POST | `…/archipelago/purses/:userId` | in Rust only |
 
 ## `routes/dashboard/auditEvents.ts`
 
@@ -761,7 +786,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 ## `routes/dashboard/generalistModules.ts`
 
-71 routes, 30 tables.
+75 routes, 30 tables.
 
 | | Route | Needs |
 |---|---|---|
@@ -795,6 +820,10 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | POST | `…/giveaways/:giveawayId/end` | in Rust only |
 | POST | `…/giveaways/:giveawayId/reroll` | in Rust only |
 | DELETE | `…/giveaways/:giveawayId` | in Rust only |
+| GET | `…/giveaways/:giveawayId/participants` | in Rust only |
+| DELETE | `…/giveaways/:giveawayId/participants/:userId` | in Rust only |
+| PUT | `…/giveaways/blocked/:userId` | in Rust only |
+| DELETE | `…/giveaways/blocked/:userId` | in Rust only |
 | POST | `…/announcement/autorole-rescan` | reads Discord |
 | GET | `…/announcement` | in Rust only |
 | PATCH | `…/announcement` | in Rust only |
@@ -1539,11 +1568,12 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 ## `routes/dashboard/modules/tickets.ts`
 
-28 routes, 9 tables.
+29 routes, 9 tables.
 
 | | Route | Needs |
 |---|---|---|
 | GET | `…/tickets/config` | in Rust only |
+| GET | `…/tickets/support-hours-auto` | in Rust only |
 | GET | `…/tickets/transcripts` | in Rust only |
 | GET | `…/tickets/transcripts/:transcriptId` | in Rust only |
 | DELETE | `…/tickets/transcripts/:transcriptId` | in Rust only |

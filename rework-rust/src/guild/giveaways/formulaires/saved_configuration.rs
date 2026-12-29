@@ -46,7 +46,13 @@ const NUMBERS: [&str; 4] = [
     "minLevel",
     "clanBonusWeight",
 ];
-const TOGGLES: [&str; 3] = ["blockLinkedAccounts", "clanBonusEnabled", "showBonusRoles"];
+const TOGGLES: [&str; 5] = [
+    "blockLinkedAccounts",
+    "clanBonusEnabled",
+    "showBonusRoles",
+    "showParticipantCount",
+    "showParticipantsButton",
+];
 const CHANNEL: &str = "defaultChannelId";
 /// The roles with more chances, in their order. Each has its `bonus_weight_field`.
 const BONUS: &str = "bonusRole";

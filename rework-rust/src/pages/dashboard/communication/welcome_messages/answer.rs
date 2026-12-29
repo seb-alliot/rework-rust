@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use runique::chrono::{DateTime, Utc};
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 /// `/announcement`.
 #[derive(Deserialize)]
@@ -23,6 +23,12 @@ pub struct Messages {
     pub leave_enabled: bool,
     pub leave_channel_id: Option<String>,
     pub leave_message: Option<String>,
+    pub leave_image_enabled: bool,
+    pub leave_image_url: Option<String>,
+    /// What the card editor drew; none for the usual card.
+    pub welcome_card_design: Option<Value>,
+    pub leave_card_design: Option<Value>,
+    pub boost_card_design: Option<Value>,
     pub boost_enabled: bool,
     pub boost_channel_id: Option<String>,
     pub boost_message: Option<String>,

@@ -143,6 +143,18 @@
         </div>
         <label class="giveaway-check">
             <input type="checkbox"
+                   name="showParticipantCount"
+                   {% if config.showParticipantCount %}checked{% endif %}>
+            <span>{{ text.giv_cfg_show_count_label }}<small>{{ text.giv_cfg_show_count_help }}</small></span>
+        </label>
+        <label class="giveaway-check">
+            <input type="checkbox"
+                   name="showParticipantsButton"
+                   {% if config.showParticipantsButton %}checked{% endif %}>
+            <span>{{ text.giv_cfg_show_list_label }}<small>{{ text.giv_cfg_show_list_help }}</small></span>
+        </label>
+        <label class="giveaway-check">
+            <input type="checkbox"
                    name="showBonusRoles"
                    {% if config.showBonusRoles %}checked{% endif %}>
             <span>{{ text.giv_cfg_show_bonus_roles_label }}<small>{{ text.giv_cfg_show_bonus_roles_help }}</small></span>

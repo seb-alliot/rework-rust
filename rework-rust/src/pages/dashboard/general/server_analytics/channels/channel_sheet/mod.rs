@@ -114,8 +114,8 @@ pub async fn channel_sheet(
     let name = answer
         .as_ref()
         .ok()
-        .and_then(|answer| answer.channel.as_ref())
-        .map_or_else(|| id.clone(), |channel| channel.name.clone());
+        .and_then(Answer::name)
+        .map_or_else(|| id.clone(), String::from);
     let here = link_to(visit.guild_id(), &format!("/analytics/channels/{id}"));
     let sheet = match &answer {
         Err(_) => None,

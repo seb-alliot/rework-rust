@@ -6,8 +6,8 @@ use runique::{
 };
 
 use super::{
-    DrawInPath, announcement, announcement::Over, draw_of, drawing::winners_among, look::Look,
-    mentions, prizes, refused, say, write_over,
+    Doing, DrawInPath, announcement, announcement::Over, draw_of, drawing::winners_among,
+    look::Look, mentions, prizes, refused, say, write_over,
 };
 use base_bot::told::business_events::{BusinessEvent, announce};
 use base_database::db::now;
@@ -24,7 +24,7 @@ pub async fn end(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
-    let draw = draw_of(db, &member, &giveaway_id).await?;
+    let draw = draw_of(db, &member, Doing::RunningDraws, &giveaway_id).await?;
     if draw.ended {
         return Err(refused(StatusCode::CONFLICT, "api.giveaway_already_ended"));
     }
@@ -126,7 +126,7 @@ impl Ended {
             color: "embedColorEnded",
             label: "bot.gvw_label_winners",
             winners: &named,
-            buttons: vec![announcement::ended_button(draw, look)],
+            buttons: announcement::ended_buttons(draw, look),
         };
         write_over(draw, announcement::over(draw, look, told)).await;
         self.tell_workflows();

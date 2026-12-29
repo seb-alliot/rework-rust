@@ -14,6 +14,7 @@ import { PINNED_KEY, RECENT_KEY, keep, kept } from './ask/kept_questions.js';
 import { land, willLand } from './ask/landing.js';
 import { startPalette } from './ask/palette.js';
 import { reportView } from './ask/report_view.js';
+import { analysisText, analyse } from './ask/written_analysis.js';
 import { reportsOf } from './report.js';
 import { reportToText } from './report/text.js';
 import { startSharing } from './share.js';
@@ -115,8 +116,8 @@ function start(palette, dialog, signal) {
 
   const isCompared = ({ found, parsed }) => Boolean(found?.chart?.previous) && (asked.compare || parsed.compare);
 
-  /** The report shown as text: the channel and the member that narrow it are said. */
-  const summary = () => reportToText(desk.shown.question, desk.shown.found, [desk.shown.channel && `<#${desk.shown.channel.id}>`, desk.shown.member && `<@${desk.shown.member.id}>`].filter(Boolean));
+  /** The report shown as text, with what the AI said of it: the channel and the member that narrow it are said. */
+  const summary = () => analysisText(reportToText(desk.shown.question, desk.shown.found, [desk.shown.channel && `<#${desk.shown.channel.id}>`, desk.shown.member && `<@${desk.shown.member.id}>`].filter(Boolean)), desk.shown.analysis, t);
 
   const showSharing = startSharing({
     dialog,
@@ -142,7 +143,22 @@ function start(palette, dialog, signal) {
         if (desk.shown !== report) return;
         desk.shown = { ...report, ...result };
         draw();
+        comment(desk.shown);
       });
+  }
+
+  /** The analysis of the AI comes after the figures, which are read without it. */
+  function comment(report) {
+    const { found, question, member } = report;
+    if (!found?.headline && !found?.facts.length) return;
+    const showAnalysis = (analysis) => {
+      if (desk.shown.found !== found) return;
+      desk.shown = { ...desk.shown, analysis };
+      draw();
+    };
+    showAnalysis({ isLoading: true });
+    analyse({ api: asked.api, question, found, members: member ? [member.name] : [] })
+      .then((written) => showAnalysis(written && { written }), (error) => showAnalysis({ failed: error.reason || t('common_error') }));
   }
 
   dialog.querySelector('[data-ask-pins]').addEventListener('click', () => {

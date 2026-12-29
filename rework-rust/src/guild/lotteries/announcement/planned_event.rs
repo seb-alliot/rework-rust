@@ -2,6 +2,7 @@
 use runique::chrono::TimeDelta;
 use runique::{prelude::*, utils::aliases::ADb};
 
+use super::cover;
 use base_database::db::now;
 use base_discord::server_content::server;
 use base_scheduling::background::run_in_background;
@@ -26,7 +27,10 @@ async fn wanted(lottery: &Model) -> Option<Mirrored> {
         channel_name: channel.map_or("", |channel| channel.name.as_str()),
         message_id: lottery.message_id.as_deref(),
     };
-    Some(Mirrored::leading_to(&told, lottery.ends_at, LASTS))
+    Some(Mirrored {
+        image: cover::of(lottery).await,
+        ..Mirrored::leading_to(&told, lottery.ends_at, LASTS)
+    })
 }
 
 /// Keeps the identifier of the planned event; `false` when the lottery changed meanwhile.

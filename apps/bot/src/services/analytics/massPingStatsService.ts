@@ -9,11 +9,8 @@
  * d'après est comptée au fil de l'eau, puis la ligne est écrite.
  */
 
-import type { Client } from 'discord.js';
-import prisma, { prismaRead } from '../../utils/db.js';
+import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
-import { fillForgottenNames } from './channelRegistryService.js';
-import type { AnalyticsScope, DateRange } from './contentAnalyticsService.js';
 
 const HOUR_MS = 3600 * 1000;
 const MINUTE_MS = 60 * 1000;
@@ -154,51 +151,4 @@ export function startMassPingFlusher(): void {
     prisma.massPingStat.createMany({ data }).catch((err) => logger.error('MassPingStats', 'Écriture impossible :', err));
   }, MINUTE_MS);
   timer.unref?.();
-}
-
-type Row = Omit<MeasuredPing, 'guildId' | 'authorId' | 'kind'> & { kind: string };
-
-export function summarizePings(rows: Row[]) {
-  const compared = rows.filter((r) => r.messagesBefore !== null);
-  const sum = (pick: (r: Row) => number | null) => compared.reduce((total, r) => total + (pick(r) ?? 0), 0);
-  const average = (pick: (r: Row) => number | null) => (compared.length ? sum(pick) / compared.length : null);
-  return {
-    pings: rows.length,
-    compared: compared.length,
-    messagesBefore: average((r) => r.messagesBefore),
-    messagesAfter: average((r) => r.messagesAfter),
-    activeBefore: average((r) => r.activeBefore),
-    activeAfter: average((r) => r.activeAfter),
-    leavesBefore: sum((r) => r.leavesBefore),
-    leavesAfter: sum((r) => r.leavesAfter),
-  };
-}
-
-export async function getMentionImpact(client: Client, guildId: string, range: DateRange, scope: AnalyticsScope) {
-  // shortcut: 5000 mentions au plus par période, agréger en SQL au-delà.
-  const rows = await prismaRead.massPingStat.findMany({
-    where: {
-      guildId,
-      sentAt: { gte: new Date(`${range.start}T00:00:00.000Z`), lte: new Date(`${range.end}T23:59:59.999Z`) },
-      ...(scope.channelIds ? { channelId: { in: scope.channelIds } } : {}),
-    },
-    orderBy: { sentAt: 'desc' },
-    take: 5000,
-  });
-  const guild = client.guilds.cache.get(guildId) ?? null;
-  return {
-    total: summarizePings(rows),
-    byKind: (['everyone', 'here', 'role'] as const)
-      .map((kind) => ({ kind, ...summarizePings(rows.filter((r) => r.kind === kind)) }))
-      .filter((k) => k.pings > 0),
-    recent: await fillForgottenNames(
-      guildId,
-      rows.slice(0, 30).map(({ guildId: _g, authorId: _a, sentAt, channelId, ...r }) => ({
-        ...r,
-        sentAt: sentAt.toISOString(),
-        channelId,
-        name: guild?.channels.cache.get(channelId)?.name ?? null,
-      })),
-    ).then((list) => list.map(({ name, ...r }) => ({ ...r, channelName: name }))),
-  };
 }

@@ -32,7 +32,7 @@
 /* Five buttons don't hold on one line. */
 #ask-report .modal__footer { flex-wrap: wrap; }
 .ask-report { display: flex; flex-direction: column; gap: 1rem; }
-.ask-report :where(p, dl, dd, ul, h3) { margin: 0; padding: 0; }
+.ask-report :where(p, dl, dd, ul, h3, h4) { margin: 0; padding: 0; }
 .ask-report ul { list-style: none; }
 .ask-report__note { color: var(--on-surface-variant); font-size: 0.875rem; }
 .ask-report__failed { color: var(--error-color); font-size: 0.875rem; }
@@ -46,6 +46,10 @@
 .ask-report__label { color: var(--on-surface-variant); font-size: 0.875rem; }
 .ask-report__figure { color: var(--on-surface); font-size: 2.25rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .ask-report__insights { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.625rem 0.75rem; border-radius: 0.875rem; background: var(--surface-container); font-size: 0.875rem; }
+.ask-report__analysis { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.625rem 0.75rem; border-radius: 0.875rem; background: var(--surface-container); color: var(--on-surface); font-size: 0.875rem; }
+.ask-report__analysis .ask-report__title { margin: 0; }
+.ask-report__analysis h4.ask-report__title { margin-top: 0.25rem; }
+.ask-report__analysis ul { padding-left: 1rem; list-style: disc; }
 .ask-report__series { background: var(--series-1) !important; }
 .ask-report__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; }
 .ask-report__fact { padding: 0.625rem 0.75rem; border-radius: 0.875rem; background: var(--surface-container); }

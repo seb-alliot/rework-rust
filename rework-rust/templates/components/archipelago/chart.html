@@ -61,9 +61,9 @@
     {% endif %}
 </div>
 {% endcomponent archipelago_chart %}
-{# What lives on the map: boats, krakens, the white whale, storms, lighthouses and names.
+{# What lives on the map: boats, krakens, the white whale, what roams, storms, lighthouses and names.
    All is placed in fractions of the layer, which grows with the zoom: nothing is blurred.
-   `life`: `ArchipelagoLife` of the bot, and the `address` it is asked for again at. #}
+   `life`: `Life` of `guild/economy/archipelago/chart.rs`, and the `address` it is asked for again at. #}
 {% component archipelago_life(life, text) %}
 <div class="archipelago-life"
      id="archipelago-life"
@@ -95,6 +95,15 @@
             <span class="archipelago-life__label archipelago-life__label--whale">{{ text.arcp_whale }}</span>
         </span>
     {% endif %}
+    {% for foe in life.foes %}
+        {% set kind = foe.kind | lower %}
+        {% set name = "arcp_foe_" ~ kind %}
+        <span class="archipelago-life__spot"
+              data-style="--x: {{ foe.x }}; --y: {{ foe.y }}; --rank: {{ loop.index0 }}">
+            <span class="archipelago-life__anchor archipelago-life__anchor--foe archipelago-life__anchor--{{ kind }}"><canvas data-drawing="{{ kind }}"></canvas></span>
+            <span class="archipelago-life__label archipelago-life__label--foe">{{ text[name] }}</span>
+        </span>
+    {% endfor %}
     {% for island in life.islands %}
         <span class="archipelago-life__spot" data-style="--x: {{ island.x }}; --y: {{ island.y }}"><span class="archipelago-life__label archipelago-life__label--island">{{ island.name }}</span></span>
     {% endfor %}

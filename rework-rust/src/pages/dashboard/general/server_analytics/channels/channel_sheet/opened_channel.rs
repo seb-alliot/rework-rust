@@ -54,12 +54,20 @@ pub(super) struct Sheet {
     tab: &'static str,
     /// The channel was deleted: its figures stay.
     is_gone: bool,
+    /// Those of the deleted channel.
+    transcripts: Vec<TranscriptLink>,
     summary: Option<Summary>,
     pub(super) activity: Option<ActivityTab>,
     people: Option<People>,
     posted: Option<Posted>,
     pub(super) deleted: Option<Deleted>,
     settings: Option<SettingsTab>,
+}
+
+#[derive(Serialize)]
+struct TranscriptLink {
+    href: String,
+    date: LocalDate,
 }
 
 /// What each tab is made from.
@@ -137,6 +145,7 @@ impl Opened<'_> {
                 tabs,
                 tab,
                 is_gone: self.answer.channel.is_none(),
+                transcripts: self.transcripts(),
                 summary: None,
                 activity: None,
                 people: None,
@@ -172,10 +181,26 @@ impl Opened<'_> {
         days::curve(&self.answer.activity, asked.curve, &here, kept)
     }
 
+    fn transcripts(&self) -> Vec<TranscriptLink> {
+        let gone = self.answer.gone.iter();
+        gone.flat_map(|gone| &gone.transcripts)
+            .map(|transcript| TranscriptLink {
+                href: format!("/transcripts/{}", transcript.id),
+                date: self.day(transcript.created_at.as_ref()),
+            })
+            .collect()
+    }
+
     fn rail(&self) -> Rail {
         let answer = self.answer;
         let channel = answer.channel.as_ref();
-        let category = channel.and_then(|channel| channel.category_name.as_deref());
+        let gone = answer.gone.as_ref();
+        let category = channel
+            .and_then(|channel| channel.category_name.as_deref())
+            .or_else(|| gone?.category_name.as_deref());
+        let created_at = channel
+            .and_then(|channel| channel.created_at.as_ref())
+            .or_else(|| gone?.created_at.as_ref());
         let is_private = channel.is_some_and(|channel| channel.is_private);
         let (health, tone) = match answer.health.status.as_str() {
             "HEALTHY" => ("chd_health_healthy", "success"),
@@ -184,11 +209,15 @@ impl Opened<'_> {
             "DEAD" => ("chd_health_dead", "danger"),
             _ => ("chd_health_unknown", "neutral"),
         };
-        let mut badges = vec![Badge {
-            label: text(health),
-            tone,
-            icon: "",
-        }];
+        let mut badges = Vec::new();
+        // The health of a deleted channel means nothing.
+        if channel.is_some() {
+            badges.push(Badge {
+                label: text(health),
+                tone,
+                icon: "",
+            });
+        }
         if is_private {
             badges.push(Badge {
                 label: text("chd_private"),
@@ -227,10 +256,7 @@ impl Opened<'_> {
             badges,
             facts: vec![
                 CardFact::new("chd_meta_category", category.unwrap_or("–").to_string()),
-                CardFact::dated(
-                    "chd_meta_created",
-                    self.day(channel.and_then(|channel| channel.created_at.as_ref())),
-                ),
+                CardFact::dated("chd_meta_created", self.day(created_at)),
                 CardFact::new("chd_meta_slowmode", self.slowmode()),
                 CardFact::new(
                     "chd_meta_visibility",

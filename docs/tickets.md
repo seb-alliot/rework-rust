@@ -194,8 +194,8 @@ de reprise ; l'échec se lit dans le dashboard (`lastError`).
 
 ## Horaires de support
 
-`ticketSupportHours` : un créneau `{ day, from, to }` par jour (0 = dimanche)
-dans le fuseau du serveur ; `to` inférieur ou égal à `from` finit le lendemain.
+`ticketSupportHours` : jusqu'à douze créneaux `{ day, from, to }` par jour
+(0 = dimanche), dans le fuseau du serveur ; `to` inférieur ou égal à `from` finit le lendemain.
 Hors horaires, `ticketOutOfHoursMode` vaut `NOTICE` (le membre est prévenu, le
 ticket s'ouvre) ou `BLOCK` (ouverture refusée). Message propre au serveur dans
 `ticketOutOfHoursMessage` (variables `{next}`, `{relative}`), sinon texte par

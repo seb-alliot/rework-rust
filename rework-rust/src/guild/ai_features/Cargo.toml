@@ -21,6 +21,7 @@ entities_settings.workspace = true
 form_shared.workspace = true
 guild_core.workspace = true
 
+redis.workspace = true
 reqwest.workspace = true
 runique.workspace = true
 serde.workspace = true

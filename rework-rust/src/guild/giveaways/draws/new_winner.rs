@@ -7,8 +7,8 @@ use runique::{
 };
 
 use super::{
-    DrawInPath, announcement, announcement::Over, draw_of, drawing::winners_among, look::Look,
-    mentions, prizes, refused, say, write_over,
+    Doing, DrawInPath, announcement, announcement::Over, draw_of, drawing::winners_among,
+    look::Look, mentions, prizes, refused, say, write_over,
 };
 use base_database::db::now;
 use base_discord::server_content::channels;
@@ -25,7 +25,7 @@ pub async fn draw_again(
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
     let nobody = || refused(StatusCode::CONFLICT, "api.giveaway_nobody_to_draw");
-    let draw = draw_of(db, &member, &giveaway_id).await?;
+    let draw = draw_of(db, &member, Doing::RunningDraws, &giveaway_id).await?;
     if !draw.ended {
         return Err(refused(StatusCode::CONFLICT, "api.giveaway_not_ended"));
     }
@@ -135,7 +135,7 @@ impl DrawnAgain {
                 color: "embedColorEnded",
                 label: "bot.gvw_label_winners_reroll",
                 winners: &named,
-                buttons: vec![announcement::ended_button(draw, look)],
+                buttons: announcement::ended_buttons(draw, look),
             };
             (told, "bot.gvw_reroll_announce")
         };

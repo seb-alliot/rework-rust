@@ -3,6 +3,7 @@
 //! what was deleted, and what changed on it.
 mod activity;
 mod content;
+mod gone;
 mod health;
 mod messages;
 mod settings;
@@ -27,6 +28,7 @@ use base_writing::format::{IsoDate, is_discord_id};
 use content::ShownContent;
 use entities_measures::audit_event as event;
 use entities_servers::guild;
+use gone::GoneChannel;
 use guild_core::access::InGuild;
 use guild_members::member_file::member_profile::reading_zone;
 use health::ShownHealth;
@@ -45,6 +47,8 @@ pub struct ShownSheet {
     pub timezone: String,
     /// `null` once the channel is deleted: its figures stay.
     pub channel: Option<ShownChannel>,
+    /// What is left of it once deleted.
+    pub gone: Option<GoneChannel>,
     pub activity: ShownActivity,
     pub contributors: Contributors,
     pub heatmap: Heatmap,
@@ -124,15 +128,19 @@ pub async fn read(
             content::read(of, is_logged, server, details.as_ref()),
             changes(of),
         )?;
-        let channel = match &details {
-            Some(details) => Some(settings::shown(&engine, of, server, details).await),
-            None => None,
+        let (channel, gone) = match &details {
+            Some(details) => {
+                let channel = settings::shown(&engine, of, server, details).await;
+                (Some(channel), None)
+            }
+            None => (None, Some(gone::read(of).await?)),
         };
         let sheet = ShownSheet {
             channel_id: channel_id.clone(),
             period: days,
             timezone: zone.to_string(),
             channel,
+            gone,
             activity,
             contributors,
             heatmap,

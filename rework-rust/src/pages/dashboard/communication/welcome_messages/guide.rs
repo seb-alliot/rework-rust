@@ -11,10 +11,7 @@ pub(super) struct Example {
     pub(super) name: &'static str,
     server: &'static str,
     pub(super) member_count: &'static str,
-    pub(super) boost_count: &'static str,
-    /// As the card under a message writes them.
-    initials: &'static str,
-    name_on_card: &'static str,
+    /// As the card under a message writes it.
     pub(super) server_on_card: &'static str,
     /// Who says the message.
     sender: &'static str,
@@ -27,9 +24,6 @@ pub(super) const EXAMPLE: Example = Example {
     name: "JeanDupont",
     server: "Kotbo Server",
     member_count: "1,234",
-    boost_count: "18",
-    initials: "JD",
-    name_on_card: "JEANDUPONT",
     server_on_card: "KOTBO SERVER",
     sender: "Kotbo",
     words: [

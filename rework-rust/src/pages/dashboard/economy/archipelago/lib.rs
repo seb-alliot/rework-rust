@@ -1,6 +1,6 @@
 //! `/dashboard/{guild_id}/archipelago`, as `Archipelago.svelte`: the sea the server
-//! explores together, its settings and the doubloons of the members. The bot keeps the
-//! sea, draws its map and writes everything.
+//! explores together, its settings and the doubloons of the members. `guild_economy` reads
+//! and writes them; the bot paints the ground of the map and closes the sea.
 mod chart;
 mod page_texts;
 mod purse;
@@ -25,9 +25,11 @@ use dashboard_frame::{
         server_choices,
     },
 };
+use guild_economy::archipelago::overview;
 use page_texts::TEXTS;
 use sea::{Answer, Explorer, ShownSea};
 use tools::{
+    answers::route_answers::read_answer,
     forms::{
         form_choices::{Choice, with_missing_choices},
         shown_choices::ChoiceCard,
@@ -78,7 +80,7 @@ struct ArchipelagoPage {
     module: PageModule,
     address: String,
     may_manage: bool,
-    /// `None` when the bot doesn't answer.
+    /// `None` when they can't be read.
     settings: Option<SettingsForm>,
     sea: Option<ShownSea>,
     /// Asked before the sea is closed.
@@ -99,7 +101,7 @@ pub async fn archipelago(
 ) -> Result<Response, Failure> {
     let (shell, answer, chart, channels, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>(PATH),
+        read_overview(&visit),
         Chart::ask(&visit, true),
         server_choices::writable_channels(&visit),
         visit.timezone(&engine),
@@ -113,6 +115,10 @@ pub async fn archipelago(
     page.may_manage = may_manage;
     page.chart = Some(chart.liftable(may_manage));
     Ok(render_page(request, TEMPLATE, Some(&shell), MODULE, &page))
+}
+
+async fn read_overview(visit: &Visit) -> Option<Answer> {
+    read_answer(overview::read(visit.engine(), visit.member.clone())).await
 }
 
 fn manages(visit: &Visit) -> bool {

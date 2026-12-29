@@ -2,7 +2,7 @@
 import { AMBER, AZURE, CORAL, CREAM, MINT, VIOLET, box, oval, polygon, stroke } from './brushes.js';
 
 /** The companions on board. */
-const crab = (ctx) => {
+export const crab = (ctx) => {
   stroke(ctx, CORAL[1], 0.8, () => {
     for (const side of [-1, 1]) for (const reach of [3.4, 4.6]) {
       ctx.moveTo(side * 2, -1.6);

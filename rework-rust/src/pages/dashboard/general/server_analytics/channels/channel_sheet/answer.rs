@@ -7,6 +7,7 @@ use runique::prelude::*;
 pub struct Answer {
     /// `None` once the channel is deleted: what it was stays known.
     pub channel: Option<Channel>,
+    pub gone: Option<Gone>,
     pub activity: Activity,
     pub contributors: Contributors,
     pub heatmap: Heatmap,
@@ -14,6 +15,34 @@ pub struct Answer {
     pub moderation: Moderation,
     pub content: Content,
     pub audit_trail: Vec<Change>,
+}
+
+impl Answer {
+    /// Its name, the last one it had once deleted.
+    pub fn name(&self) -> Option<&str> {
+        match (&self.channel, &self.gone) {
+            (Some(channel), _) => Some(&channel.name),
+            (None, Some(gone)) => gone.name.as_deref(),
+            (None, None) => None,
+        }
+    }
+}
+
+/// What is left of a deleted channel.
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Gone {
+    pub name: Option<String>,
+    pub category_name: Option<String>,
+    pub created_at: Option<DateTime<Utc>>,
+    pub transcripts: Vec<KeptTranscript>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct KeptTranscript {
+    pub id: String,
+    pub created_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Default, Deserialize)]

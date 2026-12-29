@@ -24,6 +24,7 @@ mod routes;
 mod shown_identities;
 pub mod tagged_servers;
 pub mod team;
+pub mod written_report;
 
 use runique::prelude::{serde_json::Value, *};
 

@@ -10,9 +10,9 @@ use runique::{
 };
 
 use super::{
-    GIVEAWAYS,
+    Doing,
     appearance::{kept_settings, usual_appearance, written_by_bot},
-    draws,
+    draws, enter,
     settings::{SettingsAnswer, in_force},
 };
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -20,12 +20,7 @@ use base_database::db::create_or_change;
 use base_scheduling::background::run_in_background;
 use base_web::{request::JsonBody, response::Failure};
 use entities_community_life::giveaway_config::{ActiveModel, Column};
-use guild_core::{
-    access::InGuild,
-    features::sections::{self, Sections},
-    journal,
-    network::data_server,
-};
+use guild_core::{access::Own, journal};
 
 /// The texts that follow the language of the server until it writes its own.
 const FOLLOW_LANGUAGE: [&str; 15] = [
@@ -96,6 +91,8 @@ impl Kept {
             clan_bonus_enabled: self.switch("clanBonusEnabled"),
             clan_bonus_weight: self.number("clanBonusWeight"),
             show_bonus_roles: self.switch("showBonusRoles"),
+            show_participant_count: self.switch("showParticipantCount"),
+            show_participants_button: self.switch("showParticipantsButton"),
             default_channel_id: self.text("defaultChannelId"),
             embed_color_active: self.chosen("embedColorActive"),
             embed_color_pending: self.chosen("embedColorPending"),
@@ -124,18 +121,15 @@ impl Kept {
     }
 }
 
-/// `PUT /giveaways/config`, for the administrators.
+/// `PUT /giveaways/config`, for the administrators and the roles given "Configure".
 pub async fn save(
     Extension(engine): Extension<AEngine>,
-    member: InGuild,
+    Own(member): Own,
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
-    Sections::of(db, &member, GIVEAWAYS).await?;
-    if !member.access.can_manage_settings() {
-        return Err(sections::admins_only());
-    }
+    let data_id = enter(db, &member, Doing::ChangingSettings).await?;
     if !(sent.is_object() || sent.is_array()) {
         let why = t("api.request_body_invalid");
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
@@ -173,7 +167,6 @@ pub async fn save(
 
     let (behind, address) = (engine.clone(), guild_id.to_string());
     run_in_background("annonces des giveaways en cours", async move {
-        let data_id = data_server(&behind.db, &address).await;
         draws::refresh(&behind, &address, &data_id).await
     });
     let answer = SettingsAnswer {

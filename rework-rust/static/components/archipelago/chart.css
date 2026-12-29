@@ -64,6 +64,10 @@
 .archipelago-life__anchor--boat { transform: translate(calc(-46 / 94 * 100%), calc(-66 / 82 * 100%)); }
 .archipelago-life__anchor--kraken { transform: translate(-50%, calc(-54 / 78 * 100%)); }
 .archipelago-life__anchor--whale { transform: translate(calc(-62 / 112 * 100%), calc(-52 / 68 * 100%)); }
+.archipelago-life__anchor--corsair { transform: translate(-50%, calc(-58 / 72 * 100%)); }
+.archipelago-life__anchor--lava_serpent { transform: translate(-48%, calc(-58 / 74 * 100%)); }
+.archipelago-life__anchor--ice_giant { transform: translate(calc(-54 / 110 * 100%), calc(-56 / 72 * 100%)); }
+.archipelago-life__anchor--giant_crab { transform: translate(-50%, calc(-50 / 62 * 100%)); }
 /* Shifted from one another: a sea that moves as one would look mechanical. */
 .archipelago-life canvas { --shift: mod(var(--rank) * 0.618, 1); display: block; max-width: none; height: auto; }
 .archipelago-life__anchor--boat canvas {
@@ -81,6 +85,11 @@
   transform-origin: 55% 80%;
   animation: archipelago-bob 4.8s ease-in-out infinite;
 }
+.archipelago-life__anchor--foe canvas {
+  width: max(2.4rem, calc(var(--cell) * 1.4));
+  transform-origin: 50% 80%;
+  animation: archipelago-bob 4.2s ease-in-out calc(var(--shift) * -4.2s) infinite;
+}
 .archipelago-life__label {
   position: absolute;
   padding: 0.1em 0.65em;
@@ -97,6 +106,12 @@
 .archipelago-life__label--boat { top: max(0.4rem, calc(var(--cell) * 0.14)); font-size: clamp(0.56rem, calc(var(--cell) * 0.17), 0.8rem); }
 .archipelago-life__label--boat i { display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.35em; border-radius: 50%; }
 .archipelago-life__label--whale { top: max(0.5rem, calc(var(--cell) * 0.16)); font-size: clamp(0.56rem, calc(var(--cell) * 0.17), 0.8rem); }
+.archipelago-life__label--foe {
+  top: max(0.5rem, calc(var(--cell) * 0.16));
+  background: #4d3a35;
+  color: #fff;
+  font-size: clamp(0.56rem, calc(var(--cell) * 0.17), 0.8rem);
+}
 .archipelago-life__label--kraken {
   top: max(0.5rem, calc(var(--cell) * 0.2));
   background: #5b4391;

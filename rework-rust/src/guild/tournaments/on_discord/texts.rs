@@ -5,7 +5,7 @@ use crate::board::phases::{MOST_ENTRANTS, Phase, Rules};
 use crate::board::swiss_rounds;
 use base_writing::sent_values::{cut_text, length};
 
-/// What a field of an embed holds.
+/// What a list takes of the message.
 const LONGEST_FIELD: usize = 1024;
 
 /// The bot's text `key`, each `{name}` replaced.
@@ -72,7 +72,7 @@ pub fn format_of(phases: &[Phase], entrants: usize, lang: &Lang) -> String {
     lines.collect::<Vec<_>>().join("\n")
 }
 
-/// The `most` first names and how many are left, within a field.
+/// The `most` first names and how many are left, within that length.
 pub fn listed(names: &[String], most: usize, lang: &Lang) -> String {
     let mut text = names[..Ord::min(most, names.len())].join(", ");
     if names.len() > most {

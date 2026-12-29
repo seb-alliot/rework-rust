@@ -6,7 +6,7 @@ use super::{EventInPath, bad_request, own_event, tell_change};
 use crate::on_discord::{
     RUNNING, announcement, described, embed, place,
     planned_event::{self, is_announced},
-    seasons, take_away,
+    quiz_message, seasons, take_away,
 };
 use base_bot::told::business_events::{BusinessEvent, announce};
 use base_database::{db::now, whole_row::whole_row};
@@ -45,17 +45,6 @@ async fn flag_hunt(guild_id: &str, event: &Model) -> Message {
     Message::embed(shown).with_components(vec![Component::buttons(buttons)])
 }
 
-/// The message a quiz waits on before its first question.
-async fn quiz(guild_id: &str, event: &Model) -> Message {
-    let own = described(guild_id, event.description.as_deref()).await;
-    let usual = "Un nouvel événement commence ! Préparez-vous.";
-    let title = format!("🎉 Événement : {}", event.title);
-    let mut shown = embed(&title, Some(own.unwrap_or_else(|| usual.into())), RUNNING);
-    let waiting = "⌛ En attente du lancement...";
-    shown.fields = vec![("Statut".into(), waiting.into(), true)];
-    Message::embed(shown)
-}
-
 async fn save(engine: &AEngine, id: &str, changes: ActiveModel) -> Result<Model, DbErr> {
     let changes = ActiveModel {
         id: ActiveValue::Unchanged(id.to_string()),
@@ -79,7 +68,10 @@ async fn open(engine: &AEngine, guild_id: &str, event: &Model) -> Result<Model, 
             let (status, message) = if event.kind == EventType::Ctf {
                 (EventStatus::Ongoing, flag_hunt(guild_id, event).await)
             } else {
-                (EventStatus::Published, quiz(guild_id, event).await)
+                (
+                    EventStatus::Published,
+                    quiz_message::announcement(&engine.db, guild_id, event).await,
+                )
             };
             let message_id = messages::post(&channel_id, &message).await?;
             (status, Some(message_id))

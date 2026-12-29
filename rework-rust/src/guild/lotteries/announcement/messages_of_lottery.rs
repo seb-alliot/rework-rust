@@ -9,8 +9,9 @@ use crate::{
 };
 use base_discord::{
     requests::messages::{
-        Embed, Message,
-        components::{Button, Component, Style},
+        Message,
+        action_card::{ActionCard, MenuAction, MenuGroup},
+        components::{Button, Style},
     },
     server_content::emojis::Emojis,
 };
@@ -32,7 +33,7 @@ pub(super) struct Sold<'a> {
     pub participants: i64,
 }
 
-/// The prizes by rank, as many as a field holds: ten long ones don't fit.
+/// The prizes by rank, as many as fit under their title: ten long ones don't fit.
 fn listed_prizes(prizes: &[Prize<'_>], words: &Words) -> String {
     let lines: Vec<String> = prizes
         .iter()
@@ -68,12 +69,35 @@ fn listed_prizes(prizes: &[Prize<'_>], words: &Words) -> String {
     format!("{kept}{}", others(lines.len() - count))
 }
 
-/// The fields of the announcement: what is won, what a ticket costs, when it is drawn.
-fn fields(lottery: &Model, sold: &Sold<'_>, words: &Words) -> Vec<(String, String, bool)> {
+fn block(name: &str, value: &str) -> String {
+    format!("**{name}**\n{value}")
+}
+
+/// What is won, what a ticket costs, when it is drawn and who may play. The offers keep
+/// their real terms, whatever their buttons say.
+fn body(lottery: &Model, sold: &Sold<'_>, words: &Words) -> Vec<String> {
     let named = |name: &str| words.say(name, &[]);
     let offers = sold.offers.iter().map(|offer| words.offer(&offer.terms));
     let offers = offers.collect::<Vec<_>>().join("\n");
     let ends = lottery.ends_at.and_utc().timestamp();
+    let ends = format!("<t:{ends}:F> (<t:{ends}:R>)");
+    let prizes = listed_prizes(sold.prizes, words);
+    let mut body = vec![
+        lottery.description.clone(),
+        block(&named("lottery_embed_prizes"), &prizes),
+        block(&named("lottery_embed_offers"), &offers),
+        block(&named("lottery_embed_draw"), &ends),
+    ];
+    let roles = lottery.required_role_ids.as_deref().unwrap_or_default();
+    if !roles.is_empty() {
+        let roles: Vec<String> = roles.iter().map(|id| format!("<@&{id}>")).collect();
+        body.push(block(&named("lottery_embed_roles"), &roles.join(", ")));
+    }
+    body
+}
+
+/// The tickets in play, those who hold some, and how many a member may take.
+fn facts(lottery: &Model, participants: i64, words: &Words) -> Vec<String> {
     let count = words.number(lottery.ticket_count.into());
     let pool = match lottery.max_tickets {
         None => words.say("lottery_embed_pool_value", &[("count", &count)]),
@@ -85,37 +109,17 @@ fn fields(lottery: &Model, sold: &Sold<'_>, words: &Words) -> Vec<(String, Strin
             )
         }
     };
-    let mut fields = vec![
-        (
-            named("lottery_embed_prizes"),
-            listed_prizes(sold.prizes, words),
-            false,
-        ),
-        (named("lottery_embed_offers"), offers, false),
-        (
-            named("lottery_embed_draw"),
-            format!("<t:{ends}:F> (<t:{ends}:R>)"),
-            true,
-        ),
-        (named("lottery_embed_pool"), pool, true),
-        (
-            named("lottery_embed_participants"),
-            words.number(sold.participants),
-            true,
-        ),
+    let fact = |name: &str, value: &str| format!("**{}** {value}", words.say(name, &[]));
+    let mut facts = vec![
+        fact("lottery_embed_pool", &pool),
+        fact("lottery_embed_participants", &words.number(participants)),
     ];
     // Zero sets no limit.
     if lottery.max_tickets_per_member > 0 {
         let most = words.number(lottery.max_tickets_per_member.into());
-        let limit = words.say("lottery_embed_limit_value", &[("count", &most)]);
-        fields.push((named("lottery_embed_limit"), limit, true));
+        facts.push(words.say("lottery_embed_limit_value", &[("count", &most)]));
     }
-    let roles = lottery.required_role_ids.as_deref().unwrap_or_default();
-    if !roles.is_empty() {
-        let roles: Vec<String> = roles.iter().map(|id| format!("<@&{id}>")).collect();
-        fields.push((named("lottery_embed_roles"), roles.join(", "), true));
-    }
-    fields
+    facts
 }
 
 /// A button as the staff dressed it: what it left empty stays as usual.
@@ -142,22 +146,14 @@ fn dressed(
     }
 }
 
-/// The announcement while tickets are sold, with a button for each offer. The bot knows
-/// them by their names.
-pub(super) fn open(lottery: &Model, sold: &Sold<'_>, words: &Words, emojis: &Emojis) -> Message {
-    let look = look::appearance(&lottery.appearance);
-    let color = look.embed_color.as_deref();
-    let color = color.and_then(|color| u32::from_str_radix(color.trim_start_matches('#'), 16).ok());
-    let embed = Embed {
-        title: lottery.title.clone(),
-        description: Some(lottery.description.clone()).filter(|text| !text.is_empty()),
-        color: color.unwrap_or(USUAL_COLOR),
-        fields: fields(lottery, sold, words),
-        image: look.image_url.map(str::to_string),
-        ..Embed::default()
-    };
-
-    let offers = sold.offers.iter().enumerate().map(|(at, offer)| {
+/// A button for each offer. The bot knows them by their names.
+fn offer_buttons(
+    lottery: &Model,
+    offers: &[Offer<'_>],
+    words: &Words,
+    emojis: &Emojis,
+) -> Vec<Button> {
+    let button = |(at, offer): (usize, &Offer<'_>)| {
         let style = match offer.terms {
             Terms::Free { .. } => Style::Success,
             _ => Style::Primary,
@@ -165,17 +161,56 @@ pub(super) fn open(lottery: &Model, sold: &Sold<'_>, words: &Words, emojis: &Emo
         let usual = (words.offer(&offer.terms), style);
         let custom_id = format!("lottery:buy:{}:{at}", lottery.id);
         dressed(custom_id, offer.button.as_ref(), usual, emojis)
-    });
-    let mine = dressed(
-        format!("lottery:mine:{}", lottery.id),
-        look.mine_button.as_ref(),
-        (words.say("lottery_button_mine", &[]), Style::Secondary),
-        emojis,
-    );
-    Message::embed(embed).with_components(vec![
-        Component::buttons(offers.collect()),
-        Component::buttons(vec![mine]),
-    ])
+    };
+    offers.iter().enumerate().map(button).collect()
+}
+
+/// Two buttons at the most: with two offers, a member's own tickets go in the menu;
+/// beyond, the bot answers with the offers to whoever asks.
+fn actions(
+    lottery: &Model,
+    offers: &[Offer<'_>],
+    mine_look: Option<&Look<'_>>,
+    words: &Words,
+    emojis: &Emojis,
+) -> (Vec<Button>, Vec<MenuGroup>) {
+    let mine_id = format!("lottery:mine:{}", lottery.id);
+    let mine_label = words.say("lottery_button_mine", &[]);
+    if offers.len() == 2 {
+        let label = mine_look.and_then(|look| look.label).unwrap_or(&mine_label);
+        let title = words.say("action_menu_member", &[]);
+        let menu = MenuGroup::new(title, vec![MenuAction::new(mine_id, label)]);
+        return (offer_buttons(lottery, offers, words, emojis), vec![menu]);
+    }
+
+    let mut buttons = if offers.len() > 2 {
+        let label = words.say("lottery_button_pick", &[]);
+        let custom_id = format!("lottery:pick:{}", lottery.id);
+        vec![Button::new(Style::Primary, custom_id, label)]
+    } else {
+        offer_buttons(lottery, offers, words, emojis)
+    };
+    let usual = (mine_label, Style::Secondary);
+    buttons.push(dressed(mine_id, mine_look, usual, emojis));
+    (buttons, Vec::new())
+}
+
+/// The announcement while tickets are sold.
+pub(super) fn open(lottery: &Model, sold: &Sold<'_>, words: &Words, emojis: &Emojis) -> Message {
+    let look = look::appearance(&lottery.appearance);
+    let color = look.embed_color.as_deref();
+    let color = color.and_then(|color| u32::from_str_radix(color.trim_start_matches('#'), 16).ok());
+    let mine_look = look.mine_button.as_ref();
+    let (buttons, menu) = actions(lottery, sold.offers, mine_look, words, emojis);
+    Message::from(ActionCard {
+        color: color.unwrap_or(USUAL_COLOR),
+        title: lottery.title.clone(),
+        body: body(lottery, sold, words),
+        image: look.image_url.map(str::to_string),
+        facts: facts(lottery, sold.participants, words),
+        buttons,
+        menu,
+    })
 }
 
 pub(super) fn drawn(
@@ -184,7 +219,7 @@ pub(super) fn drawn(
     participants: i64,
     words: &Words,
 ) -> Message {
-    let (color, description) = if winners.is_empty() {
+    let (color, results) = if winners.is_empty() {
         (OVER, words.say("lottery_drawn_none", &[]))
     } else {
         let lines: Vec<String> = winners.iter().map(|winner| words.result(winner)).collect();
@@ -192,30 +227,25 @@ pub(super) fn drawn(
     };
     let tickets = words.number(lottery.ticket_count.into());
     let participants = words.number(participants);
-    let footer = words.say(
+    let sold = words.say(
         "lottery_drawn_footer",
         &[("tickets", &tickets), ("participants", &participants)],
     );
-    Message::embed(Embed {
-        title: words.say("lottery_drawn_title", &[("title", &lottery.title)]),
-        description: Some(description),
+    Message::from(ActionCard {
         color,
-        footer: Some(footer),
-        ..Embed::default()
+        title: words.say("lottery_drawn_title", &[("title", &lottery.title)]),
+        body: vec![results],
+        facts: vec![sold],
+        ..ActionCard::default()
     })
-    .with_components(Vec::new())
 }
 
 pub(super) fn cancelled(lottery: &Model, lang: Lang) -> Message {
-    Message::embed(Embed {
-        title: say(
-            lang,
-            "lottery_cancelled_title",
-            &[("title", &lottery.title)],
-        ),
-        description: Some(say(lang, "lottery_cancelled_desc", &[])),
+    let title = [("title", lottery.title.as_str())];
+    Message::from(ActionCard {
         color: OVER,
-        ..Embed::default()
+        title: say(lang, "lottery_cancelled_title", &title),
+        body: vec![say(lang, "lottery_cancelled_desc", &[])],
+        ..ActionCard::default()
     })
-    .with_components(Vec::new())
 }

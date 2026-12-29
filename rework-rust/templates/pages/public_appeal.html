@@ -13,7 +13,7 @@
 {% endblock styles %}
 {% block content %}
     {% set text = appeal.text %}
-    <div class="pf-root" data-said="{{ appeal.said | json_encode }}">
+    <main class="pf-root" data-said="{{ appeal.said | json_encode }}">
         {% csrf %}
         {% if appeal.content %}
             {% include "pages/public_appeal/_content.html" %}
@@ -25,7 +25,7 @@
                 <p>{{ text.pa_unavailable_desc }}</p>
             </div>
         {% endif %}
-    </div>
+    </main>
 {% endblock content %}
 {% block scripts %}
     {% if appeal.content %}

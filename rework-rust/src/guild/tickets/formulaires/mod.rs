@@ -19,7 +19,9 @@ pub use setup::connections::{TicketRepository, TicketStorage};
 pub use setup::foreign_tickets::{ForeignTicketSearch, ForeignTickets};
 pub use setup::macro_details::MacroDetails;
 pub use setup::signature::Signature;
-pub use setup::support_hours::{HOURS, hours_sent, support_hours};
+pub use setup::support_hours::{
+    HOURS, MOST_SLOTS_A_DAY, Slot, hours_sent, slots_in, support_hours,
+};
 pub use setup::ticket_lists::{
     KINDS, MOST_PROFILES, MOST_QUESTIONS, PROFILES, QUESTIONS, TicketKind, TicketProfile, places_in,
 };

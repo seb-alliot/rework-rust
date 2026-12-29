@@ -1917,5 +1917,10 @@
   "ai_model_invalid": "Modèle invalide.",
   "ai_limit_invalid": "Plafond invalide.",
   "ai_module_unknown": "Module inconnu.",
-  "ai_model_needed": "Choisis d’abord le modèle de cette clé."
+  "ai_model_needed": "Choisis d’abord le modèle de cette clé.",
+  "welcome_card_invalid": "Carte invalide : couleurs au format #RRGGBB et 20 éléments au plus.",
+  "giveaway_not_entered": "Ce membre ne participe pas à ce giveaway",
+  "archipelago_forbidden": "Permissions insuffisantes",
+  "archipelago_no_sea": "Aucune mer ouverte",
+  "archipelago_channel_missing": "Ce salon n'existe plus sur le serveur"
 }

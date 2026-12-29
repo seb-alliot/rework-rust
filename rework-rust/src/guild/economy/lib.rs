@@ -6,6 +6,7 @@
 //! The commands of the game stay with the bot, and so does the preview of a
 //! floor of the Tower, which it draws.
 pub mod adventure;
+pub mod archipelago;
 pub mod creatures;
 pub mod fishing;
 pub mod formulaires;

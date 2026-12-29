@@ -1,5 +1,6 @@
-//! The message of a tournament before it starts, with the buttons to sign up, and once it
-//! is called off.
+//! The message of a tournament before it starts, with what members sign up with, and once
+//! it is called off.
+// Bot: tournamentMessage.ts.
 use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
 
 use super::{
@@ -13,8 +14,9 @@ use crate::{
     whole::teams,
 };
 use base_discord::requests::messages::{
-    Embed, Message,
-    components::{Button, Component, Style},
+    Message,
+    action_card::{ActionCard, MenuAction, MenuGroup},
+    components::{Button, Style},
 };
 use entities_community_life::{tournament::Model, tournament_waiter as waiter};
 use guild_core::language::spoken_on;
@@ -67,45 +69,54 @@ async fn signed(db: &ADb, tournament: &Model, lang: &Lang) -> Result<Signed, DbE
     })
 }
 
-fn buttons(tournament: &Model, guild_id: &str, signed: usize, lang: &Lang) -> Vec<Button> {
-    let id = &tournament.id;
+/// The buttons, then what else members can do, in the menu beside them. Before the start
+/// the board is still empty: its link is in the menu.
+fn actions(
+    tournament: &Model,
+    guild_id: &str,
+    signed: usize,
+    lang: &Lang,
+) -> (Vec<Button>, Vec<MenuGroup>) {
+    let page = public_page(guild_id, &tournament.id);
+    let bracket = say(lang, "button_bracket", &[]);
+    if tournament.status != REGISTRATION {
+        return (vec![Button::link(page, bracket)], Vec::new());
+    }
+    let id = |action: &str| format!("tourney:{action}:{}", tournament.id);
     let button = |style, action: &str, label: &str| {
-        Button::new(
-            style,
-            format!("tourney:{action}:{id}"),
-            say(lang, label, &[]),
-        )
+        let label = say(lang, label, &[]);
+        Button::new(style, id(action), label)
     };
     let mut buttons = Vec::new();
-    if tournament.status == REGISTRATION {
-        if tournament.team_size > 1 {
-            buttons.push(button(Style::Success, "teamnew", "button_team_new"));
-            buttons.push(button(Style::Primary, "teamjoin", "button_team_join"));
-            buttons.push(button(Style::Secondary, "teammine", "button_team_mine"));
+    let mut others = Vec::new();
+    if tournament.team_size > 1 {
+        buttons.push(button(Style::Success, "teamnew", "button_team_new"));
+        buttons.push(button(Style::Primary, "teamjoin", "button_team_join"));
+        let mine = say(lang, "button_team_mine", &[]);
+        others.push(MenuAction::new(id("teammine"), mine));
+    } else {
+        let places = usize::try_from(tournament.max_entrants).unwrap_or(0);
+        let is_full = places > 0 && signed >= places;
+        let label = if is_full {
+            "button_wait"
         } else {
-            let places = usize::try_from(tournament.max_entrants).unwrap_or(0);
-            let is_full = places > 0 && signed >= places;
-            let label = if is_full {
-                "button_wait"
-            } else {
-                "button_join"
-            };
-            buttons.push(button(Style::Success, "join", label));
-        }
-        buttons.push(button(Style::Secondary, "leave", "button_leave"));
+            "button_join"
+        };
+        buttons.push(button(Style::Success, "join", label));
     }
-    let page = public_page(guild_id, id);
-    buttons.push(Button::link(page, say(lang, "button_bracket", &[])));
-    buttons
+    let leave = say(lang, "button_leave", &[]);
+    others.push(MenuAction::new(id("leave"), leave));
+    others.push(MenuAction::link(page, bracket));
+    let members = MenuGroup::new(lang.get("bot.action_menu_member"), others);
+    (buttons, vec![members])
 }
 
-fn embed(tournament: &Model, signed: &Signed, lang: &Lang) -> Embed {
-    let is_open = tournament.status == REGISTRATION;
-    let status = if is_open {
-        "status_registration"
-    } else {
-        "status_cancelled"
-    };
+/// A part of the message, under its name.
+fn block(name: &str, said: &str) -> String {
+    format!("**{name}**\n{said}")
+}
+
+fn body(tournament: &Model, signed: &Signed, lang: &Lang) -> Vec<String> {
     let entered = signed.names.len();
     let count = if tournament.max_entrants > 0 {
         format!("{entered} / {}", tournament.max_entrants)
@@ -124,49 +135,50 @@ fn embed(tournament: &Model, signed: &Signed, lang: &Lang) -> Embed {
         listed(&signed.names, MOST_NAMES, lang)
     };
     let phases = phases::read(&tournament.phases);
-    let mut fields = vec![
-        (
-            say(lang, "embed_status", &[]),
-            say(lang, status, &[]),
-            false,
-        ),
-        (
-            say(lang, "embed_format", &[]),
-            format_of(&phases, entered, lang),
-            false,
-        ),
-        (who, names, false),
+    let format = format_of(&phases, entered, lang);
+    let mut body = vec![
+        tournament.description.clone(),
+        block(&say(lang, "embed_format", &[]), &format),
+        block(&who, &names),
     ];
     if tournament.vote_minutes > 0 {
         let lasts = vote_length(tournament.vote_minutes, lang);
         let votes = say(lang, "embed_votes_value", &[("duration", &lasts)]);
-        fields.push((say(lang, "embed_votes", &[]), votes, false));
+        body.push(block(&say(lang, "embed_votes", &[]), &votes));
     }
-    if is_open && !signed.waiters.is_empty() {
+    if tournament.status != REGISTRATION {
+        return body;
+    }
+    if !signed.waiters.is_empty() {
         let count = signed.waiters.len().to_string();
         let title = say(lang, "embed_waiters", &[("count", &count)]);
-        fields.push((title, listed(&signed.waiters, MOST_WAITERS, lang), false));
+        body.push(block(&title, &listed(&signed.waiters, MOST_WAITERS, lang)));
     }
     let roles = tournament.required_role_ids.as_deref().unwrap_or_default();
-    if is_open && !roles.is_empty() {
+    if !roles.is_empty() {
         let roles: Vec<String> = roles.iter().map(|id| format!("<@&{id}>")).collect();
-        fields.push((say(lang, "embed_roles", &[]), roles.join(" "), true));
+        body.push(block(&say(lang, "embed_roles", &[]), &roles.join(" ")));
     }
-    let description = Some(tournament.description.clone());
-    Embed {
-        title: tournament.title.clone(),
-        description: description.filter(|text| !text.is_empty()),
-        color: if is_open { OPEN } else { CALLED_OFF },
-        fields,
-        ..Embed::default()
-    }
+    body
 }
 
 /// The message of `tournament`, which hasn't started.
 pub async fn written(db: &ADb, guild_id: &str, tournament: &Model) -> Result<Message, DbErr> {
     let lang = spoken_on(db, guild_id).await;
     let signed = signed(db, tournament, &lang).await?;
-    let buttons = buttons(tournament, guild_id, signed.names.len(), &lang);
-    let shown = embed(tournament, &signed, &lang);
-    Ok(Message::embed(shown).with_components(vec![Component::buttons(buttons)]))
+    let (buttons, menu) = actions(tournament, guild_id, signed.names.len(), &lang);
+    let (color, status) = if tournament.status == REGISTRATION {
+        (OPEN, "status_registration")
+    } else {
+        (CALLED_OFF, "status_cancelled")
+    };
+    Ok(Message::from(ActionCard {
+        color,
+        title: tournament.title.clone(),
+        body: body(tournament, &signed, &lang),
+        facts: vec![say(&lang, status, &[])],
+        buttons,
+        menu,
+        ..ActionCard::default()
+    }))
 }

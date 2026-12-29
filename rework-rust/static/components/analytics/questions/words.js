@@ -53,7 +53,10 @@ export function parseStatQuery(text, titles = new Set(), now = new Date()) {
   const topN = rankSize >= 1 ? Math.min(25, rankSize) : null;
   const top = asksRank || topN ? (asksChannel ? 'channels' : 'members') : null;
   const words = q.split(/[\s']+/).filter((w) => w.length > 1 && !STOP.has(w));
-  return { period, range: parseRange(raw, now), alert: parseAlert(raw), metric, top, topN, perDay, why, compare, words };
+  // « Who left after a mention? »: what follows an @everyone, an @here, a role. Read on the
+  // sentence as written: the spelling would turn « suite » into « site ».
+  const mentionImpact = /\b(mention\w*|pings?|everyone)\b/.test(raw) && /\b(apres|suite|effet|impact|after|effect|depart\w*|parti\w*|quitte\w*|leave\w*|left)\b/.test(raw);
+  return { mentionImpact, period, range: parseRange(raw, now), alert: parseAlert(raw), metric, top, topN, perDay, why, compare, words };
 }
 
 /** The words of the names of the views and of the categories. */
@@ -75,7 +78,8 @@ const GENERIC = /^(salons?|channels?|membres?|members?|messages?|vocal\w*|voice|
  * the measure and the ranking come before mere synonyms.
  */
 export function targetView(text, views) {
-  const { metric, top, period, range, perDay, why, compare, words } = parseStatQuery(text, titleWords(views));
+  const { metric, top, period, range, perDay, why, compare, words, mentionImpact } = parseStatQuery(text, titleWords(views));
+  if (mentionImpact && views.some((view) => view.id === 'responses')) return 'responses';
   const stems = words.filter((w) => w.length > 3 && !GENERIC.test(w)).map((w) => w.replace(/[sx]$/, ''));
   // Several titles may hold the word (the « health » of the channels or of the server): the ranking decides.
   const named = searchViews(text, views, views.length).find((v) => normalize(v.title).split(/[\s']+/).some((w) => !GENERIC.test(w) && stems.some((s) => w.startsWith(s))));

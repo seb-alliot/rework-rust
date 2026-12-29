@@ -36,7 +36,7 @@
          data-guild-name="{{ bracket.server.name }}"
          data-guild-icon="{{ bracket.server.icon or "" }}">
         {% <public_shell text={text} lang={lang} subtitle={text.trn_public_subtitle} icon="trophy" width="wide" live={bracket.is_live}> %}
-        <div class="pub-page-content bracket-page">
+        <main class="pub-page-content bracket-page" id="main-content" tabindex="-1">
             <div class="pub-page-content"
                  id="bracket-head"
                  data-live-part=""
@@ -121,7 +121,7 @@
                     </section>
                 {% endif %}
             </div>
-        </div>
+        </main>
         {% </public_shell> %}
     </div>
 {% endblock content %}

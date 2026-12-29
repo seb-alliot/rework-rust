@@ -36,6 +36,19 @@ p.giveaways__title { font-size: 0.875rem; }
 .giveaway-card__actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); }
 .giveaway-card__deletes { color: var(--error-color, #dc2626); }
 
+a.giveaway-card__count { text-decoration: none; }
+a.giveaway-card__count:hover { background: color-mix(in srgb, var(--primary-color) 20%, transparent); }
+
+/* Those who entered a contest. */
+.giveaway-entrants { margin: 0; padding: 0; list-style: none; }
+.giveaway-entrants li { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; }
+.giveaway-entrants li + li { border-top: 1px solid color-mix(in srgb, var(--outline-variant) 20%, transparent); }
+.giveaway-entrants li > :is(.linked-user, .user) { display: flex; flex: 1; min-width: 0; }
+.giveaway-entrants :is(.user__text, .user__name) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.giveaway-entrants__none { margin: 0; padding: 1rem 0; font-size: 0.875rem; color: var(--on-surface-variant); }
+.giveaway-entrants__blocked { padding-top: 0.75rem; border-top: 1px solid color-mix(in srgb, var(--outline-variant) 20%, transparent); }
+.giveaway-entrants__blocked h3 { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--on-surface); }
+
 /* The templates and the saved settings, a line each. */
 .giveaway-rows { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .giveaway-row { border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-low) 30%, transparent); }

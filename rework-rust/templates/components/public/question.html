@@ -1,44 +1,59 @@
 {# A question of a form its server wrote. `question`: a `Question` of
    `pages/public_pages/questions.rs`. Its answer is read by
    `shared/public/form_answers.js`. `place`: before the ids, when a page has several
-   forms. `is_native`: the boxes are those of the browser. #}
-{% component public_choice(name: string, value: string, label: string = "", kind: string = "radio", row: string = "", is_native: bool = false) %}
+   forms. `is_native`: the boxes are those of the browser. `required`: what is read aloud
+   for the asterisk. #}
+{% component public_choice(name: string, value: string, label: string = "", kind: string = "radio", row: string = "", is_native: bool = false, named_by: string = "") %}
 <label class="{% if is_native %}pa-native{% else %}pf-choice pf-choice--{{ kind }}{% endif %}">
     <input type="{{ kind }}"
            name="{{ name }}"
            value="{{ value }}"
+           {% if named_by %}aria-labelledby="{{ named_by }}"{% endif %}
            {% if row %}data-row="{{ row }}"{% endif %}>
     {% if not is_native %}<i></i>{% endif %}
     {% if label %}<span>{{ label }}</span>{% endif %}
 </label>
 {% endcomponent public_choice %}
-{% component public_question(question, pick: string, email_hint: string = "", place: string = "", is_native: bool = false) %}
+{% component public_question(question, pick: string, email_hint: string = "", place: string = "", is_native: bool = false, required: string = "") %}
 {% set id = place ~ question.id %}
 {% set kind = question.kind %}
+{# Several boxes answer it: a label would only name one of them. #}
+{% set is_group = kind in ["multiple_choice", "checkboxes", "linear_scale", "multiple_choice_grid", "checkbox_grid"] %}
+{# The error has no text until there is one. #}
+{% set about = (id ~ "-hint " if question.description else "") ~ id ~ "-error" %}
 <div class="pf-card pf-field"
+     {% if is_group %}
+     id="{{ id }}"
+     role="{% if kind in ["multiple_choice", "linear_scale"] %}radiogroup{% else %}group{% endif %}"
+     aria-labelledby="{{ id }}-label"
+     aria-describedby="{{ about }}"
+     {% endif %}
      data-question="{{ question.id }}"
      data-kind="{{ kind }}"
      {% if question.is_required %}data-required{% endif %}
      {% if question.least %}data-least="{{ question.least }}"{% endif %}
      {% if question.most %}data-most="{{ question.most }}"{% endif %}
      {% if question.leads %}data-leads="{{ question.leads }}"{% endif %}>
-    <label class="pf-field__label" for="{{ id }}">{{ question.label }}{% if question.is_required %}<span class="pf-field__required">*</span>{% endif %}</label>
-    {% if question.description %}<p class="pf-field__description">{{ question.description }}</p>{% endif %}
+    <{% if is_group %}span{% else %}label for="{{ id }}"{% endif %} class="pf-field__label" id="{{ id }}-label">{{ question.label }}{% if question.is_required %}<span class="pf-field__required" {% if required %}aria-hidden="true"{% endif %}>*</span>{% if required %} <span class="pf-spoken">{{ required }}</span>{% endif %}{% endif %}</{% if is_group %}span{% else %}label{% endif %}>
+    {% if question.description %}<p class="pf-field__description" id="{{ id }}-hint">{{ question.description }}</p>{% endif %}
     {% if kind == "paragraph" %}
         <textarea class="pf-input"
                   id="{{ id }}"
+                  aria-describedby="{{ about }}"
                   rows="4"
                   placeholder="{{ question.placeholder }}">{{ question.value }}</textarea>
     {% elif kind in ["short_text", "email", "number", "date", "time"] %}
         <input class="pf-input"
                id="{{ id }}"
+               aria-describedby="{{ about }}"
+               {% if kind == "email" %}autocomplete="email"{% endif %}
                type="{% if kind == "short_text" %}text{% else %}{{ kind }}{% endif %}"
                value="{{ question.value }}"
                {% if kind == "number" and question.least %}min="{{ question.least }}"{% endif %}
                {% if kind == "number" and question.most %}max="{{ question.most }}"{% endif %}
                placeholder="{% if question.placeholder %}{{ question.placeholder }}{% elif kind == "email" %}{{ email_hint }}{% endif %}">
     {% elif kind == "dropdown" %}
-        <select class="pf-input pf-input--boxed" id="{{ id }}">
+        <select class="pf-input pf-input--boxed" id="{{ id }}" aria-describedby="{{ about }}">
             <option value="" disabled selected>{{ pick }}</option>
             {% for option in question.options %}<option value="{{ option }}">{{ option }}</option>{% endfor %}
         </select>
@@ -60,20 +75,20 @@
         </div>
     {% elif kind in ["multiple_choice_grid", "checkbox_grid"] %}
         <div class="pf-grid">
-            <table>
+            <table aria-labelledby="{{ id }}-label">
                 <thead>
                     <tr>
-                        <th></th>
-                        {% for column in question.columns %}<th>{{ column.label }}</th>{% endfor %}
+                        <td></td>
+                        {% for column in question.columns %}<th scope="col" id="{{ id }}-column-{{ column.id }}">{{ column.label }}</th>{% endfor %}
                     </tr>
                 </thead>
                 <tbody>
                     {% for row in question.rows %}
                         <tr>
-                            <td>{{ row.label }}</td>
+                            <th scope="row" id="{{ id }}-row-{{ row.id }}">{{ row.label }}</th>
                             {% for column in question.columns %}
                                 <td>
-                                    {{ <public_choice name={question.id ~ ":" ~ row.id} value={column.id} kind={"radio" if kind == "multiple_choice_grid" else "checkbox"} row={row.id} /> }}
+                                    {{ <public_choice name={question.id ~ ":" ~ row.id} value={column.id} kind={"radio" if kind == "multiple_choice_grid" else "checkbox"} row={row.id} named_by={id ~ "-row-" ~ row.id ~ " " ~ id ~ "-column-" ~ column.id} /> }}
                                 </td>
                             {% endfor %}
                         </tr>
@@ -82,6 +97,6 @@
             </table>
         </div>
     {% endif %}
-    <p class="pf-error" hidden></p>
+    <p class="pf-error" id="{{ id }}-error" hidden></p>
 </div>
 {% endcomponent public_question %}

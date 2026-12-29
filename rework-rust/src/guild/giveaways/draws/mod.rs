@@ -3,10 +3,12 @@
 // Bot: giveawayService.ts, giveawayBonusService.ts and giveawayConditionLabels.ts.
 mod announcement;
 mod asked;
+mod blocked_members;
 mod closing;
 mod counted;
 mod drawing;
 mod eligibility;
+mod entrants;
 mod launch;
 mod look;
 mod new_winner;
@@ -15,7 +17,9 @@ mod refreshing;
 mod removal;
 mod shown_conditions;
 
+pub use blocked_members::{block, let_back_in};
 pub use closing::end;
+pub use entrants::{list as list_entrants, remove as remove_entrant};
 pub use launch::launch;
 pub use new_winner::draw_again;
 pub(super) use refreshing::refresh;
@@ -42,10 +46,15 @@ fn missing() -> Failure {
     refused(StatusCode::NOT_FOUND, "api.public_giveaway_not_found")
 }
 
-/// The draw named, for who runs the draws of the server; one of another server isn't
-/// found.
-async fn draw_of(db: &ADb, member: &InGuild, giveaway_id: &str) -> Result<Model, Failure> {
-    let data_id = enter(db, member, Doing::RunningDraws).await?;
+/// The draw named, for who may do that to the draws of the server; one of another
+/// server isn't found.
+async fn draw_of(
+    db: &ADb,
+    member: &InGuild,
+    doing: Doing,
+    giveaway_id: &str,
+) -> Result<Model, Failure> {
+    let data_id = enter(db, member, doing).await?;
     search!(Entity => Id eq giveaway_id, GuildId eq data_id)
         .first(db)
         .await?

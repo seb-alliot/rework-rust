@@ -7,9 +7,9 @@ use tools::{
     writing::translated_texts::{text, text_with},
 };
 
-/// What an address starts with, the name of its page, the page it goes back to and
-/// the name of that one.
-const OPENED: [(&str, &str, &str, &str); 4] = [
+/// What an address starts with, or the whole of it without a `/` at its end, the name of
+/// its page, the page it goes back to and the name of that one.
+const OPENED: [(&str, &str, &str, &str); 5] = [
     ("/events/edit/", "bc_edit", "/events", "bc_events"),
     ("/events/control/", "bc_supervise", "/events", "bc_events"),
     (
@@ -19,6 +19,7 @@ const OPENED: [(&str, &str, &str, &str); 4] = [
         "bc_invitations",
     ),
     ("/profile/", "bc_profile", "/members", "bc_members"),
+    ("/tournaments", "nav_tournaments", "/events", "bc_events"),
 ];
 
 #[derive(Serialize)]
@@ -35,7 +36,7 @@ impl ParentPage {
     pub(super) fn of(guild_id: &str, path: &str) -> Option<Self> {
         let (id, (_, opened, parent, name)) = OPENED.into_iter().find_map(|page| {
             let rest = path.strip_prefix(page.0)?;
-            (!rest.is_empty()).then_some((rest, page))
+            (rest.is_empty() != page.0.ends_with('/')).then_some((rest, page))
         })?;
         Some(Self {
             href: link_to(guild_id, parent),

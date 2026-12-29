@@ -1,0 +1,97 @@
+{# The editor of the card sent with a message. `image`: an `Image` of
+   `pages/dashboard/communication/welcome_messages/messages.rs`. A dialog inside the form of
+   the page, which saves the drawing kept in the field `design_field`. `card_editor.js`
+   does the rest; none of its own fields has a name, so none is sent. #}
+{% component welcome_card_editor(id: string, image, text) %}
+{% <modal id={id} title={text.wce_title} description={text.wce_subtitle} close_label={text.common_close} size="xl"> %}
+<div class="card-editor"
+     data-kept="{{ image.design_field }}"
+     data-avatar="{{ text.wce_avatar }}"
+     data-shape="{{ text.wce_shape }}"
+     data-text="{{ text.wce_text }}"
+     data-new-text="{{ text.wce_new_text }}">
+    <div class="card-editor__side">
+        <div class="card-editor__stage" data-stage>
+            <canvas class="welcome-card" width="800" height="300" aria-label="{{ text.wce_preview }}"></canvas>
+            <template>
+                <div class="card-editor__box" role="button" tabindex="0"><span class="card-editor__corner" role="presentation"></span></div>
+            </template>
+        </div>
+        <p class="welcome-hint">{{ text.wce_hint }}</p>
+        <p class="card-editor__warning" role="status" data-low-contrast hidden>{{ text.wce_low_contrast }}</p>
+        <div class="card-editor__buttons">
+            <button class="btn btn-secondary btn-sm" type="button" data-adds-element="text">{{ <icon name="plus" size={14} /> }}{{ text.wce_add_text }}</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-adds-element="rect">{{ <icon name="plus" size={14} /> }}{{ text.wce_add_shape }}</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-adds-element="avatar" hidden>{{ <icon name="plus" size={14} /> }}{{ text.wce_avatar }}</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-resets>{{ text.wce_reset }}</button>
+        </div>
+        <ul class="card-editor__names" data-names>
+            <template><li><button type="button"></button></li></template>
+        </ul>
+    </div>
+    <div class="card-editor__side">
+        <section class="card-editor__fields" data-picked-element hidden>
+            <h3 data-name></h3>
+            <div class="card-editor__fields" data-for="text" hidden>
+                <label class="card-editor__field">
+                    <span>{{ text.wce_text }}</span>
+                    <input class="input" maxlength="100" data-set="text">
+                    <span>{{ image.variables }}</span>
+                </label>
+                {{ <welcome_card_range label={text.wce_size} sets="size" least={8} most={96} /> }}
+                {{ <welcome_card_color label={text.wce_color} sets="color" /> }}
+                <div class="card-editor__checks">
+                    <label><input class="checkbox" type="checkbox" data-set="bold">{{ text.wce_bold }}</label>
+                    <label><input class="checkbox" type="checkbox" data-set="upper">{{ text.wce_upper }}</label>
+                </div>
+            </div>
+            <div class="card-editor__fields" data-for="avatar" hidden>
+                {{ <welcome_card_range label={text.wce_size} sets="size" least={24} most={300} /> }}
+                {{ <welcome_card_range label={text.wce_rounding} sets="radius" least={0} most={50} /> }}
+                {{ <welcome_card_color label={text.wce_ring} sets="ring" /> }}
+                {{ <welcome_card_range label={text.wce_ring_width} sets="ringWidth" least={0} most={20} /> }}
+            </div>
+            <div class="card-editor__fields" data-for="rect" hidden>
+                {{ <welcome_card_range label={text.wce_width} sets="width" least={1} most={800} /> }}
+                {{ <welcome_card_range label={text.wce_height} sets="height" least={1} most={300} /> }}
+                {{ <welcome_card_range label={text.wce_rounding} sets="radius" least={0} most={150} /> }}
+                {{ <welcome_card_color label={text.wce_color} sets="color" /> }}
+            </div>
+            <div class="card-editor__buttons">
+                <button class="btn btn-secondary btn-sm" type="button" data-steps="-1">{{ text.wce_backward }}</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-steps="1">{{ text.wce_forward }}</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-removes-element>{{ <icon name="trash" size={14} /> }}{{ text.common_delete }}</button>
+            </div>
+        </section>
+        <section class="card-editor__fields">
+            <h3>{{ text.wa_bg_label }}</h3>
+            <div class="card-editor__buttons">
+                <button class="btn btn-secondary btn-sm" type="button" data-theme="KOTBO">{{ text.wa_bg_kotbo }}</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-theme="LIGHT">{{ text.wa_bg_light }}</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-theme="DARK">{{ text.wa_bg_dark }}</button>
+            </div>
+            <div class="card-editor__colors">
+                {{ <welcome_card_color label={text.wce_gradient_from} whole="from" /> }}
+                {{ <welcome_card_color label={text.wce_gradient_to} whole="to" /> }}
+                {{ <welcome_card_color label={text.wce_border} whole="border" /> }}
+                {{ <welcome_card_color label={text.wce_glow} whole="glow" /> }}
+            </div>
+            {{ <welcome_card_range label={text.wce_image_opacity} whole="imageOpacity" least={0} most={100} /> }}
+        </section>
+    </div>
+</div>
+{% </modal> %}
+{% endcomponent welcome_card_editor %}
+{# `sets`: what it changes of the element picked; `whole`: of the whole card. #}
+{% component welcome_card_range(label: string, least: integer, most: integer, sets: string = "", whole: string = "") %}
+<label class="card-editor__field">
+    <span>{{ label }} · <span data-value></span></span>
+    <input type="range" min="{{ least }}" max="{{ most }}" {% if sets %}data-set="{{ sets }}"{% else %}data-whole="{{ whole }}"{% endif %}>
+</label>
+{% endcomponent welcome_card_range %}
+{% component welcome_card_color(label: string, sets: string = "", whole: string = "") %}
+<label class="card-editor__field">
+    <span>{{ label }}</span>
+    <input class="color-input" type="color" {% if sets %}data-set="{{ sets }}"{% else %}data-whole="{{ whole }}"{% endif %}>
+</label>
+{% endcomponent welcome_card_color %}

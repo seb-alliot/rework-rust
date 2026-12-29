@@ -79,6 +79,8 @@ pub(super) const TEXTS: &[&str] = &[
     "lot_overview_trend_heading",
     "lot_page_desc",
     "lot_page_title",
+    "lot_pick_button_default",
+    "lot_pick_offer_preview",
     "lot_preview_heading",
     "lot_prize_add",
     "lot_prizes_desc",

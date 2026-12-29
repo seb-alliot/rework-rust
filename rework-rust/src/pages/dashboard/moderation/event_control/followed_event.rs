@@ -3,9 +3,10 @@ use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
-    answer::{self, Event, Question, Registration, RegistrationsAnswer, Stats, StatsAnswer},
+    answer::{self, Event, Registration, RegistrationsAnswer, Stats, StatsAnswer},
     live_results::{Results, Shown},
     page_content::{kind_of, read_tournament, status},
+    quiz::{Position, QuizControl},
     registrations::{Asked as AskedOfRegistrations, Registrations},
     tournament_panel::Panel,
 };
@@ -14,15 +15,18 @@ use guild_events::{self as events, formulaires::SeedSwap};
 use tools::{
     answers::route_answers::{path_with, read_answer},
     figures::tiles::Stat,
-    writing::translated_texts::{text, text_with},
+    writing::translated_texts::text,
 };
 
 #[derive(Serialize)]
 pub(super) struct Followed {
     quiz_pages: Option<QuizPages>,
-    steps: Option<Steps>,
-    /// What is asked before ending it; `None` once it is over.
+    /// What is asked before ending it; `None` once it is over, and on the last question
+    /// of a quiz, whose next step ends it.
     ending: Option<String>,
+    /// What the members do on Discord isn't told to the page: it reads itself again often.
+    is_read_often: bool,
+    quiz: Option<QuizControl>,
     measures: Vec<Stat>,
     is_tournament: bool,
     /// `None` for a tournament the bot says nothing of.
@@ -36,13 +40,6 @@ pub(super) struct Followed {
 struct QuizPages {
     players: String,
     presentation: String,
-}
-
-/// Moving a quiz from a question to the next.
-#[derive(Serialize)]
-struct Steps {
-    is_first: bool,
-    next: String,
 }
 
 /// What the bot tells of an event beside itself, by its kind.
@@ -116,11 +113,8 @@ impl Followed {
         let is_quiz = event.kind == "QUIZ";
         let with_registrations = event.has_registrations();
         let stats = known.stats.as_ref();
-        // Counted from 1; 0 while no question was asked.
-        let asked_so_far = stats
-            .and_then(|stats| stats.question_id.as_ref())
-            .and_then(|id| event.questions.iter().position(|one| &one.id == id))
-            .map_or(0, |place| place + 1);
+        let position = is_quiz.then(|| Position::of(event));
+        let is_ended_by_next = position.as_ref().is_some_and(|position| position.is_last);
         Self {
             quiz_pages: (is_quiz && event.status != "DRAFT").then(|| {
                 let players = format!("/{guild_id}/quiz/{event_id}");
@@ -129,22 +123,20 @@ impl Followed {
                     players,
                 }
             }),
-            steps: (is_quiz && !event.is_over()).then(|| Steps {
-                is_first: asked_so_far <= 1,
-                next: text(if asked_so_far == event.questions.len() {
-                    "evc_btn_finish_quiz"
-                } else {
-                    "evc_btn_next_question"
-                }),
-            }),
-            ending: (!event.is_over()).then(|| {
+            ending: (!event.is_over() && !is_ended_by_next).then(|| {
                 let mut asked = vec![text("evc_confirm_finish_event")];
                 if is_tournament {
                     asked.push(text("evc_finish_tournament_desc"));
                 }
                 asked.join("\n\n")
             }),
-            measures: measures(event, known.registrations.len(), asked_so_far),
+            is_read_often: !event.is_over(),
+            quiz: position.map(|position| QuizControl::of(event, &position, stats, at.files)),
+            measures: if is_quiz {
+                Vec::new()
+            } else {
+                measures(event, known.registrations.len())
+            },
             is_tournament,
             tournament: known.tournament.as_ref().map(|tournament| {
                 let public = format!("/{guild_id}/tournaments/{event_id}");
@@ -159,10 +151,9 @@ impl Followed {
                 };
                 Registrations::of(&known.registrations, &asked, at.files)
             }),
-            results: (!with_registrations).then(|| {
+            results: (!with_registrations && !is_quiz).then(|| {
                 let shown = Shown {
                     stats,
-                    question: current_question(event, stats),
                     wants_players: at.tab == Some("participants"),
                     address: at.own,
                     zone: at.zone,
@@ -174,18 +165,8 @@ impl Followed {
     }
 }
 
-/// The question the statistics are about, else the last of the quiz.
-fn current_question<'a>(event: &'a Event, stats: Option<&Stats>) -> Option<&'a Question> {
-    let asked = stats.and_then(|stats| stats.question_id.as_ref());
-    event
-        .questions
-        .iter()
-        .find(|question| Some(&question.id) == asked)
-        .or_else(|| event.questions.last())
-}
-
-/// The three figures above the page, by kind of event.
-fn measures(event: &Event, registered: usize, asked_so_far: usize) -> Vec<Stat> {
+/// The three figures above the page, by kind of event. A quiz has none.
+fn measures(event: &Event, registered: usize) -> Vec<Stat> {
     let measure = |label: &str, value: String, icon, tone| Stat {
         label: text(label),
         value,
@@ -220,24 +201,9 @@ fn measures(event: &Event, registered: usize, asked_so_far: usize) -> Vec<Stat> 
         };
         shown.push(players("tertiary"));
         shown.push(measure(counted, total.to_string(), icon, "success"));
-    } else if event.kind == "CTF" {
+    } else {
         let challenges = event.ctf_challenges.len().to_string();
         shown.push(measure("evc_col_challenges", challenges, "flag", "success"));
-        shown.push(players("tertiary"));
-    } else {
-        let progress = text_with(
-            "evc_progression_value",
-            &[
-                ("current", &asked_so_far.max(1).to_string()),
-                ("total", &event.questions.len().to_string()),
-            ],
-        );
-        shown.push(measure(
-            "evc_col_progression",
-            progress,
-            "help-circle",
-            "primary",
-        ));
         shown.push(players("tertiary"));
     }
     shown

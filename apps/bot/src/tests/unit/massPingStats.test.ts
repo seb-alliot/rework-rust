@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { MassPingTracker, summarizePings } from '../../services/analytics/massPingStatsService.js';
+import { MassPingTracker } from '../../services/analytics/massPingStatsService.js';
 
 const MIN = 60_000;
 const ping = (at: number) => ({ guildId: 'g', channelId: 'c', authorId: 'a', kind: 'everyone' as const, at });
@@ -28,8 +28,6 @@ describe('MassPingTracker', () => {
   test("sans heure d'observation avant, pas de comparaison", () => {
     const tracker = new MassPingTracker(0);
     tracker.onPing(ping(10 * MIN));
-    const rows = tracker.sweep(71 * MIN).map((r, i) => ({ ...r, id: String(i) }));
-    expect(rows[0]).toMatchObject({ messagesBefore: null, leavesBefore: null });
-    expect(summarizePings(rows)).toMatchObject({ pings: 1, compared: 0, messagesAfter: null });
+    expect(tracker.sweep(71 * MIN)[0]).toMatchObject({ messagesBefore: null, leavesBefore: null });
   });
 });

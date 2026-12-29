@@ -38,6 +38,12 @@ pub(super) struct Look {
     pub names_roles: bool,
     /// Whether the linked accounts of a member count for one.
     pub folds_linked: bool,
+    /// The members the staff keeps out of the draws.
+    pub blocked: Vec<String>,
+    /// Whether the button to enter tells how many did.
+    pub counts_entrants: bool,
+    /// Whether a button lists those who entered.
+    pub lists_entrants: bool,
     /// The item given, by its emoji and its name; empty without one, or once gone.
     pub item: String,
 }
@@ -79,6 +85,9 @@ impl Settings {
             None => None,
         };
         let (names_roles, folds_linked) = (shown.show_bonus_roles, shown.block_linked_accounts);
+        let blocked = shown.blocked_user_ids.to_vec();
+        let counts_entrants = shown.show_participant_count;
+        let lists_entrants = shown.show_participants_button;
         let mut appearance = shown.appearance.into_owned();
         if let Some(changes) = &draw.style_overrides {
             appearance.extend(appearance::usable_appearance(changes));
@@ -91,6 +100,9 @@ impl Settings {
             extra_chances,
             names_roles,
             folds_linked,
+            blocked,
+            counts_entrants,
+            lists_entrants,
             item: item.unwrap_or_default(),
         })
     }

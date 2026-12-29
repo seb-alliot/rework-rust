@@ -81,6 +81,8 @@ fn untouched() -> Json {
         "clanBonusEnabled": true,
         "clanBonusWeight": 2,
         "showBonusRoles": true,
+        "showParticipantCount": false,
+        "showParticipantsButton": false,
         "defaultChannelId": null,
         "embedColorActive": "#5865F2",
         "embedColorPending": "#FAA81A",

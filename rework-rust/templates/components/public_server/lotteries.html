@@ -7,7 +7,7 @@
         <span class="pub-pill pub-pill--{% if lottery.is_open %}primary{% else %}success{% endif %}">{{ lottery.status }}</span>
     </span>
     {% if lottery.prizes_line %}
-        <span class="gvw-card__about">{{ lottery.prizes_line }}</span>
+        <span class="gvw-card__about"><span>{{ <icon name="award" size={12} /> }}{{ lottery.prizes_line }}</span></span>
     {% endif %}
     <span class="gvw-card__counts">
         <span>{{ <icon name="ticket" size={12} /> }}{{ lottery.tickets }}</span>

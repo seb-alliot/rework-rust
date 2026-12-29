@@ -25,6 +25,7 @@ export function readingsOf({ api, site, zone, t }) {
   const fetchOnboardingFunnel = (query) => at('/analytics/audience/funnel', query.all);
   const fetchActivityCohorts = (query) => at('/analytics/audience/cohorts', query.all);
   const fetchResponseTimes = (query) => at('/analytics/conversation/responses', query.all);
+  const fetchMentionImpact = (query) => at('/analytics/conversation/mentions', query.all);
   const fetchConcentration = (query, metric) => at('/analytics/conversation/concentration', `${query.all}&metric=${metric}`);
   const fetchRisingWords = (query) => at('/analytics/insights/words', query.period);
   const fetchReactionRoleAnalytics = (query) => at('/analytics/reaction-roles/stats', query.period);
@@ -40,7 +41,8 @@ export function readingsOf({ api, site, zone, t }) {
     fetchActivityAnalytics, fetchActivityRankings, fetchChannelHealthReport, fetchHeatmapComparison,
     fetchContentAnalytics, fetchModerationTrends, fetchStaffInsights, fetchLifecycle,
     fetchConversationNetwork, fetchWeeklyComparison, fetchPulseData, fetchCommandAnalytics, fetchEngagement,
-    fetchOnboardingFunnel, fetchActivityCohorts, fetchResponseTimes, fetchConcentration, fetchRisingWords,
+    fetchOnboardingFunnel, fetchActivityCohorts, fetchResponseTimes, fetchMentionImpact,
+    fetchConcentration, fetchRisingWords,
     fetchReactionRoleAnalytics, fetchBoostAnalytics, fetchServerTagAnalytics, fetchGhostOverview,
     fetchClimateAnalytics, fetchSiteAnalytics, fetchAlertRules, fetchReportSchedules,
   };

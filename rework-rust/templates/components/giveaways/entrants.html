@@ -1,0 +1,86 @@
+{# Who entered a contest, in a window. `window`: an `EntrantsWindow` of
+   `pages/dashboard/community/giveaways/entrants.rs`; `address`: the page, whose buttons
+   take someone out of this contest or of all of them. #}
+{% component giveaway_entrants(window, address: string, may_manage: bool, text) %}
+{% set entrants = window.entrants %}
+{% <modal id="giveaway-entrants" title={window.title} description={window.prize} close_label={text.common_close} closes_to={address}> %}
+{% if not entrants %}
+    {{ <callout text={text.giv_part_error} level="danger" /> }}
+{% else %}
+    <div class="stack">
+        {% if may_manage %}{{ <action_form id="giveaway-entrant-deeds" address={address ~ "/contests/" ~ window.contest_id ~ "/entrants"} only_htmx={true} hidden={true} /> }}{% endif %}
+        {% if entrants.is_searched %}
+            <form action="{{ address }}"
+                  hx-get="{{ address }}"
+                  hx-trigger="submit, input changed delay:300ms from:find input[type=search]"
+                  hx-target="#giveaway-entrants-shown"
+                  hx-select="#giveaway-entrants-shown"
+                  hx-swap="outerHTML"
+                  hx-replace-url="true"
+                  hx-sync="this:replace"
+                  role="search">
+                <input type="hidden" name="participants" value="{{ window.contest_id }}">
+                <input type="hidden" name="most" value="{{ entrants.most }}">
+                <input class="input"
+                       id="giveaway-entrant-search"
+                       type="search"
+                       name="named"
+                       value="{{ entrants.search }}"
+                       placeholder="{{ text.common_search }}"
+                       aria-label="{{ text.common_search }}"
+                       autocomplete="off">
+            </form>
+        {% endif %}
+        <div id="giveaway-entrants-shown">
+            {% if entrants.shown %}
+                <ul class="giveaway-entrants">
+                    {% for member in entrants.shown %}
+                        <li>
+                            {{ <linked_user member={member} /> }}
+                            {% if may_manage %}
+                                {{ <giveaway_entrant_deed deed="remove" member={member} address={address} contest_id={window.contest_id} label={text.giv_part_remove} asks={text.giv_part_remove_title} details={text.giv_part_remove_desc} /> }}
+                                {{ <giveaway_entrant_deed deed="block" member={member} address={address} contest_id={window.contest_id} label={text.giv_part_block} asks={text.giv_part_block_title} details={text.giv_part_block_desc} /> }}
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="giveaway-entrants__none">{{ text.giv_part_empty }}</p>
+            {% endif %}
+            {% if entrants.more %}
+                <a class="btn btn-ghost btn-sm"
+                   href="{{ entrants.more }}"
+                   hx-get="{{ entrants.more }}"
+                   hx-target="#giveaway-entrants-shown"
+                   hx-select="#giveaway-entrants-shown"
+                   hx-swap="outerHTML"
+                   hx-replace-url="true">{{ text.giv_part_more }}</a>
+            {% endif %}
+        </div>
+        {% if entrants.blocked %}
+            <section class="giveaway-entrants__blocked">
+                <h3>{{ text.giv_part_blocked_title }}</h3>
+                <ul class="giveaway-entrants">
+                    {% for member in entrants.blocked %}
+                        <li>
+                            {{ <linked_user member={member} /> }}
+                            {% if may_manage %}
+                                {{ <giveaway_entrant_deed deed="reinstate" member={member} address={address} contest_id={window.contest_id} label={text.giv_part_unblock} /> }}
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    </div>
+{% endif %}
+{% </modal> %}
+{% endcomponent giveaway_entrants %}
+{# What a button does of `member`, a `ShownMember`; with `asks`, once confirmed. #}
+{% component giveaway_entrant_deed(deed: string, member, address: string, contest_id: string, label: string, asks: string = "", details: string = "") %}
+<button class="btn btn-ghost btn-sm"
+        type="submit"
+        form="giveaway-entrant-deeds"
+        formaction="{{ address }}/contests/{{ contest_id }}/entrants/{{ member.id }}/{{ deed }}"
+        {% if asks %}data-confirms="{{ asks | replace(from="{name}", to=member.name) }}&#10;{{ details }}"{% endif %}>{{ label }}</button>
+{% endcomponent giveaway_entrant_deed %}

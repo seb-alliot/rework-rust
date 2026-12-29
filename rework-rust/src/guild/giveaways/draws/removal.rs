@@ -2,7 +2,7 @@
 //! on Discord, so that nobody enters what nothing will end.
 use runique::prelude::{serde_json::json, *};
 
-use super::{DrawInPath, draw_of};
+use super::{Doing, DrawInPath, draw_of};
 use base_discord::requests::messages;
 use base_web::response::Failure;
 use entities_community_life::giveaway::Entity;
@@ -15,7 +15,7 @@ pub async fn remove(
     Path(DrawInPath { giveaway_id }): Path<DrawInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let draw = draw_of(db, &member, &giveaway_id).await?;
+    let draw = draw_of(db, &member, Doing::RemovingFromDraws, &giveaway_id).await?;
     mirrored_events::remove(&member.guild_id, draw.discord_event_id.as_deref()).await;
     if let Some(message_id) = &draw.message_id
         && let Err(error) = messages::remove(&draw.channel_id, message_id, "").await

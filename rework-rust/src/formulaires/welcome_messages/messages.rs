@@ -1,11 +1,11 @@
 //! `POST /dashboard/{guild_id}/announcement/{tab}/save`: what is said to who arrives,
 //! leaves or boosts, and the roles given alone. The bot writes them
 //! (`PATCH /announcement`): it keeps the automatic roles in memory.
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::serde_json::{self, Map, Value, json};
 use runique::prelude::*;
 
 use super::as_written;
-use form_shared::settings_parts::{id_sent, toggle, toggles_sent};
+use form_shared::settings_parts::{field_text, id_sent, toggle, toggles_sent};
 
 /// The fields of a form, by how each is sent.
 struct Fields {
@@ -13,6 +13,8 @@ struct Fields {
     texts: &'static [&'static str],
     /// `null` when empty.
     may_be_none: &'static [&'static str],
+    /// The drawing of its card, in JSON; empty for the usual card.
+    card_design: Option<&'static str>,
 }
 
 impl Fields {
@@ -20,7 +22,8 @@ impl Fields {
         for name in self.toggles {
             toggle(form, name);
         }
-        for name in self.texts.iter().chain(self.may_be_none) {
+        let texts = self.texts.iter().chain(self.may_be_none);
+        for name in texts.chain(&self.card_design) {
             form.field(&TextField::plaintext(name));
         }
     }
@@ -33,7 +36,18 @@ impl Fields {
         for name in self.may_be_none {
             sent.insert(ToString::to_string(name), id_sent(form, name));
         }
+        if let Some(name) = self.card_design {
+            sent.insert(name.to_string(), design_sent(form, name));
+        }
         sent
+    }
+}
+
+/// What can't be read goes as it is, for the bot's rules to refuse it.
+fn design_sent(form: &Forms, name: &str) -> Value {
+    match field_text(form, name) {
+        "" => Value::Null,
+        written => serde_json::from_str(written).unwrap_or_else(|_| json!(written)),
     }
 }
 
@@ -82,6 +96,7 @@ welcome_form!(
         ],
         texts: &["welcomeMessage", "welcomeLayout", "welcomeCardBackground"],
         may_be_none: &["welcomeChannelId", "welcomeImageUrl"],
+        card_design: Some("welcomeCardDesign"),
     }
 );
 
@@ -89,9 +104,10 @@ welcome_form!(
     DepartureMessage,
     "departure_message",
     Fields {
-        toggles: &["leaveEnabled"],
+        toggles: &["leaveEnabled", "leaveImageEnabled"],
         texts: &["leaveMessage"],
-        may_be_none: &["leaveChannelId"],
+        may_be_none: &["leaveChannelId", "leaveImageUrl"],
+        card_design: Some("leaveCardDesign"),
     }
 );
 
@@ -102,6 +118,7 @@ welcome_form!(
         toggles: &["boostEnabled", "boostImageEnabled"],
         texts: &["boostMessage"],
         may_be_none: &["boostChannelId", "boostImageUrl"],
+        card_design: Some("boostCardDesign"),
     }
 );
 
@@ -113,6 +130,7 @@ welcome_form!(
         toggles: &["tagAutoRoleEnabled", "statusScanEnabled"],
         texts: &["statusScanKeyword", "statusScanScope"],
         may_be_none: &["joinRoleId", "tagAutoRoleId", "statusScanRoleId"],
+        card_design: None,
     }
 );
 

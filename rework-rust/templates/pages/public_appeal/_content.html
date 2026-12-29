@@ -135,13 +135,17 @@
                 </div>
                 <button type="submit" class="pf-account__out" form="sign-out">{{ text.pa_switch_account }}</button>
             </div>
+            <p class="pa-legend" data-appeal-legend hidden>{{ text.a11y_required_legend }}</p>
             {% if content.sanctions %}
                 <div class="pf-card pa-sanctions">
-                    <p class="pf-field__label">
-                        {{ text.pa_pick_sanctions }}{% if content.must_pick %}<span class="pf-field__required">*</span>{% endif %}
+                    <p class="pf-field__label" id="appeal-sanctions-label">
+                        {{ text.pa_pick_sanctions }}{% if content.must_pick %}<span class="pf-field__required" aria-hidden="true">*</span> <span class="pf-spoken">{{ text.a11y_required }}</span>{% endif %}
                     </p>
-                    <p class="pf-field__description">{{ content.pick_hint }}</p>
-                    <div class="pf-choices">
+                    <p class="pf-field__description" id="appeal-sanctions-hint">{{ content.pick_hint }}</p>
+                    <div class="pf-choices"
+                         role="group"
+                         aria-labelledby="appeal-sanctions-label"
+                         aria-describedby="appeal-sanctions-hint">
                         {% for sanction in content.sanctions %}{{ <appeal_sanction sanction={sanction} text={text} /> }}{% endfor %}
                     </div>
                 </div>
@@ -155,7 +159,7 @@
                       data-welcome="{{ form.welcome }}"
                       novalidate
                       {% if not form.is_first %}hidden{% endif %}>
-                    {% for question in form.questions %}{{ <public_question question={question} pick={text.pa_select} place={form.kind ~ "-"} is_native={true} /> }}{% endfor %}
+                    {% for question in form.questions %}{{ <public_question question={question} pick={text.pa_select} place={form.kind ~ "-"} is_native={true} required={text.a11y_required} /> }}{% endfor %}
                 </form>
             {% endfor %}
             <div class="pf-refusal" data-appeal-refusal role="alert" hidden></div>

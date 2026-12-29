@@ -1,0 +1,106 @@
+{# A quiz while it is run. `quiz`: a `QuizControl` of
+   `pages/dashboard/moderation/event_control/quiz.rs`. Its parts are read again one by
+   one: a question doesn't move because a score changed. #}
+{% component quiz_step(quiz, address: string, edit: string, text) %}
+<section class="quiz-run"
+         id="event-quiz-question"
+         aria-live="polite"
+         data-live-part="events_updated"
+         {% if not quiz.is_over %}data-read-often{% endif %}>
+    <header class="quiz-run__header">
+        <p class="quiz-run__progress">
+            <span>{{ quiz.progress }}</span>
+            {% if quiz.answered %}<span>{{ quiz.answered }}</span>{% endif %}
+        </p>
+        <div class="quiz-run__bar" aria-hidden="true">
+            {% for planned in quiz.rundown %}
+                <i {% if planned.is_over or quiz.is_over %}class="is-over"{% elif planned.is_asked %}class="is-asked"{% endif %}></i>
+            {% endfor %}
+        </div>
+    </header>
+    <div class="quiz-run__body">
+        {% if quiz.is_draft %}
+            {% <empty_state title={text.evq_publish_first} description={text.evq_publish_first_desc} icon="megaphone"> %}
+            {{ <button label={text.evc_btn_edit} href={edit} /> }}
+            {% </empty_state> %}
+        {% elif quiz.question %}
+            <h2>{{ quiz.question.text }}</h2>
+            {% if quiz.question.image_url %}<img src="{{ quiz.question.image_url }}" alt="">{% endif %}
+            <ul class="quiz-run__options">
+                {% for option in quiz.question.options %}
+                    <li {% if option.is_right %}class="is-right"{% endif %}>
+                        <i data-style="width: {{ option.percent }}%;"></i>
+                        <b>{{ option.letter }}</b>
+                        <span>{{ option.label }}</span>
+                        {% if option.is_right %}<small class="quiz-run__right">{{ <icon name="check" size={14} /> }}{{ text.evq_correct }}</small>{% endif %}
+                        {% if quiz.is_running %}<small class="quiz-run__count">{{ option.count }}</small>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="event-control__quiet">{{ text.evq_finished_desc }}</p>
+        {% endif %}
+    </div>
+    {% if quiz.steps %}
+        <footer class="quiz-run__steps">
+            <button class="btn btn-secondary btn-md"
+                    id="event-quiz-previous"
+                    type="submit"
+                    form="event-changes"
+                    formaction="{{ address }}/prev"
+                    {% if quiz.steps.is_first %}disabled title="{{ text.evc_first_question_reason }}"{% endif %}>
+                {{ <icon name="skip-back" size={15} /> }}{{ text.evc_btn_prev_question }}
+            </button>
+            <button class="btn btn-primary btn-md"
+                    id="event-quiz-next"
+                    type="submit"
+                    form="event-changes"
+                    formaction="{{ address }}/next">{{ <icon name={quiz.steps.icon} size={15} /> }}{{ quiz.steps.next }}</button>
+        </footer>
+    {% endif %}
+</section>
+{% endcomponent quiz_step %}
+{% component quiz_ranking(quiz, text) %}
+<div id="event-quiz-ranking" data-live-part="events_updated">
+    {% <section_card title={quiz.ranking_title} icon="trophy" flush={true}> %}
+    {% if quiz.ranking %}
+        <ol class="quiz-ranking" data-keeps-scroll>
+            {% for player in quiz.ranking %}
+                <li>
+                    <span class="quiz-ranking__rank">{{ player.rank }}</span>
+                    <span class="quiz-ranking__member">{{ <linked_user member={player.member} /> }}</span>
+                    {% if quiz.is_running %}<small class="quiz-ranking__answer is-{{ player.tone }}">{{ player.answer }}</small>{% endif %}
+                    <b class="event-control__score">{{ player.score }}</b>
+                </li>
+            {% endfor %}
+        </ol>
+    {% else %}
+        {{ <empty_state title={text.evc_no_participants} icon="users" /> }}
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% endcomponent quiz_ranking %}
+{% component quiz_rundown(quiz, text) %}
+<div id="event-quiz-rundown" data-live-part="events_updated">
+    {% <section_card title={text.evq_rundown} icon="list" flush={true}> %}
+    <ol class="quiz-rundown" data-keeps-scroll>
+        {% for planned in quiz.rundown %}
+            <li {% if planned.is_asked %}aria-current="step"{% endif %}>
+                <span>{{ planned.number }}</span>
+                <span class="quiz-rundown__text">{{ planned.text }}</span>
+                {% if planned.is_over %}{{ <icon name="check" size={14} /> }}{% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+    {% </section_card> %}
+</div>
+{% endcomponent quiz_rundown %}
+{% component quiz_control(quiz, address: string, edit: string, text) %}
+<div class="quiz-control">
+    {{ <quiz_step quiz={quiz} address={address} edit={edit} text={text} /> }}
+    <div class="quiz-control__side">
+        {{ <quiz_ranking quiz={quiz} text={text} /> }}
+        {{ <quiz_rundown quiz={quiz} text={text} /> }}
+    </div>
+</div>
+{% endcomponent quiz_control %}

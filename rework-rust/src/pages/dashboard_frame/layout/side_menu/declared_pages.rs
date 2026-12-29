@@ -103,7 +103,6 @@ pub(super) const MODERATION: &[Page] = &[
     page("nav_discord_logs", "file-text", "/logs").of("logs"),
     page("nav_message_search", "search", "/message-search").of("logs"),
     page("nav_activity_log", "history", "/activity").of("activity"),
-    page("nav_events", "zap", "/events").of("events"),
     page("nav_forms", "clipboard", "/forms").of("custom_forms"),
 ];
 
@@ -159,11 +158,14 @@ pub(super) const ECONOMY: &[Page] = &[
 ];
 
 pub(super) const COMMUNITY: &[Page] = &[
+    page("nav_events", "zap", "/events").of("events"),
     page("nav_giveaways", "sparkles", "/giveaways").of("giveaways"),
     page("nav_lottery", "ticket", "/lotteries").of("lottery"),
+    // A kind of event: opened from the tabs of the events.
     page("nav_tournaments", "trophy", "/tournaments")
         .of("tournaments")
-        .beta(),
+        .beta()
+        .hidden(),
     page("nav_birthdays", "gift", "/birthdays")
         .of("birthdays")
         .beta(),

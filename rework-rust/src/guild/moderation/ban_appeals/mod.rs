@@ -10,6 +10,7 @@ pub mod more_info;
 pub mod of_members;
 pub mod server_rules;
 mod settings;
+mod staff_card;
 pub mod staff_changes;
 mod staff_message;
 pub mod wording;

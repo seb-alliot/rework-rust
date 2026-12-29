@@ -1,17 +1,20 @@
-//! What the page changes: the bot checks it, writes it and tells the server.
+//! What the page changes. The bot closes the sea: it paints the souvenir it announces.
 use runique::{
     http::request::Request as Page,
     prelude::{serde_json::json, *},
     success,
 };
 
-use super::{ArchipelagoPage, CLOSING, MODULE, PATH, SEA, chart::Chart, manages, sea::Answer};
-use base_web::response::Failure;
+use super::{ArchipelagoPage, CLOSING, MODULE, PATH, SEA, chart::Chart, manages, read_overview};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     communication::answers::from_bot,
+    community::bot_deeds::done_by,
     layout::page_frame,
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
+use guild_core::access::Own;
+use guild_economy::archipelago::settings;
 use tools::{
     answers::refusal_texts::refusal_text,
     forms::htmx_forms::{
@@ -34,10 +37,11 @@ pub async fn save_settings(
         "seaSize": sent_field(&request, "size"),
         "announceChannelId": Some(channel).filter(|id| !id.is_empty()),
     });
-    let path = format!("{PATH}/config");
-    if let Err(refusal) = visit.send_to_bot(Method::PATCH, &path, &body).await {
+    let member = Own(visit.member.clone());
+    let saved = done_by(settings::change(visit.engine(), member, JsonBody(body))).await;
+    if let Err(failure) = saved {
         let back = link_to(visit.guild_id(), PATH);
-        return Ok(refused(&request, from_bot(refusal), &back).await);
+        return Ok(refused(&request, failure, &back).await);
     }
     if !is_from_htmx(&request.headers) {
         return Ok(opened_again(&visit, &request, "arcp_saved").await);
@@ -85,8 +89,7 @@ async fn opened_again(visit: &Visit, request: &Page, said: &str) -> Response {
     Redirect::to(&link_to(visit.guild_id(), PATH)).into_response()
 }
 
-/// The part `template`, as the sea is now. The page keeps its own when the bot doesn't
-/// answer.
+/// The part `template`, as the sea is now. The page keeps its own when it can't be read.
 async fn drawn_again(
     engine: &AEngine,
     visit: &Visit,
@@ -95,7 +98,7 @@ async fn drawn_again(
 ) -> Result<Response, Failure> {
     let (state, answer, chart, zone) = tokio::join!(
         page_frame::load_state(engine, &visit.member),
-        visit.ask_bot::<Answer>(PATH),
+        read_overview(visit),
         async {
             match template {
                 SEA => Some(Chart::ask(visit, true).await),

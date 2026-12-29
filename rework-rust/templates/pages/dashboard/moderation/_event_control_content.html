@@ -1,17 +1,19 @@
-{# `control`: a `ControlPage` of `pages/dashboard/moderation/event_control/mod.rs`.
-   Under the header of the dashboard: alone when htmx asks. #}
+{# `control`: a `ControlPage` of `pages/dashboard/moderation/event_control/page_content.rs`.
+   Under the header of the dashboard: alone when htmx asks. Its buttons and its content
+   are read again apart from the form below, whose token changes each time. #}
     {% set text = control.text %}
     {% set event = control.event %}
 <div class="event-control__page"
      id="event-control"
      data-page-part
-     data-live-part="events_updated"
      hx-target="this"
      hx-swap="outerHTML show:none">
     {# The buttons of the page send this one, each to its address. #}
-    {{ <action_form id="event-changes" address={control.address ~ "/finish"} disables="[form='event-changes']:not([disabled])" asks_bot={true} hidden={true} /> }}
+    {{ <action_form id="event-changes" address={control.address ~ "/finish"} disables="[form='event-changes']:not([disabled])" asks_bot={true} answers_parts={true} hidden={true} /> }}
     {% <page_header title={control.title} description={control.description} module={control.module}> %}
-    <div class="event-steps">
+    <div class="event-steps"
+         id="event-control-actions"
+         data-live-part="events_updated">
         {{ <button label={text.evc_btn_back} href={control.back} icon="arrow-left" variant="ghost" /> }}
         {{ <button label={text.evc_btn_edit} href={control.edit} icon="pencil" /> }}
         {% if event %}
@@ -24,20 +26,6 @@
                    href="{{ event.quiz_pages.presentation }}"
                    target="_blank"
                    rel="noopener">{{ <icon name="monitor" size={15} /> }}{{ text.qz_btn_presentation }}</a>
-            {% endif %}
-            {% if event.steps %}
-                <button class="btn btn-secondary btn-md"
-                        type="submit"
-                        form="event-changes"
-                        formaction="{{ control.address }}/prev{{ control.query }}"
-                        {% if event.steps.is_first %}disabled title="{{ text.evc_first_question_reason }}"{% endif %}>
-                    {{ <icon name="skip-back" size={15} /> }}{{ text.evc_btn_prev_question }}
-                </button>
-                {# The quiz ends after its last question: back to the events. #}
-                <button class="btn btn-primary btn-md"
-                        type="submit"
-                        form="event-changes"
-                        formaction="{{ control.address }}/next{{ control.query }}">{{ <icon name="skip-forward" size={15} /> }}{{ event.steps.next }}</button>
             {% endif %}
             {% if event.ending %}
                 <button class="btn btn-danger btn-md"
@@ -53,10 +41,17 @@
     {% </page_header> %}
     {% if control.is_off %}
         {{ <module_off module={control.module} title={control.title} /> }}
+    {% elif event and event.quiz %}
+        {{ <quiz_control quiz={event.quiz} address={control.address} edit={control.edit} text={text} /> }}
     {% elif not event %}
-        {% <section_card flush={true}> %}{{ <empty_state title={text.eve_load_error} icon="zap" /> }}{% </section_card> %}
+        <div id="event-control-content" data-live-part="events_updated">
+            {% <section_card flush={true}> %}{{ <empty_state title={text.eve_load_error} icon="zap" /> }}{% </section_card> %}
+        </div>
     {% else %}
-        <div class="stack event-control">
+        <div class="stack event-control"
+             id="event-control-content"
+             data-live-part="events_updated"
+             {% if event.is_read_often %}data-read-often{% endif %}>
             <div class="event-measures">
                 {% for measure in event.measures %}
                     {% set tone = "event-measure--" ~ measure.tone %}

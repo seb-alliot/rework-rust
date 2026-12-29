@@ -3,16 +3,10 @@
 use runique::prelude::{serde_json::json, *};
 
 use super::{EventInPath, bad_request, own_event, tell_change, tournament};
-use crate::on_discord::{
-    OVER, embed, place, planned_event, quiz_message::right_answer, seasons, take_away,
-};
+use crate::on_discord::{OVER, embed, place, planned_event, quiz_message, seasons, take_away};
 use base_database::db::now;
-use base_discord::requests::messages::{
-    self, Message,
-    components::{Button, Component, Style},
-};
+use base_discord::requests::messages::{self, Message};
 use base_scheduling::background::run_in_background;
-use base_settings::SETTINGS;
 use base_web::response::Failure;
 use entities_community_life::{
     event::{ActiveModel, Column, Entity, EventStatus, EventType, Model},
@@ -79,6 +73,13 @@ async fn results(engine: &AEngine, guild_id: &str, event: &Model) -> Result<Mess
         .limit(NAMED)
         .all(db)
         .await?;
+    if event.kind == EventType::Quiz {
+        let last = search!(question::Entity => EventId eq id, desc SortOrder)
+            .first(db)
+            .await?;
+        return Ok(quiz_message::results(db, guild_id, event, last.as_ref(), &first).await);
+    }
+
     let lines: Vec<String> = first
         .iter()
         .zip(1..)
@@ -94,42 +95,9 @@ async fn results(engine: &AEngine, guild_id: &str, event: &Model) -> Result<Mess
         lines.join("\n")
     };
     let said = format!("Bravo à tous les participants !\n\n**Classement Final :**\n{ranking}");
-    if event.kind == EventType::Ctf {
-        let title = format!("🏆 Capture The Flag terminé : {}", event.title);
-        let shown = embed(&title, Some(said), OVER);
-        return Ok(Message::embed(shown).with_components(Vec::new()));
-    }
-
-    let last = search!(question::Entity => EventId eq id, desc SortOrder)
-        .first(db)
-        .await?;
-    let said = last.map_or_else(
-        || said.clone(),
-        |last| {
-            let right = right_answer(&last);
-            format!("✅ La bonne réponse à la dernière question était : **{right}**\n\n{said}")
-        },
-    );
-    let title = format!("🏆 Événement terminé : {}", event.title);
-    let page = format!(
-        "{}/dashboard/{guild_id}/events/control/{id}",
-        SETTINGS.dashboard_url
-    );
-    let buttons = vec![
-        Button::new(
-            Style::Secondary,
-            format!("event-stats:{id}"),
-            "📊 Stats/Analytics",
-        ),
-        Button::new(
-            Style::Primary,
-            format!("event-result-page:{id}:0"),
-            "🔍 Détails",
-        ),
-        Button::link(page, "Ouvrir Dashboard"),
-    ];
+    let title = format!("🏆 Capture The Flag terminé : {}", event.title);
     let shown = embed(&title, Some(said), OVER);
-    Ok(Message::embed(shown).with_components(vec![Component::buttons(buttons)]))
+    Ok(Message::embed(shown).with_components(Vec::new()))
 }
 
 /// `POST …/finish`

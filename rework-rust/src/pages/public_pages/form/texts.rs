@@ -1,5 +1,7 @@
 //! The texts the templates read.
 pub const TEXTS: &[&str] = &[
+    "a11y_required",
+    "a11y_required_legend",
     "d1_cookies_link",
     "d1_privacy_link",
     "pfm_as_before",

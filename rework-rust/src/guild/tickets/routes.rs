@@ -11,7 +11,7 @@ use crate::{
     panel,
     quality::{satisfaction, statistics},
     records::{signed_transcript, transcript_access, transcript_reading, transcripts},
-    setup::{articles, blacklist, change_settings, macros, settings, signature},
+    setup::{articles, blacklist, change_settings, hours_of_staff, macros, settings, signature},
 };
 
 pub fn routes() -> Routes {
@@ -30,6 +30,7 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/tickets/import/scan" => post(foreign_tickets::scan), name = "foreign_tickets_scan",
         "/api/dashboard/guilds/{guild_id}/tickets/import/apply" => post(foreign_tickets::apply), name = "foreign_tickets_import",
         "/api/dashboard/guilds/{guild_id}/tickets/config" => get(settings::read).patch(change_settings::change), name = "ticket_settings",
+        "/api/dashboard/guilds/{guild_id}/tickets/support-hours-auto" => get(hours_of_staff::read), name = "ticket_hours_of_staff",
         "/api/dashboard/guilds/{guild_id}/tickets/stats" => get(statistics::read), name = "ticket_statistics",
         "/api/dashboard/guilds/{guild_id}/tickets/transcripts" => get(transcript_reading::read), name = "ticket_transcripts",
         "/api/dashboard/guilds/{guild_id}/tickets/transcripts/{transcript_id}" => delete(transcripts::remove).get(transcript_reading::read_one), name = "ticket_transcript",

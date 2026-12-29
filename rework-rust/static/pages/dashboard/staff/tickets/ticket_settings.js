@@ -11,6 +11,7 @@ import { drawPreviews, isAddress } from './ticket_settings/previews.js';
 import { browse, labelOf } from './ticket_settings/sections.js';
 import { fieldOf, fill, form, kindRows, kinds, questionsOf, root, takePage, texts } from './ticket_settings/shown.js';
 import { drawBadges, drawDependents, drawStatus, drawWebKinds } from './ticket_settings/summary.js';
+import { fillFromStaff, startSlot } from './ticket_settings/support_hours.js';
 
 function drawAll() {
   kindRows().forEach(drawKind);
@@ -76,6 +77,7 @@ function dress() {
   takePage();
   root.addEventListener('click', browse);
   root.addEventListener('click', startPanel);
+  root.addEventListener('click', fillFromStaff);
   form.addEventListener('input', edited);
   form.addEventListener('change', picked);
   kinds.addEventListener('click', pressInKinds);
@@ -92,5 +94,8 @@ if (document.getElementById('ticket-settings')) dress();
 // After the shared options and the searches, which listen on the document too.
 document.addEventListener('kotbo:added', ({ target }) => {
   if (target.querySelector('#ticket-settings')) dress();
-  else if (form?.contains(target) && target.matches('[data-row]')) welcomeLine(target);
+  else if (form?.contains(target) && target.matches('[data-row]')) {
+    if (target.matches('[data-hours-slot]')) startSlot(target);
+    welcomeLine(target);
+  }
 });

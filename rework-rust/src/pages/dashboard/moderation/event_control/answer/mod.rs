@@ -47,8 +47,13 @@ pub struct CustomForm {
 pub struct Question {
     pub id: String,
     #[serde(default)]
+    pub text: String,
+    #[serde(default)]
     options: Value,
     pub correct_option_index: Option<i64>,
+    pub image_url: Option<String>,
+    #[serde(default)]
+    status: String,
 }
 
 #[derive(Deserialize)]
@@ -121,12 +126,23 @@ impl Participant {
 }
 
 impl Question {
-    /// What its option `index` says; `None` when it says nothing.
-    pub fn option(&self, index: i64) -> Option<&str> {
-        let index = usize::try_from(index).ok()?;
-        self.options
-            .get(index)?
-            .as_str()
-            .filter(|label| !label.is_empty())
+    /// What its options say, in their order.
+    pub fn options(&self) -> impl Iterator<Item = &str> {
+        let options = self.options.as_array().into_iter().flatten();
+        options.map(|option| option.as_str().unwrap_or_default())
+    }
+
+    /// Not asked yet.
+    pub fn is_waiting(&self) -> bool {
+        self.status == "DRAFT"
+    }
+
+    /// The one the players answer now.
+    pub fn is_asked(&self) -> bool {
+        self.status == "ONGOING"
+    }
+
+    pub fn is_over(&self) -> bool {
+        self.status == "COMPLETED"
     }
 }

@@ -1,6 +1,7 @@
 // Draws the report of a question in its window.
 import { alertOf } from './report_alert.js';
 import { chartOf } from './report_chart.js';
+import { analysisOf } from './written_analysis.js';
 import { el } from './elements.js';
 
 // The views whose figures don't follow the period: nothing to pick.
@@ -20,7 +21,7 @@ export function reportView({ dialog, body, desk, asked, t, fileOf, isCompared, s
     if (FIXED.includes(report.view.id) || report.range || periods.length < 2) return null;
     const picker = el('fieldset', 'segmented', el('legend', 'segmented__legend', t('anx_ask_period')), ...periods.map(([value, key]) => {
       const radio = Object.assign(el('input', 'segmented__input'), { type: 'radio', name: 'ask-period', value, checked: value === report.period });
-      radio.addEventListener('change', () => show({ ...report, period: value, found: undefined, failed: undefined }));
+      radio.addEventListener('change', () => show({ ...report, period: value, found: undefined, failed: undefined, analysis: undefined }));
       return el('label', 'segmented__option', radio, el('span', '', t(key)));
     }));
     return el('div', 'ask-report__period', picker);
@@ -59,6 +60,7 @@ export function reportView({ dialog, body, desk, asked, t, fileOf, isCompared, s
       parts.push(
         found.note && el('p', 'ask-report__note', found.note),
         found.headline && el('div', '', el('p', 'ask-report__label', found.headline.label), el('p', 'ask-report__figure', found.headline.value), found.headline.sub ? el('p', 'ask-report__label', found.headline.sub) : null),
+        analysisOf(desk.shown.analysis, t),
         found.insights?.length && el('ul', 'ask-report__insights', ...found.insights.map((line) => el('li', '', line))),
         found.chart && chartOf(found.chart, isCompared(desk.shown), t),
         found.facts.length && el('dl', 'ask-report__facts', ...found.facts.map((fact) => el('div', 'ask-report__fact', el('dt', '', fact.label), el('dd', '', fact.value), fact.sub ? el('dd', '', fact.sub) : null))),

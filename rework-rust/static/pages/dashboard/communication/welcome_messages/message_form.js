@@ -2,6 +2,7 @@
 // from, and the message as Discord will show it, its words replaced like the
 // bot does. The tabs change in place: nothing is kept from one to the other.
 import { markdownOf } from 'kotbo/markdown';
+import { paintCard } from './card_drawing.js';
 
 const previewOf = (form) => form?.querySelector('[data-message-preview][data-words]');
 
@@ -13,20 +14,13 @@ function draw(form) {
   const message = form.elements[preview.dataset.message];
   const said = words.reduce((said, [word, value]) => said.replaceAll(`{${word}}`, value), message.value);
   part('text').replaceChildren(markdownOf(said));
-  const [card, image] = [part('card'), part('image')];
-  if (!card) return;
+  const card = part('card');
   card.hidden = !form.elements[preview.dataset.imageSwitch].checked;
-  const address = form.elements[preview.dataset.image].value.trim();
-  const isShown = /^https?:\/\//.test(address);
-  if (isShown && image.getAttribute('src') !== address) image.src = address;
-  image.hidden = !isShown;
+  if (!card.hidden) paintCard(card, form);
 }
 
 const drawIn = (within) => draw(previewOf(within)?.closest('form'));
 
-document.addEventListener('error', ({ target }) => {
-  if (target.matches?.('[data-message-preview] [data-part="image"]')) target.hidden = true;
-}, true);
 for (const type of ['input', 'change']) document.addEventListener(type, ({ target }) => draw(target.closest('form')));
 document.addEventListener('kotbo:added', ({ target }) => drawIn(target));
 drawIn(document);

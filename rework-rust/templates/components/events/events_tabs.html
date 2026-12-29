@@ -1,0 +1,8 @@
+{# The tournaments are a kind of event: both pages share these tabs. `events` and
+   `tournaments`: their addresses; `on_tournaments`: which one is open. #}
+{% component events_tabs(events: string, tournaments: string, on_tournaments: bool = false) %}
+{{ <page_tabs label={kotbo_text(key="nav_events")} tabs={[
+    {"label": kotbo_text(key="nav_events"), "icon": "zap", "href": events, "active": not on_tournaments},
+    {"label": kotbo_text(key="nav_tournaments"), "icon": "trophy", "href": tournaments, "active": on_tournaments}
+]} /> }}
+{% endcomponent events_tabs %}

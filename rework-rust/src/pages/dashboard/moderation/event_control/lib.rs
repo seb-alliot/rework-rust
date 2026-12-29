@@ -6,6 +6,7 @@ mod followed_event;
 mod live_results;
 mod match_dialog;
 mod page_content;
+mod quiz;
 mod registrations;
 mod routes;
 mod texts;

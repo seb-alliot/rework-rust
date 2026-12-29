@@ -250,15 +250,6 @@ export async function evaluateGuildGate(
     && parts[4] === 'members'
     && ((parts[6] === 'note' && method === 'PATCH') || (parts[6] === 'actions' && method === 'POST'));
 
-  // Les giveaways ont leurs propres rôles gestionnaires (onglet Configuration
-  // de la page Concours) : lancer ou clôturer un tirage ne demande pas les
-  // droits d'administration du dashboard. Le réglage de ces rôles, lui, reste
-  // sous ce garde-fou. L'autorisation exacte est refaite dans
-  // handleGeneralistModulesRoutes.
-  const isGiveawayManagerAction = parts[4] === 'giveaways'
-    && parts[5] !== 'config'
-    && method !== 'GET';
-
   // Les notes datées et les vues enregistrées d'Analytics se posent par tout
   // lecteur de la section, sans droit de configuration. handleAnalyticsRoutes
   // revérifie la lecture.
@@ -268,12 +259,6 @@ export async function evaluateGuildGate(
   const isAnalyticsAnnotationAction = parts[4] === 'analytics'
     && (parts[5] === 'annotations' || parts[5] === 'views')
     && (method === 'POST' || method === 'DELETE');
-
-  // Faire commenter un rapport par IA est une lecture : analytics.ts revérifie le droit de voir Analytics.
-  const isAnalyticsAiReport = parts[4] === 'analytics' && parts[5] === 'ai-report' && method === 'POST';
-
-  // Un résumé ou un brouillon n'écrit rien : aiAssist.ts revérifie le droit de voir la section concernée.
-  const isAiAssist = parts[4] === 'ai' && parts[5] === 'assist' && parts.length === 6 && method === 'POST';
 
   // Trancher un appel de ban, demander des informations ou statuer sur une
   // sanction contestée revient aussi aux modérateurs : appealsAccess
@@ -365,7 +350,7 @@ export async function evaluateGuildGate(
     ? { ...access, canManageSettings: true }
     : access;
 
-  if (!access.canManageSettings && method !== 'GET' && !hasFeatureWriteRight && !isSanctionAction && !isStaffAbsenceAction && !isStaffResignationAction && !isNotificationAction && !isMeetingAction && !isNewsAction && !isMemberModerationAction && !isGiveawayManagerAction && !isAnalyticsAnnotationAction && !isAnalyticsAiReport && !isAiAssist && !isLogViewAction && !isAegisReviewAction && !isDoingListAction && !isTutoringAction && !isWellbeingAction && !isSuggestionDecisionAction && !isStarboardModerationAction && !isMarketModerationAction && !isBanAppealModerationAction && !isStaffAbsenceItemAction && !isCallCreationAction && !isDatePollAction && !isAvailabilityAction && !isReminderAction && !isPersonalPreferenceAction && !isOwnWidgetAction && !isSatisfactionDeleteRequest) {
+  if (!access.canManageSettings && method !== 'GET' && !hasFeatureWriteRight && !isSanctionAction && !isStaffAbsenceAction && !isStaffResignationAction && !isNotificationAction && !isMeetingAction && !isNewsAction && !isMemberModerationAction && !isAnalyticsAnnotationAction && !isLogViewAction && !isAegisReviewAction && !isDoingListAction && !isTutoringAction && !isWellbeingAction && !isSuggestionDecisionAction && !isStarboardModerationAction && !isMarketModerationAction && !isBanAppealModerationAction && !isStaffAbsenceItemAction && !isCallCreationAction && !isDatePollAction && !isAvailabilityAction && !isReminderAction && !isPersonalPreferenceAction && !isOwnWidgetAction && !isSatisfactionDeleteRequest) {
     return deny(403, { error: 'Action réservée aux administrateurs du dashboard.' });
   }
 

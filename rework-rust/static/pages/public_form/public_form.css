@@ -1,6 +1,8 @@
 /* The forms a server opens to anyone: `pages/public_form.html` and
    `pages/public_appeal.html`. `--form-color` and the other `--form-*` come
    from the form's theme (`shared/public/public_look.js`). */
+/* The borders of the fields are stronger here than on the dashboard (`base.css`): 3 to 1
+   on the background, as `app.css` of the Svelte dashboard has them. */
 .pf-root { --form-color: #6366f1; min-height: 100vh; padding: 2rem 1rem; background: linear-gradient(to bottom right, var(--surface), color-mix(in srgb, var(--surface-container-low) 50%, transparent)); }
 .pf-column { display: grid; gap: 1rem; max-width: 42rem; margin: 0 auto; }
 .pf-column--narrow { max-width: 32rem; }
@@ -56,8 +58,10 @@
 .pf-field--wrong { box-shadow: 0 0 0 2px color-mix(in srgb, var(--error-color) 40%, transparent); }
 .pf-field__label { display: block; margin-bottom: 0.25rem; font-size: 0.9375rem; font-weight: 600; }
 .pf-field__required { margin-left: 0.25rem; color: var(--error-color); }
+/* Read aloud, not shown. */
+.pf-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pf-field__description { margin: 0 0 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; }
-.pf-input { box-sizing: border-box; width: 100%; padding: 0.75rem 1rem; border: 0; border-bottom: 2px solid color-mix(in srgb, var(--primary-color) 20%, transparent); border-radius: 0.75rem; outline: none; background: var(--surface-container); color: inherit; font: inherit; font-size: 0.875rem; transition: border-color 0.15s; }
+.pf-input { box-sizing: border-box; width: 100%; padding: 0.75rem 1rem; border: 0; border-bottom: 2px solid var(--field-border-color); border-radius: 0.75rem; outline: none; background: var(--surface-container); color: inherit; font: inherit; font-size: 0.875rem; transition: border-color 0.15s; }
 .pf-input:focus { border-color: var(--primary-color); }
 .pf-input--boxed, .pf-input[type="date"], .pf-input[type="time"] { border: 1px solid var(--field-border-color); }
 textarea.pf-input { resize: vertical; }
@@ -69,28 +73,28 @@ select.pf-input { appearance: none; cursor: pointer; }
 .pf-choice { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.75rem; font-size: 0.875rem; cursor: pointer; }
 .pf-choice:hover { background: color-mix(in srgb, var(--surface-container) 50%, transparent); }
 .pf-choice input, .pf-scale input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.pf-choice i { position: relative; flex-shrink: 0; width: 1.25rem; height: 1.25rem; box-sizing: border-box; border: 2px solid color-mix(in srgb, var(--outline-variant) 50%, transparent); border-radius: 0.25rem; transition: border-color 0.15s, background 0.15s; }
+.pf-choice i { position: relative; flex-shrink: 0; width: 1.25rem; height: 1.25rem; box-sizing: border-box; border: 2px solid var(--field-border-color); border-radius: 0.25rem; transition: border-color 0.15s, background 0.15s; }
 .pf-choice--radio i { border-radius: 999px; }
 .pf-choice:hover i { border-color: color-mix(in srgb, var(--primary-color) 50%, transparent); }
 .pf-choice input:checked + i { border-color: var(--form-color); }
 .pf-choice input:focus-visible + i, .pf-scale input:focus-visible + b { outline: 2px solid var(--form-color); outline-offset: 2px; }
 .pf-choice--radio input:checked + i::after { content: ""; position: absolute; inset: 3px; border-radius: 999px; background: var(--form-color); }
 .pf-choice--checkbox input:checked + i { background: var(--form-color); }
-.pf-choice--checkbox input:checked + i::after { content: ""; position: absolute; top: 1px; left: 5px; width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.pf-choice--checkbox input:checked + i::after { content: ""; position: absolute; top: 1px; left: 5px; width: 4px; height: 9px; border: solid var(--form-on-color, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
 .pf-scale { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
 .pf-scale > span { flex-shrink: 0; color: var(--on-surface-variant); font-size: 0.75rem; }
 .pf-scale > div { display: flex; flex: 1; flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
 .pf-scale label { cursor: pointer; }
-.pf-scale b { display: flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; box-sizing: border-box; border: 2px solid color-mix(in srgb, var(--outline-variant) 40%, transparent); border-radius: 999px; color: var(--on-surface-variant); font-size: 0.875rem; transition: transform 0.15s; }
+.pf-scale b { display: flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; box-sizing: border-box; border: 2px solid var(--field-border-color); border-radius: 999px; color: var(--on-surface-variant); font-size: 0.875rem; transition: transform 0.15s; }
 .pf-scale b:hover { border-color: color-mix(in srgb, var(--primary-color) 50%, transparent); }
-.pf-root .pf-scale input:checked + b { border-color: var(--form-color); background: var(--form-color); color: #fff; transform: scale(1.1); }
+.pf-root .pf-scale input:checked + b { border-color: var(--form-color); background: var(--form-color); color: var(--form-on-color, #fff); transform: scale(1.1); }
 
 .pf-grid { margin: 0 -0.25rem; overflow-x: auto; }
 .pf-grid table { width: 100%; min-width: max-content; border-collapse: collapse; font-size: 0.875rem; }
 .pf-grid th { padding: 0.5rem 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
 .pf-grid td { padding: 0.75rem; text-align: center; }
-.pf-grid td:first-child { padding-left: 0; text-align: left; }
+.pf-grid tbody th { padding: 0.75rem 1rem 0.75rem 0; color: color-mix(in srgb, var(--on-surface) 80%, transparent); font-size: 0.875rem; font-weight: 400; text-align: left; }
 .pf-grid tbody tr { border-top: 1px solid color-mix(in srgb, var(--outline-variant) 10%, transparent); }
 .pf-grid .pf-choice { display: inline-flex; padding: 0; }
 
@@ -99,14 +103,15 @@ select.pf-input { appearance: none; cursor: pointer; }
 .pf-moves > span { flex: 1; }
 .pf-back { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem; border: 0; border-radius: 0.75rem; background: var(--surface-container); color: inherit; font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; }
 .pf-back:hover { background: var(--surface-container-high); }
-.pf-submit { padding: 0.75rem 2rem; border: 0; border-radius: 0.75rem; background: var(--form-color); color: #fff; font: inherit; font-size: 0.875rem; font-weight: 600; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1); cursor: pointer; transition: transform 0.15s; }
+.pf-submit { padding: 0.75rem 2rem; border: 0; border-radius: 0.75rem; background: var(--form-color); color: var(--form-on-color, #fff); font: inherit; font-size: 0.875rem; font-weight: 600; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1); cursor: pointer; transition: transform 0.15s; }
 .pf-submit:active { transform: scale(0.98); }
 .pf-submit:disabled { opacity: 0.6; transform: none; cursor: default; }
-.pf-foot { margin: 0; padding-bottom: 1rem; color: color-mix(in srgb, var(--on-surface-variant) 30%, transparent); font-size: 0.75rem; text-align: center; }
+.pf-foot { margin: 0; padding-bottom: 1rem; color: var(--on-surface-variant); font-size: 0.75rem; text-align: center; }
 .pf-foot b, .pf-sent small b { color: var(--form-color); }
 
 .pf-sent { padding: 2.5rem; text-align: center; }
 .pf-sent__mark { display: flex; align-items: center; justify-content: center; width: 5rem; height: 5rem; margin: 0 auto 1.5rem; border-radius: 999px; background: color-mix(in srgb, var(--form-color) 15%, transparent); color: var(--form-color); }
 .pf-sent h1, .pf-sent h2 { margin: 0 0 0.75rem; font-size: 1.5rem; font-weight: 600; }
 .pf-sent p { margin: 0; color: var(--on-surface-variant); font-size: 0.875rem; line-height: 1.6; }
-.pf-sent small { display: block; margin-top: 2rem; color: color-mix(in srgb, var(--on-surface-variant) 40%, transparent); font-size: 0.75rem; }
+.pf-sent small { display: block; margin-top: 2rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.pf-legend { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; }

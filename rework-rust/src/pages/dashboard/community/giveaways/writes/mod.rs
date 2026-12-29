@@ -1,5 +1,6 @@
 //! What the page changes. The rules are in `guild_giveaways`.
 mod contests;
+mod entrants;
 mod settings;
 mod templates;
 
@@ -17,6 +18,7 @@ use tools::{
 };
 
 pub use contests::{change_contest, launch, new_bonus};
+pub use entrants::change_entrant;
 pub use settings::{apply_saved, remove_saved, rename_saved, save_settings};
 pub use templates::{add_template, change_template, remove_template};
 
@@ -58,7 +60,7 @@ async fn answer(
     if !is_from_htmx(&request.headers) {
         return Ok(opened.again(&request, said).await);
     }
-    let page = show(engine, visit, request, &opened.tab).await?;
+    let page = show(engine, visit, request, &opened.tab, &opened.asked()).await?;
     let notifications: Vec<_> = written.into_iter().map(text).collect();
     Ok(telling_in_page(page, said, &notifications))
 }

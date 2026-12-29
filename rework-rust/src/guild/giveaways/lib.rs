@@ -40,9 +40,13 @@ enum Doing {
     /// Writing what draws are run from: also for those who manage the draws on
     /// Discord.
     ChangingTemplate,
-    /// Starting, ending, drawing again or removing a draw: for administrators and
-    /// those who manage the draws on Discord.
+    /// Starting a draw, ending it, drawing again or keeping a member out: for
+    /// administrators, the roles given "Configure" on the section and those who manage
+    /// the draws on Discord.
     RunningDraws,
+    /// Removing a draw or one of its entrants, or letting a member back in: the same with
+    /// "Delete" instead of "Configure".
+    RemovingFromDraws,
     /// Removing a saved configuration: for administrators and the roles
     /// given "Delete" on the section.
     RemovingSettings,
@@ -61,11 +65,10 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failu
         Doing::Reading => return Err(sections::closed(GIVEAWAYS)),
         Doing::ChangingSettings => is_admin || rights.can_configure,
         Doing::RemovingSettings => is_admin || rights.can_delete,
-        Doing::ChangingTemplate => {
+        Doing::ChangingTemplate | Doing::RunningDraws => {
             is_admin || rights.can_configure || manages_draws(db, member).await?
         }
-        Doing::RunningDraws => is_admin || manages_draws(db, member).await?,
-        Doing::RemovingTemplate => {
+        Doing::RemovingTemplate | Doing::RemovingFromDraws => {
             is_admin || rights.can_delete || manages_draws(db, member).await?
         }
     };
@@ -73,9 +76,10 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failu
         Ok(data_server(db, &member.guild_id).await)
     } else {
         let why = match doing {
-            Doing::ChangingTemplate | Doing::RemovingTemplate | Doing::RunningDraws => {
-                t("api.giveaways_managers_only")
-            }
+            Doing::ChangingTemplate
+            | Doing::RemovingTemplate
+            | Doing::RunningDraws
+            | Doing::RemovingFromDraws => t("api.giveaways_managers_only"),
             _ => t("api.admins_only"),
         };
         Err(Failure::refused(StatusCode::FORBIDDEN, &why))

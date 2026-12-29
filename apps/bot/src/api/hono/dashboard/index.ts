@@ -32,7 +32,6 @@ import { createAutomodSimulationRouter } from '../../routes/dashboard/automodSim
 import { createLogsApiRouter } from '../../routes/dashboard/modules/logsApi.js';
 import { createModuleToggleRouter } from '../../routes/dashboard/modules/modules.js';
 import { createMcpKeysRouter } from '../../routes/dashboard/mcp.js';
-import { createAiAssistRouter } from '../../routes/dashboard/aiAssist.js';
 import { createSatisfactionRouter } from '../../routes/dashboard/satisfaction.js';
 
 export function createDashboardRouter(client: Client) {
@@ -41,7 +40,6 @@ export function createDashboardRouter(client: Client) {
   router.route('/', createSatisfactionRouter(client));
 
   router.route('/', createMcpKeysRouter(client));
-  router.route('/', createAiAssistRouter(client));
   router.route('/', createModuleToggleRouter(client));
   router.route('/', createLogsApiRouter(client));
   router.route('/', createAutomodSimulationRouter(client));

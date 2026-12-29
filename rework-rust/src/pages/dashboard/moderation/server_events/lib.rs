@@ -36,6 +36,7 @@ const TEMPLATE: &str = "pages/dashboard/moderation/server_events.html";
 const PART: &str = "pages/dashboard/moderation/_server_events_content.html";
 
 const PATH: &str = "/events";
+const TOURNAMENTS: &str = "/tournaments";
 const MODULE: &str = "events";
 
 const TEXTS: &[&str] = &[
@@ -73,6 +74,8 @@ struct EventsPage {
     is_off: bool,
     module: PageModule,
     address: String,
+    /// The page of the other tab.
+    tournaments: String,
     /// The filter, as the buttons add it to their address.
     query: String,
     /// `None` when the events can't be read.
@@ -174,6 +177,7 @@ async fn show(
             .map(KindCard::of)
             .collect(),
         address: link_to(id, PATH),
+        tournaments: link_to(id, TOURNAMENTS),
         query: shown.query(),
         form: request.form(NewEvent::NAME),
         text: kept_texts(TEXTS),

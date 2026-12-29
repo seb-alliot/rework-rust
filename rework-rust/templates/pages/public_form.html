@@ -90,7 +90,10 @@
                             <div class="pf-fields"
                                  data-section="{{ loop.index0 }}"
                                  {% if not loop.first %}hidden{% endif %}>
-                                {% for question in section.questions %}{{ <public_question question={question} pick={text.pfm_select} email_hint={text.pfm_email_ph} /> }}{% endfor %}
+                                {% if section.has_required %}
+                                    <p class="pf-legend">{{ text.a11y_required_legend }}</p>
+                                {% endif %}
+                                {% for question in section.questions %}{{ <public_question question={question} pick={text.pfm_select} email_hint={text.pfm_email_ph} required={text.a11y_required} /> }}{% endfor %}
                             </div>
                         {% endfor %}
                         <div class="pf-refusal" data-form-refusal role="alert" hidden></div>

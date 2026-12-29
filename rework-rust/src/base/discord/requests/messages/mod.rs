@@ -2,6 +2,7 @@
 //!
 //! Every message goes through `as_containers`, as `patchV2.ts` does in the bot:
 //! its embeds become containers, and it notifies nobody unless it says so.
+pub mod action_card;
 mod as_containers;
 pub mod components;
 mod embed;

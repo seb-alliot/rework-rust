@@ -78,23 +78,17 @@ async fn answers_of(db: &ADb, event_id: &str) -> Result<HashMap<String, Vec<Answ
     Ok(answers)
 }
 
-/// The question the statistics are about: the one running, the last one over
-/// while nobody answered the running one yet, else the last of the quiz.
-fn shown_question(
-    questions: &[Question],
-    answers_given_to: impl Fn(&Question) -> usize,
-) -> Option<&Question> {
-    let is_over = |question: &&Question| question.status == EventStatus::Completed;
+/// The question the statistics are about: the one running, even before its first answer,
+/// else the last one over, else the first of the quiz.
+fn shown_question(questions: &[Question]) -> Option<&Question> {
     let running = questions
         .iter()
         .find(|question| question.status == EventStatus::Ongoing);
-    match running {
-        Some(running) if answers_given_to(running) == 0 => {
-            Some(questions.iter().rev().find(is_over).unwrap_or(running))
-        }
-        Some(running) => Some(running),
-        None => questions.iter().find(is_over).or(questions.last()),
-    }
+    let over = || {
+        let mut latest = questions.iter().rev();
+        latest.find(|question| question.status == EventStatus::Completed)
+    };
+    running.or_else(over).or(questions.first())
 }
 
 #[derive(Serialize)]
@@ -192,7 +186,7 @@ pub(super) async fn of_quiz(db: &ADb, event_id: &str) -> Result<Option<Quiz>, Db
         .all(db);
     let (questions, answers) = tokio::try_join!(questions, answers_of(db, event_id))?;
     let answers_to = |question: &Question| answers.get(&question.id).map_or(&[][..], Vec::as_slice);
-    let Some(shown) = shown_question(&questions, |question| answers_to(question).len()) else {
+    let Some(shown) = shown_question(&questions) else {
         return Ok(None);
     };
 

@@ -2,7 +2,10 @@
 //! Discord's newer messages.
 use runique::prelude::Serialize;
 
-use super::menus::Menu;
+use super::{
+    action_card::{MenuGroup, OverflowMenu},
+    menus::Menu,
+};
 use crate::{requests::Kind, server_content::emojis::PartialEmoji};
 
 /// One part of a message.
@@ -11,6 +14,7 @@ use crate::{requests::Kind, server_content::emojis::PartialEmoji};
 pub enum Component {
     Buttons(Row<Button>),
     Choices(Row<Menu>),
+    Actions(Row<Action>),
     Section(Section),
     Text(Text),
     Gallery(Gallery),
@@ -26,6 +30,17 @@ impl Component {
 
     pub fn menu(menu: Menu) -> Self {
         Self::Choices(Row::of(vec![menu]))
+    }
+
+    /// Buttons, then the menu of what else can be done; `None` when there is neither.
+    /// Discord only takes the menu in its newer messages.
+    pub fn actions(buttons: Vec<Button>, mut menu: Vec<MenuGroup>) -> Option<Self> {
+        menu.retain(|group| !group.is_empty());
+        let mut actions: Vec<Action> = buttons.into_iter().map(Action::Button).collect();
+        if !menu.is_empty() {
+            actions.push(Action::Menu(OverflowMenu::of(menu)));
+        }
+        (!actions.is_empty()).then(|| Self::Actions(Row::of(actions)))
     }
 
     pub fn text(content: impl Into<String>) -> Self {
@@ -100,6 +115,14 @@ impl<T> Row<T> {
             components,
         }
     }
+}
+
+/// What a row of actions holds.
+#[derive(Clone, Serialize)]
+#[serde(untagged)]
+pub enum Action {
+    Button(Button),
+    Menu(OverflowMenu),
 }
 
 /// How a button looks, under Discord's numbers.

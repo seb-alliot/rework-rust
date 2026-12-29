@@ -1917,5 +1917,10 @@
   "ai_model_invalid": "Invalid model.",
   "ai_limit_invalid": "Invalid limit.",
   "ai_module_unknown": "Unknown module.",
-  "ai_model_needed": "Choose this key's model first."
+  "ai_model_needed": "Choose this key's model first.",
+  "welcome_card_invalid": "Invalid card: colors must be #RRGGBB, with 20 elements at most.",
+  "giveaway_not_entered": "This member isn't taking part in this giveaway",
+  "archipelago_forbidden": "You don't have the required permissions",
+  "archipelago_no_sea": "No sea is open",
+  "archipelago_channel_missing": "This channel no longer exists on the server"
 }

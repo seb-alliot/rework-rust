@@ -1,8 +1,10 @@
 //! `/dashboard/{guild_id}/giveaways`: contests the members join in one click
 //! and the bot draws the winners of. `/modeles` keeps contests ready under a
 //! name; `/configuration` says who runs them, who may join and what the
-//! announcement looks like.
+//! announcement looks like. `?participants={id}` opens the list of those who entered a
+//! contest.
 mod contests;
+mod entrants;
 mod form_choices;
 mod known;
 mod routes;
@@ -14,7 +16,9 @@ mod writes;
 pub use routes::routes;
 use runique::chrono_tz::Tz;
 use runique::{
-    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+    axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
+    prelude::*,
 };
 
 use base_settings::SETTINGS;
@@ -28,6 +32,7 @@ use dashboard_frame::{
         server_choices,
     },
 };
+use entrants::{EntrantsAsked, EntrantsWindow};
 use form_choices::Choices;
 use guild_giveaways::{self as giveaways, prize_items, saved_settings};
 use known::{Known, Said};
@@ -41,8 +46,8 @@ use tools::{
     writing::translated_texts::{Texts, text, text_with, texts},
 };
 pub use writes::{
-    add_template, apply_saved, change_contest, change_template, launch, new_bonus, remove_saved,
-    remove_template, rename_saved, save_settings,
+    add_template, apply_saved, change_contest, change_entrant, change_template, launch, new_bonus,
+    remove_saved, remove_template, rename_saved, save_settings,
 };
 
 const TEMPLATE: &str = "pages/dashboard/community/giveaways.html";
@@ -100,6 +105,8 @@ struct GiveawaysPage {
     /// Read without an account.
     public_address: String,
     shown: Shown,
+    /// Who entered the contest asked for.
+    entrants: Option<EntrantsWindow>,
     known: Known,
     said: Said,
     choices: Choices,
@@ -175,19 +182,30 @@ struct Bonus {
 pub async fn giveaways(
     Extension(engine): Extension<AEngine>,
     asked: Result<Path<Asked>, PathRejection>,
+    window: Result<Query<EntrantsAsked>, QueryRejection>,
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     let asked = asked.ok().and_then(|Path(Asked { tab })| tab);
-    show(&engine, &visit, request, &asked.unwrap_or_default()).await
+    let Query(window) = window.unwrap_or_default();
+    show(
+        &engine,
+        &visit,
+        request,
+        &asked.unwrap_or_default(),
+        &window,
+    )
+    .await
 }
 
-/// The tab `name`: the whole page, or its part alone when htmx asks.
+/// The tab `name` with the `window` asked over it: the whole page, or its part alone when
+/// htmx asks.
 async fn show(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
     name: &str,
+    window: &EntrantsAsked,
 ) -> Result<Response, Failure> {
     let (shell, zone, contests, settings, templates, presets, items, channels, roles) = tokio::join!(
         page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
@@ -232,6 +250,12 @@ async fn show(
         zone,
     });
     let files = MemberFiles::of(visit, &state);
+    let entrants = match window.contest(&contests) {
+        Some(contest) if tab == Tab::Contests && !state.is_off(MODULE) => {
+            Some(window.window(visit, &files, contest).await)
+        }
+        _ => None,
+    };
     let shown = Shown::in_tab(tab, contests, &known, &files, &zone);
     let page = GiveawaysPage {
         is_off: state.is_off(MODULE),
@@ -255,6 +279,7 @@ async fn show(
         address,
         public_address: format!("{}/{}{PATH}", SETTINGS.dashboard_url, visit.guild_id()),
         shown,
+        entrants,
         known,
         said: Said::all(),
         choices: Choices::all(),

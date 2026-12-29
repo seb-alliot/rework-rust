@@ -1,7 +1,7 @@
 // `/form/{id}` (`pages/public_form.html`): shows one section at a time, checks the
 // answers and sends them.
 import { dressForm, filled } from 'kotbo/public-look';
-import { answerOf, answersIn, mark, questionsIn, sendAnswers } from '../../shared/public/form_answers.js';
+import { answerOf, answersIn, focusFirstWrong, mark, questionsIn, sendAnswers } from '../../shared/public/form_answers.js';
 
 const root = document.querySelector('.pf-root');
 const said = JSON.parse(root.dataset.said);
@@ -30,12 +30,13 @@ function wrongWith(question) {
 }
 
 function check() {
-  const wrongs = questionsIn(sections[section]).map((question) => {
+  const wrongs = questionsIn(sections[section]).filter((question) => {
     const why = wrongWith(question);
     mark(question, why);
     return why;
   });
-  return !wrongs.some(Boolean);
+  focusFirstWrong(wrongs);
+  return !wrongs.length;
 }
 
 /** An answer may send to another section than the next one. */

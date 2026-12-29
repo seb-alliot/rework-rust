@@ -7,13 +7,15 @@ use runique::{
 };
 
 use super::{MODULE, PATH, page_texts::TEXTS};
-use base_bot::relay::Refusal;
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    communication::answers::from_bot,
+    community::bot_deeds::done_by,
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
+use guild_core::access::Own;
+use guild_economy::archipelago::purses;
 use tools::{
+    answers::route_answers::{path_with, read_answer},
     forms::htmx_forms::{check_token, is_from_htmx, refused, saved_form, sent_field},
     page::page_links::link_to,
     writing::translated_texts::{Texts, number, text, text_with, texts},
@@ -21,8 +23,8 @@ use tools::{
 
 const TEMPLATE: &str = "pages/dashboard/economy/_archipelago_balance.html";
 
-/// The most given or taken at once: `ARCHIPELAGO_GRANT_MAX` of `packages/shared`.
-pub(super) const MOST: i64 = 10_000;
+/// The most given or taken at once.
+pub(super) const MOST: i64 = purses::MOST as i64;
 
 #[derive(Default, Deserialize)]
 pub struct Asked {
@@ -30,7 +32,6 @@ pub struct Asked {
     member: String,
 }
 
-/// What the bot answers.
 #[derive(Deserialize)]
 struct Purse {
     doubloons: i64,
@@ -49,12 +50,6 @@ struct BalancePart {
     text: Texts,
 }
 
-/// `None` for what can't be the id of a member: it goes in an address.
-fn path_of(member: &str) -> Option<String> {
-    let is_id = !member.is_empty() && member.bytes().all(|byte| byte.is_ascii_digit());
-    is_id.then(|| format!("{PATH}/purses/{member}"))
-}
-
 /// `GET /archipelago/purse?member={id}`
 pub async fn show_balance(
     visit: Visit,
@@ -62,9 +57,9 @@ pub async fn show_balance(
     request: Page,
 ) -> Response {
     let Query(asked) = asked.unwrap_or_default();
-    let purse = match path_of(&asked.member) {
-        Some(path) => visit.ask_bot::<Purse>(&path).await,
-        None => None,
+    let purse = match path_with("user_id", &asked.member) {
+        Ok(sailor) => read_answer(purses::read(visit.engine(), visit.member.clone(), sailor)).await,
+        Err(_) => None,
     };
     shown(request, purse.as_ref())
 }
@@ -78,16 +73,14 @@ pub async fn change_balance(OwnVisit(visit): OwnVisit, request: Page) -> Result<
     } else {
         amount
     };
-    let Some(path) = path_of(sent_field(&request, "member")) else {
-        return Ok(refuse(&visit, &request, "api_err_arc_bad_member").await);
-    };
-    let sent = visit
-        .send_to_bot(Method::POST, &path, &json!({ "amount": amount }))
-        .await;
+    let sailor = path_with("user_id", sent_field(&request, "member"))?;
+    let member = Own(visit.member.clone());
+    let body = JsonBody(json!({ "amount": amount }));
+    let changed = done_by(purses::change(visit.engine(), member, sailor, body)).await;
     let back = link_to(visit.guild_id(), PATH);
-    let answer = match sent {
+    let answer = match changed {
         Ok(answer) => answer,
-        Err(refusal) => return Ok(say_why(&request, refusal, &back).await),
+        Err(failure) => return Ok(refused(&request, failure, &back).await),
     };
     if !is_from_htmx(&request.headers) {
         success!(request.notices => text("arcp_purse_done"));
@@ -97,15 +90,6 @@ pub async fn change_balance(OwnVisit(visit): OwnVisit, request: Page) -> Result<
         .as_i64()
         .map(|doubloons| Purse { doubloons });
     Ok(saved_form(shown(request, purse.as_ref())))
-}
-
-async fn refuse(visit: &Visit, request: &Page, why: &str) -> Response {
-    let failure = Failure::refused(StatusCode::BAD_REQUEST, &text(why));
-    refused(request, failure, &link_to(visit.guild_id(), PATH)).await
-}
-
-async fn say_why(request: &Page, refusal: Refusal, back: &str) -> Response {
-    refused(request, from_bot(refusal), back).await
 }
 
 fn shown(request: Page, purse: Option<&Purse>) -> Response {

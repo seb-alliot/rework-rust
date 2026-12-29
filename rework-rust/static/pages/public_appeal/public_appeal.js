@@ -2,7 +2,7 @@
 // for, what is said of each, and what is sent to the staff.
 import { onPart } from 'kotbo/page';
 import { dressForm } from 'kotbo/public-look';
-import { answerOf, answersIn, answerWith, mark, questionsIn, sendAnswers } from '../../shared/public/form_answers.js';
+import { answerOf, answersIn, answerWith, focusFirstWrong, mark, questionsIn, sendAnswers } from '../../shared/public/form_answers.js';
 import { reasonIn } from '../../shared/server/refused_reason.js';
 
 const root = document.querySelector('.pf-root');
@@ -38,6 +38,9 @@ onPart('[data-appeal-form]', (page) => {
   /** What was answered in the forms shown so far: they may share questions. */
   const answers = {};
   let shown = forms.find((form) => !form.hidden);
+  /** What the asterisks mean, when something is required. */
+  const showLegend = () => { part('legend').hidden = mustPick === undefined && !shown.querySelector('[data-required]'); };
+  showLegend();
 
   /** A warning doesn't ask what a ban asks: the forms come in the order the bot reads. */
   function showForm() {
@@ -50,6 +53,7 @@ onPart('[data-appeal-form]', (page) => {
     next.hidden = false;
     shown = next;
     dress(shown);
+    showLegend();
   }
 
   page.addEventListener('change', ({ target }) => {
@@ -75,7 +79,7 @@ onPart('[data-appeal-form]', (page) => {
       mark(question, isMissing ? said.pa_field_required : '');
       return isMissing;
     });
-    if (missing.length) return undefined;
+    if (missing.length) return focusFirstWrong(missing);
     const statements = Object.fromEntries(picked().map((sanction) => [sanction.dataset.sanction, sanction.querySelector('textarea').value]));
     return sendAnswers(page.querySelector('[data-sends-answers]'), { answers: { ...answers, ...answersIn(shown) }, statements }, {
       button,

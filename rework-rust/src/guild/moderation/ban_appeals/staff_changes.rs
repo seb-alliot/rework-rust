@@ -11,6 +11,7 @@ use runique::{
 };
 
 use super::{
+    BAN_APPEALS,
     appeals::{AppealInPath, ShownAppeal},
     decisions::{Decision, Judgement, decide as decide_appeal, items::judge_one},
     enter, more_info, remove_from_blacklist, save_settings,
@@ -22,7 +23,10 @@ use entities_sanctions::{
     ban_appeal::Model as Appeal,
     ban_appeal_sanction::{AppealItemOutcome, Model as Contested},
 };
-use guild_core::access::{InGuild, Own};
+use guild_core::{
+    access::{InGuild, Own},
+    features::{rights::Rights, sections::Sections},
+};
 
 fn refused(status: StatusCode, why: &str) -> Failure {
     Failure::refused(status, &t(why))
@@ -34,10 +38,7 @@ pub async fn write_settings(
     Own(member): Own,
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
-    enter(&engine.db, &member).await?;
-    if !member.access.can_manage_settings() {
-        return Err(refused(StatusCode::FORBIDDEN, "api.appeals_admins_only"));
-    }
+    enter_with(&engine.db, &member, |rights| rights.can_configure).await?;
     if !sent.is_object() {
         return Err(refused(StatusCode::BAD_REQUEST, "api.body_empty"));
     }
@@ -50,13 +51,27 @@ pub struct MemberInPath {
     user_id: String,
 }
 
+/// Refuses those who neither administer the dashboard nor hold `right` on the appeals:
+/// moderating them isn't enough.
+async fn enter_with(db: &ADb, member: &InGuild, right: fn(&Rights) -> bool) -> Result<(), Failure> {
+    if member.access.can_manage_settings() {
+        return Ok(());
+    }
+    let sections = Sections::of_any_module(db, member).await?;
+    if right(&sections.rights(BAN_APPEALS)) {
+        Ok(())
+    } else {
+        Err(refused(StatusCode::FORBIDDEN, "api.appeals_admins_only"))
+    }
+}
+
 /// `DELETE /appeals/blacklist/{user_id}`
 pub async fn allow_again(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
     Path(MemberInPath { user_id }): Path<MemberInPath>,
 ) -> Result<Response, Failure> {
-    enter(&engine.db, &member).await?;
+    enter_with(&engine.db, &member, |rights| rights.can_delete).await?;
     remove_from_blacklist(&engine, &member, &user_id).await?;
     Ok(Json(json!({ "ok": true })).into_response())
 }

@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use super::{bad_request, check_chosen, enter, messages};
+use super::{bad_request, card_design, check_chosen, enter, messages};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::{
     db::read_column,
@@ -38,7 +38,9 @@ const LONGEST_EMOJI: usize = 8;
 
 const CHANNELS: [&str; 3] = ["welcomeChannelId", "leaveChannelId", "boostChannelId"];
 const ROLES: [&str; 3] = ["joinRoleId", "tagAutoRoleId", "statusScanRoleId"];
-const KEPT_AS_SENT: [&str; 14] = [
+/// The cards drawn in the editor.
+const DESIGNS: [&str; 3] = ["welcomeCardDesign", "leaveCardDesign", "boostCardDesign"];
+const KEPT_AS_SENT: [&str; 16] = [
     "welcomeEnabled",
     "welcomeMessage",
     "welcomeImageEnabled",
@@ -47,6 +49,8 @@ const KEPT_AS_SENT: [&str; 14] = [
     "welcomeDeleteOnLeave",
     "leaveEnabled",
     "leaveMessage",
+    "leaveImageEnabled",
+    "leaveImageUrl",
     "boostEnabled",
     "boostMessage",
     "boostImageEnabled",
@@ -102,6 +106,13 @@ pub async fn save(
             return Err(bad_request("api.arrival_role_refused"));
         }
     }
+    // `null` gives the usual card back; any other drawing is right as a whole.
+    for name in DESIGNS {
+        if let Some(design) = sent.get_mut(name).filter(|design| !design.is_null()) {
+            *design = card_design::checked(design)
+                .ok_or_else(|| bad_request("api.welcome_card_invalid"))?;
+        }
+    }
     correct(&mut sent);
 
     let current = messages::settings_of(db, guild_id).await?;
@@ -148,6 +159,7 @@ fn correct(sent: &mut Map<String, Value>) {
                 corrected.contains(&name)
                     || CHANNELS.contains(&name)
                     || ROLES.contains(&name)
+                    || DESIGNS.contains(&name)
                     || KEPT_AS_SENT.contains(&name)
             }
         }

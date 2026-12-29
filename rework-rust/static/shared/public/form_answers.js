@@ -50,6 +50,15 @@ export function mark(question, why = '') {
   question.classList.toggle('pf-field--wrong', Boolean(why));
   error.textContent = why;
   error.hidden = !why;
+  // Several boxes have none: their group is told by its error alone.
+  const field = question.querySelector('.pf-input');
+  if (why) field?.setAttribute('aria-invalid', 'true');
+  else field?.removeAttribute('aria-invalid');
+}
+
+/** Puts the focus in the first of `questions` whose answer was marked wrong. */
+export function focusFirstWrong(questions) {
+  questions.find((question) => question.matches('.pf-field--wrong'))?.querySelector('input, select, textarea')?.focus();
 }
 
 /**

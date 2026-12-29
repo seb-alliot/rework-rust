@@ -1,5 +1,7 @@
 //! The texts the templates read.
 pub const TEXTS: &[&str] = &[
+    "a11y_required",
+    "a11y_required_legend",
     "common_reason_fill_field",
     "pa_already_pending",
     "pa_already_pending_desc",

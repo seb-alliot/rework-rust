@@ -11,10 +11,14 @@
     {% if events.is_off %}
         {{ <module_off module={events.module} title={text.ev_page_title} /> }}
     {% elif not events.content %}
-        {% <section_card flush={true}> %}{{ <empty_state title={text.home_no_data} icon="zap" /> }}{% </section_card> %}
+        <div class="stack">
+            {{ <events_tabs events={events.address} tournaments={events.tournaments} /> }}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.home_no_data} icon="zap" /> }}{% </section_card> %}
+        </div>
     {% else %}
         {% set content = events.content %}
         <div class="stack">
+            {{ <events_tabs events={events.address} tournaments={events.tournaments} /> }}
             <div class="kpi-tiles">
                 {{ <kpi_tile label={text.ev_total_events} value={content.total} /> }}
                 {{ <kpi_tile label={text.ev_ongoing_events} value={content.ongoing} /> }}

@@ -25,7 +25,10 @@
             {% if card.description %}<p class="giveaway-card__description">{{ card.description }}</p>{% endif %}
         </div>
         <div class="giveaway-card__counts">
-            <span class="giveaway-card__count giveaway-card__count--joined">{{ <icon name="users" size={10} /> }}{{ card.participants }}</span>
+            <a class="giveaway-card__count giveaway-card__count--joined"
+               href="{{ address }}?participants={{ card.id }}"
+               title="{{ text.giv_part_open }}"
+               hx-boost="true">{{ <icon name="users" size={10} /> }}{{ card.participants }}</a>
             <span class="giveaway-card__count giveaway-card__count--wanted">{{ <icon name="crown" size={10} /> }}{{ card.wanted }}</span>
         </div>
         {% if card.is_over %}

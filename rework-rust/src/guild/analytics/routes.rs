@@ -1,7 +1,7 @@
 //! The addresses this crate answers, under `/api/dashboard/guilds/{guild_id}`.
 use runique::prelude::*;
 
-use super::{advanced, predictions, pulse};
+use super::{advanced, predictions, pulse, written_report};
 use crate::{
     activity::{
         activity_breakdown, activity_by_day, activity_by_hour, activity_heatmap, activity_rankings,
@@ -9,7 +9,8 @@ use crate::{
     },
     channels::{category_sheet, channel_health, channel_sheet, channel_tree, role_menu_clicks},
     conversation::{
-        climate, concentration, interactions, network, posted_content, response_times, rising_words,
+        climate, concentration, interactions, mass_mentions, network, posted_content,
+        response_times, rising_words,
     },
     headcount::{
         arrival_funnel, boosts, growth_and_retention, growth_sources, invitations, life_cycle,
@@ -59,6 +60,7 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/analytics/invites" => get(invitations::read), name = "analytics_invites",
         "/api/dashboard/guilds/{guild_id}/analytics/channels/{channel_id}" => get(channel_sheet::read), name = "analytics_channel",
         "/api/dashboard/guilds/{guild_id}/analytics/interactions" => get(interactions::read), name = "analytics_interactions",
+        "/api/dashboard/guilds/{guild_id}/analytics/ai-report" => post(written_report::write), name = "analytics_ai_report",
         "/api/dashboard/guilds/{guild_id}/analytics/share" => post(shared_report::share), name = "analytics_share",
         "/api/dashboard/guilds/{guild_id}/analytics/activity/hourly" => get(activity_by_hour::read), name = "analytics_by_hour",
         "/api/dashboard/guilds/{guild_id}/analytics/activity/rankings" => get(activity_rankings::read), name = "analytics_rankings",
@@ -67,6 +69,7 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/analytics/audience/cohorts" => get(newcomer_cohorts::read), name = "analytics_cohorts",
         "/api/dashboard/guilds/{guild_id}/analytics/conversation/responses" => get(response_times::read), name = "analytics_response_times",
         "/api/dashboard/guilds/{guild_id}/analytics/conversation/concentration" => get(concentration::read), name = "analytics_concentration",
+        "/api/dashboard/guilds/{guild_id}/analytics/conversation/mentions" => get(mass_mentions::read), name = "analytics_mass_mentions",
         "/api/dashboard/guilds/{guild_id}/analytics/commands/stats" => get(commands::read), name = "analytics_commands",
         "/api/dashboard/guilds/{guild_id}/analytics/climate" => get(climate::read), name = "analytics_climate",
         "/api/dashboard/guilds/{guild_id}/analytics/insights/growth" => get(growth_sources::read), name = "analytics_growth_sources",

@@ -11,20 +11,15 @@ use dashboard_frame::{
     layout::page_frame,
     visit::member_visit::{Visit, render_page},
 };
+use guild_economy::archipelago::chart::{self as shown_sea, Asked};
 use tools::{
+    answers::route_answers::read_answer,
     page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
 
 const CHART: &str = "pages/dashboard/economy/_archipelago_chart.html";
 const LIFE: &str = "pages/dashboard/economy/_archipelago_life.html";
-
-/// `?fog=off`: the whole sea, for who changes the settings.
-#[derive(Default, Deserialize)]
-pub struct Asked {
-    #[serde(default)]
-    fog: String,
-}
 
 #[derive(Serialize)]
 pub(super) struct Chart {
@@ -33,7 +28,7 @@ pub(super) struct Chart {
     /// The same without the fog, or with it; empty for who can't lift it.
     other: String,
     image: String,
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read, or no sea was opened.
     life: Option<Value>,
 }
 
@@ -51,10 +46,12 @@ impl Chart {
         let at =
             |path: &str, is_foggy: bool| link_to(id, &format!("{PATH}/{path}{}", asking(is_foggy)));
         let fog = asking(is_foggy);
-        let mut life = visit
-            .ask_bot::<Value>(&format!("{PATH}/chart{fog}"))
-            .await
-            .filter(Value::is_object);
+        let asked = Asked {
+            fog: if is_foggy { "" } else { "off" }.to_string(),
+        };
+        let member = visit.member.clone();
+        let life = shown_sea::read(visit.engine(), member, Query(asked));
+        let mut life = read_answer::<Value>(life).await.filter(Value::is_object);
         if let Some(life) = &mut life {
             life["address"] = at("life", is_foggy).into();
         }
@@ -93,8 +90,8 @@ pub async fn whole_chart(
     Ok(shown(request, CHART, chart.liftable(may_lift)))
 }
 
-/// `GET /archipelago/life`: where the boats are now. Without an answer of the bot, those
-/// of the page stay.
+/// `GET /archipelago/life`: where the boats are now. When they can't be read, those of
+/// the page stay.
 pub async fn life_alone(
     visit: Visit,
     asked: Result<Query<Asked>, QueryRejection>,

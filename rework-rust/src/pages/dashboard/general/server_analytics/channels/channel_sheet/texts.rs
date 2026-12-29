@@ -70,4 +70,5 @@ pub const TEXTS: &[&str] = &[
     "dui_reply",
     "dui_reply_unavailable",
     "dui_spoiler",
+    "tkt2_transcript",
 ];

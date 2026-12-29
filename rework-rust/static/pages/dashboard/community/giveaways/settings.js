@@ -43,6 +43,8 @@ function written() {
     clanBonusEnabled: fields.clanBonusEnabled.checked,
     clanBonusWeight: number(fields.clanBonusWeight),
     showBonusRoles: fields.showBonusRoles.checked,
+    showParticipantCount: fields.showParticipantCount.checked,
+    showParticipantsButton: fields.showParticipantsButton.checked,
     defaultChannelId: fields.defaultChannelId.value || null,
   };
 }

@@ -13,24 +13,19 @@ pub struct StatsAnswer {
 #[serde(rename_all = "camelCase")]
 pub struct Stats {
     pub question_id: Option<String>,
-    pub question_text: Option<String>,
-    distribution: Option<HashMap<String, Value>>,
-    #[serde(default)]
-    pub latest_responses: Vec<Given>,
     #[serde(default)]
     pub responses: Vec<Given>,
     #[serde(default)]
     pub challenges: Vec<Solved>,
 }
 
-/// What a player answered.
+/// What a player answered to that question.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Given {
     pub user_id: String,
     #[serde(default)]
     pub option_index: i64,
-    pub option_label: Option<String>,
     #[serde(default)]
     pub is_correct: bool,
 }
@@ -56,24 +51,6 @@ pub struct Solve {
     #[serde(default)]
     pub username: String,
     pub solved_at: Option<DateTime<Utc>>,
-}
-
-impl Stats {
-    /// How many chose each option, the first option first.
-    pub fn chosen(&self) -> Vec<i64> {
-        let Some(distribution) = &self.distribution else {
-            return Vec::new();
-        };
-        let mut counts: Vec<(u32, i64)> = distribution
-            .iter()
-            .map(|(option, count)| {
-                let count = count.as_f64().map_or(0, |count| count as i64);
-                (option.parse().unwrap_or(u32::MAX), count)
-            })
-            .collect();
-        counts.sort_by_key(|(option, _)| *option);
-        counts.into_iter().map(|(_, count)| count).collect()
-    }
 }
 
 /// `/events/{id}/registrations`.

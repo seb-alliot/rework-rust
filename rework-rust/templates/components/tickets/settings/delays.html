@@ -143,12 +143,39 @@
     {% </list_group> %}
 </section>
 {% endcomponent tkc_section_inactivity %}
+{# Two times of a day of the settings, a slot of `settings/support_hours.rs`. #}
+{% component tkc_hours_slot(day, place: string, from: string = "", to: string = "") %}
+<span class="tkc-day__slot" data-row data-hours-slot>
+    <input class="input"
+           type="time"
+           name="{{ day.field }}_{{ place }}_from"
+           value="{{ from }}"
+           aria-label="{{ day.opens }}">
+    <input class="input"
+           type="time"
+           name="{{ day.field }}_{{ place }}_to"
+           value="{{ to }}"
+           aria-label="{{ day.closes }}">
+    <button class="btn btn-secondary btn-sm"
+            type="button"
+            data-removes
+            aria-label="{{ day.removes }}">×</button>
+</span>
+{% endcomponent tkc_hours_slot %}
 {% component tkc_section_hours(settings, text) %}
 {% set s = settings %}{% set v = settings.values %}
 <section class="tkc-section"
          data-section="hours"
          {% if s.section != "hours" %}hidden{% endif %}>
     {{ <tkc_head title={text.tkh_section_title} description={text.tkh_section_desc} badge="hours" /> }}
+    <div class="tkc-hours__auto">
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-hours-of-staff="{{ s.hours_of_staff }}"
+                data-done="{{ text.tkh_auto_done }}"
+                data-empty="{{ text.tkh_auto_empty }}">{{ text.tkh_auto }}</button>
+        <span>{{ text.tkh_auto_desc }}</span>
+    </div>
     {% <list_group title={text.tkh_group_days}> %}
     {% for day in s.days %}
         {% <settings_row label={day.name}> %}
@@ -156,17 +183,17 @@
             <span class="tkc-day__times"
                   data-when="{{ day.field }}_open"
                   data-is="on"
-                  data-stays-sent>
-                <input class="input"
-                       type="time"
-                       name="{{ day.field }}_from"
-                       value="{{ day.from }}"
-                       aria-label="{{ day.opens }}">
-                <input class="input"
-                       type="time"
-                       name="{{ day.field }}_to"
-                       value="{{ day.to }}"
-                       aria-label="{{ day.closes }}">
+                  data-stays-sent
+                  data-rows
+                  data-least="1"
+                  data-most="{{ s.most_slots_a_day }}"
+                  data-hours-of="{{ day.number }}">
+                {% for slot in day.slots %}{{ <tkc_hours_slot day={day} place={"" ~ loop.index} from={slot.from} to={slot.to} /> }}{% endfor %}
+                <template>{{ <tkc_hours_slot day={day} place="NEW" /> }}</template>
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-adds
+                        aria-label="{{ day.adds }}">{{ text.tkh_add_slot }}</button>
             </span>
             <input class="toggle"
                    type="checkbox"

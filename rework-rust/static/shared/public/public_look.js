@@ -15,7 +15,7 @@ export function adoptCss(name, css) {
   sheets.get(name).replaceSync(String(css ?? '').replace(/</g, ''));
 }
 
-const FORM_VARS = ['--form-color', '--form-bg', '--form-card', '--form-text', '--form-font', '--form-radius', 'background', 'font-family'];
+const FORM_VARS = ['--form-color', '--form-on-color', '--form-bg', '--form-card', '--form-text', '--form-font', '--form-radius', 'background', 'font-family'];
 
 /** The rules of a form's theme, before its own CSS which may change them all. */
 function formRules(theme) {
@@ -32,12 +32,28 @@ function formRules(theme) {
   return rules.join('\n');
 }
 
+/** The red, green and blue of a color written `#rgb` or `#rrggbb`, from 0 to 1. */
+function lightsOf(color) {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})/i.exec(String(color).trim())?.[1];
+  if (!hex) return null;
+  const full = hex.length === 3 ? hex.replace(/./g, (c) => c + c) : hex;
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
+}
+
+/** White as long as it reads on `accent` (4.5 to 1, as WCAG counts), else black. */
+function textOnAccent(accent) {
+  const [r, g, b] = (lightsOf(accent) ?? [0, 0, 0]).map((light) => (light <= 0.04045 ? light / 12.92 : ((light + 0.055) / 1.055) ** 2.4));
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5 ? '#ffffff' : '#000000';
+}
+
 /** Dresses `root` (`.pf-root`) with a form's `theme` and its own `css`. */
 export function dressForm(root, theme, accent, css) {
   for (const name of FORM_VARS) root.style.removeProperty(name);
   const look = theme ?? {};
   const set = (name, value) => root.style.setProperty(name, value);
-  set('--form-color', look.accentColor || accent || '#6366f1');
+  const color = look.accentColor || accent || '#6366f1';
+  set('--form-color', color);
+  set('--form-on-color', textOnAccent(color));
   if (look.backgroundColor) {
     set('--form-bg', look.backgroundColor);
     set('background', look.backgroundColor);
@@ -54,10 +70,9 @@ export function dressForm(root, theme, accent, css) {
 
 /** White or nearly black, whichever is read on `color`. */
 function readableOn(color) {
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})/i.exec(String(color).trim())?.[1];
-  if (!hex) return '#ffffff';
-  const full = hex.length === 3 ? hex.replace(/./g, (c) => c + c) : hex;
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
+  const lights = lightsOf(color);
+  if (!lights) return '#ffffff';
+  const [r, g, b] = lights;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? '#09090b' : '#ffffff';
 }
 

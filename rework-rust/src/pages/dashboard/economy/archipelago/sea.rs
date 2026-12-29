@@ -1,4 +1,4 @@
-//! The sea as the bot tells it, then as the page shows it.
+//! The sea as `guild_economy` tells it, then as the page shows it.
 use runique::chrono_tz::Tz;
 use runique::prelude::*;
 

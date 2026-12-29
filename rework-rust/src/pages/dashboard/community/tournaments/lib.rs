@@ -56,6 +56,7 @@ const TEMPLATE: &str = "pages/dashboard/community/tournaments.html";
 const PART: &str = "pages/dashboard/community/_tournaments_content.html";
 
 const PATH: &str = "/tournaments";
+const EVENTS: &str = "/events";
 
 const MODULE: &str = "tournaments";
 
@@ -109,6 +110,8 @@ struct TournamentsPage {
     is_off: bool,
     module: PageModule,
     address: String,
+    /// The page of the other tab.
+    events: String,
     may_manage: bool,
     content: Content,
     text: Texts,
@@ -221,6 +224,7 @@ async fn show(
         is_off: state.is_off(MODULE),
         module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         address,
+        events: link_to(visit.guild_id(), EVENTS),
         may_manage,
         content,
         text,

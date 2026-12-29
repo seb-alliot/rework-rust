@@ -3,6 +3,7 @@
 //! thread it opens to walk a newcomer through the server.
 //!
 //! The bot speaks when a member arrives; here its settings are read and written.
+mod card_design;
 mod message_changes;
 pub mod messages;
 mod routes;

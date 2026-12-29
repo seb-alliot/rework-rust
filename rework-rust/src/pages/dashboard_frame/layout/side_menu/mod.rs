@@ -205,7 +205,9 @@ impl Reader<'_> {
             name,
             icon: page.icon,
             is_hidden: page.is_hidden,
-            current: page.path == self.path,
+            // The tournaments are a tab of the events.
+            current: page.path == self.path
+                || (page.path == "/events" && self.path == "/tournaments"),
             off: module
                 .is_some_and(|module| self.state.module_states.get(&module.key) == Some(&false)),
             plan: page.plan.or_else(|| {

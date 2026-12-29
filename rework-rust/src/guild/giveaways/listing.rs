@@ -43,11 +43,11 @@ pub(crate) fn profile<'a>(user_id: &'a str, known: &'a HashMap<String, Known>) -
     }
 }
 
-fn profiles<'a>(
-    user_ids: &'a Option<Vec<String>>,
+pub(crate) fn profiles<'a>(
+    user_ids: impl IntoIterator<Item = &'a String>,
     known: &'a HashMap<String, Known>,
 ) -> Vec<Profile<'a>> {
-    let user_ids = user_ids.iter().flatten();
+    let user_ids = user_ids.into_iter();
     user_ids.map(|user_id| profile(user_id, known)).collect()
 }
 
@@ -98,8 +98,8 @@ pub async fn read(
         ListedDraw {
             row: whole_row(draw),
             creator_profile: creator.map(|id| profile(id, &known)),
-            winner_profiles: profiles(&draw.winners, &known),
-            pending_winner_profiles: profiles(&draw.pending_winners, &known),
+            winner_profiles: profiles(draw.winners.iter().flatten(), &known),
+            pending_winner_profiles: profiles(draw.pending_winners.iter().flatten(), &known),
         }
     });
     Ok(Json(CanManageAnswer {

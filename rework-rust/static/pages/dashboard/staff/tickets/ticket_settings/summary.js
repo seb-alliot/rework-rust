@@ -2,6 +2,9 @@
 // open a ticket, and the kinds offered on the web.
 import { fieldOf, fill, form, kindRows, root, texts, value } from './shown.js';
 
+/** Whether the server has the key its automatic answers need. */
+const hasKey = () => form.querySelector('[data-auto-reply]').dataset.hasKey === 'true';
+
 export function drawBadges() {
   const { active } = texts;
   const quotas = [value('ticketQuotaOpenEnabled'), value('ticketQuotaCooldownEnabled'), value('ticketQuotaPeriodEnabled'), value('ticketQuotaStaffLoadMode') !== 'OFF', value('ticketQuotaReopenEnabled')].filter(Boolean).length;
@@ -59,7 +62,7 @@ export function drawDependents() {
   const reply = form.querySelector('[data-auto-reply]');
   const toggle = reply.querySelector('.toggle');
   // The server turns it off with the key.
-  toggle.disabled = reply.dataset.hasKey !== 'true';
+  toggle.disabled = !hasKey();
   if (toggle.disabled) toggle.checked = false;
   reply.querySelector('.settings-row__description').textContent = toggle.disabled ? texts.autoNeedsKey : texts.autoReply;
 }

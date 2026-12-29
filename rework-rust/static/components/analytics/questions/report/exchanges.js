@@ -1,11 +1,12 @@
 // The reports on what is said and when: hours, content, network, answers, words, climate.
+import { labeled } from 'kotbo/labeled';
 
 /** Each view with its recipe; `kit`: what `figures.js` and `readings.js` give. */
 export function exchangeReports(kit) {
   const {
     t, fmtNumber, fmtPct, fmtDuration, minutes, num, pctOrDash, fact, compared, list, item, channel, empty,
     required, fetchChannelHealthReport, fetchHeatmapComparison, fetchContentAnalytics,
-    fetchConversationNetwork, fetchResponseTimes, fetchConcentration, fetchRisingWords, fetchClimateAnalytics,
+    fetchConversationNetwork, fetchResponseTimes, fetchMentionImpact, fetchConcentration, fetchRisingWords, fetchClimateAnalytics,
   } = kit;
 
   async function heatmapReport({ parsed, days, query }) {
@@ -68,6 +69,21 @@ export function exchangeReports(kit) {
     };
   }
 
+  /** What the hour after the mass mentions gives, against the hour before. */
+  async function mentionReport({ query }) {
+    const data = required(await fetchMentionImpact(query));
+    const all = data.total;
+    if (all.pings === 0) return empty(t('anx_mention_empty'));
+    const one = (v) => (v === null ? '–' : fmtNumber(Math.round(v * 10) / 10));
+    const change = (before, after) => `${one(before)} → ${one(after)}`;
+    const kinds = { everyone: '@everyone', here: '@here', role: t('anx_mention_role') };
+    return {
+      headline: all.compared ? fact(t('anx_mention_leaves_after'), all.leavesAfter, t('anx_mention_leaves_before', { value: num(all.leavesBefore) })) : undefined,
+      facts: [fact(t('anx_mention_count'), all.pings), fact(t('anx_mention_messages'), change(all.messagesBefore, all.messagesAfter), t('anx_mention_before_after')), fact(t('anx_mention_active'), change(all.activeBefore, all.activeAfter), t('anx_mention_before_after'))],
+      lists: [list(t('anx_mention_leaves_by_kind'), data.byKind.filter((k) => k.compared).map((k) => item(k.kind, kinds[k.kind], change(k.leavesBefore, k.leavesAfter), labeled(t('anx_mention_count'), num(k.pings)))))],
+    };
+  }
+
   return {
     heatmap: heatmapReport,
     content: contentReport,
@@ -79,7 +95,9 @@ export function exchangeReports(kit) {
     interactions: networkReport,
     social: networkReport,
 
-    responses: async ({ query }) => {
+    responses: async (request) => {
+      if (request.parsed.mentionImpact) return mentionReport(request);
+      const { query } = request;
       const data = required(await fetchResponseTimes(query));
       return {
         headline: { label: t('anx_resp_median'), value: fmtDuration(data.total.medianSec), sub: t('anx_previous_period', { value: fmtDuration(data.previous.medianSec) }) },

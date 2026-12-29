@@ -31,8 +31,19 @@
     {{ <words words={analytics.words} text={text} /> }}
 {% elif analytics.channels %}
     {{ <channel_tree tree={analytics.channels} text={text} /> }}
-{% elif analytics.responses %}
-    {{ <responses responses={analytics.responses} text={text} /> }}
+{% elif analytics.current == "responses" %}
+    <div class="anx-stack">
+        {% if analytics.responses %}
+            {{ <responses responses={analytics.responses} text={text} /> }}
+        {% else %}
+            {{ <callout text={text.an_error_generic} level="danger" /> }}
+        {% endif %}
+        {% if analytics.mass_mentions %}
+            {{ <mass_mentions mentions={analytics.mass_mentions} text={text} /> }}
+        {% else %}
+            {{ <callout text={text.an_error_generic} level="danger" /> }}
+        {% endif %}
+    </div>
 {% elif analytics.health %}
     {{ <channel_health health={analytics.health} text={text} /> }}
 {% elif analytics.concentration %}

@@ -1,7 +1,7 @@
 //! What Discord shows of an event: its message, its announcement and the event planned
-//! there. The bot writes them in French whatever the server speaks, except the texts
-//! of the seasons and of the teams.
-// Bot: eventService.ts, customEventDiscord.ts, seasonalEventService.ts.
+//! there. The bot writes them in French whatever the server speaks, except the messages
+//! of the quizzes and the texts of the seasons and of the teams.
+// Bot: eventService.ts, quizMessage.ts, customEventDiscord.ts, seasonalEventService.ts.
 pub(crate) mod announcement;
 pub(crate) mod planned_event;
 pub(crate) mod quiz_message;

@@ -81,6 +81,9 @@
                     </button>
                 </p>
             {% endif %}
+            {% if giveaways.entrants %}
+                {{ <giveaway_entrants window={giveaways.entrants} address={address} may_manage={giveaways.may_manage} text={text} /> }}
+            {% endif %}
             {% if giveaways.may_manage and shown.kind != "settings" %}
                 {{ <giveaway_form known={giveaways.known} address={address} choices={giveaways.choices} emojis={giveaways.emojis} text={text} /> }}
                 {{ <action_form id="giveaway-deeds" address={address ~ "/contests"} only_htmx={true} asks_bot={true} hidden={true} /> }}

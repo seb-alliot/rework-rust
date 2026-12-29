@@ -23,11 +23,15 @@
         </div>
     </dl>
     <img class="discord-embed-preview__image" data-part="image" alt="" hidden>
-    <div class="discord-button-message-preview__row" data-part="offer-buttons"></div>
-    <div class="discord-button-message-preview__row">
-        <span class="discord-button-message-preview__button"
-              data-part="mine-button">{{ text.lot_mine_button_default }}</span>
-    </div>
+    <div class="discord-button-message-preview__row" data-part="buttons"></div>
+</article>
+{# What the bot answers under an announcement which has too many offers to show them. #}
+<article class="discord-embed-preview"
+         data-style="--embed-color: {{ form.color.usual }};"
+         data-part="picked"
+         hidden>
+    <p class="discord-embed-preview__body">{{ text.lot_pick_offer_preview }}</p>
+    <div class="discord-button-message-preview__row" data-part="offers-to-pick"></div>
 </article>
 {% </discord_scope> %}
 {% endcomponent lottery_preview %}

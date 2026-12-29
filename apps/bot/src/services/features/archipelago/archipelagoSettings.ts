@@ -13,7 +13,3 @@ function toSettings(row: { seaSize: string; announceChannelId: string | null } |
 export async function getArchipelagoSettings(guildId: string): Promise<ArchipelagoSettings> {
   return toSettings(await prisma.archipelagoConfig.findUnique({ where: { guildId }, select }));
 }
-
-export async function updateArchipelagoSettings(guildId: string, patch: Partial<ArchipelagoSettings>): Promise<ArchipelagoSettings> {
-  return toSettings(await prisma.archipelagoConfig.upsert({ where: { guildId }, create: { guildId, ...patch }, update: patch, select }));
-}

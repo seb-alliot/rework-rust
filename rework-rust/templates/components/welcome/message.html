@@ -72,34 +72,41 @@
                     <div>{{ <button label={text.wa_open} size="sm" icon="edit" opens="welcome-look" /> }}</div>
                 {% endif %}
             </div>
-            {% if form.image %}
-                <div class="welcome-box stack">
-                    {% <settings_row label={form.image.label} description={form.image.description}> %}
-                    {{ <toggle name={form.image.switch} label={form.image.label} checked={form.image.is_on} /> }}
-                    {% </settings_row> %}
-                    <fieldset class="settings-form"
-                              data-when="{{ form.image.switch }}"
-                              data-is="on"
-                              data-stays-sent
-                              {% if not form.image.is_on %}hidden{% endif %}>
-                        <div class="field">
-                            <label class="field__label" for="welcome-image">{{ form.image.url_label }}</label>
-                            <input class="input"
-                                   id="welcome-image"
-                                   type="url"
-                                   name="{{ form.image.address }}"
-                                   value="{{ form.image.url }}"
-                                   placeholder="{{ form.image.url_placeholder }}">
-                        </div>
-                    </fieldset>
-                </div>
-            {% endif %}
+            <div class="welcome-box stack">
+                {% <settings_row label={form.image.label} description={form.image.description}> %}
+                {{ <toggle name={form.image.switch} label={form.image.label} checked={form.image.is_on} /> }}
+                {% </settings_row> %}
+                <fieldset class="settings-form"
+                          data-when="{{ form.image.switch }}"
+                          data-is="on"
+                          data-stays-sent
+                          {% if not form.image.is_on %}hidden{% endif %}>
+                    <div class="field">
+                        <label class="field__label" for="welcome-image">{{ form.image.url_label }}</label>
+                        <input class="input"
+                               id="welcome-image"
+                               type="url"
+                               name="{{ form.image.address }}"
+                               value="{{ form.image.url }}"
+                               placeholder="{{ form.image.url_placeholder }}">
+                        <input type="hidden"
+                               name="{{ form.image.design_field }}"
+                               value="{{ form.image.design }}">
+                        <div>{{ <button label={text.wce_open} size="sm" icon="edit" opens="welcome-card-editor" /> }}</div>
+                    </div>
+                </fieldset>
+            </div>
         </fieldset>
         <div class="field"
              data-message-preview
              data-words="{{ example.words | json_encode }}"
              data-message="{{ form.message }}"
-             {% if form.image %}data-image-switch="{{ form.image.switch }}" data-image="{{ form.image.address }}"{% endif %}>
+             data-kind="{{ form.image.kind }}"
+             data-image-switch="{{ form.image.switch }}"
+             data-image="{{ form.image.address }}"
+             data-design="{{ form.image.design_field }}"
+             data-card-title="{{ form.image.title }}"
+             data-card-subtitle="{{ form.image.subtitle }}">
             <span class="field__label">{{ text.announcements_discord_preview }}</span>
             {% <discord_scope class_name="welcome-preview"> %}
             <div class="discord-message-preview__message">
@@ -111,22 +118,18 @@
                         <time>{{ form.time }}</time>
                     </p>
                     <div class="discord-message-preview__content" data-part="text"></div>
-                    {% if form.image %}
-                        <div class="welcome-card" data-part="card" hidden>
-                            <img data-part="image" alt="" hidden>
-                            <div>
-                                <span class="welcome-card__initials">{{ example.initials }}</span>
-                                <strong>{{ form.image.card_title }}</strong>
-                                <b>{{ example.name_on_card }}</b>
-                                <span>{{ form.image.card_subtitle }}</span>
-                            </div>
-                        </div>
-                    {% endif %}
+                    <canvas class="welcome-card welcome-card--sent"
+                            width="800"
+                            height="300"
+                            data-part="card"
+                            aria-label="{{ text.wce_preview }}"
+                            hidden></canvas>
                 </div>
             </div>
             {% </discord_scope> %}
         </div>
         {% if form.look %}{{ <welcome_appearance look={form.look} id="welcome-look" text={text} may_manage={may_manage} /> }}{% endif %}
+        {% if may_manage %}{{ <welcome_card_editor id="welcome-card-editor" image={form.image} text={text} /> }}{% endif %}
     </fieldset>
     {% </section_card> %}
     {{ <edits_bar may_save={may_manage} text={text} /> }}

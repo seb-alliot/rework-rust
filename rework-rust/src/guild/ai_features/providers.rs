@@ -9,11 +9,11 @@ const OPENROUTER: &str = "openrouter";
 pub const PROVIDERS: [&str; 6] = [ANTHROPIC, "openai", "mistral", "gemini", "groq", OPENROUTER];
 
 const ANTHROPIC_MODELS: &str = "https://api.anthropic.com/v1/models?limit=100";
-const ANTHROPIC_VERSION: &str = "2023-06-01";
+pub(crate) const ANTHROPIC_VERSION: &str = "2023-06-01";
 /// How much of an answer goes to the logs.
-const LONGEST_DETAIL: usize = 300;
+pub(crate) const LONGEST_DETAIL: usize = 300;
 
-static HTTP: LazyLock<Client> = LazyLock::new(|| {
+pub(crate) static HTTP: LazyLock<Client> = LazyLock::new(|| {
     Client::builder()
         .timeout(Duration::from_secs(10))
         // The key isn't taken elsewhere.
@@ -42,7 +42,7 @@ struct ListedModel {
 }
 
 /// Those that all speak like OpenAI.
-fn base_of(provider: &str) -> Option<&'static str> {
+pub(crate) fn base_of(provider: &str) -> Option<&'static str> {
     Some(match provider {
         "openai" => "https://api.openai.com/v1",
         "mistral" => "https://api.mistral.ai/v1",

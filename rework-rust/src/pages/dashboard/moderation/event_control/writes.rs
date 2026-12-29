@@ -9,7 +9,7 @@ use runique::{
     },
 };
 
-use super::{Asked, PATH, address_of, event_in, query_of, show};
+use super::{Asked, address_of, event_in, query_of, show};
 use base_bot::relay::Refusal;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
@@ -23,10 +23,9 @@ use guild_events::{
 use tools::{
     answers::route_answers::{path_of, path_with, read_answer_or_why},
     forms::htmx_forms::{
-        check_action, check_token, is_from_htmx, leaving_for, moved_to, refused, why_refused,
+        check_action, check_token, is_from_htmx, moved_to, refused, why_refused,
         with_failure_message,
     },
-    page::page_links::link_to,
     writing::translated_texts::text,
 };
 
@@ -49,22 +48,17 @@ pub async fn change_event(
         Some(step @ ("next" | "prev" | "finish")) => {
             take_step(&visit, &event_id, step).await.map(|answer| {
                 match (step, answer["status"].as_str()) {
-                    ("prev", _) => Some("evc_prev_question_toast"),
-                    ("finish", _) => Some("evc_event_finished_toast"),
-                    // The quiz ends after its last question: back to the events.
-                    (_, Some("completed")) => {
-                        asked.tab = None;
-                        None
-                    }
-                    (_, Some("next_question_launched")) => Some("evc_next_question_toast"),
-                    _ => Some(""),
+                    // The quiz ends after its last question.
+                    ("finish", _) | (_, Some("completed")) => "evc_event_finished_toast",
+                    // The question shown says it.
+                    _ => "",
                 }
             })
         }
         Some(order @ ("draw" | "shuffle")) => {
             asked.tab = Some("board".to_string());
             let drawn = draw(&visit, &event_id, order == "shuffle").await;
-            drawn.map(|_| Some("tn_generated_toast")).map_err(from_bot)
+            drawn.map(|_| "tn_generated_toast").map_err(from_bot)
         }
         Some("reset") => {
             asked.tab = Some("registrations".to_string());
@@ -73,20 +67,13 @@ pub async fn change_event(
                 let nothing = JsonBody(Value::Null);
                 tournament::reset(visit.engine(), visit.member.clone(), path, nothing).await
             });
-            reset
-                .await
-                .map(|_| Some("tn_reset_toast"))
-                .map_err(from_bot)
+            reset.await.map(|_| "tn_reset_toast").map_err(from_bot)
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     match changed {
         Err(why) => refuse(&visit, &request, &event_id, asked, why).await,
-        Ok(None) => {
-            success!(request.notices => text("evc_event_finished_toast"));
-            Ok(leaving_for(&request, &link_to(visit.guild_id(), PATH)))
-        }
-        Ok(Some(said)) => show_page_again(&engine, &visit, request, asked, said).await,
+        Ok(said) => show_page_again(&engine, &visit, request, asked, said).await,
     }
 }
 

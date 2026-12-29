@@ -17,6 +17,9 @@
         {{ <tournament_sheet sheet={shown.content} address={tournaments.address} text={text} /> }}
     {% else %}
         {% set list = shown.content %}
+        <div class="tournament-tabs">
+            {{ <events_tabs events={tournaments.events} tournaments={tournaments.address} on_tournaments={true} /> }}
+        </div>
         <div class="stack"
              hx-boost="true" hx-replace-url="true"
              hx-get="{{ tournaments.address }}"

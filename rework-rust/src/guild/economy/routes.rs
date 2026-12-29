@@ -6,6 +6,7 @@ use crate::{
     adventure::{
         adventure_changes, adventure_events, dungeon_changes, dungeon_first_clear, dungeons,
     },
+    archipelago::{chart, overview, purses, settings as archipelago_settings},
     creatures::{bestiary, bestiary_export, bestiary_import, monster_changes},
     fishing::{fish, fish_book_rewards, fish_changes},
     game_settings::{difficulty, gambling, reset, rpg_channels, settings, settings_changes},
@@ -18,6 +19,10 @@ use crate::{
 
 pub fn routes() -> Routes {
     urlpatterns! {
+        "/api/dashboard/guilds/{guild_id}/archipelago" => get(overview::read), name = "archipelago",
+        "/api/dashboard/guilds/{guild_id}/archipelago/config" => patch(archipelago_settings::change), name = "archipelago_settings",
+        "/api/dashboard/guilds/{guild_id}/archipelago/chart" => get(chart::read), name = "archipelago_chart",
+        "/api/dashboard/guilds/{guild_id}/archipelago/purses/{user_id}" => get(purses::read).post(purses::change), name = "archipelago_purse",
         "/api/dashboard/guilds/{guild_id}/economy/fish" => get(fish::read).post(fish_changes::save_fish), name = "economy_fish",
         "/api/dashboard/guilds/{guild_id}/economy/fish/{key}" => patch(fish_changes::switch).delete(fish_changes::remove), name = "economy_fish_species",
         "/api/dashboard/guilds/{guild_id}/economy/fish/rewards/{tier}" => put(fish_book_rewards::write).delete(fish_book_rewards::reset), name = "economy_fish_book_reward",

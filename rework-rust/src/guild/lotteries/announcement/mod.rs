@@ -1,5 +1,6 @@
 //! What a lottery shows on Discord: its announcement, kept as the lottery is now, the
 //! answers under it and its planned event.
+mod cover;
 mod messages_of_lottery;
 pub(super) mod planned_event;
 pub(super) mod results;

@@ -50,7 +50,18 @@
                     {{ <filters label={text.chd_trend_title} filters={sheet.periods} /> }}
                 </div>
                 {% if sheet.tabs %}{{ <page_tabs label={text.chd_tab_activity} tabs={sheet.tabs} /> }}{% endif %}
-                {% if sheet.is_gone %}{{ <callout text={text.chd_channel_gone} level="warning" /> }}{% endif %}
+                {% if sheet.transcripts %}
+                    {% <callout text={text.chd_channel_gone} level="warning"> %}
+                    {% for transcript in sheet.transcripts %}
+                        <a class="btn btn-secondary btn-sm"
+                           href="{{ transcript.href }}"
+                           target="_blank"
+                           rel="noopener">{{ <icon name="external-link" size={15} /> }}{{ text.tkt2_transcript }} · {{ <local_date date={transcript.date} /> }}</a>
+                    {% endfor %}
+                    {% </callout> %}
+                {% elif sheet.is_gone %}
+                    {{ <callout text={text.chd_channel_gone} level="warning" /> }}
+                {% endif %}
                 {% if sheet.summary %}
                     {{ <channel_summary summary={sheet.summary} text={text} /> }}
                 {% elif sheet.activity %}

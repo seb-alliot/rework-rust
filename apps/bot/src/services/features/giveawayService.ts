@@ -851,7 +851,7 @@ export async function refreshActiveGiveaways(client: Client, guildId: string): P
  * Le verrou de ligne reprend celui de l'inscription : un clic simultané ne doit
  * pas écraser le retrait, ni l'inverse.
  */
-export async function removeGiveawayParticipant(
+async function removeGiveawayParticipant(
   client: Client,
   guildId: string,
   giveawayId: string,
@@ -927,35 +927,6 @@ export async function removeMemberFromActiveGiveaways(
     }
   }
   return removedCount;
-}
-
-/**
- * Exclut un membre de tous les concours du serveur, ou le réintègre.
- * L'exclure le sort aussi des concours ouverts et des tirages à valider.
- */
-export async function setGiveawayBlocked(
-  client: Client,
-  guildId: string,
-  userId: string,
-  blocked: boolean,
-): Promise<void> {
-  const current = (await getGiveawayConfig(guildId)).blockedUserIds.filter((id) => id !== userId);
-  const blockedUserIds = blocked ? [...current, userId] : current;
-  await prisma.giveawayConfig.upsert({
-    where: { guildId },
-    create: { guildId, blockedUserIds },
-    update: { blockedUserIds },
-  });
-  if (!blocked) return;
-
-  const affected = await prisma.giveaway.findMany({
-    where: { guildId, OR: [{ ended: false, participants: { has: userId } }, { pendingWinners: { has: userId } }] },
-    select: { id: true },
-  });
-  for (const { id } of affected) {
-    await removeGiveawayParticipant(client, guildId, id, userId)
-      .catch((err) => logger.error('GiveawayService', `Impossible de retirer ${userId} du giveaway ${id} :`, err));
-  }
 }
 
 const PARTICIPANTS_PER_PAGE = 50;

@@ -62,6 +62,10 @@ pub struct ShownSettings<'a> {
     pub clan_bonus_enabled: bool,
     pub clan_bonus_weight: i32,
     pub show_bonus_roles: bool,
+    /// Kept out by the staff, one by one. Saving the settings lets nobody back in.
+    pub blocked_user_ids: &'a [String],
+    pub show_participant_count: bool,
+    pub show_participants_button: bool,
     pub default_channel_id: Option<&'a str>,
     #[serde(flatten)]
     pub appearance: Cow<'static, Map<String, Value>>,
@@ -93,6 +97,9 @@ impl InForce {
                 clan_bonus_enabled: true,
                 clan_bonus_weight: 2,
                 show_bonus_roles: true,
+                blocked_user_ids: &[],
+                show_participant_count: false,
+                show_participants_button: false,
                 default_channel_id: None,
                 appearance: Cow::Borrowed(appearance::usual_appearance(french)),
             };
@@ -112,6 +119,9 @@ impl InForce {
             clan_bonus_enabled: settings.clan_bonus_enabled,
             clan_bonus_weight: settings.clan_bonus_weight,
             show_bonus_roles: settings.show_bonus_roles,
+            blocked_user_ids: &settings.blocked_user_ids,
+            show_participant_count: settings.show_participant_count,
+            show_participants_button: settings.show_participants_button,
             default_channel_id: appearance::channel_id(settings.default_channel_id.as_deref()),
             appearance: Cow::Owned(appearance::usual_appearance_with(french, chosen)),
         }

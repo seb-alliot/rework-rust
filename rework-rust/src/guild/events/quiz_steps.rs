@@ -88,7 +88,7 @@ pub async fn next(
     let mut questions = quiz.questions.iter();
     let next = questions.find(|question| question.status == EventStatus::Draft);
     let answer = if let Some(next) = next {
-        quiz_message::show(guild_id, &quiz.event, &quiz.questions, next, current).await?;
+        quiz_message::show(db, guild_id, &quiz.event, &quiz.questions, next, current).await?;
         let transaction = db.begin().await?;
         if let Some(current) = current {
             write(&transaction, &current.id, ended()).await?;
@@ -138,7 +138,15 @@ pub async fn previous(
     let place = place.ok_or_else(|| bad_request("api.quiz_no_previous"))?;
     let previous = &questions[place];
     let answered = place.checked_sub(1).map(|before| &questions[before]);
-    quiz_message::show(guild_id, &quiz.event, questions, previous, answered).await?;
+    quiz_message::show(
+        &engine.db,
+        guild_id,
+        &quiz.event,
+        questions,
+        previous,
+        answered,
+    )
+    .await?;
 
     let transaction = engine.db.begin().await?;
     if let Some(current) = quiz.current() {
